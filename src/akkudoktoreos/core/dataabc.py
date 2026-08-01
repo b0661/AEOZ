@@ -1718,7 +1718,12 @@ class DataSequence(DataABC, DatabaseRecordProtocolMixin[DataRecordT], Generic[Da
             return False
 
         saved = await self.db_save_records()
-        return saved > 0
+
+        if saved > 0:
+            logger.info(f"Saved '{saved}' data records to '{self.db_namespace()}' database")
+            return True
+
+        return False
 
     async def _load(self) -> bool:
         """Load data records from from persistent storage.
@@ -1733,7 +1738,12 @@ class DataSequence(DataABC, DatabaseRecordProtocolMixin[DataRecordT], Generic[Da
             return False
 
         loaded = await self.db_load_records()
-        return loaded > 0
+
+        if loaded > 0:
+            logger.info(f"Loaded '{loaded}' data records from '{self.db_namespace()}' database")
+            return True
+
+        return False
 
     async def save(self) -> bool:
         """Save data records to persistent storage.

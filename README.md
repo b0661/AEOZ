@@ -24,6 +24,8 @@ While largely feature-equivalent to Akkudoktor-EOS, `AEOZ` offers enhancements.
 
 - The GENETIC0 and GENETIC optimizers are still at your disposal (to be removed from
   Akkudoktor-EOS).
+- The Control adapter drives a few local devices directly, without a home automation system:
+  SMA Sunny Tripower Smart Energy inverters with battery and SMA Energy Meters.
 
 Did you know? The name `AEOZ` is inspired by one of the
 [mythical horses](https://en.wikipedia.org/wiki/The_Horses_of_Helios) that, alongside the Greek god
@@ -38,9 +40,10 @@ Here are some ways to get involved:
 
 ## Why not use AEOZ?
 
-The EOS does not control your home automation assets. It must be integrated into a home
-automation system. If you do not use a home automation system or you feel uncomfortable with
-the configuration effort needed for the integration you should better use other solutions.
+The EOS provides only minimal control of your home automation assets: its Control adapter drives
+a few devices directly. Other assets require the EOS to be integrated into a home automation
+system. If you do not use a home automation system or you feel uncomfortable with the
+configuration effort needed for the integration you should better use other solutions.
 
 ## Quick Start
 

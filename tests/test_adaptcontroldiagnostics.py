@@ -1,4 +1,6 @@
+import json
 import math
+from dataclasses import dataclass
 
 import pandas as pd
 
@@ -8,7 +10,10 @@ from aeoz.adapter.controllers.controldiagnostics import (
     DiagnosticSeriesStore,
     DiagnosticView,
     infer_unit,
+    json_safe,
 )
+from aeoz.devices.devicesabc import BatteryOperationMode
+from aeoz.utils.datetimeutil import to_datetime
 
 SPEC = {
     "readings_updated": None,
@@ -154,6 +159,35 @@ def test_json_roundtrip():
     # BaseModel.__eq__ takes into account, so equal graphs are not == as objects.
     assert [g.model_dump() for g in again.graphs] == [g.model_dump() for g in view.graphs]
     assert (again.last_seq, again.reset, again.device_id) == (view.last_seq, view.reset, view.device_id)
+
+
+class TestJsonSafe:
+    def test_scalars_pass_and_non_finite_floats_become_none(self):
+        assert [json_safe(v) for v in (None, True, 3, "a", 1.5)] == [None, True, 3, "a", 1.5]
+        assert json_safe(math.inf) is None
+        assert json_safe(math.nan) is None
+
+    def test_enums_give_their_value_and_date_times_iso_strings(self):
+        at = to_datetime("2026-12-07T10:00:00+00:00")
+        assert json_safe(BatteryOperationMode.IDLE) == "IDLE"
+        assert to_datetime(json_safe(at)) == at
+
+    def test_containers_dataclasses_and_models_become_json_data(self):
+        @dataclass
+        class Report:
+            values: tuple[int, ...]
+            tags: frozenset[str]
+
+        report = Report(values=(1, 2), tags=frozenset({"b", "a"}))
+        graph = DiagnosticGraph(
+            title="Power", unit="W", kind="numeric", series=["readings_updated.ac_power_w"]
+        )
+
+        assert json_safe(report) == {"values": [1, 2], "tags": ["a", "b"]}
+        assert json_safe({1: report}) == {"1": {"values": [1, 2], "tags": ["a", "b"]}}
+        assert json_safe(graph) == graph.model_dump(mode="json")
+        encoded = json.dumps(json_safe({"graph": graph, "at": object()}))
+        assert json.loads(encoded)["graph"]["title"] == "Power"
 
 
 VECTOR_SPEC = {"bms1_info": ("cell_voltages_mv", "soc_percent"), "bms2_info": ("cell_voltages_mv",)}

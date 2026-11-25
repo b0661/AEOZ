@@ -51,6 +51,9 @@ of one unit in one profile graph). Graph kinds:
 Points carry the sequence number of the log entry, so a client can poll for new points only.
 """
 
+import dataclasses
+import datetime
+import enum
 import math
 import threading
 from collections import deque
@@ -59,7 +62,12 @@ from typing import Any, Literal, Mapping, Optional, Sequence, cast
 
 import pandas as pd
 
-from aeoz.core.pydantic import Field, PydanticBaseModel, PydanticDateTimeSeries
+from aeoz.core.pydantic import (
+    BaseModel,
+    Field,
+    PydanticBaseModel,
+    PydanticDateTimeSeries,
+)
 from aeoz.utils.datetimeutil import DateTime, to_datetime
 
 DEFAULT_SERIES_CAPACITY = 2000  # points per series, about 2.8 h at one point per 5 s
@@ -107,6 +115,34 @@ def infer_unit(field_name: str) -> str:
         if field_name.endswith(suffix):
             return unit
     return ""
+
+
+def json_safe(value: Any) -> Any:
+    """Convert a value of a status, command or event to JSON compatible data.
+
+    Enums give their value, date and time values ISO strings, tuples and sets lists,
+    dataclasses and models dicts, and non-finite floats None. Other values give ``str()``.
+    """
+    if value is None or isinstance(value, (bool, int, str)):
+        return value
+    if isinstance(value, float):
+        return value if math.isfinite(value) else None
+    if isinstance(value, enum.Enum):
+        return json_safe(value.value)
+    if isinstance(value, (datetime.datetime, datetime.date, datetime.time)):
+        return value.isoformat()
+    if isinstance(value, BaseModel):
+        return value.model_dump(mode="json")
+    if dataclasses.is_dataclass(value) and not isinstance(value, type):
+        return {
+            field.name: json_safe(getattr(value, field.name)) for field in dataclasses.fields(value)
+        }
+    if isinstance(value, Mapping):
+        return {str(key): json_safe(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple, set, frozenset)):
+        items = [json_safe(item) for item in value]
+        return items if isinstance(value, (list, tuple)) else sorted(items, key=str)
+    return str(value)
 
 
 # --------------------------------------------------------------------------

@@ -19,6 +19,7 @@ from aeoz.devices.profile.batteryprofile import BatteryProfileSettings
 from aeoz.devices.profile.inverterprofile import InverterProfileSettings
 from aeoz.devices.profile.profilestore import ProfileStore, get_profile_store
 from aeoz.server.dash import profile as page
+from aeoz.server.dash.bokeh import DARK_BACKGROUND, DARK_TEXT
 from aeoz.server.rest.error import register_problem_handlers
 from aeoz.server.rest.profile import router
 
@@ -705,9 +706,9 @@ class TestDarkMode:
 
     def test_color_bar_is_dark_in_dark_mode(self, monkeypatch):
         (bar,) = self.color_bars(True, monkeypatch)
-        assert bar.background_fill_color == page.DARK_BACKGROUND
-        assert bar.major_label_text_color == "white"
-        assert bar.title_text_color == "white"
+        assert bar.background_fill_color == DARK_BACKGROUND
+        assert bar.major_label_text_color == DARK_TEXT
+        assert bar.title_text_color == DARK_TEXT
 
     def test_color_bar_keeps_the_light_default_in_light_mode(self, monkeypatch):
         (bar,) = self.color_bars(False, monkeypatch)

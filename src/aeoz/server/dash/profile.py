@@ -158,8 +158,6 @@ EFFICIENCY_CURVES: tuple[tuple[str, str, str], ...] = (
     ("charge_efficiency", "Charge", "#2b83ba"),
     ("discharge_efficiency", "Discharge", "#d7191c"),
 )
-# Background of plots and their annotations in dark mode (as bokey_apply_theme_to_plot).
-DARK_BACKGROUND = "#1e1e1e"
 # The plot extends this much beyond the last breakpoint, to show the out-of-range behavior.
 EFFICIENCY_PLOT_MARGIN = 0.25
 
@@ -459,15 +457,7 @@ def LimitHeatMap(
                 ],
             )
         )
-    color_bar = ColorBar(color_mapper=mapper, title=unit)
-    if dark:
-        # The theme of the plot does not reach annotations: the color bar has its own colors.
-        color_bar.background_fill_color = DARK_BACKGROUND
-        color_bar.background_fill_alpha = 1.0
-        color_bar.title_text_color = "white"
-        color_bar.major_label_text_color = "white"
-        color_bar.major_tick_line_color = "white"
-    plot.add_layout(color_bar, "right")
+    plot.add_layout(ColorBar(color_mapper=mapper, title=unit), "right")
     plot.toolbar.autohide = True
     bokey_apply_theme_to_plot(plot, dark)
     return Bokeh(plot)
@@ -661,9 +651,6 @@ def EfficiencyPlot(document: dict[str, Any], dark: bool = False, open: bool = Tr
     plot.legend.click_policy = "hide"
     plot.toolbar.autohide = True
     bokey_apply_theme_to_plot(plot, dark)
-    if dark:
-        plot.legend.background_fill_color = DARK_BACKGROUND
-        plot.legend.label_text_color = "white"
     return ProfileSection(
         "Efficiency",
         Bokeh(plot),
@@ -696,9 +683,6 @@ def _style_legend(plot: Any, dark: bool) -> None:
     plot.legend.click_policy = "hide"
     plot.toolbar.autohide = True
     bokey_apply_theme_to_plot(plot, dark)
-    if dark:
-        plot.legend.background_fill_color = DARK_BACKGROUND
-        plot.legend.label_text_color = "white"
 
 
 def _derating_fraction(document: dict[str, Any], temperature_degC: float) -> Optional[float]:

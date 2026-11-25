@@ -46,7 +46,8 @@ settings of a type have defaults, see the configuration reference of `adapter.co
 
 At every energy management run the adapter starts the configured controllers that are not running
 yet and stops the controllers that were removed or whose settings changed; the changed ones start
-again with the new settings. After the optimization the controllers get the new plan.
+again with the new settings. Before the optimization the readings of the controllers are written
+to the measurements, after it the controllers get the new plan.
 
 ## Controller types
 
@@ -64,6 +65,33 @@ again with the new settings. After the optimization the controllers get the new 
 Controllers publish their current values as **shared data keys** `<device_id>:<key>`, e.g.
 `meter1:grid_net_w`, for other controllers to use. The STP-SE controller, for example, takes the
 grid power from the key named in its `grid_power_key`.
+
+## Readings as measurements
+
+Shared data keys become measurements by their entries in `adapter.control` (see
+[ADR 0012](../../adr/0012-measurement-mapping-at-the-control-adapter.md)):
+
+```json
+{
+  "adapter": {
+    "control": {
+      "grid_import_emr_data_keys": ["meter1:grid_import_kwh"],
+      "grid_export_emr_data_keys": ["meter1:grid_export_kwh"],
+      "device_measurement_data_keys": {"battery1-soc-factor": "inverter1:bat_soc_factor"}
+    }
+  }
+}
+```
+
+- An energy meter reading goes into the list of its role: `load_emr_data_keys`,
+  `grid_import_emr_data_keys`, `grid_export_emr_data_keys` or `pv_production_emr_data_keys`. It
+  is stored as measurement `<device_id>_<key>`, e.g. `meter1_grid_import_kwh`, and counts like the
+  keys of `measurement.<role>_emr_keys`.
+- A reading that a device measures goes into `device_measurement_data_keys`, keyed by the
+  measurement key of the device, e.g. the SoC of a battery.
+
+The readings are written at the start of every energy management run. A reading older than the
+`measurement_max_age_s` of its controller is skipped, e.g. while the device is not reachable.
 
 ## Diagnostic log
 

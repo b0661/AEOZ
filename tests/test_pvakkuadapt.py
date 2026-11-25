@@ -15,6 +15,7 @@ from aeoz.prediction.pvakkuadapt import (
     PVForecastAdaptiveAkkudoktorCommonSettings,
 )
 from aeoz.prediction.pvakkuadaptstore import PVLearningStore
+from aeoz.server.rest.error import register_problem_handlers
 from aeoz.utils.datetimeutil import to_datetime
 
 
@@ -307,6 +308,7 @@ def adaptive_client(provider, monkeypatch):
 
     monkeypatch.setattr(pvakkuadaptrest, "provider", lambda: provider)
     app = FastAPI()
+    register_problem_handlers(app)
     app.include_router(pvakkuadaptrest.router)
     with TestClient(app) as client:
         yield client

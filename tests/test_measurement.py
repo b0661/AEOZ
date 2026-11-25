@@ -18,6 +18,7 @@ from aeoz.measurement.measurement import (
     MeasurementDataRecord,
 )
 from aeoz.measurement.quality import MeasurementSample, SampleQuality
+from aeoz.server.rest.error import register_problem_handlers
 from aeoz.server.rest.measurement import router as measurement_router
 from aeoz.utils.datetimeutil import (
     compare_datetimes,
@@ -823,6 +824,7 @@ class TestMeasurementChannels:
         self, nonenergy_measurement
     ):
         app = FastAPI()
+        register_problem_handlers(app)
         app.include_router(measurement_router)
         payload: list[dict[str, object]] = [
             dict(

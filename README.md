@@ -25,7 +25,8 @@ While largely feature-equivalent to Akkudoktor-EOS, `AEOZ` offers enhancements.
 - The GENETIC0 and GENETIC optimizers are still at your disposal (to be removed from
   Akkudoktor-EOS).
 - The Control adapter drives a few local devices directly, without a home automation system:
-  SMA Sunny Tripower Smart Energy inverters with battery and SMA Energy Meters.
+  SMA Sunny Tripower Smart Energy inverters with battery, SMA Energy Meters and BYD Battery-Box
+  Premium batteries.
 
 Did you know? The name `AEOZ` is inspired by one of the
 [mythical horses](https://en.wikipedia.org/wiki/The_Horses_of_Helios) that, alongside the Greek god

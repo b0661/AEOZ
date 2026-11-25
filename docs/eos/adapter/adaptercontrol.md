@@ -54,6 +54,10 @@ again with the new settings. After the optimization the controllers get the new 
   multicast). Reports grid power and grid energy.
 - `sma:sunny-tripower-smart-energy`: SMA Sunny Tripower Smart Energy (STP-SE) with battery, over
   Modbus TCP. Sets the battery power along the plan, optionally curtails the PV power.
+- `byd:battery-box-premium`: BYD Battery-Box Premium HVS, HVM or HVL, its battery management unit
+  read over Modbus RTU frames on TCP. Reports the state of the battery, its towers and cells; it
+  writes only the mailbox requests that read the BMU (ADR 0013), the inverter controls the
+  battery.
 
 ## Shared data
 

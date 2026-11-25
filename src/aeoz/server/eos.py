@@ -69,6 +69,7 @@ from aeoz.prediction.loadakkudoktor import LoadAkkudoktorCommonSettings
 from aeoz.prediction.pvforecast import PVForecastCommonSettings
 from aeoz.prediction.pvforecastpvlib import _cec_inverters, _cec_modules
 from aeoz.server.containerhealthcheck import publish_port
+from aeoz.server.rest.control import router as control_router
 from aeoz.server.rest.error import (
     EOSProblem,
     create_error_page,
@@ -312,6 +313,9 @@ register_problem_handlers(app)
 class SeriesProcessing(str, Enum):
     RAW = "raw"
     RESAMPLED = "resampled"
+
+
+app.include_router(control_router)
 
 
 @app.post("/v1/admin/cache/clear", tags=["admin"])

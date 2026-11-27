@@ -8,7 +8,6 @@ das bisherige ETS-Verhalten zurück.
 
 from __future__ import annotations
 
-import datetime as dt
 import gc
 import hashlib
 import json
@@ -29,6 +28,7 @@ from akkudoktoreos.prediction import elecpricecalibration as calibration
 from akkudoktoreos.prediction import elecpriceresidualloadcore as core
 from akkudoktoreos.prediction import elecpriceresidualloaddata as data
 from akkudoktoreos.prediction import elecpricerevisionlive as revisionlive
+from akkudoktoreos.utils.datetimeutil import Date, Duration, to_datetime
 
 BASIS_VERSION = "pv_nonnegative_u3_v1"
 
@@ -42,7 +42,7 @@ class ForecastOutcome:
     """Ergebnis des schnellen Prognosepfads."""
 
     forecast: core.DayForecast
-    model_month: dt.date
+    model_month: Date
     quantiles: Optional[np.ndarray]  # Q x H (10/25/50/75/90 %) oder None
     uncertainty_reason: Optional[str]
     calibration: Optional[dict] = None
@@ -72,7 +72,7 @@ class ResidualLoadEngine:
         self,
         folder: Path,
         get: data.Getter = data.http_get,
-        clock: Callable[[], pd.Timestamp] = lambda: pd.Timestamp.now(tz="UTC"),
+        clock: Callable[[], pd.Timestamp] = lambda: pd.Timestamp(to_datetime(in_timezone="UTC")),
     ) -> None:
         self.folder = Path(folder)
         self.cache = data.DataCache(self.folder)
@@ -97,7 +97,7 @@ class ResidualLoadEngine:
         )
 
     # ------------------------------------------------------------------ Zustand auf Platte
-    def _models_path(self, m0: dt.date) -> Path:
+    def _models_path(self, m0: Date) -> Path:
         return self.folder / f"stage_a_{m0:%Y-%m}.joblib"
 
     def _records_path(self) -> Path:
@@ -136,7 +136,7 @@ class ResidualLoadEngine:
             )
 
     def _calibrate(
-        self, raw: np.ndarray, inputs: core.Inputs, fc: core.DayForecast, month: dt.date
+        self, raw: np.ndarray, inputs: core.Inputs, fc: core.DayForecast, month: Date
     ) -> tuple[np.ndarray, dict]:
         """Archive raw quantiles once per issue day; calibrate only matured issues."""
         try:
@@ -153,7 +153,7 @@ class ResidualLoadEngine:
             if added:
                 self._calibration_archive_dirty = True
             if self._calibration_archive_dirty:
-                cutoff = (fc.day - dt.timedelta(days=150)).isoformat()
+                cutoff = (fc.day - Duration(days=150)).isoformat()
                 self._calibration_archive["entries"] = {
                     key: value
                     for key, value in self._calibration_archive["entries"].items()
@@ -206,7 +206,7 @@ class ResidualLoadEngine:
         self._load_calibration()
         self._smard_at = self._weather_at = 0.0
 
-    def _load_models(self, m0: dt.date) -> bool:
+    def _load_models(self, m0: Date) -> bool:
         if self.stage_a.has_month(m0):
             return True
         p = self._models_path(m0)
@@ -225,7 +225,7 @@ class ResidualLoadEngine:
             )
             return False
 
-    def _save_models(self, m0: dt.date) -> None:
+    def _save_models(self, m0: Date) -> None:
         import joblib
 
         tmp = self._models_path(m0).with_suffix(".tmp")
@@ -238,7 +238,7 @@ class ResidualLoadEngine:
             return None
         return data.to_inputs(self._smard, self._weather, price_override_ct)
 
-    def _ensure_month(self, inputs: core.Inputs, m0: dt.date) -> None:
+    def _ensure_month(self, inputs: core.Inputs, m0: Date) -> None:
         if self._load_models(m0):
             return
         t0 = time.time()
@@ -249,7 +249,7 @@ class ResidualLoadEngine:
         logger.info("ResidualLoad: Training {:%Y-%m} fertig in {:.0f} s", m0, time.time() - t0)
 
     # ------------------------------------------------------------------ Hintergrundarbeit
-    def kick(self, local_day: dt.date) -> None:
+    def kick(self, local_day: Date) -> None:
         """Startet (falls nicht schon aktiv) die Hintergrundarbeit; kehrt sofort zurück."""
         with self._lock:
             if self._thread is not None and self._thread.is_alive():
@@ -266,7 +266,7 @@ class ResidualLoadEngine:
         if t is not None:
             t.join(timeout)
 
-    def _work(self, local_day: dt.date) -> None:
+    def _work(self, local_day: Date) -> None:
         try:
             self.run_once(local_day)
             self.status = "bereit"
@@ -285,7 +285,7 @@ class ResidualLoadEngine:
                 self.last_error,
             )
 
-    def run_once(self, local_day: dt.date) -> None:
+    def run_once(self, local_day: Date) -> None:
         """Daten aktualisieren, Monatsmodell sichern, Fehlerhistorie ergänzen (blockierend; nur im Hintergrund aufrufen)."""
         now = time.time()
         with _low_priority():
@@ -296,24 +296,26 @@ class ResidualLoadEngine:
                 self._smard_at = time.time()
             if self._weather is None or time.time() - self._weather_at > WEATHER_REFRESH_S:
                 self.status = "lädt Wetter"
-                self._weather = self.cache.update_weather(self.get, self.clock().date())
+                self._weather = self.cache.update_weather(
+                    self.get, to_datetime(self.clock(), in_timezone="UTC").date()
+                )
                 self._weather_at = time.time()
         inputs = self.inputs()
         if inputs is None:
             raise RuntimeError("No price model inputs available")
         self.status = "trainiert"
-        d_model = local_day - dt.timedelta(
+        d_model = local_day - Duration(
             days=1
         )  # spätestens bekannte Tageszahl; genauer Tag steht erst im Prognosepfad fest
         self._ensure_month(inputs, core.month_start(d_model))
         self.status = "Fehlerhistorie"
         self.extend_records(inputs, d_model)
 
-    def extend_records(self, inputs: core.Inputs, day: dt.date) -> int:
+    def extend_records(self, inputs: core.Inputs, day: Date) -> int:
         """Ergänzt die Fehlerhistorie für alle Ausgabetage D' im Fenster, die an ``day`` nutzbar sind."""
         added = 0
-        last = day - dt.timedelta(days=1 + max(core.TARGET_DAYS))
-        first = day - dt.timedelta(days=core.WINDOW_DAYS)
+        last = day - Duration(days=1 + max(core.TARGET_DAYS))
+        first = day - Duration(days=core.WINDOW_DAYS)
         d = first
         while d <= last:
             key = d.isoformat()
@@ -330,22 +332,22 @@ class ResidualLoadEngine:
                 if rec is not None:
                     self.records[key] = rec
                     added += 1
-            d += dt.timedelta(days=1)
+            d += Duration(days=1)
         # Speicher: nur das Modell des aktuell benötigten Monats behalten (ältere liegen weiter auf Platte)
         self.stage_a.drop_months_before(core.month_start(day))
         gc.collect()
         if added:
-            cutoff = (day - dt.timedelta(days=core.WINDOW_DAYS + 30)).isoformat()
+            cutoff = (day - Duration(days=core.WINDOW_DAYS + 30)).isoformat()
             self.records = {k: v for k, v in self.records.items() if k >= cutoff}
             tmp = self._records_path().with_suffix(".tmp")
             tmp.write_text(json.dumps(self.records), encoding="utf-8")
             tmp.replace(self._records_path())
-            self.curve.drop_weeks_before(core.week_start(first) - dt.timedelta(days=7))
+            self.curve.drop_weeks_before(core.week_start(first) - Duration(days=7))
         return added
 
     # ------------------------------------------------------------------ schneller Prognosepfad
     def forecast(
-        self, day: dt.date, known_price_ct: pd.Series, local_today: dt.date
+        self, day: Date, known_price_ct: pd.Series, local_today: Date
     ) -> tuple[Optional[ForecastOutcome], str]:
         """Prognose für Ausgabetag ``day`` (D). Gibt (Ergebnis, Grund) zurück; Ergebnis ``None`` = nicht bereit."""
         with self._lock:
@@ -362,7 +364,7 @@ class ResidualLoadEngine:
             m0 = core.month_start(day)
             use = m0
             if not self._load_models(m0):
-                prev = (m0 - dt.timedelta(days=1)).replace(day=1)
+                prev = (m0 - Duration(days=1)).replace(day=1)
                 self.kick(local_today)
                 if not self._load_models(prev):
                     return None, f"Stufe-A-Modell {m0:%Y-%m} wird trainiert"
@@ -419,6 +421,6 @@ class ResidualLoadEngine:
             return outcome, "ok"
 
     def _day_forecast(
-        self, inputs: core.Inputs, k: core.Knowledge, month: dt.date
+        self, inputs: core.Inputs, k: core.Knowledge, month: Date
     ) -> core.DayForecast:
         return core.forecast_day(inputs, k, self.stage_a, self.curve, month=month)

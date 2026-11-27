@@ -15,7 +15,6 @@ Cache: komprimierte CSV-Dateien im Datenordner; nach der Erstbefüllung werden n
 
 from __future__ import annotations
 
-import datetime as dt
 import json
 import time
 from pathlib import Path
@@ -24,15 +23,16 @@ from typing import Callable, Optional
 import pandas as pd
 
 from akkudoktoreos.prediction import elecpriceresidualloadcore as core
+from akkudoktoreos.utils.datetimeutil import Date, Duration
 
 USER_AGENT = "Akkudoktor-EOS/ElecPriceResidualLoad"
 SMARD_BASE = "https://www.smard.de/app/chart_data"
 OPENMETEO_PREVIOUS_RUNS = "https://previous-runs-api.open-meteo.com/v1/forecast"
 WEATHER_MODEL = "ecmwf_ifs025"
-SMARD_START = dt.date(
+SMARD_START = Date(
     2024, 1, 1
 )  # Beginn der Messreihen (Trainingsfenster wächst ab hier, wie im Replay)
-WEATHER_START = dt.date(2024, 3, 1)  # frühere Tage haben für ecmwf_ifs025 keine Vorlaufwerte
+WEATHER_START = Date(2024, 3, 1)  # frühere Tage haben für ecmwf_ifs025 keine Vorlaufwerte
 SERIES = {  # Spalte: (Filter, Region)
     "price_eur_mwh": (4169, "DE-LU"),
     "load_mw": (410, "DE"),
@@ -101,7 +101,7 @@ def fetch_smard(get: Getter, since: pd.Timestamp) -> pd.DataFrame:
 
 
 # ------------------------------ Open-Meteo ----------------------------------------------------
-def weather_params(start: dt.date, end: dt.date) -> dict:
+def weather_params(start: Date, end: Date) -> dict:
     cols = ",".join(f"{v}_previous_day{k}" for k in core.WEATHER_LEADS for v in core.WEATHER_VARS)
     return {
         "latitude": ",".join(str(p[1]) for p in core.WEATHER_POINTS),
@@ -132,16 +132,16 @@ def parse_weather(payload: bytes) -> dict[int, pd.DataFrame]:
     return {k: pd.concat(v, axis=1)[core.weather_columns()] for k, v in frames.items()}
 
 
-def fetch_weather(get: Getter, start: dt.date, end: dt.date) -> dict[int, pd.DataFrame]:
+def fetch_weather(get: Getter, start: Date, end: Date) -> dict[int, pd.DataFrame]:
     """Wetter-Zielstunden start..end (einschließlich), in Blöcken von höchstens ~3 Monaten."""
     out: dict[int, list[pd.DataFrame]] = {k: [] for k in core.WEATHER_LEADS}
     cur = start
     while cur <= end:
-        stop = min(end, cur + dt.timedelta(days=WEATHER_CHUNK_DAYS - 1))
+        stop = min(end, cur + Duration(days=WEATHER_CHUNK_DAYS - 1))
         got = parse_weather(get(OPENMETEO_PREVIOUS_RUNS, weather_params(cur, stop)))
         for k, df in got.items():
             out[k].append(df)
-        cur = stop + dt.timedelta(days=1)
+        cur = stop + Duration(days=1)
     return {k: pd.concat(v).sort_index() for k, v in out.items()}
 
 
@@ -201,7 +201,7 @@ class DataCache:
         return merged
 
     def update_weather(
-        self, get: Getter, today: dt.date, sleep: Callable[[float], None] = time.sleep
+        self, get: Getter, today: Date, sleep: Callable[[float], None] = time.sleep
     ) -> dict[int, pd.DataFrame]:
         """Erstbefüllung ab 2024-03-01 oder Zuwachs ab (letzter Stand - 10 Tage) bis heute + 6 Tage.
 
@@ -209,17 +209,17 @@ class DataCache:
         und nach jedem Block gespeichert: bei Abbruch (z. B. HTTP 429) setzt der nächste Lauf dort fort.
         """
         old = self.load_weather()
-        end = today + dt.timedelta(days=WEATHER_FORWARD_DAYS)
+        end = today + Duration(days=WEATHER_FORWARD_DAYS)
         if old is None:
             start = WEATHER_START
         else:
             last = max(df.dropna(how="all").index.max() for df in old.values())
             # Alles ab (heute - 10 Tage) wird neu geholt: Zukunftszeilen aus früheren Abrufen werden endgültig.
-            start = min(last.date(), today) - dt.timedelta(days=WEATHER_REFETCH_DAYS)
+            start = min(last.date(), today) - Duration(days=WEATHER_REFETCH_DAYS)
         cur = start
         out = old
         while cur <= end:
-            stop = min(end, cur + dt.timedelta(days=WEATHER_CHUNK_DAYS - 1))
+            stop = min(end, cur + Duration(days=WEATHER_CHUNK_DAYS - 1))
             got = parse_weather(get(OPENMETEO_PREVIOUS_RUNS, weather_params(cur, stop)))
             merged = {}
             for k in core.WEATHER_LEADS:
@@ -230,7 +230,7 @@ class DataCache:
                 self._write(self._weather_path(k), merged[k])
             out = merged
             n_days = (stop - cur).days + 1
-            cur = stop + dt.timedelta(days=1)
+            cur = stop + Duration(days=1)
             if cur <= end:
                 sleep(WEATHER_WEIGHT_PER_DAY * n_days * 60.0 / WEATHER_WEIGHT_PER_MINUTE)
         if out is None:

@@ -16,16 +16,16 @@ Zeitmodell (Leckregel, identisch zum Replay): Alle Zeitstempel sind UTC. Ausgabe
 
 from __future__ import annotations
 
-import datetime as dt
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import Any, Optional
-from zoneinfo import ZoneInfo
 
 import numpy as np
 import pandas as pd
 
-TZ_LOCAL = ZoneInfo("Europe/Berlin")
+from akkudoktoreos.utils.datetimeutil import Date, Duration, to_datetime
+
+TZ_LOCAL = "Europe/Berlin"
 ISSUE_HOUR_LOCAL = 13
 TARGET_DAYS = (2, 3, 4, 5)
 WEATHER_LEADS = (3, 4, 5, 6)  # K = N + 1
@@ -100,19 +100,28 @@ SCALE_CLIP = (0.5, 2.5)
 
 
 # ------------------------------ Zeitregeln --------------------------------------------
-def local_midnight_utc(day: dt.date) -> pd.Timestamp:
-    return pd.Timestamp(dt.datetime.combine(day, dt.time(0), tzinfo=TZ_LOCAL)).tz_convert("UTC")
+def local_time_utc(day: Date, hour: int = 0) -> pd.Timestamp:
+    """Return ``hour``:00 local time of ``day`` as a UTC timestamp."""
+    local = to_datetime(f"{day.isoformat()}T{hour:02d}:00:00", in_timezone=TZ_LOCAL)
+    return pd.Timestamp(local).tz_convert("UTC")
 
 
-def local_day_hours(day: dt.date) -> pd.DatetimeIndex:
-    start, end = local_midnight_utc(day), local_midnight_utc(day + dt.timedelta(days=1))
+def parse_day(text: str) -> Date:
+    """Return the date of an ISO date string (``YYYY-MM-DD``)."""
+    return to_datetime(text, in_timezone=TZ_LOCAL).date()
+
+
+def local_midnight_utc(day: Date) -> pd.Timestamp:
+    return local_time_utc(day)
+
+
+def local_day_hours(day: Date) -> pd.DatetimeIndex:
+    start, end = local_midnight_utc(day), local_midnight_utc(day + Duration(days=1))
     return pd.date_range(start, end, freq="1h", inclusive="left")
 
 
-def issue_time(day: dt.date) -> pd.Timestamp:
-    return pd.Timestamp(
-        dt.datetime.combine(day, dt.time(ISSUE_HOUR_LOCAL), tzinfo=TZ_LOCAL)
-    ).tz_convert("UTC")
+def issue_time(day: Date) -> pd.Timestamp:
+    return local_time_utc(day, ISSUE_HOUR_LOCAL)
 
 
 def _naive_local_midnight(idx: pd.Index) -> pd.DatetimeIndex:
@@ -163,7 +172,7 @@ class Inputs:
 
 @dataclass
 class Knowledge:
-    day: dt.date
+    day: Date
     issue_utc: pd.Timestamp
     price: pd.Series
     meas: pd.DataFrame
@@ -172,7 +181,7 @@ class Knowledge:
     meas_avail: pd.DatetimeIndex
 
     def target_hours(self, n: int) -> pd.DatetimeIndex:
-        return local_day_hours(self.day + dt.timedelta(days=n))
+        return local_day_hours(self.day + Duration(days=n))
 
     def all_target_hours(self) -> pd.DatetimeIndex:
         parts = [self.target_hours(n) for n in TARGET_DAYS]
@@ -183,7 +192,7 @@ class LeakError(AssertionError):
     """Ein Eingang mit Verfügbarkeitszeitpunkt nach der Ausgabezeit wurde entdeckt."""
 
 
-def build_knowledge(inputs: Inputs, day: dt.date) -> Knowledge:
+def build_knowledge(inputs: Inputs, day: Date) -> Knowledge:
     """Wissensstand von Tag D um 13:00 Europe/Berlin; prüft sich selbst auf Leckfreiheit."""
     issue = issue_time(day)
     pa = price_available_at(inputs.price.index)
@@ -212,7 +221,7 @@ def build_knowledge(inputs: Inputs, day: dt.date) -> Knowledge:
 
 
 # ------------------------------ Merkmale --------------------------------------------------
-def _easter(year: int) -> dt.date:
+def _easter(year: int) -> Date:
     a, b, c = year % 19, year // 100, year % 100
     d, e = b // 4, b % 4
     f = (b + 8) // 25
@@ -222,24 +231,24 @@ def _easter(year: int) -> dt.date:
     el = (32 + 2 * e + 2 * i - h - k) % 7
     m = (a + 11 * h + el * 22) // 451
     month, day = divmod(h + el - 7 * m + 114, 31)
-    return dt.date(year, month, day + 1)
+    return Date(year, month, day + 1)
 
 
 @lru_cache(maxsize=None)
-def german_holidays(year: int) -> frozenset[dt.date]:
+def german_holidays(year: int) -> frozenset[Date]:
     """Bundesweite Feiertage (wie ``holidays.Germany()`` ohne Bundesland)."""
     e = _easter(year)
     return frozenset(
         {
-            dt.date(year, 1, 1),
-            e - dt.timedelta(days=2),
-            e + dt.timedelta(days=1),
-            dt.date(year, 5, 1),
-            e + dt.timedelta(days=39),
-            e + dt.timedelta(days=50),
-            dt.date(year, 10, 3),
-            dt.date(year, 12, 25),
-            dt.date(year, 12, 26),
+            Date(year, 1, 1),
+            e - Duration(days=2),
+            e + Duration(days=1),
+            Date(year, 5, 1),
+            e + Duration(days=39),
+            e + Duration(days=50),
+            Date(year, 10, 3),
+            Date(year, 12, 25),
+            Date(year, 12, 26),
         }
     )
 
@@ -273,12 +282,12 @@ def current_level(meas_col: pd.Series) -> float:
     return float(tail.quantile(LEVEL_QUANTILE)) if len(tail) >= LEVEL_MIN_H else float("nan")
 
 
-def month_start(day: dt.date) -> dt.date:
+def month_start(day: Date) -> Date:
     return day.replace(day=1)
 
 
-def week_start(day: dt.date) -> dt.date:
-    return day - dt.timedelta(days=day.weekday())
+def week_start(day: Date) -> Date:
+    return day - Duration(days=day.weekday())
 
 
 def preload() -> None:
@@ -301,14 +310,14 @@ class StageA:
     """
 
     def __init__(self) -> None:
-        self.models: dict[tuple[dt.date, int, str], object] = {}
+        self.models: dict[tuple[Date, int, str], object] = {}
         self.audit: list[dict] = []
 
     # -- Training --
-    def has_month(self, m0: dt.date) -> bool:
+    def has_month(self, m0: Date) -> bool:
         return (m0, WEATHER_LEADS[0], STAGE_A_TARGETS[0]) in self.models
 
-    def train_month(self, inputs: Inputs, m0: dt.date) -> None:
+    def train_month(self, inputs: Inputs, m0: Date) -> None:
         cutoff = issue_time(m0)
         ma = measurement_available_at(inputs.meas.index)
         meas = inputs.meas[np.asarray(ma <= cutoff)]
@@ -341,17 +350,17 @@ class StageA:
                     )
                 )
 
-    def export_month(self, m0: dt.date) -> dict:
+    def export_month(self, m0: Date) -> dict:
         return {k: v for k, v in self.models.items() if k[0] == m0}
 
     def import_month(self, state: dict) -> None:
         self.models.update(state)
 
-    def drop_months_before(self, m0: dt.date) -> None:
+    def drop_months_before(self, m0: Date) -> None:
         self.models = {k: v for k, v in self.models.items() if k[0] >= m0}
 
     # -- Prognose --
-    def _predict(self, k: Knowledge, m0: dt.date, hours: pd.DatetimeIndex, K: int) -> pd.DataFrame:
+    def _predict(self, k: Knowledge, m0: Date, hours: pd.DatetimeIndex, K: int) -> pd.DataFrame:
         w = k.weather[K].reindex(hours)
         cal = calendar_features(hours)
         out = {}
@@ -376,7 +385,7 @@ class StageA:
         k: Knowledge,
         inputs: Optional[Inputs] = None,
         auto_train: bool = False,
-        month: Optional[dt.date] = None,
+        month: Optional[Date] = None,
     ) -> pd.DataFrame:
         """Index = Stunden D+1 (K=3, n=1) und D+2..D+5 (K=N+1); Spalten Ziele, ``resid_mw``, ``n``, ``K``.
 
@@ -388,7 +397,7 @@ class StageA:
                 raise MissingModel(f"kein Stufe-A-Modell für {m0}")
             self.train_month(inputs, m0)
         parts = []
-        h1 = local_day_hours(k.day + dt.timedelta(days=1))
+        h1 = local_day_hours(k.day + Duration(days=1))
         for n, hours in [(1, h1)] + [(n, k.target_hours(n)) for n in TARGET_DAYS]:
             K = 3 if n == 1 else n + 1
             df = self._predict(k, m0, hours, K)
@@ -420,9 +429,9 @@ class PriceCurve:
     """Preis = f(Residuallast, Stunde, Wochenende/Feiertag); montags neu auf den letzten 8 Wochen (monoton in der Residuallast)."""
 
     def __init__(self) -> None:
-        self.curves: dict[dt.date, object] = {}
+        self.curves: dict[Date, object] = {}
 
-    def curve(self, inputs: Inputs, day: dt.date) -> Any:
+    def curve(self, inputs: Inputs, day: Date) -> Any:
         from sklearn.ensemble import HistGradientBoostingRegressor
 
         w0 = week_start(day)
@@ -431,7 +440,7 @@ class PriceCurve:
         cutoff = issue_time(w0)
         ma = measurement_available_at(inputs.meas.index)
         meas = inputs.meas[np.asarray(ma <= cutoff)]
-        meas = meas[meas.index >= local_midnight_utc(w0 - dt.timedelta(days=7 * CURVE_WEEKS))]
+        meas = meas[meas.index >= local_midnight_utc(w0 - Duration(days=7 * CURVE_WEEKS))]
         resid = meas["load_mw"] - meas["wind_on_mw"] - meas["wind_off_mw"] - meas["pv_mw"]
         pa = price_available_at(inputs.price.index)
         price = inputs.price[np.asarray(pa <= cutoff)].reindex(meas.index)
@@ -445,7 +454,7 @@ class PriceCurve:
         self.curves[w0] = mdl
         return mdl
 
-    def price_from_resid(self, inputs: Inputs, day: dt.date, resid: pd.Series) -> pd.Series:
+    def price_from_resid(self, inputs: Inputs, day: Date, resid: pd.Series) -> pd.Series:
         mdl = self.curve(inputs, day)
         if mdl is None:
             return pd.Series(np.nan, index=resid.index)
@@ -455,7 +464,7 @@ class PriceCurve:
             out[ok] = mdl.predict(_curve_X(resid.to_numpy()[ok], resid.index[ok]))
         return pd.Series(out, index=resid.index)
 
-    def drop_weeks_before(self, w0: dt.date) -> None:
+    def drop_weeks_before(self, w0: Date) -> None:
         self.curves = {k: v for k, v in self.curves.items() if k >= w0}
 
 
@@ -463,7 +472,7 @@ class PriceCurve:
 class DayForecast:
     """Ergebnis für einen Ausgabetag: Preise (ct/kWh) und Residuallast-Prognose je Zielstunde D+2..D+5."""
 
-    day: dt.date
+    day: Date
     point: pd.Series  # ct/kWh, Index = alle Zielstunden
     resid_hat: pd.Series  # MW, Index = alle Zielstunden
     offset: float  # Anker (ungedämpft), ct/kWh
@@ -498,7 +507,7 @@ def forecast_day(
     stage_a: StageA,
     curve: PriceCurve,
     auto_train: bool = False,
-    month: Optional[dt.date] = None,
+    month: Optional[Date] = None,
 ) -> DayForecast:
     """``kurve_anker`` für Ausgabetag D: Kurve(Residuallast) + gedämpfter Niveauversatz aus dem bekannten Preis von D+1."""
     sa = stage_a.predict(k, inputs, auto_train=auto_train, month=month)
@@ -539,7 +548,7 @@ def error_record(inputs: Inputs, curve: PriceCurve, fc: DayForecast) -> Optional
     e_p = act_price - f_act - delta
     rec: dict = {"day": fc.day.isoformat(), "n": {}}
     for n in TARGET_DAYS:
-        hrs = local_day_hours(fc.day + dt.timedelta(days=n))
+        hrs = local_day_hours(fc.day + Duration(days=n))
         er, ep = e_r.reindex(hrs), e_p.reindex(hrs)
         ok = er.notna() & ep.notna()
         if len(hrs) < 23 or not bool(ok.all()):
@@ -568,14 +577,14 @@ def _align(rec: dict, keys: list[tuple[int, int, int]], field: str) -> np.ndarra
     return out
 
 
-def usable_records(records: dict[str, dict], day: dt.date) -> list[dict]:
+def usable_records(records: dict[str, dict], day: Date) -> list[dict]:
     """Frühere Ausgabetage D', die an D als Ganzes nutzbar sind: alle Zieltage gemessen (D'+5 <= D-1) und D' >= D-120."""
     out = []
     for d_s, rec in records.items():
-        d = dt.date.fromisoformat(d_s)
-        if d >= day - dt.timedelta(days=WINDOW_DAYS) and d + dt.timedelta(
+        d = parse_day(d_s)
+        if d >= day - Duration(days=WINDOW_DAYS) and d + Duration(
             days=max(TARGET_DAYS)
-        ) <= day - dt.timedelta(days=1):
+        ) <= day - Duration(days=1):
             out.append(rec)
     return sorted(out, key=lambda r: r["day"])
 
@@ -591,9 +600,9 @@ def daily_means(price: pd.Series) -> pd.Series:
     return m
 
 
-def level_asof(dm: pd.Series, last_day: dt.date) -> float:
+def level_asof(dm: pd.Series, last_day: Date) -> float:
     """Mittel der Tagesmittel der 28 lokalen Tage bis einschließlich ``last_day`` (nur bekannte Tage); NaN bei < 20 Tagen."""
-    days = [last_day - dt.timedelta(days=i) for i in range(LEVEL_DAYS)]
+    days = [last_day - Duration(days=i) for i in range(LEVEL_DAYS)]
     v = dm.reindex(days).dropna()
     return float(max(v.mean(), LEVEL_FLOOR)) if len(v) >= LEVEL_MIN_DAYS else float("nan")
 
@@ -624,10 +633,8 @@ def residual_scenarios(
     e_p = np.vstack([_align(r, keys, "e_p") for r in recs])
     if level_scale:
         dm = daily_means(k.price)
-        l_now = level_asof(dm, k.day + dt.timedelta(days=1))
-        g = np.array(
-            [level_asof(dm, dt.date.fromisoformat(r["day"]) + dt.timedelta(days=1)) for r in recs]
-        )
+        l_now = level_asof(dm, k.day + Duration(days=1))
+        g = np.array([level_asof(dm, parse_day(r["day"]) + Duration(days=1)) for r in recs])
         g = np.where(np.isfinite(g) & np.isfinite(l_now), l_now / g, 1.0)
         e_p = e_p * np.clip(g, *SCALE_CLIP)[:, None]
     S, H = e_r.shape

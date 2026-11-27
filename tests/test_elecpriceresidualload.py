@@ -2,7 +2,6 @@
 
 """Tests of the residual-load electricity price provider without network access."""
 
-import datetime as dt
 import json
 from pathlib import Path
 from typing import Any
@@ -22,7 +21,7 @@ from akkudoktoreos.prediction.elecprice import (
 from akkudoktoreos.prediction.elecpriceenergycharts import EnergyChartsElecPrice
 from akkudoktoreos.prediction.elecpriceresidualload import ElecPriceResidualLoad
 from akkudoktoreos.prediction.elecpriceresidualloadengine import ForecastOutcome
-from akkudoktoreos.utils.datetimeutil import to_datetime
+from akkudoktoreos.utils.datetimeutil import Date, to_datetime
 
 DIR_TESTDATA = Path(__file__).absolute().parent.joinpath("testdata")
 
@@ -71,12 +70,12 @@ def test_price_is_known_from_13_local_the_day_before() -> None:
 @pytest.mark.parametrize(
     ("day", "expected_hours"),
     [
-        (dt.date(2026, 3, 29), 23),
-        (dt.date(2026, 10, 25), 25),
-        (dt.date(2026, 11, 23), 24),
+        (Date(2026, 3, 29), 23),
+        (Date(2026, 10, 25), 25),
+        (Date(2026, 11, 23), 24),
     ],
 )
-def test_local_day_hours_follow_daylight_saving(day: dt.date, expected_hours: int) -> None:
+def test_local_day_hours_follow_daylight_saving(day: Date, expected_hours: int) -> None:
     """A local day has 23, 24 or 25 hours."""
     assert len(core.local_day_hours(day)) == expected_hours
 
@@ -84,8 +83,8 @@ def test_local_day_hours_follow_daylight_saving(day: dt.date, expected_hours: in
 def test_german_holidays_include_moveable_feasts() -> None:
     """Easter-dependent holidays are derived."""
     holidays = core.german_holidays(2026)
-    assert dt.date(2026, 4, 3) in holidays  # Good Friday
-    assert dt.date(2026, 12, 25) in holidays
+    assert Date(2026, 4, 3) in holidays  # Good Friday
+    assert Date(2026, 12, 25) in holidays
 
 
 def test_known_hourly_price_keeps_only_complete_hours(provider) -> None:
@@ -99,10 +98,10 @@ def test_known_hourly_price_keeps_only_complete_hours(provider) -> None:
 
 def test_last_complete_local_day(provider) -> None:
     """The latest local day with all hours known is found, a partial day is skipped."""
-    complete = core.local_day_hours(dt.date(2026, 11, 22))
-    partial = core.local_day_hours(dt.date(2026, 11, 23))[:10]
+    complete = core.local_day_hours(Date(2026, 11, 22))
+    partial = core.local_day_hours(Date(2026, 11, 23))[:10]
     hourly = pd.Series(8.0, index=complete.append(partial))
-    assert provider._last_complete_local_day(hourly) == dt.date(2026, 11, 22)
+    assert provider._last_complete_local_day(hourly) == Date(2026, 11, 22)
     assert provider._last_complete_local_day(hourly.iloc[0:0]) is None
 
 
@@ -174,12 +173,12 @@ async def test_model_prices_replace_extrapolation_and_uncertainty_is_written(
     provider, tmp_path
 ) -> None:
     """Model prices are stored for the missing days and the quantile file is written."""
-    hours = core.local_day_hours(dt.date(2026, 11, 24))
+    hours = core.local_day_hours(Date(2026, 11, 24))
     point = pd.Series(7.5, index=hours)
     quantiles = np.tile(np.array([[6.0], [7.0], [7.5], [8.0], [9.0]]), (1, len(hours)))
     outcome = ForecastOutcome(
         forecast=core.DayForecast(
-            day=dt.date(2026, 11, 22),
+            day=Date(2026, 11, 22),
             point=point,
             resid_hat=pd.Series(0.0, index=hours),
             offset=0.5,
@@ -187,7 +186,7 @@ async def test_model_prices_replace_extrapolation_and_uncertainty_is_written(
         ),
         quantiles=quantiles,
         uncertainty_reason=None,
-        model_month=dt.date(2026, 11, 1),
+        model_month=Date(2026, 11, 1),
         calibration=None,
         revision=None,
     )

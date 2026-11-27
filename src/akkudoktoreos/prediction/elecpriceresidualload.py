@@ -15,7 +15,6 @@ Side output (not used by the optimization): ``<data folder>/elecprice_residuallo
 """
 
 import asyncio
-import datetime as dt
 import json
 import time
 from pathlib import Path
@@ -36,7 +35,7 @@ from akkudoktoreos.prediction.elecpriceresidualloadengine import (
     ResidualLoadEngine,
 )
 from akkudoktoreos.prediction.elecpricesmard import ElecPriceSMARD
-from akkudoktoreos.utils.datetimeutil import to_datetime, to_duration
+from akkudoktoreos.utils.datetimeutil import Date, Duration, to_datetime, to_duration
 
 RAW_KEY = "elecprice_marketprice_raw_wh"
 _ENGINES: dict[str, ResidualLoadEngine] = {}
@@ -79,7 +78,7 @@ class ElecPriceResidualLoad(ElecPriceSMARD):
             smard_error = exc
 
         prices = dict(zip(smard.unix_seconds, smard.price, strict=True)) if smard else {}
-        now = pd.Timestamp.now(tz=self.config.general.timezone)
+        now = pd.Timestamp(to_datetime(in_timezone=self.config.general.timezone))
         today = now.normalize()
         tomorrow = today + pd.DateOffset(days=1)
         day_after_tomorrow = today + pd.DateOffset(days=2)
@@ -167,7 +166,7 @@ class ElecPriceResidualLoad(ElecPriceSMARD):
         return (agg.loc[agg["count"] >= per_hour, "mean"] * 1e5).rename("price_ct")
 
     @staticmethod
-    def _last_complete_local_day(hourly_ct: pd.Series) -> Optional[dt.date]:
+    def _last_complete_local_day(hourly_ct: pd.Series) -> Optional[Date]:
         """Latest local day of which all hours are known."""
         if hourly_ct.empty:
             return None
@@ -204,13 +203,11 @@ class ElecPriceResidualLoad(ElecPriceSMARD):
         if known_day is None:
             self._log_fallback("kein vollständiger bekannter Preistag")
             return
-        model_day = known_day - dt.timedelta(days=1)  # D = letzter bekannter Preistag - 1
-        now_local = pd.Timestamp.now(tz=self.config.general.timezone)
+        model_day = known_day - Duration(days=1)  # D = letzter bekannter Preistag - 1
+        today_local = to_datetime(in_timezone=self.config.general.timezone).date()
         engine = get_engine(self._engine_folder())
         core.preload()
-        outcome, reason = await asyncio.to_thread(
-            engine.forecast, model_day, hourly, now_local.date()
-        )
+        outcome, reason = await asyncio.to_thread(engine.forecast, model_day, hourly, today_local)
         if outcome is None:
             self._log_fallback(reason)
             return
@@ -255,14 +252,14 @@ class ElecPriceResidualLoad(ElecPriceSMARD):
         )
         self._write_uncertainty(outcome, model_day)
 
-    def _write_uncertainty(self, outcome: ForecastOutcome, model_day: dt.date) -> None:
+    def _write_uncertainty(self, outcome: ForecastOutcome, model_day: Date) -> None:
         folder = self._engine_folder()
         folder.mkdir(parents=True, exist_ok=True)
         idx = outcome.forecast.point.index
         doc = {
             "provider": self.provider_id(),
             "unit": "ct/kWh",
-            "issued_at": pd.Timestamp.now(tz="UTC").isoformat(),
+            "issued_at": to_datetime(in_timezone="UTC").isoformat(),
             "model_day": model_day.isoformat(),
             "model_month": outcome.model_month.strftime("%Y-%m"),
             "quantile_levels": list(core.QUANTILES),

@@ -1,6 +1,5 @@
 """Daily immutable as-observed revision snapshot and price/band alignment."""
 
-import datetime as dt
 import json
 import os
 import tempfile
@@ -12,6 +11,7 @@ import numpy as np
 import pandas as pd
 
 from akkudoktoreos.prediction import elecpricerevision as runtime
+from akkudoktoreos.utils.datetimeutil import Duration
 
 
 def _write(path: Any, document: Any) -> Any:
@@ -46,7 +46,7 @@ def correct(engine: Any, inputs: Any, k: Any, month: Any, known: Any, fc: Any, q
         now = engine.clock().tz_convert(runtime.ZONE)
         if now.date() != day or now.hour < 13:
             return fc, q, {"status": "awaiting_observed_issue"}
-        monday = day - dt.timedelta(days=day.weekday())
+        monday = day - Duration(days=day.weekday())
         wp = folder / ("weights-" + monday.isoformat() + ".json")
         if not wp.exists():
             return fc, q, {"status": "missing_weekly_fit"}
@@ -54,7 +54,7 @@ def correct(engine: Any, inputs: Any, k: Any, month: Any, known: Any, fc: Any, q
         if weights["week"] != monday.isoformat():
             raise ValueError("weight week mismatch")
         i = fc.point.index
-        d1i = runtime.hours(day + dt.timedelta(days=1))
+        d1i = runtime.hours(day + Duration(days=1))
         a = known.reindex(d1i)
         if not np.isfinite(a).all():
             return fc, q, {"status": "incomplete_published_day"}
@@ -77,7 +77,7 @@ def correct(engine: Any, inputs: Any, k: Any, month: Any, known: Any, fc: Any, q
             frame[col + "_gw"] = sa[col + "_mw"].reindex(i) / 1000
         if not np.isfinite(frame.to_numpy()).all() or not np.isfinite(d1.to_numpy()).all():
             return fc, q, {"status": "incomplete_inputs"}
-        prev = folder / ("issue-" + (day - dt.timedelta(days=1)).isoformat() + ".json")
+        prev = folder / ("issue-" + (day - Duration(days=1)).isoformat() + ".json")
         previous = _read_frame(json.loads(prev.read_text())) if prev.exists() else None
         features = runtime.feature_frame(frame, d1, previous, day)
         if features is None:

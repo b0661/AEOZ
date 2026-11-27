@@ -1,10 +1,11 @@
 """Hourly ct/kWh correction. Apply only to the forecast portion D+2 through D+5."""
 
-import datetime as dt
 from typing import Any
 
 import numpy as np
 import pandas as pd
+
+from akkudoktoreos.utils.datetimeutil import Duration
 
 ZONE = "Europe/Berlin"
 DAMP = {2: 0.8, 3: 0.6, 4: 0.5, 5: 0.4}
@@ -46,10 +47,10 @@ def hours(day: Any) -> Any:
 
 def feature_frame(frame: Any, d1: Any, previous: Any, issue_date: Any) -> Any:
     day = pd.Timestamp(issue_date).date()
-    tomorrow = day + dt.timedelta(days=1)
+    tomorrow = day + Duration(days=1)
     expected = hours(tomorrow)
-    targets = hours(day + dt.timedelta(days=2)).append(
-        [hours(day + dt.timedelta(days=h)) for h in (3, 4, 5)]
+    targets = hours(day + Duration(days=2)).append(
+        [hours(day + Duration(days=h)) for h in (3, 4, 5)]
     )
     if not frame.index.equals(targets) or not d1.index.equals(expected):
         return None
@@ -103,7 +104,7 @@ def feature_frame(frame: Any, d1: Any, previous: Any, issue_date: Any) -> Any:
 
 def apply_revision(frame: Any, d1: Any, previous: Any, weights: Any, issue_date: Any) -> Any:
     day = pd.Timestamp(issue_date).date()
-    monday = day - dt.timedelta(days=day.weekday())
+    monday = day - Duration(days=day.weekday())
     output = frame.point.copy()
     if weights.get("week") != monday.isoformat():
         return output

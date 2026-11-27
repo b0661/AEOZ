@@ -37,6 +37,7 @@ from akkudoktoreos.prediction.elecpriceakkudoktor import ElecPriceAkkudoktor
 from akkudoktoreos.prediction.elecpriceenergycharts import ElecPriceEnergyCharts
 from akkudoktoreos.prediction.elecpricefixed import ElecPriceFixed
 from akkudoktoreos.prediction.elecpriceimport import ElecPriceImport
+from akkudoktoreos.prediction.elecpriceresidualload import ElecPriceResidualLoad
 from akkudoktoreos.prediction.elecpricesmard import ElecPriceSMARD
 from akkudoktoreos.prediction.elecpricetibber import ElecPriceTibber
 from akkudoktoreos.prediction.feedintariffakkudoktor import FeedInTariffAkkudoktor
@@ -95,6 +96,7 @@ elecprice_akkudoktor = ElecPriceAkkudoktor()
 elecprice_energy_charts = ElecPriceEnergyCharts()
 elecprice_fixed = ElecPriceFixed()
 elecprice_import = ElecPriceImport()
+elecprice_residual_load = ElecPriceResidualLoad()
 elecprice_smard = ElecPriceSMARD()
 elecprice_tibber = ElecPriceTibber()
 feedintariff_akkudoktor = FeedInTariffAkkudoktor()
@@ -130,6 +132,7 @@ PredictionProviderType = Union[
     ElecPriceEnergyCharts,
     ElecPriceFixed,
     ElecPriceImport,
+    ElecPriceResidualLoad,
     ElecPriceSMARD,
     ElecPriceTibber,
     FeedInTariffAkkudoktor,
@@ -191,6 +194,7 @@ def prediction_providers() -> list[PredictionProviderType]:
         elecprice_energy_charts, \
         elecprice_fixed, \
         elecprice_import, \
+        elecprice_residual_load, \
         elecprice_smard, \
         elecprice_tibber, \
         feedintariff_akkudoktor, \
@@ -233,6 +237,7 @@ def prediction_providers() -> list[PredictionProviderType]:
         elecprice_energy_charts,
         elecprice_fixed,
         elecprice_import,
+        elecprice_residual_load,
         elecprice_smard,
         elecprice_tibber,
         feedintariff_akkudoktor,

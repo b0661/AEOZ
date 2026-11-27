@@ -235,6 +235,8 @@ Configuration options:
     - `ElecPriceEnergyCharts`: Retrieves from Energy-Charts.info.
     - `ElecPriceFixed`: Caluclates from configured time window prices.
     - `ElecPriceImport`: Imports from a file or JSON string or by endpoint data provision.
+    - `ElecPriceResidualLoad`: Retrieves published prices from SMARD and forecasts the following
+      days from the residual load.
 
   - `elecpricefixed.elecprice_marketprice_amt_kwh.windows`: The time windows with associated
     electricity prices.
@@ -317,6 +319,22 @@ data and rely on file/JSON imports only for initial setup.
 :class: note
 No fees are applied, even if given by the `ElecFee` prediction.
 :::
+
+### ElecPriceResidualLoad Provider
+
+The `ElecPriceResidualLoad` provider builds on `ElecPriceSMARD`: published SMARD day-ahead prices
+(DE-LU), with Energy-Charts filling missing slots, are kept as they are. For the days after the
+last published day it replaces the seasonal ETS extrapolation by a model that predicts the residual
+load (load minus wind and PV) from the ECMWF weather forecast (Open-Meteo, 12 weather points) and
+turns it into a price with a monotonic price curve anchored at the known price level (days D+2 to
+D+5). Beyond D+5 and whenever the model is not available (no data yet, not trained, source error)
+the behaviour of `ElecPriceSMARD` is kept and a message is logged.
+
+The provider needs no settings of its own beyond `elecprice.smard.region` and stores its data
+(SMARD and weather cache, monthly models, error history) in the folder `elecprice_residualload`
+of the data folder. After each update it writes the 10/25/50/75/90 % quantiles of the price
+forecast to `uncertainty.json` there. The file is informational only and not used by the
+optimization.
 
 ### ElecPriceSMARD Provider
 

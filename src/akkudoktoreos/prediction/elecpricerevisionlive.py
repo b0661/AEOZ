@@ -38,6 +38,23 @@ def _read_frame(doc: Any) -> Any:
 
 
 def correct(engine: Any, inputs: Any, k: Any, month: Any, known: Any, fc: Any, q: Any) -> Any:
+    """Revise the forecast of an issue day once and keep the revision as an immutable snapshot.
+
+    Args:
+        engine: The residual-load engine (folder, clock, models, curves).
+        inputs: The model inputs.
+        k: The knowledge of the issue day.
+        month: The monthly model used.
+        known: Known hourly prices in ct/kWh.
+        fc: The day forecast.
+        q: The quantiles, None without them.
+
+    Returns:
+        (forecast, quantiles, revision information); unchanged with a status when no revision is possible.
+
+    Raises:
+        ValueError: The weights or the stored snapshot do not match the issue.
+    """
     day = fc.day
     folder = engine.folder / "revision_v1"
     folder.mkdir(exist_ok=True)

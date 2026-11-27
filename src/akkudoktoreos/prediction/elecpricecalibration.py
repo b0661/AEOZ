@@ -15,8 +15,10 @@ from typing import Any
 from akkudoktoreos.utils.datetimeutil import Duration, to_datetime
 
 TZ = "Europe/Berlin"
-# An ISO 8601 date-time string that names its offset.
-_AWARE_TIME = re.compile(r"(Z|[+-]\d{2}:?\d{2})$")
+# An ISO 8601 date-time string with a time of day that names its offset.
+_AWARE_TIME = re.compile(r"T\d{2}:\d{2}.*(Z|[+-]\d{2}(:?\d{2})?)$")
+# An ISO 8601 calendar date in its extended form, the form the archive stores.
+_ISO_DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
 LEVELS = ("0.1", "0.25", "0.5", "0.75", "0.9")
 CALIBRATED_HORIZONS = (4, 5)
 MIN_DAYS = 40
@@ -32,6 +34,8 @@ def _number(value: Any) -> Any:
 
 def _day(value: Any) -> Any:
     if isinstance(value, str):
+        if not _ISO_DAY.fullmatch(value):
+            raise ValueError(f"model day must be an ISO date, not {value!r}")
         return to_datetime(value, in_timezone=TZ).date()
     if hasattr(value, "hour") or not hasattr(value, "toordinal"):
         raise ValueError("model day must be a date")
@@ -83,6 +87,17 @@ def _quantile(values: Any, probability: Any, upper: Any) -> Any:
 
 
 def new_archive(basis_version: Any) -> Any:
+    """Return an empty raw quantile archive.
+
+    Args:
+        basis_version: Version of the model basis the archive belongs to.
+
+    Returns:
+        The archive.
+
+    Raises:
+        ValueError: No basis version is given.
+    """
     if not isinstance(basis_version, str) or not basis_version:
         raise ValueError("basis version is required")
     return {"schema_version": SCHEMA_VERSION, "basis_version": basis_version, "entries": {}}
@@ -231,6 +246,18 @@ def fit_parameters(
 def apply_parameters(
     raw_q: Any, forecast_hours: Any, model_day: Any, parameters: Any, *, mode: Any
 ) -> Any:
+    """Widen the outer quantiles of the calibrated horizons by the fitted parameters.
+
+    Args:
+        raw_q: Raw quantiles, 5 x hours.
+        forecast_hours: The UTC hours of D+2..D+5.
+        model_day: The issue day D.
+        parameters: Horizon -> (lower, upper) correction; None keeps the raw quantiles.
+        mode: ``additive`` or ``normalized``.
+
+    Returns:
+        The new quantiles, 5 x hours.
+    """
     day = _day(model_day)
     hours = _validate_hours(forecast_hours, day)
     result = _validate_raw(raw_q, len(hours))

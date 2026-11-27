@@ -154,7 +154,7 @@ class ElecPriceResidualLoad(ElecPriceSMARD):
         if now - last.get(reason, 0.0) > _LOG_THROTTLE_S:
             last[reason] = now
             self.__class__._last_fallback_log = last  # type: ignore[attr-defined]
-            logger.warning("ElecPriceResidualLoad: Rückfall auf ETS ({})", reason)
+            logger.warning("ElecPriceResidualLoad: falling back to ETS ({})", reason)
 
     @staticmethod
     def _known_hourly_ct(raw_wh: pd.Series) -> pd.Series:
@@ -195,15 +195,15 @@ class ElecPriceResidualLoad(ElecPriceSMARD):
             end_datetime=to_datetime(highest).add(seconds=1),
         )
         if raw.empty:
-            self._log_fallback("keine bekannten Preise")
+            self._log_fallback("no known prices")
             return
         resolution = self._resolution_seconds(raw)
         hourly = self._known_hourly_ct(raw)
         known_day = self._last_complete_local_day(hourly)
         if known_day is None:
-            self._log_fallback("kein vollständiger bekannter Preistag")
+            self._log_fallback("no complete known price day")
             return
-        model_day = known_day - Duration(days=1)  # D = letzter bekannter Preistag - 1
+        model_day = known_day - Duration(days=1)  # D = last known price day - 1
         today_local = to_datetime(in_timezone=self.config.general.timezone).date()
         engine = get_engine(self._engine_folder())
         core.preload()
@@ -229,7 +229,7 @@ class ElecPriceResidualLoad(ElecPriceSMARD):
         vals_ct = point.reindex(hour_of_slot).to_numpy()
         ok = np.isfinite(vals_ct)
         if not ok.any():
-            self._log_fallback("Modell liefert keine Preise für den Prognosezeitraum")
+            self._log_fallback("the model gives no prices for the forecast period")
             return
         tz = self.config.general.timezone
         series = pd.Series(
@@ -242,8 +242,8 @@ class ElecPriceResidualLoad(ElecPriceSMARD):
             end_datetime=to_datetime(series.index.max()) + to_duration("1 second"),
         )
         logger.info(
-            "ElecPriceResidualLoad: Modellpreise für {} Slots ab {} übernommen (Modelltag D={}, Anker {:+.2f} ct/kWh, "
-            "Modellmonat {:%Y-%m})",
+            "ElecPriceResidualLoad: model prices taken for {} slots from {} (model day D={}, anchor {:+.2f} "
+            "ct/kWh, model month {:%Y-%m})",
             int(ok.sum()),
             series.index.min(),
             model_day,

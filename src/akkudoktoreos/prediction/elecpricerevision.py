@@ -39,6 +39,7 @@ FEATURES = {"half": RAMPS + PROFILE, "revision": RAMPS + PROFILE + CHANGES}
 
 
 def hours(day: Any) -> Any:
+    """Return the UTC hours of the local ``day``."""
     left = pd.Timestamp(day, tz=ZONE)
     return pd.date_range(left, left + pd.DateOffset(days=1), inclusive="left", freq="h").tz_convert(
         "UTC"
@@ -46,6 +47,17 @@ def hours(day: Any) -> Any:
 
 
 def feature_frame(frame: Any, d1: Any, previous: Any, issue_date: Any) -> Any:
+    """Return the revision features of the target hours.
+
+    Args:
+        frame: Point forecast and its components per target hour of D+2..D+5.
+        d1: Known price (``actual``) and curve price (``curve``) of D+1.
+        previous: The frame of the issue the day before, None without one.
+        issue_date: The issue day D.
+
+    Returns:
+        The frame with the features, None if the hours do not match the issue day.
+    """
     day = pd.Timestamp(issue_date).date()
     tomorrow = day + Duration(days=1)
     expected = hours(tomorrow)
@@ -103,6 +115,18 @@ def feature_frame(frame: Any, d1: Any, previous: Any, issue_date: Any) -> Any:
 
 
 def apply_revision(frame: Any, d1: Any, previous: Any, weights: Any, issue_date: Any) -> Any:
+    """Return the point forecast corrected by the weekly fitted revision weights.
+
+    Args:
+        frame: Point forecast and its components per target hour of D+2..D+5.
+        d1: Known price (``actual``) and curve price (``curve``) of D+1.
+        previous: The frame of the issue the day before, None without one.
+        weights: The weekly fitted weights per horizon and feature set.
+        issue_date: The issue day D.
+
+    Returns:
+        The corrected point forecast; unchanged without weights of the week or matching hours.
+    """
     day = pd.Timestamp(issue_date).date()
     monday = day - Duration(days=day.weekday())
     output = frame.point.copy()

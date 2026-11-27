@@ -12,6 +12,7 @@ import pandas as pd
 import pytest
 
 from akkudoktoreos.core.coreabc import get_ems
+from akkudoktoreos.prediction import elecpricecalibration as calibration
 from akkudoktoreos.prediction import elecpriceresidualloadcore as core
 from akkudoktoreos.prediction import elecpriceresidualloaddata as data
 from akkudoktoreos.prediction.elecprice import (
@@ -20,7 +21,10 @@ from akkudoktoreos.prediction.elecprice import (
 )
 from akkudoktoreos.prediction.elecpriceenergycharts import EnergyChartsElecPrice
 from akkudoktoreos.prediction.elecpriceresidualload import ElecPriceResidualLoad
-from akkudoktoreos.prediction.elecpriceresidualloadengine import ForecastOutcome
+from akkudoktoreos.prediction.elecpriceresidualloadengine import (
+    ForecastOutcome,
+    ResidualLoadEngine,
+)
 from akkudoktoreos.utils.datetimeutil import Date, to_datetime
 
 DIR_TESTDATA = Path(__file__).absolute().parent.joinpath("testdata")
@@ -44,20 +48,6 @@ def provider(config_eos):
     assert provider.enabled()
     provider._db_reset_state()
     return provider
-
-
-def test_provider_id_is_registered() -> None:
-    """The provider id is valid for the configuration without a prediction instance."""
-    assert ElecPriceResidualLoad.provider_id() == "ElecPriceResidualLoad"
-    assert "ElecPriceResidualLoad" in elecprice_provider_ids()
-
-
-def test_production_config_value_is_accepted(config_eos) -> None:
-    """The production configuration (provider only, no own settings) validates."""
-    settings = ElecPriceCommonSettings.model_validate(
-        {"provider": "ElecPriceResidualLoad", "smard": {"region": "DE-LU"}}
-    )
-    assert settings.provider == "ElecPriceResidualLoad"
 
 
 def test_price_is_known_from_13_local_the_day_before() -> None:
@@ -85,24 +75,6 @@ def test_german_holidays_include_moveable_feasts() -> None:
     holidays = core.german_holidays(2026)
     assert Date(2026, 4, 3) in holidays  # Good Friday
     assert Date(2026, 12, 25) in holidays
-
-
-def test_known_hourly_price_keeps_only_complete_hours(provider) -> None:
-    """Quarter-hour prices become hourly means in ct/kWh, an incomplete last hour is dropped."""
-    index = pd.date_range("2026-11-23T10:00Z", periods=6, freq="15min")  # 10:00 .. 11:15
-    raw_wh = pd.Series([0.0001] * 4 + [0.0003, 0.0003], index=index)  # EUR/Wh
-    hourly = provider._known_hourly_ct(raw_wh)
-    assert list(hourly.index) == [pd.Timestamp("2026-11-23T10:00Z")]
-    assert hourly.iloc[0] == pytest.approx(10.0)
-
-
-def test_last_complete_local_day(provider) -> None:
-    """The latest local day with all hours known is found, a partial day is skipped."""
-    complete = core.local_day_hours(Date(2026, 11, 22))
-    partial = core.local_day_hours(Date(2026, 11, 23))[:10]
-    hourly = pd.Series(8.0, index=complete.append(partial))
-    assert provider._last_complete_local_day(hourly) == Date(2026, 11, 22)
-    assert provider._last_complete_local_day(hourly.iloc[0:0]) is None
 
 
 def test_fetch_smard_series_from_recorded_response(smard_recording) -> None:
@@ -142,80 +114,159 @@ def test_parse_weather_returns_all_lead_frames() -> None:
         assert list(frame.columns) == core.weather_columns()
         assert len(frame) == 3
 
-    with pytest.raises(ValueError, match="Punkte"):
+    with pytest.raises(ValueError, match="points"):
         data.parse_weather(json.dumps(entries[:1]).encode())
 
 
-def test_fetch_error_falls_back_to_smard(provider) -> None:
-    """Without usable Energy-Charts data the SMARD result is returned unchanged."""
-    smard = EnergyChartsElecPrice(
-        unix_seconds=[1_795_000_000],
-        price=[80.0],
-        license_info="SMARD",
-        unit="EUR/MWh",
-        deprecated=False,
-    )
-    with (
-        patch(
-            "akkudoktoreos.prediction.elecpriceresidualload.ElecPriceSMARD._request_forecast",
-            return_value=smard,
-        ),
-        patch(
-            "akkudoktoreos.prediction.elecpriceresidualload.ElecPriceEnergyCharts._request_forecast",
-            side_effect=ValueError("down"),
-        ),
-    ):
-        assert provider._request_forecast(start_date="2026-11-23") is smard
+class TestElecPriceResidualLoad:
+    """The provider: registration, known prices, fallback and model prices."""
+
+    def test_provider_id_is_registered(self) -> None:
+        """The provider id is valid for the configuration without a prediction instance."""
+        assert ElecPriceResidualLoad.provider_id() == "ElecPriceResidualLoad"
+        assert "ElecPriceResidualLoad" in elecprice_provider_ids()
+
+    def test_production_config_value_is_accepted(self, config_eos) -> None:
+        """The production configuration (provider only, no own settings) validates."""
+        settings = ElecPriceCommonSettings.model_validate(
+            {"provider": "ElecPriceResidualLoad", "smard": {"region": "DE-LU"}}
+        )
+        assert settings.provider == "ElecPriceResidualLoad"
+
+    def test_known_hourly_price_keeps_only_complete_hours(self, provider) -> None:
+        """Quarter-hour prices become hourly means in ct/kWh, an incomplete last hour is dropped."""
+        index = pd.date_range("2026-11-23T10:00Z", periods=6, freq="15min")  # 10:00 .. 11:15
+        raw_wh = pd.Series([0.0001] * 4 + [0.0003, 0.0003], index=index)  # EUR/Wh
+        hourly = provider._known_hourly_ct(raw_wh)
+        assert list(hourly.index) == [pd.Timestamp("2026-11-23T10:00Z")]
+        assert hourly.iloc[0] == pytest.approx(10.0)
+
+    def test_last_complete_local_day(self, provider) -> None:
+        """The latest local day with all hours known is found, a partial day is skipped."""
+        complete = core.local_day_hours(Date(2026, 11, 22))
+        partial = core.local_day_hours(Date(2026, 11, 23))[:10]
+        hourly = pd.Series(8.0, index=complete.append(partial))
+        assert provider._last_complete_local_day(hourly) == Date(2026, 11, 22)
+        assert provider._last_complete_local_day(hourly.iloc[0:0]) is None
+
+    def test_fetch_error_falls_back_to_smard(self, provider) -> None:
+        """Without usable Energy-Charts data the SMARD result is returned unchanged."""
+        smard = EnergyChartsElecPrice(
+            unix_seconds=[1_795_000_000],
+            price=[80.0],
+            license_info="SMARD",
+            unit="EUR/MWh",
+            deprecated=False,
+        )
+        with (
+            patch(
+                "akkudoktoreos.prediction.elecpriceresidualload.ElecPriceSMARD._request_forecast",
+                return_value=smard,
+            ),
+            patch(
+                "akkudoktoreos.prediction.elecpriceresidualload.ElecPriceEnergyCharts._request_forecast",
+                side_effect=ValueError("down"),
+            ),
+        ):
+            assert provider._request_forecast(start_date="2026-11-23") is smard
+
+    @pytest.mark.asyncio
+    async def test_model_prices_replace_extrapolation_and_uncertainty_is_written(
+        self, provider, tmp_path
+    ) -> None:
+        """Model prices are stored for the missing days and the quantile file is written."""
+        hours = core.local_day_hours(Date(2026, 11, 24))
+        point = pd.Series(7.5, index=hours)
+        quantiles = np.tile(np.array([[6.0], [7.0], [7.5], [8.0], [9.0]]), (1, len(hours)))
+        outcome = ForecastOutcome(
+            forecast=core.DayForecast(
+                day=Date(2026, 11, 22),
+                point=point,
+                resid_hat=pd.Series(0.0, index=hours),
+                offset=0.5,
+                anchor_hours=24,
+            ),
+            quantiles=quantiles,
+            uncertainty_reason=None,
+            model_month=Date(2026, 11, 1),
+            calibration=None,
+            revision=None,
+        )
+
+        class StubEngine:
+            def forecast(self, day, known, today):
+                return outcome, "ok"
+
+        provider.config.general.data_folder_path = tmp_path
+        known = pd.Series(
+            0.00008, index=pd.date_range("2026-11-22T23:00Z", "2026-11-23T22:45Z", freq="15min")
+        )
+        await provider.key_from_series("elecprice_marketprice_raw_wh", known)
+        provider.highest_orig_datetime = to_datetime(
+            "2026-11-24 00:00:00", in_timezone="Europe/Berlin"
+        )
+
+        with patch(
+            "akkudoktoreos.prediction.elecpriceresidualload.get_engine", return_value=StubEngine()
+        ):
+            await provider._apply_model()
+
+        stored = await provider.key_to_raw_series(
+            key="elecprice_marketprice_raw_wh",
+            start_datetime=to_datetime("2026-11-24 00:00:00", in_timezone="Europe/Berlin"),
+            end_datetime=to_datetime("2026-11-24 23:59:00", in_timezone="Europe/Berlin"),
+        )
+        assert len(stored) >= len(hours)
+        np.testing.assert_allclose(stored.to_numpy(), 7.5e-5)  # 7.5 ct/kWh in EUR/Wh
+        written = json.loads((tmp_path / "elecprice_residualload" / "uncertainty.json").read_text())
+        assert written["provider"] == "ElecPriceResidualLoad"
+        assert written["unit"] == "ct/kWh"
+        assert len(written["hours_utc"]) == len(hours)
+        assert set(written["quantiles"]) == {"0.1", "0.25", "0.5", "0.75", "0.9"}
 
 
-@pytest.mark.asyncio
-async def test_model_prices_replace_extrapolation_and_uncertainty_is_written(
-    provider, tmp_path
-) -> None:
-    """Model prices are stored for the missing days and the quantile file is written."""
-    hours = core.local_day_hours(Date(2026, 11, 24))
-    point = pd.Series(7.5, index=hours)
-    quantiles = np.tile(np.array([[6.0], [7.0], [7.5], [8.0], [9.0]]), (1, len(hours)))
-    outcome = ForecastOutcome(
-        forecast=core.DayForecast(
-            day=Date(2026, 11, 22),
-            point=point,
-            resid_hat=pd.Series(0.0, index=hours),
-            offset=0.5,
-            anchor_hours=24,
-        ),
-        quantiles=quantiles,
-        uncertainty_reason=None,
-        model_month=Date(2026, 11, 1),
-        calibration=None,
-        revision=None,
-    )
+class TestElecPriceCalibrationTimes:
+    """Model days and forecast hours of the calibration archive."""
 
-    class StubEngine:
-        def forecast(self, day, known, today):
-            return outcome, "ok"
+    def test_a_model_day_is_an_iso_date(self) -> None:
+        assert calibration._day("2026-01-10") == Date(2026, 1, 10)
+        assert calibration._day(Date(2026, 1, 10)) == Date(2026, 1, 10)
+        for value in ("22.11.2026", "2026-11-22T23:30Z", 20261122):
+            with pytest.raises(ValueError, match="model day"):
+                calibration._day(value)
 
-    provider.config.general.data_folder_path = tmp_path
-    known = pd.Series(
-        0.00008, index=pd.date_range("2026-11-22T23:00Z", "2026-11-23T22:45Z", freq="15min")
-    )
-    await provider.key_from_series("elecprice_marketprice_raw_wh", known)
-    provider.highest_orig_datetime = to_datetime("2026-11-24 00:00:00", in_timezone="Europe/Berlin")
+    def test_a_forecast_hour_names_its_offset(self) -> None:
+        expected = to_datetime("2026-01-01T00:00:00Z")
+        for value in ("2026-01-01T00:00:00Z", "2026-01-01T01:00:00+01:00", "2026-01-01T01:00+01"):
+            assert calibration._time(value) == expected
+        for value in ("2026-01-01T00:00:00", "2026-01-01"):
+            with pytest.raises(ValueError, match="timezone"):
+                calibration._time(value)
 
-    with patch(
-        "akkudoktoreos.prediction.elecpriceresidualload.get_engine", return_value=StubEngine()
-    ):
-        await provider._apply_model()
 
-    stored = await provider.key_to_raw_series(
-        key="elecprice_marketprice_raw_wh",
-        start_datetime=to_datetime("2026-11-24 00:00:00", in_timezone="Europe/Berlin"),
-        end_datetime=to_datetime("2026-11-24 23:59:00", in_timezone="Europe/Berlin"),
-    )
-    assert len(stored) >= len(hours)
-    np.testing.assert_allclose(stored.to_numpy(), 7.5e-5)  # 7.5 ct/kWh in EUR/Wh
-    written = json.loads((tmp_path / "elecprice_residualload" / "uncertainty.json").read_text())
-    assert written["provider"] == "ElecPriceResidualLoad"
-    assert written["unit"] == "ct/kWh"
-    assert len(written["hours_utc"]) == len(hours)
-    assert set(written["quantiles"]) == {"0.1", "0.25", "0.5", "0.75", "0.9"}
+class TestResidualLoadEngine:
+    """Background work of the engine."""
+
+    def test_the_weather_refresh_takes_the_utc_date(self, tmp_path) -> None:
+        # 00:30 in Berlin is still the day before in UTC, the zone of the weather request.
+        local_now = pd.Timestamp("2026-01-10T00:30:00", tz="Europe/Berlin")
+        def no_network(url: str, params: dict | None = None) -> bytes:
+            raise AssertionError(f"no request expected: {url}")
+
+        engine = ResidualLoadEngine(tmp_path, get=no_network, clock=lambda: local_now)
+        engine._loaded = True
+        engine._smard = pd.DataFrame()
+        engine._smard_at = float("inf")
+        requested: list[Any] = []
+
+        class Stop(Exception):
+            pass
+
+        def update_weather(get: Any, today: Any, sleep: Any = None) -> Any:
+            requested.append(today)
+            raise Stop
+
+        engine.cache.update_weather = update_weather  # type: ignore[method-assign]
+        with pytest.raises(Stop):
+            engine.run_once(Date(2026, 1, 10))
+        assert requested == [Date(2026, 1, 9)]

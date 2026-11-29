@@ -883,7 +883,8 @@ class TestPVLearningStoreWeather:
         digest = persistent_store.archive_weather(WEATHER, issued)
         reopened = PVLearningStore(tmp_path / "no-legacy.sqlite3")
         assert reopened.counts()["weather"] == 1
-        assert reopened.archive_weather(WEATHER, issued + pd.Timedelta(hours=1)) == digest
+        # A minute later the stored future inputs are the same: a duplicate.
+        assert reopened.archive_weather(WEATHER, issued + pd.Timedelta(minutes=1)) == digest
         assert backend_count(reopened, "weather") == 1
 
     def test_a_second_response_at_the_same_instant_is_not_archived(self, persistent_store):
@@ -893,6 +894,28 @@ class TestPVLearningStoreWeather:
         persistent_store.archive_weather(other, issued)
         assert persistent_store.counts()["weather"] == 1
         assert backend_count(persistent_store, "weather") == 1
+
+    def test_a_refetch_with_other_past_rows_is_a_duplicate(self, persistent_store):
+        issued = pd.Timestamp("2026-09-01T12:01Z")
+        digest = persistent_store.archive_weather(WEATHER, issued)
+        refetch = dict(
+            minutely_15=dict(
+                time=["2026-09-01T11:45Z", "2026-09-01T12:00Z", "2026-09-01T13:15Z"],
+                shortwave_radiation=[1, 2, 600],
+            ),
+            generationtime_ms=0.7,
+        )
+        later = issued + pd.Timedelta(minutes=1)
+        assert persistent_store.archive_weather(refetch, later) == digest
+        assert backend_count(persistent_store, "weather") == 1
+
+    def test_other_units_are_a_new_weather_input(self, persistent_store):
+        issued = pd.Timestamp("2026-09-01T12:01Z")
+        digest = persistent_store.archive_weather(WEATHER, issued)
+        other_units = dict(WEATHER, minutely_15_units=dict(shortwave_radiation="kW/m2"))
+        later = issued + pd.Timedelta(minutes=1)
+        assert persistent_store.archive_weather(other_units, later) != digest
+        assert backend_count(persistent_store, "weather") == 2
 
     def test_a_failed_backend_write_is_reported(self, persistent_store):
         from unittest.mock import AsyncMock
@@ -1036,3 +1059,82 @@ class TestResponseVersion:
             await provider._update_data()
         assert issued
         assert {payload["response_version"] for payload in issued} == {RESPONSE_VERSION}
+
+
+class TestPVLearningStoreThinning:
+    """One archived short-term forecast per target and 15-minute lead stage."""
+
+    TARGET = pd.Timestamp("2026-09-02T08:00Z")
+    LEADS = (29, 25, 22, 20, 17, 14, 10)  # stages 30, 30, 30, 30, 30, 15, 15
+
+    def test_remember_keeps_the_forecast_closest_to_the_stage_centre(self, tmp_path):
+        store = PVLearningStore(tmp_path / "learning.sqlite3")
+        assert self.leads_after(store, self.LEADS) == [10, 22]  # centres 7.5 and 22.5
+
+    def leads_after(self, store: PVLearningStore, leads: tuple[int, ...]) -> list[float]:
+        """Remember one forecast per lead (minutes before the target); return the kept leads."""
+        for minutes in leads:
+            store.remember(
+                "a",
+                self.TARGET - pd.Timedelta(minutes=minutes),
+                [(self.TARGET, dict(plant_raw_w=minutes, features=None))],
+                "Europe/Berlin",
+            )
+        with store.connection() as db:
+            return [r[0] for r in db.execute("SELECT lead_minutes FROM forecasts ORDER BY 1")]
+
+    def test_a_lead_on_a_stage_edge_belongs_to_the_stage_it_ends(self, tmp_path):
+        # 15 ends stage (0, 15], 30 and 16 belong to (15, 30], where 16 is closer to 22.5.
+        store = PVLearningStore(tmp_path / "learning.sqlite3")
+        assert self.leads_after(store, (30, 16, 15)) == [15, 16]
+
+    def test_of_two_equally_close_forecasts_the_first_stays(self, tmp_path):
+        store = PVLearningStore(tmp_path / "learning.sqlite3")
+        assert self.leads_after(store, (25, 20)) == [25]
+
+    def test_a_closer_forecast_replaces_the_stored_one_also_in_the_backend(
+        self, persistent_store
+    ):
+        assert self.leads_after(persistent_store, (29, 22)) == [22]
+        assert backend_count(persistent_store, "forecasts") == 1
+
+    def test_only_forecasts_under_two_hours_ahead_are_archived_short_term(self, tmp_path):
+        store = PVLearningStore(tmp_path / "learning.sqlite3")
+        assert self.leads_after(store, (130, 125, 121)) == []
+        assert self.leads_after(store, (119, 118)) == [118]
+
+    @pytest.mark.parametrize(
+        ("leads", "kept"),
+        [
+            ((29, 25, 22, 20, 17, 14, 10), [10, 22]),
+            ((30, 16, 15), [15, 16]),  # stage edges
+            ((25, 20), [25]),  # equally close: the earlier issue stays
+        ],
+    )
+    def test_existing_archives_are_thinned_once_by_the_same_rule(self, tmp_path, leads, kept):
+        store = PVLearningStore(tmp_path / "learning.sqlite3")
+        with store.connection() as db:
+            for minutes in leads:
+                issue = store.milliseconds(self.TARGET - pd.Timedelta(minutes=minutes))
+                db.execute(
+                    "INSERT INTO forecasts(signature,issue_ms,target_ms,lead_minutes,payload,updated_ms) VALUES (?,?,?,?,'{}',?)",
+                    ("a", issue, store.milliseconds(self.TARGET), float(minutes), issue),
+                )
+        store._thin_history()
+        store._thin_history()
+        with store.connection() as db:
+            stored = [r[0] for r in db.execute("SELECT lead_minutes FROM forecasts ORDER BY 1")]
+        assert stored == kept
+
+    def test_thinning_deletes_in_the_backend_at_start(self, persistent_store, tmp_path):
+        with persistent_store.connection() as db:
+            for minutes in self.LEADS:
+                issue = persistent_store.milliseconds(self.TARGET - pd.Timedelta(minutes=minutes))
+                db.execute(
+                    "INSERT INTO forecasts(signature,issue_ms,target_ms,lead_minutes,payload,updated_ms) VALUES (?,?,?,?,'{}',?)",
+                    ("a", issue, persistent_store.milliseconds(self.TARGET), float(minutes), issue),
+                )
+        assert backend_count(persistent_store, "forecasts") == len(self.LEADS)
+        reopened = PVLearningStore(tmp_path / "no-legacy.sqlite3")
+        assert reopened.counts()["forecasts"] == 2
+        assert backend_count(reopened, "forecasts") == 2

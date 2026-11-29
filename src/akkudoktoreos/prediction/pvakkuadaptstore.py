@@ -4,6 +4,7 @@ import asyncio
 import hashlib
 import itertools
 import json
+import math
 import os
 import sqlite3
 import threading
@@ -155,6 +156,22 @@ class PVLearningStore:
                 )
             )
             _DatabaseWorker.run(self.database.flush())
+        self._thin_history()
+
+    def _thin_history(self) -> None:
+        """Drop archived forecasts that are redundant within their 15-minute lead stage.
+
+        Keeps per signature, target and stage the row closest to the stage centre,
+        the same rule ``remember`` applies to new rows. Idempotent; deletions reach
+        the backend through the change tracking.
+        """
+        with self.connection() as db:
+            db.execute(
+                """DELETE FROM forecasts WHERE id IN (SELECT id FROM (SELECT id, ROW_NUMBER() OVER (
+                PARTITION BY signature,target_ms,CAST((lead_minutes+14.999999)/15 AS INTEGER)
+                ORDER BY ABS(lead_minutes-CAST((lead_minutes+14.999999)/15 AS INTEGER)*15+7.5),issue_ms) rn
+                FROM forecasts) WHERE rn>1)"""
+            )
 
     def _new_work_path(self) -> Path:
         """Fresh working file in the EOS cache folder; stale files of dead processes go."""
@@ -454,41 +471,59 @@ class PVLearningStore:
                     )
                 lead = (target - issued) / 60000
                 if lead < 120:
+                    # One row per target and 15-minute lead stage (the stages the trend
+                    # model and the validation use), the one closest to the stage
+                    # centre like select_corrections picks it. Polling faster only
+                    # adds redundant rows.
+                    stage = math.ceil(lead / 15) * 15
+                    kept = db.execute(
+                        "SELECT id,lead_minutes FROM forecasts WHERE signature=? AND target_ms=? AND lead_minutes>? AND lead_minutes<=?",
+                        (signature, target, stage - 15, stage),
+                    ).fetchone()
+                    if kept is not None:
+                        if abs(lead - stage + 7.5) >= abs(kept[1] - stage + 7.5):
+                            continue
+                        db.execute("DELETE FROM forecasts WHERE id=?", (kept[0],))
                     db.execute(
                         "INSERT OR IGNORE INTO forecasts(signature,issue_ms,target_ms,lead_minutes,payload,updated_ms) VALUES (?,?,?,?,?,?)",
                         (signature, issued, target, lead, text, issued),
                     )
 
     def archive_weather(self, data: dict[str, Any], received: pd.Timestamp) -> str:
-        """Archive each received response once, retaining only genuinely future inputs.
+        """Archive each distinct set of future inputs once.
 
         Open-Meteo does not expose the numerical model's issuance here. The first
         local receipt is recorded explicitly; returned past data never become
-        historical forecasts. Cache hits preserve that first receipt. The payload is
-        written directly to the backend and is not held in the process.
+        historical forecasts. The digest covers exactly what is stored (future
+        ``minutely_15`` rows plus units), so a refetch that differs only in the
+        returned past or in volatile metadata is recognised as a duplicate. The
+        payload is written directly to the backend and is not held in the process.
         """
-        digest = hashlib.sha256(self.dump(data).encode()).hexdigest()
+        raw = data["minutely_15"]
+        times = pd.DatetimeIndex(pd.to_datetime(raw["time"], utc=True))
+        starts = times - pd.Timedelta(minutes=15)
+        keep = (starts >= received) & (starts <= received + pd.Timedelta(hours=48))
+        subset = {
+            key: [value for value, valid in zip(values, keep) if valid]
+            for key, values in raw.items()
+        }
+        units = data.get("minutely_15_units", {})
+        digest = hashlib.sha256(
+            self.dump(dict(minutely_15=subset, units=units)).encode()
+        ).hexdigest()
         issue_ms = self.milliseconds(received)
         with self.connection() as db:
             if db.execute(
                 "SELECT 1 FROM weather WHERE digest=? OR issue_ms=? LIMIT 1", (digest, issue_ms)
             ).fetchone():
                 return digest
-            raw = data["minutely_15"]
-            times = pd.DatetimeIndex(pd.to_datetime(raw["time"], utc=True))
-            starts = times - pd.Timedelta(minutes=15)
-            keep = (starts >= received) & (starts <= received + pd.Timedelta(hours=48))
-            subset = {
-                key: [value for value, valid in zip(values, keep) if valid]
-                for key, values in raw.items()
-            }
             payload = dict(
                 digest=digest,
                 received_at=received.isoformat(),
                 source_issue_at=None,
                 timestamp_semantics="interval_end",
                 minutely_15=subset,
-                units=data.get("minutely_15_units", {}),
+                units=units,
                 elevation=data.get("elevation"),
             )
             if self.persistent:

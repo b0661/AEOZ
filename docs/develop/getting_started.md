@@ -21,7 +21,7 @@ See the [installation guideline](#install-page) for detailed instructions on eac
 
 ## Configuration
 
-AkkudoktorEOS uses the `EOS.config.json` file to manage all configuration settings.
+EOS uses the `EOS.config.json` file to manage all configuration settings.
 
 ### Default Configuration
 
@@ -63,11 +63,11 @@ For a complete reference of all available configuration options, see the [config
 
 ```bash
 # Pull the latest docker image
-docker pull akkudoktor/eos:latest
+docker pull b0661/eos:latest
 
 # Run the application
 docker run -d \
-  --name akkudoktoreos \
+  --name eos \
   -p 8503:8503 \
   -p 8504:8504 \
   -e OPENBLAS_NUM_THREADS=1 \
@@ -80,7 +80,7 @@ docker run -d \
   --ulimit nproc=65535:65535 \
   --ulimit nofile=65535:65535 \
   --security-opt seccomp=unconfined \
-  akkudoktor/eos:latest
+  b0661/eos:latest
 
 # Access the dashboard
 open http://localhost:8504

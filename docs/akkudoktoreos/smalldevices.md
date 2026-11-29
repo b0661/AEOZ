@@ -15,9 +15,9 @@ All figures below were measured with GENETIC at 300 individuals × 400 generatio
 
 | Setting | Effect | Plan |
 |---|---|---|
-| `optimization.genetic.fitness_cache_max_entries: 0` [^pr1376] | −110 to −160 MB peak per run | identical |
-| `general.timezone_override` [^pr1377] | −28 MB at startup (no timezone lookup) | identical |
-| `optimization.self_consumption_interpolator: numpy` [^pr1378] | −37 MB after the first run (no SciPy) | identical |
+| `optimization.genetic.fitness_cache_max_entries: 0` | −110 to −160 MB peak per run | identical |
+| `general.timezone_override` | −28 MB at startup (no timezone lookup) | identical |
+| `optimization.self_consumption_interpolator: numpy` | −37 MB after the first run (no SciPy) | identical |
 | `database.autosave_interval_sec: null` | storage writes from ~13 MB/min to ~1 KiB/min | identical, see notes |
 | `PYTHONMALLOC=malloc` (environment) | memory is returned after each run (glibc) | identical |
 | `OPENBLAS_NUM_THREADS=1` (environment) | no per-core BLAS buffers | identical |

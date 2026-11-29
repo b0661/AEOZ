@@ -41,7 +41,7 @@ Run EOS with Docker (access dashboard at `http://localhost:8504`):
 
 ```bash
 docker run -d \
-  --name akkudoktoreos \
+  --name eos \
   -p 8503:8503 \
   -p 8504:8504 \
   -e OPENBLAS_NUM_THREADS=1 \
@@ -53,7 +53,7 @@ docker run -d \
   --ulimit nproc=65535:65535 \
   --ulimit nofile=65535:65535 \
   --security-opt seccomp=unconfined \
-  akkudoktor/eos:latest
+  b0661/eos:latest
 ```
 
 ## System Requirements
@@ -76,7 +76,7 @@ docker run -d \
 
 To install the **Akkudoktor-EOS** add-on in Home Assistant:
 
-[![Open your Home Assistant instance and show the add add-on repository dialog with a specific repository URL pre-filled.](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FAkkudoktor-EOS%2FEOS)
+[![Open your Home Assistant instance and show the add add-on repository dialog with a specific repository URL pre-filled.](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fb0661%2FEOS)
 
 1. **Add the repository URL**:
 
@@ -89,7 +89,7 @@ To install the **Akkudoktor-EOS** add-on in Home Assistant:
    and enter the URL of this Git repository:
 
    ```
-   https://github.com/Akkudoktor-EOS/EOS
+   https://github.com/b0661/EOS
    ```
 
 2. **Install the add-on**:
@@ -115,8 +115,8 @@ To install the **Akkudoktor-EOS** add-on in Home Assistant:
 ```yaml
 services:
   eos:
-    image: akkudoktor/eos:latest
-    container_name: akkudoktoreos
+    image: b0661/eos:latest
+    container_name: eos
     restart: unless-stopped
     environment:
       - OPENBLAS_NUM_THREADS=1
@@ -144,7 +144,7 @@ echo "EOS_SESSKEY=$(openssl rand -hex 16)" > .env
 3. **pull image and start**:
 
 ```bash
-docker pull akkudoktor/eos:latest
+docker pull b0661/eos:latest
 docker compose up -d
 ```
 
@@ -162,27 +162,37 @@ Configuration and data are stored in `./data`.
 
 ### From Source
 
+#### Install uv (one-time setup)
+
+**Windows**
+
 ```bash
-git clone https://github.com/Akkudoktor-EOS/EOS.git
+irm https://astral.sh/uv/install.ps1 | iex
+```
+
+**Linux**
+
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+#### Clone the Repository
+
+```bash
+git clone https://github.com/b0661/EOS.git
 cd EOS
 ```
 
-**Linux:**
+#### Create a Virtual Environment and install dependencies
 
 ```bash
-python -m venv .venv
-.venv/bin/pip install -r requirements.txt
-.venv/bin/pip install -e .
-.venv/bin/python -m akkudoktoreos.server.eos
+uv sync --extra dev
 ```
 
-**Windows:**
+#### Run EOS
 
-```cmd
-python -m venv .venv
-.venv\Scripts\pip install -r requirements.txt
-.venv\Scripts\pip install -e .
-.venv\Scripts\python -m akkudoktoreos.server.eos
+```bash
+uv run python -m akkudoktoreos.server.eos
 ```
 
 ## Configuration
@@ -219,7 +229,7 @@ docker run -p 8505:8503 -p 8506:8504 ...
 
 Interactive API docs available at:
 - Swagger UI: `http://localhost:8503/docs`
-- OpenAPI Spec: [View Online](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/Akkudoktor-EOS/EOS/refs/heads/main/openapi.json)
+- OpenAPI Spec: [View Online](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json)
 
 ## Resources
 

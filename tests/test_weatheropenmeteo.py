@@ -182,50 +182,90 @@ def test_request_forecast(mock_get, provider, sample_openmeteo_1_json):
     assert "diffuse_radiation" in openmeteo_data["hourly"]
 
 
-@pytest.mark.asyncio
-@pytest.mark.parametrize("host_timezone", ["UTC", "Europe/Berlin"])
-@patch("requests.get")
-async def test_update_data(
-    mock_get: Mock,
-    provider: WeatherOpenMeteo,
-    sample_openmeteo_clear_sky_json: dict[str, Any],
-    cache_store: CacheFileStore,
-    set_other_timezone: Callable[[str], str],
-    host_timezone: str,
-) -> None:
-    """Map each forecast hour in the provider timezone, regardless of the host timezone."""
-    set_other_timezone(host_timezone)
-    # Mock response object
-    mock_response = Mock()
-    mock_response.status_code = 200
-    mock_response.json.return_value = sample_openmeteo_clear_sky_json
-    mock_response.content = json.dumps(sample_openmeteo_clear_sky_json)
-    mock_get.return_value = mock_response
+class TestUpdateData:
+    """Updating the stored forecast from Open-Meteo."""
 
-    cache_store.clear(clear_all=True)
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("host_timezone", ["UTC", "Europe/Berlin"])
+    @patch("requests.get")
+    async def test_update_data(
+        self,
+        mock_get: Mock,
+        provider: WeatherOpenMeteo,
+        sample_openmeteo_clear_sky_json: dict[str, Any],
+        cache_store: CacheFileStore,
+        set_other_timezone: Callable[[str], str],
+        host_timezone: str,
+    ) -> None:
+        """Map each forecast hour in the provider timezone, regardless of the host timezone."""
+        set_other_timezone(host_timezone)
+        # Mock response object
+        mock_response = Mock()
+        mock_response.status_code = 200
+        mock_response.json.return_value = sample_openmeteo_clear_sky_json
+        mock_response.content = json.dumps(sample_openmeteo_clear_sky_json)
+        mock_get.return_value = mock_response
 
-    # Call the method
-    ems_eos = get_ems()
-    start_datetime = to_datetime("2026-03-02 09:00:00+01:00", in_timezone="Europe/Berlin")
-    ems_eos.set_start_datetime(start_datetime)
-    await provider.update_data(force_enable=True, force_update=True)
+        cache_store.clear(clear_all=True)
 
-    # Assert: Verify the result is as expected
-    mock_get.assert_called_once()
-    assert len(provider) > 0
+        # Call the method
+        ems_eos = get_ems()
+        start_datetime = to_datetime("2026-03-02 09:00:00+01:00", in_timezone="Europe/Berlin")
+        ems_eos.set_start_datetime(start_datetime)
+        await provider.update_data(force_enable=True, force_update=True)
 
-    # Open-Meteo returns local wall times without offsets or seconds. Build the
-    # expected instants independently of to_datetime, including midnight boundaries.
-    hourly = sample_openmeteo_clear_sky_json["hourly"]
-    expected_datetimes = pd.DatetimeIndex(hourly["time"], tz="Europe/Berlin").to_pydatetime()
-    for source_key, record_key in (
-        ("shortwave_radiation_instant", "weather_ghi"),
-        ("direct_normal_irradiance_instant", "weather_dni"),
-        ("diffuse_radiation_instant", "weather_dhi"),
-    ):
-        datetimes, values = await provider.key_to_lists(record_key)
-        assert list(datetimes) == list(expected_datetimes)
-        assert values == hourly[source_key]
+        # Assert: Verify the result is as expected
+        mock_get.assert_called_once()
+        assert len(provider) > 0
+
+        # Open-Meteo returns local wall times without offsets or seconds. Build the
+        # expected instants independently of to_datetime, including midnight boundaries.
+        hourly = sample_openmeteo_clear_sky_json["hourly"]
+        expected_datetimes = pd.DatetimeIndex(hourly["time"], tz="Europe/Berlin").to_pydatetime()
+        for source_key, record_key in (
+            ("shortwave_radiation_instant", "weather_ghi"),
+            ("direct_normal_irradiance_instant", "weather_dni"),
+            ("diffuse_radiation_instant", "weather_dhi"),
+        ):
+            datetimes, values = await provider.key_to_lists(record_key)
+            assert list(datetimes) == list(expected_datetimes)
+            assert values == hourly[source_key]
+
+
+    @pytest.mark.asyncio
+    @patch("requests.get")
+    async def test_update_data_keeps_every_record_on_the_hourly_instants(
+        self,
+        mock_get: Mock,
+        provider: WeatherOpenMeteo,
+        sample_openmeteo_1_json: dict[str, Any],
+        cache_store: CacheFileStore,
+    ) -> None:
+        """Runs starting off the hour leave no valueless records between the hourly values.
+
+        The precipitable water used to be written on the grid of the run start (e.g. xx:45), and
+        the records of earlier runs stayed: the stored temperature series then looked quarter-hourly
+        with three of four records empty, so no hourly value covered a planning slot.
+        """
+        mock_response = Mock()
+        mock_response.status_code = 200
+        mock_response.json.return_value = sample_openmeteo_1_json
+        mock_response.content = json.dumps(sample_openmeteo_1_json)
+        mock_get.return_value = mock_response
+        cache_store.clear(clear_all=True)
+
+        ems_eos = get_ems()
+        for start in ("2026-03-02 09:30:00+01:00", "2026-03-02 09:45:00+01:00"):
+            ems_eos.set_start_datetime(to_datetime(start, in_timezone="Europe/Berlin"))
+            await provider.update_data(force_enable=True, force_update=True)
+
+        hourly = sample_openmeteo_1_json["hourly"]
+        expected = list(pd.DatetimeIndex(hourly["time"], tz="Europe/Berlin").to_pydatetime())
+        for key in ("weather_temp_air", "weather_preciptable_water"):
+            raw = await provider.key_to_raw_series(key, dropna=False)
+            assert list(pd.DatetimeIndex(raw.index).to_pydatetime()) == expected
+            assert not raw.isna().any()
+        assert len(provider) == len(expected)
 
 
 # ------------------------------------------------

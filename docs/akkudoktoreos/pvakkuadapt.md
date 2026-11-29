@@ -26,7 +26,12 @@ it without an external PV forecast override.
   model members and bias by forecast cloud regime, separately at 2–6, 6–24 and
   24–48 hours. Open-Meteo source issuance is unknown; the archive explicitly
   records first local receipt and retains only future intervals from that response.
-  Returned past weather is never treated as a historical forecast.
+  Returned past weather is never treated as a historical forecast. A refetch whose
+  future intervals and units are unchanged is not archived again.
+- The short-term forecast archive keeps one issued forecast per target and 15-minute
+  lead stage, the one closest to the stage centre, which is what the nowcast and its
+  validation use. Faster polling adds no rows; at start, older archives are thinned
+  once by the same rule, and the dropped rows are deleted from the database.
 - New solar/weather candidates run in shadow until their **frozen issued outputs**
   beat calibration on at least `min_validation_days` independent completed days
   and `min_validation_samples` daylight pairs. Selection uses equal day weighting,

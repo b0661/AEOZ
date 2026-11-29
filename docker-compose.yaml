@@ -4,8 +4,8 @@ networks:
     name: "eos"
 services:
   eos:
-    image: "akkudoktor/eos:${VERSION}"
-    container_name: "akkudoktoreos"
+    image: "b0661/eos:${VERSION}"
+    container_name: "eos"
     read_only: true
     build:
       context: .

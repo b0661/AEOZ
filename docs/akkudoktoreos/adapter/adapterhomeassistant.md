@@ -4,7 +4,7 @@
 # Home Assistant Adapter
 
 The Home Assistant adapter provides a **bidirectional interface** between
-**Home Assistant (HA)** and the **Akkudoktor-EOS (EOS)** energy optimisation system.
+**Home Assistant (HA)** and the **EOS** energy optimisation system.
 
 It allows EOS to:
 

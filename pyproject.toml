@@ -1,8 +1,9 @@
 [project]
-name = "akkudoktor-eos"
+name = "eos"
 dynamic = ["version"] # Get version information dynamically
 authors = [
   { name="Andreas Schmitz", email="author@example.com" },
+  { name="Bobby Noelte", email="b0661n0e17e@gmail.com" },
 ]
 description = "This project provides a comprehensive solution for simulating and optimizing an energy system based on renewable energy sources. With a focus on photovoltaic (PV) systems, battery storage (batteries), load management (consumer requirements), heat pumps, electric vehicles, and consideration of electricity price data, this system enables forecasting and optimization of energy flow and costs over a specified period."
 readme = "README.md"
@@ -94,8 +95,8 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/Akkudoktor-EOS/EOS"
-Issues = "https://github.com/Akkudoktor-EOS/EOS/issues"
+Homepage = "https://github.com/b0661/EOS"
+Issues = "https://github.com/b0661/EOS/issues"
 
 [build-system]
 requires = ["setuptools>=77", "wheel"]

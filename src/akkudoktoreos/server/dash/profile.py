@@ -146,7 +146,7 @@ SECTION_DEFAULT_OPEN: dict[str, bool] = {
 
 # Sharing a profile: a new issue with the battery profile form of the EOS repository,
 # filled in through URL parameters (one per form field id).
-SHARE_ISSUE_URL = "https://github.com/Akkudoktor-EOS/EOS/issues/new"
+SHARE_ISSUE_URL = "https://github.com/b0661/EOS/issues/new"
 # Issue form per profile kind: .github/ISSUE_TEMPLATE/<kind>-profile.yml, with the
 # fields "<kind>_model", "profile_name" and "profile".
 SHARE_ISSUE_TEMPLATE = "{kind}-profile.yml"

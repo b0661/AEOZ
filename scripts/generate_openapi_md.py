@@ -20,7 +20,7 @@ else:
     from . import generate_openapi
 
 
-def akkudoktoreos_base_branch():
+def eos_base_branch():
     """Find the remote branch from the Akkudoktor-EOS repository that the current branch is based on.
 
     This function searches through all branches in the Akkudoktor-EOS remote
@@ -45,8 +45,8 @@ def akkudoktoreos_base_branch():
 
     # Iterate over all remote branches to find the first commit
     for remote in repo.remotes:
-        if "https://github.com/Akkudoktor-EOS" in remote.url:
-            # Only search for Akkudoktor-EOS
+        if "https://github.com/b0661" in remote.url:
+            # Only search for EOS
             for ref in remote.refs:
                 try:
                     # Check if the first commit of the current branch is in the remote branch history
@@ -188,9 +188,9 @@ def format_endpoint(path: str, method: str, details: dict, devel: bool = False) 
     local_path = (
         "[local](http://localhost:8503/docs#/default/" + link_summary + link_path + link_method
     )
-    # [swagger](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/Akkudoktor-EOS/EOS/refs/heads/main/openapi.json#/default/fastapi_strompreis_strompreis_get)
+    # [swagger](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_strompreis_strompreis_get)
     akkudoktoreos_main_path = (
-        "[eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/Akkudoktor-EOS/EOS/refs/heads/main/openapi.json#/default/"
+        "[eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/"
         + link_summary
         + link_path
         + link_method
@@ -202,11 +202,11 @@ def format_endpoint(path: str, method: str, details: dict, devel: bool = False) 
     markdown += "<!-- pyml disable line-length -->\n"
     markdown += f"**Links**: {local_path}, {akkudoktoreos_main_path}"
     if devel:
-        # Add link to akkudoktor branch the development has used
-        akkudoktor_branch = akkudoktoreos_base_branch()
-        if akkudoktor_branch is not None:
+        # Add link to eos branch the development has used
+        eos_branch = eos_base_branch()
+        if eos_branch is not None:
             akkudoktoreos_base_path = (
-                f"[devel](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/Akkudoktor-EOS/EOS/refs/heads/{akkudoktor_branch}/openapi.json#/default/"
+                f"[devel](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/{eos_branch}/openapi.json#/default/"
                 + link_summary
                 + link_path
                 + link_method

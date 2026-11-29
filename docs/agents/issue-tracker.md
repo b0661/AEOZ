@@ -1,6 +1,6 @@
 # Issue tracker: GitHub
 
-Issues and specs for this repo live as GitHub issues of `Akkudoktor-EOS/EOS`. Use the `gh` CLI for all operations.
+Issues and specs for this repo live as GitHub issues of `b0661/EOS`. Use the `gh` CLI for all operations.
 
 ## Conventions
 
@@ -14,8 +14,8 @@ Issues and specs for this repo live as GitHub issues of `Akkudoktor-EOS/EOS`. Us
 - **Apply / remove labels**: `gh issue edit <number> --add-label "..."` / `--remove-label "..."`
 - **Close**: post the explanation with `gh issue comment <number> --body "..."`, then `gh issue close <number>`. On an already-closed issue, `gh issue close --comment` drops the comment and still exits 0.
 
-The tracker is the upstream repository **`Akkudoktor-EOS/EOS`**, not a contributor's fork. Pass
-`--repo Akkudoktor-EOS/EOS` to every `gh issue` command, because a clone of a fork may resolve to
+The tracker is the upstream repository **`b0661/EOS`**, not a contributor's fork. Pass
+`--repo b0661/EOS` to every `gh issue` command, because a clone of a fork may resolve to
 the fork.
 
 Reading issues needs no confirmation. Before creating, editing, labelling, commenting on or closing

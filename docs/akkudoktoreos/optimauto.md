@@ -580,7 +580,7 @@ curl -X PUT "http://127.0.0.1:8503/v1/measurement/value?datetime=2025-09-26T16%3
 
 ### Example: Supplying Load Data
 
-To provide your actual load measurements in Akkudoktor-EOS:
+To provide your actual load measurements in EOS:
 
 1. **Configure the measurement keys** for your load energy meters. For example:
 

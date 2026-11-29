@@ -14,7 +14,7 @@ sys.path.insert(0, str(SRC_DIR))
 # Local Sphinx extensions
 sys.path.insert(0, str(Path(__file__).parent / "_ext"))
 
-# Tell akkudoktoreos that it is imported for the documentation build
+# Tell eos that it is imported for the documentation build
 # (see ConfigEOS.documentation_mode()).
 sys._called_from_sphinx = True  # type: ignore[attr-defined]
 
@@ -23,9 +23,9 @@ from akkudoktoreos.core.version import __version__
 # -- Project information -----------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#project-information
 
-project = "Akkudoktor EOS"
-copyright = "2025..2026, Andreas Schmitz"
-author = "Andreas Schmitz"
+project = "Bobby's EOS"
+copyright = "2025..2026, Andreas Schmitz; 2026, Bobby Noelte"
+author = "Andreas Schmitz, Bobby Noelte"
 release = __version__
 
 # -- General configuration ---------------------------------------------------
@@ -81,12 +81,12 @@ myst_url_schemes = {
     "wiki": "https://en.wikipedia.org/wiki/{{path}}#{{fragment}}",
     "doi": "https://doi.org/{{path}}",
     "gh-pr": {
-        "url": "https://github.com/Akkudoktor-EOS/EOS/pull/{{path}}#{{fragment}}",
+        "url": "https://github.com/b0661/EOS/pull/{{path}}#{{fragment}}",
         "title": "PR #{{path}}",
         "classes": ["github"],
     },
     "gh-issue": {
-        "url": "https://github.com/Akkudoktor-EOS/EOS/issue/{{path}}#{{fragment}}",
+        "url": "https://github.com/b0661/EOS/issue/{{path}}#{{fragment}}",
         "title": "Issue #{{path}}",
         "classes": ["github"],
     },

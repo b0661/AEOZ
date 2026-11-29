@@ -3,7 +3,7 @@
 
 # Revert Guide
 
-This guide explains how to **revert AkkudoktorEOS to a previous version**.
+This guide explains how to **revert EOS to a previous version**.
 The exact methods and steps differ depending on how EOS was installed:
 
 - M1/M2: Reverting when Installed from Source or Release Package
@@ -31,7 +31,7 @@ See: [Installation Guideline](install-page)
 
 Go to the GitHub Releases page:
 
-> <https://github.com/Akkudoktor-EOS/EOS/tags>
+> <https://github.com/b0661/EOS/tags>
 
 ### 2) Download or check out that version (M1/M2)
 
@@ -88,20 +88,20 @@ If your configuration changed since the downgrade, you may restore a previous ba
 ### 1) Pull the desired image version (M3/M4)
 
 ```bash
-docker pull akkudoktor/eos:v<version>
+docker pull b0661/eos:v<version>
 ```
 
 Example:
 
 ```bash
-docker pull akkudoktor/eos:v0.1.0
+docker pull b0661/eos:v0.1.0
 ```
 
 ### 2) Stop and remove the current container (M3/M4)
 
 ```bash
-docker stop akkudoktoreos
-docker rm akkudoktoreos
+docker stop eos
+docker rm eos
 ```
 
 ### 3) Start a container with the selected version (M3/M4)

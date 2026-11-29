@@ -1,4 +1,4 @@
-"""Battery profile documents for AkkudoktorEOS device controllers and simulation.
+"""Battery profile documents for EOS device controllers and simulation.
 
 This module defines the schema of a battery profile document: temperature- and
 SOC-dependent charge and discharge limit maps, optional C-rate-dependent
@@ -370,7 +370,7 @@ class BatteryProfileSettings(ProfileBaseModel, ProfileDocument[BatteryProfile]):
     discharge power-limit maps, efficiency curves, technical SOC bounds, hard
     temperature cutoffs, optional absolute power limits, an optional nominal
     voltage and the nominal capacity. It is the configuration object read by an
-    AkkudoktorEOS device controller to constrain a battery or hybrid inverter at
+    EOS device controller to constrain a battery or hybrid inverter at
     the current operating point, and by the simulation to model the same limits.
 
     A profile contains every value the computation uses. The one exception is

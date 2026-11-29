@@ -1,63 +1,39 @@
-![AkkudoktorEOS](./docs/_static/logo.png#gh-light-mode-only)
-![AkkudoktorEOS](./docs/_static/logo_dark.png#gh-dark-mode-only)
+![Bobby's EOS](./docs/_static/logo.png#gh-light-mode-only)
+![Bobby's EOS](./docs/_static/logo_dark.png#gh-dark-mode-only)
 
 **Build optimized energy management plans for your home automation**
 
-AkkudoktorEOS is a comprehensive solution for simulating and optimizing energy systems based on
+EOS is a comprehensive solution for simulating and optimizing energy systems based on
 renewable sources. Optimize your photovoltaic systems, battery storage, load management, and
 electric vehicles while considering real-time electricity pricing.
 
-## Why use AkkudoktorEOS?
+[Bobby's EOS](https://github.com/b0661/EOS) loosely follows and extends
+[Akkudoktor-EOS](https://github.com/Akkudoktor-EOS). If you are unsure, please use the original
+[Akkudoktor-EOS](https://github.com/Akkudoktor-EOS).
 
-AkkudoktorEOS can be used to build energy management plans that are optimized for your specific
+## Why use EOS?
+
+EOS can be used to build energy management plans that are optimized for your specific
 setup of PV system, battery, electric vehicle, household load and electricity pricing. It can
 be integrated into home automation systems such as NodeRED, Home Assistant, EVCC.
 
-## 🏘️ Community
+## Contributions
 
-We are an open-source community-driven project and we love to hear from you. Here are some ways to
-get involved:
+Here are some ways to get involved:
 
-- [GitHub Issue Tracker](https://github.com/Akkudoktor-EOS/EOS/issues): discuss ideas and features,
-and report bugs.
+- [GitHub Issue Tracker](https://github.com/b0661/EOS/issues): discuss ideas and features, and
+  report bugs.
 
 - [Akkudoktor Forum](https://www.akkudoktor.net/c/der-akkudoktor/eos): get direct suppport from the
   community.
 
-## What do people build with AkkudoktorEOS
+## Why not use EOS?
 
-The community uses AkkudoktorEOS to minimize grid energy consumption and to maximize the revenue
-from grid energy feed in with their home automation system.
-
-- Andreas Schmitz, [the Akkudoktor](https://www.youtube.com/@Akkudoktor), uses
-  EOS integrated in his NodeRED home automation system for
-  [OpenSource Energieoptimierung](https://www.youtube.com/watch?v=sHtv0JCxAYk).
-- Jörg, [meintechblog](https://www.youtube.com/@meintechblog), uses EOS for
-  day-ahead optimization for time-variable energy prices. See:
-  [So installiere ich EOS von Andreas Schmitz](https://www.youtube.com/watch?v=9XCPNU9UqSs)
-
-## Why not use AkkudoktorEOS?
-
-AkkudoktorEOS does not control your home automation assets. It must be integrated into a home
+EOS does not control your home automation assets. It must be integrated into a home
 automation system. If you do not use a home automation system or you feel uncomfortable with
 the configuration effort needed for the integration you should better use other solutions.
 
 ## Quick Start
-
-### Upgrading an existing installation?
-
-The next release includes a substantial energy-planning update: 15-minute GENETIC plans,
-EV departure targets, flexible household loads, optional battery export, and better
-measurement and PV-forecast tools. **These features are currently unreleased.**
-
-Existing Home Assistant automations, Node-RED flows and custom API clients may need changes.
-Devices now use stable IDs, the new optimizer reads hardware settings from EOS configuration,
-and incomplete forecasts or outdated battery measurements can stop a run. The legacy
-`POST /optimize` remains available with GENETIC0; the new `POST /v1/optimize` has a different
-request format. Back up your configuration and data before updating.
-
-Read the [upgrade guide](docs/akkudoktoreos/upgrade-genetic.md) and
-[changelog](CHANGELOG.md#unreleased) before switching an existing installation.
 
 ### Start with Docker
 
@@ -227,7 +203,7 @@ export EOS_DIR=/path/to/your/config
 2. **Manual** - Edit `EOS.config.json` directly
 3. **API** - Use the [Server API](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/Akkudoktor-EOS/EOS/refs/heads/main/openapi.json)
 
-See the [documentation](https://akkudoktor-eos.readthedocs.io/) for all configuration options.
+See the [documentation](https://bobbys-eos.readthedocs.io/) for all configuration options.
 
 ## Port Configuration
 
@@ -247,14 +223,13 @@ Interactive API docs available at:
 
 ## Resources
 
-- [Full Documentation](https://akkudoktor-eos.readthedocs.io/)
-- [Installation Guide (German)](https://www.youtube.com/watch?v=9XCPNU9UqSs)
+- [Full Documentation](https://bobbys-eos.readthedocs.io/en/latest/)
 
 ## Contributing
 
 We welcome contributions! See [CONTRIBUTING](CONTRIBUTING.md) for guidelines.
 
-[![Contributors](https://contrib.rocks/image?repo=Akkudoktor-EOS/EOS)](https://github.com/Akkudoktor-EOS/EOS/graphs/contributors)
+[![Contributors](https://contrib.rocks/image?repo=b0661/EOS)](https://github.com/b0661/EOS/graphs/contributors)
 
 ## License
 

@@ -1,4 +1,4 @@
-"""Common type aliases used throughout AkkudoktorEOS.
+"""Common type aliases used throughout EOS.
 
 This module centralizes reusable type definitions shared across multiple
 packages. Defining common types here avoids duplication of complex type

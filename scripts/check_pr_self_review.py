@@ -59,7 +59,7 @@ Spec: <k> open (source: <#issue | .scratch/<branch>/plan.md | none>)
 
 COMMENT_MARKER = "<!-- ai-self-review -->"
 DOCS_URL = (
-    "https://github.com/Akkudoktor-EOS/EOS/blob/main/docs/develop/ai.md"
+    "https://github.com/b0661/EOS/blob/main/docs/develop/ai.md"
     "#self-review-and-the-pull-request-check"
 )
 
@@ -359,7 +359,7 @@ def render_report(result: CheckResult, head_sha: str) -> str:
         " fixes, commit them and review the new head.\n"
         "2. Tick the \"AI-assisted\" box in `pr.md`, if not done yet.\n"
         "3. Push the new commits, if any, and right after the push replace the body, either"
-        " with `gh pr edit <number> --repo Akkudoktor-EOS/EOS --body-file .scratch/<branch>/pr.md`,"
+        " with `gh pr edit <number> --repo b0661/EOS --body-file .scratch/<branch>/pr.md`,"
         " or by hand: open the"
         " \"...\" menu of the pull request description on GitHub, choose \"Edit\", replace the"
         " whole text with the content of `pr.md` and click \"Update comment\". Editing the body"

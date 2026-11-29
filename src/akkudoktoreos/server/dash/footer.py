@@ -73,7 +73,7 @@ def Footer(eos_host: Optional[str], eos_port: Optional[Union[str, int]], request
         P(
             A(
                 "Documentation",
-                href="https://akkudoktor-eos.readthedocs.io/en/latest/",
+                href="https://bobbys-eos.readthedocs.io/en/latest/",
                 target="_blank",
                 cls="uk-link",
             ),
@@ -81,7 +81,7 @@ def Footer(eos_host: Optional[str], eos_port: Optional[Union[str, int]], request
         P(
             A(
                 "Issues",
-                href="https://github.com/Akkudoktor-EOS/EOS/issues",
+                href="https://github.com/b0661/EOS/issues",
                 target="_blank",
                 cls="uk-link",
             ),
@@ -89,7 +89,7 @@ def Footer(eos_host: Optional[str], eos_port: Optional[Union[str, int]], request
         P(
             A(
                 "GitHub",
-                href="https://github.com/Akkudoktor-EOS/EOS/",
+                href="https://github.com/b0661/EOS/",
                 target="_blank",
                 cls="uk-link",
             ),

@@ -91,6 +91,19 @@ EOS searches for the configuration file in the following order:
 1. The directory specified by the `EOS_CONFIG_DIR` environment variable
 2. The directory specified by the `EOS_DIR` environment variable
 3. A platform-specific default directory for EOS
+
+   - Configuration directory:
+
+     - Linux: `~/.config/EOS`
+     - macOS: `~/Library/Application Support/EOS`
+     - Windows: `C:\Users\<User>\AppData\Local\EOS`
+
+   - Data directory:
+
+     - Linux: `~/.local/share/EOS`
+     - macOS: `~/Library/Application Support/EOS`
+     - Windows: `C:\Users\<User>\AppData\Local\EOS`
+
 4. The current working directory
 
 The first configuration file available in these directories is loaded. If no configuration file is

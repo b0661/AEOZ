@@ -116,7 +116,7 @@ def default_data_folder_path() -> Path:
 
     # 3. From platform specific default path
     try:
-        data_dir = Path(user_data_dir(ConfigEOS.APP_NAME, ConfigEOS.APP_AUTHOR))
+        data_dir = Path(user_data_dir(ConfigEOS.APP_NAME, False))
         if data_dir is not None:
             data_dir.mkdir(parents=True, exist_ok=True)
             return data_dir
@@ -450,8 +450,7 @@ class ConfigEOS(SingletonMixin, SettingsEOSDefaults):
 
     """
 
-    APP_NAME: ClassVar[str] = "net.akkudoktor.eos"  # reverse order
-    APP_AUTHOR: ClassVar[str] = "akkudoktor"
+    APP_NAME: ClassVar[str] = "EOS"  # reverse order, if path is given
     EOS_DIR: ClassVar[str] = "EOS_DIR"
     EOS_DATA_DIR: ClassVar[str] = "EOS_DATA_DIR"
     EOS_CONFIG_DIR: ClassVar[str] = "EOS_CONFIG_DIR"
@@ -1122,7 +1121,7 @@ class ConfigEOS(SingletonMixin, SettingsEOSDefaults):
                 logger.info(f"Environment EOS_DIR: '{config_dir}' does not exist.")
 
         # 4. User configuration directory
-        config_dir = Path(user_config_dir(cls.APP_NAME, cls.APP_AUTHOR)).resolve()
+        config_dir = Path(user_config_dir(cls.APP_NAME, False)).resolve()
         logger.debug(f"User config dir: '{config_dir}'")
         if config_dir.exists():
             config_dirs.append(config_dir)

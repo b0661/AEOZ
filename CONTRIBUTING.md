@@ -2,26 +2,26 @@
 
 Thanks for taking the time to read this!
 
-The `EOS` project is in early development, therefore we encourage contribution in the following ways:
+The `Bobby's EOS` project is in early development, therefore we encourage contribution in the following ways:
 
 ## Documentation
 
-Latest development documentation can be found at [Akkudoktor-EOS](https://akkudoktor-eos.readthedocs.io/en/latest/).
+Latest development documentation can be found at [Bobby's EOS](https://b0661-eos.readthedocs.io/en/latest/).
 
 ## Bug Reports
 
-Please report flaws or vulnerabilities in the [GitHub Issue Tracker](https://github.com/Akkudoktor-EOS/EOS/issues) using the corresponding issue template.
+Please report flaws or vulnerabilities in the [GitHub Issue Tracker](https://github.com/b0661/EOS/issues) using the corresponding issue template.
 
 ## Ideas & Features
 
-Issues in the [GitHub Issue Tracker](https://github.com/Akkudoktor-EOS/EOS/issues) are also fine
+Issues in the [GitHub Issue Tracker](https://github.com/b0661/EOS/issues) are also fine
 to discuss ideas and features.
 
 You may first discuss the idea in the [Akkudoktor Forum](https://www.akkudoktor.net/forum/diy-energie-optimierungssystem-opensource-projekt/) before opening an issue.
 
 ## Code Contributions
 
-We welcome code contributions and bug fixes via [Pull Requests](https://github.com/Akkudoktor-EOS/EOS/pulls).
+We welcome code contributions and bug fixes via [Pull Requests](https://github.com/b0661/EOS/pulls).
 To make collaboration easier, we require pull requests to pass code style, unit tests, and commit
 message style checks.
 
@@ -155,4 +155,4 @@ workflow and the exact format.
 
 And last but not least thanks to all our contributors
 
-[![Contributors](https://contrib.rocks/image?repo=Akkudoktor-EOS/EOS)](https://github.com/Akkudoktor-EOS/EOS/graphs/contributors)
+[![Contributors](https://contrib.rocks/image?repo=b0661/EOS)](https://github.com/b0661/EOS/graphs/contributors)

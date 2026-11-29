@@ -22,11 +22,6 @@ All figures below were measured with GENETIC at 300 individuals × 400 generatio
 | `PYTHONMALLOC=malloc` (environment) | memory is returned after each run (glibc) | identical |
 | `OPENBLAS_NUM_THREADS=1` (environment) | no per-core BLAS buffers | identical |
 
-[^pr1376]: Added by [#1376](https://github.com/Akkudoktor-EOS/EOS/pull/1376).
-[^pr1377]: Added by [#1377](https://github.com/Akkudoktor-EOS/EOS/pull/1377), which also imports
-    optional heavy packages on first use (−123 MB at startup without any configuration change).
-[^pr1378]: Added by [#1378](https://github.com/Akkudoktor-EOS/EOS/pull/1378).
-
 Example configuration:
 
 ```json

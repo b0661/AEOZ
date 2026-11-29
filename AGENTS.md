@@ -1,11 +1,13 @@
-# AGENTS.md — Akkudoktor-EOS
+# AGENTS.md — Bobby's EOS
 
-Akkudoktor-EOS is a Python-based energy management and optimization system. It
+Bobby's EOS is a Python-based energy management and optimization system. It
 provides energy forecasts, optimization, energy management plans, and
 integrations with local energy devices and controllers.
 
 The project prioritizes reliable local operation, clear interfaces,
 maintainable code, testability, and type safety.
+
+Bobby's EOS is a fork of Akkudoktor-EOS (https://github.com/Akkudoktor-EOS/EOS)
 
 ## Rules for every change
 
@@ -141,7 +143,7 @@ Load these only when the user asks for them by name:
 
 ### Issue tracker
 
-GitHub issues of the upstream repository `Akkudoktor-EOS/EOS`. See
+GitHub issues of the upstream repository `b0661/EOS`. See
 `docs/agents/issue-tracker.md`.
 
 ### Domain docs

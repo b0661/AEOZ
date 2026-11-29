@@ -1,8 +1,10 @@
-# Akkudoktor-EOS
+# Bobby's EOS
 
 Energy forecasts, optimization and energy management plans for local energy devices, and the
 AI-assisted workflow used to develop them. Written for contributors and coding agents; where
 user-facing docs use another name, it is listed under _Avoid_.
+
+Bobby's EOS is a fork of Akkudoktor-EOS (https://github.com/Akkudoktor-EOS/EOS)
 
 ## Optimization
 

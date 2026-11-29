@@ -536,7 +536,7 @@ def main(argv: list[str] | None = None) -> int:
         Exit status: 0 for success, 1 for violations, or 2 for errors.
     """
     parser = argparse.ArgumentParser(
-        description="Lint filenames using Akkudoktor-EOS naming conventions."
+        description="Lint filenames using EOS naming conventions."
     )
     parser.add_argument(
         "--config",

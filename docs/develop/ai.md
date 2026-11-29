@@ -216,8 +216,8 @@ rerun the self-review and rewrite `pr.md`, not just edit the SHA; replace the bo
 push:
 
 ```bash
-gh pr create --repo Akkudoktor-EOS/EOS --body-file .scratch/<branch>/pr.md ...
-gh pr edit <number> --repo Akkudoktor-EOS/EOS --body-file .scratch/<branch>/pr.md
+gh pr create --repo b0661/EOS --body-file .scratch/<branch>/pr.md ...
+gh pr edit <number> --repo b0661/EOS --body-file .scratch/<branch>/pr.md
 ```
 
 Without `gh`, do it by hand on GitHub: paste the content of `pr.md` as the description when you

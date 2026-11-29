@@ -73,8 +73,7 @@ class TestConfigEOS:
 
     def test_config_constants(self, config_eos):
         """Test config constants are the way expected by the tests."""
-        assert config_eos.APP_NAME == "net.akkudoktor.eos"
-        assert config_eos.APP_AUTHOR == "akkudoktor"
+        assert config_eos.APP_NAME == "EOS"
         assert config_eos.EOS_DIR == "EOS_DIR"
         assert config_eos.ENCODING == "UTF-8"
         assert config_eos.CONFIG_FILE_NAME == "EOS.config.json"

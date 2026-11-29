@@ -5,7 +5,7 @@
 
 ## Installation and Running
 
-AkkudoktorEOS can be installed and run using several different methods:
+Bobby's EOS can be installed and run using several different methods:
 
 - **Release package** (for stable versions)
 - **Docker image** (for easy deployment)
@@ -15,9 +15,9 @@ See the [installation guideline](#install-page) for detailed instructions on eac
 
 ### Where to Find AkkudoktorEOS
 
-- **Release Packages**: [GitHub Releases](https://github.com/Akkudoktor-EOS/EOS/releases)
+- **Release Packages**: [GitHub Releases](https://github.com/b0661/EOS/releases)
 - **Docker Images**: [Docker Hub](https://hub.docker.com/r/akkudoktor/eos)
-- **Source Code**: [GitHub Repository](https://github.com/Akkudoktor-EOS/EOS)
+- **Source Code**: [GitHub Repository](https://github.com/b0661/EOS)
 
 ## Configuration
 
@@ -46,7 +46,7 @@ export EOS_DIR=/path/to/your/config
 
 ### Creating Your Configuration
 
-There are three ways to configure AkkudoktorEOS:
+There are three ways to configure EOS:
 
 1. **EOSdash (Recommended)** - The easiest method is to use the web-based dashboard at
    [http://localhost:8504](http://localhost:8504). Its [setup assistant](#setup-page) takes you

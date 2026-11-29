@@ -47,7 +47,7 @@ your Linux distro.
 
 :::{admonition} Warning
 :class: Warning
-Akkudoktor-EOS is a [Home Assistant add-on](https://www.home-assistant.io/addons/).
+Bobby's EOS is a [Home Assistant add-on](https://www.home-assistant.io/addons/).
 [Home Assistant Container](https://www.home-assistant.io/installation/) installations don’t
 have access to add-ons.
 :::
@@ -83,14 +83,14 @@ Recommended for developers or users wanting the latest updates.
 
      .. code-block:: powershell
 
-        git clone https://github.com/Akkudoktor-EOS/EOS.git
+        git clone https://github.com/b0661/EOS.git
         cd EOS
 
   .. tab:: Linux
 
      .. code-block:: bash
 
-        git clone https://github.com/Akkudoktor-EOS/EOS.git
+        git clone https://github.com/b0661/EOS.git
         cd EOS
 ```
 
@@ -169,17 +169,17 @@ This method is recommended for users who want a stable, tested version.
 
 ### 1) Download the Latest Release (M2)
 
-Visit the [Releases page](https://github.com/Akkudoktor-EOS/EOS/tags) and download the latest
-release package (e.g., `akkudoktoreos-v0.2.0.tar.gz` or `akkudoktoreos-v0.2.0.zip`).
+Visit the [Releases page](https://github.com/b0661/EOS/tags) and download the latest
+release package (e.g., `eos-v0.2.0.tar.gz` or `eos-v0.2.0.zip`).
 
 ### 2) Extract the Package (M2)
 
 ```bash
-tar -xzf akkudoktoreos-v0.2.0.tar.gz  # For .tar.gz
+tar -xzf eos-v0.2.0.tar.gz  # For .tar.gz
 # or
-unzip akkudoktoreos-v0.2.0.zip  # For .zip
+unzip eos-v0.2.0.zip  # For .zip
 
-cd akkudoktoreos-v0.2.0
+cd eos-v0.2.0
 ```
 
 ### 3) Create a virtual environment and run and configure EOS (M2)
@@ -301,7 +301,7 @@ You may edit the configuration file directly at
 
 ## Installation in Home Assistant (M5)
 
-[![Open your Home Assistant instance and show the add add-on repository dialog with a specific repository URL pre-filled.](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FAkkudoktor-EOS%2FEOS)
+[![Open your Home Assistant instance and show the add add-on repository dialog with a specific repository URL pre-filled.](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fb0661%2FEOS)
 
 ### 1) Add the repository URL (M5)
 
@@ -314,7 +314,7 @@ Settings → Add-ons → Add-on Store → ⋮ (top-right menu) → Repositories
 and enter the URL of this Git repository:
 
 ```bash
-https://github.com/Akkudoktor-EOS/EOS
+https://github.com/b0661/EOS
 ```
 
 ### 2) Install the add-on (M5)
@@ -345,7 +345,7 @@ settings, because EOSdash runs on its own port:
 1. Map the optional add-on port `8504` in:
 
    ```bash
-   Settings → Add-ons → Akkudoktor-EOS → Configuration → Network
+   Settings → Add-ons → Bobby\'s EOS → Configuration → Network
    ```
 
    The port is unpublished by default. Route the proxy to it and set
@@ -361,33 +361,33 @@ settings, because EOSdash runs on its own port:
 ### View logs
 
 ```bash
-docker logs -f akkudoktoreos
+docker logs -f eos
 ```
 
 ### Stop the container
 
 ```bash
-docker stop akkudoktoreos
+docker stop eos
 ```
 
 ### Start the container
 
 ```bash
-docker start akkudoktoreos
+docker start eos
 ```
 
 ### Remove the container
 
 ```bash
-docker rm -f akkudoktoreos
+docker rm -f eos
 ```
 
 ### Update to latest version
 
 ```bash
-docker pull Akkudoktor-EOS/EOS:latest
-docker stop akkudoktoreos
-docker rm akkudoktoreos
+docker pull b0661/eos:latest
+docker stop eos
+docker rm eos
 # Then run the container again with the run command
 ```
 

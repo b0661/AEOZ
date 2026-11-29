@@ -6,11 +6,11 @@ from akkudoktoreos.config.configabc import runtime_environment
 from akkudoktoreos.core.version import __version__
 from akkudoktoreos.server.dash.markdown import Markdown
 
-about_md = f"""![Logo](/eosdash/assets/logo.png)
+about_md = f"""![Logo](/eosdash/assets/icon.png)
 
-# Akkudoktor EOSdash
+# EOSdash
 
-The dashboard for Akkudoktor EOS.
+The dashboard for EOS.
 
 EOS provides a comprehensive solution for simulating and optimizing an energy system based
 on renewable energy sources. With a focus on photovoltaic (PV) systems, battery storage (batteries),
@@ -18,13 +18,13 @@ load management (consumer requirements), heat pumps, electric vehicles, and cons
 electricity price data, this system enables forecasting and optimization of energy flow and costs
 over a specified period.
 
-Documentation can be found at [Akkudoktor-EOS](https://akkudoktor-eos.readthedocs.io/en/latest/).
+Documentation can be found at [Read the Docs](https://bobbys-eos.readthedocs.io/en/latest/).
 
 ---
 
 ## Version Information
 
-**Akkudoktor-EOS:** {__version__}
+**EOS:** {__version__}
 
 **Environment:** {runtime_environment()}
 

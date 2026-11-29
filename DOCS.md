@@ -2,11 +2,11 @@
   DOCS.md is used by Home Assistant for the Add-on Store documentation.
 -->
 
-# Akkudoktor-EOS – Home Assistant Add-on Documentation
+# Bobby's EOS – Home Assistant Add-on Documentation
 
 ## Overview
 
-**Akkudoktor-EOS** is a Home Assistant add-on that optimizes household energy flows such as battery storage, photovoltaic (PV) generation, grid usage, and controllable loads.
+**Bobby's EOS** is a Home Assistant add-on that optimizes household energy flows such as battery storage, photovoltaic (PV) generation, grid usage, and controllable loads.
 
 The add-on is designed to be *practical and user-focused*: once configured, it runs automatically in the background and integrates seamlessly with Home Assistant. Advanced optimization logic and simulations are handled internally — no programming required.
 

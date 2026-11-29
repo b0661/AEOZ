@@ -384,7 +384,7 @@ def generate_config_md(file_path: Optional[Union[str, Path]], config_eos: Config
     else:
         markdown += "# Configuration Table\n\n"
         markdown += (
-            "The configuration table describes all the configuration options of Akkudoktor-EOS\n\n"
+            "The configuration table describes all the configuration options of EOS\n\n"
         )
 
     # Generate tables for each top level config

@@ -54,7 +54,7 @@ Clone your fork locally and add the EOS upstream remote to track updates.
 
         git clone https://github.com/<YOURUSERNAME>/EOS.git
         cd EOS
-        git remote add eos https://github.com/Akkudoktor-EOS/EOS.git
+        git remote add eos https://github.com/b0661/EOS.git
         git config --global core.autocrlf false
 
   .. tab:: Linux
@@ -63,7 +63,7 @@ Clone your fork locally and add the EOS upstream remote to track updates.
 
         git clone https://github.com/<YOURUSERNAME>/EOS.git
         cd EOS
-        git remote add eos https://github.com/Akkudoktor-EOS/EOS.git
+        git remote add eos https://github.com/b0661/EOS.git
 ```
 
 Replace `<YOURUSERNAME>` with your GitHub username.
@@ -505,7 +505,7 @@ git push -f --no-verify origin
 
 <!-- pyml disable line-length -->
 Once ready, [submit a pull request](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/creating-a-pull-request-from-a-fork)
-with your fork to the [Akkudoktor-EOS/EOS@master](https://github.com/Akkudoktor-EOS/EOS) repository.
+with your fork to the [b0661/EOS@master](https://github.com/b0661/EOS) repository.
 <!-- pyml enable line-length -->
 
 ## Developer Tips
@@ -763,11 +763,11 @@ Open the top-right menu (⋮), then select:
 Repositories → Local add-ons
 ```
 
-Choose **Akkudoktor-EOS**.
+Choose **Bobby's EOS**.
 
 #### 6.2 Install the Add-on
 
-The Akkudoktor-EOS add-on is automatically available.
+Bobby's EOS add-on is automatically available.
 Click **Install** to begin installation.
 
 #### 6.3 Start the Add-on

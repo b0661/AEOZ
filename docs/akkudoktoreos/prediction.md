@@ -356,6 +356,10 @@ Configuration options:
       Akkudoktor API without
     - `FeedInTariffEnergyCharts`: Retrieves Energy-Charts day-ahead market prices and extends
       them to the configured prediction horizon when necessary.
+      With `feedintariff.direct_marketing_enabled` and an `ElecPriceAkkudoktor`,
+      `ElecPriceEnergyCharts`, `ElecPriceSMARD` or `ElecPriceResidualLoad` price provider in the same
+      bidding zone, the series of that provider is mirrored instead of fetching a second one, so
+      purchase and feed-in forecasts do not diverge.
     - `FeedInTariffFixed`: Provides fixed feed in tariff values.
     - `FeedInTariffImport`: Imports from a file or JSON string or by endpoint data provision.
     - `FeedInTariffTibber`: Retrieves Tibber's native quarter-hour energy-price component.

@@ -3,7 +3,7 @@
 import json
 from collections.abc import Callable
 from pathlib import Path
-from unittest.mock import Mock, patch
+from unittest.mock import AsyncMock, Mock, patch
 
 import numpy as np
 import pandas as pd
@@ -15,6 +15,7 @@ from akkudoktoreos.prediction.elecfeefixed import ElecFeeFixed
 from akkudoktoreos.prediction.elecpriceenergycharts import (
     EnergyChartsElecPrice,
 )
+from akkudoktoreos.prediction.elecpricesmard import ElecPriceSMARD
 from akkudoktoreos.prediction.feedintariffenergycharts import FeedInTariffEnergyCharts
 from akkudoktoreos.utils.datetimeutil import to_datetime, to_duration
 
@@ -572,3 +573,123 @@ class TestFeedInTariffEnergyCharts:
         )
         assert len(raw_result) == 1
         assert not raw_result.isna().any()
+
+
+START = "2026-11-23 00:00:00"
+
+
+@pytest.fixture
+def mirror_provider(config_eos):
+    """Feed-in provider with direct marketing in the zone of a SMARD price provider."""
+    config_eos.merge_settings_from_dict(
+        {
+            "elecprice": {"provider": "ElecPriceSMARD", "smard": {"region": "DE-LU"}},
+            "feedintariff": {
+                "provider": "FeedInTariffEnergyCharts",
+                "direct_marketing_enabled": True,
+                "energycharts": {"bidding_zone": "DE-LU"},
+            },
+        }
+    )
+    provider = FeedInTariffEnergyCharts()
+    provider.highest_orig_datetime = None
+    assert provider.enabled()
+    provider._db_reset_state()
+    get_ems().set_start_datetime(to_datetime(START, in_timezone="Europe/Berlin"))
+    return provider
+
+
+async def store_elecprice_raw(index: pd.DatetimeIndex) -> pd.Series:
+    """Store a raw exchange price series of the electricity price provider; return it."""
+    raw = pd.Series(np.linspace(0.00005, 0.00015, len(index)), index=index)
+    elecprice_provider = ElecPriceSMARD()
+    elecprice_provider._db_reset_state()
+    await elecprice_provider.key_from_series("elecprice_marketprice_raw_wh", raw)
+    return raw
+
+
+class TestMirrorElecpriceRaw:
+    """With direct marketing the feed-in market price is the exchange price of the price provider."""
+
+    @pytest.mark.asyncio
+    async def test_series_is_mirrored_without_own_fetch(self, mirror_provider):
+        start = to_datetime(START, in_timezone="Europe/Berlin")
+        hours = mirror_provider.config.prediction.hours
+        raw = await store_elecprice_raw(
+            pd.date_range(
+                start.subtract(hours=48), start.add(hours=hours + 1), freq="15min", inclusive="left"
+            )
+        )
+
+        with patch.object(mirror_provider, "_request_forecast") as fetch:
+            await mirror_provider._update_data(force_update=True)
+
+        fetch.assert_not_called()
+        mirrored = await mirror_provider.key_to_raw_series(
+            key="feed_in_tariff_raw_wh",
+            start_datetime=start,
+            end_datetime=start.add(hours=hours),
+        )
+        expected = raw[
+            (raw.index >= pd.Timestamp(start)) & (raw.index < pd.Timestamp(start.add(hours=hours)))
+        ]
+        assert len(mirrored) == len(expected)
+        np.testing.assert_allclose(mirrored.to_numpy(), expected.to_numpy())
+
+    @pytest.mark.asyncio
+    async def test_no_mirror_without_direct_marketing(self, mirror_provider):
+        mirror_provider.config.feedintariff.direct_marketing_enabled = False
+        assert await mirror_provider._mirror_elecprice_raw() is False
+
+    @pytest.mark.asyncio
+    async def test_no_mirror_for_other_price_provider(self, mirror_provider):
+        mirror_provider.config.elecprice.provider = "ElecPriceFixed"
+        assert await mirror_provider._mirror_elecprice_raw() is False
+
+    @pytest.mark.asyncio
+    async def test_no_mirror_for_another_bidding_zone(self, mirror_provider, monkeypatch):
+        monkeypatch.setattr(
+            FeedInTariffEnergyCharts, "_zone_warning_logged", False, raising=False
+        )
+        mirror_provider.config.feedintariff.energycharts.bidding_zone = "AT"
+        assert await mirror_provider._mirror_elecprice_raw() is False
+        # The mismatch is logged once per process.
+        assert FeedInTariffEnergyCharts._zone_warning_logged is True  # type: ignore[attr-defined]
+
+    @pytest.mark.asyncio
+    async def test_no_mirror_without_a_price_series(self, mirror_provider, monkeypatch):
+        prediction = Mock(key_to_raw_series=AsyncMock(side_effect=KeyError("no series")))
+        monkeypatch.setattr(FeedInTariffEnergyCharts, "prediction", prediction)
+        assert await mirror_provider._mirror_elecprice_raw() is False
+
+    @pytest.mark.asyncio
+    async def test_no_mirror_with_fewer_than_two_prices(self, mirror_provider):
+        start = to_datetime(START, in_timezone="Europe/Berlin")
+        await store_elecprice_raw(pd.date_range(start, periods=1, freq="15min"))
+        assert await mirror_provider._mirror_elecprice_raw() is False
+
+    @pytest.mark.asyncio
+    async def test_no_mirror_when_the_prices_end_before_the_horizon(self, mirror_provider):
+        start = to_datetime(START, in_timezone="Europe/Berlin")
+        await store_elecprice_raw(
+            pd.date_range(start.subtract(hours=48), start.add(hours=12), freq="15min")
+        )
+        assert await mirror_provider._mirror_elecprice_raw() is False
+
+
+class TestElecpriceZone:
+    """Bidding zone of the active electricity price provider."""
+
+    @pytest.mark.parametrize(
+        ("elecprice", "zone"),
+        [
+            ({"provider": "ElecPriceEnergyCharts", "energycharts": {"bidding_zone": "AT"}}, "AT"),
+            ({"provider": "ElecPriceSMARD", "smard": {"region": "DE"}}, "DE-LU"),
+            ({"provider": "ElecPriceSMARD", "smard": {"region": "AT"}}, "AT"),
+            ({"provider": "ElecPriceAkkudoktor"}, "DE-LU"),
+            ({"provider": "ElecPriceFixed"}, None),
+        ],
+    )
+    def test_zone_of_the_price_provider(self, mirror_provider, config_eos, elecprice, zone):
+        config_eos.merge_settings_from_dict({"elecprice": elecprice})
+        assert mirror_provider._elecprice_zone() == zone

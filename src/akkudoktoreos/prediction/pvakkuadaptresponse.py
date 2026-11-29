@@ -1,5 +1,6 @@
 """Regularized angular response and issued-weather calibration with causal guards."""
 
+from collections.abc import Iterable
 from typing import Any, cast
 
 import numpy as np
@@ -97,8 +98,99 @@ def regime(clearness: float) -> str:
     return "cloudy" if clearness < 0.3 else "mixed" if clearness < 0.7 else "clear"
 
 
+def pair_row(
+    row: dict[str, Any],
+    observations: pd.DataFrame,
+    keys: list[str],
+    cutoff: pd.Timestamp,
+    timezone: str,
+) -> dict[str, Any] | None:
+    """Join one frozen input row to its causally available observation, if it qualifies.
+
+    Args:
+        row: An issued long-horizon candidate.
+        observations: Observed power per key with eligibility and availability.
+        keys: The keys summed for the target.
+        cutoff: Only observations available up to this instant count.
+        timezone: Zone of the local days.
+
+    Returns:
+        The paired record, None if the row does not qualify.
+    """
+    today = cutoff.tz_convert(timezone).normalize()
+    centers = {"2-6h": 240, "6-24h": 900, "24-48h": 2160}
+    target = pd.Timestamp(row["target_ms"], unit="ms", tz="UTC")
+    issued = pd.Timestamp(row["issued_ms"], unit="ms", tz="UTC")
+    lead = (target - issued).total_seconds() / 60
+    bucket = lead_bucket(lead)
+    if (
+        bucket is None
+        or target >= today
+        or target not in observations.index
+        or row.get("response_version") != 1
+    ):
+        return None
+    truth = cast("pd.Series[Any]", observations.loc[target])
+    if not all(
+        pd.notna(truth.get(key))
+        and pd.notna(truth.get(key + "_eligible"))
+        and bool(truth.get(key + "_eligible", False))
+        and pd.notna(truth.get(key + "_available"))
+        and truth[key + "_available"] <= cutoff
+        for key in keys
+    ):
+        return None
+    planes = row.get("planes", {})
+    if not all(key in planes for key in keys):
+        return None
+    values = {
+        method: _sum_powers([planes[key].get(method, np.nan) for key in keys]) for method in METHODS
+    }
+    actual = sum(float(truth[key]) for key in keys)
+    if not np.isfinite(list(values.values())).all() or max(actual, values["calibrated"]) < 50:
+        return None
+    members = {
+        name: _sum_powers([member.get(key, np.nan) for key in keys])
+        for name, member in row.get("members", {}).items()
+    }
+    sky = _sum_powers([planes[key].get("sky", np.nan) for key in keys])
+    return dict(
+        target_ms=row["target_ms"],
+        bucket=bucket,
+        actual=actual,
+        day=str(target.tz_convert(timezone).date()),
+        members=members,
+        distance=abs(lead - centers[bucket]),
+        sky=sky,
+        **values,
+    )
+
+
+class PairedRows:
+    """Keep one vote per target and horizon, so rows can be fed one at a time."""
+
+    def __init__(self) -> None:
+        self._paired: dict[tuple[int, str], dict[str, Any]] = {}
+
+    def add(self, record: dict[str, Any] | None) -> None:
+        """Add a paired record; the one closest to the horizon centre wins.
+
+        Args:
+            record: A record of ``pair_row``; None is ignored.
+        """
+        if record is None:
+            return
+        identity = (record["target_ms"], record["bucket"])
+        if identity not in self._paired or record["distance"] < self._paired[identity]["distance"]:
+            self._paired[identity] = record
+
+    def rows(self) -> list[dict[str, Any]]:
+        """Return the paired records."""
+        return list(self._paired.values())
+
+
 def paired_rows(
-    rows: list[dict[str, Any]],
+    rows: Iterable[dict[str, Any]],
     observations: pd.DataFrame,
     keys: list[str],
     cutoff: pd.Timestamp,
@@ -109,60 +201,10 @@ def paired_rows(
     One target gets one vote per horizon, independent of the polling frequency.
     All candidates and member models are compared on identical support.
     """
-    today = cutoff.tz_convert(timezone).normalize()
-    paired: dict[tuple[int, str], dict[str, Any]] = {}
-    centers = {"2-6h": 240, "6-24h": 900, "24-48h": 2160}
+    paired = PairedRows()
     for row in rows:
-        target = pd.Timestamp(row["target_ms"], unit="ms", tz="UTC")
-        issued = pd.Timestamp(row["issued_ms"], unit="ms", tz="UTC")
-        lead = (target - issued).total_seconds() / 60
-        bucket = lead_bucket(lead)
-        if (
-            bucket is None
-            or target >= today
-            or target not in observations.index
-            or row.get("response_version") != 1
-        ):
-            continue
-        truth = cast("pd.Series[Any]", observations.loc[target])
-        if not all(
-            pd.notna(truth.get(key))
-            and pd.notna(truth.get(key + "_eligible"))
-            and bool(truth.get(key + "_eligible", False))
-            and pd.notna(truth.get(key + "_available"))
-            and truth[key + "_available"] <= cutoff
-            for key in keys
-        ):
-            continue
-        planes = row.get("planes", {})
-        if not all(key in planes for key in keys):
-            continue
-        values = {
-            method: _sum_powers([planes[key].get(method, np.nan) for key in keys])
-            for method in METHODS
-        }
-        actual = sum(float(truth[key]) for key in keys)
-        if not np.isfinite(list(values.values())).all() or max(actual, values["calibrated"]) < 50:
-            continue
-        members = {
-            name: _sum_powers([member.get(key, np.nan) for key in keys])
-            for name, member in row.get("members", {}).items()
-        }
-        sky = _sum_powers([planes[key].get("sky", np.nan) for key in keys])
-        record = dict(
-            target_ms=row["target_ms"],
-            bucket=bucket,
-            actual=actual,
-            day=str(target.tz_convert(timezone).date()),
-            members=members,
-            distance=abs(lead - centers[bucket]),
-            sky=sky,
-            **values,
-        )
-        identity = (row["target_ms"], bucket)
-        if identity not in paired or record["distance"] < paired[identity]["distance"]:
-            paired[identity] = record
-    return list(paired.values())
+        paired.add(pair_row(row, observations, keys, cutoff, timezone))
+    return paired.rows()
 
 
 def fit_weather_response(

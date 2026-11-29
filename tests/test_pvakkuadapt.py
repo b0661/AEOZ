@@ -1,6 +1,7 @@
 """Issued forecast persistence, causal arrivals, RC provider wiring and data gaps."""
 
 import json
+from pathlib import Path
 from typing import Any
 from unittest.mock import patch
 
@@ -709,7 +710,10 @@ def test_nodb_is_explicitly_volatile_and_creates_no_private_file(config_eos, tmp
     assert PVLearningStore(path).metadata("test") is None
 
 
-def test_long_snapshots_and_received_weather_are_immutable(tmp_path):
+def test_long_snapshots_and_received_weather_are_immutable(config_eos, tmp_path):
+    from akkudoktoreos.prediction.pvakkuadaptstore import _DatabaseWorker
+
+    config_eos.database.provider = "SQLite"
     store = PVLearningStore(tmp_path / "unused.sqlite3")
     issued = pd.Timestamp("2026-09-01T12:01Z")
     target = issued.ceil("h") + pd.Timedelta(hours=3)
@@ -721,7 +725,16 @@ def test_long_snapshots_and_received_weather_are_immutable(tmp_path):
     digest = store.archive_weather(data, issued)
     assert store.archive_weather(data, issued + pd.Timedelta(minutes=20)) == digest
     assert store.counts()["weather"] == 1
-    payload = json.loads(store._db.execute("SELECT payload FROM weather").fetchone()[0])
+
+    async def stored_weather() -> list[Any]:
+        return [
+            value
+            async for _, value in store.database.iterate_records(namespace="pvakkuadapt.weather")
+        ]
+
+    (stored,) = _DatabaseWorker.run(stored_weather())
+    row = json.loads(store.database.deserialize_data(stored))
+    payload = json.loads(row["payload"])
     assert payload["source_issue_at"] is None
     assert payload["received_at"] == issued.isoformat()
     assert payload["minutely_15"]["shortwave_radiation"] == [600]
@@ -735,6 +748,7 @@ def test_long_snapshots_and_received_weather_are_immutable(tmp_path):
     assert len(rows) == 1
     assert rows[0]["planes"]["micro"]["calibrated"] == 100
     assert rows[0]["issued_ms"] == store.milliseconds(issued)
+    _DatabaseWorker.run(store.database.close())
 
 
 def test_backend_write_failure_is_reported_and_pending_changes_retry(config_eos, tmp_path):
@@ -767,3 +781,173 @@ def test_long_solar_candidate_limits_ac_and_keeps_physical_dc(provider):
     assert candidates["solar"].micro.max() == 800
     np.testing.assert_allclose(dc_candidates["solar"].hybrid, 7500)
     np.testing.assert_allclose(dc_candidates["solar"].micro, 1800)
+
+
+@pytest.fixture
+def persistent_store(config_eos, tmp_path):
+    """A store on the SQLite backend; the backend is closed after the test."""
+    from akkudoktoreos.prediction.pvakkuadaptstore import _DatabaseWorker
+
+    config_eos.database.provider = "SQLite"
+    store = PVLearningStore(tmp_path / "no-legacy.sqlite3")
+    yield store
+    _DatabaseWorker.run(store.database.close())
+
+
+def backend_count(store: PVLearningStore, table: str) -> int:
+    """Records of a pvakkuadapt namespace in the EOS backend."""
+    from akkudoktoreos.prediction.pvakkuadaptstore import _DatabaseWorker
+
+    return _DatabaseWorker.run(store.database.count_records(namespace="pvakkuadapt." + table))
+
+
+WEATHER = dict(
+    minutely_15=dict(
+        time=["2026-09-01T12:00Z", "2026-09-01T13:15Z"], shortwave_radiation=[999, 600]
+    )
+)
+
+
+class TestPVLearningStoreWorkFile:
+    """The SQLite index of a persistent store is a throw-away file in the EOS cache folder."""
+
+    def test_the_index_lives_in_the_cache_folder_and_stale_files_go(self, config_eos, tmp_path):
+        import os
+
+        from akkudoktoreos.prediction.pvakkuadaptstore import _DatabaseWorker
+
+        config_eos.database.provider = "SQLite"
+        cache = Path(config_eos.cache.path())
+        cache.mkdir(parents=True, exist_ok=True)
+        dead = cache / "pvakkuadapt-work-4194303-1.sqlite3"  # above the Linux pid limit
+        mine = cache / f"pvakkuadapt-work-{os.getpid()}-999999.sqlite3"
+        foreign = cache / "pvakkuadapt-work-notapid.sqlite3"
+        for path in (dead, mine, foreign):
+            path.write_bytes(b"")
+        store = PVLearningStore(tmp_path / "no-legacy.sqlite3")
+        assert store._work_path is not None and store._work_path.parent == cache
+        assert store._work_path.exists()
+        assert not dead.exists()
+        assert mine.exists() and foreign.exists()
+        _DatabaseWorker.run(store.database.close())
+
+    def test_the_process_check_only_probes(self):
+        import os
+        import subprocess
+        import sys
+
+        assert PVLearningStore._alive(os.getpid())
+        child = subprocess.Popen([sys.executable, "-c", "pass"])
+        child.wait()
+        assert not PVLearningStore._alive(child.pid)
+
+    def test_nodb_keeps_the_index_in_memory(self, config_eos, tmp_path):
+        config_eos.database.provider = "NoDB"
+        assert PVLearningStore(tmp_path / "no-legacy.sqlite3")._work_path is None
+
+
+class TestPVLearningStoreLoad:
+    """Loading the backend into the index at start."""
+
+    def test_rows_load_in_blocks(self, persistent_store, tmp_path, monkeypatch):
+        import functools
+
+        issue = pd.Timestamp("2026-09-02T08:00Z")
+        persistent_store.import_samples(
+            [sample("micro", issue - pd.Timedelta(minutes=i), 100 + i) for i in range(5)], issue
+        )
+        blocks: list[int] = []
+        original = PVLearningStore._insert_rows
+
+        def counting(self, table, rows):
+            if table == "samples" and rows:
+                blocks.append(len(rows))
+            original(self, table, rows)
+
+        monkeypatch.setattr(PVLearningStore, "_insert_rows", counting)
+        monkeypatch.setattr(
+            PVLearningStore,
+            "_load_table",
+            functools.partialmethod(PVLearningStore._load_table, block=2),
+        )
+        reopened = PVLearningStore(tmp_path / "no-legacy.sqlite3")
+        assert blocks == [2, 2, 1]
+        assert reopened.counts()["samples"] == 5
+
+
+class TestPVLearningStoreWeather:
+    """Received weather: payload in the backend, digest in the index."""
+
+    def test_the_digest_index_is_rebuilt_from_the_backend(self, persistent_store, tmp_path):
+        issued = pd.Timestamp("2026-09-01T12:01Z")
+        digest = persistent_store.archive_weather(WEATHER, issued)
+        reopened = PVLearningStore(tmp_path / "no-legacy.sqlite3")
+        assert reopened.counts()["weather"] == 1
+        assert reopened.archive_weather(WEATHER, issued + pd.Timedelta(hours=1)) == digest
+        assert backend_count(reopened, "weather") == 1
+
+    def test_a_second_response_at_the_same_instant_is_not_archived(self, persistent_store):
+        issued = pd.Timestamp("2026-09-01T12:01Z")
+        persistent_store.archive_weather(WEATHER, issued)
+        other = dict(minutely_15=dict(WEATHER["minutely_15"], shortwave_radiation=[1, 2]))
+        persistent_store.archive_weather(other, issued)
+        assert persistent_store.counts()["weather"] == 1
+        assert backend_count(persistent_store, "weather") == 1
+
+    def test_a_failed_backend_write_is_reported(self, persistent_store):
+        from unittest.mock import AsyncMock
+
+        with patch.object(
+            type(persistent_store.database), "save_records", new=AsyncMock(return_value=0)
+        ):
+            with pytest.raises(RuntimeError, match="Incomplete PV database write"):
+                persistent_store.archive_weather(WEATHER, pd.Timestamp("2026-09-01T12:01Z"))
+        assert persistent_store.counts()["weather"] == 0
+
+    def test_prune_deletes_old_weather_in_the_backend(self, persistent_store):
+        issued = pd.Timestamp("2026-09-01T12:01Z")
+        persistent_store.archive_weather(WEATHER, issued)
+        persistent_store.prune(issued + pd.Timedelta(days=61))
+        assert persistent_store.counts()["weather"] == 0
+        assert backend_count(persistent_store, "weather") == 0
+
+
+class TestPVLearningStoreLongRows:
+    """Streaming the issued long-horizon snapshots."""
+
+    def test_streamed_rows_equal_the_list_for_every_chunk_size(self, tmp_path):
+        store = PVLearningStore(tmp_path / "learning.sqlite3")
+        base = pd.Timestamp("2026-09-01T00:00Z")
+        for hour in range(5):
+            issue = base + pd.Timedelta(hours=hour)
+            store.remember_long(
+                "s",
+                issue,
+                [
+                    (issue + pd.Timedelta(minutes=15 * step), dict(planes={}, members={}))
+                    for step in range(1, 9)
+                ],
+            )
+        end = base + pd.Timedelta(days=1)
+        full = store.long_rows("s", base, end)
+        assert len(full) > 5
+        for chunk in (1, 3, 1000):
+            assert list(store.iter_long_rows("s", base, end, chunk=chunk)) == full
+        assert [(r["target_ms"], r["issue_ms"]) for r in full] == sorted(
+            (r["target_ms"], r["issue_ms"]) for r in full
+        )
+
+    def test_the_window_includes_its_start_and_excludes_its_end(self, tmp_path):
+        store = PVLearningStore(tmp_path / "learning.sqlite3")
+        issue = pd.Timestamp("2026-09-01T00:00Z")
+        start = issue + pd.Timedelta(hours=1)
+        end = issue + pd.Timedelta(hours=2)
+        targets = [
+            start - pd.Timedelta(milliseconds=1),
+            start,
+            end - pd.Timedelta(milliseconds=1),
+            end,
+        ]
+        store.remember_long("s", issue, [(t, dict(planes={})) for t in targets])
+        got = [row["target_ms"] for row in store.iter_long_rows("s", start, end, chunk=1)]
+        assert got == [store.milliseconds(start), store.milliseconds(end) - 1]

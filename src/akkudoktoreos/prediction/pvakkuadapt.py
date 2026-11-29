@@ -24,6 +24,7 @@ from akkudoktoreos.prediction.pvakkuadaptquality import (
     select_corrections,
 )
 from akkudoktoreos.prediction.pvakkuadaptresponse import (
+    RESPONSE_VERSION,
     PairedRows,
     fit_solar_response,
     fit_weather_response,
@@ -771,6 +772,7 @@ class PVForecastAdaptiveAkkudoktor(
         identity = [
             signature,
             models["fitted_at"],
+            RESPONSE_VERSION,
             settings.solar_response_enabled,
             settings.weather_response_enabled,
             settings.min_validation_days,
@@ -815,7 +817,7 @@ class PVForecastAdaptiveAkkudoktor(
                     dict(
                         base=calibrated[key],
                         actual=observed[key].where(observed[key + "_eligible"]),
-                        common=(common_actual / common_base).where(common_base > 100),
+                        common=(common_actual / common_base).where(common_base > 0),
                         available_at=available,
                     )
                 )
@@ -846,7 +848,16 @@ class PVForecastAdaptiveAkkudoktor(
                 pairs_all.add(pair_row(row, observed, references, issue, timezone))
             if row["target_ms"] >= validation_start:
                 for group, group_keys in groups.items():
-                    pairs_group[group].add(pair_row(row, observed, group_keys, issue, timezone))
+                    pairs_group[group].add(
+                        pair_row(
+                            row,
+                            observed,
+                            group_keys,
+                            issue,
+                            timezone,
+                            response_version=RESPONSE_VERSION,
+                        )
+                    )
         weather = (
             fit_weather_response(
                 pairs_all.rows(), settings.min_training_days, settings.min_validation_samples
@@ -872,7 +883,7 @@ class PVForecastAdaptiveAkkudoktor(
             weather=weather,
             selection=selection,
             validation_source="issued_candidates",
-            response_version=1,
+            response_version=RESPONSE_VERSION,
             message="Empirical angular response, not a measured horizon; new candidates remain shadowed until validated.",
         )
         store.metadata("response_models", saved)
@@ -1390,6 +1401,7 @@ class PVForecastAdaptiveAkkudoktor(
                         planes=plane_candidates,
                         members=member_values,
                         weather_digest=weather_digest,
+                        response_version=RESPONSE_VERSION,
                     ),
                 )
             )

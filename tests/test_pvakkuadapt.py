@@ -937,6 +937,19 @@ class TestPVLearningStoreLongRows:
             (r["target_ms"], r["issue_ms"]) for r in full
         )
 
+    def test_a_snapshot_keeps_its_response_version_and_defaults_to_1(self, tmp_path):
+        store = PVLearningStore(tmp_path / "learning.sqlite3")
+        issue = pd.Timestamp("2026-09-01T00:00Z")
+        store.remember_long("v1", issue, [(issue + pd.Timedelta(hours=1), dict(planes={}))])
+        store.remember_long(
+            "v2",
+            issue,
+            [(issue + pd.Timedelta(hours=1), dict(planes={}, response_version=2))],
+        )
+        end = issue + pd.Timedelta(hours=2)
+        assert [r["response_version"] for r in store.long_rows("v1", issue, end)] == [1]
+        assert [r["response_version"] for r in store.long_rows("v2", issue, end)] == [2]
+
     def test_the_window_includes_its_start_and_excludes_its_end(self, tmp_path):
         store = PVLearningStore(tmp_path / "learning.sqlite3")
         issue = pd.Timestamp("2026-09-01T00:00Z")
@@ -951,3 +964,75 @@ class TestPVLearningStoreLongRows:
         store.remember_long("s", issue, [(t, dict(planes={})) for t in targets])
         got = [row["target_ms"] for row in store.iter_long_rows("s", start, end, chunk=1)]
         assert got == [store.milliseconds(start), store.milliseconds(end) - 1]
+
+
+class TestResponseVersion:
+    """The provider fits, validates and issues with the current response model version."""
+
+    ISSUE = pd.Timestamp("2026-09-18T12:20:00Z")
+
+    def test_a_saved_response_of_another_version_is_refitted(self, provider):
+        from akkudoktoreos.prediction.pvakkuadaptresponse import RESPONSE_VERSION
+
+        signature = provider._signature()
+        models = provider._models(signature, self.ISSUE)
+        saved = provider._responses(signature, self.ISSUE, models)
+        assert saved["response_version"] == RESPONSE_VERSION
+        assert RESPONSE_VERSION in saved["identity"]
+        stale_identity = [1 if item == RESPONSE_VERSION else item for item in saved["identity"]]
+        provider.store().metadata("response_models", dict(saved, identity=stale_identity, stale=True))
+        refitted = provider._responses(signature, self.ISSUE, models)
+        assert "stale" not in refitted and refitted["identity"] == saved["identity"]
+
+    def test_groups_validate_only_current_version_snapshots(self, provider, monkeypatch):
+        from akkudoktoreos.prediction import pvakkuadapt
+        from akkudoktoreos.prediction.pvakkuadaptresponse import RESPONSE_VERSION
+
+        calls: list[dict] = []
+
+        def spy(row, observations, keys, cutoff, timezone, response_version=None):
+            calls.append(dict(keys=list(keys), response_version=response_version))
+            return None
+
+        monkeypatch.setattr(pvakkuadapt, "pair_row", spy)
+        signature = provider._signature()
+        target = self.ISSUE.floor("h") - pd.Timedelta(hours=2)
+        provider.store().remember_long(
+            signature, target - pd.Timedelta(hours=6), [(target, dict(planes={}))]
+        )
+        provider._responses(signature, self.ISSUE, provider._models(signature, self.ISSUE))
+        references = [call for call in calls if call["response_version"] is None]
+        groups = [call for call in calls if call["response_version"] is not None]
+        assert references and groups
+        assert {call["response_version"] for call in groups} == {RESPONSE_VERSION}
+
+    @pytest.mark.asyncio
+    async def test_issued_snapshots_carry_the_current_version(self, provider):
+        from test_pvforecastakkudoktorlocal import synthetic_openmeteo
+
+        from akkudoktoreos.prediction.pvakkuadaptresponse import RESPONSE_VERSION
+
+        original = to_datetime
+        issue = pd.Timestamp("2025-06-15T12:05:00+02:00")
+        issued: list[dict] = []
+
+        def clock(*args, **kwargs):
+            return (
+                original(issue.to_pydatetime())
+                if not args and kwargs.get("in_timezone")
+                else original(*args, **kwargs)
+            )
+
+        def remember_long(store, signature, at, rows):
+            issued.extend(payload for _, payload in rows)
+
+        with (
+            patch("akkudoktoreos.prediction.pvakkuadapt.to_datetime", side_effect=clock),
+            patch.object(
+                type(provider), "_request_local_forecast", return_value=synthetic_openmeteo()
+            ),
+            patch.object(PVLearningStore, "remember_long", remember_long),
+        ):
+            await provider._update_data()
+        assert issued
+        assert {payload["response_version"] for payload in issued} == {RESPONSE_VERSION}

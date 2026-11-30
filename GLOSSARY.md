@@ -6,6 +6,21 @@ user-facing docs use another name, it is listed under _Avoid_.
 
 Bobby's EOS is a fork of Akkudoktor-EOS (https://github.com/Akkudoktor-EOS/EOS)
 
+## Repositories
+
+**Upstream**:
+The repository `b0661/EOS`, which contributors fork and send pull requests to.
+
+**Parent project**:
+Akkudoktor-EOS, the project Bobby's EOS was forked from; its changes reach this repository only
+as ports.
+_Avoid_: upstream, origin
+
+**Port**:
+A change from a parent-project pull request, reworked onto this repository's `main` under its
+rules and crediting the original author.
+_Avoid_: backport, cherry-pick (for this)
+
 ## Optimization
 
 **Optimizer**:

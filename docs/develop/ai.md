@@ -55,6 +55,7 @@ Agents get their project knowledge from two places in the repository:
 | `application-configuration` | Configuration models, defaults and migration |
 | `energy-domain` | Optimization, adapters, units and sign conventions |
 | `optimizer-architecture` | Optimizer structure, boundaries and independence |
+| `parent-project-port` | Porting pull requests from the parent project Akkudoktor-EOS |
 | `rest-api` | REST endpoints and error responses |
 | `commit-messages` | Conventional Commits as checked by `commitizen` |
 

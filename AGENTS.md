@@ -7,7 +7,8 @@ integrations with local energy devices and controllers.
 The project prioritizes reliable local operation, clear interfaces,
 maintainable code, testability, and type safety.
 
-Bobby's EOS is a fork of Akkudoktor-EOS (https://github.com/Akkudoktor-EOS/EOS)
+Bobby's EOS is a fork of Akkudoktor-EOS (https://github.com/Akkudoktor-EOS/EOS), its
+parent project (see `GLOSSARY.md`).
 
 ## Rules for every change
 
@@ -54,6 +55,7 @@ Detailed rules live in `ai/skills/`. Load the relevant skill for the task:
 | `ai/skills/energy-domain/SKILL.md` | Optimization, adapters, units/signs |
 | `ai/skills/filename-conventions/SKILL.md` | Creating/renaming files |
 | `ai/skills/optimizer-architecture/SKILL.md` | Optimizers, their parameter preparation, simulation, solution conversion |
+| `ai/skills/parent-project-port/SKILL.md` | Porting a parent-project (Akkudoktor-EOS) pull request |
 | `ai/skills/python-environment/SKILL.md` | Before running uv, make, pytest, mypy, ruff or any Python |
 | `ai/skills/python-quality/SKILL.md` | Writing/modifying Python |
 | `ai/skills/rest-api/SKILL.md` | Adding/changing REST endpoints, API error responses |

@@ -411,11 +411,16 @@ def test_grid_export_rates_default_and_override():
     assert full_export.grid_export_rates == [1.0]
 
 
-@pytest.mark.parametrize("rates", [[0.0, 0.5], [1.5], [-0.25], [], [np.nan], [np.inf], [[0.5]], 0.5])
+@pytest.mark.parametrize("rates", [[0.0, 0.5], [1.5], [-0.25], [np.nan], [np.inf], [[0.5]], 0.5])
 def test_grid_export_rates_reject_invalid_values(rates):
     """0.0 is not an export level, and rates above the rated power are rejected."""
     with pytest.raises(ValidationError):
         BatteriesCommonSettings(device_id="battery1", grid_export_rates=rates)
+
+
+def test_an_empty_grid_export_rate_list_is_kept():
+    """[] is the battery that does not export to the grid."""
+    assert BatteriesCommonSettings(device_id="battery1", grid_export_rates=[]).grid_export_rates == []
 
 
 def test_rated_discharge_energy_scales_with_slot_duration(setup_pv_battery):

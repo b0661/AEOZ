@@ -137,6 +137,67 @@ def test_grid_export_rates_reach_the_solution(config_eos: ConfigEOS):
     # @TODO
 
 
+
+def test_an_empty_grid_export_rate_list_disables_battery_export(config_eos: ConfigEOS):
+    """A battery configured with no export rate never exports, even with direct marketing."""
+    config_eos.merge_settings_from_dict(
+        {
+            "prediction": {"hours": 24},
+            "optimization": {
+                "genetic": {
+                    "individuals": 40,
+                    "generations": 10,
+                    "tail_horizon_hours": 0,
+                    "horizon_hours": 24,
+                    "interval_sec": 3600,
+                }
+            },
+            "feedintariff": {"direct_marketing_enabled": True},
+            "devices": {
+                "max_batteries": 1,
+                "batteries": {
+                    "battery1": {"device_id": "battery1", "grid_export_rates": []}
+                },
+            },
+        }
+    )
+    ems_eos.set_start_datetime(to_datetime().set(hour=0, minute=0, second=0, microsecond=0))
+    CacheEnergyManagementStore().clear()
+
+    hours = 24
+    parameters = GeneticOptimizationParameters.model_validate(
+        dict(
+            ems={
+                "pv_prognose_wh": [0.0] * hours,
+                "strompreis_euro_pro_wh": [0.0003] * hours,
+                # A pronounced tariff peak makes exporting worthwhile at all.
+                "einspeiseverguetung_euro_pro_wh": [0.0001] * 12 + [0.0009] * 12,
+                "preis_euro_pro_wh_akku": 0.0,
+                "gesamtlast": [200.0] * hours,
+            },
+            pv_battery={
+                "device_id": "battery1",
+                "capacity_wh": 10000,
+                "initial_soc_percentage": 100,
+                "min_soc_percentage": 0,
+                "max_charge_power_w": 5000,
+            },
+            inverter={
+                "device_id": "inverter1",
+                "max_power_wh": 10000,
+                "battery_id": "battery1",
+            },
+            ev=None,
+        )
+    )
+
+    optimization = genetic_optimization(seed=42)
+    solution = optimization.optimize_ems(parameters=parameters, start_hour=0, ngen=3)
+
+    assert optimization.optimize_battery_grid_export is False
+    assert not any(solution.battery_grid_export_allowed)
+    assert not any(solution.battery_grid_export_factor)
+
 def _ev_deadline_parameters(hours: int, **ev_extra) -> GeneticOptimizationParameters:
     """Optimization parameters with an EV that has to be charged."""
     return GeneticOptimizationParameters.model_validate(

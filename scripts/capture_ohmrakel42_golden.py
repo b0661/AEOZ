@@ -186,6 +186,13 @@ async def capture(name: str, originals: dict[Path, Path]) -> dict[str, Any]:
     from akkudoktoreos.utils.datetimeutil import to_datetime
 
     singletons_init()  # as the server does; constructs the adapters but never runs them
+    # Restore the persisted measurements and predictions as the server does at startup
+    # (load_eos_state in server/eos.py); without it the measurement store is empty: no SoC,
+    # no histories. The file cache is not loaded: its index holds absolute paths into the
+    # live EOS_DIR, and it only caches provider downloads.
+    if not await get_measurement().load():
+        raise SystemExit("The measurements of the installation could not be loaded.")
+    await get_prediction().load()
     config = get_config()
     ems = get_ems()
     calls: dict[str, Any] = {}
@@ -257,7 +264,9 @@ def main(argv: Optional[list[str]] = None) -> int:
     if not re.fullmatch(r"[a-z0-9_]+", args.name):
         parser.error("--name may contain lowercase letters, digits and '_' only.")
 
-    with tempfile.TemporaryDirectory(prefix="eos-capture-") as scratch:
+    # On Windows, EOS may still hold a cache file of the copy open; a cleanup error must
+    # not lose the capture.
+    with tempfile.TemporaryDirectory(prefix="eos-capture-", ignore_cleanup_errors=True) as scratch:
         eos_dir = Path(scratch) / "eos"
         shutil.copytree(args.eos_dir, eos_dir)
         originals = {eos_dir: args.eos_dir.resolve()}

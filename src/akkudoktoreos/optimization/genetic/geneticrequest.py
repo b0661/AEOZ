@@ -6,6 +6,7 @@ models are nested in it and in ``GeneticOptimizationParameters``, which the resu
 the request it optimized. Each device model derives the frozen dataclass of the simulation.
 """
 
+import dataclasses
 import math
 from datetime import datetime
 from typing import Annotated, Any, Optional, Union
@@ -347,6 +348,35 @@ class GeneticBatteryRequest(GeneticBaseBatteryRequest):
             "examples": [None, "2026-11-20T07:00:00+01:00"],
         },
     )
+    reserve_soc_percentage: Optional[int] = Field(
+        default=None,
+        ge=0,
+        le=100,
+        json_schema_extra={
+            "description": (
+                "Reserve for unplanned consumption [%]. Within "
+                "'reserve_soc_time_windows' the plan keeps at least this state of "
+                "charge for the planned consumption and reaches it by each window "
+                "start, from the grid if needed. The battery may still discharge "
+                "into the reserve for unplanned consumption. Between "
+                "'min_soc_percentage' and 'max_soc_percentage'. None means no reserve."
+            ),
+            "examples": [None, 40],
+        },
+    )
+    reserve_soc_time_windows: Optional[TimeWindowSequence] = Field(
+        default=None,
+        json_schema_extra={
+            "description": (
+                "Time windows in local time in which the reserve has to be "
+                "available. None means 06:00-22:00 every day."
+            ),
+            "examples": [
+                None,
+                {"windows": [{"start_time": "06:00", "duration": "16 hours"}]},
+            ],
+        },
+    )
 
     @field_validator("full_charge_deadline_datetime", mode="before")
     @classmethod
@@ -369,16 +399,32 @@ class GeneticBatteryRequest(GeneticBaseBatteryRequest):
             raise ValueError("full_charge_soc_percentage must be <= max_soc_percentage")
         return self
 
+    @model_validator(mode="after")
+    def validate_reserve(self) -> "GeneticBatteryRequest":
+        """The reserve has to lie within the SoC range of the battery."""
+        reserve = self.reserve_soc_percentage
+        if reserve is not None and not (
+            self.min_soc_percentage <= reserve <= self.max_soc_percentage
+        ):
+            raise ValueError(
+                "reserve_soc_percentage must be between min_soc_percentage and max_soc_percentage"
+            )
+        return self
+
     def to_parameters(self) -> GeneticBatteryParameters:
-        """The stationary battery of the simulation, with its storage cost and SoC limits.
+        """The stationary battery of the simulation, with its storage cost, SoC limits and reserve.
 
         Returns:
             The frozen battery parameters.
         """
-        return self._battery_parameters(
-            min_soc_percentage=self.min_soc_percentage,
-            levelized_cost_of_storage_kwh=self.levelized_cost_of_storage_kwh,
-            electric_vehicle=False,
+        return dataclasses.replace(
+            self._battery_parameters(
+                min_soc_percentage=self.min_soc_percentage,
+                levelized_cost_of_storage_kwh=self.levelized_cost_of_storage_kwh,
+                electric_vehicle=False,
+            ),
+            reserve_soc_percentage=self.reserve_soc_percentage,
+            reserve_soc_time_windows=_windows_or_none(self.reserve_soc_time_windows),
         )
 
 

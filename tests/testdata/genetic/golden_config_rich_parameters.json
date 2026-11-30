@@ -893,7 +893,9 @@
         ],
         "levelized_cost_of_storage_kwh": 0.01,
         "full_charge_soc_percentage": 100,
-        "full_charge_deadline_datetime": "2026-09-17T08:00:00Z"
+        "full_charge_deadline_datetime": "2026-09-17T08:00:00Z",
+        "reserve_soc_percentage": null,
+        "reserve_soc_time_windows": null
     },
     "inverter": {
         "device_id": "inverter",
@@ -1848,7 +1850,9 @@
         ],
         "levelized_cost_of_storage_kwh": 0.01,
         "full_charge_soc_percentage": 100,
-        "full_charge_deadline_datetime": "2026-09-17T08:00:00Z"
+        "full_charge_deadline_datetime": "2026-09-17T08:00:00Z",
+        "reserve_soc_percentage": null,
+        "reserve_soc_time_windows": null
     },
     "eauto": {
         "device_id": "car",

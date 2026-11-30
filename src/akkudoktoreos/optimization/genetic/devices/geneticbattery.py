@@ -1,9 +1,13 @@
 """Battery and electric vehicle of the GENETIC simulation."""
 
 from dataclasses import dataclass
-from typing import Any, Iterator, Optional
+from typing import Any, Iterator, Optional, Sequence
 
 import numpy as np
+
+from akkudoktoreos.optimization.genetic.devices.genetictimewindow import (
+    GeneticTimeWindow,
+)
 
 # Values of a power limit table: one per SoC percent, 0 % ... 100 %.
 SOC_TABLE_POINTS = 101
@@ -37,6 +41,11 @@ class GeneticBatteryParameters:
         levelized_cost_of_storage_kwh: Wear cost of stored energy [currency/kWh]; 0 for an
             electric vehicle.
         electric_vehicle: The vehicle's BMS ends charging when full, even within a slot.
+        reserve_soc_percentage: Reserve for unplanned consumption [%], between the minimum and
+            maximum SoC; ``None`` without reserve. Applied by the algorithm, see
+            ``geneticreserve``.
+        reserve_soc_time_windows: Windows in local time in which the reserve applies; ``None``
+            is the default window (``geneticreserve.default_reserve_time_windows``).
     """
 
     device_id: str
@@ -55,6 +64,8 @@ class GeneticBatteryParameters:
     discharging_efficiency_curve: Optional[tuple[tuple[float, float], ...]]
     levelized_cost_of_storage_kwh: float
     electric_vehicle: bool
+    reserve_soc_percentage: Optional[int] = None
+    reserve_soc_time_windows: Optional[tuple[GeneticTimeWindow, ...]] = None
 
 
 def _dense_efficiency_table(
@@ -263,6 +274,10 @@ class GeneticBattery:
         self.soc_wh = (self.initial_soc_percentage / 100) * self.capacity_wh
         self.min_soc_wh = (self.min_soc_percentage / 100) * self.capacity_wh
         self.max_soc_wh = (self.max_soc_percentage / 100) * self.capacity_wh
+        # Stored energy planned discharge must not go below, per slot. The
+        # minimum SoC unless a reserve raises it (see set_discharge_floor). A
+        # plain list for the same reason as the per-slot energies above.
+        self._discharge_floor_wh_per_slot: list[float] = [self.min_soc_wh] * self.prediction_hours
 
     def _lower_charge_rates_desc(self, start_rate: float) -> Iterator[float]:
         """Yield all charge rates lower than a given rate in descending order.
@@ -362,6 +377,28 @@ class GeneticBattery:
             self._charge_limit_raw_wh_per_slot[hour], max(float(raw_wh), 0.0)
         )
 
+    def set_discharge_floor(self, floor_percent: Sequence[float], start_slot: int = 0) -> None:
+        """Raise the SoC planned discharge stops at, per slot, e.g. for a reserve.
+
+        The floor never goes below the minimum SoC. It is kept by ``reset()``:
+        it belongs to the run, not to a candidate plan.
+
+        Args:
+            floor_percent: Floor per slot from ``start_slot`` on [%]. Slots it
+                does not cover keep the minimum SoC.
+            start_slot: Slot the first value applies to.
+        """
+        floors = [self.min_soc_wh] * self.prediction_hours
+        for offset, percent in enumerate(floor_percent):
+            slot = start_slot + offset
+            if 0 <= slot < self.prediction_hours:
+                floors[slot] = max(self.min_soc_wh, percent / 100.0 * self.capacity_wh)
+        self._discharge_floor_wh_per_slot = floors
+
+    def discharge_floor_wh(self, hour: int) -> float:
+        """Return the stored energy planned discharge stops at in a slot [Wh]."""
+        return self._discharge_floor_wh_per_slot[hour]
+
     def rated_discharge_energy_wh(self, hour: Optional[int] = None) -> float:
         """Return the DC energy a full-power discharge delivers in one slot.
 
@@ -381,7 +418,7 @@ class GeneticBattery:
         """Return DC energy still deliverable within one optimization slot."""
         discharged_raw_wh = self._discharged_raw_wh_per_slot[hour]
         raw_power_remaining_wh = max(self._discharge_slot_cap_wh(hour) - discharged_raw_wh, 0.0)
-        raw_soc_available_wh = max(self.soc_wh - self.min_soc_wh, 0.0)
+        raw_soc_available_wh = max(self.soc_wh - self._discharge_floor_wh_per_slot[hour], 0.0)
         raw_remaining_wh = min(raw_power_remaining_wh, raw_soc_available_wh)
         return raw_remaining_wh * self._discharging_efficiency_at(
             discharged_raw_wh + raw_remaining_wh, self.slot_scale(hour)
@@ -449,8 +486,9 @@ class GeneticBattery:
         if self.discharge_array[hour] == 0:
             return 0.0, 0.0
 
-        # Raw extractable energy above minimum SoC
-        raw_available_wh = max(self.soc_wh - self.min_soc_wh, 0.0)
+        # Raw extractable energy above the floor (minimum SoC, or a reserve)
+        floor_wh = self._discharge_floor_wh_per_slot[hour]
+        raw_available_wh = max(self.soc_wh - floor_wh, 0.0)
         if raw_available_wh == 0.0:
             # A measured SoC below the reserve must not be raised by discharging.
             return 0.0, 0.0
@@ -507,7 +545,7 @@ class GeneticBattery:
 
         # Update SoC
         self.soc_wh -= raw_used_wh
-        self.soc_wh = max(self.soc_wh, self.min_soc_wh)
+        self.soc_wh = max(self.soc_wh, floor_wh)
         self._discharged_raw_wh_per_slot[hour] = discharged_raw_wh + raw_used_wh
         if curves is not None:
             curves.discharged_dc_wh_per_slot[hour] += delivered_wh

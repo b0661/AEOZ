@@ -952,6 +952,10 @@ def battery_request(
         BatteryResolutionError: See ``resolve_operating_parameters``.
     """
     p, profile = settings.snapshot_with_profile(operating_parameters, use_profile_tables)
+    reserve = settings.reserve_soc_percentage
+    if reserve is not None:
+        # The profile may narrow the SoC range the reserve was set for.
+        reserve = min(max(reserve, p.min_soc_percentage), p.max_soc_percentage)
     return GeneticBatteryRequest(
         device_id=settings.device_id,
         capacity_wh=p.capacity_wh,
@@ -963,6 +967,8 @@ def battery_request(
         grid_export_rates=settings.grid_export_rates,
         **settings.power_and_efficiency_fields(p, profile),
         levelized_cost_of_storage_kwh=settings.levelized_cost_of_storage_amt_kwh,
+        reserve_soc_percentage=reserve,
+        reserve_soc_time_windows=settings.reserve_soc_time_windows,
     )
 
 

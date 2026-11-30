@@ -2296,7 +2296,9 @@
                 ],
                 "levelized_cost_of_storage_kwh": 0.01,
                 "full_charge_soc_percentage": null,
-                "full_charge_deadline_datetime": null
+                "full_charge_deadline_datetime": null,
+                "reserve_soc_percentage": null,
+                "reserve_soc_time_windows": null
             },
             "inverter": {
                 "device_id": "inverter",
@@ -3202,7 +3204,9 @@
                 ],
                 "levelized_cost_of_storage_kwh": 0.01,
                 "full_charge_soc_percentage": null,
-                "full_charge_deadline_datetime": null
+                "full_charge_deadline_datetime": null,
+                "reserve_soc_percentage": null,
+                "reserve_soc_time_windows": null
             },
             "eauto": {
                 "device_id": "car",
@@ -3615,7 +3619,8 @@
             "penalties": {
                 "ev_soc_miss": 10,
                 "ac_charge_break_even": 1.0,
-                "battery_full_charge_miss": 10
+                "battery_full_charge_miss": 10,
+                "battery_reserve_miss": 10
             },
             "workers": null,
             "pin_workers": true,

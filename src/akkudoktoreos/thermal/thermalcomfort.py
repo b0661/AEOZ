@@ -1,13 +1,15 @@
 """Runtime comfort requirements from presence forecasts, never a fixed calendar."""
 
-from datetime import datetime, timedelta
+from collections.abc import Sequence
+from datetime import datetime
 
 from akkudoktoreos.prediction.presence import PresenceEstimate
 from akkudoktoreos.thermal.thermalmodels import TemperatureInterval, ThermalComfortBand
+from akkudoktoreos.utils.datetimeutil import Duration
 
 
 def apply_comfort_windows(
-    starts: list[datetime],
+    starts: Sequence[datetime],
     baseline: tuple[ThermalComfortBand, ...],
     windows: tuple[TemperatureInterval, ...],
 ) -> tuple[ThermalComfortBand, ...]:
@@ -18,6 +20,14 @@ def apply_comfort_windows(
     optimizer must find a physically feasible warm-up before each transition.
     Uncovered slots retain the presence-derived baseline. Runtime observation
     and manual priority must still be enforced independently by the controller.
+
+    Args:
+        starts: Starts of the slots.
+        baseline: Presence-derived comfort band per slot.
+        windows: Required room conditions.
+
+    Returns:
+        The comfort band per slot.
     """
     if len(starts) != len(baseline):
         raise ValueError("Comfort baseline and horizon must have the same length")
@@ -71,6 +81,17 @@ def comfort_bands_from_presence(
     estimate comes from a reported absence. It replaces the configured absence band for those
     slots, including their warm-up band before a reported return, and it works without a
     configured ``unoccupied`` band, in which case learned reductions keep the occupied band.
+
+    Args:
+        estimates: Presence estimate per slot.
+        occupied: Band while someone is (or may be) home.
+        unoccupied: Band while nobody is home; None keeps the occupied band.
+        preheat_seconds: Heating lead before a likely return [s].
+        allow_warm_coasting: Permit occupied-range warmth during an absence.
+        reported_absence: Band for slots of a reported absence; None keeps the absence band.
+
+    Returns:
+        The comfort band per slot.
     """
     if type(preheat_seconds) is not int or preheat_seconds < 0:
         raise ValueError("Heating lead must be a nonnegative integer number of seconds")
@@ -95,7 +116,7 @@ def comfort_bands_from_presence(
     )
     output = []
     for i, estimate in enumerate(estimates):
-        end = estimate.date_time + timedelta(seconds=preheat_seconds)
+        end = estimate.date_time + Duration(seconds=preheat_seconds)
         if estimate.require_comfort or estimate.source == "unknown":
             output.append(occupied)
             continue
@@ -138,6 +159,14 @@ def reported_absence_band(
 
     Order of the minimum: explicit ``minimum_temperature_c``, else the zone's configured
     absence band, else the 14 degree protection default. Never above the occupied minimum.
+
+    Args:
+        occupied: Band while someone is home.
+        unoccupied: The configured absence band, if any.
+        minimum_temperature_c: Explicit protection minimum [°C], if any.
+
+    Returns:
+        The band of a reported absence.
     """
     if unoccupied is not None and minimum_temperature_c is None:
         return unoccupied

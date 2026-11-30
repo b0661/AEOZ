@@ -6,7 +6,7 @@ downstream local controller must independently enforce manual priority and lease
 """
 
 import hashlib
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import Literal, Self
 
 from pydantic import Field, StrictBool, model_validator
@@ -21,6 +21,7 @@ from akkudoktoreos.thermal.thermalmodels import (
     ThermalPlan,
     UTCDatetime,
 )
+from akkudoktoreos.utils.datetimeutil import Duration
 
 
 class ThermalTrackingSettings(ThermalModel):
@@ -441,7 +442,7 @@ class ThermalTrackingPolicy:
             index = active.intervals.index(band)
             heating_allowed = self._active_power[index] > 1.0 or request.room_temperature_c < lower
         until = min(
-            now + timedelta(seconds=settings.lease_seconds),
+            now + Duration(seconds=settings.lease_seconds),
             request.pilot_expires_at
             if not continuous and request.pilot_expires_at is not None
             else active.valid_until,

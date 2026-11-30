@@ -8,7 +8,7 @@
       "name": "Apache 2.0",
       "url": "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
-    "version": "v0.3.0.dev2612011025590551"
+    "version": "v0.3.0.dev2612011063458162"
   },
   "paths": {
     "/v1/measurement/battery-capacity/{battery_id}": {
@@ -426,7 +426,7 @@
           "presence"
         ],
         "summary": "Put Absence",
-        "description": "Create or replace the absence with this id.",
+        "description": "Create or replace the absence with this id.\n\nArgs:\n    ident: Id of the absence.\n    body: The absence.\n\nReturns:\n    The stored absence with local times.\n\nRaises:\n    EOSProblem: 422 for an invalid absence.",
         "operationId": "put_absence_v1_thermal_absences__ident__put",
         "parameters": [
           {
@@ -4209,7 +4209,10 @@
             "type": "boolean",
             "title": "Adapter Supports Discharge Limit",
             "description": "Enable staged discharge only if the adapter or flow controlling this battery applies SELF_CONSUMPTION's operation_mode_factor as a discharge power ceiling. When false, the planner uses only on/off discharge.",
-            "default": false
+            "default": false,
+            "x-scope": [
+              "OHMRAKEL42"
+            ]
           },
           "discharge_rates": {
             "anyOf": [
@@ -4624,7 +4627,10 @@
             "type": "boolean",
             "title": "Adapter Supports Discharge Limit",
             "description": "Enable staged discharge only if the adapter or flow controlling this battery applies SELF_CONSUMPTION's operation_mode_factor as a discharge power ceiling. When false, the planner uses only on/off discharge.",
-            "default": false
+            "default": false,
+            "x-scope": [
+              "OHMRAKEL42"
+            ]
           },
           "discharge_rates": {
             "anyOf": [

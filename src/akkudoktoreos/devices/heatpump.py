@@ -328,6 +328,17 @@ def evaluate_water_heating_curve(
 
     The native weather timestamp and its freshness are the caller's concern.
     The curve uses no hidden 24-hour outdoor filter or fixed night setback.
+
+    Args:
+        curve: The configured water heating curve.
+        weather: Weather record with the outdoor air temperature.
+        room_target_c: Room target temperature [°C].
+
+    Returns:
+        The flow temperature, its unclamped value and whether heating is requested.
+
+    Raises:
+        ValueError: The outdoor temperature is missing or a value is not finite.
     """
     if weather.weather_temp_air is None:
         raise ValueError("Water heating curve requires outdoor air temperature")
@@ -368,6 +379,20 @@ def evaluate_heat_pump_electricity(
     fractional ON duration or hidden subinterval cycling is reconstructed.
     Unsupported ratings, load outside known modulation and heat while OFF are
     rejected. Unknown minimum modulation is retained as a quality limitation.
+
+    Args:
+        performance: Supported rating of the heat pump for the interval.
+        thermal_power_w: Delivered heat [W], constant over the interval.
+        duration_seconds: Length of the interval [s].
+        running: Whether the heat pump runs in the interval.
+        was_running: Whether it ran in the interval before (a start otherwise).
+        settings: Declared electricity outside the COP (standby, auxiliaries, start).
+
+    Returns:
+        The electricity of the interval by part, and whether the interval started the pump.
+
+    Raises:
+        ValueError: The rating is unsupported or the heat lies outside the known modulation.
     """
     power = _finite(thermal_power_w, "Thermal power")
     duration = _finite(duration_seconds, "Duration")
@@ -429,6 +454,16 @@ def calculate_dew_point(temperature_c: float, relative_humidity: float) -> float
     Humidity must be in (0, 100] percent. Zero humidity has no finite dew point
     and is rejected rather than silently replaced with the HTML's 0.1% floor.
     This approximation is not an ice/frost-point measurement.
+
+    Args:
+        temperature_c: Air temperature [°C].
+        relative_humidity: Relative humidity [%], in (0, 100].
+
+    Returns:
+        The dew point [°C].
+
+    Raises:
+        ValueError: The inputs lie outside the range of the approximation.
     """
     temperature_c = _finite(temperature_c, "Temperature")
     relative_humidity = _finite(relative_humidity, "Relative humidity")
@@ -633,6 +668,15 @@ def get_heat_pump_operating_points(
     part-load curve at another outdoor temperature nor pairs independently
     listed power/capacity extrema. A single point supports only that ON point;
     two or more points permit a separately declared piecewise interpolation.
+
+    Args:
+        profile: The heat pump profile.
+        weather: Weather record with the outdoor air temperature.
+        delivery_temperature_c: Water flow or indoor-air rating temperature [°C].
+        source_temperature_c: Source temperature [°C] for water or brine sources.
+
+    Returns:
+        The supported operating points sorted by heat; empty without a supported slice.
     """
     outdoor = _source_temperature(profile, weather, source_temperature_c)
     delivery = _finite(delivery_temperature_c, "Delivery temperature")
@@ -751,6 +795,20 @@ def infer_thermal_power_from_electric(
     Positive startup energy cannot be allocated to an instantaneous snapshot
     and requires an actual heat measurement or a separate transient model.
     Unknown additions remain explicitly unknown; they are not measured zeros.
+
+    Args:
+        profile: The heat pump profile.
+        weather: Weather record with the outdoor air temperature.
+        delivery_temperature_c: Water flow or indoor-air rating temperature [°C].
+        electric_power_w: Measured electric power [W].
+        electrical: Declared electricity outside the COP.
+        source_temperature_c: Source temperature [°C] for water or brine sources.
+
+    Returns:
+        The inferred heat, marked as an estimate.
+
+    Raises:
+        ValueError: The power is negative or the heat cannot be inferred unambiguously.
     """
     electric = _finite(electric_power_w, "Electrical power")
     delivery = _finite(delivery_temperature_c, "Delivery temperature")

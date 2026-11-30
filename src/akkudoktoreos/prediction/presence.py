@@ -9,10 +9,9 @@ import math
 import re
 from collections import defaultdict
 from collections.abc import Sequence
-from datetime import datetime, time, timedelta, timezone
+from datetime import datetime
 from pathlib import Path
-from typing import TYPE_CHECKING, Callable, Literal, Optional, Self
-from zoneinfo import ZoneInfo
+from typing import TYPE_CHECKING, Any, Callable, Literal, Optional, Self
 
 import numpy as np
 from pydantic import (
@@ -28,10 +27,24 @@ from akkudoktoreos.config.configabc import SettingsBaseModel
 from akkudoktoreos.core.pydantic import PydanticBaseModel
 from akkudoktoreos.measurement.quality import MeasurementSample
 from akkudoktoreos.prediction.predictionabc import PredictionProvider, PredictionRecord
-from akkudoktoreos.utils.datetimeutil import to_datetime
+from akkudoktoreos.utils.datetimeutil import Duration, to_datetime, to_time
 
 if TYPE_CHECKING:
     from akkudoktoreos.thermal.thermalabsences import AbsenceStore
+
+
+_CLOCK_TIME = re.compile(r"\d{2}:\d{2}(:\d{2}(\.\d+)?)?")
+
+
+def _clock_time(text: str) -> Any:
+    """Return the naive local clock time of an ISO 8601 time ``HH:MM[:SS]``.
+
+    Raises:
+        ValueError: The text is not an ISO 8601 clock time.
+    """
+    if not _CLOCK_TIME.fullmatch(text):
+        raise ValueError(f"Not an ISO 8601 clock time: {text!r}")
+    return to_time(text, to_naive=True)
 
 
 class PresenceZoneSettings(SettingsBaseModel):
@@ -51,7 +64,7 @@ class PresenceZoneSettings(SettingsBaseModel):
     def _valid_windows(cls, windows: list[tuple[str, str]]) -> list[tuple[str, str]]:
         for window in windows:
             for text in window:
-                time.fromisoformat(text)  # raises ValueError for anything but a clock time
+                _clock_time(text)  # raises ValueError for anything but a clock time
         return windows
 
 
@@ -84,10 +97,14 @@ class PresenceAbsence(SettingsBaseModel):
 
     def resolve(self, timezone_name: str) -> tuple[float, float | None]:
         """Return (start, end) as epoch seconds; naive values use the given time zone."""
-        tz = ZoneInfo(timezone_name)
 
         def stamp(value: datetime) -> float:
-            return (value if value.tzinfo is not None else value.replace(tzinfo=tz)).timestamp()
+            if value.tzinfo is not None:
+                return value.timestamp()
+            # A naive time is wall-clock time of the installation; in the repeated autumn hour
+            # it means the first occurrence (fold 0).
+            local = to_datetime(value.isoformat(), in_timezone=timezone_name)
+            return local.replace(fold=0).timestamp()
 
         return stamp(self.start), None if self.end is None else stamp(self.end)
 
@@ -246,9 +263,9 @@ def _fit_logit(
     return beta
 
 
-def _local_clock(stamps: np.ndarray, tz: ZoneInfo) -> tuple[np.ndarray, np.ndarray]:
+def _local_clock(stamps: np.ndarray, timezone_name: str) -> tuple[np.ndarray, np.ndarray]:
     """Return the local time of day [h] of the middle of the slots and whether it is a weekend."""
-    local = [datetime.fromtimestamp(float(s) + _SLOT_SECONDS / 2, tz) for s in stamps]
+    local = [to_datetime(float(s) + _SLOT_SECONDS / 2, in_timezone=timezone_name) for s in stamps]
     return (
         np.array([d.hour + d.minute / 60 + d.second / 3600 for d in local]),
         np.array([d.weekday() >= 5 for d in local]),
@@ -262,7 +279,7 @@ def _markov_paths(
     now: float,
     count: int,
     start: float | None,
-    tz: ZoneInfo,
+    timezone_name: str,
     half_life_days: float,
 ) -> tuple[np.ndarray, np.ndarray] | None:
     """Return the occupancy probability from the current quarter hour on, with and without state.
@@ -281,8 +298,8 @@ def _markov_paths(
     weight = 2.0 ** (-(now - slots[rows]) / 86400 / half_life_days)
     weight = weight / weight.mean()
     ahead = now // _SLOT_SECONDS * _SLOT_SECONDS + _SLOT_SECONDS * np.arange(-_PROFILE_LEAD, count)
-    clock, weekend = _local_clock(ahead, tz)
-    clock_past = _local_clock(slots[rows], tz)
+    clock, weekend = _local_clock(ahead, timezone_name)
+    clock_past = _local_clock(slots[rows], timezone_name)
     rates = {}
     for name, (harmonics, shared, strength) in _RATE_MODELS.items():
         features, penalty = _basis(*clock_past, harmonics, shared)
@@ -344,7 +361,7 @@ def forecast_presence(
     *,
     measurement_key: str,
     now: datetime,
-    starts: list[datetime],
+    starts: Sequence[datetime],
     timezone_name: str,
     settings: PresenceCommonSettings,
     correction: PresenceCorrection | None = None,
@@ -365,6 +382,23 @@ def forecast_presence(
     A detection (value 1) counts as presence for ``occupancy_hold_seconds`` (the union of these
     intervals, clipped to the covered time), because a radar reports flashes of seconds.
     Detections inside the daily local-time ``ignore_windows`` do not count; coverage is unchanged.
+
+    Args:
+        samples: Measured presence samples of the area.
+        measurement_key: The presence channel.
+        now: The issue time (aware).
+        starts: Starts of the forecast quarter hours (aware, ordered, not before ``now``).
+        timezone_name: Zone of the local days.
+        settings: The presence settings.
+        correction: Temporary user correction of the area, if any.
+        absences: Reported absences; None uses those of the settings.
+        ignore_windows: Daily local-time windows whose detections do not count.
+
+    Returns:
+        One presence estimate per start.
+
+    Raises:
+        ValueError: The times are naive, unordered, in the past or too many.
     """
     if now.tzinfo is None or now.utcoffset() is None:
         raise ValueError("Presence forecast requires an aware issue time")
@@ -372,16 +406,14 @@ def forecast_presence(
         value.tzinfo is None or value.utcoffset() is None for value in starts
     ):
         raise ValueError("Presence forecast requires at most 288 prospective aware intervals")
-    # Normalize native datetime subclasses before timedelta arithmetic: some
-    # subclasses lose tzinfo when combined with stdlib timezone.utc.
-    now = datetime.fromtimestamp(now.timestamp(), timezone.utc)
-    starts = [datetime.fromtimestamp(value.timestamp(), timezone.utc) for value in starts]
+    # Normalize every input to one UTC date-time type before the arithmetic below.
+    now = to_datetime(now.timestamp(), in_timezone="UTC")
+    starts = [to_datetime(value.timestamp(), in_timezone="UTC") for value in starts]
     if any(value < now for value in starts):
         raise ValueError("Presence forecast requires prospective intervals")
     if any(b <= a for a, b in zip(starts, starts[1:])):
         raise ValueError("Presence forecast intervals must be ordered and unique")
-    tz = ZoneInfo(timezone_name)
-    quiet = [(time.fromisoformat(a), time.fromisoformat(b)) for a, b in ignore_windows]
+    quiet = [(_clock_time(a), _clock_time(b)) for a, b in ignore_windows]
 
     def seen(sample: MeasurementSample) -> bool:
         """Whether the sample is a detection that counts as presence."""
@@ -389,7 +421,7 @@ def forecast_presence(
             return False
         if not quiet:
             return True
-        clock = datetime.fromtimestamp(sample.date_time.timestamp(), tz).time()
+        clock = to_datetime(sample.date_time.timestamp(), in_timezone=timezone_name).time()
         return not any((a <= clock < b) if a < b else (clock >= a or clock < b) for a, b in quiet)
 
     # Reported absences as (start, end|None) epoch seconds. Nothing below changes without entries.
@@ -398,7 +430,7 @@ def forecast_presence(
         for item in (settings.absences if absences is None else absences)
     ]
     hold = settings.absence_return_hold_minutes * 60
-    cutoff = now - timedelta(days=settings.history_days)
+    cutoff = now - Duration(days=settings.history_days)
     # A duplicate key/time is a replacement. Last input wins, including invalidation.
     by_time = {
         sample.date_time.timestamp(): sample
@@ -457,7 +489,7 @@ def forecast_presence(
             now=now.timestamp(),
             count=count,
             start={"present": 1.0, "absent": 0.0}.get(sensor),
-            tz=tz,
+            timezone_name=timezone_name,
             half_life_days=settings.recency_half_life_days,
         )
     if paths is not None:
@@ -519,7 +551,7 @@ def forecast_presence(
             # A slot straddling the return boundary must already be comfortable.
             if (
                 start >= correction.issued_at
-                and start + timedelta(minutes=15) <= correction.valid_until
+                and start + Duration(minutes=15) <= correction.valid_until
             ):
                 if correction.kind == "comfort":
                     probability, upper, source, require_comfort = 1.0, 1.0, "manual_comfort", True
@@ -593,20 +625,32 @@ class PresenceHistory(PredictionProvider[PresenceDataRecord]):
         zone: str,
         *,
         now: datetime,
-        starts: list[datetime],
+        starts: Sequence[datetime],
         settings: PresenceCommonSettings | None = None,
         publish: bool = True,
         absences: Sequence[PresenceAbsence] = (),
     ) -> list[PresenceEstimate]:
-        """Use the same measured history for standalone and thermal consumers."""
+        """Use the same measured history for standalone and thermal consumers.
+
+        Args:
+            zone: The presence area.
+            now: The issue time (aware).
+            starts: Starts of the forecast quarter hours.
+            settings: Presence settings; None uses the configuration.
+            publish: Store the estimates as prediction values.
+            absences: Reported absences of this run, added to the configured and stored ones.
+
+        Returns:
+            One presence estimate per start.
+        """
         settings = settings or PresenceCommonSettings.model_validate(
             self.config.presence.model_dump()
         )
         binding = settings.zones[zone]
         samples = await self.measurement.get_samples(
             binding.measurement_key,
-            now - timedelta(days=settings.history_days),
-            now + timedelta(seconds=1),
+            now - Duration(days=settings.history_days),
+            now + Duration(seconds=1),
         )
         estimates = forecast_presence(
             samples,
@@ -645,13 +689,13 @@ class PresenceHistory(PredictionProvider[PresenceDataRecord]):
     async def _update_data(self, force_update: bool | None = False) -> None:
         """Publish historical probabilities with near-term correction; never actuate."""
         settings = PresenceCommonSettings.model_validate(self.config.presence.model_dump())
-        now = datetime.now(timezone.utc)
+        now = to_datetime(in_timezone="UTC")
         start_epoch = (
             math.ceil(max(now.timestamp(), self.ems_start_datetime.timestamp()) / 900) * 900
         )
         hours = self.config.prediction.hours or 0
         count = min(288, max(0, math.ceil(hours * 4)))
-        starts = [datetime.fromtimestamp(start_epoch + i * 900, timezone.utc) for i in range(count)]
+        starts = [to_datetime(start_epoch + i * 900, in_timezone="UTC") for i in range(count)]
         for zone in settings.zones:
             await self.forecast_zone(zone, now=now, starts=starts, settings=settings)
         self.update_datetime = to_datetime(now)

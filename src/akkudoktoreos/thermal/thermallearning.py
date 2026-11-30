@@ -6,7 +6,8 @@ It does not validate future appliance tracking or prove monetary savings.
 
 import math
 from bisect import bisect_right
-from datetime import datetime, timezone
+from collections.abc import Sequence
+from datetime import datetime
 from typing import Literal
 
 import numpy as np
@@ -20,6 +21,7 @@ from akkudoktoreos.thermal.thermalmodels import (
     ThermalRC2Parameters,
     ThermalState,
 )
+from akkudoktoreos.utils.datetimeutil import to_datetime
 
 RoomModel = ThermalRC2Parameters | ThermalBuildingRC2Parameters
 
@@ -31,7 +33,15 @@ DEFAULT_MIN_MODEL_INPUT_W = -30000.0
 
 
 def measured_samples(samples: list[MeasurementSample], now: datetime) -> list[MeasurementSample]:
-    """Keep causal, finite measured replacements; invalidation still ends a hold."""
+    """Keep causal, finite measured replacements; invalidation still ends a hold.
+
+    Args:
+        samples: Samples of a channel.
+        now: Only samples up to this time count.
+
+    Returns:
+        The usable measured samples.
+    """
     if now.tzinfo is None or now.utcoffset() is None:
         raise ValueError("Timezone-aware sampling boundary required")
     latest = {
@@ -45,7 +55,19 @@ def measured_samples(samples: list[MeasurementSample], now: datetime) -> list[Me
 def latest_measurement(
     samples: list[MeasurementSample], now: datetime, maximum_age_seconds: int
 ) -> MeasurementSample:
-    """Require the newest source event to be a fresh real value, not an older good sample."""
+    """Require the newest source event to be a fresh real value, not an older good sample.
+
+    Args:
+        samples: Samples of a channel.
+        now: The time of the reading.
+        maximum_age_seconds: Largest age of the value [s].
+
+    Returns:
+        The newest sample.
+
+    Raises:
+        ValueError: The newest sample is missing, invalid or too old.
+    """
     rows = measured_samples(samples, now)
     if not rows:
         raise ValueError("No measured source samples")
@@ -80,9 +102,18 @@ def _sample_at_indexed(
 
 
 def sample_values(
-    samples: list[MeasurementSample], times: list[datetime], max_age_seconds: int
+    samples: list[MeasurementSample], times: Sequence[datetime], max_age_seconds: int
 ) -> list[float | None]:
-    """Evaluate a grid with one causal sorted index, preserving missing timestamps."""
+    """Evaluate a grid with one causal sorted index, preserving missing timestamps.
+
+    Args:
+        samples: Samples of a channel.
+        times: The grid of times.
+        max_age_seconds: Largest age of a held value [s].
+
+    Returns:
+        The value per grid time, None where no fresh value holds.
+    """
     if not times:
         return []
     rows = measured_samples(samples, max(times, key=lambda value: value.timestamp()))
@@ -91,7 +122,15 @@ def sample_values(
 
 
 def rc2_transition(model: RoomModel, seconds: float) -> np.ndarray:
-    """Exact room/mass transition with input watts and outdoor degrees Celsius."""
+    """Exact room/mass transition with input watts and outdoor degrees Celsius.
+
+    Args:
+        model: The room model.
+        seconds: Length of the interval [s].
+
+    Returns:
+        The transition matrix of the room and mass temperatures.
+    """
     from scipy.linalg import expm
 
     if isinstance(seconds, bool) or not math.isfinite(seconds) or seconds < 0:
@@ -149,6 +188,28 @@ def estimate_thermal_state(
     window middle so the mean does not lag. Freshness gates stay on the newest raw
     value. With fewer than three measured values in the window the raw value is used
     and the diagnostics say so.
+
+    Args:
+        model: The room model.
+        room: Measured room temperatures.
+        outdoor: Measured outdoor temperatures.
+        power: Measured electric power of the heat source.
+        now: The time of the estimate.
+        start: Start of the plan the state is projected to.
+        max_age_seconds: Largest age of a sample [s].
+        minimum_history_hours: Shortest covered room history [h].
+        power_to_model_input: Factor from electric power to model input.
+        negative_idle_tolerance_w: Tolerated negative idle power [W].
+        model_input_power_w: Current model input [W], if measured.
+        model_input_history: Measured model input history, if any.
+        room_observation_window_seconds: Window of the averaged room value [s].
+        min_model_input_w: Lowest plausible model input [W].
+
+    Returns:
+        The thermal state at the plan start and its diagnostics.
+
+    Raises:
+        ValueError: The inputs are too old, too short or implausible.
     """
     if not 0 <= start.timestamp() - now.timestamp() <= 900:
         raise ValueError("State projection requires a prospective start within fifteen minutes")
@@ -224,7 +285,7 @@ def estimate_thermal_state(
             grid = [t_end - window + 60.0 * (i + 1) for i in range(int(window // 60))]
             held = [
                 _sample_at_indexed(
-                    room, room_stamps, datetime.fromtimestamp(at, timezone.utc), max_age_seconds
+                    room, room_stamps, to_datetime(at, in_timezone="UTC"), max_age_seconds
                 )
                 for at in grid
             ]
@@ -240,7 +301,7 @@ def estimate_thermal_state(
         if smoothed_room is not None and mass_at_center is None and cursor >= center:
             mass_at_center = mass
         value = _sample_at_indexed(
-            room, room_stamps, datetime.fromtimestamp(cursor, timezone.utc), max_age_seconds
+            room, room_stamps, to_datetime(cursor, in_timezone="UTC"), max_age_seconds
         )
         if value is not None:
             if long_gap_open:
@@ -275,7 +336,7 @@ def estimate_thermal_state(
         probe_outdoor_t = [row.date_time.timestamp() for row in probe_outdoor]
         probe = center
         while probe < source.date_time.timestamp():
-            at = datetime.fromtimestamp(min(probe, now.timestamp()), timezone.utc)
+            at = to_datetime(min(probe, now.timestamp()), in_timezone="UTC")
             if (
                 _sample_at_indexed(probe_power, probe_power_t, at, max_age_seconds) is None
                 or _sample_at_indexed(probe_outdoor, probe_outdoor_t, at, max_age_seconds) is None
@@ -310,7 +371,7 @@ def estimate_thermal_state(
     while cursor < start.timestamp():
         next_cursor = min(cursor + 60.0, start.timestamp())
         observed = min(cursor, now.timestamp())
-        at = datetime.fromtimestamp(observed, timezone.utc)
+        at = to_datetime(observed, in_timezone="UTC")
         watts = _sample_at_indexed(power_rows, power_stamps, at, max_age_seconds)
         outside_c = _sample_at_indexed(outdoor_rows, outdoor_stamps, at, max_age_seconds)
         if watts is None or outside_c is None:
@@ -395,6 +456,16 @@ def fit_room_model(
     Inputs are a preserved five-minute grid. Missing intervals are not squeezed
     together. Validation uses future *measured* power, an explicitly known-input
     component test, not an ex-ante controller/energy forecast.
+
+    Args:
+        times: The five-minute grid.
+        room_c: Room temperature per grid time [°C].
+        outdoor_c: Outdoor temperature per grid time [°C].
+        input_w: Heat input per grid time [W].
+        input_basis: Whether the input is electric power or delivered heat.
+
+    Returns:
+        The fitted model with its validation.
     """
     from scipy.optimize import least_squares
 
@@ -489,6 +560,15 @@ def annual_heat_loss_prior(
 
     DHW and fuel efficiency must already be separated by the caller. This is a
     weather-normalized sizing prior, not thermal-capacity identification.
+
+    Args:
+        delivered_space_heat_kwh: Space heat delivered in the year [kWh].
+        outdoor_temperatures_c: Outdoor temperatures of the year [°C].
+        heating_limit_c: Heating limit temperature [°C].
+        interval_seconds: Interval of the temperatures [s].
+
+    Returns:
+        The heat loss coefficient [W/K].
     """
     if (
         not math.isfinite(delivered_space_heat_kwh)

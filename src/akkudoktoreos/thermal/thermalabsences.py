@@ -10,15 +10,15 @@ import json
 import os
 import threading
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import datetime
 from pathlib import Path
 from typing import Any
-from zoneinfo import ZoneInfo
 
 from loguru import logger
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from akkudoktoreos.prediction.presence import PresenceAbsence
+from akkudoktoreos.utils.datetimeutil import Duration, to_datetime
 
 MAX_ENTRIES = 64
 
@@ -68,13 +68,21 @@ class AbsenceStore:
 
     def __init__(self, path: Path, timezone_name: str, history_days: int = 89) -> None:
         self.path = Path(path)
-        self.tz = ZoneInfo(timezone_name)
-        self.keep = timedelta(days=history_days + 2)
+        self.timezone_name = timezone_name
+        self.keep = Duration(days=history_days + 2)
         self._lock = threading.Lock()
 
     # -- helpers -------------------------------------------------------------------------
     def _aware(self, value: datetime) -> datetime:
-        return value if value.tzinfo is not None else value.replace(tzinfo=self.tz)
+        if value.tzinfo is not None:
+            return value
+        # A naive time is wall-clock time of the installation; in the repeated autumn hour it
+        # means the first occurrence (fold 0).
+        return to_datetime(value.isoformat(), in_timezone=self.timezone_name).replace(fold=0)
+
+    def local(self, value: datetime) -> str:
+        """Return ``value`` as ISO 8601 text in the zone of the installation."""
+        return to_datetime(value, in_timezone=self.timezone_name).isoformat()
 
     def _read(self) -> list[AbsenceRecord]:
         if not self.path.exists():
@@ -86,7 +94,7 @@ class AbsenceStore:
             Exception
         ) as exc:  # a damaged file must never stop planning, nor be overwritten silently
             backup = self.path.with_name(
-                self.path.name + f".damaged-{int(datetime.now().timestamp())}"
+                self.path.name + f".damaged-{int(to_datetime().timestamp())}"
             )
             os.replace(self.path, backup)
             logger.error(
@@ -121,8 +129,19 @@ class AbsenceStore:
         return tuple(r.as_absence() for r in self.entries())
 
     def add(self, body: AbsenceInput, now: datetime | None = None) -> AbsenceRecord:
-        """Store a new absence and return it with its id."""
-        now = now or datetime.now(timezone.utc)
+        """Store a new absence and return it with its id.
+
+        Args:
+            body: The reported absence.
+            now: Time of the report; None reads the clock.
+
+        Returns:
+            The stored record.
+
+        Raises:
+            ValueError: The absence is invalid or the store is full.
+        """
+        now = now or to_datetime(in_timezone="UTC")
         with self._lock:
             rows = self._read()
             record = self._record(body, now, uuid.uuid4().hex[:12])
@@ -131,8 +150,20 @@ class AbsenceStore:
             return record
 
     def replace(self, ident: str, body: AbsenceInput, now: datetime | None = None) -> AbsenceRecord:
-        """Create or replace the entry with this id (idempotent for clients that keep their own id)."""
-        now = now or datetime.now(timezone.utc)
+        """Create or replace the entry with this id (idempotent for clients that keep their own id).
+
+        Args:
+            ident: Id of the absence.
+            body: The reported absence.
+            now: Time of the report; None reads the clock.
+
+        Returns:
+            The stored record.
+
+        Raises:
+            ValueError: The absence is invalid or the store is full.
+        """
+        now = now or to_datetime(in_timezone="UTC")
         with self._lock:
             rows = [r for r in self._read() if r.id != ident]
             record = self._record(body, now, ident)
@@ -141,20 +172,28 @@ class AbsenceStore:
             return record
 
     def revoke(self, ident: str, now: datetime | None = None) -> AbsenceRecord | None:
-        """Back home: end a running entry now (kept for learning); delete a future or just-reported one."""
-        now = now or datetime.now(timezone.utc)
+        """Back home: end a running entry now (kept for learning); delete a future or just-reported one.
+
+        Args:
+            ident: Id of the absence.
+            now: Time of the revocation; None reads the clock.
+
+        Returns:
+            The ended record, None if no absence has this id.
+        """
+        now = now or to_datetime(in_timezone="UTC")
         with self._lock:
             rows = self._read()
             target = next((r for r in rows if r.id == ident), None)
             if target is None:
                 return None
-            if target.start > now - timedelta(
+            if target.start > now - Duration(
                 seconds=60
             ):  # not yet running (or only just reported): nothing to keep
                 rows.remove(target)
             elif target.end is None or target.end > now:
                 target = target.model_copy(
-                    update={"end": max(now, target.start + timedelta(seconds=1))}
+                    update={"end": max(now, target.start + Duration(seconds=1))}
                 )
                 rows = [target if r.id == ident else r for r in rows]
             self._write(rows, now)
@@ -162,7 +201,7 @@ class AbsenceStore:
 
     def back_home(self, now: datetime | None = None) -> list[AbsenceRecord]:
         """End every running absence now."""
-        now = now or datetime.now(timezone.utc)
+        now = now or to_datetime(in_timezone="UTC")
         ended = []
         for record in self.entries():
             if record.active_at(now):
@@ -173,7 +212,7 @@ class AbsenceStore:
 
     def summary(self, now: datetime | None = None) -> dict:
         """Entries plus the running and the next one, in the installation's time zone."""
-        now = now or datetime.now(timezone.utc)
+        now = now or to_datetime(in_timezone="UTC")
         rows = self.entries()
         active = next((r for r in rows if r.active_at(now)), None)
         upcoming = next((r for r in rows if r.start > now), None)
@@ -182,13 +221,13 @@ class AbsenceStore:
             if record is None:
                 return None
             data = json.loads(record.model_dump_json())
-            data["start"] = record.start.astimezone(self.tz).isoformat()
-            data["end"] = record.end.astimezone(self.tz).isoformat() if record.end else None
+            data["start"] = self.local(record.start)
+            data["end"] = self.local(record.end) if record.end else None
             return data
 
         return {
-            "now": now.astimezone(self.tz).isoformat(),
-            "timezone": str(self.tz),
+            "now": self.local(now),
+            "timezone": self.timezone_name,
             "active": local(active),
             "next": local(upcoming),
             "absences": [local(r) for r in rows],

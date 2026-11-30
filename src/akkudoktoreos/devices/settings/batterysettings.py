@@ -298,11 +298,14 @@ class BatteriesCommonSettings(DevicesBaseSettings):
     )
     adapter_supports_discharge_limit: bool = Field(
         default=False,
-        description=(
-            "Enable staged discharge only if the adapter or flow controlling this battery "
-            "applies SELF_CONSUMPTION's operation_mode_factor as a discharge power ceiling. "
-            "When false, the planner uses only on/off discharge."
-        ),
+        json_schema_extra={
+            "x-scope": [str(ConfigScope.OHMRAKEL42)],
+            "description": (
+                "Enable staged discharge only if the adapter or flow controlling this battery "
+                "applies SELF_CONSUMPTION's operation_mode_factor as a discharge power ceiling. "
+                "When false, the planner uses only on/off discharge."
+            ),
+        },
     )
     discharge_rates: Optional[list[float]] = Field(
         default_factory=lambda: list(BATTERY_DEFAULT_DISCHARGE_RATES),

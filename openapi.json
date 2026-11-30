@@ -8,7 +8,7 @@
       "name": "Apache 2.0",
       "url": "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
-    "version": "v0.3.0.dev2611301129893410"
+    "version": "v0.3.0.dev2611302378159422"
   },
   "paths": {
     "/v1/measurement/battery-capacity/{battery_id}": {
@@ -1202,6 +1202,54 @@
             "content": {
               "application/json": {
                 "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/energy-management/optimization/solution/OHMRAKEL42": {
+      "get": {
+        "tags": [
+          "energy-management"
+        ],
+        "summary": "Fastapi Energy Management Optimization Solution Ohmrakel42 Get",
+        "description": "Get the latest native OHMRAKEL42 solution.",
+        "operationId": "fastapi_energy_management_optimization_solution_ohmrakel42_get_v1_energy_management_optimization_solution_OHMRAKEL42_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ohmrakel42Solution"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/energy-management/optimization/solution/OHMRAKEL42/thermal-plan": {
+      "get": {
+        "tags": [
+          "energy-management"
+        ],
+        "summary": "Fastapi Energy Management Optimization Solution Ohmrakel42 Thermal Plan Get",
+        "description": "Get the latest thermal plans, one per heat source with a zone.\n\nEach plan holds the room temperature target and limits per slot. The planned heat and\nelectric power are forecast columns of the optimization solution\n(`<source id>_planned_heat_w`, `<source id>_planned_electric_w`), not set points.\nThe list is empty when the latest run planned no heat source.",
+        "operationId": "fastapi_energy_management_optimization_solution_ohmrakel42_thermal_plan_get_v1_energy_management_optimization_solution_OHMRAKEL42_thermal_plan_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ThermalPlan"
+                  },
+                  "type": "array",
+                  "title": "Response Fastapi Energy Management Optimization Solution Ohmrakel42 Thermal Plan Get V1 Energy Management Optimization Solution Ohmrakel42 Thermal Plan Get"
+                }
               }
             }
           }
@@ -4297,7 +4345,7 @@
               }
             ],
             "title": "Grid Export Rates",
-            "description": "Battery-to-grid export rates as factor of maximum discharge power ]0.00 ... 1.00]. Available to algorithms that explicitly enable battery-to-grid export; configuring rates alone does not enable export. [1.0] selects full-power export. None uses the default export rates.",
+            "description": "Battery-to-grid export rates as factor of maximum discharge power ]0.00 ... 1.00]. Available to algorithms that explicitly enable battery-to-grid export; configuring rates alone does not enable export. [] disables battery export, [1.0] selects full-power export. None uses the default export rates.",
             "default": [
               0.25,
               0.5,
@@ -4311,6 +4359,7 @@
                 0.75,
                 1.0
               ],
+              [],
               [
                 1.0
               ],
@@ -4334,7 +4383,8 @@
               "2026-07-16T07:00:00+02:00"
             ],
             "x-scope": [
-              "GENETIC"
+              "GENETIC",
+              "OHMRAKEL42"
             ]
           },
           "min_soc_max_duration_h": {
@@ -4354,7 +4404,8 @@
               6.0
             ],
             "x-scope": [
-              "GENETIC"
+              "GENETIC",
+              "OHMRAKEL42"
             ]
           },
           "full_charge_soc_percentage": {
@@ -4368,7 +4419,8 @@
               100
             ],
             "x-scope": [
-              "GENETIC"
+              "GENETIC",
+              "OHMRAKEL42"
             ]
           },
           "full_charge_allow_grid": {
@@ -4381,7 +4433,8 @@
               true
             ],
             "x-scope": [
-              "GENETIC"
+              "GENETIC",
+              "OHMRAKEL42"
             ]
           }
         },
@@ -4600,7 +4653,7 @@
               }
             ],
             "title": "Grid Export Rates",
-            "description": "Battery-to-grid export rates as factor of maximum discharge power ]0.00 ... 1.00]. Available to algorithms that explicitly enable battery-to-grid export; configuring rates alone does not enable export. [1.0] selects full-power export. None uses the default export rates.",
+            "description": "Battery-to-grid export rates as factor of maximum discharge power ]0.00 ... 1.00]. Available to algorithms that explicitly enable battery-to-grid export; configuring rates alone does not enable export. [] disables battery export, [1.0] selects full-power export. None uses the default export rates.",
             "default": [
               0.25,
               0.5,
@@ -4614,6 +4667,7 @@
                 0.75,
                 1.0
               ],
+              [],
               [
                 1.0
               ],
@@ -4637,7 +4691,8 @@
               "2026-07-16T07:00:00+02:00"
             ],
             "x-scope": [
-              "GENETIC"
+              "GENETIC",
+              "OHMRAKEL42"
             ]
           },
           "min_soc_max_duration_h": {
@@ -4657,7 +4712,8 @@
               6.0
             ],
             "x-scope": [
-              "GENETIC"
+              "GENETIC",
+              "OHMRAKEL42"
             ]
           },
           "full_charge_soc_percentage": {
@@ -4671,7 +4727,8 @@
               100
             ],
             "x-scope": [
-              "GENETIC"
+              "GENETIC",
+              "OHMRAKEL42"
             ]
           },
           "full_charge_allow_grid": {
@@ -4684,7 +4741,8 @@
               true
             ],
             "x-scope": [
-              "GENETIC"
+              "GENETIC",
+              "OHMRAKEL42"
             ]
           },
           "effective_nominal_capacity_wh": {
@@ -5168,7 +5226,8 @@
               21
             ],
             "x-scope": [
-              "GENETIC"
+              "GENETIC",
+              "OHMRAKEL42"
             ]
           },
           "full_charge_detect_percentage": {
@@ -5189,7 +5248,8 @@
               98
             ],
             "x-scope": [
-              "GENETIC"
+              "GENETIC",
+              "OHMRAKEL42"
             ]
           }
         },
@@ -5755,7 +5815,8 @@
             ],
             "x-scope": [
               "GENETIC",
-              "GENETIC0"
+              "GENETIC0",
+              "OHMRAKEL42"
             ]
           },
           "max_batteries": {
@@ -5775,7 +5836,8 @@
             ],
             "x-scope": [
               "GENETIC",
-              "GENETIC0"
+              "GENETIC0",
+              "OHMRAKEL42"
             ]
           },
           "electric_vehicles": {
@@ -5805,7 +5867,8 @@
             ],
             "x-scope": [
               "GENETIC",
-              "GENETIC0"
+              "GENETIC0",
+              "OHMRAKEL42"
             ]
           },
           "max_electric_vehicles": {
@@ -5825,7 +5888,8 @@
             ],
             "x-scope": [
               "GENETIC",
-              "GENETIC0"
+              "GENETIC0",
+              "OHMRAKEL42"
             ]
           },
           "inverters": {
@@ -5847,7 +5911,8 @@
             ],
             "x-scope": [
               "GENETIC",
-              "GENETIC0"
+              "GENETIC0",
+              "OHMRAKEL42"
             ]
           },
           "max_inverters": {
@@ -5867,7 +5932,8 @@
             ],
             "x-scope": [
               "GENETIC",
-              "GENETIC0"
+              "GENETIC0",
+              "OHMRAKEL42"
             ]
           },
           "home_appliances": {
@@ -5895,7 +5961,8 @@
             ],
             "x-scope": [
               "GENETIC",
-              "GENETIC0"
+              "GENETIC0",
+              "OHMRAKEL42"
             ]
           },
           "max_home_appliances": {
@@ -5915,7 +5982,8 @@
             ],
             "x-scope": [
               "GENETIC",
-              "GENETIC0"
+              "GENETIC0",
+              "OHMRAKEL42"
             ]
           },
           "heat_sources": {
@@ -5976,7 +6044,8 @@
             ],
             "x-scope": [
               "GENETIC",
-              "GENETIC0"
+              "GENETIC0",
+              "OHMRAKEL42"
             ]
           },
           "max_batteries": {
@@ -5996,7 +6065,8 @@
             ],
             "x-scope": [
               "GENETIC",
-              "GENETIC0"
+              "GENETIC0",
+              "OHMRAKEL42"
             ]
           },
           "electric_vehicles": {
@@ -6026,7 +6096,8 @@
             ],
             "x-scope": [
               "GENETIC",
-              "GENETIC0"
+              "GENETIC0",
+              "OHMRAKEL42"
             ]
           },
           "max_electric_vehicles": {
@@ -6046,7 +6117,8 @@
             ],
             "x-scope": [
               "GENETIC",
-              "GENETIC0"
+              "GENETIC0",
+              "OHMRAKEL42"
             ]
           },
           "inverters": {
@@ -6068,7 +6140,8 @@
             ],
             "x-scope": [
               "GENETIC",
-              "GENETIC0"
+              "GENETIC0",
+              "OHMRAKEL42"
             ]
           },
           "max_inverters": {
@@ -6088,7 +6161,8 @@
             ],
             "x-scope": [
               "GENETIC",
-              "GENETIC0"
+              "GENETIC0",
+              "OHMRAKEL42"
             ]
           },
           "home_appliances": {
@@ -6116,7 +6190,8 @@
             ],
             "x-scope": [
               "GENETIC",
-              "GENETIC0"
+              "GENETIC0",
+              "OHMRAKEL42"
             ]
           },
           "max_home_appliances": {
@@ -6136,7 +6211,8 @@
             ],
             "x-scope": [
               "GENETIC",
-              "GENETIC0"
+              "GENETIC0",
+              "OHMRAKEL42"
             ]
           },
           "heat_sources": {
@@ -11658,7 +11734,7 @@
             "default": 48
           },
           "terminal_value_mode": {
-            "$ref": "#/components/schemas/TerminalValueMode",
+            "$ref": "#/components/schemas/akkudoktoreos__optimization__genetic__geneticsettings__TerminalValueMode",
             "description": "How to value the energy left in the battery at the end of the control horizon. AUTO solves the forecast tail with an AUTO continuation proxy at its end (or only the proxy if tail is zero); FIXED uses 'terminal_value_euro_per_kwh'. Defaults to AUTO.",
             "default": "AUTO",
             "examples": [
@@ -11852,7 +11928,7 @@
             "default": 48
           },
           "terminal_value_mode": {
-            "$ref": "#/components/schemas/TerminalValueMode",
+            "$ref": "#/components/schemas/akkudoktoreos__optimization__genetic__geneticsettings__TerminalValueMode",
             "description": "How to value the energy left in the battery at the end of the control horizon. AUTO solves the forecast tail with an AUTO continuation proxy at its end (or only the proxy if tail is zero); FIXED uses 'terminal_value_euro_per_kwh'. Defaults to AUTO.",
             "default": "AUTO",
             "examples": [
@@ -13300,7 +13376,8 @@
             ],
             "x-scope": [
               "GENETIC",
-              "GENETIC0"
+              "GENETIC0",
+              "OHMRAKEL42"
             ]
           },
           "duration_h": {
@@ -13322,7 +13399,8 @@
             ],
             "x-scope": [
               "GENETIC",
-              "GENETIC0"
+              "GENETIC0",
+              "OHMRAKEL42"
             ]
           },
           "num_cycles": {
@@ -13337,7 +13415,8 @@
             ],
             "x-scope": [
               "GENETIC",
-              "GENETIC0"
+              "GENETIC0",
+              "OHMRAKEL42"
             ]
           },
           "cycle_time_windows": {
@@ -13368,7 +13447,8 @@
               }
             ],
             "x-scope": [
-              "GENETIC"
+              "GENETIC",
+              "OHMRAKEL42"
             ]
           },
           "min_cycle_gap_h": {
@@ -13383,7 +13463,8 @@
               4
             ],
             "x-scope": [
-              "GENETIC"
+              "GENETIC",
+              "OHMRAKEL42"
             ]
           },
           "cycles_completed_measurement_key": {
@@ -13402,7 +13483,8 @@
               null
             ],
             "x-scope": [
-              "GENETIC"
+              "GENETIC",
+              "OHMRAKEL42"
             ]
           },
           "run_started_measurement_key": {
@@ -13421,7 +13503,8 @@
               null
             ],
             "x-scope": [
-              "GENETIC"
+              "GENETIC",
+              "OHMRAKEL42"
             ]
           },
           "load_profile_power_w": {
@@ -13447,7 +13530,8 @@
               ]
             ],
             "x-scope": [
-              "GENETIC"
+              "GENETIC",
+              "OHMRAKEL42"
             ]
           },
           "load_profile_interval_seconds": {
@@ -13467,7 +13551,8 @@
               3600
             ],
             "x-scope": [
-              "GENETIC"
+              "GENETIC",
+              "OHMRAKEL42"
             ]
           },
           "schedule_mode": {
@@ -13479,7 +13564,8 @@
               "DAILY"
             ],
             "x-scope": [
-              "GENETIC"
+              "GENETIC",
+              "OHMRAKEL42"
             ]
           },
           "time_windows": {
@@ -13501,7 +13587,8 @@
               ]
             ],
             "x-scope": [
-              "GENETIC"
+              "GENETIC",
+              "OHMRAKEL42"
             ]
           },
           "earliest_start_datetime": {
@@ -13521,7 +13608,8 @@
               "2026-07-15T20:00:00+02:00"
             ],
             "x-scope": [
-              "GENETIC"
+              "GENETIC",
+              "OHMRAKEL42"
             ]
           },
           "deadline_datetime": {
@@ -13541,7 +13629,8 @@
               "2026-07-16T03:00:00+02:00"
             ],
             "x-scope": [
-              "GENETIC"
+              "GENETIC",
+              "OHMRAKEL42"
             ]
           },
           "deadline_policy": {
@@ -13553,7 +13642,8 @@
               "STRICT"
             ],
             "x-scope": [
-              "GENETIC"
+              "GENETIC",
+              "OHMRAKEL42"
             ]
           }
         },
@@ -13592,7 +13682,8 @@
             ],
             "x-scope": [
               "GENETIC",
-              "GENETIC0"
+              "GENETIC0",
+              "OHMRAKEL42"
             ]
           },
           "duration_h": {
@@ -13614,7 +13705,8 @@
             ],
             "x-scope": [
               "GENETIC",
-              "GENETIC0"
+              "GENETIC0",
+              "OHMRAKEL42"
             ]
           },
           "num_cycles": {
@@ -13629,7 +13721,8 @@
             ],
             "x-scope": [
               "GENETIC",
-              "GENETIC0"
+              "GENETIC0",
+              "OHMRAKEL42"
             ]
           },
           "cycle_time_windows": {
@@ -13660,7 +13753,8 @@
               }
             ],
             "x-scope": [
-              "GENETIC"
+              "GENETIC",
+              "OHMRAKEL42"
             ]
           },
           "min_cycle_gap_h": {
@@ -13675,7 +13769,8 @@
               4
             ],
             "x-scope": [
-              "GENETIC"
+              "GENETIC",
+              "OHMRAKEL42"
             ]
           },
           "cycles_completed_measurement_key": {
@@ -13694,7 +13789,8 @@
               null
             ],
             "x-scope": [
-              "GENETIC"
+              "GENETIC",
+              "OHMRAKEL42"
             ]
           },
           "run_started_measurement_key": {
@@ -13713,7 +13809,8 @@
               null
             ],
             "x-scope": [
-              "GENETIC"
+              "GENETIC",
+              "OHMRAKEL42"
             ]
           },
           "load_profile_power_w": {
@@ -13739,7 +13836,8 @@
               ]
             ],
             "x-scope": [
-              "GENETIC"
+              "GENETIC",
+              "OHMRAKEL42"
             ]
           },
           "load_profile_interval_seconds": {
@@ -13759,7 +13857,8 @@
               3600
             ],
             "x-scope": [
-              "GENETIC"
+              "GENETIC",
+              "OHMRAKEL42"
             ]
           },
           "schedule_mode": {
@@ -13771,7 +13870,8 @@
               "DAILY"
             ],
             "x-scope": [
-              "GENETIC"
+              "GENETIC",
+              "OHMRAKEL42"
             ]
           },
           "time_windows": {
@@ -13793,7 +13893,8 @@
               ]
             ],
             "x-scope": [
-              "GENETIC"
+              "GENETIC",
+              "OHMRAKEL42"
             ]
           },
           "earliest_start_datetime": {
@@ -13813,7 +13914,8 @@
               "2026-07-15T20:00:00+02:00"
             ],
             "x-scope": [
-              "GENETIC"
+              "GENETIC",
+              "OHMRAKEL42"
             ]
           },
           "deadline_datetime": {
@@ -13833,7 +13935,8 @@
               "2026-07-16T03:00:00+02:00"
             ],
             "x-scope": [
-              "GENETIC"
+              "GENETIC",
+              "OHMRAKEL42"
             ]
           },
           "deadline_policy": {
@@ -13845,7 +13948,8 @@
               "STRICT"
             ],
             "x-scope": [
-              "GENETIC"
+              "GENETIC",
+              "OHMRAKEL42"
             ]
           },
           "effective_num_cycles": {
@@ -14360,7 +14464,8 @@
             ],
             "x-scope": [
               "GENETIC",
-              "GENETIC0"
+              "GENETIC0",
+              "OHMRAKEL42"
             ]
           },
           "profile_adjustment": {
@@ -14373,7 +14478,8 @@
             ],
             "x-scope": [
               "GENETIC",
-              "GENETIC0"
+              "GENETIC0",
+              "OHMRAKEL42"
             ]
           },
           "dc_to_ac_efficiency_reference_load_fraction": {
@@ -14388,7 +14494,8 @@
               0.1
             ],
             "x-scope": [
-              "GENETIC"
+              "GENETIC",
+              "OHMRAKEL42"
             ]
           },
           "battery_id": {
@@ -14407,7 +14514,8 @@
             ],
             "x-scope": [
               "GENETIC",
-              "GENETIC0"
+              "GENETIC0",
+              "OHMRAKEL42"
             ]
           },
           "off_state_power_consumption_w": {
@@ -14725,7 +14833,8 @@
             ],
             "x-scope": [
               "GENETIC",
-              "GENETIC0"
+              "GENETIC0",
+              "OHMRAKEL42"
             ]
           },
           "profile_adjustment": {
@@ -14738,7 +14847,8 @@
             ],
             "x-scope": [
               "GENETIC",
-              "GENETIC0"
+              "GENETIC0",
+              "OHMRAKEL42"
             ]
           },
           "dc_to_ac_efficiency_reference_load_fraction": {
@@ -14753,7 +14863,8 @@
               0.1
             ],
             "x-scope": [
-              "GENETIC"
+              "GENETIC",
+              "OHMRAKEL42"
             ]
           },
           "battery_id": {
@@ -14772,7 +14883,8 @@
             ],
             "x-scope": [
               "GENETIC",
-              "GENETIC0"
+              "GENETIC0",
+              "OHMRAKEL42"
             ]
           },
           "off_state_power_consumption_w": {
@@ -16127,11 +16239,908 @@
         "title": "OMBCStatus",
         "description": "Reports the current operational status of an Operation Mode Based Control system.\n\nThis model provides real-time status information about an OMBC-controlled device,\nincluding which operation mode is currently active, how it is configured,\nand information about recent mode transitions. It enables monitoring of the\ndevice's operational state and tracking mode transition history."
       },
+      "Ohmrakel42SearchSettings": {
+        "properties": {
+          "time_budget_seconds": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Budget Seconds",
+            "description": "Time after which the search starts no further moves [s]. The result is never worse than the start plan; a move in progress is finished. None means no limit, the search then ends when no move improves the plan.",
+            "examples": [
+              null,
+              30.0
+            ],
+            "x-scope": [
+              "OHMRAKEL42"
+            ]
+          },
+          "effort": {
+            "$ref": "#/components/schemas/SearchEffort",
+            "description": "Search effort [LOW | NORMAL | HIGH]. Sets the resolution of the state grid and the number of passes over the devices.",
+            "default": "NORMAL",
+            "examples": [
+              "NORMAL",
+              "LOW"
+            ],
+            "x-scope": [
+              "OHMRAKEL42"
+            ]
+          }
+        },
+        "type": "object",
+        "title": "Ohmrakel42SearchSettings",
+        "description": "Effort limits of the device by device search."
+      },
+      "Ohmrakel42Settings-Input": {
+        "properties": {
+          "interval_sec": {
+            "type": "integer",
+            "enum": [
+              900,
+              3600
+            ],
+            "title": "Interval Sec",
+            "description": "The optimization interval [sec]. Defaults to 3600 seconds (1 hour)",
+            "default": 3600,
+            "examples": [
+              3600,
+              900
+            ],
+            "x-scope": [
+              "OHMRAKEL42"
+            ]
+          },
+          "horizon_hours": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Horizon Hours",
+            "description": "The control horizon: the time window the plan issues commands for [h]. Defaults to 24 hours.",
+            "default": 24,
+            "examples": [
+              24
+            ],
+            "x-scope": [
+              "OHMRAKEL42"
+            ]
+          },
+          "measurement_max_age_seconds": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Measurement Max Age Seconds",
+            "description": "Maximum age of SoC measurements used for configuration-based optimization [s]. Without an explicit SoC or usable measurement, the initial SoC defaults to 0%.",
+            "default": 300,
+            "examples": [
+              300
+            ],
+            "x-scope": [
+              "OHMRAKEL42"
+            ]
+          },
+          "tail_horizon_hours": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Tail Horizon Hours",
+            "description": "Forecast lookahead after the control horizon [h]. No tail commands are issued. Set 0 to disable.",
+            "default": 48,
+            "examples": [
+              48,
+              0
+            ],
+            "x-scope": [
+              "OHMRAKEL42"
+            ]
+          },
+          "terminal_value_mode": {
+            "$ref": "#/components/schemas/akkudoktoreos__optimization__ohmrakel42__ohmrakel42settings__TerminalValueMode",
+            "description": "How to value the energy left in the battery at the end of the control horizon. AUTO solves the forecast tail with an AUTO continuation proxy at its end (or only the proxy if tail is zero); FIXED uses 'terminal_value_euro_per_kwh'. Defaults to AUTO.",
+            "default": "AUTO",
+            "examples": [
+              "AUTO",
+              "FIXED"
+            ],
+            "x-scope": [
+              "OHMRAKEL42"
+            ]
+          },
+          "terminal_value_euro_per_kwh": {
+            "type": "number",
+            "title": "Terminal Value Euro Per Kwh",
+            "description": "Value assigned to usable battery energy remaining at the end of the optimization horizon [EUR/kWh]. This terminal value is independent of the battery LCOS. Only used with terminal_value_mode = FIXED. Defaults to 0 EUR/kWh.",
+            "default": 0.0,
+            "examples": [
+              0.0,
+              0.2
+            ],
+            "x-scope": [
+              "OHMRAKEL42"
+            ]
+          },
+          "terminal_value_window_hours": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Terminal Value Window Hours",
+            "description": "Length of the trailing window at the effective tail end the AUTO continuation curve is derived from [h]. One day covers a full load and PV cycle. Defaults to 24 hours.",
+            "default": 24,
+            "examples": [
+              24
+            ],
+            "x-scope": [
+              "OHMRAKEL42"
+            ]
+          },
+          "penalties": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Penalties",
+            "description": "Penalty parameters of the objective.",
+            "examples": [
+              {
+                "ev_soc_miss": 10
+              }
+            ],
+            "x-scope": [
+              "OHMRAKEL42"
+            ]
+          },
+          "search": {
+            "$ref": "#/components/schemas/Ohmrakel42SearchSettings",
+            "examples": [
+              {
+                "effort": "NORMAL",
+                "time_budget_seconds": 30.0
+              }
+            ],
+            "x-scope": [
+              "OHMRAKEL42"
+            ]
+          }
+        },
+        "type": "object",
+        "title": "Ohmrakel42Settings",
+        "description": "OHMRAKEL42 Optimization Algorithm Configuration."
+      },
+      "Ohmrakel42Settings-Output": {
+        "properties": {
+          "interval_sec": {
+            "type": "integer",
+            "enum": [
+              900,
+              3600
+            ],
+            "title": "Interval Sec",
+            "description": "The optimization interval [sec]. Defaults to 3600 seconds (1 hour)",
+            "default": 3600,
+            "examples": [
+              3600,
+              900
+            ],
+            "x-scope": [
+              "OHMRAKEL42"
+            ]
+          },
+          "horizon_hours": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Horizon Hours",
+            "description": "The control horizon: the time window the plan issues commands for [h]. Defaults to 24 hours.",
+            "default": 24,
+            "examples": [
+              24
+            ],
+            "x-scope": [
+              "OHMRAKEL42"
+            ]
+          },
+          "measurement_max_age_seconds": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Measurement Max Age Seconds",
+            "description": "Maximum age of SoC measurements used for configuration-based optimization [s]. Without an explicit SoC or usable measurement, the initial SoC defaults to 0%.",
+            "default": 300,
+            "examples": [
+              300
+            ],
+            "x-scope": [
+              "OHMRAKEL42"
+            ]
+          },
+          "tail_horizon_hours": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Tail Horizon Hours",
+            "description": "Forecast lookahead after the control horizon [h]. No tail commands are issued. Set 0 to disable.",
+            "default": 48,
+            "examples": [
+              48,
+              0
+            ],
+            "x-scope": [
+              "OHMRAKEL42"
+            ]
+          },
+          "terminal_value_mode": {
+            "$ref": "#/components/schemas/akkudoktoreos__optimization__ohmrakel42__ohmrakel42settings__TerminalValueMode",
+            "description": "How to value the energy left in the battery at the end of the control horizon. AUTO solves the forecast tail with an AUTO continuation proxy at its end (or only the proxy if tail is zero); FIXED uses 'terminal_value_euro_per_kwh'. Defaults to AUTO.",
+            "default": "AUTO",
+            "examples": [
+              "AUTO",
+              "FIXED"
+            ],
+            "x-scope": [
+              "OHMRAKEL42"
+            ]
+          },
+          "terminal_value_euro_per_kwh": {
+            "type": "number",
+            "title": "Terminal Value Euro Per Kwh",
+            "description": "Value assigned to usable battery energy remaining at the end of the optimization horizon [EUR/kWh]. This terminal value is independent of the battery LCOS. Only used with terminal_value_mode = FIXED. Defaults to 0 EUR/kWh.",
+            "default": 0.0,
+            "examples": [
+              0.0,
+              0.2
+            ],
+            "x-scope": [
+              "OHMRAKEL42"
+            ]
+          },
+          "terminal_value_window_hours": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Terminal Value Window Hours",
+            "description": "Length of the trailing window at the effective tail end the AUTO continuation curve is derived from [h]. One day covers a full load and PV cycle. Defaults to 24 hours.",
+            "default": 24,
+            "examples": [
+              24
+            ],
+            "x-scope": [
+              "OHMRAKEL42"
+            ]
+          },
+          "penalties": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Penalties",
+            "description": "Penalty parameters of the objective.",
+            "examples": [
+              {
+                "ev_soc_miss": 10
+              }
+            ],
+            "x-scope": [
+              "OHMRAKEL42"
+            ]
+          },
+          "search": {
+            "$ref": "#/components/schemas/Ohmrakel42SearchSettings",
+            "examples": [
+              {
+                "effort": "NORMAL",
+                "time_budget_seconds": 30.0
+              }
+            ],
+            "x-scope": [
+              "OHMRAKEL42"
+            ]
+          },
+          "horizon": {
+            "type": "integer",
+            "title": "Horizon",
+            "description": "Number of optimization steps.",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "horizon"
+        ],
+        "title": "Ohmrakel42Settings",
+        "description": "OHMRAKEL42 Optimization Algorithm Configuration."
+      },
+      "Ohmrakel42Solution": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "Unique ID of the solution."
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Generated At",
+            "description": "Time of the solution."
+          },
+          "start_datetime": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start Datetime",
+            "description": "Start of slot 0 (the run time rounded to the grid)."
+          },
+          "observation_datetime": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Observation Datetime",
+            "description": "Moment of the run, within slot 0."
+          },
+          "interval_seconds": {
+            "type": "integer",
+            "title": "Interval Seconds",
+            "description": "Duration of a slot [s]."
+          },
+          "first_slot_fraction": {
+            "type": "number",
+            "title": "First Slot Fraction",
+            "description": "Part of slot 0 that was still ahead of the run."
+          },
+          "battery_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Battery Ids"
+          },
+          "vehicle_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Vehicle Ids"
+          },
+          "appliance_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Appliance Ids"
+          },
+          "thermal_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Thermal Ids"
+          },
+          "energy_management_plan_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Energy Management Plan Id"
+          },
+          "optimization_solution_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Optimization Solution Id"
+          },
+          "storage_limits": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Ohmrakel42StorageControlLimits"
+            },
+            "type": "object",
+            "title": "Storage Limits",
+            "description": "Exact model inputs for the battery and vehicle controls, by device ID."
+          },
+          "controls": {
+            "additionalProperties": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Controls",
+            "description": "The plan: per device and control one value per slot, keyed '<device id>_<control>' (grid_charge, discharge_limit, pv_charge, export, charge, heat_w); appliance starts are slots (-1 = not run) per cycle."
+          },
+          "objective": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Objective",
+            "description": "The parts of the objective of the plan [EUR]."
+          },
+          "start_objective_eur": {
+            "type": "number",
+            "title": "Start Objective Eur",
+            "description": "Objective of the start plan [EUR].",
+            "default": 0.0
+          },
+          "statistics": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Statistics",
+            "description": "Search effort: passes, moves, simulations, time."
+          },
+          "terminal_value": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Ohmrakel42TerminalValueReport"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Valuation of the battery energy at the end of the control horizon with the tail after it: curve, figures and the battery path of the tail (null without a battery)."
+          },
+          "warm_started": {
+            "type": "boolean",
+            "title": "Warm Started",
+            "description": "The search started from the last plan.",
+            "default": false
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/Ohmrakel42Warning"
+            },
+            "type": "array",
+            "title": "Warnings",
+            "description": "Parts of the planning that were left out, degraded or adjusted, for example heat pumps that could not be planned (code thermal_not_planned) while the rest was, or a vehicle target that is out of reach (code vehicle_target_unreachable)."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "generated_at",
+          "start_datetime",
+          "observation_datetime",
+          "interval_seconds",
+          "first_slot_fraction"
+        ],
+        "title": "Ohmrakel42Solution",
+        "description": "The native OHMRAKEL42 solution with the plan and its figures."
+      },
+      "Ohmrakel42StorageControlLimits": {
+        "properties": {
+          "capacity_wh": {
+            "type": "number",
+            "title": "Capacity Wh"
+          },
+          "initial_soc_percentage": {
+            "type": "number",
+            "title": "Initial Soc Percentage"
+          },
+          "min_soc_percentage": {
+            "type": "number",
+            "title": "Min Soc Percentage"
+          },
+          "max_charge_power_w": {
+            "type": "number",
+            "title": "Max Charge Power W"
+          },
+          "max_discharge_power_w": {
+            "type": "number",
+            "title": "Max Discharge Power W"
+          },
+          "max_grid_charge_power_dc_w": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Grid Charge Power Dc W"
+          },
+          "discharging_efficiency": {
+            "type": "number",
+            "title": "Discharging Efficiency"
+          }
+        },
+        "type": "object",
+        "required": [
+          "capacity_wh",
+          "initial_soc_percentage",
+          "min_soc_percentage",
+          "max_charge_power_w",
+          "max_discharge_power_w",
+          "discharging_efficiency"
+        ],
+        "title": "Ohmrakel42StorageControlLimits",
+        "description": "Storage limits and reference state used to interpret the solution factors."
+      },
+      "Ohmrakel42TailDiagnostics": {
+        "properties": {
+          "slots": {
+            "type": "integer",
+            "title": "Slots",
+            "default": 0
+          },
+          "slot_hours": {
+            "type": "number",
+            "title": "Slot Hours",
+            "default": 0.0
+          },
+          "soc_grid_points": {
+            "type": "integer",
+            "title": "Soc Grid Points",
+            "default": 0
+          },
+          "min_import_price_euro_per_kwh": {
+            "type": "number",
+            "title": "Min Import Price Euro Per Kwh",
+            "default": 0.0
+          },
+          "max_import_price_euro_per_kwh": {
+            "type": "number",
+            "title": "Max Import Price Euro Per Kwh",
+            "default": 0.0
+          },
+          "min_feed_in_tariff_euro_per_kwh": {
+            "type": "number",
+            "title": "Min Feed In Tariff Euro Per Kwh",
+            "default": 0.0
+          },
+          "max_feed_in_tariff_euro_per_kwh": {
+            "type": "number",
+            "title": "Max Feed In Tariff Euro Per Kwh",
+            "default": 0.0
+          },
+          "negative_import_price_slots": {
+            "type": "integer",
+            "title": "Negative Import Price Slots",
+            "default": 0
+          },
+          "positive_battery_export_slots": {
+            "type": "integer",
+            "title": "Positive Battery Export Slots",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "title": "Ohmrakel42TailDiagnostics",
+        "description": "Forecast summary of the tail."
+      },
+      "Ohmrakel42TailPlanSlot": {
+        "properties": {
+          "slot": {
+            "type": "integer",
+            "title": "Slot"
+          },
+          "hour_from_start": {
+            "type": "number",
+            "title": "Hour From Start"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "alternative_action": {
+            "type": "string",
+            "title": "Alternative Action",
+            "default": ""
+          },
+          "decision_margin_euro": {
+            "type": "number",
+            "title": "Decision Margin Euro",
+            "default": 0.0
+          },
+          "soc_start_percentage": {
+            "type": "number",
+            "title": "Soc Start Percentage"
+          },
+          "soc_end_percentage": {
+            "type": "number",
+            "title": "Soc End Percentage"
+          },
+          "pv_wh": {
+            "type": "number",
+            "title": "Pv Wh"
+          },
+          "load_wh": {
+            "type": "number",
+            "title": "Load Wh"
+          },
+          "grid_import_wh": {
+            "type": "number",
+            "title": "Grid Import Wh"
+          },
+          "grid_export_wh": {
+            "type": "number",
+            "title": "Grid Export Wh"
+          },
+          "battery_charge_wh": {
+            "type": "number",
+            "title": "Battery Charge Wh"
+          },
+          "battery_discharge_wh": {
+            "type": "number",
+            "title": "Battery Discharge Wh"
+          },
+          "import_price_euro_per_kwh": {
+            "type": "number",
+            "title": "Import Price Euro Per Kwh"
+          },
+          "feed_in_tariff_euro_per_kwh": {
+            "type": "number",
+            "title": "Feed In Tariff Euro Per Kwh"
+          },
+          "slot_value_euro": {
+            "type": "number",
+            "title": "Slot Value Euro"
+          },
+          "remaining_value_euro": {
+            "type": "number",
+            "title": "Remaining Value Euro"
+          },
+          "ac_charge_factor": {
+            "type": "number",
+            "title": "Ac Charge Factor"
+          },
+          "dc_charge_allowed": {
+            "type": "integer",
+            "title": "Dc Charge Allowed"
+          },
+          "discharge_allowed": {
+            "type": "integer",
+            "title": "Discharge Allowed"
+          },
+          "battery_grid_export_factor": {
+            "type": "number",
+            "title": "Battery Grid Export Factor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slot",
+          "hour_from_start",
+          "action",
+          "soc_start_percentage",
+          "soc_end_percentage",
+          "pv_wh",
+          "load_wh",
+          "grid_import_wh",
+          "grid_export_wh",
+          "battery_charge_wh",
+          "battery_discharge_wh",
+          "import_price_euro_per_kwh",
+          "feed_in_tariff_euro_per_kwh",
+          "slot_value_euro",
+          "remaining_value_euro",
+          "ac_charge_factor",
+          "dc_charge_allowed",
+          "discharge_allowed",
+          "battery_grid_export_factor"
+        ],
+        "title": "Ohmrakel42TailPlanSlot",
+        "description": "One slot of the optimal battery path inside the tail (diagnostic, never a control).\n\nThe fields are those of the tail plan of the former optimizer; ``hour_from_start`` counts\nfrom the start of the control horizon's slot 0."
+      },
+      "Ohmrakel42TerminalValueCurve": {
+        "properties": {
+          "energy_wh": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Energy Wh"
+          },
+          "value_euro": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Value Euro"
+          },
+          "operating_value_euro": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Operating Value Euro"
+          },
+          "continuation_value_euro": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Continuation Value Euro"
+          },
+          "marginal_euro_per_kwh": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Marginal Euro Per Kwh"
+          },
+          "residual_energy_wh": {
+            "type": "number",
+            "title": "Residual Energy Wh"
+          },
+          "window_slots": {
+            "type": "integer",
+            "title": "Window Slots"
+          }
+        },
+        "type": "object",
+        "required": [
+          "energy_wh",
+          "value_euro",
+          "operating_value_euro",
+          "continuation_value_euro",
+          "marginal_euro_per_kwh",
+          "residual_energy_wh",
+          "window_slots"
+        ],
+        "title": "Ohmrakel42TerminalValueCurve",
+        "description": "Value of the usable battery energy at the end of the control horizon."
+      },
+      "Ohmrakel42TerminalValueReport": {
+        "properties": {
+          "control_horizon_hours": {
+            "type": "number",
+            "title": "Control Horizon Hours"
+          },
+          "requested_tail_hours": {
+            "type": "number",
+            "title": "Requested Tail Hours"
+          },
+          "effective_tail_hours": {
+            "type": "number",
+            "title": "Effective Tail Hours"
+          },
+          "tail_end_hour": {
+            "type": "number",
+            "title": "Tail End Hour"
+          },
+          "continuation_mode": {
+            "type": "string",
+            "title": "Continuation Mode"
+          },
+          "mode": {
+            "type": "string",
+            "title": "Mode"
+          },
+          "battery_energy_wh": {
+            "type": "number",
+            "title": "Battery Energy Wh"
+          },
+          "credited_euro": {
+            "type": "number",
+            "title": "Credited Euro"
+          },
+          "tail_operating_euro": {
+            "type": "number",
+            "title": "Tail Operating Euro",
+            "default": 0.0
+          },
+          "continuation_value_euro": {
+            "type": "number",
+            "title": "Continuation Value Euro",
+            "default": 0.0
+          },
+          "curve": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Ohmrakel42TerminalValueCurve"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "continuation_curve": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Ohmrakel42TerminalValueCurve"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tail_diagnostics": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Ohmrakel42TailDiagnostics"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tail_plan": {
+            "items": {
+              "$ref": "#/components/schemas/Ohmrakel42TailPlanSlot"
+            },
+            "type": "array",
+            "title": "Tail Plan"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "control_horizon_hours",
+          "requested_tail_hours",
+          "effective_tail_hours",
+          "tail_end_hour",
+          "continuation_mode",
+          "mode",
+          "battery_energy_wh",
+          "credited_euro"
+        ],
+        "title": "Ohmrakel42TerminalValueReport",
+        "description": "What the planning credited for the battery energy at the end of the control horizon.\n\nThe names are those of ``terminal_value`` of the former optimizer, so the consumers of that\nrecord keep working. ``tail_plan`` is the battery path in the tail after the control\nhorizon, derived from the value curve; it stays empty without a tail (``effective_tail_hours``\nis 0), and ``reason`` then says why the tail is shorter than requested."
+      },
+      "Ohmrakel42Warning": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "Stable identifier of the kind of note."
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "Cause in plain words."
+          },
+          "devices": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Devices",
+            "description": "Device ids concerned."
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "Ohmrakel42Warning",
+        "description": "A machine readable note that part of the planning was left out or degraded.\n\nCodes: ``thermal_not_planned`` (the heat pumps listed in ``devices`` are not planned; the\nelectrical planning ran without them, ``message`` names the cause);\n``thermal_heat_plan_failed`` (the solver could not compute the heat plan of the heat pumps\nlisted in ``devices`` during the search, the heat plan of the other results was kept,\n``message`` gives how often; or the heat plan violated the allowed values and was replaced\nby the last valid heat plan or by no heat, ``message`` names the device);\n``thermal_protection_violated`` (the planned room temperature of the zone of the heat pump\nlisted in ``devices`` falls below its protection minimum, for example during a long heating\nblock; ``message`` names the zone, the first slot and the lowest temperature);\n``vehicle_target_unreachable`` (the plan charges the vehicle as much as it can but does not\nreach its target, ``message`` gives the state reached and the shortfall);\n``vehicle_deadline_adjusted`` (the deadline of the vehicle has passed or is shorter than a\nslot and is judged at the end of the first slot);\n``battery_soc_missing`` and ``vehicle_soc_missing`` (neither the request nor a fresh\nmeasurement gave the state of charge; the device is planned as 0 %)."
+      },
       "OptimizationAlgorithm": {
         "type": "string",
         "enum": [
           "GENETIC",
-          "GENETIC0"
+          "GENETIC0",
+          "OHMRAKEL42"
         ],
         "title": "OptimizationAlgorithm",
         "description": "Optimization Algorithm."
@@ -16140,10 +17149,11 @@
         "properties": {
           "algorithm": {
             "$ref": "#/components/schemas/OptimizationAlgorithm",
-            "description": "Optimization algorithm [GENETIC | GENETIC0]. Defaults to GENETIC.",
+            "description": "Optimization algorithm [GENETIC | GENETIC0 | OHMRAKEL42]. Defaults to GENETIC.",
             "examples": [
               "GENETIC",
-              "GENETIC0"
+              "GENETIC0",
+              "OHMRAKEL42"
             ]
           },
           "genetic": {
@@ -16170,6 +17180,17 @@
               }
             ]
           },
+          "ohmrakel42": {
+            "$ref": "#/components/schemas/Ohmrakel42Settings-Input",
+            "description": "OHMRAKEL42 optimization algorithm configuration.",
+            "examples": [
+              {
+                "horizon_hours": 24,
+                "interval_sec": 900,
+                "tail_horizon_hours": 48
+              }
+            ]
+          },
           "self_consumption_interpolator": {
             "$ref": "#/components/schemas/GridInterpolatorBackend",
             "description": "How the inverter's self-consumption probability table is evaluated [scipy | numpy]. 'scipy' (default) uses scipy.interpolate. 'numpy' gives the same values without importing SciPy, which saves about 35 MB RSS after the first optimization run (useful on devices with little RAM); a run takes about 2.5 % longer.",
@@ -16188,10 +17209,11 @@
         "properties": {
           "algorithm": {
             "$ref": "#/components/schemas/OptimizationAlgorithm",
-            "description": "Optimization algorithm [GENETIC | GENETIC0]. Defaults to GENETIC.",
+            "description": "Optimization algorithm [GENETIC | GENETIC0 | OHMRAKEL42]. Defaults to GENETIC.",
             "examples": [
               "GENETIC",
-              "GENETIC0"
+              "GENETIC0",
+              "OHMRAKEL42"
             ]
           },
           "genetic": {
@@ -16215,6 +17237,17 @@
                 "penalties": {
                   "ev_soc_miss": 10
                 }
+              }
+            ]
+          },
+          "ohmrakel42": {
+            "$ref": "#/components/schemas/Ohmrakel42Settings-Output",
+            "description": "OHMRAKEL42 optimization algorithm configuration.",
+            "examples": [
+              {
+                "horizon_hours": 24,
+                "interval_sec": 900,
+                "tail_horizon_hours": 48
               }
             ]
           },
@@ -19126,6 +20159,16 @@
         "title": "SampleQuality",
         "description": "Reset marks the first reading after a reset; generation identifies a meter."
       },
+      "SearchEffort": {
+        "type": "string",
+        "enum": [
+          "LOW",
+          "NORMAL",
+          "HIGH"
+        ],
+        "title": "SearchEffort",
+        "description": "How much work the search puts into one planning.\n\n- LOW: coarse state grid and few passes; fastest.\n- NORMAL: the measured default.\n- HIGH: finer state grid and more passes; slower, rarely better by more than a percent."
+      },
       "SeriesProcessing": {
         "type": "string",
         "enum": [
@@ -19666,6 +20709,48 @@
         "title": "TailPlanSlot",
         "description": "One diagnostic slot of the optimal tail path.\n\nThese values explain the lookahead used for fitness. They are diagnostics\nonly and are never copied into the executable control arrays."
       },
+      "TemperatureInterval": {
+        "properties": {
+          "min_temperature_c": {
+            "type": "number",
+            "title": "Min Temperature C"
+          },
+          "target_temperature_c": {
+            "type": "number",
+            "title": "Target Temperature C"
+          },
+          "max_temperature_c": {
+            "type": "number",
+            "title": "Max Temperature C"
+          },
+          "start_datetime": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start Datetime"
+          },
+          "end_datetime": {
+            "type": "string",
+            "format": "date-time",
+            "title": "End Datetime"
+          },
+          "heating_allowed": {
+            "type": "boolean",
+            "title": "Heating Allowed",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "min_temperature_c",
+          "target_temperature_c",
+          "max_temperature_c",
+          "start_datetime",
+          "end_datetime"
+        ],
+        "title": "TemperatureInterval",
+        "description": "A half-open room-target interval; this contains no appliance commands.\n\n``heating_allowed`` is False in an interval of a plan where the heat source must not run\n(barred, or outside its operating range); the target is then the room temperature the plan\nexpects without heat, not a request to heat."
+      },
       "TerminalValueCurve": {
         "properties": {
           "energy_wh": {
@@ -19724,15 +20809,6 @@
         "type": "object",
         "title": "TerminalValueCurve",
         "description": "Piecewise linear, concave value of battery energy left at the horizon.\n\n``energy_wh`` and ``value_euro`` are the breakpoints of the cumulative\nvalue, ``marginal_euro_per_kwh`` the slope of each segment. Both arrays\nstart at the origin; the curve is flat beyond its last breakpoint."
-      },
-      "TerminalValueMode": {
-        "type": "string",
-        "enum": [
-          "AUTO",
-          "FIXED"
-        ],
-        "title": "TerminalValueMode",
-        "description": "How the energy left in the battery at the end of the horizon is valued.\n\nModes\n-----\n- AUTO:\n    Solve the deterministic forecast tail and apply a conservative\n    continuation proxy at its end. Tail values may decrease with SOC when\n    empty capacity is valuable. With a zero tail, use the proxy directly.\n\n- FIXED:\n    Credit every stored kWh with the configured\n    ``terminal_value_euro_per_kwh`` (or ``preis_euro_pro_wh_akku`` of the\n    request). The historical behaviour; a value of 0 makes the optimizer\n    empty the battery towards the end of the horizon."
       },
       "TerminalValueResult": {
         "properties": {
@@ -20094,6 +21170,68 @@
         ],
         "title": "ThermalDistributionObserverSettings",
         "description": "Opt-in solid/slab observer with an explicitly accepted initial-state width.\n\nThis limit bounds only propagated initial-state uncertainty under the\nconfigured physical parameters, not measurement noise or model error.\nThe zone's minimum state-history duration also applies to this observer."
+      },
+      "ThermalPlan": {
+        "properties": {
+          "zone_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Zone Id"
+          },
+          "plan_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Plan Id"
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Source"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Revision"
+          },
+          "basis_control_revision": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Basis Control Revision"
+          },
+          "issued_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Issued At"
+          },
+          "valid_until": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Valid Until"
+          },
+          "intervals": {
+            "items": {
+              "$ref": "#/components/schemas/TemperatureInterval"
+            },
+            "type": "array",
+            "maxItems": 384,
+            "minItems": 1,
+            "title": "Intervals"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "zone_id",
+          "plan_id",
+          "source",
+          "revision",
+          "basis_control_revision",
+          "issued_at",
+          "valid_until",
+          "intervals"
+        ],
+        "title": "ThermalPlan",
+        "description": "Versioned single-zone room curve with an independent execution lease.\n\nA short lease can accompany a multi-day horizon. Its maximum duration and\nthe current wall-clock validity are runtime policy, not DTO validation.\nIdentifiers are preserved exactly for matching configured zone bindings.\nManual-priority and revision guards remain the adapter's responsibility.\nMerely constructing this object does not authorize or perform control."
       },
       "ThermalRC2Parameters": {
         "properties": {
@@ -21392,6 +22530,24 @@
         "type": "object",
         "title": "WeatherImportCommonSettings",
         "description": "Common settings for weather data import from file or JSON string."
+      },
+      "akkudoktoreos__optimization__genetic__geneticsettings__TerminalValueMode": {
+        "type": "string",
+        "enum": [
+          "AUTO",
+          "FIXED"
+        ],
+        "title": "TerminalValueMode",
+        "description": "How the energy left in the battery at the end of the horizon is valued.\n\nModes\n-----\n- AUTO:\n    Solve the deterministic forecast tail and apply a conservative\n    continuation proxy at its end. Tail values may decrease with SOC when\n    empty capacity is valuable. With a zero tail, use the proxy directly.\n\n- FIXED:\n    Credit every stored kWh with the configured\n    ``terminal_value_euro_per_kwh`` (or ``preis_euro_pro_wh_akku`` of the\n    request). The historical behaviour; a value of 0 makes the optimizer\n    empty the battery towards the end of the horizon."
+      },
+      "akkudoktoreos__optimization__ohmrakel42__ohmrakel42settings__TerminalValueMode": {
+        "type": "string",
+        "enum": [
+          "AUTO",
+          "FIXED"
+        ],
+        "title": "TerminalValueMode",
+        "description": "How the energy left in the battery at the end of the horizon is valued.\n\nModes\n-----\n- AUTO:\n    Solve the deterministic forecast tail and apply a conservative\n    continuation proxy at its end. Tail values may decrease with SOC when\n    empty capacity is valuable. With a zero tail, use the proxy directly.\n\n- FIXED:\n    Credit every stored kWh with the configured\n    ``terminal_value_euro_per_kwh``. A value of 0 makes the optimizer\n    empty the battery towards the end of the horizon."
       }
     }
   }

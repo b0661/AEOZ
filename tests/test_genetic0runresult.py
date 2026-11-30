@@ -17,6 +17,7 @@ from akkudoktoreos.optimization.genetic0.genetic0request import (
     Genetic0Request,
 )
 from akkudoktoreos.optimization.genetic.geneticrequest import GeneticRequest
+from akkudoktoreos.optimization.ohmrakel42.prepare import ohmrakel42prepareclock
 from akkudoktoreos.optimization.optimization import OptimizationAlgorithm
 from akkudoktoreos.optimization.optimizer import OptimizerRun
 from akkudoktoreos.utils.datetimeutil import to_datetime
@@ -136,6 +137,7 @@ def offline_ems(monkeypatch):
                 genetic0=SimpleNamespace(
                     generations=5, seed=29, horizon_hours=24, individuals=13, penalties={}
                 ),
+                ohmrakel42=SimpleNamespace(interval_sec=3600),
             ),
             prediction=SimpleNamespace(hours=48),
             feedintariff=SimpleNamespace(provider=None, direct_marketing_enabled=False),
@@ -155,6 +157,7 @@ def offline_ems(monkeypatch):
         geneticprepare, "resolve_request", AsyncMock(side_effect=lambda request, *args: request)
     )
     monkeypatch.setattr(genetic0prepare, "get_config", lambda: ems.config)
+    monkeypatch.setattr(ohmrakel42prepareclock, "get_config", lambda: ems.config)
     monkeypatch.setattr(
         genetic0prepare, "get_prediction", lambda: SimpleNamespace(record_keys=[])
     )
@@ -217,6 +220,12 @@ async def test_implicit_genetic_start_uses_site_timezone(
         assert start.hour == (22 if explicit_start else 0)
         assert start.day == (16 if explicit_start else 17)
         assert start.timezone_name == ("UTC" if explicit_start else "Europe/Berlin")
+    elif algorithm == OptimizationAlgorithm.OHMRAKEL42:
+        # Hourly slots that follow the site's local day.
+        assert start.minute == 0
+        assert start.hour == (22 if explicit_start else 0)
+        assert start.day == (16 if explicit_start else 17)
+        assert start.timezone_name == ("UTC" if explicit_start else "Europe/Berlin")
     else:
         assert start.minute == 0
         assert start.hour == 22
@@ -225,7 +234,8 @@ async def test_implicit_genetic_start_uses_site_timezone(
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("algorithm", list(OptimizationAlgorithm))
+# Routing between the two optimizers whose internals the fixture replaces.
+@pytest.mark.parametrize("algorithm", [OptimizationAlgorithm.GENETIC, OptimizationAlgorithm.GENETIC0])
 @pytest.mark.parametrize("selection", ["configured", "explicit"])
 @pytest.mark.parametrize("supplied", [False, True])
 @pytest.mark.parametrize("timezone, expected_hour", [("UTC", 8), ("Europe/Berlin", 10)])

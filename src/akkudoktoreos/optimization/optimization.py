@@ -14,6 +14,7 @@ from akkudoktoreos.optimization.genetic import (
     normalize_genetic_settings,
 )
 from akkudoktoreos.optimization.genetic0 import Genetic0Settings
+from akkudoktoreos.optimization.ohmrakel42 import Ohmrakel42Settings
 from akkudoktoreos.utils.datetimeutil import DateTime
 from akkudoktoreos.utils.gridinterpolator import GridInterpolatorBackend
 
@@ -23,6 +24,7 @@ class OptimizationAlgorithm(StrEnum):
 
     GENETIC = "GENETIC"
     GENETIC0 = "GENETIC0"
+    OHMRAKEL42 = "OHMRAKEL42"
 
 
 def optimization_default_algorithm() -> OptimizationAlgorithm:
@@ -47,7 +49,7 @@ class OptimizationCommonSettings(SettingsBaseModel):
                 f"[{' | '.join(mode.value for mode in OptimizationAlgorithm)}]. "
                 f"Defaults to {optimization_default_algorithm()}."
             ),
-            "examples": ["GENETIC", "GENETIC0"],
+            "examples": ["GENETIC", "GENETIC0", "OHMRAKEL42"],
         },
     )
 
@@ -64,6 +66,14 @@ class OptimizationCommonSettings(SettingsBaseModel):
         json_schema_extra={
             "description": "GENETIC0 optimization algorithm configuration.",
             "examples": [{"individuals": 400, "seed": None, "penalties": {"ev_soc_miss": 10}}],
+        },
+    )
+
+    ohmrakel42: Ohmrakel42Settings = Field(
+        default_factory=Ohmrakel42Settings,
+        json_schema_extra={
+            "description": "OHMRAKEL42 optimization algorithm configuration.",
+            "examples": [{"interval_sec": 900, "horizon_hours": 24, "tail_horizon_hours": 48}],
         },
     )
 

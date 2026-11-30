@@ -461,6 +461,7 @@ Use `PREDICTION` while you are still setting up the forecasts and want to look a
                 {
                     "GENETIC": ("optimization.genetic.horizon_hours",),
                     "GENETIC0": ("optimization.genetic0.horizon_hours",),
+                    "OHMRAKEL42": ("optimization.ohmrakel42.horizon_hours",),
                 },
             ),
         ),
@@ -749,9 +750,9 @@ between 10:00 and 16:00: add a home appliance with `device_id` = `dishwasher`,
         intro="""
 To plan a battery or an electric vehicle EOS must know its **current state of charge**. The
 measurement is named `<device_id>-soc-factor` and is a factor from `0.0` (empty) to `1.0`
-(full) - not a percentage. It must be fresh: the GENETIC optimization does not use a state
-of charge older than `optimization.genetic.measurement_max_age_seconds` and then assumes an
-**empty** battery (0 %).
+(full) - not a percentage. It must be fresh: the GENETIC and OHMRAKEL42 optimizations do not
+use a state of charge older than `optimization.<algorithm>.measurement_max_age_seconds` and
+then assume an **empty** battery (0 %).
 
 There are two ways to get measurements into EOS:
 
@@ -778,9 +779,16 @@ step.
         config_names=(
             "adapter.provider",
             "measurement.load_emr_keys",
-            "optimization.genetic.measurement_max_age_seconds",
+            "optimization.algorithm",
         ),
         choices=(
+            WizardChoice(
+                "optimization.algorithm",
+                {
+                    "GENETIC": ("optimization.genetic.measurement_max_age_seconds",),
+                    "OHMRAKEL42": ("optimization.ohmrakel42.measurement_max_age_seconds",),
+                },
+            ),
             WizardChoice(
                 "adapter.provider",
                 {

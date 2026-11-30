@@ -343,6 +343,24 @@
                    "ev_soc_miss": 10
                }
            },
+           "ohmrakel42": {
+               "interval_sec": 900,
+               "horizon_hours": 24,
+               "measurement_max_age_seconds": 300,
+               "tail_horizon_hours": 48,
+               "terminal_value_mode": "AUTO",
+               "terminal_value_euro_per_kwh": 0.0,
+               "terminal_value_window_hours": 24,
+               "penalties": {
+                   "ev_soc_miss": 10,
+                   "ac_charge_break_even": 1.0,
+                   "battery_full_charge_miss": 10
+               },
+               "search": {
+                   "time_budget_seconds": null,
+                   "effort": "NORMAL"
+               }
+           },
            "self_consumption_interpolator": "scipy"
        },
        "prediction": {

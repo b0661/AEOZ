@@ -21,7 +21,7 @@ from loguru import logger
 
 from akkudoktoreos.prediction.predictionabc import cache_request
 from akkudoktoreos.prediction.weatherabc import WeatherDataRecord, WeatherProvider
-from akkudoktoreos.utils.datetimeutil import to_datetime, to_duration, to_timezone
+from akkudoktoreos.utils.datetimeutil import to_datetime, to_duration
 
 WheaterDataClearOutsideMapping: List[Tuple[str, Optional[str], Optional[float]]] = [
     # clearoutside_key, description, corr_factor
@@ -118,8 +118,9 @@ class WeatherClearOutside(WeatherProvider):
             1. **Retrieve Web Content**: Uses a helper method to fetch or retrieve cached ClearOutside HTML content.
 
             2. **Extract Forecast Date and Timezone**:
-                - Parses the forecast's start and end dates and the UTC offset from the "Generated"
-                    header.
+                - Parses the forecast's start and end dates from the "Generated" header, validates
+                    the timezone header, and takes the location's timezone from the configuration
+                    (`general.timezone`).
 
             3. **Extract Weather Data**:
                 - For each day in the 7-day forecast, the function finds detailed weather parameters
@@ -161,19 +162,18 @@ class WeatherClearOutside(WeatherProvider):
             logger.error(error_msg)
             raise ValueError(error_msg)
 
-        # Extract timezone offset
+        # Validate the timezone header; the forecast is in the location's timezone, which
+        # the configuration already provides (a UTC offset may be fractional and names no DST).
         timezone_pattern = r"Timezone: UTC([+-]\d+)\.(\d+)"
         timezone_match = re.search(timezone_pattern, p_generated.get_text())
-        if timezone_match:
-            hours = int(timezone_match.group(1))
-            # Convert the decimal part to minutes (e.g., .50 -> 30 minutes)
-            minutes = int(timezone_match.group(2)) * 6  # Multiply by 6 to convert to minutes
-
-            # Create the timezone object using offset
-            utc_offset = float(hours) + float(minutes) / 60.0
-            forecast_timezone = to_timezone(utc_offset=utc_offset)
-        else:
+        if not timezone_match:
             error_msg = "Clearoutside schema change. Could not extract forecast timezone."
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+        forecast_timezone = self.config.general.timezone
+        if forecast_timezone is None:
+            error_msg = "Location timezone unknown: configure general.latitude and general.longitude, or general.timezone_override, for the ClearOutside forecast."
             logger.error(error_msg)
             raise ValueError(error_msg)
 

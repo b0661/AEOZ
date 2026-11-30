@@ -1,8 +1,8 @@
 import re
-from datetime import datetime, timedelta
+from datetime import timedelta
 from pathlib import Path
 from typing import Any
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, PropertyMock, patch
 
 import numpy as np
 import pandas as pd
@@ -146,40 +146,159 @@ def test_request_forecast(mock_get, provider, sample_clearout_1_html, config_eos
     assert response.content == sample_clearout_1_html
 
 
-@pytest.mark.asyncio
-@patch("requests.get")
-async def test_update_data(mock_get, provider, sample_clearout_1_html, sample_clearout_1_data):
-    # Mock response object
-    mock_response = Mock()
-    mock_response.status_code = 200
-    mock_response.content = sample_clearout_1_html
-    mock_get.return_value = mock_response
+class TestUpdateData:
+    """Tests of `WeatherClearOutside.update_data`."""
 
-    expected_start = to_datetime("2024-10-26 00:00:00", in_timezone="Europe/Berlin")
-    expected_end = to_datetime("2024-10-28 00:00:00", in_timezone="Europe/Berlin")
-    expected_keep = to_datetime("2024-10-24 00:00:00", in_timezone="Europe/Berlin")
+    @staticmethod
+    def _mock_page(mock_get: Mock, html: str) -> None:
+        """Let `requests.get` return `html` as the ClearOutside page."""
+        mock_response = Mock()
+        mock_response.status_code = 200
+        mock_response.content = html
+        mock_get.return_value = mock_response
 
-    # Call the method
-    ems_eos = get_ems()
-    ems_eos.set_start_datetime(expected_start)
-    await provider.update_data()
+    @pytest.mark.asyncio
+    @patch("requests.get")
+    async def test_update_data(
+        self, mock_get, provider, sample_clearout_1_html, sample_clearout_1_data
+    ):
+        """The forecast fills the prediction window from the location's local midnight."""
+        self._mock_page(mock_get, sample_clearout_1_html)
 
-    # Check for correct prediction time window
-    assert provider.config.prediction.hours == 48
-    assert provider.config.prediction.historic_hours == 48
-    assert compare_datetimes(provider.ems_start_datetime, expected_start).equal
-    assert compare_datetimes(provider.end_datetime, expected_end).equal
-    assert compare_datetimes(provider.keep_datetime, expected_keep).equal
+        expected_start = to_datetime("2024-10-26 00:00:00", in_timezone="Europe/Berlin")
+        expected_end = to_datetime("2024-10-28 00:00:00", in_timezone="Europe/Berlin")
+        expected_keep = to_datetime("2024-10-24 00:00:00", in_timezone="Europe/Berlin")
 
-    # Verify the data
-    assert len(provider) == 165  # 6 days, 24 hours per day - 7th day 21 hours
+        # Call the method
+        ems_eos = get_ems()
+        ems_eos.set_start_datetime(expected_start)
+        await provider.update_data()
 
-    # Check that specific values match the expected output
-    # for i, record in enumerate(weather_data.records):
-    #    # Compare datetime and specific values
-    #    assert record.datetime == sample_clearout_1_data.records[i].datetime
-    #    assert record.data['total_clouds'] == sample_clearout_1_data.records[i].data['total_clouds']
-    #    # Check additional weather attributes as necessary
+        # Check for correct prediction time window
+        assert provider.config.prediction.hours == 48
+        assert provider.config.prediction.historic_hours == 48
+        assert compare_datetimes(provider.ems_start_datetime, expected_start).equal
+        assert compare_datetimes(provider.end_datetime, expected_end).equal
+        assert compare_datetimes(provider.keep_datetime, expected_keep).equal
+
+        # Verify the data
+        assert len(provider) == 165  # 6 days, 24 hours per day - 7th day 21 hours
+        assert compare_datetimes(
+            provider.records[0].date_time, to_datetime("2024-10-25T22:00:00Z", in_timezone="UTC")
+        ).same_instant
+
+        # Check that specific values match the expected output
+        # for i, record in enumerate(weather_data.records):
+        #    # Compare datetime and specific values
+        #    assert record.datetime == sample_clearout_1_data.records[i].datetime
+        #    assert record.data['total_clouds'] == sample_clearout_1_data.records[i].data['total_clouds']
+        #    # Check additional weather attributes as necessary
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("general_settings", "header_offset", "expected_first_utc", "host_timezone"),
+        [
+            pytest.param(
+                {"latitude": 22.57, "longitude": 88.36},
+                "UTC+5.50",
+                "2024-10-25T18:30:00Z",
+                "UTC",
+                id="kolkata",
+            ),
+            pytest.param(
+                {"latitude": -8.91, "longitude": -140.10},
+                "UTC-9.50",
+                "2024-10-26T09:30:00Z",
+                "Europe/Berlin",
+                id="marquesas",
+            ),
+            pytest.param(
+                {"latitude": 27.72, "longitude": 85.32},
+                "UTC+5.75",
+                "2024-10-25T18:15:00Z",
+                "UTC",
+                id="kathmandu",
+            ),
+            # The location's zone has DST (NDT, UTC-2:30) that the header offset does not name.
+            pytest.param(
+                {"latitude": 47.56, "longitude": -52.71},
+                "UTC-3.50",
+                "2024-10-26T02:30:00Z",
+                "Europe/Berlin",
+                id="st_johns",
+            ),
+            # `general.timezone` honours `timezone_override` over the coordinates.
+            pytest.param(
+                {"latitude": 50.0, "longitude": 10.0, "timezone_override": "Asia/Kolkata"},
+                "UTC+5.50",
+                "2024-10-25T18:30:00Z",
+                "Europe/Berlin",
+                id="timezone_override",
+            ),
+        ],
+    )
+    @patch("requests.get")
+    async def test_update_data_location_timezone(
+        self,
+        mock_get,
+        provider,
+        config_eos,
+        cache_store,
+        sample_clearout_1_html,
+        set_other_timezone,
+        host_timezone,
+        general_settings,
+        header_offset,
+        expected_first_utc,
+    ):
+        """Forecast timestamps use the location's timezone (`general.timezone`), not the host's."""
+        set_other_timezone(host_timezone)
+        html = sample_clearout_1_html.replace("Timezone: UTC+2.00", f"Timezone: {header_offset}", 1)
+        assert f"Timezone: {header_offset}" in html
+        self._mock_page(mock_get, html)
+
+        config_eos.merge_settings_from_dict({"general": general_settings})
+        cache_store.clear(clear_all=True)
+        provider._db_reset_state()
+
+        expected_first = to_datetime(expected_first_utc, in_timezone="UTC")
+        get_ems().set_start_datetime(
+            to_datetime(expected_first, in_timezone=config_eos.general.timezone)
+        )
+
+        await provider.update_data(force_update=True)
+
+        assert len(provider) == 165
+        assert compare_datetimes(provider.records[0].date_time, expected_first).same_instant
+
+    @pytest.mark.asyncio
+    @patch("requests.get")
+    async def test_update_data_missing_timezone_header(
+        self, mock_get, provider, cache_store, sample_clearout_1_html
+    ):
+        """Missing timezone header still raises the ClearOutside schema error."""
+        html = sample_clearout_1_html.replace("Timezone: UTC+2.00", "", 1)
+        assert "Timezone:" not in html
+        self._mock_page(mock_get, html)
+
+        cache_store.clear(clear_all=True)
+        with pytest.raises(ValueError, match="Could not extract forecast timezone"):
+            await provider.update_data(force_update=True)
+
+    @pytest.mark.asyncio
+    @patch("requests.get")
+    async def test_update_data_unknown_timezone(
+        self, mock_get, provider, config_eos, cache_store, sample_clearout_1_html
+    ):
+        """Without a location timezone the forecast cannot be placed in time."""
+        self._mock_page(mock_get, sample_clearout_1_html)
+
+        cache_store.clear(clear_all=True)
+        with patch.object(
+            type(config_eos.general), "timezone", new_callable=PropertyMock, return_value=None
+        ):
+            with pytest.raises(ValueError, match="Location timezone unknown"):
+                await provider.update_data(force_update=True)
 
 
 @pytest.mark.asyncio
@@ -259,25 +378,18 @@ def test_clearoutsides_development_scraper(provider, sample_clearout_1_html):
     assert forecast_start_date == "26/10/24"
     assert forecast_end_date == "01/11/24"
 
-    # Extract timezone offset
+    # Validate timezone header and derive timezone from location
     timezone_pattern = r"Timezone: UTC([+-]\d+)\.(\d+)"
     timezone_match = re.search(timezone_pattern, p_generated.get_text())
-    if timezone_match:
-        hours = int(timezone_match.group(1))
-        assert hours == 2
-        # Convert the decimal part to minutes (e.g., .50 -> 30 minutes)
-        minutes = int(timezone_match.group(2)) * 6  # Multiply by 6 to convert to minutes
-        assert minutes == 0
-
-        # Create the timezone object using timedelta for the offset
-        forecast_timezone = to_timezone(utc_offset=hours + minutes / 60, as_string=False)
-    else:
-        assert False
+    assert timezone_match is not None
+    forecast_timezone = to_timezone(location=(lat, lon))
 
     forecast_start_datetime = to_datetime(
-        forecast_start_date, in_timezone=forecast_timezone, to_naiv=False, to_maxtime=False
+        forecast_start_date, in_timezone=forecast_timezone, to_maxtime=False
     )
-    assert forecast_start_datetime == datetime(2024, 10, 26, 0, 0)
+    assert compare_datetimes(
+        forecast_start_datetime, to_datetime("2024-10-26 00:00:00", in_timezone=forecast_timezone)
+    ).equal
 
     # Find all paragraphs with id 'day_<x>'. There should be seven.
     p_days = soup.find_all(id=re.compile(r"day_[0-9]"))

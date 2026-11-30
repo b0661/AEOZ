@@ -164,6 +164,21 @@ def anonymize(settings: Any, path: str = "") -> Any:
     return settings
 
 
+def user_profiles(data_folder: Path) -> dict[str, str]:
+    """Return the user profiles (battery, inverter, ...) of the installation by relative path.
+
+    Device settings name them (e.g. ``battery_profile``) and read them from the data folder,
+    not through the recorded measurement or prediction calls, so the replay installs them.
+    """
+    folder = data_folder / "profile"
+    if not folder.is_dir():
+        return {}
+    return {
+        str(path.relative_to(folder)): path.read_text(encoding="utf-8")
+        for path in sorted(folder.rglob("*.json"))
+    }
+
+
 async def capture(name: str, originals: dict[Path, Path]) -> dict[str, Any]:
     """Run preparation and planning once with recording proxies; return the golden input.
 
@@ -242,6 +257,7 @@ async def capture(name: str, originals: dict[Path, Path]) -> dict[str, Any]:
         "outdoor_temperature_c": None,
         "presence": None,
         "recorded_calls": calls,
+        "profiles": user_profiles(Path(config.general.data_folder_path)),
         "captured_outputs": jsonable(outputs),
     }
 

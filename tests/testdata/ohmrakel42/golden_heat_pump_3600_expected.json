@@ -10,7 +10,7 @@
    "id": "optimization-ohmrakel42@<now>",
    "prediction": {
     "data": {
-     "2026-09-16T08:00:00+00:00": {
+     "2026-09-16T10:00:00+02:00": {
       "date_time": "2026-09-16T10:00:00+02:00",
       "elec_price_amt_kwh": 0.228,
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
@@ -21,7 +21,7 @@
       "pvforecast_ac_energy_wh": 930.28,
       "weather_air_temp_celcius": 4.0
      },
-     "2026-09-16T09:00:00+00:00": {
+     "2026-09-16T11:00:00+02:00": {
       "date_time": "2026-09-16T11:00:00+02:00",
       "elec_price_amt_kwh": 0.2212,
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
@@ -32,7 +32,7 @@
       "pvforecast_ac_energy_wh": 1043.25,
       "weather_air_temp_celcius": 4.0
      },
-     "2026-09-16T10:00:00+00:00": {
+     "2026-09-16T12:00:00+02:00": {
       "date_time": "2026-09-16T12:00:00+02:00",
       "elec_price_amt_kwh": 0.20929999999999999,
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
@@ -43,7 +43,7 @@
       "pvforecast_ac_energy_wh": 1106.74,
       "weather_air_temp_celcius": 4.0
      },
-     "2026-09-16T11:00:00+00:00": {
+     "2026-09-16T13:00:00+02:00": {
       "date_time": "2026-09-16T13:00:00+02:00",
       "elec_price_amt_kwh": 0.18789999999999998,
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
@@ -54,7 +54,7 @@
       "pvforecast_ac_energy_wh": 1161.69,
       "weather_air_temp_celcius": 4.0
      },
-     "2026-09-16T12:00:00+00:00": {
+     "2026-09-16T14:00:00+02:00": {
       "date_time": "2026-09-16T14:00:00+02:00",
       "elec_price_amt_kwh": 0.1838,
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
@@ -65,7 +65,7 @@
       "pvforecast_ac_energy_wh": 6018.82,
       "weather_air_temp_celcius": 4.0
      },
-     "2026-09-16T13:00:00+00:00": {
+     "2026-09-16T15:00:00+02:00": {
       "date_time": "2026-09-16T15:00:00+02:00",
       "elec_price_amt_kwh": 0.2004,
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
@@ -76,7 +76,7 @@
       "pvforecast_ac_energy_wh": 5519.07,
       "weather_air_temp_celcius": 4.0
      },
-     "2026-09-16T14:00:00+00:00": {
+     "2026-09-16T16:00:00+02:00": {
       "date_time": "2026-09-16T16:00:00+02:00",
       "elec_price_amt_kwh": 0.2198,
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
@@ -87,7 +87,7 @@
       "pvforecast_ac_energy_wh": 3969.88,
       "weather_air_temp_celcius": 4.0
      },
-     "2026-09-16T15:00:00+00:00": {
+     "2026-09-16T17:00:00+02:00": {
       "date_time": "2026-09-16T17:00:00+02:00",
       "elec_price_amt_kwh": 0.22699999999999998,
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
@@ -98,7 +98,7 @@
       "pvforecast_ac_energy_wh": 3017.96,
       "weather_air_temp_celcius": 4.0
      },
-     "2026-09-16T16:00:00+00:00": {
+     "2026-09-16T18:00:00+02:00": {
       "date_time": "2026-09-16T18:00:00+02:00",
       "elec_price_amt_kwh": 0.2997,
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
@@ -109,7 +109,7 @@
       "pvforecast_ac_energy_wh": 1943.07,
       "weather_air_temp_celcius": 4.0
      },
-     "2026-09-16T17:00:00+00:00": {
+     "2026-09-16T19:00:00+02:00": {
       "date_time": "2026-09-16T19:00:00+02:00",
       "elec_price_amt_kwh": 0.3195,
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
@@ -120,7 +120,7 @@
       "pvforecast_ac_energy_wh": 1007.17,
       "weather_air_temp_celcius": 4.0
      },
-     "2026-09-16T18:00:00+00:00": {
+     "2026-09-16T20:00:00+02:00": {
       "date_time": "2026-09-16T20:00:00+02:00",
       "elec_price_amt_kwh": 0.3081,
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
@@ -131,7 +131,7 @@
       "pvforecast_ac_energy_wh": 319.67,
       "weather_air_temp_celcius": 4.0
      },
-     "2026-09-16T19:00:00+00:00": {
+     "2026-09-16T21:00:00+02:00": {
       "date_time": "2026-09-16T21:00:00+02:00",
       "elec_price_amt_kwh": 0.2969,
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
@@ -142,7 +142,7 @@
       "pvforecast_ac_energy_wh": 7.88,
       "weather_air_temp_celcius": 4.0
      },
-     "2026-09-16T20:00:00+00:00": {
+     "2026-09-16T22:00:00+02:00": {
       "date_time": "2026-09-16T22:00:00+02:00",
       "elec_price_amt_kwh": 0.2921,
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
@@ -153,7 +153,7 @@
       "pvforecast_ac_energy_wh": 0.0,
       "weather_air_temp_celcius": 4.0
      },
-     "2026-09-16T21:00:00+00:00": {
+     "2026-09-16T23:00:00+02:00": {
       "date_time": "2026-09-16T23:00:00+02:00",
       "elec_price_amt_kwh": 0.27799999999999997,
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
@@ -164,7 +164,7 @@
       "pvforecast_ac_energy_wh": 0.0,
       "weather_air_temp_celcius": 4.0
      },
-     "2026-09-16T22:00:00+00:00": {
+     "2026-09-17T00:00:00+02:00": {
       "date_time": "2026-09-17T00:00:00+02:00",
       "elec_price_amt_kwh": 0.3384,
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
@@ -175,7 +175,7 @@
       "pvforecast_ac_energy_wh": 0.0,
       "weather_air_temp_celcius": 4.0
      },
-     "2026-09-16T23:00:00+00:00": {
+     "2026-09-17T01:00:00+02:00": {
       "date_time": "2026-09-17T01:00:00+02:00",
       "elec_price_amt_kwh": 0.3318,
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
@@ -186,7 +186,7 @@
       "pvforecast_ac_energy_wh": 0.0,
       "weather_air_temp_celcius": 4.0
      },
-     "2026-09-17T00:00:00+00:00": {
+     "2026-09-17T02:00:00+02:00": {
       "date_time": "2026-09-17T02:00:00+02:00",
       "elec_price_amt_kwh": 0.3284,
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
@@ -197,7 +197,7 @@
       "pvforecast_ac_energy_wh": 0.0,
       "weather_air_temp_celcius": 4.0
      },
-     "2026-09-17T01:00:00+00:00": {
+     "2026-09-17T03:00:00+02:00": {
       "date_time": "2026-09-17T03:00:00+02:00",
       "elec_price_amt_kwh": 0.32830000000000004,
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
@@ -208,7 +208,7 @@
       "pvforecast_ac_energy_wh": 0.0,
       "weather_air_temp_celcius": 4.0
      },
-     "2026-09-17T02:00:00+00:00": {
+     "2026-09-17T04:00:00+02:00": {
       "date_time": "2026-09-17T04:00:00+02:00",
       "elec_price_amt_kwh": 0.3289,
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
@@ -219,7 +219,7 @@
       "pvforecast_ac_energy_wh": 0.0,
       "weather_air_temp_celcius": 4.0
      },
-     "2026-09-17T03:00:00+00:00": {
+     "2026-09-17T05:00:00+02:00": {
       "date_time": "2026-09-17T05:00:00+02:00",
       "elec_price_amt_kwh": 0.33340000000000003,
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
@@ -230,7 +230,7 @@
       "pvforecast_ac_energy_wh": 0.0,
       "weather_air_temp_celcius": 4.0
      },
-     "2026-09-17T04:00:00+00:00": {
+     "2026-09-17T06:00:00+02:00": {
       "date_time": "2026-09-17T06:00:00+02:00",
       "elec_price_amt_kwh": 0.32899999999999996,
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
@@ -241,7 +241,7 @@
       "pvforecast_ac_energy_wh": 0.0,
       "weather_air_temp_celcius": 4.0
      },
-     "2026-09-17T05:00:00+00:00": {
+     "2026-09-17T07:00:00+02:00": {
       "date_time": "2026-09-17T07:00:00+02:00",
       "elec_price_amt_kwh": 0.3302,
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
@@ -252,7 +252,7 @@
       "pvforecast_ac_energy_wh": 5.04,
       "weather_air_temp_celcius": 4.0
      },
-     "2026-09-17T06:00:00+00:00": {
+     "2026-09-17T08:00:00+02:00": {
       "date_time": "2026-09-17T08:00:00+02:00",
       "elec_price_amt_kwh": 0.3042,
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
@@ -263,7 +263,7 @@
       "pvforecast_ac_energy_wh": 335.59,
       "weather_air_temp_celcius": 4.0
      },
-     "2026-09-17T07:00:00+00:00": {
+     "2026-09-17T09:00:00+02:00": {
       "date_time": "2026-09-17T09:00:00+02:00",
       "elec_price_amt_kwh": 0.243,
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
@@ -293,7 +293,7 @@
    },
    "solution": {
     "data": {
-     "2026-09-16T08:00:00+00:00": {
+     "2026-09-16T10:00:00+02:00": {
       "bat1_fault_op_factor": 0.0,
       "bat1_fault_op_mode": 0.0,
       "bat1_forced_charge_op_factor": 0.0,
@@ -334,7 +334,7 @@
       "losses_energy_wh": 105.99727341403613,
       "revenue_amt": 0.0
      },
-     "2026-09-16T09:00:00+00:00": {
+     "2026-09-16T11:00:00+02:00": {
       "bat1_fault_op_factor": 0.0,
       "bat1_fault_op_mode": 0.0,
       "bat1_forced_charge_op_factor": 0.0,
@@ -375,7 +375,7 @@
       "losses_energy_wh": 90.39628404460285,
       "revenue_amt": 0.0
      },
-     "2026-09-16T10:00:00+00:00": {
+     "2026-09-16T12:00:00+02:00": {
       "bat1_fault_op_factor": 0.0,
       "bat1_fault_op_mode": 0.0,
       "bat1_forced_charge_op_factor": 0.0,
@@ -416,7 +416,7 @@
       "losses_energy_wh": 99.86131867893383,
       "revenue_amt": 0.0
      },
-     "2026-09-16T11:00:00+00:00": {
+     "2026-09-16T13:00:00+02:00": {
       "bat1_fault_op_factor": 0.0,
       "bat1_fault_op_mode": 0.0,
       "bat1_forced_charge_op_factor": 0.0,
@@ -457,7 +457,7 @@
       "losses_energy_wh": 86.37474467207926,
       "revenue_amt": 0.0
      },
-     "2026-09-16T12:00:00+00:00": {
+     "2026-09-16T14:00:00+02:00": {
       "bat1_fault_op_factor": 0.0,
       "bat1_fault_op_mode": 0.0,
       "bat1_forced_charge_op_factor": 0.0,
@@ -498,7 +498,7 @@
       "losses_energy_wh": 182.24685966152992,
       "revenue_amt": 0.0
      },
-     "2026-09-16T13:00:00+00:00": {
+     "2026-09-16T15:00:00+02:00": {
       "bat1_fault_op_factor": 0.0,
       "bat1_fault_op_mode": 0.0,
       "bat1_forced_charge_op_factor": 0.0,
@@ -539,7 +539,7 @@
       "losses_energy_wh": 111.46811183042519,
       "revenue_amt": 0.0719402253217216
      },
-     "2026-09-16T14:00:00+00:00": {
+     "2026-09-16T16:00:00+02:00": {
       "bat1_fault_op_factor": 0.0,
       "bat1_fault_op_mode": 0.0,
       "bat1_forced_charge_op_factor": 0.0,
@@ -580,7 +580,7 @@
       "losses_energy_wh": 4.929069690622143,
       "revenue_amt": 0.16011789112908614
      },
-     "2026-09-16T15:00:00+00:00": {
+     "2026-09-16T17:00:00+02:00": {
       "bat1_fault_op_factor": 0.0,
       "bat1_fault_op_mode": 0.0,
       "bat1_forced_charge_op_factor": 0.0,
@@ -621,7 +621,7 @@
       "losses_energy_wh": 16.710516352670368,
       "revenue_amt": 0.10132866346549274
      },
-     "2026-09-16T16:00:00+00:00": {
+     "2026-09-16T18:00:00+02:00": {
       "bat1_fault_op_factor": 0.0,
       "bat1_fault_op_mode": 0.0,
       "bat1_forced_charge_op_factor": 0.0,
@@ -662,7 +662,7 @@
       "losses_energy_wh": 73.0132313248443,
       "revenue_amt": 0.021059901098669075
      },
-     "2026-09-16T17:00:00+00:00": {
+     "2026-09-16T19:00:00+02:00": {
       "bat1_fault_op_factor": 0.0,
       "bat1_fault_op_mode": 0.0,
       "bat1_forced_charge_op_factor": 0.0,
@@ -703,7 +703,7 @@
       "losses_energy_wh": 83.75966733247742,
       "revenue_amt": 0.0
      },
-     "2026-09-16T18:00:00+00:00": {
+     "2026-09-16T20:00:00+02:00": {
       "bat1_fault_op_factor": 0.0,
       "bat1_fault_op_mode": 0.0,
       "bat1_forced_charge_op_factor": 0.0,
@@ -744,7 +744,7 @@
       "losses_energy_wh": 0.6859887629775407,
       "revenue_amt": 0.0
      },
-     "2026-09-16T19:00:00+00:00": {
+     "2026-09-16T21:00:00+02:00": {
       "bat1_fault_op_factor": 0.0,
       "bat1_fault_op_mode": 0.0,
       "bat1_forced_charge_op_factor": 0.0,
@@ -785,7 +785,7 @@
       "losses_energy_wh": 0.00016497340425973821,
       "revenue_amt": 0.0
      },
-     "2026-09-16T20:00:00+00:00": {
+     "2026-09-16T22:00:00+02:00": {
       "bat1_fault_op_factor": 0.0,
       "bat1_fault_op_mode": 0.0,
       "bat1_forced_charge_op_factor": 0.0,
@@ -826,7 +826,7 @@
       "losses_energy_wh": 0.0,
       "revenue_amt": 0.0
      },
-     "2026-09-16T21:00:00+00:00": {
+     "2026-09-16T23:00:00+02:00": {
       "bat1_fault_op_factor": 0.0,
       "bat1_fault_op_mode": 0.0,
       "bat1_forced_charge_op_factor": 0.0,
@@ -867,7 +867,7 @@
       "losses_energy_wh": 0.0,
       "revenue_amt": 0.0
      },
-     "2026-09-16T22:00:00+00:00": {
+     "2026-09-17T00:00:00+02:00": {
       "bat1_fault_op_factor": 0.0,
       "bat1_fault_op_mode": 0.0,
       "bat1_forced_charge_op_factor": 0.0,
@@ -908,7 +908,7 @@
       "losses_energy_wh": 82.66242576402055,
       "revenue_amt": 0.0
      },
-     "2026-09-16T23:00:00+00:00": {
+     "2026-09-17T01:00:00+02:00": {
       "bat1_fault_op_factor": 0.0,
       "bat1_fault_op_mode": 0.0,
       "bat1_forced_charge_op_factor": 0.0,
@@ -949,7 +949,7 @@
       "losses_energy_wh": 102.31545752332772,
       "revenue_amt": 0.0
      },
-     "2026-09-17T00:00:00+00:00": {
+     "2026-09-17T02:00:00+02:00": {
       "bat1_fault_op_factor": 0.0,
       "bat1_fault_op_mode": 0.0,
       "bat1_forced_charge_op_factor": 0.0,
@@ -990,7 +990,7 @@
       "losses_energy_wh": 92.00197107942768,
       "revenue_amt": 0.0
      },
-     "2026-09-17T01:00:00+00:00": {
+     "2026-09-17T03:00:00+02:00": {
       "bat1_fault_op_factor": 0.0,
       "bat1_fault_op_mode": 0.0,
       "bat1_forced_charge_op_factor": 0.0,
@@ -1031,7 +1031,7 @@
       "losses_energy_wh": 86.70780006078837,
       "revenue_amt": 0.0
      },
-     "2026-09-17T02:00:00+00:00": {
+     "2026-09-17T04:00:00+02:00": {
       "bat1_fault_op_factor": 0.0,
       "bat1_fault_op_mode": 0.0,
       "bat1_forced_charge_op_factor": 0.0,
@@ -1072,7 +1072,7 @@
       "losses_energy_wh": 83.55277583470411,
       "revenue_amt": 0.0
      },
-     "2026-09-17T03:00:00+00:00": {
+     "2026-09-17T05:00:00+02:00": {
       "bat1_fault_op_factor": 0.0,
       "bat1_fault_op_mode": 0.0,
       "bat1_forced_charge_op_factor": 0.0,
@@ -1113,7 +1113,7 @@
       "losses_energy_wh": 82.86075399979097,
       "revenue_amt": 0.0
      },
-     "2026-09-17T04:00:00+00:00": {
+     "2026-09-17T06:00:00+02:00": {
       "bat1_fault_op_factor": 0.0,
       "bat1_fault_op_mode": 0.0,
       "bat1_forced_charge_op_factor": 0.0,
@@ -1154,7 +1154,7 @@
       "losses_energy_wh": 0.0,
       "revenue_amt": 0.0
      },
-     "2026-09-17T05:00:00+00:00": {
+     "2026-09-17T07:00:00+02:00": {
       "bat1_fault_op_factor": 0.0,
       "bat1_fault_op_mode": 0.0,
       "bat1_forced_charge_op_factor": 0.0,
@@ -1195,7 +1195,7 @@
       "losses_energy_wh": 101.90439379243014,
       "revenue_amt": 0.0
      },
-     "2026-09-17T06:00:00+00:00": {
+     "2026-09-17T08:00:00+02:00": {
       "bat1_fault_op_factor": 0.0,
       "bat1_fault_op_mode": 0.0,
       "bat1_forced_charge_op_factor": 0.0,
@@ -1236,7 +1236,7 @@
       "losses_energy_wh": 15.86111455255794,
       "revenue_amt": 0.0
      },
-     "2026-09-17T07:00:00+00:00": {
+     "2026-09-17T09:00:00+02:00": {
       "bat1_fault_op_factor": 0.0,
       "bat1_fault_op_mode": 0.0,
       "bat1_forced_charge_op_factor": 0.0,

@@ -502,6 +502,12 @@ async def run_case(
 ) -> list[dict[str, Any]]:
     """Run every run of a case through the energy management; return the outputs per run."""
     config_eos.merge_settings_from_dict(case["settings"])
+    # User profiles of a captured installation, where its device settings look them up.
+    profile_folder = Path(config_eos.general.data_folder_path) / "profile"
+    for relative, text in case.get("profiles", {}).items():
+        path = profile_folder / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
     measurement: Any
     prediction: Any
     if "recorded_calls" in case:
@@ -569,9 +575,13 @@ async def test_golden(
     ems_world: EnergyManagement,  # noqa: F811
     config_eos: ConfigEOS,
     monkeypatch: pytest.MonkeyPatch,
+    set_other_timezone: Callable[[str], str],
 ) -> None:
     """The snapshot gives the stored output for every golden input."""
     case = load_case(name)
+    # Some keys render in the host's zone: pin it to the installation's zone, so the stored
+    # output does not depend on the host (a capture renders in its live host's zone).
+    set_other_timezone(case["settings"].get("general", {}).get("timezone", TIMEZONE))
     outputs = await run_case(case, ems_world, config_eos, monkeypatch)
     if "captured_outputs" in case:
         # The replay of a capture gives what the live run gave.

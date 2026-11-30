@@ -815,6 +815,8 @@
             "levelized_cost_of_storage_kwh": 0.01,
             "full_charge_soc_percentage": null,
             "full_charge_deadline_datetime": null,
+            "full_charge_hold_hours": null,
+            "full_charge_hold_until_datetime": null,
             "reserve_soc_percentage": null,
             "reserve_soc_time_windows": null
         },
@@ -1723,6 +1725,8 @@
             "levelized_cost_of_storage_kwh": 0.01,
             "full_charge_soc_percentage": null,
             "full_charge_deadline_datetime": null,
+            "full_charge_hold_hours": null,
+            "full_charge_hold_until_datetime": null,
             "reserve_soc_percentage": null,
             "reserve_soc_time_windows": null
         },

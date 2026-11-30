@@ -8,6 +8,7 @@ import numpy as np
 from akkudoktoreos.optimization.genetic.devices.genetictimewindow import (
     GeneticTimeWindow,
 )
+from akkudoktoreos.utils.datetimeutil import DateTime
 
 # Values of a power limit table: one per SoC percent, 0 % ... 100 %.
 SOC_TABLE_POINTS = 101
@@ -46,6 +47,12 @@ class GeneticBatteryParameters:
             ``geneticreserve``.
         reserve_soc_time_windows: Windows in local time in which the reserve applies; ``None``
             is the default window (``geneticreserve.default_reserve_time_windows``).
+        full_charge_hold_hours: Hours a due full charge has to stay at its target without
+            interruption before its deadline [h]; ``None`` or 0 means reaching it once is
+            enough. Applied by the algorithm's full charge penalty.
+        full_charge_hold_until_datetime: Keep the battery charging without discharge until this
+            moment, at least for the first slot; ``None`` means no hold. Applied by the
+            algorithm, see ``geneticfullcharge``.
     """
 
     device_id: str
@@ -66,6 +73,8 @@ class GeneticBatteryParameters:
     electric_vehicle: bool
     reserve_soc_percentage: Optional[int] = None
     reserve_soc_time_windows: Optional[tuple[GeneticTimeWindow, ...]] = None
+    full_charge_hold_hours: Optional[float] = None
+    full_charge_hold_until_datetime: Optional[DateTime] = None
 
 
 def _dense_efficiency_table(

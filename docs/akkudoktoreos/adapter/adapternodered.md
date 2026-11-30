@@ -4,7 +4,7 @@
 # Node-RED Adapter
 
 The Node-RED adapter provides a **bidirectional interface** between
-**NodeRED** and the **Akkudoktor-EOS (EOS)** energy optimisation system.
+**NodeRED** and the **EOS** energy optimisation system.
 
 It allows EOS to:
 

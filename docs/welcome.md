@@ -9,6 +9,6 @@ markup language and then compiled into a static website/ offline document using 
 [Read the Docs](https://bobbys-eos.readthedocs.io/en/latest/).
 
 You can contribute to EOS's documentation by opening
-[GitHub issues](https://github.com/Akkudoktor-EOS/EOS/issues)
+[GitHub issues](https://github.com/b0661/EOS/issues)
 or sending patches via pull requests on its
-[GitHub repository](https://github.com/Akkudoktor-EOS/EOS).
+[GitHub repository](https://github.com/b0661/EOS).

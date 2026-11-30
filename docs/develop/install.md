@@ -3,7 +3,7 @@
 
 # Installation Guide
 
-This guide provides different methods to install Akkudoktor-EOS:
+This guide provides different methods to install EOS:
 
 - Installation from Source (GitHub) (M1)
 - Installation from Release Package (GitHub) (M2)

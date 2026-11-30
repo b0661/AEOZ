@@ -4,7 +4,7 @@
 
 ```
 
-# Akkudoktor EOS documentation
+# EOS documentation
 
 ```{toctree}
 :maxdepth: 2

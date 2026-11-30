@@ -142,6 +142,6 @@ but usually find good local optima very quickly in a large solution space.
 
 ## Links
 
-- [German Forum of Akkudoktor EOS](https://akkudoktor.net/c/der-akkudoktor/eos)
+- [German Forum of Akkudoktor-EOS](https://akkudoktor.net/c/der-akkudoktor/eos)
 - [Bobby's EOS GitHub Repository](https://github.com/b0661/EOS)
 - [Latest EOS Documentation](https://bobbys-eos.readthedocs.io/en/latest/)

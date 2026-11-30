@@ -28,7 +28,7 @@ and how to set a **development version** after the release.
 ```bash
 git clone https://github.com/<your-username>/EOS
 cd EOS
-git remote add eos https://github.com/Akkudoktor-EOS/EOS
+git remote add eos https://github.com/b0661/EOS
 git fetch eos
 git checkout main
 git pull eos main
@@ -90,7 +90,7 @@ git push --set-upstream origin release/v0.3.0
 
 | From                                 | To                        |
 | ------------------------------------ | ------------------------- |
-| `<your-username>/EOS:release/vX.Y.Z` | `Akkudoktor-EOS/EOS:main` |
+| `<your-username>/EOS:release/vX.Y.Z` | `b0661/EOS:main` |
 
 **PR Title:**
 

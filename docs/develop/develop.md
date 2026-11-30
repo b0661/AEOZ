@@ -747,7 +747,7 @@ http://localhost:7123/
 
 If this is your first start, complete the standard Home Assistant onboarding process.
 
-### 6. Install the Local Akkudoktor-EOS Add-on
+### 6. Install the local EOS Add-on
 
 #### 6.1 Open the Add-on Store
 

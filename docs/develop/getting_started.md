@@ -13,7 +13,7 @@ Bobby's EOS can be installed and run using several different methods:
 
 See the [installation guideline](#install-page) for detailed instructions on each method.
 
-### Where to Find AkkudoktorEOS
+### Where to Find EOS
 
 - **Release Packages**: [GitHub Releases](https://github.com/b0661/EOS/releases)
 - **Docker Images**: [Docker Hub](https://hub.docker.com/r/akkudoktor/eos)

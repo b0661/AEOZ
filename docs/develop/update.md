@@ -3,7 +3,7 @@
 
 # Update Guide
 
-This guide explains how to update AkkudoktorEOS to a newer version.
+This guide explains how to update EOS to a newer version.
 
 - Updating from Source (M1)
 - Updating from Release Package (M2)
@@ -91,11 +91,11 @@ Then visit:
 ## Updating Home Assistant Add-on Installation (M5)
 
 1. Open 'Home Assistant' and navigate to 'Settings → Add-ons'.
-2. Select the 'Akkudoktor-EOS' add-on from your installed add-ons.
+2. Select the 'Bobby's EOS' add-on from your installed add-ons.
 3. If an update is available, click 'Update'.
 4. Wait for the update process to finish, then restart the add-on if prompted.
 
-If you installed Akkudoktor-EOS from a custom repository and no update appears, open the Add-on
+If you installed EOS from a custom repository and no update appears, open the Add-on
 Store, click the '⋮' menu in the top right, and choose 'Reload' to refresh the repository.
 
 ## Backup Recommendation

@@ -193,8 +193,9 @@ class GeneticBaseBatteryRequest(GeneticDeviceRequest):
             "description": (
                 "Battery-to-grid export rates as factor of maximum discharge "
                 "power ]0.00 ... 1.00]. These levels are available to algorithms "
-                "that explicitly enable battery-to-grid export. None leaves the "
-                "choice of export levels to the caller."
+                "that explicitly enable battery-to-grid export. None or [] uses the "
+                "rates of the configured battery (full-power export without one); "
+                "[] in the configuration of the battery disables its export."
             ),
             "examples": [[0.25, 0.5, 0.75, 1.0], [1.0], None],
         },

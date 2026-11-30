@@ -3748,6 +3748,9 @@ class GeneticOptimization:
             export_rates = list(parameters.pv_battery.grid_export_rates)
         elif self.settings.battery_grid_export_rates is not None:
             export_rates = list(self.settings.battery_grid_export_rates)
+        if export_rates is not None and not export_rates:
+            # The battery's configuration has no export rate: it does not export to the grid.
+            self.optimize_battery_grid_export = False
         # Highest rate first so the full-power state keeps the lowest index and
         # every heuristic that seeds "export here" keeps seeding full power.
         self.bat_possible_grid_export_values = sorted(

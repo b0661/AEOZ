@@ -936,16 +936,19 @@ class BatteriesCommonSettings(DevicesBaseSettings):
                 "Battery-to-grid export rates as factor of maximum discharge "
                 "power ]0.00 ... 1.00]. Available to algorithms that explicitly "
                 "enable battery-to-grid export; configuring rates alone does not "
-                "enable export. [1.0] selects full-power export. None uses the "
-                "default export rates."
+                "enable export. [] disables battery export, [1.0] selects full-power "
+                "export. None uses the default export rates."
             ),
-            "examples": [[0.25, 0.5, 0.75, 1.0], [1.0], None],
+            "examples": [[0.25, 0.5, 0.75, 1.0], [], [1.0], None],
         },
     )
 
     @field_validator("grid_export_rates", mode="before")
     def validate_and_sort_grid_export_rates(cls, v: Any) -> list[float]:
-        """Normalize export rates to a finite, sorted, duplicate-free list in ]0, 1]."""
+        """Normalize export rates to a finite, sorted, duplicate-free list in ]0, 1].
+
+        An empty list is kept: the battery does not export to the grid.
+        """
         # None means fallback to default values
         if v is None:
             return BATTERY_DEFAULT_GRID_EXPORT_RATES.copy()
@@ -956,8 +959,8 @@ class BatteriesCommonSettings(DevicesBaseSettings):
         else:
             arr = np.array(v, dtype=float)
 
-        if arr.ndim != 1 or arr.size == 0:
-            raise ValueError("grid_export_rates must be a nonempty one-dimensional list.")
+        if arr.ndim != 1:
+            raise ValueError("grid_export_rates must be a one-dimensional list.")
         if not np.isfinite(arr).all():
             raise ValueError("grid_export_rates must contain finite values.")
 

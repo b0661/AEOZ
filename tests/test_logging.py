@@ -155,6 +155,37 @@ class TestReadFileLog:
         logs = read_file_log(serialized_log, limit=1, tail=True)
         assert _messages(logs) == ["last line"]
 
+    @pytest.mark.parametrize("tail", [True, False])
+    def test_skips_line_cut_inside_a_character(self, serialized_log, tail):
+        # A line still being written can end inside a multi-byte UTF-8 character.
+        with serialized_log.open("ab") as f:
+            f.write('{"text": "partial", "record": {"message": "ä'.encode("utf-8")[:-1])
+        logs = read_file_log(serialized_log, limit=1000, tail=tail, contains="last")
+        assert _messages(logs) == ["last line"]
+
+    @pytest.mark.parametrize("tail", [True, False])
+    def test_skips_entries_that_are_not_records(self, tmp_path, tail):
+        path = tmp_path / "eos.log"
+        path.write_text(
+            "\n".join(
+                [
+                    "[1, 2]",
+                    '"text"',
+                    '{"text": "x", "record": 5}',
+                    '{"text": "x", "record": {"level": "INFO", "message": 7}}',
+                    '{"level": {"name": "INFO"}, "message": "flat"}',
+                ]
+            ),
+            encoding="utf-8",
+        )
+        logs = read_file_log(path, limit=10, tail=tail, level="INFO", contains="flat")
+        assert [log["message"] for log in logs] == ["flat"]
+
+    @pytest.mark.parametrize("limit", [0, -1])
+    def test_limit_below_one_raises_value_error(self, serialized_log, limit):
+        with pytest.raises(ValueError, match="limit"):
+            read_file_log(serialized_log, limit=limit)
+
     def test_missing_file_raises(self, tmp_path):
         with pytest.raises(FileNotFoundError):
             read_file_log(tmp_path / "missing.log")
@@ -171,14 +202,31 @@ class TestIterLinesReverse:
 
 
 class TestLoggingGetLogEndpoint:
-    @pytest.fixture
-    def client(self, config_eos, monkeypatch, serialized_log):
+    @staticmethod
+    def _client(monkeypatch, file_path):
         config = SimpleNamespace(
-            logging=SimpleNamespace(file_path=serialized_log),
+            logging=SimpleNamespace(file_path=file_path),
             general=SimpleNamespace(timezone="Europe/Berlin"),
         )
         monkeypatch.setattr(eos, "get_config", lambda: config)
         return TestClient(eos.app)
+
+    @pytest.fixture
+    def client(self, config_eos, monkeypatch, serialized_log):
+        return self._client(monkeypatch, serialized_log)
+
+    @pytest.mark.parametrize("configured", [True, False])
+    def test_missing_log_file_is_not_found(self, config_eos, monkeypatch, tmp_path, configured):
+        client = self._client(monkeypatch, tmp_path / "eos.log" if configured else None)
+        response = client.get("/v1/logging/log")
+        assert response.status_code == 404
+        assert response.headers["content-type"].startswith("application/problem+json")
+        assert response.json()["title"] == "Log file not found"
+
+    @pytest.mark.parametrize("limit", [0, -1])
+    def test_limit_below_one_is_rejected(self, client, limit):
+        response = client.get("/v1/logging/log", params={"limit": limit})
+        assert response.status_code == 422
 
     def test_tail_with_level(self, client):
         response = client.get(

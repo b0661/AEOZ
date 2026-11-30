@@ -176,15 +176,20 @@ def read_file_log(
 
     Raises:
         FileNotFoundError: If the log file does not exist.
-        ValueError: If the datetime strings or the regular expression are invalid.
+        ValueError: If the limit is below 1, or the datetime strings or the regular expression
+            are invalid.
         Exception: For other unforeseen I/O or parsing errors.
     """
+    if limit < 1:
+        raise ValueError(f"Invalid limit {limit}: the limit must be at least 1")
     if not log_path.exists():
         raise FileNotFoundError("Log file not found")
 
     zone = timezone or "UTC"
     try:
-        # Compare POSIX timestamps: cheap per record, and independent of time zones.
+        # Compare POSIX timestamps: cheap per record, and independent of time zones. The bounds
+        # come from datetimeutil; loguru's serialized ``record.time.timestamp`` is a third-party
+        # boundary value, compared as is (datetimeutil per record costs ~70 us per log line).
         from_ts = to_datetime(from_time, in_timezone=zone).timestamp() if from_time else None
         to_ts = to_datetime(to_time, in_timezone=zone).timestamp() if to_time else None
     except Exception as e:
@@ -197,16 +202,23 @@ def read_file_log(
 
     def matches_filters(log: dict) -> bool:
         # The file sink uses ``serialize=True``: every line is ``{"text": ..., "record": {...}}``.
-        rec = log.get("record", log)
-        message = rec.get("message", "")
-        if level and rec.get("level", {}).get("name") != level.upper():
+        record = log.get("record", log)
+        if not isinstance(record, dict):
+            return False
+        message = record.get("message", "")
+        if not isinstance(message, str):
+            return False
+        record_level = record.get("level")
+        if level and (
+            not isinstance(record_level, dict) or record_level.get("name") != level.upper()
+        ):
             return False
         if contains and contains.lower() not in message.lower():
             return False
         if regex_pattern and not regex_pattern.search(message):
             return False
         if from_ts is not None or to_ts is not None:
-            record_time = rec.get("time")
+            record_time = record.get("time")
             try:
                 # loguru serializes the time as {"repr": ..., "timestamp": ...}
                 if isinstance(record_time, dict):
@@ -221,33 +233,28 @@ def read_file_log(
                 return False
         return True
 
-    def parse(line: bytes | str) -> Optional[dict]:
+    def parse_log_line(line: str) -> Optional[dict]:
         if not line.strip():
             return None
         try:
-            return json.loads(line)
-        except json.JSONDecodeError:  # e.g. a line still being written
+            log = json.loads(line)
+        except ValueError:  # e.g. a line still being written
             return None
+        return log if isinstance(log, dict) else None
 
     matched_logs: list[dict] = []
+    with log_path.open("rb") as f:
+        # Tail: newest first, stop as soon as `limit` matches are found, return in file order.
+        # Otherwise stream the file from the start instead of loading it into memory.
+        raw_lines = _iter_lines_reverse(f) if tail else iter(f)
+        for raw_line in raw_lines:
+            log = parse_log_line(raw_line.decode("utf-8", errors="replace"))
+            if log is not None and matches_filters(log):
+                matched_logs.append(log)
+                if len(matched_logs) >= limit:
+                    break
     if tail:
-        # Newest first, stop as soon as `limit` matches are found, return in file order.
-        with log_path.open("rb") as f:
-            for raw in _iter_lines_reverse(f):
-                log = parse(raw)
-                if log is not None and matches_filters(log):
-                    matched_logs.append(log)
-                    if len(matched_logs) >= limit:
-                        break
         matched_logs.reverse()
-    else:
-        with log_path.open("r", encoding="utf-8", errors="replace") as f_txt:
-            for line in f_txt:  # stream, don't load a 100 MB file into memory
-                log = parse(line)
-                if log is not None and matches_filters(log):
-                    matched_logs.append(log)
-                    if len(matched_logs) >= limit:
-                        break
 
     return matched_logs
 

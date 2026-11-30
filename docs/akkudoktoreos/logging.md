@@ -83,7 +83,9 @@ the formatted `text` and the loguru `record` (level, message, time and more):
   location's time zone (`general.timezone`), or in UTC when no location is set.
 - `limit` caps the number of entries. Without `tail` the oldest matching entries are returned,
   with `tail=true` the newest, both in file order.
-- Only the current `eos.log` is read, not the files left by log rotation.
+- Only the current `eos.log` is read, not the files left by log rotation. Lines that are not
+  log entries, such as a line still being written, are skipped.
+- Without a log file the endpoint answers 404, an invalid filter 400 and a `limit` below 1 422.
 
 ```bash
 # the newest warning

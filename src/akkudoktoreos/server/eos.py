@@ -690,7 +690,7 @@ def fastapi_config_get_key(
 # not block the event loop.
 @app.get("/v1/logging/log", tags=["logging"])
 def fastapi_logging_get_log(
-    limit: int = Query(100, description="Maximum number of log entries to return."),
+    limit: int = Query(100, ge=1, description="Maximum number of log entries to return."),
     level: Optional[str] = Query(None, description="Filter by log level (e.g., INFO, ERROR)."),
     contains: Optional[str] = Query(None, description="Filter logs containing this substring."),
     regex: Optional[str] = Query(None, description="Filter logs by matching regex in message."),
@@ -724,11 +724,19 @@ def fastapi_logging_get_log(
 
     Returns:
         JSONResponse: A JSON list of log entries.
+
+    Raises:
+        EOSProblem: 404 if there is no log file, 400 if a filter is invalid.
     """
-    log_path = get_config().logging.file_path
+    config = get_config()
+    log_path = config.logging.file_path
+    if log_path is None:
+        raise EOSProblem(
+            status=404,
+            title="Log file not found",
+            detail="Log file path is not configured (general.data_output_path)",
+        )
     try:
-        if log_path is None:
-            raise ValueError("Log file path is not configured")
         logs = read_file_log(
             log_path=log_path,
             limit=limit,
@@ -738,9 +746,16 @@ def fastapi_logging_get_log(
             from_time=from_time,
             to_time=to_time,
             tail=tail,
-            timezone=get_config().general.timezone,
+            timezone=config.general.timezone,
         )
         return JSONResponse(content=logs)
+    except FileNotFoundError as e:
+        # File logging is off (`logging.file_level`) or has not written anything yet.
+        raise EOSProblem(
+            status=404,
+            title="Log file not found",
+            detail=str(e),
+        ) from e
     except ValueError as e:
         raise EOSProblem(
             status=400,

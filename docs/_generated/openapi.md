@@ -893,6 +893,9 @@ Args:
 
 Returns:
     JSONResponse: A JSON list of log entries.
+
+Raises:
+    EOSProblem: 404 if there is no log file, 400 if a filter is invalid.
 """
 ```
 <!-- pyml enable line-length -->

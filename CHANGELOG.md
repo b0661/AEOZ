@@ -244,7 +244,9 @@ test procedure. These changes are not yet a tagged release.
   validated before the prediction exists.
 - `GET /v1/logging/log` filters by `level`, `contains`, `regex`, `from_time` and `to_time`
   instead of returning nothing, and `tail=true` returns the newest matching entries. An invalid
-  regular expression is answered with 400 instead of 500
+  regular expression is answered with 400 instead of 500, a missing log file with 404 and a
+  `limit` below 1 with 422. Lines that are not log entries, such as a line still being written,
+  are skipped instead of failing the request
   ([Akkudoktor-EOS/EOS#1602](https://github.com/Akkudoktor-EOS/EOS/issues/1602)).
 - A GENETIC home appliance that cannot be scheduled (a STRICT deadline already missed, a time
   window shorter than one run, more cycles than fit) no longer fails the optimization: the run

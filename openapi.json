@@ -8,7 +8,7 @@
       "name": "Apache 2.0",
       "url": "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
-    "version": "v0.3.0.dev2611301658402333"
+    "version": "v0.3.0.dev2612011025590551"
   },
   "paths": {
     "/v1/measurement/battery-capacity/{battery_id}": {
@@ -313,6 +313,194 @@
                     }
                   },
                   "title": "Response Get Household V1 Measurement Household Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/thermal/absences": {
+      "get": {
+        "tags": [
+          "presence"
+        ],
+        "summary": "Get Absences",
+        "description": "Stored absences with the running and the next one.",
+        "operationId": "get_absences_v1_thermal_absences_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Get Absences V1 Thermal Absences Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "presence"
+        ],
+        "summary": "Post Absence",
+        "description": "Report a new absence (``start`` defaults to now, ``end`` None = until back home).",
+        "operationId": "post_absence_v1_thermal_absences_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AbsenceInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Post Absence V1 Thermal Absences Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/thermal/absences/back": {
+      "post": {
+        "tags": [
+          "presence"
+        ],
+        "summary": "Post Back",
+        "description": "Back home: end every running absence now (kept for learning).",
+        "operationId": "post_back_v1_thermal_absences_back_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Post Back V1 Thermal Absences Back Post"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/thermal/absences/{ident}": {
+      "put": {
+        "tags": [
+          "presence"
+        ],
+        "summary": "Put Absence",
+        "description": "Create or replace the absence with this id.",
+        "operationId": "put_absence_v1_thermal_absences__ident__put",
+        "parameters": [
+          {
+            "name": "ident",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Ident"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AbsenceInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Put Absence V1 Thermal Absences  Ident  Put"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "presence"
+        ],
+        "summary": "Delete Absence",
+        "description": "Revoke an absence (a running one ends now, a future one is removed).",
+        "operationId": "delete_absence_v1_thermal_absences__ident__delete",
+        "parameters": [
+          {
+            "name": "ident",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Ident"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Delete Absence V1 Thermal Absences  Ident  Delete"
                 }
               }
             }
@@ -3658,6 +3846,58 @@
   },
   "components": {
     "schemas": {
+      "AbsenceInput": {
+        "properties": {
+          "start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "zone_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 16,
+            "title": "Zone Ids"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "AbsenceInput",
+        "description": "Body of a new or replaced absence. ``start`` defaults to now, ``end`` None = until revoked."
+      },
       "AdapterCommonSettings-Input": {
         "properties": {
           "provider": {
@@ -3747,6 +3987,105 @@
         ],
         "title": "AdapterCommonSettings",
         "description": "Adapter Configuration."
+      },
+      "AirDistributionSettings": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "air",
+            "title": "Kind",
+            "default": "air"
+          },
+          "air_capacity_j_per_k": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Air Capacity J Per K"
+          },
+          "air_temperature_bounds": {
+            "$ref": "#/components/schemas/DistributionTemperatureBounds"
+          },
+          "fan_levels": {
+            "items": {
+              "$ref": "#/components/schemas/AirFanLevel"
+            },
+            "type": "array",
+            "maxItems": 32,
+            "minItems": 1,
+            "title": "Fan Levels"
+          },
+          "default_fan_level_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Default Fan Level Id"
+          },
+          "circulation_operation": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "fixed_entire_horizon"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Circulation Operation"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "air_capacity_j_per_k",
+          "air_temperature_bounds",
+          "fan_levels",
+          "default_fan_level_id"
+        ],
+        "title": "AirDistributionSettings",
+        "description": "A near-unit air node exchanging heat with the occupied room.\n\nCapacity may include explicitly identified local solids. It is not a CFD\nvolume, an appliance inlet measurement or a universal manufacturer value.\nThe selected fan/mixing profile is exogenous, not optimized here. A native\nunit's fan behavior while its thermostat is OFF is not inferred."
+      },
+      "AirFanLevel": {
+        "properties": {
+          "level_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Level Id"
+          },
+          "conductance_w_per_k": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Conductance W Per K"
+          },
+          "electric_power_w": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Electric Power W"
+          },
+          "electricity_included_in_cop": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Electricity Included In Cop"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "level_id",
+          "conductance_w_per_k"
+        ],
+        "title": "AirFanLevel",
+        "description": "Declared mixing conductance and optional continuous fan electricity.\n\nConductance is calibrated or measured effective heat exchange. It is not\nautomatically inferred from an appliance's nominal airflow or a fan command."
       },
       "BatteriesCommonSettings-Input": {
         "properties": {
@@ -3864,6 +4203,61 @@
                 1.0
               ],
               null
+            ]
+          },
+          "adapter_supports_discharge_limit": {
+            "type": "boolean",
+            "title": "Adapter Supports Discharge Limit",
+            "description": "Enable staged discharge only if the adapter or flow controlling this battery applies SELF_CONSUMPTION's operation_mode_factor as a discharge power ceiling. When false, the planner uses only on/off discharge.",
+            "default": false
+          },
+          "discharge_rates": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discharge Rates",
+            "description": "Discharge ceilings the optimizer may choose per time step, as factor of the maximum discharge power ]0.00 ... 1.00]. The battery then covers at most this share of the maximum power of the load that is left, never more than the load. An empty list or [1.0] allows plain on/off discharging. None uses the default levels 0.1 ... 1.0. Stationary batteries only.",
+            "examples": [
+              [
+                0.1,
+                0.2,
+                0.3,
+                0.4,
+                0.5,
+                0.6,
+                0.7,
+                0.8,
+                0.9,
+                1.0
+              ],
+              [
+                1.0
+              ],
+              []
+            ],
+            "x-scope": [
+              "OHMRAKEL42"
+            ]
+          },
+          "pv_charge_switchable": {
+            "type": "boolean",
+            "title": "Pv Charge Switchable",
+            "description": "Whether the optimizer may switch off charging from PV surplus per time step (for example to keep capacity for cheaper grid energy). A step without PV charging is a step without discharging, grid charging and export (operation mode IDLE). False keeps PV charging always on, as GENETIC and GENETIC0 do when no direct marketing is active. Stationary batteries only.",
+            "default": false,
+            "examples": [
+              false,
+              true
+            ],
+            "x-scope": [
+              "OHMRAKEL42"
             ]
           },
           "min_soc_percentage": {
@@ -4224,6 +4618,61 @@
                 1.0
               ],
               null
+            ]
+          },
+          "adapter_supports_discharge_limit": {
+            "type": "boolean",
+            "title": "Adapter Supports Discharge Limit",
+            "description": "Enable staged discharge only if the adapter or flow controlling this battery applies SELF_CONSUMPTION's operation_mode_factor as a discharge power ceiling. When false, the planner uses only on/off discharge.",
+            "default": false
+          },
+          "discharge_rates": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discharge Rates",
+            "description": "Discharge ceilings the optimizer may choose per time step, as factor of the maximum discharge power ]0.00 ... 1.00]. The battery then covers at most this share of the maximum power of the load that is left, never more than the load. An empty list or [1.0] allows plain on/off discharging. None uses the default levels 0.1 ... 1.0. Stationary batteries only.",
+            "examples": [
+              [
+                0.1,
+                0.2,
+                0.3,
+                0.4,
+                0.5,
+                0.6,
+                0.7,
+                0.8,
+                0.9,
+                1.0
+              ],
+              [
+                1.0
+              ],
+              []
+            ],
+            "x-scope": [
+              "OHMRAKEL42"
+            ]
+          },
+          "pv_charge_switchable": {
+            "type": "boolean",
+            "title": "Pv Charge Switchable",
+            "description": "Whether the optimizer may switch off charging from PV surplus per time step (for example to keep capacity for cheaper grid energy). A step without PV charging is a step without discharging, grid charging and export (operation mode IDLE). False keeps PV charging always on, as GENETIC and GENETIC0 do when no direct marketing is active. Stationary batteries only.",
+            "default": false,
+            "examples": [
+              false,
+              true
+            ],
+            "x-scope": [
+              "OHMRAKEL42"
             ]
           },
           "min_soc_percentage": {
@@ -5046,6 +5495,9 @@
           "devices": {
             "$ref": "#/components/schemas/DevicesCommonSettings-Output"
           },
+          "thermal": {
+            "$ref": "#/components/schemas/ThermalCommonSettings"
+          },
           "measurement": {
             "$ref": "#/components/schemas/MeasurementCommonSettings-Output"
           },
@@ -5054,6 +5506,9 @@
           },
           "prediction": {
             "$ref": "#/components/schemas/PredictionCommonSettings"
+          },
+          "presence": {
+            "$ref": "#/components/schemas/PresenceCommonSettings"
           },
           "elecfee": {
             "$ref": "#/components/schemas/ElecFeeCommonSettings-Output"
@@ -5694,6 +6149,30 @@
               "GENETIC",
               "GENETIC0"
             ]
+          },
+          "heat_sources": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/HeatSourceSettings"
+            },
+            "type": "object",
+            "title": "Heat Sources",
+            "description": "Heat sources keyed by device_id. The OHMRAKEL42 optimizer plans each enabled heat source with a thermal zone as a device; nothing is actuated.",
+            "x-scope": [
+              "OHMRAKEL42"
+            ]
+          },
+          "grid_connection": {
+            "$ref": "#/components/schemas/GridConnectionSettings",
+            "description": "Limits of the grid connection point of the installation.",
+            "examples": [
+              {
+                "export_limit_w": 7000,
+                "import_limit_w": 11000
+              }
+            ],
+            "x-scope": [
+              "OHMRAKEL42"
+            ]
           }
         },
         "type": "object",
@@ -5892,6 +6371,30 @@
               "GENETIC0"
             ]
           },
+          "heat_sources": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/HeatSourceSettings"
+            },
+            "type": "object",
+            "title": "Heat Sources",
+            "description": "Heat sources keyed by device_id. The OHMRAKEL42 optimizer plans each enabled heat source with a thermal zone as a device; nothing is actuated.",
+            "x-scope": [
+              "OHMRAKEL42"
+            ]
+          },
+          "grid_connection": {
+            "$ref": "#/components/schemas/GridConnectionSettings",
+            "description": "Limits of the grid connection point of the installation.",
+            "examples": [
+              {
+                "export_limit_w": 7000,
+                "import_limit_w": 11000
+              }
+            ],
+            "x-scope": [
+              "OHMRAKEL42"
+            ]
+          },
           "measurement_keys": {
             "items": {
               "type": "string"
@@ -5908,6 +6411,40 @@
         ],
         "title": "DevicesCommonSettings",
         "description": "Configuration for all controllable devices in the simulation.\n\nEvery device collection is a ``dict[str, <Settings>]`` keyed by\n``device_id``.  This makes config paths stable regardless of\ndeclaration order and lets each device settings class build its own\nconfig path from ``self.device_id`` without needing an external index."
+      },
+      "DirectDistributionSettings": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "direct",
+            "title": "Kind",
+            "default": "direct"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "DirectDistributionSettings",
+        "description": "Heat enters the room immediately, retaining the two-node building model."
+      },
+      "DistributionTemperatureBounds": {
+        "properties": {
+          "min_temperature_c": {
+            "type": "number",
+            "title": "Min Temperature C"
+          },
+          "max_temperature_c": {
+            "type": "number",
+            "title": "Max Temperature C"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "min_temperature_c",
+          "max_temperature_c"
+        ],
+        "title": "DistributionTemperatureBounds",
+        "description": "Explicit finite domain of an additional modeled temperature node."
       },
       "EOSdashCommonSettings": {
         "properties": {
@@ -12315,6 +12852,66 @@
         ],
         "title": "GesamtlastRequest"
       },
+      "GridConnectionSettings": {
+        "properties": {
+          "import_limit_w": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Import Limit W",
+            "description": "Maximum power drawn from the grid [W], for example a fuse or a peak limit. The optimizer prices every kWh above it with 'import_limit_penalty_eur_per_kwh', so the limit is practically hard. None means no limit.",
+            "examples": [
+              null,
+              11000
+            ],
+            "x-scope": [
+              "OHMRAKEL42"
+            ]
+          },
+          "export_limit_w": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Export Limit W",
+            "description": "Maximum power fed into the grid [W], for example a network operator limit. Surplus above it is curtailed and counts as a loss. None means no limit.",
+            "examples": [
+              null,
+              7000
+            ],
+            "x-scope": [
+              "OHMRAKEL42"
+            ]
+          },
+          "import_limit_penalty_eur_per_kwh": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Import Limit Penalty Eur Per Kwh",
+            "description": "Price of exceeding the import limit [EUR/kWh]. The default of 10 EUR/kWh lies above the highest price of the European intraday markets (9.99 EUR/kWh), so no price difference can pay for an excess.",
+            "default": 10.0,
+            "examples": [
+              10.0
+            ],
+            "x-scope": [
+              "OHMRAKEL42"
+            ]
+          }
+        },
+        "type": "object",
+        "title": "GridConnectionSettings",
+        "description": "Limits of the grid connection point, shared by all devices of the installation.\n\nBoth limits are electrical power at the connection point. They stand next to the\ninverter and battery settings because they are a physical property of the installation\n(fuse, network operator limit), not of a tariff or of an algorithm."
+      },
       "GridInterpolatorBackend": {
         "type": "string",
         "enum": [
@@ -12336,6 +12933,647 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "HeatPumpCOPPoint": {
+        "properties": {
+          "outdoor_temperature_c": {
+            "type": "number",
+            "title": "Outdoor Temperature C"
+          },
+          "delivery_temperature_c": {
+            "type": "number",
+            "title": "Delivery Temperature C"
+          },
+          "cop": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Cop"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "outdoor_temperature_c",
+          "delivery_temperature_c",
+          "cop"
+        ],
+        "title": "HeatPumpCOPPoint",
+        "description": "A COP sample at explicit outdoor and delivery rating temperatures."
+      },
+      "HeatPumpCapacityPoint": {
+        "properties": {
+          "outdoor_temperature_c": {
+            "type": "number",
+            "title": "Outdoor Temperature C"
+          },
+          "delivery_temperature_c": {
+            "type": "number",
+            "title": "Delivery Temperature C"
+          },
+          "thermal_power_w": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Thermal Power W"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "outdoor_temperature_c",
+          "delivery_temperature_c",
+          "thermal_power_w"
+        ],
+        "title": "HeatPumpCapacityPoint",
+        "description": "A delivered-thermal power sample; this is not electrical input power."
+      },
+      "HeatPumpConfiguration": {
+        "properties": {
+          "preset": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "aira_12",
+                  "aira_6",
+                  "aira_8",
+                  "alpha_08",
+                  "alpha_11",
+                  "lambda_10L",
+                  "lambda_13L",
+                  "lambda_15L",
+                  "lambda_20L",
+                  "lambda_35L",
+                  "lg_12",
+                  "mitsubishi_13_10",
+                  "pana_l5",
+                  "pana_l7",
+                  "pana_l9",
+                  "panasonic_vz12ske",
+                  "stiebel_07_2",
+                  "stiebel_10_2",
+                  "vaillant_105",
+                  "vaillant_35",
+                  "vaillant_55",
+                  "vaillant_75",
+                  "viessmann_250A",
+                  "weishaupt_11",
+                  "wolf_cha07",
+                  "wolf_cha10"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preset"
+          },
+          "custom_profile": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HeatPumpProfile"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "delivery_temperature_c": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Temperature C"
+          },
+          "delivery_temperature_measurement_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivery Temperature Measurement Key"
+          },
+          "source_temperature_c": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Temperature C"
+          },
+          "source_temperature_measurement_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Temperature Measurement Key"
+          },
+          "defrost": {
+            "$ref": "#/components/schemas/HeatPumpDefrostSettings"
+          },
+          "electrical": {
+            "$ref": "#/components/schemas/HeatPumpElectricalSettings"
+          },
+          "heating_curve": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WaterHeatingCurve"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "HeatPumpConfiguration",
+        "description": "Select a reusable catalog map or a custom map, without device communication.\n\nDelivery temperature is water flow for air-to-water systems and the indoor\nrating condition for air-to-air systems. A runtime planner may instead\nsupply a forecast of delivery temperatures; no 35 C value is assumed."
+      },
+      "HeatPumpDefrostSettings": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "off",
+              "html_heuristic"
+            ],
+            "title": "Mode",
+            "default": "off"
+          },
+          "allow_unknown_cop_basis": {
+            "type": "boolean",
+            "title": "Allow Unknown Cop Basis",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "HeatPumpDefrostSettings",
+        "description": "Opt-in HTML frost heuristic; unknown COP test basis requires explicit consent.\n\nIf COP already includes defrost, it is never penalized a second time. No\ncycling penalty, minimum-power estimate or capacity derating is invented."
+      },
+      "HeatPumpElectricalSettings": {
+        "properties": {
+          "standby_power_w": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Standby Power W"
+          },
+          "running_auxiliary_power_w": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Running Auxiliary Power W"
+          },
+          "startup_energy_wh": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Startup Energy Wh"
+          },
+          "startup_warmup_seconds": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 900.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Startup Warmup Seconds"
+          },
+          "extras_are_outside_cop": {
+            "type": "boolean",
+            "title": "Extras Are Outside Cop",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "HeatPumpElectricalSettings",
+        "description": "Optional electrical consumption outside the supplied COP system boundary.\n\n``None`` means unknown or not modelled, whereas an explicit zero declares\nno additional consumption. Positive values require an explicit boundary\ndeclaration to avoid adding a pump, fan or transient twice. Startup energy\nis additional electrical energy per OFF-to-ON transition, not heat output\nand not a generic COP reduction. Standby here is a continuous electronics\nload in both ON and OFF states; running auxiliaries are additional ON load."
+      },
+      "HeatPumpOperatingPoint": {
+        "properties": {
+          "outdoor_temperature_c": {
+            "type": "number",
+            "title": "Outdoor Temperature C"
+          },
+          "delivery_temperature_c": {
+            "type": "number",
+            "title": "Delivery Temperature C"
+          },
+          "thermal_power_w": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Thermal Power W"
+          },
+          "electric_power_w": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Electric Power W"
+          },
+          "point_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Point Id"
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Source"
+          },
+          "quality_flags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Quality Flags",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "outdoor_temperature_c",
+          "delivery_temperature_c",
+          "thermal_power_w",
+          "electric_power_w",
+          "point_id",
+          "source"
+        ],
+        "title": "HeatPumpOperatingPoint",
+        "description": "A paired heat/electric rating, distinct from independent min/max ranges.\n\nInterpolation across heat load is meaningful only at matching weather and\ndelivery conditions. Source-labelled nominal, part-load and maximum tests\nmust not be mistaken for a fixed-COP map at every compressor load."
+      },
+      "HeatPumpProfile": {
+        "properties": {
+          "profile_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Profile Id"
+          },
+          "heat_pump_type": {
+            "type": "string",
+            "enum": [
+              "air_to_water",
+              "air_to_air",
+              "brine_to_water",
+              "water_to_water",
+              "brine_to_air",
+              "water_to_air"
+            ],
+            "title": "Heat Pump Type"
+          },
+          "cop_points": {
+            "items": {
+              "$ref": "#/components/schemas/HeatPumpCOPPoint"
+            },
+            "type": "array",
+            "maxItems": 2048,
+            "minItems": 1,
+            "title": "Cop Points"
+          },
+          "thermal_max_points": {
+            "items": {
+              "$ref": "#/components/schemas/HeatPumpCapacityPoint"
+            },
+            "type": "array",
+            "maxItems": 2048,
+            "minItems": 1,
+            "title": "Thermal Max Points"
+          },
+          "thermal_min_points": {
+            "items": {
+              "$ref": "#/components/schemas/HeatPumpCapacityPoint"
+            },
+            "type": "array",
+            "maxItems": 2048,
+            "title": "Thermal Min Points",
+            "default": []
+          },
+          "cop_includes_defrost": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cop Includes Defrost"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/HeatPumpProvenance"
+          },
+          "operating_points": {
+            "items": {
+              "$ref": "#/components/schemas/HeatPumpOperatingPoint"
+            },
+            "type": "array",
+            "maxItems": 2048,
+            "title": "Operating Points",
+            "default": []
+          },
+          "operating_point_interpolation": {
+            "type": "string",
+            "enum": [
+              "exact",
+              "linear_common_heat"
+            ],
+            "title": "Operating Point Interpolation",
+            "default": "exact"
+          },
+          "minimum_operating_outdoor_temperature_c": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimum Operating Outdoor Temperature C"
+          },
+          "maximum_operating_outdoor_temperature_c": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maximum Operating Outdoor Temperature C"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "profile_id",
+          "heat_pump_type",
+          "cop_points",
+          "thermal_max_points",
+          "provenance"
+        ],
+        "title": "HeatPumpProfile",
+        "description": "Separate COP, maximum heat and optional minimum modulation maps.\n\nPoints are linearly interpolated along outdoor-temperature slices, then\nbetween delivery-temperature slices. Missing points are never fabricated.\nA single delivery slice supports only that delivery temperature. Separate\nminimum/maximum maps may have different sample coordinates."
+      },
+      "HeatPumpProvenance": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Source"
+          },
+          "quality": {
+            "type": "string",
+            "enum": [
+              "unverified_html",
+              "user_supplied",
+              "manufacturer_documented",
+              "measured"
+            ],
+            "title": "Quality"
+          },
+          "source_sha256": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Sha256"
+          },
+          "electric_power_basis": {
+            "type": "string",
+            "enum": [
+              "total_system",
+              "compressor_only",
+              "unspecified"
+            ],
+            "title": "Electric Power Basis",
+            "default": "unspecified"
+          },
+          "assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Assumptions",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source",
+          "quality"
+        ],
+        "title": "HeatPumpProvenance",
+        "description": "Declared evidence and rating limitations, not an automatic verification."
+      },
+      "HeatSourceSettings": {
+        "properties": {
+          "device_id": {
+            "type": "string",
+            "title": "Device Id",
+            "description": "ID of device",
+            "examples": [
+              "battery1",
+              "ev1",
+              "inverter1",
+              "dishwasher"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "electric_room",
+              "heat_pump"
+            ],
+            "title": "Kind",
+            "default": "electric_room"
+          },
+          "heat_pump": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HeatPumpConfiguration"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": false
+          },
+          "max_electric_power_w": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Max Electric Power W",
+            "description": "Explicit maximum electrical input power in watts."
+          },
+          "min_electric_power_w": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Min Electric Power W",
+            "description": "Minimum active electrical input power in watts; zero leaves it unspecified.",
+            "default": 0
+          },
+          "electric_power_measurement_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Electric Power Measurement Key",
+            "description": "Optional source electrical power measurement key, in watts."
+          },
+          "thermal_power_measurement_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thermal Power Measurement Key"
+          },
+          "thermal_power_is_estimated": {
+            "type": "boolean",
+            "title": "Thermal Power Is Estimated",
+            "default": false
+          },
+          "thermal_power_idle_electric_threshold_w": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thermal Power Idle Electric Threshold W"
+          },
+          "idle_power_tolerance_w": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Idle Power Tolerance W",
+            "description": "Explicit negative idle-noise tolerance; raw observations are preserved.",
+            "default": 0
+          },
+          "zone_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Zone Ids",
+            "description": "Unique thermal zone IDs supplied by this source."
+          },
+          "comfort_penalty_eur_per_kh": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Comfort Penalty Eur Per Kh",
+            "description": "Price of one Kelvin hour of room temperature below the comfort minimum or above the comfort maximum [EUR/Kh]. High enough that the band behaves as a hard one. With several sources the highest value applies.",
+            "default": 100.0,
+            "examples": [
+              100.0
+            ],
+            "x-scope": [
+              "OHMRAKEL42"
+            ]
+          },
+          "shortfall_price_first_eur_per_kh": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Shortfall Price First Eur Per Kh",
+            "description": "Price of one Kelvin hour of room temperature up to 0.5 K below the comfort minimum [EUR/Kh], weighted with the presence probability of the slot (expected cost).",
+            "default": 0.5,
+            "examples": [
+              0.5
+            ],
+            "x-scope": [
+              "OHMRAKEL42"
+            ]
+          },
+          "shortfall_price_second_eur_per_kh": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Shortfall Price Second Eur Per Kh",
+            "description": "Price of one Kelvin hour 0.5 to 1.5 K below the comfort minimum [EUR/Kh], weighted with the presence probability of the slot. Beyond 1.5 K the comfort price applies.",
+            "default": 2.0,
+            "examples": [
+              2.0
+            ],
+            "x-scope": [
+              "OHMRAKEL42"
+            ]
+          },
+          "protection_penalty_eur_per_kh": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Protection Penalty Eur Per Kh",
+            "description": "Additional price of one Kelvin hour below the protection minimum (frost, damp) [EUR/Kh]. With several sources the highest value applies.",
+            "default": 1000.0,
+            "examples": [
+              1000.0
+            ],
+            "x-scope": [
+              "OHMRAKEL42"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "max_electric_power_w"
+        ],
+        "title": "HeatSourceSettings",
+        "description": "Describe electrical limits and zone bindings without controlling a heater.\n\nPower is electrical input in watts, not delivered heat. No efficiency, COP,\ndevice protocol or learned-model defaults are inferred by this model."
       },
       "HomeApplianceCommonSettings-Input": {
         "properties": {
@@ -14609,7 +15847,9 @@
             "enum": [
               "power",
               "cumulative_energy",
-              "interval_energy"
+              "interval_energy",
+              "temperature",
+              "presence"
             ],
             "title": "Quantity"
           },
@@ -14619,7 +15859,9 @@
               "W",
               "kW",
               "Wh",
-              "kWh"
+              "kWh",
+              "degC",
+              "1"
             ],
             "title": "Unit"
           },
@@ -17793,6 +19035,220 @@
         "title": "PredictionCommonSettings",
         "description": "General Prediction Configuration."
       },
+      "PresenceAbsence": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start",
+            "examples": [
+              "2026-12-24T08:00:00+01:00"
+            ]
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End",
+            "examples": [
+              "2026-12-28T18:00:00+01:00"
+            ]
+          },
+          "zone_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 16,
+            "title": "Zone Ids"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label",
+            "examples": [
+              "Holiday"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "start"
+        ],
+        "title": "PresenceAbsence",
+        "description": "A reported absence (away from ... until ...); it beats the learned pattern.\n\n``start``/``end`` are ISO date-times. A value with an offset (\"+01:00\", \"Z\") is exact; one\nwithout is read in the installation's time zone. ``end=None`` means \"until revoked\": the\nplan then assumes absence for its whole horizon. Revoke or shorten a running absence by\nsetting ``end`` to the return time and keep the entry: reported absences are also\nexcluded from learning for as long as they lie inside the history window.\n``zone_ids`` limits the entry to some presence areas (empty = all areas)."
+      },
+      "PresenceCommonSettings": {
+        "properties": {
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "PresenceHistory"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider",
+            "examples": [
+              null
+            ]
+          },
+          "zones": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/PresenceZoneSettings"
+            },
+            "type": "object",
+            "title": "Zones"
+          },
+          "history_days": {
+            "type": "integer",
+            "maximum": 89.0,
+            "minimum": 7.0,
+            "title": "History Days",
+            "default": 56
+          },
+          "minimum_support_days": {
+            "type": "integer",
+            "maximum": 89.0,
+            "minimum": 1.0,
+            "title": "Minimum Support Days",
+            "description": "Minimum history for comfort reduction; provisional probabilities appear earlier.",
+            "default": 7
+          },
+          "allow_provisional_setback": {
+            "type": "boolean",
+            "title": "Allow Provisional Setback",
+            "default": false
+          },
+          "sample_max_age_seconds": {
+            "type": "integer",
+            "maximum": 3600.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Sample Max Age Seconds",
+            "default": 90
+          },
+          "occupancy_hold_seconds": {
+            "type": "integer",
+            "maximum": 3600.0,
+            "minimum": 0.0,
+            "title": "Occupancy Hold Seconds",
+            "description": "A detection counts as presence for this long (a radar reports flashes of seconds); 0 holds it only until the next sample.",
+            "default": 600
+          },
+          "absence_delay_seconds": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Absence Delay Seconds",
+            "default": 1800
+          },
+          "local_correction_seconds": {
+            "type": "integer",
+            "maximum": 14400.0,
+            "minimum": 900.0,
+            "title": "Local Correction Seconds",
+            "default": 3600
+          },
+          "recency_half_life_days": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Recency Half Life Days",
+            "default": 21
+          },
+          "minimum_bucket_coverage": {
+            "type": "number",
+            "maximum": 1.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Minimum Bucket Coverage",
+            "default": 0.8
+          },
+          "absence_probability_threshold": {
+            "type": "number",
+            "exclusiveMaximum": 0.5,
+            "exclusiveMinimum": 0.0,
+            "title": "Absence Probability Threshold",
+            "default": 0.2
+          },
+          "absences": {
+            "items": {
+              "$ref": "#/components/schemas/PresenceAbsence"
+            },
+            "type": "array",
+            "maxItems": 32,
+            "title": "Absences",
+            "description": "Reported absences (from/until); they beat the learned presence pattern."
+          },
+          "absence_return_hold_minutes": {
+            "type": "integer",
+            "maximum": 720.0,
+            "minimum": 0.0,
+            "title": "Absence Return Hold Minutes",
+            "description": "After a reported absence ends, comfort is required for this long.",
+            "default": 120
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "PresenceCommonSettings",
+        "description": "Optional history provider; no fixed occupancy or comfort calendar."
+      },
+      "PresenceZoneSettings": {
+        "properties": {
+          "measurement_key": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Measurement Key"
+          },
+          "ignore_windows": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "type": "array",
+            "title": "Ignore Windows",
+            "description": "Daily local-time windows (start, end) whose detections do not count as presence, for example a robot vacuum that runs every night. Coverage is unchanged.",
+            "examples": [
+              [
+                [
+                  "01:00",
+                  "03:00"
+                ]
+              ]
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "measurement_key"
+        ],
+        "title": "PresenceZoneSettings",
+        "description": "Bind any occupancy area to an existing typed EOS presence measurement."
+      },
       "ProfileEntry": {
         "properties": {
           "name": {
@@ -18179,6 +19635,17 @@
             ],
             "description": "Devices Settings"
           },
+          "thermal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ThermalCommonSettings"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional thermal planning settings; disabled by default."
+          },
           "measurement": {
             "anyOf": [
               {
@@ -18211,6 +19678,17 @@
               }
             ],
             "description": "Prediction Settings"
+          },
+          "presence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PresenceCommonSettings"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional learned presence prediction settings"
           },
           "elecfee": {
             "anyOf": [
@@ -18680,6 +20158,645 @@
         ],
         "title": "TerminalValueResult",
         "description": "What the optimizer credited for the energy left in the battery."
+      },
+      "ThermalBuildingRC2Parameters": {
+        "properties": {
+          "room_loss_per_hour": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Room Loss Per Hour"
+          },
+          "room_mass_exchange_per_hour": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Room Mass Exchange Per Hour"
+          },
+          "mass_capacity_ratio": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Mass Capacity Ratio"
+          },
+          "heat_gain_kelvin_per_kwh": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Heat Gain Kelvin Per Kwh"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "room_loss_per_hour",
+          "room_mass_exchange_per_hour",
+          "mass_capacity_ratio",
+          "heat_gain_kelvin_per_kwh"
+        ],
+        "title": "ThermalBuildingRC2Parameters",
+        "description": "Source-independent room/mass dynamics with delivered thermal input.\n\nWith time in hours and delivered heat Q in kW:\ndTr/dt = loss*(To-Tr) + exchange*(Tm-Tr) + heat_gain*Q;\ndTm/dt = exchange/mass_capacity_ratio*(Tr-Tm).\n\n``heat_gain_kelvin_per_kwh`` is per thermal kWh, not per electrical kWh.\nHeat-pump COP and capacity belong to a separate source model. A fitted\neffective electrical gain cannot be reused here without identifying that\nthermal/electrical conversion; doing so would count efficiency twice."
+      },
+      "ThermalComfortBand": {
+        "properties": {
+          "min_temperature_c": {
+            "type": "number",
+            "title": "Min Temperature C"
+          },
+          "target_temperature_c": {
+            "type": "number",
+            "title": "Target Temperature C"
+          },
+          "max_temperature_c": {
+            "type": "number",
+            "title": "Max Temperature C"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "min_temperature_c",
+          "target_temperature_c",
+          "max_temperature_c"
+        ],
+        "title": "ThermalComfortBand",
+        "description": "Continuous room-temperature bounds and a target within those bounds."
+      },
+      "ThermalCommonSettings": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "off",
+              "shadow",
+              "control"
+            ],
+            "title": "Mode",
+            "description": "Off preserves normal planning; shadow permits only the separate thermal API. Live control is not implemented.",
+            "default": "off",
+            "x-scope": [
+              "UNUSED"
+            ]
+          },
+          "zones": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ThermalZoneSettings"
+            },
+            "type": "object",
+            "title": "Zones"
+          },
+          "tracking": {
+            "$ref": "#/components/schemas/ThermalTrackingSettings",
+            "description": "Separate disabled-by-default room-target pilot; never executes the full plan."
+          },
+          "planning_time_limit_seconds": {
+            "type": "number",
+            "maximum": 3600.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Planning Time Limit Seconds",
+            "description": "Cooperative total optimization budget, including all thermal planning stages; not a hard process timeout or the native-data resolver duration.",
+            "default": 60.0
+          },
+          "electric_power_block_seconds": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "multipleOf": 900.0,
+                "minimum": 900.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Electric Power Block Seconds",
+            "description": "Optional hard constant-electric-power blocks; null lets electricity follow the physical heat-pump map each slot. Not an actuator dwell time.",
+            "default": 1800
+          },
+          "solver_process_memory_limit_mb": {
+            "type": "integer",
+            "maximum": 8192.0,
+            "minimum": 128.0,
+            "title": "Solver Process Memory Limit Mb",
+            "description": "Isolated solver memory limit; Linux address-space cap plus sampled process-tree RSS.",
+            "default": 1024
+          },
+          "solver_process_grace_seconds": {
+            "type": "number",
+            "maximum": 30.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Solver Process Grace Seconds",
+            "description": "Startup/transport allowance beyond the cooperative planning budget; then kill worker.",
+            "default": 5.0
+          },
+          "pattern_polish_seconds": {
+            "type": "number",
+            "maximum": 60.0,
+            "minimum": 0.0,
+            "title": "Pattern Polish Seconds",
+            "description": "Seconds of the joint stage spent on exact local improvement of the heat-source on/off pattern (short pauses/bursts); 0 disables it (previous behaviour).",
+            "default": 0.0
+          },
+          "plan_ttl_seconds": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Plan Ttl Seconds",
+            "description": "Configured future plan lease in seconds.",
+            "default": 1800
+          },
+          "absence_delay_seconds": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Absence Delay Seconds",
+            "description": "Required continuous valid absence before an absence policy.",
+            "default": 1800
+          },
+          "measurement_max_age_seconds": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Measurement Max Age Seconds",
+            "description": "Maximum age of room measurements in seconds.",
+            "default": 180
+          },
+          "presence_max_age_seconds": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Presence Max Age Seconds",
+            "description": "Maximum age of valid presence data in seconds.",
+            "default": 90
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ThermalCommonSettings",
+        "description": "Optional thermal settings; live control remains reserved.\n\nRuntime measurements, presence state, manual overrides and actuator targets\nare intentionally not persisted in this configuration model."
+      },
+      "ThermalDistributionMeasurementBindings": {
+        "properties": {
+          "air_temperature_measurement_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Air Temperature Measurement Key"
+          },
+          "water_temperature_measurement_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Water Temperature Measurement Key"
+          },
+          "emitter_temperature_measurement_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Emitter Temperature Measurement Key"
+          },
+          "buffer_temperature_measurement_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buffer Temperature Measurement Key"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ThermalDistributionMeasurementBindings",
+        "description": "Explicit temperature channels for physical distribution-state meanings.\n\nA water-loop state is not automatically a supply or return thermometer.\nBind a sensor only when its meaning matches the calibrated model node."
+      },
+      "ThermalDistributionObserverSettings": {
+        "properties": {
+          "maximum_emitter_uncertainty_c": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Maximum Emitter Uncertainty C"
+          },
+          "maximum_steps": {
+            "type": "integer",
+            "maximum": 200000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Maximum Steps",
+            "default": 20000
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "maximum_emitter_uncertainty_c"
+        ],
+        "title": "ThermalDistributionObserverSettings",
+        "description": "Opt-in solid/slab observer with an explicitly accepted initial-state width.\n\nThis limit bounds only propagated initial-state uncertainty under the\nconfigured physical parameters, not measurement noise or model error.\nThe zone's minimum state-history duration also applies to this observer."
+      },
+      "ThermalRC2Parameters": {
+        "properties": {
+          "room_loss_per_hour": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Room Loss Per Hour"
+          },
+          "room_mass_exchange_per_hour": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Room Mass Exchange Per Hour"
+          },
+          "mass_capacity_ratio": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Mass Capacity Ratio"
+          },
+          "electric_gain_kelvin_per_kwh": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Electric Gain Kelvin Per Kwh"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "room_loss_per_hour",
+          "room_mass_exchange_per_hour",
+          "mass_capacity_ratio",
+          "electric_gain_kelvin_per_kwh"
+        ],
+        "title": "ThermalRC2Parameters",
+        "description": "Legacy effective room/mass dynamics with mean electrical power as input.\n\nWith time in hours and electrical power P in kW, the model is:\ndTr/dt = loss*(To-Tr) + exchange*(Tm-Tr) + electric_gain*P;\ndTm/dt = exchange/mass_capacity_ratio*(Tr-Tm).\n\nThese normalized parameters do not separately identify heat-pump COP or\nphysical heat capacities. There is no constant, guaranteed external heat\nsource: at zero input, the stationary room and mass temperatures equal To."
+      },
+      "ThermalTrackingSettings": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "default": false
+          },
+          "operation": {
+            "type": "string",
+            "enum": [
+              "pilot",
+              "continuous"
+            ],
+            "title": "Operation",
+            "default": "pilot"
+          },
+          "zone_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zone Id"
+          },
+          "minimum_temperature_c": {
+            "type": "number",
+            "maximum": 30.0,
+            "minimum": 5.0,
+            "title": "Minimum Temperature C",
+            "default": 18
+          },
+          "occupied_tolerance_c": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Occupied Tolerance C",
+            "default": 0.3
+          },
+          "max_increase_c": {
+            "type": "number",
+            "maximum": 3.0,
+            "minimum": 0.0,
+            "title": "Max Increase C",
+            "default": 0.5
+          },
+          "maximum_preheat_temperature_c": {
+            "type": "number",
+            "maximum": 30.0,
+            "minimum": 5.0,
+            "title": "Maximum Preheat Temperature C",
+            "default": 30.0
+          },
+          "max_decrease_c": {
+            "type": "number",
+            "maximum": 0.5,
+            "minimum": 0.0,
+            "title": "Max Decrease C",
+            "default": 0.5
+          },
+          "cold_guard_below_manual_c": {
+            "type": "number",
+            "maximum": 0.5,
+            "minimum": 0.0,
+            "title": "Cold Guard Below Manual C",
+            "default": 0.25
+          },
+          "measured_room_ceiling_above_manual_c": {
+            "type": "number",
+            "maximum": 0.5,
+            "exclusiveMinimum": 0.0,
+            "title": "Measured Room Ceiling Above Manual C",
+            "default": 0.5
+          },
+          "lease_seconds": {
+            "type": "integer",
+            "maximum": 300.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Lease Seconds",
+            "default": 150
+          },
+          "operator_max_age_seconds": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Operator Max Age Seconds",
+            "default": 90
+          },
+          "room_max_age_seconds": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Room Max Age Seconds",
+            "default": 180
+          },
+          "presence_max_age_seconds": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Presence Max Age Seconds",
+            "default": 90
+          },
+          "source_max_age_seconds": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Source Max Age Seconds",
+            "default": 1800
+          },
+          "absence_delay_seconds": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Absence Delay Seconds",
+            "default": 1800
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ThermalTrackingSettings",
+        "description": "Disabled-by-default limits for a separate room-target pilot."
+      },
+      "ThermalZoneSettings": {
+        "properties": {
+          "zone_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Zone Id",
+            "description": "Stable ID matching the zones map key."
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled",
+            "description": "Whether this staged zone is complete for use.",
+            "default": false
+          },
+          "room_temperature_measurement_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Room Temperature Measurement Key",
+            "description": "Room temperature measurement key, in degrees Celsius."
+          },
+          "presence_measurement_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Presence Measurement Key",
+            "description": "Optional presence measurement key; missing data is not absence."
+          },
+          "presence_area_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Presence Area Id",
+            "description": "Optional area in the native learned presence provider."
+          },
+          "model_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Reference",
+            "description": "Opaque thermal model identifier; never imported or loaded here."
+          },
+          "model_parameters": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ThermalBuildingRC2Parameters"
+              },
+              {
+                "$ref": "#/components/schemas/ThermalRC2Parameters"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Parameters",
+            "description": "Optional calibrated model; otherwise estimate from native history."
+          },
+          "outdoor_temperature_measurement_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outdoor Temperature Measurement Key"
+          },
+          "state_history_hours": {
+            "type": "integer",
+            "maximum": 168.0,
+            "minimum": 1.0,
+            "title": "State History Hours",
+            "default": 48
+          },
+          "minimum_state_history_hours": {
+            "type": "integer",
+            "maximum": 168.0,
+            "minimum": 1.0,
+            "title": "Minimum State History Hours",
+            "default": 12
+          },
+          "state_room_observation_window_seconds": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 3600.0,
+                "minimum": 300.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State Room Observation Window Seconds",
+            "description": "Optional: use the mean of the measured room values over this window before the newest measurement as the room start value, instead of the single newest raw value (for sensors that report in coarse steps or bursts). Null keeps the raw value. Not available with an air/water distribution state model."
+          },
+          "recovery_max_heating_rate_kelvin_per_hour": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 20.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recovery Max Heating Rate Kelvin Per Hour",
+            "description": "Optional: when the room starts below the comfort minimum, the initial recovery aims at a rise of at most this many kelvin per hour (raised automatically if the minimum could not be reached in time). Null keeps the immediate-target recovery at full available power."
+          },
+          "comfort": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ThermalComfortBand"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Explicit default room comfort band; no temperature is invented."
+          },
+          "target_measurement_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Measurement Key",
+            "description": "Optional measurement channel with the room target [degC] the user set at the controller. While a fresh value (not older than target_max_age_seconds, between the absence minimum and 24 degC) exists, the occupied comfort band moves with it: target = value, minimum shifted by the same difference, maximum at least the target. Without a fresh value the configured comfort band applies unchanged."
+          },
+          "target_max_age_seconds": {
+            "type": "integer",
+            "maximum": 86400.0,
+            "minimum": 300.0,
+            "title": "Target Max Age Seconds",
+            "description": "Maximum age of the room target measurement [s].",
+            "default": 14400
+          },
+          "unoccupied_comfort": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ThermalComfortBand"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional absence bounds; timing comes from runtime presence."
+          },
+          "absence_minimum_temperature_c": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 25.0,
+                "minimum": 5.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Absence Minimum Temperature C",
+            "description": "Optional: lowest room temperature while a REPORTED absence (presence.absences or the plan request) runs; always respected. Null uses unoccupied_comfort when configured, else 14 degrees. Does not change learned reductions."
+          },
+          "allow_warm_coasting": {
+            "type": "boolean",
+            "title": "Allow Warm Coasting",
+            "description": "Explicitly permit occupied-range warmth during absence, retaining the absence minimum and target. False keeps the configured absence upper bound hard.",
+            "default": false
+          },
+          "distribution_measurements": {
+            "$ref": "#/components/schemas/ThermalDistributionMeasurementBindings"
+          },
+          "distribution_observer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ThermalDistributionObserverSettings"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "distribution": {
+            "anyOf": [
+              {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/DirectDistributionSettings"
+                  },
+                  {
+                    "$ref": "#/components/schemas/AirDistributionSettings"
+                  },
+                  {
+                    "$ref": "#/components/schemas/WaterDistributionSettings"
+                  }
+                ],
+                "discriminator": {
+                  "propertyName": "kind",
+                  "mapping": {
+                    "air": "#/components/schemas/AirDistributionSettings",
+                    "direct": "#/components/schemas/DirectDistributionSettings",
+                    "water": "#/components/schemas/WaterDistributionSettings"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distribution"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "zone_id"
+        ],
+        "title": "ThermalZoneSettings",
+        "description": "Describe a staged room zone and its measurement bindings.\n\nEnabling a zone requires an explicit comfort band, room measurement key and\nmodel reference. It does not enable thermal planning or send a command."
       },
       "TimeWindow-Input": {
         "properties": {
@@ -19252,6 +21369,229 @@
         "type": "object",
         "title": "ValueTimeWindowSequence",
         "description": "Sequence of value time windows.\n\nThis model specializes `TimeWindowSequence` to ensure that all\ncontained windows are instances of `ValueTimeWindow`.\nIt provides the full set of sequence operations (containment checks,\navailability, start time calculations) for value windows."
+      },
+      "WaterBufferSettings": {
+        "properties": {
+          "capacity_j_per_k": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Capacity J Per K"
+          },
+          "temperature_bounds": {
+            "$ref": "#/components/schemas/DistributionTemperatureBounds"
+          },
+          "transfer_conductance_w_per_k": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transfer Conductance W Per K"
+          },
+          "transfer_mass_flow_kg_per_s": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transfer Mass Flow Kg Per S"
+          },
+          "fluid_specific_heat_j_per_kg_k": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fluid Specific Heat J Per Kg K"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "capacity_j_per_k",
+          "temperature_bounds"
+        ],
+        "title": "WaterBufferSettings",
+        "description": "One additional mixed buffer with a known effective transfer to loop water.\n\nExactly one transfer conductance or mass-flow/specific-heat pair is required.\nThis lumped thermal chain does not imply a particular pipe arrangement,\nstratification, domestic-hot-water demand or interchangeable primary flows."
+      },
+      "WaterDistributionSettings": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "water",
+            "title": "Kind",
+            "default": "water"
+          },
+          "emitter_type": {
+            "type": "string",
+            "enum": [
+              "radiator",
+              "underfloor"
+            ],
+            "title": "Emitter Type"
+          },
+          "water_capacity_j_per_k": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Water Capacity J Per K"
+          },
+          "emitter_capacity_j_per_k": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Emitter Capacity J Per K"
+          },
+          "water_to_emitter_conductance_w_per_k": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Water To Emitter Conductance W Per K"
+          },
+          "emitter_to_room_conductance_w_per_k": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Emitter To Room Conductance W Per K"
+          },
+          "water_temperature_bounds": {
+            "$ref": "#/components/schemas/DistributionTemperatureBounds"
+          },
+          "emitter_temperature_bounds": {
+            "$ref": "#/components/schemas/DistributionTemperatureBounds"
+          },
+          "buffer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WaterBufferSettings"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source_mass_flow_kg_per_s": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Mass Flow Kg Per S"
+          },
+          "fluid_specific_heat_j_per_kg_k": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fluid Specific Heat J Per Kg K"
+          },
+          "pump_electric_power_w": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pump Electric Power W"
+          },
+          "pump_electricity_included_in_cop": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pump Electricity Included In Cop"
+          },
+          "circulation_operation": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "fixed_entire_horizon"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Circulation Operation"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "emitter_type",
+          "water_capacity_j_per_k",
+          "emitter_capacity_j_per_k",
+          "water_to_emitter_conductance_w_per_k",
+          "emitter_to_room_conductance_w_per_k",
+          "water_temperature_bounds",
+          "emitter_temperature_bounds"
+        ],
+        "title": "WaterDistributionSettings",
+        "description": "Separate loop-water and metal/slab nodes with linear heat conductances.\n\n``water_temperature_c`` is a declared well-mixed loop-return proxy. The\nemitter state describes metal/slab storage and must not be used as water\nreturn temperature. Linear UAs are local/calibrated approximations; flow\ndependence, mixing valves and hydraulic delays are not identified here.\nPrimary source flow and buffer-to-water transfer are separate declarations.\nA scalar runtime flow override changes only the primary source flow."
+      },
+      "WaterHeatingCurve": {
+        "properties": {
+          "design_outdoor_temperature_c": {
+            "type": "number",
+            "title": "Design Outdoor Temperature C"
+          },
+          "heating_limit_outdoor_temperature_c": {
+            "type": "number",
+            "title": "Heating Limit Outdoor Temperature C"
+          },
+          "min_flow_temperature_c": {
+            "type": "number",
+            "title": "Min Flow Temperature C"
+          },
+          "max_flow_temperature_c": {
+            "type": "number",
+            "title": "Max Flow Temperature C"
+          },
+          "reference_room_temperature_c": {
+            "type": "number",
+            "title": "Reference Room Temperature C"
+          },
+          "room_target_correction_gain": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Room Target Correction Gain"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "design_outdoor_temperature_c",
+          "heating_limit_outdoor_temperature_c",
+          "min_flow_temperature_c",
+          "max_flow_temperature_c",
+          "reference_room_temperature_c",
+          "room_target_correction_gain"
+        ],
+        "title": "WaterHeatingCurve",
+        "description": "Explicit linear water-flow curve at a declared reference room target.\n\nAt design outdoor temperature the uncorrected curve reaches maximum flow;\nat the heating limit it reaches minimum flow. A configured target correction\nshifts flow by ``gain * (room_target - reference_room_target)`` before the\nfinal min/max clamp. No room-feedback gain or adaptive calibration is\ninferred. This curve is not an air-to-air appliance temperature command."
       },
       "WeatherCommonSettings-Input": {
         "properties": {

@@ -34,6 +34,7 @@ from akkudoktoreos.devices.profile.batteryprofile import (
 from akkudoktoreos.devices.profile.profilestore import get_profile_store
 from akkudoktoreos.devices.settings import batterymeasurement
 from akkudoktoreos.devices.settings.batterysettings import (
+    BATTERY_DEFAULT_DISCHARGE_RATES,
     BATTERY_DEFAULT_PROFILE,
     BATTERY_DEFAULT_SOC_FACTOR,
     BATTERY_DEFAULT_TEMPERATURE_DEGC,
@@ -433,6 +434,31 @@ class TestDefaultsAndValidation:
         # The profile decides the limit, which is not known at validation time.
         settings = make_settings(min_charge_power_w=6000.0)
         assert settings.profile_adjustment.max_charge_power_w is None
+
+
+class TestDischargeRates:
+    """Discharge ceilings of a stationary battery (OHMRAKEL42)."""
+
+    def test_default_levels(self):
+        assert make_settings().discharge_rates == BATTERY_DEFAULT_DISCHARGE_RATES
+        assert make_settings(discharge_rates=None).discharge_rates == BATTERY_DEFAULT_DISCHARGE_RATES
+
+    def test_levels_are_sorted_and_unique(self):
+        assert make_settings(discharge_rates=[1.0, 0.5, 0.5]).discharge_rates == [0.5, 1.0]
+        assert make_settings(discharge_rates="[0.3, 0.1]").discharge_rates == [0.1, 0.3]
+
+    def test_an_empty_list_means_on_off_discharging(self):
+        assert make_settings(discharge_rates=[]).discharge_rates == []
+
+    @pytest.mark.parametrize("rates", [[0.0, 1.0], [1.1], [float("nan")], [[0.5]]])
+    def test_levels_outside_the_open_unit_interval_are_rejected(self, rates):
+        with pytest.raises(ValidationError):
+            make_settings(discharge_rates=rates)
+
+    def test_new_switches_default_to_the_behaviour_of_the_other_optimizers(self):
+        settings = make_settings()
+        assert settings.pv_charge_switchable is False
+        assert settings.adapter_supports_discharge_limit is False
 
 
 class TestJsonSchema:

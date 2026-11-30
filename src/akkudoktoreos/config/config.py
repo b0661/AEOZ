@@ -22,7 +22,7 @@ import pendulum
 import pydantic_settings
 from loguru import logger
 from platformdirs import user_config_dir, user_data_dir
-from pydantic import Field, computed_field, field_validator
+from pydantic import Field, computed_field, field_validator, model_validator
 
 # settings
 from akkudoktoreos.adapter.adapter import AdapterCommonSettings
@@ -51,11 +51,13 @@ from akkudoktoreos.prediction.elecprice import ElecPriceCommonSettings
 from akkudoktoreos.prediction.feedintariff import FeedInTariffCommonSettings
 from akkudoktoreos.prediction.load import LoadCommonSettings
 from akkudoktoreos.prediction.prediction import PredictionCommonSettings
+from akkudoktoreos.prediction.presence import PresenceCommonSettings
 from akkudoktoreos.prediction.pvforecast import PVForecastCommonSettings
 from akkudoktoreos.prediction.weather import WeatherCommonSettings
 from akkudoktoreos.server.dash.dashsettings import EOSdashCommonSettings
 from akkudoktoreos.server.rest.cli import cli_argument_parser
 from akkudoktoreos.server.server import ServerCommonSettings
+from akkudoktoreos.thermal.thermalsettings import ThermalCommonSettings
 from akkudoktoreos.utils.datetimeutil import (
     _canonicalize_tz_name,
     to_datetime,
@@ -297,6 +299,12 @@ class SettingsEOS(pydantic_settings.BaseSettings, PydanticModelNestedValueMixin)
     devices: Optional[DevicesCommonSettings] = Field(
         default=None, json_schema_extra={"description": "Devices Settings"}
     )
+    thermal: Optional[ThermalCommonSettings] = Field(
+        default=None,
+        json_schema_extra={
+            "description": "Optional thermal planning settings; disabled by default."
+        },
+    )
     measurement: Optional[MeasurementCommonSettings] = Field(
         default=None, json_schema_extra={"description": "Measurement Settings"}
     )
@@ -305,6 +313,10 @@ class SettingsEOS(pydantic_settings.BaseSettings, PydanticModelNestedValueMixin)
     )
     prediction: Optional[PredictionCommonSettings] = Field(
         default=None, json_schema_extra={"description": "Prediction Settings"}
+    )
+    presence: Optional[PresenceCommonSettings] = Field(
+        default=None,
+        json_schema_extra={"description": "Optional learned presence prediction settings"},
     )
     elecfee: Optional[ElecFeeCommonSettings] = Field(
         default=None, json_schema_extra={"description": "Electricity Fee Settings"}
@@ -357,9 +369,11 @@ class SettingsEOSDefaults(SettingsEOS):
     ems: EnergyManagementCommonSettings = Field(default_factory=EnergyManagementCommonSettings)
     logging: LoggingCommonSettings = Field(default_factory=LoggingCommonSettings)
     devices: DevicesCommonSettings = Field(default_factory=DevicesCommonSettings)
+    thermal: ThermalCommonSettings = Field(default_factory=ThermalCommonSettings)
     measurement: MeasurementCommonSettings = Field(default_factory=MeasurementCommonSettings)
     optimization: OptimizationCommonSettings = Field(default_factory=OptimizationCommonSettings)
     prediction: PredictionCommonSettings = Field(default_factory=PredictionCommonSettings)
+    presence: PresenceCommonSettings = Field(default_factory=PresenceCommonSettings)
     elecfee: ElecFeeCommonSettings = Field(default_factory=ElecFeeCommonSettings)
     elecprice: ElecPriceCommonSettings = Field(default_factory=ElecPriceCommonSettings)
     feedintariff: FeedInTariffCommonSettings = Field(default_factory=FeedInTariffCommonSettings)
@@ -370,6 +384,56 @@ class SettingsEOSDefaults(SettingsEOS):
     utils: UtilsCommonSettings = Field(default_factory=UtilsCommonSettings)
     adapter: AdapterCommonSettings = Field(default_factory=AdapterCommonSettings)
     eosdash: EOSdashCommonSettings = Field(default_factory=EOSdashCommonSettings)
+
+    @model_validator(mode="after")
+    def validate_thermal_references(self) -> "SettingsEOSDefaults":
+        """Validate staged heat-source bindings without collecting or scheduling data."""
+        heat_sources = self.devices.heat_sources
+        known_zones = set(self.thermal.zones)
+        existing_ids = {
+            device_id
+            for collection in (
+                self.devices.batteries,
+                self.devices.electric_vehicles,
+                self.devices.inverters,
+                self.devices.home_appliances,
+            )
+            for device_id in (collection or {})
+        }
+        if existing_ids.intersection(heat_sources):
+            raise ValueError("Heat-source device IDs must be unique across device groups")
+        planned_zones: dict[str, str] = {}
+        for device in heat_sources.values():
+            unknown = set(device.zone_ids) - known_zones
+            if unknown:
+                raise ValueError(
+                    f"Heat source {device.device_id!r} references unknown thermal zones: "
+                    f"{sorted(unknown)}"
+                )
+            if device.enabled and device.kind == "heat_pump":  # one planned source per zone
+                for zone_id in device.zone_ids:
+                    first = planned_zones.setdefault(zone_id, device.device_id)
+                    if first != device.device_id:
+                        raise ValueError(
+                            f"Thermal zone {zone_id!r} is heated by two heat sources, "
+                            f"{first!r} and {device.device_id!r}"
+                        )
+        for zone in self.thermal.zones.values():
+            if (
+                zone.presence_area_id is not None
+                and zone.presence_area_id not in self.presence.zones
+            ):
+                raise ValueError(
+                    f"Thermal zone {zone.zone_id!r} references an unknown presence area"
+                )
+        if self.presence.provider is not None:
+            for binding in self.presence.zones.values():
+                channel = self.measurement.channels.get(binding.measurement_key)
+                if channel is None or channel.quantity != "presence":
+                    raise ValueError(
+                        "Presence providers require a typed EOS presence measurement channel"
+                    )
+        return self
 
     def __hash__(self) -> int:
         # Just for usage in configmigrate, finally overwritten when used by ConfigEOS.

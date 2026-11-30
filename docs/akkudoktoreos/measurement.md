@@ -169,3 +169,29 @@ determined from the device configuration by read-only configuration options:
 - `measurement_key_power_l2_w`
 - `measurement_key_power_l3_w`
 - `measurement_key_power_3_phase_sym_w`
+
+## Temperature and Presence Measurement
+
+Besides power and energy, a measurement channel can hold a room or outdoor temperature or the
+presence of people, for the heat planning of OHMRAKEL42 (thermal zones and the presence forecast):
+
+```json
+{
+  "measurement": {
+    "channels": {
+      "living-temp": {"quantity": "temperature", "unit": "degC"},
+      "away": {"quantity": "presence", "unit": "1"}
+    }
+  }
+}
+```
+
+- A `temperature` channel uses the unit `degC`, a `presence` channel the unit `1`. Neither
+  defines an energy integration (`integration_method`, `max_gap_seconds`, ...).
+- A presence sample is `1` (someone is home), `0` (nobody is home) or empty (unknown); unknown is
+  never taken as absence.
+- `GET /v1/measurement/samples` returns the stored samples of any channel with their quality, for
+  at most 90 days.
+
+Measurements keep their recorded resolution for 8 days and are compacted to 15 minutes afterwards
+(1 hour after 14 days), so the thermal state estimation finds the room history of up to a week.

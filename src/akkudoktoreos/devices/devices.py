@@ -17,6 +17,8 @@ from akkudoktoreos.devices.settings.batterysettings import (
 from akkudoktoreos.devices.settings.batterysettings import (
     BatteriesCommonSettings,
 )
+from akkudoktoreos.devices.settings.gridsettings import GridConnectionSettings
+from akkudoktoreos.devices.settings.heatsourcesettings import HeatSourceSettings
 from akkudoktoreos.devices.settings.homeappliancesettings import (
     HomeApplianceCommonSettings,
 )
@@ -134,8 +136,36 @@ class DevicesCommonSettings(SettingsBaseModel):
         },
     )
 
+    # Heat sources are planned by the OHMRAKEL42 optimizer only. They are deliberately
+    # not registered as active devices or added to measurement_keys below.
+    heat_sources: dict[str, HeatSourceSettings] = Field(
+        default_factory=dict,
+        json_schema_extra={
+            "description": (
+                "Heat sources keyed by device_id. The OHMRAKEL42 optimizer plans each "
+                "enabled heat source with a thermal zone as a device; nothing is actuated."
+            ),
+            "x-scope": [str(ConfigScope.OHMRAKEL42)],
+        },
+    )
+
+    # ---- Grid connection ----
+    grid_connection: GridConnectionSettings = Field(
+        default_factory=GridConnectionSettings,
+        json_schema_extra={
+            "x-scope": [str(ConfigScope.OHMRAKEL42)],
+            "description": "Limits of the grid connection point of the installation.",
+            "examples": [{"import_limit_w": 11000, "export_limit_w": 7000}],
+        },
+    )
+
     @field_validator(
-        "batteries", "electric_vehicles", "inverters", "home_appliances", mode="before"
+        "batteries",
+        "electric_vehicles",
+        "inverters",
+        "home_appliances",
+        "heat_sources",
+        mode="before",
     )
     @classmethod
     def validate_device_ids(cls, value: Any) -> Any:

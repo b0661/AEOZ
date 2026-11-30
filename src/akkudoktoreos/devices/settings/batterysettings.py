@@ -136,6 +136,9 @@ BATTERY_DEFAULT_CHARGE_RATES: list[float] = [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 
 
 BATTERY_DEFAULT_GRID_EXPORT_RATES: list[float] = [0.25, 0.5, 0.75, 1.0]
 
+# Default discharge ceilings of a battery: factors of the maximum discharge power.
+BATTERY_DEFAULT_DISCHARGE_RATES: list[float] = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
+
 # Name of the battery profile used when the user selects none.
 BATTERY_DEFAULT_PROFILE: str = "generic-lfp"
 
@@ -291,6 +294,42 @@ class BatteriesCommonSettings(DevicesBaseSettings):
                 "None triggers fallback to default charge-rates."
             ),
             "examples": [[0.0, 0.25, 0.5, 0.75, 1.0], None],
+        },
+    )
+    adapter_supports_discharge_limit: bool = Field(
+        default=False,
+        description=(
+            "Enable staged discharge only if the adapter or flow controlling this battery "
+            "applies SELF_CONSUMPTION's operation_mode_factor as a discharge power ceiling. "
+            "When false, the planner uses only on/off discharge."
+        ),
+    )
+    discharge_rates: Optional[list[float]] = Field(
+        default_factory=lambda: list(BATTERY_DEFAULT_DISCHARGE_RATES),
+        json_schema_extra={
+            "x-scope": [str(ConfigScope.OHMRAKEL42)],
+            "description": (
+                "Discharge ceilings the optimizer may choose per time step, as factor of the "
+                "maximum discharge power ]0.00 ... 1.00]. The battery then covers at most this "
+                "share of the maximum power of the load that is left, never more than the load. "
+                "An empty list or [1.0] allows plain on/off discharging. None uses the default "
+                "levels 0.1 ... 1.0. Stationary batteries only."
+            ),
+            "examples": [[0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0], [1.0], []],
+        },
+    )
+    pv_charge_switchable: bool = Field(
+        default=False,
+        json_schema_extra={
+            "x-scope": [str(ConfigScope.OHMRAKEL42)],
+            "description": (
+                "Whether the optimizer may switch off charging from PV surplus per time step "
+                "(for example to keep capacity for cheaper grid energy). A step without PV "
+                "charging is a step without discharging, grid charging and export (operation "
+                "mode IDLE). False keeps PV charging always on, as GENETIC and GENETIC0 do when "
+                "no direct marketing is active. Stationary batteries only."
+            ),
+            "examples": [False, True],
         },
     )
     min_soc_percentage: int = Field(
@@ -1162,6 +1201,26 @@ class BatteriesCommonSettings(DevicesBaseSettings):
         arr.sort()
 
         return arr
+
+    @field_validator("discharge_rates", mode="before")
+    @classmethod
+    def validate_and_sort_discharge_rates(cls, v: Any) -> list[float]:
+        """Normalize discharge ceilings to a finite, sorted, duplicate-free list in ]0, 1]."""
+        if v is None:
+            return list(BATTERY_DEFAULT_DISCHARGE_RATES)
+        if isinstance(v, str):
+            numbers = re.split(r"[,\s]+", v.strip("[]"))
+            arr = np.array([float(x) for x in numbers if x], dtype=float)
+        else:
+            arr = np.array(v, dtype=float)
+        if arr.size == 0:
+            return []
+        if arr.ndim != 1 or not np.isfinite(arr).all():
+            raise ValueError("discharge_rates must be a one-dimensional list of finite values.")
+        # 0.0 is not a level: "no discharging" is always available to the optimizer.
+        if (arr <= 0.0).any() or (arr > 1.0).any():
+            raise ValueError("discharge_rates must be within ]0.0, 1.0].")
+        return [float(x) for x in np.unique(arr)]
 
     @model_validator(mode="after")
     def _validate_soc_range(self) -> "BatteriesCommonSettings":

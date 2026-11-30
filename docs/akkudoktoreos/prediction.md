@@ -1149,6 +1149,23 @@ The prediction keys for the PV forecast data are:
 - `pvforecast_ac_power`: Total AC power (W).
 - `pvforecast_dc_power`: Total DC power (W).
 
+## Presence Prediction
+
+The presence forecast gives, per quarter hour, the probability that someone is home in a presence
+area. OHMRAKEL42 lowers the comfort band of a thermal zone (`thermal.zones.<id>.presence_area_id`)
+while nobody is expected home.
+
+Configuration options:
+
+- `presence.provider`: `PresenceHistory` learns the presence by time of day and day type from a
+  `presence` measurement channel (see the measurement documentation).
+- `presence.zones.<area>.measurement_key`: the presence channel of an area; `ignore_windows` skip
+  daily periods (e.g. a robot vacuum at night).
+
+Reported absences (vacation, a trip) are evidence for the forecast, never a command. They are
+managed through the REST API under `/v1/thermal/absences` (list, report, return early, change,
+delete) or configured in `presence.absences`.
+
 ## Weather Prediction
 
 Prediction keys:

@@ -67,6 +67,7 @@ class ConfigScope(StrEnum):
     GENERAL = "GENERAL"
     GENETIC = "GENETIC"
     GENETIC0 = "GENETIC0"
+    OHMRAKEL42 = "OHMRAKEL42"
     UNUSED = "UNUSED"
 
 

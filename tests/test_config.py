@@ -1165,3 +1165,83 @@ class TestConfigSetup:
         monkeypatch.setitem(ConfigEOS._instances, ConfigEOS, config_in_setup)
 
         assert coreabc.get_config(init=True) is config_in_setup
+
+
+def thermal_heat_pump(**changes: Any) -> dict[str, Any]:
+    """A planned heat pump in the zone ``living``."""
+    return {
+        "kind": "heat_pump",
+        "enabled": True,
+        "max_electric_power_w": 3000,
+        "zone_ids": ["living"],
+        "heat_pump": {"preset": "aira_8"},
+        **changes,
+    }
+
+
+class TestThermalReferences:
+    """Heat sources, thermal zones and presence areas must reference each other consistently."""
+
+    @staticmethod
+    def settings(**sections: Any) -> dict[str, Any]:
+        return {
+            "thermal": {"zones": {"living": {"zone_id": "living"}}},
+            "devices": {"heat_sources": {"hp": thermal_heat_pump()}},
+            **sections,
+        }
+
+    def test_consistent_references_are_accepted(self, config_eos):
+        config_eos.merge_settings_from_dict(self.settings())
+        assert config_eos.devices.heat_sources["hp"].zone_ids == ["living"]
+
+    @pytest.mark.parametrize(
+        ("sections", "message"),
+        [
+            (
+                {"devices": {"heat_sources": {"hp": thermal_heat_pump(zone_ids=["attic"])}}},
+                "unknown thermal zones",
+            ),
+            (
+                {
+                    "devices": {
+                        "heat_sources": {"bat1": thermal_heat_pump()},
+                        "batteries": {"bat1": {}},
+                    }
+                },
+                "unique across device groups",
+            ),
+            (
+                {
+                    "devices": {
+                        "heat_sources": {"hp": thermal_heat_pump(), "hp2": thermal_heat_pump()}
+                    }
+                },
+                "heated by two heat sources",
+            ),
+            (
+                {
+                    "thermal": {
+                        "zones": {"living": {"zone_id": "living", "presence_area_id": "home"}}
+                    }
+                },
+                "unknown presence area",
+            ),
+            (
+                {
+                    "presence": {
+                        "provider": "PresenceHistory",
+                        "zones": {"home": {"measurement_key": "away"}},
+                    }
+                },
+                "typed EOS presence measurement channel",
+            ),
+        ],
+    )
+    def test_inconsistent_references_are_rejected(self, config_eos, sections, message):
+        with pytest.raises(ValueError, match=message):
+            config_eos.merge_settings_from_dict(self.settings(**sections))
+
+    def test_a_disabled_second_heat_source_may_share_the_zone(self, config_eos):
+        sources = {"hp": thermal_heat_pump(), "rod": thermal_heat_pump(enabled=False)}
+        config_eos.merge_settings_from_dict(self.settings(devices={"heat_sources": sources}))
+        assert set(config_eos.devices.heat_sources) == {"hp", "rod"}

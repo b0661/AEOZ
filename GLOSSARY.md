@@ -74,6 +74,45 @@ A default or heuristic value that replaces an invalid or missing input while the
 parameters are prepared, always reported as an error.
 _Avoid_: dummy value, demo value
 
+## Heating
+
+**Heat source**:
+A device that heats one or more thermal zones, such as a heat pump.
+_Avoid_: heater
+
+**Thermal zone**:
+A part of a building with one room temperature, its own building model and comfort band.
+
+**Comfort band**:
+The room temperature range that counts as comfortable in a slot; it is lowered while nobody is
+home.
+_Avoid_: comfort range
+
+**Protection minimum**:
+The lowest room temperature allowed at any time, also during an absence.
+_Avoid_: frost protection
+
+**Thermal plan**:
+The temperature targets and limits per slot that a heat source executes, instead of a power set
+point.
+_Avoid_: heat plan
+
+**Presence forecast**:
+The probability per slot that someone is home in an area.
+
+**Reported absence**:
+A period, reported by a user, in which nobody is home.
+_Avoid_: vacation mode
+
+**Tail horizon**:
+The time after the optimization horizon that is planned on forecasts only, to value the energy
+left in storage.
+_Avoid_: forecast tail
+
+**Run share**:
+The planned heat of a slot as a share of the largest heat the heat source can deliver in that
+slot.
+
 ## AI-assisted development
 
 **Host**:

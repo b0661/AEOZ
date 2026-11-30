@@ -547,3 +547,17 @@ the home appliance can be operated in two operation modes:
 | **OFF**               | The home appliance does not run.                                        |
 
 The **operation mode factor** (0.0–1.0) is ignored.
+
+## Heat Source
+
+A heat source (`devices.heat_sources.<id>`) heats one or more thermal zones (`thermal.zones`). Only
+OHMRAKEL42 plans heat sources; the plan sets temperature targets, nothing is actuated. A heat pump
+needs a performance map, given as a preset (`heat_pump.preset`, e.g. `aira_8`) or as a custom
+profile. Each zone is heated by at most one enabled heat pump, and heat source ids must not repeat
+ids of other devices.
+
+## Grid Connection
+
+`devices.grid_connection` holds the import and export limits of the grid connection point
+(`import_limit_w`, `export_limit_w`) and the price of exceeding the import limit. OHMRAKEL42 keeps
+its plans within them.

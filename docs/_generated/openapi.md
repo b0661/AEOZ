@@ -1,6 +1,6 @@
 # Akkudoktor-EOS
 
-**Version**: `v0.3.0.dev2611261279306014`
+**Version**: `v0.3.0.dev2611300717668004`
 
 <!-- pyml disable line-length -->
 **Description**: This project provides a comprehensive solution for simulating and optimizing an energy system based on renewable energy sources. With a focus on photovoltaic (PV) systems, battery storage (batteries), load management (consumer requirements), heat pumps, electric vehicles, and consideration of electricity price data, this system enables forecasting and optimization of energy flow and costs over a specified period.
@@ -2375,6 +2375,142 @@ Return:
   },
   "description": "Resource Status.",
   "title": "Status"
+}
+
+**Responses**:
+
+- **200**: Successful Response
+
+- **422**: Validation Error
+
+---
+
+## GET /v1/thermal/absences
+
+<!-- pyml disable line-length -->
+**Links**: [local](http://localhost:8503/docs#/default/get_absences_v1_thermal_absences_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/Akkudoktor-EOS/EOS/refs/heads/main/openapi.json#/default/get_absences_v1_thermal_absences_get)
+<!-- pyml enable line-length -->
+
+Get Absences
+
+<!-- pyml disable line-length -->
+```python
+"""
+Stored absences with the running and the next one.
+"""
+```
+<!-- pyml enable line-length -->
+
+**Responses**:
+
+- **200**: Successful Response
+
+---
+
+## POST /v1/thermal/absences
+
+<!-- pyml disable line-length -->
+**Links**: [local](http://localhost:8503/docs#/default/post_absence_v1_thermal_absences_post), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/Akkudoktor-EOS/EOS/refs/heads/main/openapi.json#/default/post_absence_v1_thermal_absences_post)
+<!-- pyml enable line-length -->
+
+Post Absence
+
+<!-- pyml disable line-length -->
+```python
+"""
+Report a new absence (``start`` defaults to now, ``end`` None = until back home).
+"""
+```
+<!-- pyml enable line-length -->
+
+**Request Body**:
+
+- `application/json`: {
+  "$ref": "#/components/schemas/AbsenceInput"
+}
+
+**Responses**:
+
+- **200**: Successful Response
+
+- **422**: Validation Error
+
+---
+
+## POST /v1/thermal/absences/back
+
+<!-- pyml disable line-length -->
+**Links**: [local](http://localhost:8503/docs#/default/post_back_v1_thermal_absences_back_post), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/Akkudoktor-EOS/EOS/refs/heads/main/openapi.json#/default/post_back_v1_thermal_absences_back_post)
+<!-- pyml enable line-length -->
+
+Post Back
+
+<!-- pyml disable line-length -->
+```python
+"""
+Back home: end every running absence now (kept for learning).
+"""
+```
+<!-- pyml enable line-length -->
+
+**Responses**:
+
+- **200**: Successful Response
+
+---
+
+## DELETE /v1/thermal/absences/{ident}
+
+<!-- pyml disable line-length -->
+**Links**: [local](http://localhost:8503/docs#/default/delete_absence_v1_thermal_absences__ident__delete), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/Akkudoktor-EOS/EOS/refs/heads/main/openapi.json#/default/delete_absence_v1_thermal_absences__ident__delete)
+<!-- pyml enable line-length -->
+
+Delete Absence
+
+<!-- pyml disable line-length -->
+```python
+"""
+Revoke an absence (a running one ends now, a future one is removed).
+"""
+```
+<!-- pyml enable line-length -->
+
+**Parameters**:
+
+- `ident` (path, required): No description provided.
+
+**Responses**:
+
+- **200**: Successful Response
+
+- **422**: Validation Error
+
+---
+
+## PUT /v1/thermal/absences/{ident}
+
+<!-- pyml disable line-length -->
+**Links**: [local](http://localhost:8503/docs#/default/put_absence_v1_thermal_absences__ident__put), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/Akkudoktor-EOS/EOS/refs/heads/main/openapi.json#/default/put_absence_v1_thermal_absences__ident__put)
+<!-- pyml enable line-length -->
+
+Put Absence
+
+<!-- pyml disable line-length -->
+```python
+"""
+Create or replace the absence with this id.
+"""
+```
+<!-- pyml enable line-length -->
+
+**Parameters**:
+
+- `ident` (path, required): No description provided.
+
+**Request Body**:
+
+- `application/json`: {
+  "$ref": "#/components/schemas/AbsenceInput"
 }
 
 **Responses**:

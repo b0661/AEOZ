@@ -27,6 +27,7 @@ from akkudoktoreos.prediction.prediction import (
     Prediction,
     PredictionCommonSettings,
 )
+from akkudoktoreos.prediction.presence import PresenceHistory
 from akkudoktoreos.prediction.pvakkuadapt import (
     PVForecastAdaptiveAkkudoktor,
 )
@@ -86,6 +87,7 @@ def forecast_providers():
         PVForecastPVNode(),
         PVForecastSolcast(),
         PVForecastVrm(),
+        PresenceHistory(),
     ]
 
 
@@ -150,6 +152,7 @@ def test_provider_sequence(prediction):
     assert isinstance(prediction.providers[29], PVForecastPVNode)
     assert isinstance(prediction.providers[30], PVForecastSolcast)
     assert isinstance(prediction.providers[31], PVForecastVrm)
+    assert isinstance(prediction.providers[32], PresenceHistory)
 
 
 def test_provider_by_id(prediction, forecast_providers):

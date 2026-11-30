@@ -258,6 +258,9 @@ class TestConfigEOS:
             (40.7128, -74.0060, "America/New_York"),  # Valid latitude/longitude
             (None, None, None),  # No location
             (51.5074, -0.1278, "Europe/London"),  # Another valid location
+            (0.0, 32.58, "Africa/Kampala"),  # On the equator
+            (51.4779, 0.0, "Europe/London"),  # On the prime meridian
+            (0.0, 0.0, "UTC"),  # On both
         ],
     )
     def test_config_common_settings_valid(self, latitude, longitude, expected_timezone):

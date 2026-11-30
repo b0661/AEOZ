@@ -7,10 +7,11 @@ read from there by the planner. Nothing here reaches a device.
 
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Body, HTTPException
+from fastapi import APIRouter, Body
 
 from akkudoktoreos.core.coreabc import get_prediction
 from akkudoktoreos.prediction.presence import PresenceHistory
+from akkudoktoreos.server.rest.error import EOSProblem
 from akkudoktoreos.thermal.thermalabsences import AbsenceInput, AbsenceStore
 
 router = APIRouter(prefix="/v1/thermal/absences", tags=["presence"])
@@ -19,15 +20,19 @@ router = APIRouter(prefix="/v1/thermal/absences", tags=["presence"])
 def _store() -> AbsenceStore:
     provider = get_prediction().provider_by_id("PresenceHistory")
     if not isinstance(provider, PresenceHistory):
-        raise HTTPException(status_code=503, detail="Presence provider is not available")
+        raise EOSProblem(
+            status=503,
+            title="Presence provider not available",
+            detail="The PresenceHistory prediction provider is not available.",
+        )
     return provider.absence_store()
 
 
 def _local(record: Any, store: AbsenceStore) -> dict[str, Any]:
     return {
         **record.model_dump(mode="json"),
-        "start": record.start.astimezone(store.tz).isoformat(),
-        "end": record.end.astimezone(store.tz).isoformat() if record.end else None,
+        "start": store.local(record.start),
+        "end": store.local(record.end) if record.end else None,
     }
 
 
@@ -44,7 +49,7 @@ async def post_absence(body: Annotated[AbsenceInput, Body()]) -> dict[str, Any]:
     try:
         return _local(store.add(body), store)
     except ValueError as error:
-        raise HTTPException(status_code=422, detail=str(error)) from error
+        raise EOSProblem(status=422, title="Invalid absence", detail=str(error)) from error
 
 
 @router.post("/back")
@@ -56,12 +61,23 @@ async def post_back() -> dict[str, Any]:
 
 @router.put("/{ident}")
 async def put_absence(ident: str, body: Annotated[AbsenceInput, Body()]) -> dict[str, Any]:
-    """Create or replace the absence with this id."""
+    """Create or replace the absence with this id.
+
+    Args:
+        ident: Id of the absence.
+        body: The absence.
+
+    Returns:
+        The stored absence with local times.
+
+    Raises:
+        EOSProblem: 422 for an invalid absence.
+    """
     store = _store()
     try:
         return _local(store.replace(ident, body), store)
     except ValueError as error:
-        raise HTTPException(status_code=422, detail=str(error)) from error
+        raise EOSProblem(status=422, title="Invalid absence", detail=str(error)) from error
 
 
 @router.delete("/{ident}")
@@ -70,5 +86,5 @@ async def delete_absence(ident: str) -> dict[str, Any]:
     store = _store()
     record = store.revoke(ident)
     if record is None:
-        raise HTTPException(status_code=404, detail="Unknown absence")
+        raise EOSProblem(status=404, title="Unknown absence", detail=f"No absence {ident!r}.")
     return _local(record, store)

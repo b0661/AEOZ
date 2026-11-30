@@ -232,6 +232,13 @@ def source_flow_conductance_w_per_k(
     A caller can impose Q <= G*(supply-source_node) only while the source is ON.
     A warm stored node may remain above a lowered OFF supply target. This helper
     neither constrains source output nor changes the separate buffer circuit.
+
+    Args:
+        distribution: The distribution settings.
+        flow_or_fan: The flow or fan setting of the interval.
+
+    Returns:
+        The conductance [W/K], None if it is not identified.
     """
     if not isinstance(distribution, WaterDistributionSettings):
         if isinstance(distribution, AirDistributionSettings):
@@ -262,6 +269,13 @@ def distribution_electric_power_w(
     The fixed-circulation assumption must be declared. Known electricity already
     included in the selected COP contributes zero additional grid load. Missing
     power/boundary/operation remains unknown and must not qualify cost claims.
+
+    Args:
+        distribution: The distribution settings.
+        flow_or_fan: The flow or fan setting of the interval.
+
+    Returns:
+        The additional electric power [W] (None if unknown) and quality flags.
     """
     if isinstance(distribution, DirectDistributionSettings):
         if flow_or_fan is not None:
@@ -287,7 +301,15 @@ def distribution_electric_power_w(
 def distribution_quality_flags(
     distribution: ThermalDistributionSettings, flow_or_fan: str | float | None = None
 ) -> tuple[str, ...]:
-    """Describe physical approximations and unidentified source consistency."""
+    """Describe physical approximations and unidentified source consistency.
+
+    Args:
+        distribution: The distribution settings.
+        flow_or_fan: The flow or fan setting of the interval.
+
+    Returns:
+        The quality flags.
+    """
     _, flags = distribution_electric_power_w(distribution, flow_or_fan)
     if isinstance(distribution, DirectDistributionSettings):
         return flags
@@ -307,7 +329,15 @@ def distribution_quality_flags(
 def distribution_capacities_j_per_k(
     building: ThermalBuildingRC2Parameters, distribution: ThermalDistributionSettings
 ) -> FloatArray:
-    """Derive absolute building capacities from thermal gain, then append declared nodes."""
+    """Derive absolute building capacities from thermal gain, then append declared nodes.
+
+    Args:
+        building: The building model.
+        distribution: The distribution settings.
+
+    Returns:
+        The heat capacity per node [J/K]: room, mass, then the declared nodes.
+    """
     if not isinstance(building, ThermalBuildingRC2Parameters):
         raise TypeError("Distribution requires a thermal building model, not electrical gain")
     room = 3_600_000 / building.heat_gain_kelvin_per_kwh
@@ -390,6 +420,15 @@ def build_distribution_dynamics(
     The first two states are always room and mass. Seconds may be fractional;
     zero returns identity and zero input vectors. Inputs and the selected
     conductances remain constant during this interval. No COP is applied here.
+
+    Args:
+        building: The building model.
+        distribution: The distribution settings.
+        seconds: Length of the interval [s].
+        flow_or_fan: The flow or fan setting of the interval.
+
+    Returns:
+        The matrices A, B and E of the interval.
     """
     from scipy.linalg import expm
 
@@ -442,6 +481,18 @@ def step_distribution(
     diagnostics cover endpoints only, not all continuous extrema. The caller
     must enforce source supply-temperature/flow limits and temperature bounds.
     Pump/fan electrical power is deliberately absent from useful thermal heat.
+
+    Args:
+        building: The building model.
+        distribution: The distribution settings.
+        temperatures_c: Node temperatures at the start [°C].
+        thermal_power_w: Heat of the source [W].
+        outdoor_temperature_c: Outdoor temperature [°C].
+        seconds: Length of the interval [s].
+        flow_or_fan: The flow or fan setting of the interval.
+
+    Returns:
+        Node temperatures at the end and the heat balances of the interval.
     """
     from scipy.linalg import expm
 

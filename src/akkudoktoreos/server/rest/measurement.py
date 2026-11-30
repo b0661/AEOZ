@@ -12,6 +12,7 @@ from akkudoktoreos.measurement.batterycapacity import (
 )
 from akkudoktoreos.measurement.energy import EnergyInterval
 from akkudoktoreos.measurement.quality import MeasurementSample
+from akkudoktoreos.server.rest.error import EOSProblem
 
 router = APIRouter(prefix="/v1/measurement", tags=["measurement"])
 
@@ -64,7 +65,9 @@ async def get_samples(
     try:
         return await get_measurement().get_samples(key, start, end, max_samples=10000)
     except ValueError as exc:
-        raise HTTPException(422, str(exc)) from exc
+        raise EOSProblem(
+            status=422, title="Invalid measurement sample query", detail=str(exc)
+        ) from exc
 
 
 @router.get("/energy", response_model=list[EnergyInterval])

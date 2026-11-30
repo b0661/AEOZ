@@ -1,6 +1,6 @@
 # Akkudoktor-EOS
 
-**Version**: `v0.3.0.dev2611300717668004`
+**Version**: `v0.3.0.dev2611301129893410`
 
 <!-- pyml disable line-length -->
 **Description**: This project provides a comprehensive solution for simulating and optimizing an energy system based on renewable energy sources. With a focus on photovoltaic (PV) systems, battery storage (batteries), load management (consumer requirements), heat pumps, electric vehicles, and consideration of electricity price data, this system enables forecasting and optimization of energy flow and costs over a specified period.
@@ -2499,6 +2499,16 @@ Put Absence
 ```python
 """
 Create or replace the absence with this id.
+
+Args:
+    ident: Id of the absence.
+    body: The absence.
+
+Returns:
+    The stored absence with local times.
+
+Raises:
+    EOSProblem: 422 for an invalid absence.
 """
 ```
 <!-- pyml enable line-length -->

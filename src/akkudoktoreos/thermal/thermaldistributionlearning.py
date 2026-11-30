@@ -6,13 +6,14 @@ is not a temperature measurement or a bound on sensor/model-parameter error.
 
 import math
 from bisect import bisect_right
-from datetime import datetime, timezone
+from datetime import datetime
 
 from pydantic import Field
 
 from akkudoktoreos.measurement.quality import MeasurementSample
 from akkudoktoreos.thermal.thermallearning import latest_measurement, measured_samples
 from akkudoktoreos.thermal.thermalmodels import FiniteNumber, ThermalModel, UTCDatetime
+from akkudoktoreos.utils.datetimeutil import to_datetime
 
 
 class ThermalEmitterEstimate(ThermalModel):
@@ -53,6 +54,23 @@ def estimate_emitter_temperature(
     pretending its uncertainty decayed through unknown inputs. No heat-meter
     or pump-flow inference is used. The uncertainty limit is the full interval
     width in kelvin, not a statistical confidence interval.
+
+    Args:
+        room: Measured room temperatures.
+        water: Measured water temperatures.
+        now: The time of the estimate.
+        capacity_j_per_k: Heat capacity of the emitter [J/K].
+        water_conductance_w_per_k: Conductance between water and emitter [W/K].
+        room_conductance_w_per_k: Conductance between emitter and room [W/K].
+        minimum_temperature_c: Lowest plausible emitter temperature [°C].
+        maximum_temperature_c: Highest plausible emitter temperature [°C].
+        maximum_initial_uncertainty_c: Largest accepted initial uncertainty [K].
+        max_age_seconds: Largest age of a sample [s].
+        minimum_history_hours: Shortest continuous input history [h].
+        maximum_steps: Largest number of integration steps.
+
+    Returns:
+        The emitter temperature with its uncertainty.
     """
     numbers = (
         capacity_j_per_k,
@@ -145,7 +163,7 @@ def estimate_emitter_temperature(
         lower_temperature_c=lower,
         upper_temperature_c=upper,
         remaining_initial_uncertainty_c=width,
-        history_start=datetime.fromtimestamp(known_since, timezone.utc),
+        history_start=to_datetime(known_since, in_timezone="UTC"),
         estimated_at=now,
         based_on_observed_at=min(last_room.date_time, last_water.date_time),
         continuous_history_seconds=end - known_since,

@@ -14,7 +14,19 @@ def planning_components(
     minimum_w: float | None,
     distribution: str,
 ) -> dict[str, Any]:
-    """Expose weather provenance and distinguish effective heat gain from COP."""
+    """Expose weather provenance and distinguish effective heat gain from COP.
+
+    Args:
+        mode: Planning mode of the heat source.
+        model: The building model as a dictionary.
+        weather: Weather records used, as dictionaries.
+        maximum_w: Largest heat or electric power of the source [W].
+        minimum_w: Smallest power while running [W], if known.
+        distribution: Kind of heat distribution.
+
+    Returns:
+        The diagnostic components.
+    """
     points = []
     for row in weather:
         temperature = row.get("weather_temp_air")

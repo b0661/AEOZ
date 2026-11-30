@@ -14,8 +14,11 @@ a prediction provider (`prediction/presence.py`, `PresenceHistory`) with its abs
 in the generic server, and the learning and tracking of thermal zones live in the shared package
 `thermal/`, configured in `thermal.*` and `presence.*`. An optimizer sees them only through its
 parameter preparation, which takes a snapshot (the presence estimates per slot, the estimated
-start state) into the optimization parameters. The pure planning (building model, heat pump
-performance map, heat plan) stays inside the optimizer. Shared code never imports an optimizer.
+start state) into the optimization parameters. The configuration of a heat source, including its
+heat pump performance map (`devices/heatpump.py`, presets or a custom profile), is shared device
+configuration like a battery profile; the pure planning (the building model in the run, the use of
+the performance map, the thermal plan) stays inside the optimizer. Shared code never imports an
+optimizer.
 
 ## Considered Options
 

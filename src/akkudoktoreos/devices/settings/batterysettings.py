@@ -192,7 +192,7 @@ class BatteryProfileAdjustment(SettingsBaseModel):
         gt=0,
         allow_inf_nan=False,
         json_schema_extra={
-            "x-scope": [str(ConfigScope.GENETIC)],
+            "x-scope": [str(ConfigScope.GENETIC), str(ConfigScope.OHMRAKEL42)],
             "description": (
                 "Maximum number of days between two full charges of a stationary "
                 "battery [d]. Replaces the interval of the battery profile. When the "
@@ -210,7 +210,7 @@ class BatteryProfileAdjustment(SettingsBaseModel):
         ge=1,
         le=100,
         json_schema_extra={
-            "x-scope": [str(ConfigScope.GENETIC)],
+            "x-scope": [str(ConfigScope.GENETIC), str(ConfigScope.OHMRAKEL42)],
             "description": (
                 "Measured state of charge from which the battery counts as fully "
                 "charged [%]. Replaces the threshold of the battery profile. The "
@@ -977,7 +977,7 @@ class BatteriesCommonSettings(DevicesBaseSettings):
     min_soc_deadline_datetime: Optional[DateTime] = Field(
         default=None,
         json_schema_extra={
-            "x-scope": [str(ConfigScope.GENETIC)],
+            "x-scope": [str(ConfigScope.GENETIC), str(ConfigScope.OHMRAKEL42)],
             "description": (
                 "Absolute moment by which 'min_soc_percentage' has to be "
                 "reached (departure time). A date time without timezone is read "
@@ -991,7 +991,7 @@ class BatteriesCommonSettings(DevicesBaseSettings):
         gt=0,
         allow_inf_nan=False,
         json_schema_extra={
-            "x-scope": [str(ConfigScope.GENETIC)],
+            "x-scope": [str(ConfigScope.GENETIC), str(ConfigScope.OHMRAKEL42)],
             "description": (
                 "Maximum time from the start of the optimization until "
                 "'min_soc_percentage' has to be reached [h]. Combined with "
@@ -1021,7 +1021,7 @@ class BatteriesCommonSettings(DevicesBaseSettings):
         ge=1,
         le=100,
         json_schema_extra={
-            "x-scope": [str(ConfigScope.GENETIC)],
+            "x-scope": [str(ConfigScope.GENETIC), str(ConfigScope.OHMRAKEL42)],
             "description": (
                 "State of charge a periodic full charge has to reach [%]. May be "
                 "above 'max_soc_percentage', which then applies on the other days. "
@@ -1035,7 +1035,7 @@ class BatteriesCommonSettings(DevicesBaseSettings):
     full_charge_allow_grid: bool = Field(
         default=False,
         json_schema_extra={
-            "x-scope": [str(ConfigScope.GENETIC)],
+            "x-scope": [str(ConfigScope.GENETIC), str(ConfigScope.OHMRAKEL42)],
             "description": (
                 "Enforce a due full charge, charging from the grid if needed. "
                 "False only raises the maximum state of charge, so that PV surplus "

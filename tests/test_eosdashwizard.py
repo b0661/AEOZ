@@ -128,6 +128,19 @@ class TestWizardSteps:
         horizons = [name for name in names if name.endswith(".horizon_hours")]
         assert horizons == [f"optimization.{algorithm.lower()}.horizon_hours"]
 
+    @pytest.mark.parametrize(
+        ("algorithm", "expected"),
+        [
+            ("GENETIC", ["optimization.genetic.measurement_max_age_seconds"]),
+            ("GENETIC0", []),
+            ("OHMRAKEL42", ["optimization.ohmrakel42.measurement_max_age_seconds"]),
+        ],
+    )
+    def test_measurement_age_follows_algorithm(self, config_details, algorithm, expected):
+        set_value(config_details, "optimization.algorithm", algorithm)
+        names = step_config_names(wizard_step("measurements"), config_details)
+        assert [name for name in names if name.endswith("measurement_max_age_seconds")] == expected
+
     def test_wizard_step(self):
         assert wizard_step("location").id == "location"
         assert wizard_step(None) is WIZARD_STEPS[0]

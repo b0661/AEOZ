@@ -7,11 +7,12 @@
 
 | Name | Environment Variable | Type | Read-Only | Default | Description |
 | ---- | -------------------- | ---- | --------- | ------- | ----------- |
-| algorithm | `EOS_OPTIMIZATION__ALGORITHM` | `<enum 'OptimizationAlgorithm'>` | `rw` | `required` | Optimization algorithm [GENETIC | GENETIC0]. Defaults to GENETIC. |
+| algorithm | `EOS_OPTIMIZATION__ALGORITHM` | `<enum 'OptimizationAlgorithm'>` | `rw` | `required` | Optimization algorithm [GENETIC | GENETIC0 | OHMRAKEL42]. Defaults to GENETIC. |
 | algorithms | | `list[str]` | `ro` | `N/A` | Available optimization algorithms. |
 | genetic | `EOS_OPTIMIZATION__GENETIC` | `GeneticSettings` | `rw` | `required` | GENETIC optimization algorithm configuration. |
 | genetic0 | `EOS_OPTIMIZATION__GENETIC0` | `Genetic0Settings` | `rw` | `required` | GENETIC0 optimization algorithm configuration. |
 | keys | | `list[str]` | `ro` | `N/A` | The keys of the solution. |
+| ohmrakel42 | `EOS_OPTIMIZATION__OHMRAKEL42` | `Ohmrakel42Settings` | `rw` | `required` | OHMRAKEL42 optimization algorithm configuration. |
 | self_consumption_interpolator | `EOS_OPTIMIZATION__SELF_CONSUMPTION_INTERPOLATOR` | `<enum 'GridInterpolatorBackend'>` | `rw` | `scipy` | How the inverter's self-consumption probability table is evaluated [scipy | numpy]. 'scipy' (default) uses scipy.interpolate. 'numpy' gives the same values without importing SciPy, which saves about 35 MB RSS after the first optimization run (useful on devices with little RAM); a run takes about 2.5 % longer. |
 :::
 <!-- pyml enable line-length -->
@@ -50,6 +51,24 @@
                "seed": null,
                "penalties": {
                    "ev_soc_miss": 10
+               }
+           },
+           "ohmrakel42": {
+               "interval_sec": 900,
+               "horizon_hours": 24,
+               "measurement_max_age_seconds": 300,
+               "tail_horizon_hours": 48,
+               "terminal_value_mode": "AUTO",
+               "terminal_value_euro_per_kwh": 0.0,
+               "terminal_value_window_hours": 24,
+               "penalties": {
+                   "ev_soc_miss": 10,
+                   "ac_charge_break_even": 1.0,
+                   "battery_full_charge_miss": 10
+               },
+               "search": {
+                   "time_budget_seconds": null,
+                   "effort": "NORMAL"
                }
            },
            "self_consumption_interpolator": "scipy"
@@ -97,12 +116,146 @@
                "interval_sec": 3600,
                "horizon": 24
            },
+           "ohmrakel42": {
+               "interval_sec": 900,
+               "horizon_hours": 24,
+               "measurement_max_age_seconds": 300,
+               "tail_horizon_hours": 48,
+               "terminal_value_mode": "AUTO",
+               "terminal_value_euro_per_kwh": 0.0,
+               "terminal_value_window_hours": 24,
+               "penalties": {
+                   "ev_soc_miss": 10,
+                   "ac_charge_break_even": 1.0,
+                   "battery_full_charge_miss": 10
+               },
+               "search": {
+                   "time_budget_seconds": null,
+                   "effort": "NORMAL"
+               },
+               "horizon": 96
+           },
            "self_consumption_interpolator": "scipy",
            "algorithms": [
                "GENETIC",
-               "GENETIC0"
+               "GENETIC0",
+               "OHMRAKEL42"
            ],
            "keys": []
+       }
+   }
+```
+<!-- pyml enable line-length -->
+
+### Effort limits of the device by device search
+
+<!-- pyml disable line-length -->
+:::{table} optimization::ohmrakel42::search
+:widths: 10 10 5 5 30
+:align: left
+
+| Name | Type | Read-Only | Default | Description |
+| ---- | ---- | --------- | ------- | ----------- |
+| effort | `<enum 'SearchEffort'>` | `rw` | `NORMAL` | Search effort [LOW | NORMAL | HIGH]. Sets the resolution of the state grid and the number of passes over the devices. |
+| time_budget_seconds | `Optional[float]` | `rw` | `None` | Time after which the search starts no further moves [s]. The result is never worse than the start plan; a move in progress is finished. None means no limit, the search then ends when no move improves the plan. |
+:::
+<!-- pyml enable line-length -->
+
+<!-- pyml disable no-emphasis-as-heading -->
+**Example Input/Output**
+<!-- pyml enable no-emphasis-as-heading -->
+
+<!-- pyml disable line-length -->
+```json
+   {
+       "optimization": {
+           "ohmrakel42": {
+               "search": {
+                   "time_budget_seconds": null,
+                   "effort": "NORMAL"
+               }
+           }
+       }
+   }
+```
+<!-- pyml enable line-length -->
+
+### OHMRAKEL42 Optimization Algorithm Configuration
+
+<!-- pyml disable line-length -->
+:::{table} optimization::ohmrakel42
+:widths: 10 10 5 5 30
+:align: left
+
+| Name | Type | Read-Only | Default | Description |
+| ---- | ---- | --------- | ------- | ----------- |
+| horizon | `int` | `ro` | `N/A` | Number of optimization steps. |
+| horizon_hours | `int` | `rw` | `24` | The control horizon: the time window the plan issues commands for [h]. Defaults to 24 hours. |
+| interval_sec | `Literal[900, 3600]` | `rw` | `3600` | The optimization interval [sec]. Defaults to 3600 seconds (1 hour) |
+| measurement_max_age_seconds | `int` | `rw` | `300` | Maximum age of SoC measurements used for configuration-based optimization [s]. Without an explicit SoC or usable measurement, the initial SoC defaults to 0%. |
+| penalties | `dict[str, Union[float, int, str]]` | `rw` | `required` | Penalty parameters of the objective. |
+| search | `Ohmrakel42SearchSettings` | `rw` | `required` | Effort limits of the device by device search. |
+| tail_horizon_hours | `int` | `rw` | `48` | Forecast lookahead after the control horizon [h]. No tail commands are issued. Set 0 to disable. |
+| terminal_value_euro_per_kwh | `float` | `rw` | `0.0` | Value assigned to usable battery energy remaining at the end of the optimization horizon [EUR/kWh]. This terminal value is independent of the battery LCOS. Only used with terminal_value_mode = FIXED. Defaults to 0 EUR/kWh. |
+| terminal_value_mode | `<enum 'TerminalValueMode'>` | `rw` | `AUTO` | How to value the energy left in the battery at the end of the control horizon. AUTO solves the forecast tail with an AUTO continuation proxy at its end (or only the proxy if tail is zero); FIXED uses 'terminal_value_euro_per_kwh'. Defaults to AUTO. |
+| terminal_value_window_hours | `int` | `rw` | `24` | Length of the trailing window at the effective tail end the AUTO continuation curve is derived from [h]. One day covers a full load and PV cycle. Defaults to 24 hours. |
+:::
+<!-- pyml enable line-length -->
+
+<!-- pyml disable no-emphasis-as-heading -->
+**Example Input**
+<!-- pyml enable no-emphasis-as-heading -->
+
+<!-- pyml disable line-length -->
+```json
+   {
+       "optimization": {
+           "ohmrakel42": {
+               "interval_sec": 3600,
+               "horizon_hours": 24,
+               "measurement_max_age_seconds": 300,
+               "tail_horizon_hours": 48,
+               "terminal_value_mode": "AUTO",
+               "terminal_value_euro_per_kwh": 0.0,
+               "terminal_value_window_hours": 24,
+               "penalties": {
+                   "ev_soc_miss": 10
+               },
+               "search": {
+                   "time_budget_seconds": 30.0,
+                   "effort": "NORMAL"
+               }
+           }
+       }
+   }
+```
+<!-- pyml enable line-length -->
+
+<!-- pyml disable no-emphasis-as-heading -->
+**Example Output**
+<!-- pyml enable no-emphasis-as-heading -->
+
+<!-- pyml disable line-length -->
+```json
+   {
+       "optimization": {
+           "ohmrakel42": {
+               "interval_sec": 3600,
+               "horizon_hours": 24,
+               "measurement_max_age_seconds": 300,
+               "tail_horizon_hours": 48,
+               "terminal_value_mode": "AUTO",
+               "terminal_value_euro_per_kwh": 0.0,
+               "terminal_value_window_hours": 24,
+               "penalties": {
+                   "ev_soc_miss": 10
+               },
+               "search": {
+                   "time_budget_seconds": 30.0,
+                   "effort": "NORMAL"
+               },
+               "horizon": 24
+           }
        }
    }
 ```

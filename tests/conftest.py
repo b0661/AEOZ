@@ -1153,3 +1153,62 @@ def learning_observer(**updates: Any):
         "minimum_history_hours": 2,
     }
     return estimate_thermal_state(**{**inputs, **updates})
+
+
+def ohmrakel42_resolver(**request: Any):
+    """Return the OHMRAKEL42 planning resolver of a request at the energy management's start.
+
+    Args:
+        request: Fields of the ``Ohmrakel42Request``.
+
+    Returns:
+        The ``PlanningResolver``; ``await ....resolve()`` gives the planning task.
+    """
+    from akkudoktoreos.core.coreabc import get_ems
+    from akkudoktoreos.optimization.ohmrakel42.ohmrakel42prepare import PlanningResolver
+    from akkudoktoreos.optimization.ohmrakel42.ohmrakel42request import (
+        Ohmrakel42Request,
+    )
+
+    ems = get_ems()
+    return PlanningResolver(
+        Ohmrakel42Request(**request), ems.start_datetime, ems.observation_datetime
+    )
+
+
+def ohmrakel42_views(outcome: Any, plan_ttl_seconds: int = 1800) -> Any:
+    """Return what an OHMRAKEL42 planning outcome looks like to its consumers.
+
+    Args:
+        outcome: A ``PlanningOutcome``.
+        plan_ttl_seconds: Lease of the thermal plans [s].
+
+    Returns:
+        A namespace with ``solution`` (native solution of the API), ``optimization_solution``
+        and ``energy_management_plan`` (of the conversion) and ``thermal_plans``.
+    """
+    from types import SimpleNamespace
+
+    from akkudoktoreos.optimization.ohmrakel42 import ohmrakel42api
+    from akkudoktoreos.optimization.ohmrakel42.ohmrakel42algorithm import warm_start_of
+    from akkudoktoreos.optimization.ohmrakel42.ohmrakel42convert import (
+        energy_management_plan_of,
+        optimization_solution_of,
+    )
+    from akkudoktoreos.optimization.ohmrakel42.ohmrakel42parameters import (
+        Ohmrakel42Parameters,
+    )
+    from akkudoktoreos.optimization.ohmrakel42.ohmrakel42result import Ohmrakel42Result
+
+    parameters = Ohmrakel42Parameters(task=outcome.task, plan_ttl_seconds=plan_ttl_seconds)
+    result = Ohmrakel42Result(outcome, warm_start_of(outcome.task, outcome.plan))
+    return SimpleNamespace(
+        solution=ohmrakel42api.solution_of(parameters, result),
+        optimization_solution=optimization_solution_of(
+            outcome.task, outcome.plan, outcome.result, outcome.breakdown, outcome.generated_at
+        ),
+        energy_management_plan=energy_management_plan_of(
+            outcome.task, outcome.plan, outcome.generated_at
+        ),
+        thermal_plans=ohmrakel42api.thermal_plans(parameters, result),
+    )

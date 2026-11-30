@@ -49,7 +49,11 @@ class DevicesCommonSettings(SettingsBaseModel):
                     }
                 }
             ],
-            "x-scope": [str(ConfigScope.GENETIC), str(ConfigScope.GENETIC0)],
+            "x-scope": [
+                str(ConfigScope.GENETIC),
+                str(ConfigScope.GENETIC0),
+                str(ConfigScope.OHMRAKEL42),
+            ],
         },
     )
     max_batteries: Optional[int] = Field(
@@ -58,7 +62,11 @@ class DevicesCommonSettings(SettingsBaseModel):
         json_schema_extra={
             "description": "Maximum number of batteries allowed.",
             "examples": [1],
-            "x-scope": [str(ConfigScope.GENETIC), str(ConfigScope.GENETIC0)],
+            "x-scope": [
+                str(ConfigScope.GENETIC),
+                str(ConfigScope.GENETIC0),
+                str(ConfigScope.OHMRAKEL42),
+            ],
         },
     )
 
@@ -76,7 +84,11 @@ class DevicesCommonSettings(SettingsBaseModel):
                     }
                 }
             ],
-            "x-scope": [str(ConfigScope.GENETIC), str(ConfigScope.GENETIC0)],
+            "x-scope": [
+                str(ConfigScope.GENETIC),
+                str(ConfigScope.GENETIC0),
+                str(ConfigScope.OHMRAKEL42),
+            ],
         },
     )
     max_electric_vehicles: Optional[int] = Field(
@@ -85,7 +97,11 @@ class DevicesCommonSettings(SettingsBaseModel):
         json_schema_extra={
             "description": "Maximum number of EVs allowed.",
             "examples": [1],
-            "x-scope": [str(ConfigScope.GENETIC), str(ConfigScope.GENETIC0)],
+            "x-scope": [
+                str(ConfigScope.GENETIC),
+                str(ConfigScope.GENETIC0),
+                str(ConfigScope.OHMRAKEL42),
+            ],
         },
     )
 
@@ -95,7 +111,11 @@ class DevicesCommonSettings(SettingsBaseModel):
         json_schema_extra={
             "description": "Inverter devices, keyed by device_id.",
             "examples": [{}],
-            "x-scope": [str(ConfigScope.GENETIC), str(ConfigScope.GENETIC0)],
+            "x-scope": [
+                str(ConfigScope.GENETIC),
+                str(ConfigScope.GENETIC0),
+                str(ConfigScope.OHMRAKEL42),
+            ],
         },
     )
     max_inverters: Optional[int] = Field(
@@ -104,7 +124,11 @@ class DevicesCommonSettings(SettingsBaseModel):
         json_schema_extra={
             "description": "Maximum number of inverters allowed.",
             "examples": [1],
-            "x-scope": [str(ConfigScope.GENETIC), str(ConfigScope.GENETIC0)],
+            "x-scope": [
+                str(ConfigScope.GENETIC),
+                str(ConfigScope.GENETIC0),
+                str(ConfigScope.OHMRAKEL42),
+            ],
         },
     )
 
@@ -123,7 +147,11 @@ class DevicesCommonSettings(SettingsBaseModel):
                     },
                 },
             ],
-            "x-scope": [str(ConfigScope.GENETIC), str(ConfigScope.GENETIC0)],
+            "x-scope": [
+                str(ConfigScope.GENETIC),
+                str(ConfigScope.GENETIC0),
+                str(ConfigScope.OHMRAKEL42),
+            ],
         },
     )
     max_home_appliances: Optional[int] = Field(
@@ -132,7 +160,11 @@ class DevicesCommonSettings(SettingsBaseModel):
         json_schema_extra={
             "description": "Maximum number of home appliances allowed.",
             "examples": [3],
-            "x-scope": [str(ConfigScope.GENETIC), str(ConfigScope.GENETIC0)],
+            "x-scope": [
+                str(ConfigScope.GENETIC),
+                str(ConfigScope.GENETIC0),
+                str(ConfigScope.OHMRAKEL42),
+            ],
         },
     )
 

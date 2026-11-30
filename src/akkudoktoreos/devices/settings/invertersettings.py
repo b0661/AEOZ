@@ -120,7 +120,11 @@ class InverterCommonSettings(DevicesBaseSettings):
                 "Differences of this unit go into 'profile_adjustment'."
             ),
             "examples": [INVERTER_DEFAULT_PROFILE],
-            "x-scope": [str(ConfigScope.GENETIC), str(ConfigScope.GENETIC0)],
+            "x-scope": [
+                str(ConfigScope.GENETIC),
+                str(ConfigScope.GENETIC0),
+                str(ConfigScope.OHMRAKEL42),
+            ],
         },
     )
     profile_adjustment: InverterProfileAdjustment = Field(
@@ -131,7 +135,11 @@ class InverterCommonSettings(DevicesBaseSettings):
                 "and installation limits."
             ),
             "examples": [{"nominal_power_w": 10000}],
-            "x-scope": [str(ConfigScope.GENETIC), str(ConfigScope.GENETIC0)],
+            "x-scope": [
+                str(ConfigScope.GENETIC),
+                str(ConfigScope.GENETIC0),
+                str(ConfigScope.OHMRAKEL42),
+            ],
         },
     )
     dc_to_ac_efficiency_reference_load_fraction: float = Field(
@@ -147,7 +155,7 @@ class InverterCommonSettings(DevicesBaseSettings):
                 "battery, e.g. the night-time base load. Default 0.06."
             ),
             "examples": [0.06, 0.1],
-            "x-scope": [str(ConfigScope.GENETIC)],
+            "x-scope": [str(ConfigScope.GENETIC), str(ConfigScope.OHMRAKEL42)],
         },
     )
     battery_id: Optional[str] = Field(
@@ -155,7 +163,11 @@ class InverterCommonSettings(DevicesBaseSettings):
         json_schema_extra={
             "description": ("Device ID of the battery."),
             "examples": [None],
-            "x-scope": [str(ConfigScope.GENETIC), str(ConfigScope.GENETIC0)],
+            "x-scope": [
+                str(ConfigScope.GENETIC),
+                str(ConfigScope.GENETIC0),
+                str(ConfigScope.OHMRAKEL42),
+            ],
         },
     )
 

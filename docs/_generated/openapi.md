@@ -1,6 +1,6 @@
 # EOS
 
-**Version**: `v0.3.0.dev2612011063458162`
+**Version**: `v0.3.0.dev2612011020095008`
 
 <!-- pyml disable line-length -->
 **Description**: This project provides a comprehensive solution for simulating and optimizing an energy system based on renewable energy sources. With a focus on photovoltaic (PV) systems, battery storage (batteries), load management (consumer requirements), heat pumps, electric vehicles, and consideration of electricity price data, this system enables forecasting and optimization of energy flow and costs over a specified period.
@@ -810,6 +810,55 @@ Fastapi Energy Management Optimization Solution Genetic0 Get
 ```python
 """
 Get the latest GENETIC0 specific solution of the optimization.
+"""
+```
+<!-- pyml enable line-length -->
+
+**Responses**:
+
+- **200**: Successful Response
+
+---
+
+## GET /v1/energy-management/optimization/solution/OHMRAKEL42
+
+<!-- pyml disable line-length -->
+**Links**: [local](http://localhost:8503/docs#/default/fastapi_energy_management_optimization_solution_ohmrakel42_get_v1_energy-management_optimization_solution_ohmrakel42_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_energy_management_optimization_solution_ohmrakel42_get_v1_energy-management_optimization_solution_ohmrakel42_get)
+<!-- pyml enable line-length -->
+
+Fastapi Energy Management Optimization Solution Ohmrakel42 Get
+
+<!-- pyml disable line-length -->
+```python
+"""
+Get the latest native OHMRAKEL42 solution.
+"""
+```
+<!-- pyml enable line-length -->
+
+**Responses**:
+
+- **200**: Successful Response
+
+---
+
+## GET /v1/energy-management/optimization/solution/OHMRAKEL42/thermal-plan
+
+<!-- pyml disable line-length -->
+**Links**: [local](http://localhost:8503/docs#/default/fastapi_energy_management_optimization_solution_ohmrakel42_thermal_plan_get_v1_energy-management_optimization_solution_ohmrakel42_thermal-plan_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_energy_management_optimization_solution_ohmrakel42_thermal_plan_get_v1_energy-management_optimization_solution_ohmrakel42_thermal-plan_get)
+<!-- pyml enable line-length -->
+
+Fastapi Energy Management Optimization Solution Ohmrakel42 Thermal Plan Get
+
+<!-- pyml disable line-length -->
+```python
+"""
+Get the latest thermal plans, one per heat source with a zone.
+
+Each plan holds the room temperature target and limits per slot. The planned heat and
+electric power are forecast columns of the optimization solution
+(`<source id>_planned_heat_w`, `<source id>_planned_electric_w`), not set points.
+The list is empty when the latest run planned no heat source.
 """
 ```
 <!-- pyml enable line-length -->

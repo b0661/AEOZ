@@ -23,10 +23,17 @@ def _genetic0() -> Optimizer[Any, Any, Any]:
     return Genetic0Optimizer()
 
 
+def _ohmrakel42() -> Optimizer[Any, Any, Any]:
+    from akkudoktoreos.optimization.ohmrakel42 import Ohmrakel42Optimizer
+
+    return Ohmrakel42Optimizer()
+
+
 # Optimizer name -> factory.
 _FACTORIES: dict[str, Callable[[], Optimizer[Any, Any, Any]]] = {
     "GENETIC": _genetic,
     "GENETIC0": _genetic0,
+    "OHMRAKEL42": _ohmrakel42,
 }
 
 _optimizers: dict[str, Optimizer[Any, Any, Any]] = {}

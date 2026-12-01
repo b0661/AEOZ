@@ -252,7 +252,7 @@ git rev-parse HEAD
 docker build --build-arg BUILD_VERSION=adaptive-pv -t eos:adaptive-pv .
 docker volume create eos-adaptive-data
 docker run -d --name eos-adaptive-pv --restart unless-stopped \
-  -p 8505:8503 -p 8506:8504 \
+  -p 8605:8603 -p 8606:8604 \
   -v eos-adaptive-data:/data eos:adaptive-pv
 ```
 

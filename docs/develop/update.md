@@ -85,8 +85,8 @@ docker logs akkudoktoreos
 
 Then visit:
 
-- API: [http://localhost:8503/docs](http://localhost:8503/docs)
-- UI: [http://localhost:8504](http://localhost:8504)
+- API: [http://localhost:8603/docs](http://localhost:8603/docs)
+- UI: [http://localhost:8604](http://localhost:8604)
 
 ## Updating Home Assistant Add-on Installation (M5)
 

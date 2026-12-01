@@ -60,7 +60,7 @@ def rest(config_eos, monkeypatch) -> Iterator[RestShim]:
 
 
 def render(data: dict | None = None) -> str:
-    return to_xml(page.Profile("localhost", 8503, data))
+    return to_xml(page.Profile("localhost", 8603, data))
 
 
 def render_editing(profile_name: str = "generic-lfp", **data: Any) -> str:

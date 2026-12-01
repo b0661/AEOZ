@@ -54,7 +54,7 @@ def cleanup_environment(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Simp
 def run_cleanup(environment: SimpleNamespace, *processes: psutil.Process) -> None:
     cleanup_eos_eosdash(
         "127.0.0.1",
-        8503,
+        8603,
         "127.0.0.1",
         8555,
         owned_processes=processes,
@@ -118,14 +118,14 @@ def test_cleanup_connection_fallback_is_limited_to_verified_test_servers(
     misleading_module = env.make_process(105, "akkudoktoreos.server.eos_extra")
     wrong_port = env.make_process(106, "akkudoktoreos.server.eosdash")
     env.connections.return_value = [
-        connection(101, 8503),
-        connection(101, 8503),
+        connection(101, 8603),
+        connection(101, 8603),
         connection(102, 8555),
-        connection(103, 8503),
-        connection(104, 8503),
-        connection(105, 8503),
-        connection(106, 8504),
-        connection(None, 8503),
+        connection(103, 8603),
+        connection(104, 8603),
+        connection(105, 8603),
+        connection(106, 8604),
+        connection(None, 8603),
     ]
 
     run_cleanup(env)
@@ -161,7 +161,7 @@ def test_cleanup_skips_inaccessible_fallback_process(
     protected = env.make_process(103)
     getattr(protected, operation).side_effect = psutil.AccessDenied(103)
     owned = env.make_process(104)
-    env.connections.return_value = [connection(103, 8503), connection(104, 8503)]
+    env.connections.return_value = [connection(103, 8603), connection(104, 8603)]
 
     run_cleanup(env)
 
@@ -290,9 +290,9 @@ def test_cleanup_terminates_real_owned_subprocess(
         owned = psutil.Process(process.pid)
         cleanup_eos_eosdash(
             "127.0.0.1",
-            8503,
+            8603,
             "127.0.0.1",
-            8504,
+            8604,
             owned_processes=[owned],
             config_dir=str(tmp_path),
         )

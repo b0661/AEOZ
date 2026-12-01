@@ -75,24 +75,24 @@ class TestServerSettingsValidation:
     def test_ha_addon_default_ports_ok(self, config_eos, monkeypatch):
         """Default ports are accepted in HA addon mode."""
         monkeypatch.setattr("akkudoktoreos.server.server.is_home_assistant_addon", lambda: True)
-        assert config_eos.server.port == get_default_port()  # 8503
-        assert config_eos.server.eosdash_port == get_default_port() + 1  # 8504
+        assert config_eos.server.port == get_default_port()  # 8603
+        assert config_eos.server.eosdash_port == get_default_port() + 1  # 8604
 
     def test_server_port_restriction_in_ha_addon(self, config_eos, monkeypatch):
-        """Server port must be the default (8503) in HA addon mode."""
+        """Server port must be the default (8603) in HA addon mode."""
         monkeypatch.setattr("akkudoktoreos.server.server.is_home_assistant_addon", lambda: True)
         with pytest.raises(ValidationError) as excinfo:
             config_eos.server.port = 9000
-        assert "Server port number `8503` for Home Assistant add-on can not be changed" in str(
+        assert "Server port number `8603` for Home Assistant add-on can not be changed" in str(
             excinfo.value
         )
 
     def test_eosdash_port_restriction_in_ha_addon(self, config_eos, monkeypatch):
-        """EOSdash port must be the default (8504) in HA addon mode."""
+        """EOSdash port must be the default (8604) in HA addon mode."""
         monkeypatch.setattr("akkudoktoreos.server.server.is_home_assistant_addon", lambda: True)
         with pytest.raises(ValidationError) as excinfo:
             config_eos.server.eosdash_port = 9001
-        assert "EOSdash port number `8504` for Home Assistant add-on can not be changed" in str(
+        assert "EOSdash port number `8604` for Home Assistant add-on can not be changed" in str(
             excinfo.value
         )
 
@@ -233,9 +233,9 @@ class TestServerStartStop:
         monkeypatch.setattr(starteosdash, "eosdash_log_queue", None)
 
         config_eos.server.host = get_default_host()
-        config_eos.server.port = 8503
+        config_eos.server.port = 8603
         config_eos.server.eosdash_host = config_eos.server.host
-        config_eos.server.eosdash_port = 8504
+        config_eos.server.eosdash_port = 8604
         timeout = 120
 
         eosdash_server = f"http://{config_eos.server.eosdash_host}:{config_eos.server.eosdash_port}"
@@ -447,16 +447,16 @@ class TestServerReload:
     def free_port() -> int:
         """Return a free TCP port on the default host that EOS accepts (1024..49151).
 
-        Starts above the ports of the other server tests (8503, 8504, 8555).
+        Starts above the ports of the other server tests (8603, 8604, 8555).
         """
-        for port in range(8513, 8600):
+        for port in range(8613, 8700):
             with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
                 try:
                     sock.bind((get_default_host(), port))
                 except OSError:
                     continue
                 return port
-        pytest.fail("No free port for the EOS reload test in 8513..8599")
+        pytest.fail("No free port for the EOS reload test in 8613..8699")
 
     @staticmethod
     def stop_process_tree(process: subprocess.Popen) -> None:
@@ -560,22 +560,22 @@ class TestEosdashRedirect:
         from akkudoktoreos.server.eos import app
 
         config_eos.server.eosdash_host = "127.0.0.1"
-        config_eos.server.eosdash_port = 8504
+        config_eos.server.eosdash_port = 8604
         return TestClient(app, follow_redirects=False)
 
-    @pytest.mark.parametrize("host", ["localhost:8503", "127.0.0.1:8503"])
+    @pytest.mark.parametrize("host", ["localhost:8603", "127.0.0.1:8603"])
     def test_root_redirect_uses_request_host(self, client, host):
         """The root redirect points to the host the client used, not to the bind address."""
         response = client.get("/", headers={"Host": host})
         assert response.status_code == HTTPStatus.SEE_OTHER
-        assert response.headers["location"] == f"http://{host.split(':')[0]}:8504/"
+        assert response.headers["location"] == f"http://{host.split(':')[0]}:8604/"
 
     def test_root_redirect_uses_host_ip_of_the_eos_machine(self, client):
         """Access by the IP address of the EOS machine redirects to that address."""
         host_ip = get_host_ip()
-        response = client.get("/", headers={"Host": f"{host_ip}:8503"})
+        response = client.get("/", headers={"Host": f"{host_ip}:8603"})
         assert response.status_code == HTTPStatus.SEE_OTHER
-        assert response.headers["location"] == f"http://{host_ip}:8504/"
+        assert response.headers["location"] == f"http://{host_ip}:8604/"
 
     def test_root_redirect_ignores_untrusted_forwarded_headers(self, client):
         """Raw forwarding headers cannot override the public dashboard address."""
@@ -588,32 +588,32 @@ class TestEosdashRedirect:
             },
         )
         assert response.status_code == HTTPStatus.SEE_OTHER
-        assert response.headers["location"] == "http://localhost:8504/"
+        assert response.headers["location"] == "http://localhost:8604/"
 
     def test_root_redirect_keeps_local_host(self, client):
         """Local access still redirects to the local EOSdash."""
-        response = client.get("/", headers={"Host": "127.0.0.1:8503"})
+        response = client.get("/", headers={"Host": "127.0.0.1:8603"})
         assert response.status_code == HTTPStatus.SEE_OTHER
-        assert response.headers["location"] == "http://127.0.0.1:8504/"
+        assert response.headers["location"] == "http://127.0.0.1:8604/"
 
     def test_untrusted_request_host_is_not_reflected(self, client):
         """An unknown Host header must not become the redirect target."""
         response = client.get("/", headers={"Host": "attacker.example"})
         assert response.status_code == HTTPStatus.NOT_FOUND
-        assert "attacker.example:8504" not in response.text
+        assert "attacker.example:8604" not in response.text
         assert "eosdash_public_url" in response.text
 
     def test_untrusted_request_host_on_unknown_path(self, client):
         """The 404 page offers no link for an unknown Host header."""
         response = client.get("/no-such-page", headers={"Host": "attacker.example"})
         assert response.status_code == HTTPStatus.NOT_FOUND
-        assert "attacker.example:8504" not in response.text
+        assert "attacker.example:8604" not in response.text
 
     def test_eosdash_path_redirect_keeps_path(self, client):
         """The path is preserved when redirecting to EOSdash."""
-        response = client.get("/eosdash/health", headers={"Host": "localhost:8503"})
+        response = client.get("/eosdash/health", headers={"Host": "localhost:8603"})
         assert response.status_code == HTTPStatus.SEE_OTHER
-        assert response.headers["location"] == "http://localhost:8504/eosdash/health"
+        assert response.headers["location"] == "http://localhost:8604/eosdash/health"
 
     @pytest.mark.parametrize(
         "path",
@@ -626,7 +626,7 @@ class TestEosdashRedirect:
     )
     def test_scheme_bearing_path_is_rejected(self, client, path):
         """User paths must not replace the configured dashboard URL with a scheme."""
-        response = client.get(path, headers={"Host": "localhost:8503"})
+        response = client.get(path, headers={"Host": "localhost:8603"})
         assert response.status_code == HTTPStatus.NOT_FOUND
         assert "location" not in response.headers
 
@@ -642,31 +642,31 @@ class TestEosdashRedirect:
 
     def test_unknown_path_error_page_links_to_request_host(self, client):
         """The 404 page links to EOSdash on the host the client used."""
-        response = client.get("/no-such-page", headers={"Host": "localhost:8503"})
+        response = client.get("/no-such-page", headers={"Host": "localhost:8603"})
         assert response.status_code == HTTPStatus.NOT_FOUND
         # The link must be real HTML, the error page escapes the message it is given.
         assert "&lt;a href" not in response.text
         # Compare the whole link target, a substring check would also accept a foreign host.
         hrefs = [href for href in re.findall(r'href="([^"]*)"', response.text) if href != "/docs"]
-        assert hrefs == ["http://localhost:8504/"]
+        assert hrefs == ["http://localhost:8604/"]
 
     def test_error_page_escapes_request_url(self, client):
         """A crafted URL is shown as text, never as markup."""
         response = client.get(
-            "/%3Cscript%3Ealert(1)%3C/script%3E", headers={"Host": "localhost:8503"}
+            "/%3Cscript%3Ealert(1)%3C/script%3E", headers={"Host": "localhost:8603"}
         )
         assert response.status_code == HTTPStatus.NOT_FOUND
         assert "<script>alert(1)</script>" not in response.text
 
-    @pytest.mark.parametrize("host", ["[::1]", "[::1]:8503"])
+    @pytest.mark.parametrize("host", ["[::1]", "[::1]:8603"])
     def test_direct_ipv6_preserves_address(self, client, host):
         """An IPv6 address keeps its brackets in the redirect."""
         response = client.get("/", headers={"Host": host})
-        assert response.headers["location"] == "http://[::1]:8504/"
+        assert response.headers["location"] == "http://[::1]:8604/"
 
     def test_untrusted_ipv6_host_is_not_reflected(self, client):
         """An IPv6 address that the configuration does not know is not reflected."""
-        response = client.get("/", headers={"Host": "[2001:db8::1234]:8503"})
+        response = client.get("/", headers={"Host": "[2001:db8::1234]:8603"})
         assert response.status_code == HTTPStatus.NOT_FOUND
         assert "2001:db8::1234" not in response.headers.get("location", "")
 
@@ -681,7 +681,7 @@ class TestEosdashRedirect:
     )
     def test_public_url_preserves_proxy_port_and_prefix(self, client, config_eos, public_url):
         config_eos.server.eosdash_public_url = public_url + "/"
-        headers = {"Host": "internal:8503", "X-Forwarded-Host": "wrong.example"}
+        headers = {"Host": "internal:8603", "X-Forwarded-Host": "wrong.example"}
         response = client.get("/", headers=headers)
         assert response.headers["location"] == public_url + "/"
         response = client.get("/eosdash/health", headers=headers)

@@ -418,19 +418,19 @@ class TestWizardPage:
         return calls
 
     def test_first_step_is_default(self, eos):
-        html = to_xml(Wizard("localhost", 8503))
+        html = to_xml(Wizard("localhost", 8603))
         assert f"Step 1 of {len(WIZARD_STEPS)}: Start" in html
         assert 'id="wizard-next"' in html
         assert 'id="wizard-back"' not in html
 
     @pytest.mark.parametrize("step_id", [step.id for step in WIZARD_STEPS])
     def test_every_step_renders(self, eos, step_id):
-        html = to_xml(Wizard("localhost", 8503, {"wizard_step": step_id}))
+        html = to_xml(Wizard("localhost", 8603, {"wizard_step": step_id}))
         number = [step.id for step in WIZARD_STEPS].index(step_id) + 1
         assert f"Step {number} of {len(WIZARD_STEPS)}: {wizard_step(step_id).title}" in html
 
     def test_step_shows_only_its_config(self, eos):
-        html = to_xml(Wizard("localhost", 8503, {"wizard_step": "location"}))
+        html = to_xml(Wizard("localhost", 8603, {"wizard_step": "location"}))
         assert "Location" in html
         assert "general.latitude" in html
         assert "general.longitude" in html
@@ -445,13 +445,13 @@ class TestWizardPage:
 
     def test_requests_carry_the_step(self, eos):
         """Updates sent by the configuration cards must come back to the wizard."""
-        page = Wizard("localhost", 8503, {"wizard_step": "horizon"})
+        page = Wizard("localhost", 8603, {"wizard_step": "horizon"})
         assert page.attrs["id"] == "wizard"
         assert json.loads(page.attrs["hx-vals"]) == {"wizard_step": "horizon"}
 
     def test_provider_settings_are_shown(self, eos, config):
         config["pvforecast"]["provider"] = "PVForecastSolcast"
-        html = to_xml(Wizard("localhost", 8503, {"wizard_step": "pv"}))
+        html = to_xml(Wizard("localhost", 8603, {"wizard_step": "pv"}))
         assert "pvforecast.solcast.api_key" in html
         assert "pvforecast.vrm.token" not in html
 
@@ -462,13 +462,13 @@ class TestWizardPage:
             "key": "general.latitude",
             "value": "48.137",
         }
-        html = to_xml(Wizard("localhost", 8503, data))
+        html = to_xml(Wizard("localhost", 8603, data))
         assert eos["update"] == [data]
         assert eos["save"] == []
         assert f"Step 2 of {len(WIZARD_STEPS)}: Location" in html
 
     def test_finish_step(self, eos):
-        html = to_xml(Wizard("localhost", 8503, {"wizard_step": "finish"}))
+        html = to_xml(Wizard("localhost", 8603, {"wizard_step": "finish"}))
         assert 'id="wizard-save"' in html
         assert 'id="wizard-next"' not in html
         # Summary of all steps with a check
@@ -476,12 +476,12 @@ class TestWizardPage:
         assert eos["save"] == []
 
     def test_save(self, eos):
-        html = to_xml(Wizard("localhost", 8503, {"wizard_step": "finish", "action": "save_to_file"}))
-        assert eos["save"] == [("localhost", 8503)]
+        html = to_xml(Wizard("localhost", 8603, {"wizard_step": "finish", "action": "save_to_file"}))
+        assert eos["save"] == [("localhost", 8603)]
         assert "saved-by-test" in html
 
     def test_devices_step_has_an_example_for_every_device_type(self, eos):
-        html = to_xml(Wizard("localhost", 8503, {"wizard_step": "devices"}))
+        html = to_xml(Wizard("localhost", 8603, {"wizard_step": "devices"}))
         for device_type in ("Battery", "Inverter", "Electric vehicle", "Home appliance"):
             assert f"<strong>{device_type}</strong>" in html
 
@@ -496,7 +496,7 @@ class TestWizardPage:
             InverterProfileAdjustment,
         )
 
-        html = to_xml(Wizard("localhost", 8503, {"wizard_step": "devices"}))
+        html = to_xml(Wizard("localhost", 8603, {"wizard_step": "devices"}))
         for model, names in (
             (BatteriesCommonSettings, ("battery_profile", "min_soc_percentage")),
             (BatteryProfileAdjustment, ("nominal_capacity_wh", "max_charge_power_w")),
@@ -510,7 +510,7 @@ class TestWizardPage:
             assert stale not in html
 
     def test_homeassistant_step_example_renders_yaml(self, eos):
-        html = to_xml(Wizard("localhost", 8503, {"wizard_step": "homeassistant"}))
+        html = to_xml(Wizard("localhost", 8603, {"wizard_step": "homeassistant"}))
         assert "<pre" in html
         assert "sensor.eos_battery1" in html
         assert "add-on" in html

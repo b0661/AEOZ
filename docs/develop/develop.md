@@ -122,8 +122,8 @@ Our code style and commit message checks use [`pre-commit`](https://pre-commit.c
 
 ## Step 3 - Run EOS
 
-Make EOS accessible at [http://localhost:8503/docs](http://localhost:8503/docs) and EOSdash at
-[http://localhost:8504](http://localhost:8504).
+Make EOS accessible at [http://localhost:8603/docs](http://localhost:8603/docs) and EOSdash at
+[http://localhost:8604](http://localhost:8604).
 
 ### Option 1 – Using Python Virtual Environment
 
@@ -171,13 +171,13 @@ interfere with the EOS server trying to start EOSdash.
 
      .. code-block:: powershell
 
-        uv run python -m akkudoktoreos.server.eosdash --host localhost --port 8504 --log_level DEBUG --reload true
+        uv run python -m akkudoktoreos.server.eosdash --host localhost --port 8604 --log_level DEBUG --reload true
 
   .. tab:: Linux
 
      .. code-block:: bash
 
-        uv run python -m akkudoktoreos.server.eosdash --host localhost --port 8504 --log_level DEBUG --reload true
+        uv run python -m akkudoktoreos.server.eosdash --host localhost --port 8604 --log_level DEBUG --reload true
 
   .. tab:: Linux Make
 
@@ -193,13 +193,13 @@ interfere with the EOS server trying to start EOSdash.
 
      .. code-block:: powershell
 
-        uv run python -m akkudoktoreos.server.eos --host localhost --port 8503 --log_level DEBUG --startup_eosdash false --reload true
+        uv run python -m akkudoktoreos.server.eos --host localhost --port 8603 --log_level DEBUG --startup_eosdash false --reload true
 
   .. tab:: Linux
 
      .. code-block:: bash
 
-        uv run python -m akkudoktoreos.server.eos --host localhost --port 8503 --log_level DEBUG --startup_eosdash false --reload true
+        uv run python -m akkudoktoreos.server.eos --host localhost --port 8603 --log_level DEBUG --startup_eosdash false --reload true
 
   .. tab:: Linux Make
 
@@ -240,15 +240,15 @@ interfere with the EOS server trying to start EOSdash.
 
         docker run -d `
           --name akkudoktoreos `
-          -p 8503:8503 `
-          -p 8504:8504 `
+          -p 8603:8603 `
+          -p 8604:8604 `
           -e OPENBLAS_NUM_THREADS=1 `
           -e OMP_NUM_THREADS=1 `
           -e MKL_NUM_THREADS=1 `
           -e EOS_SERVER__HOST=0.0.0.0 `
-          -e EOS_SERVER__PORT=8503 `
+          -e EOS_SERVER__PORT=8603 `
           -e EOS_SERVER__EOSDASH_HOST=0.0.0.0 `
-          -e EOS_SERVER__EOSDASH_PORT=8504 `
+          -e EOS_SERVER__EOSDASH_PORT=8604 `
           --ulimit nproc=65535:65535 `
           --ulimit nofile=65535:65535 `
           --security-opt seccomp=unconfined `
@@ -260,15 +260,15 @@ interfere with the EOS server trying to start EOSdash.
 
           docker run -d \
             --name akkudoktoreos \
-            -p 8503:8503 \
-            -p 8504:8504 \
+            -p 8603:8603 \
+            -p 8604:8604 \
             -e OPENBLAS_NUM_THREADS=1 \
             -e OMP_NUM_THREADS=1 \
             -e MKL_NUM_THREADS=1 \
             -e EOS_SERVER__HOST=0.0.0.0 \
-            -e EOS_SERVER__PORT=8503 \
+            -e EOS_SERVER__PORT=8603 \
             -e EOS_SERVER__EOSDASH_HOST=0.0.0.0 \
-            -e EOS_SERVER__EOSDASH_PORT=8504 \
+            -e EOS_SERVER__EOSDASH_PORT=8604 \
             --ulimit nproc=65535:65535 \
             --ulimit nofile=65535:65535 \
             --security-opt seccomp=unconfined \

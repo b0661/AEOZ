@@ -153,7 +153,7 @@ if args and args.eos_port:
 elif config_eos.server.port:
     config_eosdash["eos_port"] = config_eos.server.port
 else:
-    config_eosdash["eos_port"] = 8503
+    config_eosdash["eos_port"] = 8603
 
 # - EOSdash host
 if args and args.host:
@@ -169,7 +169,7 @@ if args and args.port:
 elif config_eos.server.eosdash_port:
     config_eosdash["eosdash_port"] = config_eos.server.eosdash_port
 else:
-    config_eosdash["eosdash_port"] = 8504
+    config_eosdash["eosdash_port"] = 8604
 
 # - access log
 if args and args.access_log:

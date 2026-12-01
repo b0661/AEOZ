@@ -8,7 +8,7 @@
       "name": "Apache 2.0",
       "url": "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
-    "version": "v0.3.0.dev2612032036260720"
+    "version": "v0.3.0.dev2612041534563847"
   },
   "paths": {
     "/v1/measurement/battery-capacity/{battery_id}": {
@@ -20746,10 +20746,10 @@
           "port": {
             "type": "integer",
             "title": "Port",
-            "description": "EOS server IP port number. Defaults to 8503.",
-            "default": 8503,
+            "description": "EOS server IP port number. Defaults to 8603.",
+            "default": 8603,
             "examples": [
-              8503
+              8603
             ]
           },
           "verbose": {
@@ -20791,10 +20791,10 @@
           "eosdash_port": {
             "type": "integer",
             "title": "Eosdash Port",
-            "description": "EOSdash server IP port number. Defaults to 8504.",
-            "default": 8504,
+            "description": "EOSdash server IP port number. Defaults to 8604.",
+            "default": 8604,
             "examples": [
-              8504
+              8604
             ]
           },
           "eosdash_public_url": {

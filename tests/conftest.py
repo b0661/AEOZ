@@ -762,7 +762,7 @@ def server_base(
             - "timeout": server_timeout
     """
     host = get_default_host()
-    port = 8503
+    port = 8603
     server = f"http://{host}:{port}"
 
     # Port of server may be still blocked by a server usage despite the other server already
@@ -776,7 +776,7 @@ def server_base(
     if extra_env and extra_env.get("EOS_SERVER__EOSDASH_PORT", None):
         eosdash_port: int = int(extra_env["EOS_SERVER__EOSDASH_PORT"])
     else:
-        eosdash_port = 8504
+        eosdash_port = 8604
     eosdash_server = f"http://{eosdash_host}:{eosdash_port}"
 
     eos_tmp_dir = tempfile.TemporaryDirectory()

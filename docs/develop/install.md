@@ -134,8 +134,8 @@ Recommended for developers or users wanting the latest updates.
 
 EOS is now available at:
 
-- API: [http://localhost:8503/docs](http://localhost:8503/docs)
-- EOSdash: [http://localhost:8504](http://localhost:8504)
+- API: [http://localhost:8603/docs](http://localhost:8603/docs)
+- EOSdash: [http://localhost:8604](http://localhost:8604)
 
 If you want to make EOS and EOSdash accessible from outside of your machine or container at this
 stage of the installation provide appropriate IP addresses on startup.
@@ -161,7 +161,7 @@ stage of the installation provide appropriate IP addresses on startup.
 
 ### 4) Configure EOS (M1)
 
-Use EOSdash at [http://localhost:8504](http://localhost:8504) to configure EOS.
+Use EOSdash at [http://localhost:8604](http://localhost:8604) to configure EOS.
 
 ## Installation from Release Package (GitHub) (M2)
 
@@ -216,15 +216,15 @@ docker pull akkudoktor/eos:v<version>
 ```bash
 docker run -d \
   --name akkudoktoreos \
-  -p 8503:8503 \
-  -p 8504:8504 \
+  -p 8603:8603 \
+  -p 8604:8604 \
   -e OPENBLAS_NUM_THREADS=1 \
   -e OMP_NUM_THREADS=1 \
   -e MKL_NUM_THREADS=1 \
   -e EOS_SERVER__HOST=0.0.0.0 \
-  -e EOS_SERVER__PORT=8503 \
+  -e EOS_SERVER__PORT=8603 \
   -e EOS_SERVER__EOSDASH_HOST=0.0.0.0 \
-  -e EOS_SERVER__EOSDASH_PORT=8504 \
+  -e EOS_SERVER__EOSDASH_PORT=8604 \
   --ulimit nproc=65535:65535 \
   --ulimit nofile=65535:65535 \
   --security-opt seccomp=unconfined \
@@ -238,12 +238,12 @@ docker ps
 docker logs akkudoktoreos
 ```
 
-EOS should now be accessible at [http://localhost:8503/docs](http://localhost:8503/docs) and EOSdash
-should be available at [http://localhost:8504](http://localhost:8504).
+EOS should now be accessible at [http://localhost:8603/docs](http://localhost:8603/docs) and EOSdash
+should be available at [http://localhost:8604](http://localhost:8604).
 
 ### 4) Configure EOS (M3)
 
-Use EOSdash at [http://localhost:8504](http://localhost:8504) to configure EOS. In the dashboard,
+Use EOSdash at [http://localhost:8604](http://localhost:8604) to configure EOS. In the dashboard,
 go to:
 
 ```bash
@@ -282,14 +282,14 @@ docker ps
 docker logs akkudoktoreos
 ```
 
-EOS should now be accessible at [http://localhost:8503/docs](http://localhost:8503/docs) and EOSdash
-should be available at [http://localhost:8504](http://localhost:8504).
+EOS should now be accessible at [http://localhost:8603/docs](http://localhost:8603/docs) and EOSdash
+should be available at [http://localhost:8604](http://localhost:8604).
 
 The configuration file is in `${HOME}/.local/share/net.akkudoktor.eos/config/EOS.config.json`.
 
 ### 4) Configure EOS (M4)
 
-Use EOSdash at [http://localhost:8504](http://localhost:8504) to configure EOS. In the dashboard,
+Use EOSdash at [http://localhost:8604](http://localhost:8604) to configure EOS. In the dashboard,
 go to:
 
 ```bash
@@ -342,7 +342,7 @@ Config
 Home Assistant Ingress needs no further setup. An external reverse proxy needs two
 settings, because EOSdash runs on its own port:
 
-1. Map the optional add-on port `8504` in:
+1. Map the optional add-on port `8604` in:
 
    ```bash
    Settings → Add-ons → Bobby\'s EOS → Configuration → Network
@@ -352,7 +352,7 @@ settings, because EOSdash runs on its own port:
    `server.eosdash_host` to `0.0.0.0`, so EOSdash accepts connections from the proxy.
 
 2. Set `server.eosdash_public_url` to the address the browser uses, for example
-   `https://eos.example.com:8504`. EOS redirects to that address instead of guessing one
+   `https://eos.example.com:8604`. EOS redirects to that address instead of guessing one
    from the request. Without it, EOS only redirects to hosts it knows, such as
    `localhost` or its own IP address, and answers with an error page otherwise.
 

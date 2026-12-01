@@ -13,7 +13,7 @@ from akkudoktoreos.server.dash.dashsettings import (
     EOSdashPlanSettings,
 )
 
-SERVER = "http://127.0.0.1:8503"
+SERVER = "http://127.0.0.1:8603"
 
 
 class TestEOSdashPlanSettings:

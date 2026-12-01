@@ -2325,7 +2325,7 @@ def _eosdash_base_url(request: Request) -> Optional[str]:
     settings = get_config().server
     if settings.eosdash_public_url:
         return settings.eosdash_public_url.rstrip("/")
-    port = settings.eosdash_port or 8504
+    port = settings.eosdash_port or 8604
     scheme = request.url.scheme
     if scheme not in ("http", "https"):
         scheme = "http"
@@ -2412,7 +2412,7 @@ def setup_eos_config(config_eos: ConfigEOS) -> None:
     if config_eos.server.host is None:
         config_eos.set_nested_value("server/host", get_default_host())
     if config_eos.server.port is None:
-        config_eos.set_nested_value("server/port", 8503)
+        config_eos.set_nested_value("server/port", 8603)
 
     if config_eos.server.port is None:  # make mypy happy
         raise RuntimeError("server.port is None despite default setup")

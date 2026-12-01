@@ -80,7 +80,7 @@ If your configuration changed since the downgrade, you may restore a previous ba
 - via **REST**
 
     ```bash
-    curl -X PUT "http://<host>:8503/v1/config/revert?backup_id=<backup>"
+    curl -X PUT "http://<host>:8603/v1/config/revert?backup_id=<backup>"
     ```
 
 ## Reverting when Installed via Docker (M3/M4)
@@ -125,7 +125,7 @@ If needed, you may restore a configuration backup:
 - via **REST**
 
     ```bash
-    curl -X PUT "http://<host>:8503/v1/config/revert?backup_id=<backup>"
+    curl -X PUT "http://<host>:8603/v1/config/revert?backup_id=<backup>"
     ```
 
 ## About Configuration Backups

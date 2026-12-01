@@ -52,6 +52,9 @@ from akkudoktoreos.optimization.ohmrakel42.prepare.ohmrakel42preparefullcharge i
     enforced_full_charge_deadline,
     full_charge_deadline,
 )
+from akkudoktoreos.optimization.ohmrakel42.prepare.ohmrakel42preparethermal import (
+    SYSTEM_ERRORS,
+)
 from akkudoktoreos.utils.datetimeutil import (
     DateTime,
     to_datetime,
@@ -196,6 +199,7 @@ class ElectricDevices:
         charge_rates: Positive grid charge levels of all batteries, ascending.
         export_rates: Export levels of all batteries, descending.
         warnings: Notes on inputs that were replaced or adjusted while resolving.
+        no_inverter: No inverter is configured or resolvable: grid energy only, PV is 0.
     """
 
     batteries: list[StorageParams] = field(default_factory=list)
@@ -214,13 +218,20 @@ class ElectricDevices:
     charge_rates: tuple[float, ...] = (1.0,)
     export_rates: tuple[float, ...] = (1.0,)
     warnings: list[PlanningWarning] = field(default_factory=list)
+    no_inverter: bool = False
 
 
 def configured_devices(config: Any) -> dict[str, list[Any]]:
-    """Return the configured device groups, checking maxima and unique ids.
+    """Return the configured device groups within their maxima, with unique ids.
 
-    Raises:
-        ValueError: If a group exceeds its configured maximum or ids repeat across groups.
+    Devices beyond a group's configured maximum and devices whose id an earlier device already
+    uses are left out, with an error log (the parameters are always valid).
+
+    Args:
+        config: The configuration.
+
+    Returns:
+        The device settings per group.
     """
     devices = config.devices
     groups: dict[str, list[Any]] = {}
@@ -228,12 +239,31 @@ def configured_devices(config: Any) -> dict[str, list[Any]]:
         entries = list((getattr(devices, name) or {}).values())
         maximum = getattr(devices, "max_" + name)
         if maximum is not None and len(entries) > maximum:
-            raise ValueError(f"devices.{name} exceeds configured maximum {maximum}.")
+            logger.error(
+                "OHMRAKEL42: devices.{} holds {} devices, max_{} {}; left out: {}.",
+                name,
+                len(entries),
+                name,
+                maximum,
+                [device.device_id for device in entries[maximum:]],
+            )
+            entries = entries[:maximum]
         groups[name] = entries
     groups["heat_sources"] = list((devices.heat_sources or {}).values())
-    ids = [device.device_id for entries in groups.values() for device in entries]
-    if len(ids) != len(set(ids)):
-        raise ValueError("Configured device IDs must be unique across device groups.")
+    seen: set[str] = set()
+    for name, entries in groups.items():
+        unique = []
+        for device in entries:
+            if device.device_id in seen:
+                logger.error(
+                    "OHMRAKEL42: Device id {!r} is used more than once; the {} entry is left out.",
+                    device.device_id,
+                    name,
+                )
+                continue
+            seen.add(device.device_id)
+            unique.append(device)
+        groups[name] = unique
     return groups
 
 
@@ -428,12 +458,17 @@ class DeviceResolver(ConfigMixin, MeasurementMixin):
         return slot
 
     async def resolve(self) -> ElectricDevices:
-        """Resolve all electrical devices.
+        """Resolve all electrical devices; never fails.
 
-        Raises:
-            ValueError: For an inverter whose battery is not configured, a battery without
-                inverter, no inverter at all, SoC for an unknown device, a plug-in series of
-                the wrong length, or an appliance that cannot be planned.
+        A device that cannot be resolved is left out, an input that does not fit is ignored,
+        each with an error log: an inverter whose battery is not configured runs without
+        battery, a battery without inverter is left out, without any inverter the run plans
+        grid energy only (``no_inverter``), SoC or plug-in times for unknown devices and
+        plug-in series of the wrong length are ignored, an appliance that cannot be planned is
+        left out.
+
+        Returns:
+            The electrical devices.
         """
         config = self.config
         grid = self.grid
@@ -441,25 +476,40 @@ class DeviceResolver(ConfigMixin, MeasurementMixin):
         batteries, vehicles = groups["batteries"], groups["electric_vehicles"]
         unknown = set(self.soc) - {device.device_id for device in batteries + vehicles}
         if unknown:
-            raise ValueError(f"SoC supplied for unconfigured devices: {sorted(unknown)}.")
+            logger.error(
+                "OHMRAKEL42: SoC supplied for unconfigured devices: {}; ignored.", sorted(unknown)
+            )
         unknown = set(self.vehicle_available) - {device.device_id for device in vehicles}
         if unknown:
-            raise ValueError(
-                f"Plug-in times supplied for unconfigured vehicles: {sorted(unknown)}."
+            logger.error(
+                "OHMRAKEL42: Plug-in times supplied for unconfigured vehicles: {}; ignored.",
+                sorted(unknown),
             )
         result = ElectricDevices()
         observation = grid.observation
 
-        # A configuration error of a battery does not cancel the run: it gets default values
-        # for what cannot be resolved, and an error is logged.
+        # Batteries are numbered once their inverters are known: a battery without inverter is
+        # left out, which shifts the indices of the batteries after it.
+        resolved: list[
+            tuple[BatteriesCommonSettings, StorageParams, Optional[FullChargeTarget]]
+        ] = []
         for device in batteries:
-            parameters, use_tables = await device.resolve_current_operating_parameters_or_defaults(
-                observation
-            )
-            due = await self._full_charge(device)
-            unit = storage_params(
-                device, parameters, use_tables, initial_soc_percentage=await self._soc(device)
-            )
+            try:
+                (
+                    parameters,
+                    use_tables,
+                ) = await device.resolve_current_operating_parameters_or_defaults(observation)
+                due = await self._full_charge(device)
+                unit = storage_params(
+                    device, parameters, use_tables, initial_soc_percentage=await self._soc(device)
+                )
+            except SYSTEM_ERRORS:
+                raise
+            except Exception as exc:
+                logger.error(
+                    "OHMRAKEL42: Battery {} cannot be resolved, left out: {}", device.device_id, exc
+                )
+                continue
             target: Optional[FullChargeTarget] = None
             if due is not None:
                 # Due within the horizon: lift the upper limit so the battery can reach the
@@ -467,30 +517,40 @@ class DeviceResolver(ConfigMixin, MeasurementMixin):
                 # lies within the technical SoC bounds.
                 unit = replace(unit, max_soc_pct=max(unit.max_soc_pct, due[0]))
                 target = due[1]
-            result.batteries.append(unit)
-            result.battery_ids.append(device.device_id)
-            result.battery_settings.append(device)
-            result.full_charge_targets.append(target)
+            resolved.append((device, unit, target))
 
         for device in vehicles:
-            parameters, use_tables = await device.resolve_current_operating_parameters_or_defaults(
-                observation
-            )
-            unit = storage_params(
-                device,
-                parameters,
-                use_tables,
-                initial_soc_percentage=await self._soc(device, is_vehicle=True),
-                is_vehicle=True,
-            )
+            try:
+                (
+                    parameters,
+                    use_tables,
+                ) = await device.resolve_current_operating_parameters_or_defaults(observation)
+                unit = storage_params(
+                    device,
+                    parameters,
+                    use_tables,
+                    initial_soc_percentage=await self._soc(device, is_vehicle=True),
+                    is_vehicle=True,
+                )
+            except SYSTEM_ERRORS:
+                raise
+            except Exception as exc:
+                logger.error(
+                    "OHMRAKEL42: Vehicle {} cannot be resolved, left out: {}", device.device_id, exc
+                )
+                continue
             window = self.vehicle_available.get(device.device_id)
             if window is not None:
-                if len(window) != grid.control_slots:
-                    raise ValueError(
-                        f"Plug-in times of {device.device_id} need {grid.control_slots} values "
-                        f"(one per slot), got {len(window)}."
+                if len(window) == grid.control_slots:
+                    unit = replace(unit, available=tuple(bool(v) for v in window))
+                else:
+                    logger.error(
+                        "OHMRAKEL42: Plug-in times of {} need {} values (one per slot), got {}; "
+                        "ignored, the vehicle counts as plugged in.",
+                        device.device_id,
+                        grid.control_slots,
+                        len(window),
                     )
-                unit = replace(unit, available=tuple(bool(v) for v in window))
             result.vehicles.append(unit)
             result.vehicle_ids.append(device.device_id)
             result.vehicle_settings.append(device)
@@ -500,40 +560,89 @@ class DeviceResolver(ConfigMixin, MeasurementMixin):
                 )
             )
 
-        index_of = {device_id: index for index, device_id in enumerate(result.battery_ids)}
-        attached: set[str] = set()
+        known = {device.device_id for device, _, _ in resolved}
+        attached: dict[str, str] = {}  # battery id -> inverter id
+        inverters: list[
+            tuple[InverterCommonSettings, InverterOperatingParameters, Optional[str]]
+        ] = []
         for device in groups["inverters"]:
             battery_id = device.battery_id
-            if battery_id is not None and battery_id not in index_of:
-                raise ValueError(
-                    f"Inverter {device.device_id} refers to battery {battery_id!r}, "
-                    f"which is not configured in devices.batteries."
+            if battery_id is not None and battery_id not in known:
+                logger.error(
+                    "OHMRAKEL42: Inverter {} refers to battery {!r}, which is not configured in "
+                    "devices.batteries (or cannot be resolved); inverter without battery.",
+                    device.device_id,
+                    battery_id,
                 )
+                battery_id = None
+            if battery_id is not None and battery_id in attached:
+                logger.error(
+                    "OHMRAKEL42: Battery {} has more than one inverter; {} keeps it, {} runs "
+                    "without battery.",
+                    battery_id,
+                    attached[battery_id],
+                    device.device_id,
+                )
+                battery_id = None
+            try:
+                # The derating of the inverter profile applies at the measured ambient
+                # temperature, 45 degC without a measurement.
+                parameters = await device.resolve_current_operating_parameters_or_defaults(
+                    observation
+                )
+            except SYSTEM_ERRORS:
+                raise
+            except Exception as exc:
+                logger.error(
+                    "OHMRAKEL42: Inverter {} cannot be resolved, left out: {}",
+                    device.device_id,
+                    exc,
+                )
+                continue
             if battery_id is not None:
-                if battery_id in attached:
-                    raise ValueError(f"Battery {battery_id} has more than one inverter.")
-                attached.add(battery_id)
-            # The derating of the inverter profile applies at the measured ambient
-            # temperature, 45 degC without a measurement.
-            parameters = await device.resolve_current_operating_parameters_or_defaults(observation)
+                attached[battery_id] = device.device_id
+            inverters.append((device, parameters, battery_id))
+        if not inverters:
+            logger.error(
+                "OHMRAKEL42: No inverter; planning grid energy only, without PV and batteries."
+            )
+            result.no_inverter = True
+
+        for device, unit, target in resolved:
+            if device.device_id not in attached:
+                logger.error(
+                    "OHMRAKEL42: Battery {} has no inverter (set battery_id of an inverter to "
+                    "it); left out.",
+                    device.device_id,
+                )
+                continue
+            result.batteries.append(unit)
+            result.battery_ids.append(device.device_id)
+            result.battery_settings.append(device)
+            result.full_charge_targets.append(target)
+        index_of = {device_id: index for index, device_id in enumerate(result.battery_ids)}
+        for device, parameters, battery_id in inverters:
             result.inverters.append(
                 inverter_params(
                     device, parameters, None if battery_id is None else index_of[battery_id]
                 )
             )
             result.inverter_ids.append(device.device_id)
-        if not result.inverters:
-            raise ValueError("Configure an inverter to model PV and grid energy flows.")
-        missing = [i for i in result.battery_ids if i not in attached]
-        if missing:
-            raise ValueError(
-                f"Battery {missing[0]} has no inverter: set battery_id of an inverter to it."
-            )
 
         slot0 = grid.start
         for device in groups["home_appliances"]:
-            times = await self._appliance(device)
-            planned = plan_appliance(times, slot0)
+            try:
+                times = await self._appliance(device)
+                planned = plan_appliance(times, slot0)
+            except SYSTEM_ERRORS:
+                raise
+            except Exception as exc:
+                logger.error(
+                    "OHMRAKEL42: Home appliance {} cannot be planned, left out: {}",
+                    device.device_id,
+                    exc,
+                )
+                continue
             result.appliance_ids.append(device.device_id)
             result.appliance_inputs.append(planned)
             result.appliances.append(
@@ -616,7 +725,14 @@ class DeviceResolver(ConfigMixin, MeasurementMixin):
             return 0
         count = latest[1]
         if not math.isfinite(count) or int(count) != count or not 0 <= count <= num_cycles:
-            raise ValueError(f"Invalid completed cycle count for {device.device_id}.")
+            logger.error(
+                "OHMRAKEL42: Invalid completed cycle count {!r} in {!r} for {}; ignored "
+                "(none completed).",
+                count,
+                key,
+                device.device_id,
+            )
+            return 0
         return int(count)
 
     async def _appliance(self, device: HomeApplianceCommonSettings) -> ApplianceTimes:

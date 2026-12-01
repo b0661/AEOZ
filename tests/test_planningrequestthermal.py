@@ -553,7 +553,7 @@ class TestThermalResolver:
 
     @pytest.mark.asyncio
     async def test_blocks_and_reported_absences_of_the_request_reach_the_thermal_device(
-        self, config_eos: ConfigEOS, thermal_world: dict[str, Any]
+        self, config_eos: ConfigEOS, thermal_world: dict[str, Any], caplog: Any
     ) -> None:
         from akkudoktoreos.optimization.ohmrakel42.ohmrakel42request import (
             Ohmrakel42AbsenceRequest,
@@ -583,14 +583,20 @@ class TestThermalResolver:
         assert [[row.model_dump() for row in rows] for rows in FakePresence.received] == [
             [absence.model_dump()]
         ]
-        with pytest.raises(ValueError, match="unknown or disabled heat sources"):
-            await resolve_task(
-                config_eos,
-                DEVICES,
-                {"bat1": 50},
-                extra=THERMAL,
-                request_extra={"heat_source_blocks": {"ghost": [block]}},
-            )
+        # Blocks of an unknown heat source are ignored, with an error log.
+        task = await resolve_task(
+            config_eos,
+            DEVICES,
+            {"bat1": 50},
+            extra=THERMAL,
+            request_extra={"heat_source_blocks": {"ghost": [block]}},
+        )
+        assert task.thermal[0].source_id == "hp1"
+        assert any(
+            record.levelname == "ERROR"
+            and "unknown or disabled heat sources: ['ghost']" in record.getMessage()
+            for record in caplog.records
+        )
 
     @pytest.mark.asyncio
     async def test_the_planned_heat_never_draws_more_than_the_source_limit(

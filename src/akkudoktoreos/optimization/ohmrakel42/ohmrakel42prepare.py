@@ -8,7 +8,9 @@ settings that belong to it. Runtime values of an ``Ohmrakel42Request`` (state of
 forecast series) may replace what would be read; everything else comes from the configuration.
 """
 
+import math
 from collections.abc import Mapping
+from dataclasses import replace
 from typing import Any, Optional
 
 import numpy as np
@@ -40,6 +42,7 @@ from akkudoktoreos.optimization.ohmrakel42.ohmrakel42problem import (
     GridConnection,
     PlanningProblem,
 )
+from akkudoktoreos.optimization.ohmrakel42.ohmrakel42report import THERMAL_NOT_PLANNED
 from akkudoktoreos.optimization.ohmrakel42.ohmrakel42request import Ohmrakel42Request
 from akkudoktoreos.optimization.ohmrakel42.ohmrakel42result import Ohmrakel42Result
 from akkudoktoreos.optimization.ohmrakel42.ohmrakel42searchspace import (
@@ -76,28 +79,121 @@ EFFORT_DP_TRANSITIONS = {
 EFFORT_MAX_PASSES = {SearchEffort.LOW: 4, SearchEffort.NORMAL: 8, SearchEffort.HIGH: 12}
 
 
-def _report_horizons(control: int, tail: int, prediction: Optional[int]) -> None:
-    """Report a forecast budget that cannot serve the optimization horizons.
+# Fallback values of the preparation (energy-domain skill); settings use their defaults.
+FALLBACK_HORIZON_HOURS = 24
+FALLBACK_PREDICTION_HOURS = 48
+# Mean load of a household with 3000 kWh per year [W].
+FALLBACK_LOAD_W = 3000.0 * 1000.0 / 8760.0
 
-    Never rejects: a tail that does not fit is shortened, and a control horizon that does not
-    fit is caught by the planning, which knows which forecast series ran out.
+
+def _horizons(
+    horizon_hours: int, tail_hours: int, prediction_hours: Optional[int]
+) -> tuple[int, int]:
+    """Return the control horizon and the forecast budget in hours; never fails.
+
+    A control horizon that is not positive gets its default, a missing forecast budget too; a
+    budget shorter than the control horizon is extended to it (the forecasts then get
+    fallback values). A tail that does not fit is shortened, which is only reported.
+
+    Args:
+        horizon_hours: ``optimization.ohmrakel42.horizon_hours``.
+        tail_hours: ``optimization.ohmrakel42.tail_horizon_hours``.
+        prediction_hours: ``prediction.hours``.
+
+    Returns:
+        The control horizon and the forecast budget [h].
     """
-    if prediction is None or prediction < control:
-        logger.warning(
-            "Prediction horizon {} h is shorter than the {} h control horizon. Optimization "
-            "runs will fail until prediction.hours covers the control horizon.",
-            prediction,
-            control,
+    if horizon_hours <= 0:
+        logger.error(
+            "OHMRAKEL42: optimization.ohmrakel42.horizon_hours {} is not positive, using {}.",
+            horizon_hours,
+            FALLBACK_HORIZON_HOURS,
         )
-    elif prediction < control + tail:
+        horizon_hours = FALLBACK_HORIZON_HOURS
+    if prediction_hours is None or prediction_hours <= 0:
+        logger.error(
+            "OHMRAKEL42: prediction.hours {} is not set or not positive, using {}.",
+            prediction_hours,
+            FALLBACK_PREDICTION_HOURS,
+        )
+        prediction_hours = FALLBACK_PREDICTION_HOURS
+    if prediction_hours < horizon_hours:
+        logger.error(
+            "OHMRAKEL42: prediction.hours {} is shorter than the control horizon, using {}.",
+            prediction_hours,
+            horizon_hours,
+        )
+        prediction_hours = horizon_hours
+    elif prediction_hours < horizon_hours + tail_hours:
         logger.info(
             "Prediction horizon {} h covers the {} h control horizon but not the requested "
             "{} h tail. The tail is shortened to {} h; raise prediction.hours to use it fully.",
-            prediction,
-            control,
-            tail,
-            prediction - control,
+            prediction_hours,
+            horizon_hours,
+            tail_hours,
+            prediction_hours - horizon_hours,
         )
+    return horizon_hours, prediction_hours
+
+
+def _fill(
+    grid: TimeGrid,
+    name: str,
+    values: np.ndarray,
+    length: int,
+    constant: Optional[float] = None,
+) -> tuple[np.ndarray, bool]:
+    """Replace missing or invalid values within the control horizon.
+
+    A value is missing if it is NaN or infinite, or the series ends before the control horizon
+    does; a negative energy (``constant`` given) is invalid. Outside the control horizon a
+    missing value stays missing (an infinite one becomes NaN): the planning shortens a tail
+    that has none.
+
+    Args:
+        grid: Time grid of the planning.
+        name: The input, for the log.
+        values: The series from the local midnight.
+        length: Length of the result; the series is extended with NaN to it.
+        constant: Substitute of an energy series. Without it, a missing value is the last
+            known value before it, else the next known one, else 0.
+
+    Returns:
+        The series, valid within the control horizon, and whether any value was known.
+    """
+    filled = np.full(length, np.nan)
+    filled[: min(len(values), length)] = np.asarray(values, dtype=float)[:length]
+    known = bool(np.isfinite(filled).any())
+    first, last = grid.first, grid.first + grid.control_slots
+    replaced: list[tuple[int, float, float]] = []
+    for index in range(first, last):
+        value = filled[index]
+        if math.isfinite(value) and (constant is None or value >= 0):
+            continue
+        if constant is not None:
+            substitute = 0.0 if math.isfinite(value) else constant
+        else:
+            before = filled[:index][np.isfinite(filled[:index])]
+            after = filled[index + 1 :][np.isfinite(filled[index + 1 :])]
+            substitute = (
+                float(before[-1]) if before.size else (float(after[0]) if after.size else 0.0)
+            )
+        filled[index] = substitute
+        replaced.append((index, float(value), substitute))
+    if replaced:
+        index, value, substitute = replaced[0]
+        logger.error(
+            "OHMRAKEL42: {} missing or invalid in {} interval(s) of the control horizon, the "
+            "first from {} ({!r}); using {} there{}.",
+            name,
+            len(replaced),
+            grid.origin.add(seconds=index * grid.interval_seconds).isoformat(),
+            value,
+            substitute,
+            "" if constant is None else " and in the others",
+        )
+    filled[~np.isfinite(filled)] = np.nan
+    return filled, known
 
 
 class PlanningResolver(ConfigMixin, MeasurementMixin, PredictionMixin):
@@ -127,20 +223,22 @@ class PlanningResolver(ConfigMixin, MeasurementMixin, PredictionMixin):
     async def resolve(self) -> PlanningTask:
         """Resolve the planning task of the run.
 
-        Raises:
-            ValueError: For incomplete or inconsistent configuration, devices, forecasts or
-                measurements; the message names the cause.
+        Never fails: invalid or missing inputs get fallback values with an error log
+        (energy-domain skill), see ``_horizons``, ``_fill`` and ``DeviceResolver.resolve``.
+
+        Returns:
+            The planning task.
         """
         config = self.config
         settings = config.optimization.ohmrakel42
-        _report_horizons(
+        horizon_hours, prediction_hours = _horizons(
             settings.horizon_hours, settings.tail_horizon_hours, config.prediction.hours
         )
         grid = build_time_grid(
             interval_seconds=settings.interval_sec,
-            horizon_hours=settings.horizon_hours,
+            horizon_hours=horizon_hours,
             tail_horizon_hours=settings.tail_horizon_hours,
-            prediction_hours=config.prediction.hours,
+            prediction_hours=prediction_hours,
             start=self.start_datetime,
             observation=self.observation_datetime,
         )
@@ -150,7 +248,18 @@ class PlanningResolver(ConfigMixin, MeasurementMixin, PredictionMixin):
             self.request.vehicle_available,
             settings.measurement_max_age_seconds,
         ).resolve()
-        forecasts = await self._forecasts(grid)
+        forecasts, price_known = await self._forecasts(grid, devices.no_inverter)
+        if not price_known and any(
+            inverter.max_ac_charge_power_w != 0.0 for inverter in devices.inverters
+        ):
+            # With the fallback price of 0 charging from the grid would look free.
+            logger.error(
+                "OHMRAKEL42: No electricity price known; no charging from the grid in this run "
+                "(AC charge power of the inverters 0)."
+            )
+            devices.inverters = [
+                replace(inverter, max_ac_charge_power_w=0.0) for inverter in devices.inverters
+            ]
         thermal, warnings = await ThermalResolver(
             grid,
             self.request.heat_source_blocks,
@@ -185,23 +294,52 @@ class PlanningResolver(ConfigMixin, MeasurementMixin, PredictionMixin):
             warnings=tuple(devices.warnings) + tuple(warnings),
         )
 
-    async def _forecasts(self, grid: TimeGrid) -> Forecasts:
-        """Read or take the four forecast series and cut them to the grid."""
+    async def _forecasts(self, grid: TimeGrid, no_inverter: bool) -> tuple[Forecasts, bool]:
+        """Read or take the four forecast series, fill gaps and cut them to the grid.
+
+        Args:
+            grid: Time grid of the planning.
+            no_inverter: Without an inverter no PV reaches the house: PV is 0.
+
+        Returns:
+            The forecasts, valid within the control horizon, and whether any price is known.
+        """
         supplied = self.request.forecasts
         updated = [False]
 
         async def series(
             given: Optional[list[float]], key: str, energy: bool = False
         ) -> np.ndarray:
-            return await read_series(
-                self.prediction, grid, key, energy=energy, supplied=given, updated=updated
-            )
+            try:
+                return await read_series(
+                    self.prediction, grid, key, energy=energy, supplied=given, updated=updated
+                )
+            except Exception as exc:
+                logger.error(
+                    "OHMRAKEL42: Prediction {!r} not readable, treated as missing: {}", key, exc
+                )
+                return np.zeros(0)
 
         pv = await series(supplied.pv_forecast_wh, "pvforecast_ac_power", energy=True)
         load = await series(supplied.total_load, "loadforecast_power_w", energy=True)
         prices = await series(supplied.electricity_price_per_wh, "elecprice_marketprice_wh")
         tariffs = await series(supplied.feed_in_tariff_per_wh, "feed_in_tariff_wh")
-        return slice_forecasts(grid, pv, load, prices, tariffs)
+        last = grid.first + grid.control_slots
+        # The series share the shortest length, at least the end of the control horizon.
+        length = max(min(len(pv), len(load), len(prices), len(tariffs)), last)
+        if no_inverter:
+            pv = np.zeros(length)
+        pv, _ = _fill(grid, "PV forecast", pv, length, constant=0.0)
+        load, _ = _fill(
+            grid,
+            "load forecast",
+            load,
+            length,
+            constant=FALLBACK_LOAD_W * grid.interval_seconds / 3600,
+        )
+        prices, price_known = _fill(grid, "electricity price", prices, length)
+        tariffs, _ = _fill(grid, "feed-in tariff", tariffs, length)
+        return slice_forecasts(grid, pv, load, prices, tariffs), price_known
 
     def _problem(
         self,
@@ -368,9 +506,25 @@ async def prepare_from_request(
     for key in overrides or {}:
         logger.error("OHMRAKEL42 has no run-time override {!r}; ignored.", key)
     task = await PlanningResolver(request, start_datetime, observation_datetime).resolve()
+    known = {
+        *task.battery_ids,
+        *task.vehicle_ids,
+        *task.appliance_ids,
+        *(info.source_id for info in task.thermal),
+        # Heat sources left out of the planning: the run drops them itself.
+        *(name for w in task.warnings if w.code == THERMAL_NOT_PLANNED for name in w.devices),
+    }
+    changed = tuple(name for name in dict.fromkeys(request.changed_devices) if name in known)
+    unknown = [name for name in request.changed_devices if name not in known]
+    if unknown:
+        logger.error(
+            "OHMRAKEL42: Unknown devices in changed_devices: {}; ignored. Planned devices are {}.",
+            sorted(unknown),
+            sorted(known),
+        )
     return Ohmrakel42Parameters(
         task=task,
         warm_start=None if warm_start is None else warm_start.warm_start,
-        changed_devices=tuple(request.changed_devices),
+        changed_devices=changed,
         plan_ttl_seconds=get_config().thermal.plan_ttl_seconds,
     )

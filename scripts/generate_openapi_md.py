@@ -21,11 +21,11 @@ else:
 
 
 def eos_base_branch():
-    """Find the remote branch from the Akkudoktor-EOS repository that the current branch is based on.
+    """Find the remote branch from the EOS repository that the current branch is based on.
 
-    This function searches through all branches in the Akkudoktor-EOS remote
-    to find the first commit of the remote branch taht is in the current branch and returns the name
-    of the remote branch (without the remote name).
+    This function searches through all branches in the EOS remote to find the first commit of the
+    remote branch that is in the current branch and returns the name of the remote branch (without
+    the remote name).
 
     Returns:
         str: The name of the remote branch (without the remote name)

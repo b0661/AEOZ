@@ -74,7 +74,7 @@ docker run -d \
 [aarch64-shield]: https://img.shields.io/badge/aarch64-yes-green.svg
 [amd64-shield]: https://img.shields.io/badge/amd64-yes-green.svg
 
-To install the **Akkudoktor-EOS** add-on in Home Assistant:
+To install the **EOS** add-on in Home Assistant:
 
 [![Open your Home Assistant instance and show the add add-on repository dialog with a specific repository URL pre-filled.](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fb0661%2FEOS)
 
@@ -211,7 +211,7 @@ export EOS_DIR=/path/to/your/config
 1. **EOSdash** (Recommended) - Web interface at `http://localhost:8504`, with a setup assistant
    for the first configuration (menu **Setup**)
 2. **Manual** - Edit `EOS.config.json` directly
-3. **API** - Use the [Server API](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/Akkudoktor-EOS/EOS/refs/heads/main/openapi.json)
+3. **API** - Use the [Server API](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json)
 
 See the [documentation](https://bobbys-eos.readthedocs.io/) for all configuration options.
 

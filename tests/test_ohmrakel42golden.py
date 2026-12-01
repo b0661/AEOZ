@@ -790,15 +790,23 @@ def assert_same(decoded: Any, original: Any, path: str) -> None:
         assert decoded == original, (path, decoded, original)
 
 
-def replay_differences(stored: Any, new: Any, limit: int = 20) -> list[str]:
-    """Describe where two decoded replay files differ, at most ``limit`` lines.
+# Golden numbers may differ by this much (relative, and absolute near zero). The thermal parameter
+# preparation runs on BLAS/LAPACK (scipy expm, numpy solve), whose kernels depend on the CPU; on
+# other CI runners its floats differ in the last bits (up to ~5e-12 in the outputs), while the
+# plan stays the same. Until the preparation is CPU-independent, the golden files allow that much.
+GOLDEN_TOLERANCE = 1e-9
 
-    Each line names the JSON path and both values; numbers also give their difference, so a
-    miss in the last bits of a float can be told from a change of content.
+
+def golden_differences(stored: Any, new: Any, limit: int = 20) -> list[str]:
+    """Describe where two decoded golden JSON values differ, at most ``limit`` lines.
+
+    Numbers count as equal within ``GOLDEN_TOLERANCE``; everything else must be equal. Each
+    line names the JSON path and both values; numbers also give their difference, so a miss in
+    the last bits of a float can be told from a change of content.
 
     Args:
-        stored: The decoded stored replay (or a part of it).
-        new: The decoded replay of the run (or the same part of it).
+        stored: The decoded stored replay or expected output (or a part of it).
+        new: The decoded value of the run (or the same part of it).
         limit: The maximum number of lines.
 
     Returns:
@@ -811,7 +819,7 @@ def replay_differences(stored: Any, new: Any, limit: int = 20) -> list[str]:
             for key in sorted(set(stored) | set(new), key=str):
                 if key not in stored or key not in new:
                     side = "stored" if key in stored else "new"
-                    lines.append(f"{path}/{key}: only in the {side} replay")
+                    lines.append(f"{path}/{key}: only in the {side} value")
                 else:
                     walk(stored[key], new[key], f"{path}/{key}")
         elif isinstance(stored, list) and isinstance(new, list):
@@ -825,7 +833,7 @@ def replay_differences(stored: Any, new: Any, limit: int = 20) -> list[str]:
             and not isinstance(stored, bool)
             and not isinstance(new, bool)
         ):
-            if stored != new:
+            if not math.isclose(stored, new, rel_tol=GOLDEN_TOLERANCE, abs_tol=GOLDEN_TOLERANCE):
                 lines.append(f"{path}: {stored!r} -> {new!r} (difference {new - stored:.3g})")
         elif stored != new:
             lines.append(f"{path}: {stored!r} -> {new!r}")
@@ -855,7 +863,7 @@ def check_replays(name: str, parameters_of_runs: list[Optional[Ohmrakel42Paramet
         new_path = replay_path(name, run, prefix="new_")
         stored = load_replay(name, run) if path.exists() else None
         decoded = json.loads(json.dumps(replay))
-        if stored == decoded:
+        if stored is not None and not golden_differences(stored, decoded):
             new_path.unlink(missing_ok=True)
             continue
         with new_path.open("w", encoding="utf-8", newline="\n") as handle:
@@ -863,7 +871,7 @@ def check_replays(name: str, parameters_of_runs: list[Optional[Ohmrakel42Paramet
             handle.write("\n")
         missed.append(f"mv {new_path} {path}")
         if stored is not None:
-            missed.extend(f"  {line}" for line in replay_differences(stored, decoded))
+            missed.extend(f"  {line}" for line in golden_differences(stored, decoded))
     if missed:
         pytest.fail("Replay files differ. Accept them with:\n" + "\n".join(missed))
 
@@ -901,7 +909,7 @@ class TestOhmrakel42Optimizer:
         check_replays(name, parameters_of_runs)
         if "captured_outputs" in case:
             # The replay of a capture gives what the live run gave.
-            assert outputs == mask(case["captured_outputs"])
+            assert not golden_differences(mask(case["captured_outputs"]), outputs)
 
         expected_path = DIR_GOLDEN / f"golden_{name}_expected.json"
         new_path = DIR_GOLDEN / f"new_golden_{name}_expected.json"
@@ -909,15 +917,18 @@ class TestOhmrakel42Optimizer:
         if expected_path.exists():
             with expected_path.open("r", encoding="utf-8") as handle:
                 expected = json.load(handle)
-        if outputs == expected:
+        differences = golden_differences(expected, outputs) if expected is not None else []
+        if expected is not None and not differences:
             new_path.unlink(missing_ok=True)
             return
         with new_path.open("w", encoding="utf-8", newline="\n") as handle:
             json.dump(outputs, handle, indent=1, sort_keys=True)
             handle.write("\n")
+        problem = "differs from" if expected is not None else "has no"
         pytest.fail(
-            f"Output of golden case {name!r} differs from {expected_path.name}.\n"
+            f"Output of golden case {name!r} {problem} {expected_path.name}.\n"
             f"Accept it with: mv {new_path} {expected_path}"
+            + "".join(f"\n  {line}" for line in differences)
         )
 
     @pytest.mark.asyncio
@@ -1003,7 +1014,7 @@ class TestOhmrakel42Optimizer:
         expected = json.loads(
             (DIR_GOLDEN / f"golden_{name}_expected.json").read_text(encoding="utf-8")
         )
-        assert mask(json.loads(json.dumps(output))) == expected[run]
+        assert not golden_differences(expected[run], mask(json.loads(json.dumps(output))))
 
 
 class TestParametersFromDict:
@@ -1050,31 +1061,51 @@ class TestParametersFromDict:
             parameters_from_dict({**stored, "format": 0})
 
 
-class TestReplayDifferences:
-    """Tests of ``replay_differences``."""
+class TestGoldenDifferences:
+    """Tests of ``golden_differences``."""
 
     def test_names_path_values_and_difference_of_a_number(self) -> None:
         stored = {"task": {"temperature_c": {"data": [19.25, 19.5]}}}
-        new = {"task": {"temperature_c": {"data": [19.25, 19.5000000001]}}}
-        assert replay_differences(stored, new) == [
-            "/task/temperature_c/data[1]: 19.5 -> 19.5000000001 (difference 1e-10)"
+        new = {"task": {"temperature_c": {"data": [19.25, 19.51]}}}
+        assert golden_differences(stored, new) == [
+            "/task/temperature_c/data[1]: 19.5 -> 19.51 (difference 0.01)"
         ]
+
+    @pytest.mark.parametrize(
+        ("stored", "new"),
+        [
+            # Last-bit noise seen on other CI runners (relative).
+            (19.06440168089079, 19.064401680890793),
+            (1278.819444444447, 1278.8194444444496),
+            # Near zero (absolute).
+            (2.7702445098414325e-07, 2.770244509841432e-07),
+            (0.0, 1e-12),
+        ],
+    )
+    def test_numbers_within_the_tolerance_are_equal(self, stored: float, new: float) -> None:
+        assert golden_differences({"value": stored}, {"value": new}) == []
+
+    def test_numbers_beyond_the_tolerance_differ(self) -> None:
+        stored = 1000.0
+        new = stored * (1 + 10 * GOLDEN_TOLERANCE)
+        assert len(golden_differences({"value": stored}, {"value": new})) == 1
+        assert len(golden_differences({"value": 0.0}, {"value": 10 * GOLDEN_TOLERANCE})) == 1
 
     def test_names_changed_keys_lengths_and_values(self) -> None:
         stored = {"a": 1, "b": [1, 2], "c": "x"}
         new = {"b": [1], "c": "y", "d": True}
-        assert replay_differences(stored, new) == [
-            "/a: only in the stored replay",
+        assert golden_differences(stored, new) == [
+            "/a: only in the stored value",
             "/b: length 2 -> 1",
             "/c: 'x' -> 'y'",
-            "/d: only in the new replay",
+            "/d: only in the new value",
         ]
 
     def test_equal_replays_have_no_differences(self) -> None:
         stored = load_replay("simple_3600", 0)
-        assert replay_differences(stored, json.loads(json.dumps(stored))) == []
+        assert golden_differences(stored, json.loads(json.dumps(stored))) == []
 
     def test_lines_are_limited(self) -> None:
-        lines = replay_differences(list(range(5)), list(range(10, 15)), limit=2)
+        lines = golden_differences(list(range(5)), list(range(10, 15)), limit=2)
         assert lines[:2] == ["[0]: 0 -> 10 (difference 10)", "[1]: 1 -> 11 (difference 10)"]
         assert lines[2] == "... and 3 more differences"

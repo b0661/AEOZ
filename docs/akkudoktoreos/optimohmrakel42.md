@@ -1,0 +1,220 @@
+% SPDX-License-Identifier: Apache-2.0
+
+# OHMRAKEL42 optimization
+
+## Introduction
+
+OHMRAKEL42 is an optimizer of EOS next to GENETIC and GENETIC0. It plans batteries, electric
+vehicles, household appliances and heat pumps on one time grid of 15 minutes or one hour. Select
+it with `optimization.algorithm: OHMRAKEL42`; its settings are under `optimization.ohmrakel42`.
+GENETIC stays the default algorithm.
+
+```json
+{
+  "optimization": {
+    "algorithm": "OHMRAKEL42",
+    "ohmrakel42": {
+      "interval_sec": 900,
+      "horizon_hours": 24,
+      "tail_horizon_hours": 48,
+      "terminal_value_mode": "AUTO"
+    }
+  }
+}
+```
+
+Coming from the OHMRAKEL42 test branch? Read the [upgrade guide](upgrade-ohmrakel42.md) first.
+
+## How it works in short
+
+The plan decides, per device and time slot, a few control values. The search improves the plan
+device by device:
+
+1. It starts from an empty plan, or from the plan of the last run moved by the slots that have
+   passed (**warm start**).
+2. For one device at a time it computes the best control values over the whole control horizon with
+   dynamic programming over the state of the device (a heat pump: the exact solution of a
+   linear program over its heat power), against the current plans of all other devices. Two
+   orders of the devices are tried from scratch, and the better result counts. With a warm
+   start, the plan of the last run competes with the searches from scratch: it is kept, which
+   keeps the plan calm, unless a search from scratch is cheaper by more than 0.01 EUR. A plan
+   that fails the check of the allowed values (including the electric power limit of a heat
+   pump) never wins while another one passes it. The statistics of the solution name the winner
+   (`winner`: `warm` or `cold`).
+3. A new plan is accepted only if the exact objective of the whole house falls. The result is
+   never worse than the start plan.
+
+The objective is the cost balance (import cost, storage cost, minus feed-in revenue) minus the
+value of the energy left in the batteries, plus penalties: missed vehicle charge target, missed
+periodic full charge, import above the grid connection limit, and leaving the comfort band of a
+heat pump zone. The search is deterministic: the same input gives the same plan.
+
+The control horizon (`horizon_hours`) is the part of the plan that issues commands. After it, the
+tail horizon (`tail_horizon_hours`) values the energy left in the batteries (`terminal_value_mode:
+AUTO`); the tail issues no commands. `FIXED` credits every stored kWh with
+`terminal_value_euro_per_kwh` instead.
+
+## Control values
+
+Per device and time slot the plan decides:
+
+- **Battery**: a discharge ceiling on levels (`discharge_rates`), a grid charge level
+  (`charge_rates`), PV charging on or off, and an export level (direct marketing only).
+- **Electric vehicle**: a charge level (`charge_rates`).
+- **Household appliance**: the start slot of every cycle, out of the slots its windows, deadline,
+  cycles per day and gap allow.
+- **Heat pump**: the heat power, continuous from 0 to the maximum of the slot (below the first
+  operating point the heat pump time-shares).
+
+A discharge level is an **upper limit**: the battery covers at most this share of its rated
+discharge power, never more than the load that is left. The levels apply only with
+`adapter_supports_discharge_limit: true`, see [Discharge control](#discharge-control); otherwise,
+and with `discharge_rates: []` or `[1.0]`, the battery discharges on or off. Charging from PV
+surplus is always on unless `pv_charge_switchable` is set for the battery. `grid_export_rates: []`
+means that the battery never exports to the grid.
+
+For the heat pump EOS sets temperature targets and limits, not a power set point. The planned
+electric power is a forecast of consumption. The target of a slot is the planned room
+temperature at the end of the slot, held within the comfort band of the slot.
+
+## Settings
+
+| Setting | Meaning |
+| --- | --- |
+| `optimization.ohmrakel42.interval_sec` | Slot length, 900 or 3600 s (default 3600) |
+| `optimization.ohmrakel42.horizon_hours` | Control horizon, default 24 h |
+| `optimization.ohmrakel42.tail_horizon_hours` | Tail horizon after the control horizon, default 48 h, 0 disables it |
+| `optimization.ohmrakel42.terminal_value_mode` | `AUTO` (default) or `FIXED`, see above |
+| `optimization.ohmrakel42.measurement_max_age_seconds` | Maximum age of a measured state of charge, default 300 s |
+| `optimization.ohmrakel42.penalties` | `ev_soc_miss`, `battery_full_charge_miss`, `ac_charge_break_even` |
+| `optimization.ohmrakel42.search.effort` | `LOW`, `NORMAL` (default) or `HIGH` |
+| `optimization.ohmrakel42.search.time_budget_seconds` | Stop new moves after this time, default none |
+| `devices.batteries.<id>.discharge_rates` | Discharge levels with a capable adapter, default 0.1 … 1.0 |
+| `devices.batteries.<id>.pv_charge_switchable` | PV charging may be switched off per slot, default off |
+| `devices.grid_connection.import_limit_w`, `export_limit_w` | Limits at the grid connection point |
+| `devices.grid_connection.import_limit_penalty_eur_per_kwh` | Price of exceeding the import limit, default 10 |
+| `devices.heat_sources.<id>.comfort_penalty_eur_per_kh`, `protection_penalty_eur_per_kh` | Default 100 and 1000 |
+
+All settings are listed in the [configuration reference](../_generated/config.md); the fields
+OHMRAKEL42 reads carry the scope label `OHMRAKEL42`.
+
+### Devices
+
+All configured batteries, vehicles, inverters and household appliances take part. An inverter
+belongs to its battery by `battery_id`; an inverter without `battery_id` serves PV only. The state
+of charge comes from a fresh measurement (`measurement_max_age_seconds`); without one, a storage
+starts at **0 %** and the solution carries a warning (`battery_soc_missing`,
+`vehicle_soc_missing`).
+
+The planning never stops because of the configuration, a forecast or a measurement. An input
+that does not fit is replaced, and the log carries an error naming the input and what replaced
+it:
+
+- A device that cannot be resolved, a battery without inverter, or a household appliance that
+  cannot be planned (for example one with `deadline_policy: STRICT` whose deadline cannot be met)
+  is left out. Devices beyond the maximum of their group (`devices.max_batteries`,
+  `max_electric_vehicles`, `max_inverters`, `max_home_appliances`), and a device whose id an
+  earlier device already uses, are left out too.
+- An inverter whose battery is missing runs without battery. If a battery has several
+  inverters, the first keeps it.
+- Without any inverter the run plans grid energy only: no PV, no batteries.
+- Missing forecast values in the control horizon: PV 0, the load of a household with
+  3000 kWh per year, the last known price and feed-in tariff. Without any known price, no
+  battery charges from the grid in that run.
+- A control horizon that is not positive is 24 h; a missing `prediction.hours` is 48 h, and one
+  shorter than the control horizon is extended to it.
+
+### Heat pump
+
+A heat source becomes a thermal device if it is `enabled`, of kind `heat_pump` with a performance
+map, and bound to exactly one enabled zone in `thermal.zones`. The zone needs building parameters
+(`model_parameters`), a comfort band (`comfort`) and the measurement keys of the room and outdoor
+temperature; the heat source needs `electric_power_measurement_key`. The start state is
+estimated from the measured histories, see [thermal measurements](measurement.md).
+
+The comfort band is lowered while the presence forecast of the zone's presence area
+(`thermal.zones.<id>.presence_area_id`) or a reported absence says nobody is home; the protection
+minimum (`thermal.zones.<id>.absence_minimum_temperature_c`, default 14 °C) always holds. A
+detection counts as presence for `presence.occupancy_hold_seconds` (default 600 s). The presence
+forecast learns from the presence channel of the zone, see [presence](prediction.md); absences are
+reported in `presence.absences` or through `/v1/thermal/absences`. The shortfall below the
+occupied comfort minimum is priced by expected cost: three tiers (0 to 0.5 K, 0.5 to 1.5 K,
+beyond) with rising prices, the first two
+`devices.heat_sources.<id>.shortfall_price_first_eur_per_kh` (0.5) and
+`shortfall_price_second_eur_per_kh` (2.0) of the heat source and the third its comfort price, each
+weighted with the presence probability of the slot. The plan keeps to `max_electric_power_w`,
+including standby, circulation, auxiliaries and the energy of a start.
+
+A heat source that cannot be set up (stale or missing measurement, no outdoor forecast,
+incomplete configuration) is left out: the batteries, vehicles and appliances are planned
+anyway, the log carries an error, and the solution carries a warning `thermal_not_planned` with
+the heat source ids and the cause. Water and buffer distributions are not supported yet.
+
+## Output
+
+The automatic energy management runs OHMRAKEL42 when it is the selected algorithm, see
+[automatic optimization](optimauto.md).
+
+- Series per slot, forecasts and planned heat:
+  `GET /v1/energy-management/optimization/solution`
+- Instructions (operation mode and factor): `GET /v1/energy-management/plan`
+- Native solution (plan, objective, warnings, search effort):
+  `GET /v1/energy-management/optimization/solution/OHMRAKEL42`
+- Thermal plan per heat source, target and limits per slot:
+  `GET /v1/energy-management/optimization/solution/OHMRAKEL42/thermal-plan`
+
+The `warnings` of the native solution (code, message, device ids) name what the planning left
+out or adjusted:
+
+- `thermal_not_planned`: the listed heat sources are not planned, the electrical devices are; the
+  message names the cause.
+- `thermal_heat_plan_failed`: the solver could not compute the planned heat of the listed heat
+  sources during the search (see the log); the planned heat of the other results was kept.
+- `thermal_protection_violated`: the planned room temperature of the zone of the listed heat
+  source falls below its protection minimum, for example during a long heating block at frost.
+- `vehicle_target_unreachable`: the plan charges the vehicle as much as it can but does not
+  reach its target by the deadline (or the end of the horizon).
+- `vehicle_deadline_adjusted`: the deadline of the vehicle has passed or is shorter than one
+  slot; the target is charged as early as possible.
+- `battery_soc_missing`, `vehicle_soc_missing`: no fresh state of charge was measured; the
+  device is planned as 0 %.
+
+### Operation modes
+
+The existing operation modes carry the control values, with the factor as given:
+
+| Mode | Controls | Factor |
+| --- | --- | --- |
+| `IDLE` | no PV charging, no discharging | 1.0 |
+| `NON_EXPORT` | PV charging only | 1.0 |
+| `SELF_CONSUMPTION` | discharge ceiling, PV charging on | ceiling |
+| `FORCED_CHARGE` | battery: grid charge level | level |
+| `GRID_SUPPORT_IMPORT` | vehicle: charge level (level 0 is `IDLE`) | level |
+| `GRID_SUPPORT_EXPORT` | export level, PV charging off, full discharge | level |
+
+An appliance is `RUN` or `OFF`. Discharging without export and grid charging always come with PV
+charging on; export comes with PV charging off and the full discharge ceiling. The columns
+`<device id>_<operation mode>_op_mode` (1.0 while the mode is active) and
+`<device id>_<operation mode>_op_factor` of the solution and the instructions carry the
+active mode's factor, so the Home Assistant and Node-RED adapters need no change. With
+`GRID_SUPPORT_EXPORT` the PV surplus and the battery feed in side by side.
+
+### Discharge control
+
+By default a battery plans either no discharge or full discharge permission. An adapter that
+applies a power ceiling can set `devices.batteries.<id>.adapter_supports_discharge_limit: true`.
+The selected ceiling then reaches Node-RED as the battery's `op_factor` and Home Assistant as the
+instruction's `operation_mode_factor` in `SELF_CONSUMPTION`. A factor of 0.4 caps discharge at
+40 % of the rated power; the actual discharge also depends on demand, the battery and inverter
+limits, and the state of charge. Configure the flow or automation to apply the ceiling before
+enabling the setting.
+
+## Limits
+
+- Heat pumps with a performance map and direct or air distribution only; the building model is
+  not learned, it comes from the configuration.
+- The heat pump is planned in the slots of the grid; the comfort band is checked at the start of
+  a slot.
+- Households with several heat sources plan each source with its own zone.
+- The first slot may be shortened to the part still ahead.
+- A run with `search.time_budget_seconds` depends on the speed of the host.

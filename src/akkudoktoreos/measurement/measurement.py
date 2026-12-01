@@ -16,13 +16,18 @@ from typing import Any, Callable, Literal, Optional
 
 import numpy as np
 from loguru import logger
-from numpydantic import NDArray, Shape
-from pydantic import Field, computed_field, model_validator
 
 from akkudoktoreos.config.configabc import SettingsBaseModel
 from akkudoktoreos.core.coreabc import SingletonMixin
 from akkudoktoreos.core.dataabc import DataImportMixin, DataRecord, DataSequence
 from akkudoktoreos.core.databaseabc import DatabaseTimestamp
+from akkudoktoreos.core.pydantic import (
+    Field,
+    NDArray,
+    Shape,
+    computed_field,
+    model_validator,
+)
 from akkudoktoreos.measurement.batterycapacity import (
     BatteryCapacityEstimate,
     BatteryCapacityRequest,

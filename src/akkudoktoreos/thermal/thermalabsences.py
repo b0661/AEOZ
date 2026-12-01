@@ -15,8 +15,8 @@ from pathlib import Path
 from typing import Any
 
 from loguru import logger
-from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from akkudoktoreos.core.pydantic import BaseModel, ConfigDict, Field, model_validator
 from akkudoktoreos.prediction.presence import PresenceAbsence
 from akkudoktoreos.utils.datetimeutil import Duration, to_datetime
 

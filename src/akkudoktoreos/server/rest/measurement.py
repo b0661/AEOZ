@@ -3,9 +3,9 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Body, HTTPException, Query
-from pydantic import AwareDatetime
 
 from akkudoktoreos.core.coreabc import get_config, get_measurement
+from akkudoktoreos.core.pydantic import AwareDatetime
 from akkudoktoreos.measurement.batterycapacity import (
     BatteryCapacityEstimate,
     BatteryCapacityRequest,

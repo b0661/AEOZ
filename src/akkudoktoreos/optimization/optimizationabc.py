@@ -1,12 +1,11 @@
 """Abstract and base classes for optimization."""
 
-from pydantic import ConfigDict
-
 from akkudoktoreos.core.coreabc import (
     ConfigMixin,
     EnergyManagementSystemMixin,
     PredictionMixin,
 )
+from akkudoktoreos.core.pydantic import ConfigDict
 
 
 class OptimizationBase(ConfigMixin, PredictionMixin, EnergyManagementSystemMixin):

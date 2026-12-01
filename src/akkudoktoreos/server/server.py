@@ -20,10 +20,10 @@ except ModuleNotFoundError:
 
 import psutil
 from loguru import logger
-from pydantic import Field, field_validator
 
 from akkudoktoreos.config.configabc import SettingsBaseModel, is_home_assistant_addon
 from akkudoktoreos.core.coreabc import get_config
+from akkudoktoreos.core.pydantic import Field, field_validator
 
 
 def get_default_host() -> str:

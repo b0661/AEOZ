@@ -10,8 +10,8 @@ or ``mapcard.py`` to avoid circular dependencies.
 from typing import Any, cast
 
 from monsterui.franken import Div, Input, P
-from pydantic import BaseModel
-from pydantic_core import PydanticUndefined
+
+from akkudoktoreos.core.pydantic import BaseModel, PydanticUndefined
 
 
 def resolve_model_cls(item_model: Any) -> type[BaseModel]:

@@ -11,12 +11,12 @@ from unittest.mock import patch
 
 import numpy as np
 import pytest
-from pydantic import ValidationError
 from pypdf import PdfReader
 
 from akkudoktoreos.config.config import ConfigEOS
 from akkudoktoreos.core.cache import CacheEnergyManagementStore
 from akkudoktoreos.core.coreabc import get_ems
+from akkudoktoreos.core.pydantic import ValidationError
 from akkudoktoreos.optimization.genetic0 import genetic0convert
 from akkudoktoreos.optimization.genetic0.genetic0api import (
     Genetic0Solution,

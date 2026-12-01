@@ -19,10 +19,8 @@ from pathlib import Path
 from typing import Any, Callable, ClassVar, Optional, Type, Union
 
 import pendulum
-import pydantic_settings
 from loguru import logger
 from platformdirs import user_config_dir, user_data_dir
-from pydantic import Field, computed_field, field_validator, model_validator
 
 # settings
 from akkudoktoreos.adapter.adapter import AdapterCommonSettings
@@ -41,7 +39,18 @@ from akkudoktoreos.core.emsettings import (
 )
 from akkudoktoreos.core.logabc import LOGGING_LEVELS
 from akkudoktoreos.core.logsettings import LoggingCommonSettings
-from akkudoktoreos.core.pydantic import PydanticModelNestedValueMixin, deep_merge
+from akkudoktoreos.core.pydantic import (
+    BaseSettings,
+    Field,
+    JsonConfigSettingsSource,
+    PydanticBaseSettingsSource,
+    PydanticModelNestedValueMixin,
+    SettingsConfigDict,
+    computed_field,
+    deep_merge,
+    field_validator,
+    model_validator,
+)
 from akkudoktoreos.core.version import __version__
 from akkudoktoreos.devices.devices import DevicesCommonSettings
 from akkudoktoreos.measurement.measurement import MeasurementCommonSettings
@@ -275,7 +284,7 @@ class GeneralSettings(SettingsBaseModel):
         return value
 
 
-class SettingsEOS(pydantic_settings.BaseSettings, PydanticModelNestedValueMixin):
+class SettingsEOS(BaseSettings, PydanticModelNestedValueMixin):
     """Settings for all EOS.
 
     Only used to update the configuration with specific settings.
@@ -349,7 +358,7 @@ class SettingsEOS(pydantic_settings.BaseSettings, PydanticModelNestedValueMixin)
         default=None, json_schema_extra={"description": "EOS-Dash Settings"}
     )
 
-    model_config = pydantic_settings.SettingsConfigDict(
+    model_config = SettingsConfigDict(
         env_nested_delimiter="__",
         nested_model_default_partial_update=True,
         env_prefix="EOS_",
@@ -556,12 +565,12 @@ class ConfigEOS(SingletonMixin, SettingsEOSDefaults):
     # Pydantic Settings accepts zero-argument callables as well as source objects.
     def settings_customise_sources(  # type: ignore[override]
         cls,
-        settings_cls: Type[pydantic_settings.BaseSettings],
-        init_settings: pydantic_settings.PydanticBaseSettingsSource,
-        env_settings: pydantic_settings.PydanticBaseSettingsSource,
-        dotenv_settings: pydantic_settings.PydanticBaseSettingsSource,
-        file_secret_settings: pydantic_settings.PydanticBaseSettingsSource,
-    ) -> tuple[pydantic_settings.PydanticBaseSettingsSource | Callable[[], dict[str, Any]], ...]:
+        settings_cls: Type[BaseSettings],
+        init_settings: PydanticBaseSettingsSource,
+        env_settings: PydanticBaseSettingsSource,
+        dotenv_settings: PydanticBaseSettingsSource,
+        file_secret_settings: PydanticBaseSettingsSource,
+    ) -> tuple[PydanticBaseSettingsSource | Callable[[], dict[str, Any]], ...]:
         """Customizes the order and handling of settings sources for a pydantic_settings.BaseSettings subclass.
 
         This method determines the sources for application configuration settings, including
@@ -792,9 +801,7 @@ class ConfigEOS(SingletonMixin, SettingsEOSDefaults):
                 backup_file = config_file.with_suffix(f".{to_datetime(as_string='YYYYMMDDHHmmss')}")
                 if migrate_config_file(config_file, backup_file):
                     # If the config file does have the correct version add it as settings source
-                    settings = pydantic_settings.JsonConfigSettingsSource(
-                        settings_cls, json_file=config_file
-                    )()
+                    settings = JsonConfigSettingsSource(settings_cls, json_file=config_file)()
                 else:
                     cls._config_file_load_error = "the file could not be read or migrated"
             except Exception as ex:

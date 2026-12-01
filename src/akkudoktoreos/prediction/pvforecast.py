@@ -2,9 +2,13 @@
 
 from typing import Any, List, Optional, Self
 
-from pydantic import Field, computed_field, field_validator, model_validator
-
 from akkudoktoreos.config.configabc import SettingsBaseModel
+from akkudoktoreos.core.pydantic import (
+    Field,
+    computed_field,
+    field_validator,
+    model_validator,
+)
 from akkudoktoreos.prediction.pvakkuadapt import (
     PVForecastAdaptiveAkkudoktorCommonSettings,
 )

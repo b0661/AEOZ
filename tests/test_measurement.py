@@ -7,11 +7,11 @@ import pytest_asyncio
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pendulum import datetime, duration
-from pydantic import ValidationError
 
 from akkudoktoreos.core.coreabc import get_measurement
 from akkudoktoreos.core.dataabc import DataSequence
 from akkudoktoreos.core.databaseabc import DatabaseTimestamp
+from akkudoktoreos.core.pydantic import ValidationError
 from akkudoktoreos.measurement.measurement import (
     MeasurementChannelSettings,
     MeasurementCommonSettings,

@@ -35,16 +35,6 @@ from typing import (
 import numpy as np
 import pandas as pd
 from loguru import logger
-from numpydantic import NDArray, Shape
-from pydantic import (
-    AwareDatetime,
-    ConfigDict,
-    Field,
-    ValidationError,
-    computed_field,
-    field_validator,
-    model_validator,
-)
 
 from akkudoktoreos.core.coreabc import (
     ConfigMixin,
@@ -59,9 +49,18 @@ from akkudoktoreos.core.databaseabc import (
 )
 from akkudoktoreos.core.decorators import classproperty
 from akkudoktoreos.core.pydantic import (
+    AwareDatetime,
+    ConfigDict,
+    Field,
+    NDArray,
     PydanticBaseModel,
     PydanticDateTimeData,
     PydanticDateTimeDataFrame,
+    Shape,
+    ValidationError,
+    computed_field,
+    field_validator,
+    model_validator,
 )
 from akkudoktoreos.core.types import (
     BoundaryMode,

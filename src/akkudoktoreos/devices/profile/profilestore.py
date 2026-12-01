@@ -56,10 +56,10 @@ from typing import (
 
 import cachebox
 from loguru import logger
-from pydantic import BaseModel, ConfigDict, Field
 
 from akkudoktoreos.config.configabc import SettingsBaseModel
 from akkudoktoreos.core.coreabc import SingletonMixin, get_config
+from akkudoktoreos.core.pydantic import BaseModel, ConfigDict, Field
 
 CompiledT = TypeVar("CompiledT")
 ResultT = TypeVar("ResultT")

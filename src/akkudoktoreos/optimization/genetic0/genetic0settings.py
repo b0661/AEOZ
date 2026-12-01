@@ -5,9 +5,8 @@ Kept in an extra module to avoid cyclic dependencies on package import.
 
 from typing import Optional, Union
 
-from pydantic import Field, computed_field
-
 from akkudoktoreos.config.configabc import SettingsBaseModel
+from akkudoktoreos.core.pydantic import Field, computed_field
 
 
 class Genetic0Settings(SettingsBaseModel):

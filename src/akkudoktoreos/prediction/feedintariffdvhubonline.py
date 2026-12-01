@@ -7,9 +7,9 @@ from typing import Any, Optional
 import pandas as pd
 import requests
 from loguru import logger
-from pydantic import Field
 
 from akkudoktoreos.config.configabc import SettingsBaseModel
+from akkudoktoreos.core.pydantic import Field
 from akkudoktoreos.prediction.feedintariffabc import FeedInTariffProvider
 from akkudoktoreos.prediction.predictionabc import cache_request
 from akkudoktoreos.utils.datetimeutil import to_datetime, to_duration

@@ -9,9 +9,8 @@ from pathlib import Path
 from typing import Union
 
 import pytest
-from pydantic.fields import FieldInfo
 
-from akkudoktoreos.core.pydantic import PydanticBaseModel
+from akkudoktoreos.core.pydantic import FieldInfo, PydanticBaseModel
 from akkudoktoreos.prediction.pvforecast import PVForecastPlaneSetting
 from akkudoktoreos.server.dash.configuration import (
     create_config_details,

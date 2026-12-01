@@ -6,9 +6,9 @@ from copy import deepcopy
 from typing import Any
 
 import pytest
-from pydantic import ValidationError
 
 from akkudoktoreos.config.config import SettingsEOS, SettingsEOSDefaults
+from akkudoktoreos.core.pydantic import ValidationError
 
 SETTINGS: dict[str, Any] = {
     "measurement": {

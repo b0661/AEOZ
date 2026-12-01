@@ -2,8 +2,8 @@ import unittest
 
 import numpy as np
 import pytest
-from pydantic import ValidationError
 
+from akkudoktoreos.core.pydantic import ValidationError
 from akkudoktoreos.devices.devices import BatteriesCommonSettings
 from akkudoktoreos.devices.settings.batterysettings import BatteryProfileAdjustment
 from akkudoktoreos.optimization.genetic import geneticprepare

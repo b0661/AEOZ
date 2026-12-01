@@ -10,12 +10,12 @@ import pandas as pd
 import pytest
 import pytest_asyncio
 from fastapi.testclient import TestClient
-from pydantic import ValidationError
 
 from akkudoktoreos.config.configmigrate import migrate_config_data
 from akkudoktoreos.core.coreabc import get_measurement
 from akkudoktoreos.core.ems import EnergyManagement, EnergyManagementStage
 from akkudoktoreos.core.emsettings import EnergyManagementMode
+from akkudoktoreos.core.pydantic import ValidationError
 from akkudoktoreos.optimization.genetic import geneticprepare
 from akkudoktoreos.optimization.genetic.geneticrequest import (
     GeneticHomeApplianceRequest,

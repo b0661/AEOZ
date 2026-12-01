@@ -10,9 +10,9 @@ from pathlib import Path
 from typing import Optional, Union
 
 from loguru import logger
-from pydantic import Field, field_validator
 
 from akkudoktoreos.config.configabc import SettingsBaseModel
+from akkudoktoreos.core.pydantic import Field, field_validator
 from akkudoktoreos.prediction.predictionabc import PredictionImportProvider
 from akkudoktoreos.prediction.pvforecastabc import PVForecastProvider
 

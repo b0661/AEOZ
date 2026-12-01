@@ -9,7 +9,6 @@ from enum import StrEnum
 from typing import Any, ClassVar, Optional
 
 from loguru import logger
-from pydantic import computed_field
 
 from akkudoktoreos.core.cache import CacheEnergyManagementStore
 from akkudoktoreos.core.coreabc import (
@@ -20,7 +19,7 @@ from akkudoktoreos.core.coreabc import (
 )
 from akkudoktoreos.core.emplan import EnergyManagementPlan
 from akkudoktoreos.core.emsettings import EnergyManagementMode
-from akkudoktoreos.core.pydantic import PydanticBaseModel
+from akkudoktoreos.core.pydantic import PydanticBaseModel, computed_field
 from akkudoktoreos.optimization.optimization import (
     OptimizationAlgorithm,
     OptimizationSolution,

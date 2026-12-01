@@ -7,8 +7,7 @@ Notes:
 from abc import abstractmethod
 from typing import List, Optional
 
-from pydantic import Field, computed_field
-
+from akkudoktoreos.core.pydantic import Field, computed_field
 from akkudoktoreos.prediction.predictionabc import PredictionProvider, PredictionRecord
 
 

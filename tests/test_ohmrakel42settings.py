@@ -3,10 +3,10 @@
 from typing import Any
 
 import pytest
-from pydantic import ValidationError
 
 from akkudoktoreos.config.config import ConfigEOS
 from akkudoktoreos.config.configabc import ConfigScope
+from akkudoktoreos.core.pydantic import ValidationError
 from akkudoktoreos.devices.settings.batterysettings import BatteriesCommonSettings
 from akkudoktoreos.devices.settings.gridsettings import GridConnectionSettings
 from akkudoktoreos.devices.settings.heatsourcesettings import HeatSourceSettings

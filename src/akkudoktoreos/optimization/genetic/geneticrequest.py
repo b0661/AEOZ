@@ -11,21 +11,21 @@ import math
 from datetime import datetime
 from typing import Annotated, Any, Optional, Union
 
-from pydantic import (
-    AliasChoices,
-    ConfigDict,
-    Field,
-    computed_field,
-    field_validator,
-    model_validator,
-)
 from typing_extensions import Self
 
 from akkudoktoreos.config.configabc import (
     CycleTimeWindowSequence,
     TimeWindowSequence,
 )
-from akkudoktoreos.core.pydantic import PydanticBaseModel
+from akkudoktoreos.core.pydantic import (
+    AliasChoices,
+    ConfigDict,
+    Field,
+    PydanticBaseModel,
+    computed_field,
+    field_validator,
+    model_validator,
+)
 from akkudoktoreos.devices.devicesabc import (
     ConsumerDeadlinePolicy,
     ConsumerScheduleMode,

@@ -9,7 +9,6 @@ import numpy as np
 import pandas as pd
 import pendulum
 import pytest
-from pydantic import Field, ValidationError
 
 from akkudoktoreos.config.configabc import SettingsBaseModel
 from akkudoktoreos.core.dataabc import (
@@ -17,6 +16,7 @@ from akkudoktoreos.core.dataabc import (
     DataRecord,
 )
 from akkudoktoreos.core.databaseabc import DatabaseTimestamp
+from akkudoktoreos.core.pydantic import Field, ValidationError
 from akkudoktoreos.utils.datetimeutil import compare_datetimes, to_datetime, to_duration
 
 # Derived classes for testing

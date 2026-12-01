@@ -4,9 +4,9 @@ from typing import Optional
 
 import numpy as np
 from loguru import logger
-from pydantic import Field, PrivateAttr
 
 from akkudoktoreos.config.configabc import SettingsBaseModel
+from akkudoktoreos.core.pydantic import Field, PrivateAttr
 from akkudoktoreos.prediction.loadabc import LoadDataRecord, LoadProvider
 from akkudoktoreos.utils.datetimeutil import (
     DateTime,

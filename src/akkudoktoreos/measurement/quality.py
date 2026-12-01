@@ -2,7 +2,7 @@
 
 from typing import Literal
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
+from akkudoktoreos.core.pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 
 class SampleQuality(BaseModel):

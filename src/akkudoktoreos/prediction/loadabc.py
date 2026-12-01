@@ -7,8 +7,7 @@ Notes:
 from abc import abstractmethod
 from typing import Generic, List, Optional, TypeVar
 
-from pydantic import Field
-
+from akkudoktoreos.core.pydantic import Field
 from akkudoktoreos.prediction.predictionabc import PredictionProvider, PredictionRecord
 
 

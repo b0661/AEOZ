@@ -3,14 +3,17 @@ from typing import Any, Optional
 import pandas as pd
 import pendulum
 import pytest
-from pydantic import BaseModel, Field, ValidationError, computed_field
 
 from akkudoktoreos.core.pydantic import (
+    BaseModel,
+    Field,
     PydanticBaseModel,
     PydanticDateTimeData,
     PydanticDateTimeDataFrame,
     PydanticDateTimeSeries,
     PydanticModelNestedValueMixin,
+    ValidationError,
+    computed_field,
     merge_models,
 )
 from akkudoktoreos.utils.datetimeutil import DateTime, compare_datetimes, to_datetime

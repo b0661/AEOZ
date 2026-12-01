@@ -6,8 +6,8 @@ from copy import deepcopy
 from typing import Any
 
 import pytest
-from pydantic import ValidationError
 
+from akkudoktoreos.core.pydantic import ValidationError
 from akkudoktoreos.devices.settings.heatsourcesettings import (
     HeatPumpConfiguration,
     HeatSourceSettings,

@@ -3,10 +3,10 @@
 from unittest.mock import MagicMock, patch
 
 import pytest
-from pydantic import ValidationError
 
 import akkudoktoreos.server.dash.eosstatus as eosstatus
 from akkudoktoreos.config.config import SettingsEOS
+from akkudoktoreos.core.pydantic import ValidationError
 from akkudoktoreos.server.dash import plan
 from akkudoktoreos.server.dash.dashsettings import (
     EOSdashCommonSettings,

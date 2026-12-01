@@ -4,8 +4,8 @@ import copy
 from typing import Any, Iterator
 
 import pytest
-from pydantic import ValidationError
 
+from akkudoktoreos.core.pydantic import ValidationError
 from akkudoktoreos.devices.profile.inverterprofile import (
     InverterProfile,
     InverterProfileSettings,

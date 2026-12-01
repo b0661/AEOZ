@@ -9,8 +9,14 @@ import dataclasses
 from typing import Annotated, Any, Optional, Union
 
 from fastapi import APIRouter, Depends, Query, Response
-from pydantic import AliasChoices, ConfigDict, Field, computed_field, field_validator
 
+from akkudoktoreos.core.pydantic import (
+    AliasChoices,
+    ConfigDict,
+    Field,
+    computed_field,
+    field_validator,
+)
 from akkudoktoreos.optimization.genetic0.genetic0parameters import Genetic0Parameters
 from akkudoktoreos.optimization.genetic0.genetic0request import (
     Genetic0ParametersBaseModel,

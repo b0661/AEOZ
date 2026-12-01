@@ -13,8 +13,6 @@ import json
 from typing import Any, Callable, Generic, List, Optional, TypeVar
 
 from loguru import logger
-from pydantic import Field, computed_field
-from pydantic_core import to_jsonable_python
 
 from akkudoktoreos.core.cache import Param, RetType, cache_in_file
 from akkudoktoreos.core.coreabc import MeasurementMixin
@@ -27,6 +25,7 @@ from akkudoktoreos.core.dataabc import (
     DataRecordT,
     DataSequence,
 )
+from akkudoktoreos.core.pydantic import Field, computed_field, to_jsonable_python
 from akkudoktoreos.utils.datetimeutil import DateTime, Duration, to_duration
 
 # Default for how long a provider response stays cached, and the shortest time between

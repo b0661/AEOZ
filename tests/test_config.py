@@ -7,9 +7,9 @@ from unittest.mock import Mock, patch
 
 import numpy as np
 import pytest
-from pydantic import ValidationError
 
 from akkudoktoreos.config.config import ConfigEOS, GeneralSettings
+from akkudoktoreos.core.pydantic import ValidationError
 from akkudoktoreos.core.version import __version__
 from akkudoktoreos.devices.devices import DevicesCommonSettings
 

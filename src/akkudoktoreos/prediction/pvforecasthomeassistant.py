@@ -5,9 +5,9 @@ from typing import Any, Literal, Optional
 
 import requests
 from loguru import logger
-from pydantic import Field
 
 from akkudoktoreos.config.configabc import SettingsBaseModel
+from akkudoktoreos.core.pydantic import Field
 from akkudoktoreos.prediction.pvforecastabc import PVForecastProvider
 from akkudoktoreos.utils.datetimeutil import DateTime, to_datetime
 

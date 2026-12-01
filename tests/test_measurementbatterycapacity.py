@@ -8,8 +8,8 @@ import json
 from datetime import datetime, timedelta, timezone
 
 import pytest
-from pydantic import ValidationError
 
+from akkudoktoreos.core.pydantic import ValidationError
 from akkudoktoreos.measurement.batterycapacity import (
     BatteryCapacityEstimationSettings,
     BatteryCapacityRequest,

@@ -28,13 +28,13 @@ from typing import (
 )
 
 from loguru import logger
-from numpydantic import NDArray, Shape
 
 from akkudoktoreos.core.coreabc import (
     ConfigMixin,
     DatabaseMixin,
     SingletonMixin,
 )
+from akkudoktoreos.core.pydantic import NDArray, Shape
 from akkudoktoreos.core.types import (
     BoundaryMode,
     FillMethod,

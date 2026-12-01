@@ -5,9 +5,8 @@ Kept in an extra module to avoid cyclic dependencies on package import.
 
 from typing import Annotated, Literal
 
-from pydantic import Field, StringConstraints
-
 from akkudoktoreos.config.configabc import SettingsBaseModel
+from akkudoktoreos.core.pydantic import Field, StringConstraints
 
 # Settings key prefix of an EMS plan command (operation mode), e.g. "mode_SELF_CONSUMPTION"
 EOSDASH_MODE_KEY_PREFIX = "mode_"

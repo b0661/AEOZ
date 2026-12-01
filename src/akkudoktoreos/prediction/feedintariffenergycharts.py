@@ -7,9 +7,9 @@ from typing import Optional
 import pandas as pd
 import requests
 from loguru import logger
-from pydantic import Field
 
 from akkudoktoreos.config.configabc import SettingsBaseModel
+from akkudoktoreos.core.pydantic import Field
 from akkudoktoreos.prediction.elecpriceenergycharts import (
     ElecPriceEnergyCharts,
     EnergyChartsBiddingZones,

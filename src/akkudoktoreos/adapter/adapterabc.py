@@ -5,10 +5,6 @@ from abc import abstractmethod
 from typing import Any, Generic, Optional, TypeVar
 
 from loguru import logger
-from pydantic import (
-    Field,
-    field_validator,
-)
 
 from akkudoktoreos.core.coreabc import (
     ConfigMixin,
@@ -16,7 +12,7 @@ from akkudoktoreos.core.coreabc import (
     SingletonMixin,
     StartMixin,
 )
-from akkudoktoreos.core.pydantic import PydanticBaseModel
+from akkudoktoreos.core.pydantic import Field, PydanticBaseModel, field_validator
 from akkudoktoreos.utils.datetimeutil import (
     DateTime,
 )

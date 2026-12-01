@@ -6,9 +6,8 @@ Kept in an extra module to avoid cyclic dependencies on package import.
 from enum import StrEnum
 from typing import Optional
 
-from pydantic import Field, computed_field, field_validator
-
 from akkudoktoreos.config.configabc import SettingsBaseModel, is_home_assistant_addon
+from akkudoktoreos.core.pydantic import Field, computed_field, field_validator
 
 
 class EnergyManagementMode(StrEnum):

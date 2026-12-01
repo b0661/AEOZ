@@ -32,10 +32,9 @@ from typing import (
 
 import cachebox
 from loguru import logger
-from pydantic import Field
 
 from akkudoktoreos.core.coreabc import ConfigMixin, SingletonMixin
-from akkudoktoreos.core.pydantic import PydanticBaseModel
+from akkudoktoreos.core.pydantic import Field, PydanticBaseModel
 from akkudoktoreos.utils.datetimeutil import (
     DateTime,
     Duration,

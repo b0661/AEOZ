@@ -9,8 +9,7 @@ import hashlib
 from datetime import datetime
 from typing import Literal, Self
 
-from pydantic import Field, StrictBool, model_validator
-
+from akkudoktoreos.core.pydantic import Field, StrictBool, model_validator
 from akkudoktoreos.prediction.presence import PresenceCorrection
 from akkudoktoreos.thermal.thermalmodels import (
     FiniteNumber,

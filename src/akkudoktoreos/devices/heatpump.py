@@ -17,9 +17,13 @@ from bisect import bisect_left
 from importlib.resources import files
 from typing import Annotated, Literal, Self
 
-from pydantic import ConfigDict, Field, StringConstraints, model_validator
-
-from akkudoktoreos.core.pydantic import PydanticBaseModel
+from akkudoktoreos.core.pydantic import (
+    ConfigDict,
+    Field,
+    PydanticBaseModel,
+    StringConstraints,
+    model_validator,
+)
 from akkudoktoreos.prediction.weatherabc import WeatherDataRecord
 
 FiniteNumber = Annotated[float, Field(strict=True, allow_inf_nan=False)]

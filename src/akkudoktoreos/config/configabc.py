@@ -12,9 +12,14 @@ import pandas as pd
 import pendulum
 from babel.dates import get_day_names
 from loguru import logger
-from pydantic import Field, field_serializer, field_validator, model_validator
 
-from akkudoktoreos.core.pydantic import PydanticBaseModel
+from akkudoktoreos.core.pydantic import (
+    Field,
+    PydanticBaseModel,
+    field_serializer,
+    field_validator,
+    model_validator,
+)
 from akkudoktoreos.utils.datetimeutil import (
     Date,
     DateTime,

@@ -3,8 +3,8 @@
 from typing import Any
 
 import pytest
-from pydantic import ValidationError
 
+from akkudoktoreos.core.pydantic import ValidationError
 from akkudoktoreos.thermal.thermalmodels import ThermalPlan
 from akkudoktoreos.thermal.thermalsettings import ThermalCommonSettings
 from akkudoktoreos.thermal.thermaltracking import (

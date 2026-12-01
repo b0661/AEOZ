@@ -17,9 +17,7 @@ from typing import Any, AsyncIterator, Iterator, Literal, Optional, Type, cast
 
 import pytest
 import pytest_asyncio
-from numpydantic import NDArray, Shape
 from pendulum import UTC
-from pydantic import BaseModel, Field
 
 from akkudoktoreos.core.databaseabc import (
     DATABASE_METADATA_KEY,
@@ -28,6 +26,7 @@ from akkudoktoreos.core.databaseabc import (
     DatabaseTimestamp,
     _DatabaseTimestampUnbound,
 )
+from akkudoktoreos.core.pydantic import BaseModel, Field, NDArray, Shape
 from akkudoktoreos.core.types import (
     BoundaryMode,
     FillMethod,

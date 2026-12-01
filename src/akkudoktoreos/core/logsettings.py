@@ -6,10 +6,9 @@ Kept in an extra module to avoid cyclic dependencies on package import.
 from pathlib import Path
 from typing import Optional
 
-from pydantic import Field, computed_field, field_validator
-
 from akkudoktoreos.config.configabc import SettingsBaseModel
 from akkudoktoreos.core.logabc import LOGGING_LEVELS
+from akkudoktoreos.core.pydantic import Field, computed_field, field_validator
 
 
 class LoggingCommonSettings(SettingsBaseModel):

@@ -82,9 +82,14 @@ from typing import Any, List, Optional, Union
 
 import requests
 from loguru import logger
-from pydantic import Field, ValidationError, computed_field, field_validator
 
-from akkudoktoreos.core.pydantic import PydanticBaseModel
+from akkudoktoreos.core.pydantic import (
+    Field,
+    PydanticBaseModel,
+    ValidationError,
+    computed_field,
+    field_validator,
+)
 from akkudoktoreos.prediction.predictionabc import cache_request
 from akkudoktoreos.prediction.pvforecast import PVForecastPlaneSetting
 from akkudoktoreos.prediction.pvforecastabc import PVForecastDataRecord

@@ -9,9 +9,9 @@ import pandas as pd
 import pendulum
 import pytest
 import pytest_asyncio
-from pydantic import Field
 
 from akkudoktoreos.core.coreabc import get_ems
+from akkudoktoreos.core.pydantic import Field
 from akkudoktoreos.prediction.prediction import PredictionCommonSettings
 from akkudoktoreos.prediction.predictionabc import (
     PredictionABC,

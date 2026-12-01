@@ -13,9 +13,8 @@ from typing import TYPE_CHECKING, Any, Optional
 
 import numpy as np
 from fastapi import APIRouter, Body, Depends, Request
-from pydantic import ConfigDict, Field
 
-from akkudoktoreos.core.pydantic import PydanticBaseModel
+from akkudoktoreos.core.pydantic import ConfigDict, Field, PydanticBaseModel
 from akkudoktoreos.optimization.ohmrakel42.ohmrakel42request import Ohmrakel42Request
 from akkudoktoreos.optimization.optimizer import (
     OptimizerApi,

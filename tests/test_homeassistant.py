@@ -7,11 +7,11 @@ from unittest.mock import AsyncMock, Mock
 
 import pytest
 import yaml
-from pydantic import ValidationError
 
 import akkudoktoreos.adapter.homeassistant as homeassistant_module
 from akkudoktoreos.adapter.homeassistant import HomeAssistantAdapter
 from akkudoktoreos.core.ems import EnergyManagementStage
+from akkudoktoreos.core.pydantic import ValidationError
 
 
 class TestHomeAssistantAddon:

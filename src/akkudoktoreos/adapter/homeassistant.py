@@ -6,7 +6,6 @@ from typing import Optional, Union
 import pandas as pd
 import requests
 from loguru import logger
-from pydantic import Field, PrivateAttr, computed_field, field_validator
 
 from akkudoktoreos.adapter.adapterabc import AdapterProvider
 from akkudoktoreos.config.configabc import SettingsBaseModel
@@ -16,6 +15,12 @@ from akkudoktoreos.core.emplan import (
     FRBCInstruction,
 )
 from akkudoktoreos.core.ems import EnergyManagementStage
+from akkudoktoreos.core.pydantic import (
+    Field,
+    PrivateAttr,
+    computed_field,
+    field_validator,
+)
 from akkudoktoreos.utils.datetimeutil import to_datetime
 
 # Supervisor API endpoint and token (injected automatically in add-on container)

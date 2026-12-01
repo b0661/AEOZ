@@ -80,19 +80,20 @@ from typing import TYPE_CHECKING, Any, Literal, Optional
 
 import numpy as np
 from loguru import logger
-from numpydantic import NDArray, Shape
-from pydantic import (
-    Field,
-    PrivateAttr,
-    computed_field,
-    field_validator,
-    model_validator,
-)
 
 from akkudoktoreos.config.configabc import (
     ConfigScope,
     SettingsBaseModel,
     TimeWindowSequence,
+)
+from akkudoktoreos.core.pydantic import (
+    Field,
+    NDArray,
+    PrivateAttr,
+    Shape,
+    computed_field,
+    field_validator,
+    model_validator,
 )
 from akkudoktoreos.devices.settings import batterymeasurement
 from akkudoktoreos.devices.settings.batterymeasurement import (

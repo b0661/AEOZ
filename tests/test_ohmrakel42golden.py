@@ -26,7 +26,6 @@ import numpy as np
 import pandas as pd
 import pytest
 import test_searchscenarios as sc
-from pydantic import BaseModel
 from test_planningrequestdevices import MANY_DEVICES
 from test_requestfixtures import (  # noqa: F401  (registers the fixture)
     BATTERY,
@@ -40,6 +39,7 @@ from test_requestfixtures import (  # noqa: F401  (registers the fixture)
 from akkudoktoreos.config.config import ConfigEOS
 from akkudoktoreos.core.emplan import EnergyManagementPlan
 from akkudoktoreos.core.ems import EnergyManagement
+from akkudoktoreos.core.pydantic import BaseModel
 from akkudoktoreos.measurement.quality import MeasurementSample
 from akkudoktoreos.optimization.ohmrakel42 import ohmrakel42api
 from akkudoktoreos.optimization.ohmrakel42.ohmrakel42parameters import (

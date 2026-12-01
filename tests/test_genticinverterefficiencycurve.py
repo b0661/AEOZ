@@ -12,8 +12,8 @@ from unittest.mock import Mock, patch
 
 import numpy as np
 import pytest
-from pydantic import ValidationError
 
+from akkudoktoreos.core.pydantic import ValidationError
 from akkudoktoreos.devices.devicesabc import (
     interpolate_efficiency_curve,
     solve_ac_for_charge_dc_energy,

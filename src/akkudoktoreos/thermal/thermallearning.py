@@ -11,8 +11,8 @@ from datetime import datetime
 from typing import Literal
 
 import numpy as np
-from pydantic import Field
 
+from akkudoktoreos.core.pydantic import Field
 from akkudoktoreos.measurement.quality import MeasurementSample
 from akkudoktoreos.thermal.thermalmodels import (
     FiniteNumber,

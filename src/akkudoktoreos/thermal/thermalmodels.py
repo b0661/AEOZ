@@ -8,7 +8,7 @@ thermal capacities, delivered heat, or COP.
 from datetime import datetime
 from typing import Annotated, Self
 
-from pydantic import (
+from akkudoktoreos.core.pydantic import (
     AfterValidator,
     AwareDatetime,
     BaseModel,
@@ -17,7 +17,6 @@ from pydantic import (
     StringConstraints,
     model_validator,
 )
-
 from akkudoktoreos.utils.datetimeutil import to_datetime
 
 

@@ -6,10 +6,9 @@ from typing import List, Optional
 
 import requests
 from loguru import logger
-from pydantic import Field, ValidationError
 
 from akkudoktoreos.config.configabc import SettingsBaseModel
-from akkudoktoreos.core.pydantic import PydanticBaseModel
+from akkudoktoreos.core.pydantic import Field, PydanticBaseModel, ValidationError
 from akkudoktoreos.prediction.elecpriceenergycharts import (
     ElecPriceEnergyCharts,
     EnergyChartsElecPrice,

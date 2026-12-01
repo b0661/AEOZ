@@ -16,8 +16,8 @@ from unittest.mock import AsyncMock
 
 import pandas as pd
 import pytest
-from pydantic import Field
 
+from akkudoktoreos.core.pydantic import Field
 from akkudoktoreos.prediction.predictionabc import PredictionRecord
 from akkudoktoreos.prediction.priceabc import PricePredictionProviderBase
 from akkudoktoreos.utils.datetimeutil import to_datetime

@@ -1,8 +1,8 @@
 """Limits of the grid connection point (devices.grid_connection)."""
 
 import pytest
-from pydantic import ValidationError
 
+from akkudoktoreos.core.pydantic import ValidationError
 from akkudoktoreos.devices.settings.gridsettings import GridConnectionSettings
 
 

@@ -26,7 +26,6 @@ from typing import (
 
 import lmdb
 from loguru import logger
-from pydantic import Field, computed_field, field_validator
 
 from akkudoktoreos.config.configabc import SettingsBaseModel
 from akkudoktoreos.core.coreabc import ConfigMixin, SingletonMixin
@@ -34,6 +33,7 @@ from akkudoktoreos.core.databaseabc import (
     DATABASE_METADATA_KEY,
     DatabaseBackendABC,
 )
+from akkudoktoreos.core.pydantic import Field, computed_field, field_validator
 
 # Valid database providers
 database_providers: List[str] = ["LMDB", "SQLite", "NoDB"]

@@ -4,13 +4,19 @@ import json
 from typing import Any, Optional, TextIO, cast
 
 from loguru import logger
-from pydantic import Field, computed_field, field_validator, model_validator
 
 from akkudoktoreos.config.configabc import ConfigScope, SettingsBaseModel
 from akkudoktoreos.core.cache import CacheFileStore
 from akkudoktoreos.core.coreabc import ConfigMixin, SingletonMixin
 from akkudoktoreos.core.emplan import ResourceStatus
-from akkudoktoreos.core.pydantic import ConfigDict, PydanticBaseModel
+from akkudoktoreos.core.pydantic import (
+    ConfigDict,
+    Field,
+    PydanticBaseModel,
+    computed_field,
+    field_validator,
+    model_validator,
+)
 from akkudoktoreos.devices.settings.batterysettings import (
     BATTERY_DEFAULT_CHARGE_RATES as BATTERY_DEFAULT_CHARGE_RATES,
 )

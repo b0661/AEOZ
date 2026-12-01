@@ -11,9 +11,8 @@ Nothing in this module is optimizer-specific.
 import secrets
 import string
 
-from pydantic import Field
-
 from akkudoktoreos.config.configabc import SettingsBaseModel
+from akkudoktoreos.core.pydantic import Field
 
 # ============================================================
 # Base settings

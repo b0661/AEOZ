@@ -5,10 +5,10 @@ import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
-from pydantic import ValidationError
 
 from akkudoktoreos.core import ems as ems_module
 from akkudoktoreos.core.emsettings import EnergyManagementCommonSettings
+from akkudoktoreos.core.pydantic import ValidationError
 
 
 def _receiver():

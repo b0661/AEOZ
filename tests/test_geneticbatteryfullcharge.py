@@ -9,11 +9,11 @@ from unittest.mock import AsyncMock, MagicMock, Mock
 import numpy as np
 import pytest
 from conftest import genetic_optimization
-from pydantic import ValidationError
 
 from akkudoktoreos.config.config import ConfigEOS
 from akkudoktoreos.core.cache import CacheEnergyManagementStore
 from akkudoktoreos.core.coreabc import get_ems
+from akkudoktoreos.core.pydantic import ValidationError
 from akkudoktoreos.devices.profile.batteryprofile import BatteryProfileSettings
 from akkudoktoreos.devices.profile.batteryprofileruntime import BatteryProfile
 from akkudoktoreos.devices.profile.profilestore import get_profile_store

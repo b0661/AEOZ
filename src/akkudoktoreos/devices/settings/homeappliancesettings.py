@@ -5,12 +5,16 @@ Note: Used for the GENETIC and GENETIC0 algorithm.
 
 from typing import Any, Optional, Self
 
-from pydantic import Field, computed_field, field_validator, model_validator
-
 from akkudoktoreos.config.configabc import (
     ConfigScope,
     CycleTimeWindowSequence,
     TimeWindowSequence,
+)
+from akkudoktoreos.core.pydantic import (
+    Field,
+    computed_field,
+    field_validator,
+    model_validator,
 )
 from akkudoktoreos.devices.devicesabc import (
     ConsumerDeadlinePolicy,

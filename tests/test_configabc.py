@@ -21,7 +21,6 @@ import numpy as np
 import pandas as pd
 import pendulum
 import pytest
-from pydantic import ValidationError
 
 from akkudoktoreos.config.configabc import (
     CycleTimeWindowSequence,
@@ -30,6 +29,7 @@ from akkudoktoreos.config.configabc import (
     ValueTimeWindow,
     ValueTimeWindowSequence,
 )
+from akkudoktoreos.core.pydantic import ValidationError
 from akkudoktoreos.optimization.genetic.devices.genetichomeappliance import (
     GeneticHomeAppliance,
 )

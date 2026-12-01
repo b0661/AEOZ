@@ -4,9 +4,14 @@ from datetime import datetime
 from math import isfinite
 from typing import TYPE_CHECKING, Literal
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
-
 from akkudoktoreos.config.configabc import SettingsBaseModel
+from akkudoktoreos.core.pydantic import (
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    model_validator,
+)
 from akkudoktoreos.measurement.quality import SampleQuality
 
 if TYPE_CHECKING:

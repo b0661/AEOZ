@@ -1,7 +1,7 @@
 import pytest
-from pydantic import ValidationError
 
 from akkudoktoreos.core.coreabc import get_prediction
+from akkudoktoreos.core.pydantic import ValidationError
 from akkudoktoreos.prediction.elecfeefixed import ElecFeeFixed
 from akkudoktoreos.prediction.elecfeeimport import ElecFeeImport
 from akkudoktoreos.prediction.elecpriceakkudoktor import ElecPriceAkkudoktor

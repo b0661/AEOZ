@@ -3,12 +3,12 @@
 from typing import Optional
 
 from loguru import logger
-from pydantic import Field
 
 from akkudoktoreos.config.configabc import (
     SettingsBaseModel,
     ValueTimeWindowSequence,
 )
+from akkudoktoreos.core.pydantic import Field
 from akkudoktoreos.prediction.elecfeeabc import ElecFeeProvider
 from akkudoktoreos.utils.datetimeutil import to_duration
 

@@ -5,9 +5,9 @@ from typing import Any
 import numpy as np
 import pytest
 from numpy.testing import assert_allclose
-from pydantic import TypeAdapter, ValidationError
 from scipy.linalg import expm
 
+from akkudoktoreos.core.pydantic import TypeAdapter, ValidationError
 from akkudoktoreos.thermal.thermaldistribution import (
     AirDistributionSettings,
     AirFanLevel,

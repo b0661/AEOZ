@@ -16,7 +16,6 @@ import numpy as np
 import pytest
 import pytest_asyncio
 from pendulum import UTC
-from pydantic import Field
 
 from akkudoktoreos.core.coreabc import get_database
 from akkudoktoreos.core.dataabc import (
@@ -27,6 +26,7 @@ from akkudoktoreos.core.dataabc import (
 )
 from akkudoktoreos.core.database import Database
 from akkudoktoreos.core.databaseabc import DatabaseTimestamp
+from akkudoktoreos.core.pydantic import Field
 from akkudoktoreos.utils.datetimeutil import DateTime, to_datetime, to_duration
 
 # ---------------------------------------------------------------------------

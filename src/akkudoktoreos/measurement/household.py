@@ -3,8 +3,7 @@
 from datetime import datetime
 from typing import Callable, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
-
+from akkudoktoreos.core.pydantic import BaseModel, ConfigDict, Field, model_validator
 from akkudoktoreos.measurement.energy import EnergyInterval
 
 

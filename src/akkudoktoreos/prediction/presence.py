@@ -14,17 +14,17 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable, Literal, Optional, Self
 
 import numpy as np
-from pydantic import (
+
+from akkudoktoreos.config.configabc import SettingsBaseModel
+from akkudoktoreos.core.pydantic import (
     AwareDatetime,
     ConfigDict,
     Field,
     PrivateAttr,
+    PydanticBaseModel,
     field_validator,
     model_validator,
 )
-
-from akkudoktoreos.config.configabc import SettingsBaseModel
-from akkudoktoreos.core.pydantic import PydanticBaseModel
 from akkudoktoreos.measurement.quality import MeasurementSample
 from akkudoktoreos.prediction.predictionabc import PredictionProvider, PredictionRecord
 from akkudoktoreos.utils.datetimeutil import Duration, to_datetime, to_time

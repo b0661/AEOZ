@@ -7,9 +7,9 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from pydantic import ValidationError
 
 from akkudoktoreos.core.coreabc import get_database, get_measurement
+from akkudoktoreos.core.pydantic import ValidationError
 from akkudoktoreos.measurement.measurement import MeasurementCommonSettings
 from akkudoktoreos.measurement.quality import MeasurementSample
 from akkudoktoreos.server.rest.measurement import router

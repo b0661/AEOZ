@@ -14,11 +14,14 @@ from monsterui.franken import (
     LabelCheckboxX,
     Option,
 )
-from pydantic.fields import ComputedFieldInfo, FieldInfo
-from pydantic_core import PydanticUndefined
 
 from akkudoktoreos.config.config import ConfigEOS
-from akkudoktoreos.core.pydantic import PydanticBaseModel
+from akkudoktoreos.core.pydantic import (
+    ComputedFieldInfo,
+    FieldInfo,
+    PydanticBaseModel,
+    PydanticUndefined,
+)
 from akkudoktoreos.server.dash.components import (
     HTMX_INCLUDE,
     ConfigCard,

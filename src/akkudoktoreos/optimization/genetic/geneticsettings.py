@@ -6,9 +6,8 @@ Kept in an extra module to avoid cyclic dependencies on package import.
 from enum import StrEnum
 from typing import Any, Literal, Optional, Union
 
-from pydantic import Field, computed_field
-
 from akkudoktoreos.config.configabc import SettingsBaseModel
+from akkudoktoreos.core.pydantic import Field, computed_field
 
 
 def normalize_genetic_settings(value: Any) -> Any:

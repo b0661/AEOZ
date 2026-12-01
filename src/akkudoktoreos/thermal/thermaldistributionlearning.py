@@ -8,8 +8,7 @@ import math
 from bisect import bisect_right
 from datetime import datetime
 
-from pydantic import Field
-
+from akkudoktoreos.core.pydantic import Field
 from akkudoktoreos.measurement.quality import MeasurementSample
 from akkudoktoreos.thermal.thermallearning import latest_measurement, measured_samples
 from akkudoktoreos.thermal.thermalmodels import FiniteNumber, ThermalModel, UTCDatetime

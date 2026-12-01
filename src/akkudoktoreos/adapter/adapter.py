@@ -1,7 +1,5 @@
 from typing import Optional, Union
 
-from pydantic import Field, computed_field, field_validator
-
 from akkudoktoreos.adapter.adapterabc import AdapterContainer
 from akkudoktoreos.adapter.homeassistant import (
     HomeAssistantAdapter,
@@ -9,6 +7,7 @@ from akkudoktoreos.adapter.homeassistant import (
 )
 from akkudoktoreos.adapter.nodered import NodeREDAdapter, NodeREDAdapterCommonSettings
 from akkudoktoreos.config.configabc import SettingsBaseModel
+from akkudoktoreos.core.pydantic import Field, computed_field, field_validator
 
 
 class AdapterCommonSettings(SettingsBaseModel):

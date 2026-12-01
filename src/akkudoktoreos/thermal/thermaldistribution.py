@@ -16,8 +16,8 @@ from typing import Annotated, Literal, Self
 
 import numpy as np
 import numpy.typing as npt
-from pydantic import Field, model_validator
 
+from akkudoktoreos.core.pydantic import Field, model_validator
 from akkudoktoreos.thermal.thermalmodels import (
     FiniteNumber,
     NonemptyText,

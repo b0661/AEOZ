@@ -15,7 +15,6 @@ from unittest.mock import AsyncMock
 
 import pytest
 import pytest_asyncio
-from pydantic import Field
 
 from akkudoktoreos.core.coreabc import get_database
 from akkudoktoreos.core.dataabc import DataProvider, DataRecord, DataSequence
@@ -24,6 +23,7 @@ from akkudoktoreos.core.databaseabc import (
     DatabaseRecordProtocolLoadPhase,
     DatabaseTimestamp,
 )
+from akkudoktoreos.core.pydantic import Field
 from akkudoktoreos.utils.datetimeutil import (
     DateTime,
     Duration,

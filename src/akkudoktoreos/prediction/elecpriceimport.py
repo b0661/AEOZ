@@ -8,9 +8,8 @@ to forecasted and historical elecprice attributes.
 from pathlib import Path
 from typing import Optional, Union
 
-from pydantic import Field, field_validator
-
 from akkudoktoreos.config.configabc import SettingsBaseModel
+from akkudoktoreos.core.pydantic import Field, field_validator
 from akkudoktoreos.prediction.elecpriceabc import ElecPriceProvider
 from akkudoktoreos.prediction.predictionabc import PredictionImportProvider
 

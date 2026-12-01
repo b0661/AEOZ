@@ -4,12 +4,12 @@ from typing import Optional, Union
 
 import requests
 from loguru import logger
-from pydantic import Field, field_validator
 
 from akkudoktoreos.adapter.adapterabc import AdapterProvider
 from akkudoktoreos.config.configabc import SettingsBaseModel
 from akkudoktoreos.core.emplan import DDBCInstruction, FRBCInstruction
 from akkudoktoreos.core.ems import EnergyManagementStage
+from akkudoktoreos.core.pydantic import Field, field_validator
 from akkudoktoreos.server.server import get_default_host, validate_ip_or_hostname
 from akkudoktoreos.utils.datetimeutil import to_datetime
 

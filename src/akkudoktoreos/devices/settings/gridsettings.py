@@ -2,9 +2,8 @@
 
 from typing import Optional
 
-from pydantic import Field
-
 from akkudoktoreos.config.configabc import ConfigScope, SettingsBaseModel
+from akkudoktoreos.core.pydantic import Field
 
 
 class GridConnectionSettings(SettingsBaseModel):

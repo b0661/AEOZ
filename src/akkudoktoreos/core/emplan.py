@@ -15,9 +15,13 @@ from enum import StrEnum
 from typing import Annotated, Literal, Optional, Union
 
 from loguru import logger
-from pydantic import Field, computed_field, model_validator
 
-from akkudoktoreos.core.pydantic import PydanticBaseModel
+from akkudoktoreos.core.pydantic import (
+    Field,
+    PydanticBaseModel,
+    computed_field,
+    model_validator,
+)
 from akkudoktoreos.utils.datetimeutil import DateTime, Duration, to_datetime
 
 # S2 Basic Data Types

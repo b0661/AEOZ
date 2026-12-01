@@ -7,12 +7,11 @@ configuration does not import the numerical packages.
 from enum import StrEnum
 from typing import Literal, Optional, Union
 
-from pydantic import Field, computed_field
-
 from akkudoktoreos.config.configabc import (
     ConfigScope,
     SettingsBaseModel,
 )
+from akkudoktoreos.core.pydantic import Field, computed_field
 
 
 class SearchEffort(StrEnum):

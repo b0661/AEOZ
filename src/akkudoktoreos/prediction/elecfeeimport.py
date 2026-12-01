@@ -8,9 +8,8 @@ to forecasted and historical elecfee attributes.
 from pathlib import Path
 from typing import Optional, Union
 
-from pydantic import Field, field_validator
-
 from akkudoktoreos.config.configabc import SettingsBaseModel
+from akkudoktoreos.core.pydantic import Field, field_validator
 from akkudoktoreos.prediction.elecfeeabc import ElecFeeProvider
 from akkudoktoreos.prediction.predictionabc import PredictionImportProvider
 

@@ -19,8 +19,8 @@ import dataclasses
 from typing import Any, Optional
 
 import pytest
-from pydantic import ValidationError
 
+from akkudoktoreos.core.pydantic import ValidationError
 from akkudoktoreos.devices.profile.batteryprofile import (
     Axes,
     BatteryProfile,

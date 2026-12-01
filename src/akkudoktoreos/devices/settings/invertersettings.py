@@ -23,9 +23,9 @@ raise; they are None if the inverter cannot be resolved.
 from typing import TYPE_CHECKING, Optional
 
 from loguru import logger
-from pydantic import Field, computed_field, model_validator
 
 from akkudoktoreos.config.configabc import ConfigScope, SettingsBaseModel
+from akkudoktoreos.core.pydantic import Field, computed_field, model_validator
 from akkudoktoreos.devices.settings import invertermeasurement
 from akkudoktoreos.devices.settings.devicebasesettings import (
     DevicesBaseSettings,

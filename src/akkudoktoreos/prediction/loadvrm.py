@@ -4,10 +4,9 @@ from typing import Any, Optional, Union
 
 import requests
 from loguru import logger
-from pydantic import Field, ValidationError
 
 from akkudoktoreos.config.configabc import SettingsBaseModel
-from akkudoktoreos.core.pydantic import PydanticBaseModel
+from akkudoktoreos.core.pydantic import Field, PydanticBaseModel, ValidationError
 from akkudoktoreos.prediction.loadabc import LoadProvider
 from akkudoktoreos.utils.datetimeutil import DateTime, to_datetime
 

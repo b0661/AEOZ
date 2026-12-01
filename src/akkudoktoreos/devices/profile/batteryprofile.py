@@ -32,8 +32,7 @@ entry point is the store::
 from pathlib import Path
 from typing import Any, ClassVar, List, Literal, Optional, Union
 
-from pydantic import Field, field_validator, model_validator
-
+from akkudoktoreos.core.pydantic import Field, field_validator, model_validator
 from akkudoktoreos.devices.profile.batteryprofileruntime import (
     BatteryProfile as BatteryProfile,
 )

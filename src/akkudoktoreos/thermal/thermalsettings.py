@@ -2,9 +2,13 @@
 
 from typing import Any, Literal, Self
 
-from pydantic import ConfigDict, Field, field_validator, model_validator
-
 from akkudoktoreos.config.configabc import ConfigScope, SettingsBaseModel
+from akkudoktoreos.core.pydantic import (
+    ConfigDict,
+    Field,
+    field_validator,
+    model_validator,
+)
 from akkudoktoreos.thermal.thermaldistribution import ThermalDistributionSettings
 from akkudoktoreos.thermal.thermalmodels import (
     FiniteNumber,

@@ -12,8 +12,8 @@ from typing import Any, ClassVar
 
 import cachebox
 import pytest
-from pydantic import ValidationError
 
+from akkudoktoreos.core.pydantic import ValidationError
 from akkudoktoreos.devices.profile import profilestore as profilestore_module
 from akkudoktoreos.devices.profile.profilestore import (
     ProfileDocument,

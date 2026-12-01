@@ -38,20 +38,36 @@ from zoneinfo import ZoneInfo
 
 import pandas as pd
 from loguru import logger
+from numpydantic import NDArray, Shape
 from pandas.api.types import is_datetime64_any_dtype
 from pydantic import (
+    AfterValidator,
+    AliasChoices,
+    AwareDatetime,
     BaseModel,
     ConfigDict,
     Field,
     GetPydanticSchema,
     PrivateAttr,
     RootModel,
+    StrictBool,
+    StringConstraints,
+    TypeAdapter,
     ValidationError,
     ValidationInfo,
+    computed_field,
+    field_serializer,
     field_validator,
     model_validator,
 )
 from pydantic.fields import ComputedFieldInfo, FieldInfo
+from pydantic_core import PydanticUndefined, to_jsonable_python
+from pydantic_settings import (
+    BaseSettings,
+    JsonConfigSettingsSource,
+    PydanticBaseSettingsSource,
+    SettingsConfigDict,
+)
 
 from akkudoktoreos.utils.datetimeutil import (
     DateTime,
@@ -60,6 +76,53 @@ from akkudoktoreos.utils.datetimeutil import (
     to_duration,
     to_timezone,
 )
+
+# Pydantic, Pydantic Core, Pydantic Settings and numpydantic are imported only here; the rest of the
+# code base imports these re-exports from this module (ADR 0015). Add a name when code needs it.
+__all__ = [
+    # Re-exported from Pydantic and its companion packages.
+    "AfterValidator",
+    "AliasChoices",
+    "AwareDatetime",
+    "BaseModel",
+    "BaseSettings",
+    "ComputedFieldInfo",
+    "ConfigDict",
+    "Field",
+    "FieldInfo",
+    "GetPydanticSchema",
+    "JsonConfigSettingsSource",
+    "NDArray",
+    "PrivateAttr",
+    "PydanticBaseSettingsSource",
+    "PydanticUndefined",
+    "RootModel",
+    "SettingsConfigDict",
+    "Shape",
+    "StrictBool",
+    "StringConstraints",
+    "TypeAdapter",
+    "ValidationError",
+    "ValidationInfo",
+    "computed_field",
+    "field_serializer",
+    "field_validator",
+    "model_validator",
+    "to_jsonable_python",
+    # Defined here.
+    "DateTimeDataInput",
+    "DateTimeDataValues",
+    "PydanticBaseModel",
+    "PydanticDateTimeData",
+    "PydanticDateTimeDataFrame",
+    "PydanticDateTimeSeries",
+    "PydanticModelNestedValueMixin",
+    "del_private_attr",
+    "deep_merge",
+    "get_private_attr",
+    "merge_models",
+    "set_private_attr",
+]
 
 # Global weakref dictionary to hold external state per model instance
 # Used as a workaround for PrivateAttr not working in e.g. Mixin Classes

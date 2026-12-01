@@ -9,9 +9,12 @@ completes it into the optimization parameters.
 from datetime import datetime
 from typing import Annotated, Optional, Self
 
-from pydantic import ConfigDict, Field, model_validator
-
-from akkudoktoreos.core.pydantic import PydanticBaseModel
+from akkudoktoreos.core.pydantic import (
+    ConfigDict,
+    Field,
+    PydanticBaseModel,
+    model_validator,
+)
 
 
 class Ohmrakel42ForecastsRequest(PydanticBaseModel):

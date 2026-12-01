@@ -4,12 +4,12 @@ from datetime import datetime
 from unittest.mock import MagicMock, patch
 
 import pytest
-from pydantic import BaseModel
 
 from akkudoktoreos.adapter.adapter import AdapterCommonSettings
 from akkudoktoreos.adapter.nodered import NodeREDAdapter, NodeREDAdapterCommonSettings
 from akkudoktoreos.core.emplan import DDBCInstruction, FRBCInstruction
 from akkudoktoreos.core.ems import EnergyManagementStage
+from akkudoktoreos.core.pydantic import BaseModel
 from akkudoktoreos.utils.datetimeutil import DateTime, compare_datetimes, to_datetime
 
 

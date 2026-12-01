@@ -11,11 +11,11 @@ import numpy as np
 import pytest
 from conftest import genetic_optimization
 from deap import creator
-from pydantic import ValidationError
 
 from akkudoktoreos.config.config import ConfigEOS
 from akkudoktoreos.core.cache import CacheEnergyManagementStore
 from akkudoktoreos.core.coreabc import get_ems
+from akkudoktoreos.core.pydantic import ValidationError
 from akkudoktoreos.optimization.genetic import geneticapi
 from akkudoktoreos.optimization.genetic.geneticalgorithm import (
     GeneticOptimization,

@@ -14,9 +14,9 @@ import pytest
 import requests
 from conftest import cleanup_eos_eosdash, is_owned_pid
 from loguru import logger
-from pydantic import ValidationError
 
 from akkudoktoreos.config.configabc import is_home_assistant_addon
+from akkudoktoreos.core.pydantic import ValidationError
 from akkudoktoreos.core.version import __version__
 from akkudoktoreos.server.server import (
     ServerCommonSettings,

@@ -3,9 +3,14 @@
 from typing import Any, Literal, Self
 
 from loguru import logger
-from pydantic import ConfigDict, Field, field_validator, model_validator
 
 from akkudoktoreos.config.configabc import ConfigScope, SettingsBaseModel
+from akkudoktoreos.core.pydantic import (
+    ConfigDict,
+    Field,
+    field_validator,
+    model_validator,
+)
 from akkudoktoreos.devices.heatpump import (
     HeatPumpDefrostSettings,
     HeatPumpElectricalSettings,

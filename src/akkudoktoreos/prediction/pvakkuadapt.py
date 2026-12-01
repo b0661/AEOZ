@@ -10,9 +10,9 @@ from typing import Any, Callable, Literal, Optional, Self, cast
 import numpy as np
 import pandas as pd
 from loguru import logger
-from pydantic import Field, PrivateAttr, model_validator
 
 from akkudoktoreos.core.databaseabc import DatabaseTimestamp
+from akkudoktoreos.core.pydantic import Field, PrivateAttr, model_validator
 from akkudoktoreos.measurement.energy import energy_intervals
 from akkudoktoreos.measurement.quality import MeasurementSample, SampleQuality
 from akkudoktoreos.prediction.pvakkuadaptmodel import (

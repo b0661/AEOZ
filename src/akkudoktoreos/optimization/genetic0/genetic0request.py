@@ -7,18 +7,18 @@ electricity pricing, and system component parameters. The parameter preparation
 
 from typing import Any, Optional, Union
 
-from pydantic import (
+from typing_extensions import Self
+
+from akkudoktoreos.config.configabc import TimeWindow, TimeWindowSequence
+from akkudoktoreos.core.pydantic import (
     AliasChoices,
     ConfigDict,
     Field,
+    PydanticBaseModel,
     computed_field,
     field_validator,
     model_validator,
 )
-from typing_extensions import Self
-
-from akkudoktoreos.config.configabc import TimeWindow, TimeWindowSequence
-from akkudoktoreos.core.pydantic import PydanticBaseModel
 from akkudoktoreos.optimization.genetic0.devices.genetic0battery import (
     Genetic0BatteryParameters,
 )

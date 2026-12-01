@@ -15,9 +15,8 @@ import pandas as pd
 import pendulum
 import pytest
 from pendulum.tz.timezone import Timezone
-from pydantic import ValidationError
 
-from akkudoktoreos.core.pydantic import PydanticBaseModel
+from akkudoktoreos.core.pydantic import PydanticBaseModel, ValidationError
 from akkudoktoreos.utils.datetimeutil import (
     MAX_DURATION_STRING_LENGTH,
     Date,

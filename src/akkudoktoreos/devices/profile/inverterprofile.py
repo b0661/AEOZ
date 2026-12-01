@@ -25,8 +25,7 @@ lookup yields a value.
 from dataclasses import dataclass
 from typing import Any, ClassVar, List, Optional
 
-from pydantic import Field, field_validator, model_validator
-
+from akkudoktoreos.core.pydantic import Field, field_validator, model_validator
 from akkudoktoreos.devices.profile.profilecurve import (
     PrecomputedCurve,
     validate_curve_points,

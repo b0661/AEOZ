@@ -1,8 +1,8 @@
 """Pure validation tests for the optional thermal planning data contract."""
 
 import pytest
-from pydantic import ValidationError
 
+from akkudoktoreos.core.pydantic import ValidationError
 from akkudoktoreos.thermal.thermalmodels import (
     TemperatureInterval,
     ThermalBuildingRC2Parameters,

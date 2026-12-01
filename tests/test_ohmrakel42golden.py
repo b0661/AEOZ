@@ -795,12 +795,21 @@ def assert_same(decoded: Any, original: Any, path: str) -> None:
 # other CI runners its floats differ in the last bits (up to ~5e-12 in the outputs), while the
 # plan stays the same. Until the preparation is CPU-independent, the golden files allow that much.
 GOLDEN_TOLERANCE = 1e-9
+# The search statistics of a solution (``solution/statistics``: moves, simulations, the winning
+# start) follow the search path, which those last bits can change on the way to the same plan. The
+# golden comparison skips their values, except the ones that describe how the search ended; it
+# still requires every statistics key. The files keep the values; the plan, its controls and its
+# objective stay compared.
+GOLDEN_STATISTICS_PATH = "/solution/statistics"
+GOLDEN_COMPARED_STATISTICS = {"stop", "clipped_slots"}
 
 
 def golden_differences(stored: Any, new: Any, limit: int = 20) -> list[str]:
     """Describe where two decoded golden JSON values differ, at most ``limit`` lines.
 
-    Numbers count as equal within ``GOLDEN_TOLERANCE``; everything else must be equal. Each
+    Numbers count as equal within ``GOLDEN_TOLERANCE``; of the search statistics under
+    ``GOLDEN_STATISTICS_PATH`` only the keys and ``GOLDEN_COMPARED_STATISTICS`` are compared;
+    everything else must be equal. Each
     line names the JSON path and both values; numbers also give their difference, so a miss in
     the last bits of a float can be told from a change of content.
 
@@ -816,11 +825,12 @@ def golden_differences(stored: Any, new: Any, limit: int = 20) -> list[str]:
 
     def walk(stored: Any, new: Any, path: str) -> None:
         if isinstance(stored, dict) and isinstance(new, dict):
+            statistics = path.endswith(GOLDEN_STATISTICS_PATH)
             for key in sorted(set(stored) | set(new), key=str):
                 if key not in stored or key not in new:
                     side = "stored" if key in stored else "new"
                     lines.append(f"{path}/{key}: only in the {side} value")
-                else:
+                elif not statistics or key in GOLDEN_COMPARED_STATISTICS:
                     walk(stored[key], new[key], f"{path}/{key}")
         elif isinstance(stored, list) and isinstance(new, list):
             if len(stored) != len(new):
@@ -1104,6 +1114,27 @@ class TestGoldenDifferences:
     def test_equal_replays_have_no_differences(self) -> None:
         stored = load_replay("simple_3600", 0)
         assert golden_differences(stored, json.loads(json.dumps(stored))) == []
+
+    def test_the_search_path_statistics_are_not_compared(self) -> None:
+        stored = [{"solution": {"statistics": {"accepted": {"battery": 21}, "passes": 34}}}]
+        new = [{"solution": {"statistics": {"accepted": {"battery": 19}, "passes": 30}}}]
+        assert golden_differences(stored, new) == []
+
+    def test_the_end_of_the_search_and_the_statistics_keys_are_compared(self) -> None:
+        stored = {"solution": {"statistics": {"stop": "converged", "clipped_slots": 0, "passes": 3}}}
+        new = {"solution": {"statistics": {"stop": "time", "clipped_slots": 2}}}
+        assert golden_differences(stored, new) == [
+            "/solution/statistics/clipped_slots: 0 -> 2 (difference 2)",
+            "/solution/statistics/passes: only in the stored value",
+            "/solution/statistics/stop: 'converged' -> 'time'",
+        ]
+
+    def test_statistics_elsewhere_are_compared(self) -> None:
+        stored = {"parameters": {"statistics": {"passes": 3}}}
+        new = {"parameters": {"statistics": {"passes": 4}}}
+        assert golden_differences(stored, new) == [
+            "/parameters/statistics/passes: 3 -> 4 (difference 1)"
+        ]
 
     def test_lines_are_limited(self) -> None:
         lines = golden_differences(list(range(5)), list(range(10, 15)), limit=2)

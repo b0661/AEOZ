@@ -86,7 +86,9 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: optimize-results-shard-${{ matrix.shard }}
-          path: tests/testdata/**/new_optimize_result*
+          path: |
+            tests/testdata/**/new_optimize_result*
+            tests/testdata/**/new_replay_*
           if-no-files-found: ignore
 
   test-server:

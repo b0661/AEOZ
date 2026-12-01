@@ -1,6 +1,6 @@
 # EOS
 
-**Version**: `v0.3.0.dev2612011020095008`
+**Version**: `v0.3.0.dev2612011054860854`
 
 <!-- pyml disable line-length -->
 **Description**: This project provides a comprehensive solution for simulating and optimizing an energy system based on renewable energy sources. With a focus on photovoltaic (PV) systems, battery storage (batteries), load management (consumer requirements), heat pumps, electric vehicles, and consideration of electricity price data, this system enables forecasting and optimization of energy flow and costs over a specified period.
@@ -718,6 +718,46 @@ Returns:
   ],
   "description": "The value to assign to the specified configuration path (can be None).",
   "title": "Value"
+}
+
+**Responses**:
+
+- **200**: Successful Response
+
+- **422**: Validation Error
+
+---
+
+## POST /v1/energy-management/optimization/run/OHMRAKEL42
+
+<!-- pyml disable line-length -->
+**Links**: [local](http://localhost:8503/docs#/default/fastapi_energy_management_optimization_run_ohmrakel42_post_v1_energy-management_optimization_run_ohmrakel42_post), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_energy_management_optimization_run_ohmrakel42_post_v1_energy-management_optimization_run_ohmrakel42_post)
+<!-- pyml enable line-length -->
+
+Fastapi Energy Management Optimization Run Ohmrakel42 Post
+
+<!-- pyml disable line-length -->
+```python
+"""
+Run OHMRAKEL42 now with the stored configuration and optional runtime values.
+
+The body may carry the state of charge per device (`soc`), forecast series from local
+midnight (`forecasts`), the plug-in times of vehicles (`vehicle_available`), periods in
+which a heat source must not run (`heat_source_blocks`), reported absences (`absences`) and
+the devices an event concerns (`changed_devices`; they are planned first, starting from the
+last plan). An empty body runs with the configured providers and measurements. Hardware,
+tariffs and schedules belong in the configuration; query parameters are rejected.
+
+The run is published like an automatic one (plan, solution, thermal plans) and is
+reproducible from its stored optimization parameters.
+"""
+```
+<!-- pyml enable line-length -->
+
+**Request Body**:
+
+- `application/json`: {
+  "$ref": "#/components/schemas/Ohmrakel42Request"
 }
 
 **Responses**:

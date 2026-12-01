@@ -121,7 +121,7 @@ async def run(ems: EnergyManagement, start: Any, request: Ohmrakel42Request) -> 
 def native(ems: EnergyManagement) -> Optional[Ohmrakel42Solution]:
     """The native solution of the latest published OHMRAKEL42 run."""
     latest = ems.optimizer_run("OHMRAKEL42")
-    return None if latest is None else ohmrakel42api.solution_of(latest.parameters, latest.result)
+    return None if latest is None else ohmrakel42api.solution_of(latest.result)
 
 
 def thermal_plans(ems: EnergyManagement) -> list[ThermalPlan]:
@@ -356,6 +356,81 @@ class TestEnergyManagement:
 
 class TestOhmrakel42Api:
     """Tests of ``Ohmrakel42Api``."""
+
+    RUN_PATH = "/v1/energy-management/optimization/run/OHMRAKEL42"
+
+    @pytest.mark.asyncio
+    async def test_the_run_endpoint_plans_with_runtime_values(
+        self, ems_world: EnergyManagement, config_eos: ConfigEOS
+    ) -> None:
+        """A run with runtime values is published and reproducible from its parameters."""
+        from akkudoktoreos.optimization.ohmrakel42.ohmrakel42parameters import (
+            parameters_from_dict,
+            parameters_to_dict,
+        )
+        from akkudoktoreos.server import eos
+
+        configure(config_eos, SIMPLE_DEVICES)
+        client = TestClient(eos.app)
+        body = {"soc": SIMPLE_SOC, "forecasts": forecast_series("optimize_input_1.json", 3600)}
+
+        response = client.post(self.RUN_PATH, json=body)
+
+        assert response.status_code == 200, response.text
+        solution = Ohmrakel42Solution.model_validate(response.json())
+        assert solution.battery_ids == ["bat1"] and not solution.warm_started
+        assert solution.storage_limits["bat1"].initial_soc_percentage == SIMPLE_SOC["bat1"]
+        plan = client.get("/v1/energy-management/plan").json()
+        assert plan["id"] == solution.energy_management_plan_id
+        latest = ems_world.optimizer_run("OHMRAKEL42")
+        assert latest is not None
+        stored = parameters_to_dict(latest.parameters)
+        assert parameters_to_dict(parameters_from_dict(stored)) == stored
+
+        # An event: the vehicle is planned first, starting from the last plan.
+        again = client.post(self.RUN_PATH, json={**body, "changed_devices": ["ev1"]})
+        assert again.status_code == 200, again.text
+        assert again.json()["warm_started"]
+        latest = ems_world.optimizer_run("OHMRAKEL42")
+        assert latest is not None and latest.parameters.changed_devices == ("ev1",)
+
+    @pytest.mark.asyncio
+    async def test_query_parameters_and_an_invalid_body_are_problems_422(
+        self, ems_world: EnergyManagement, config_eos: ConfigEOS
+    ) -> None:
+        """Settings belong in the configuration; a body that does not validate is rejected."""
+        from akkudoktoreos.server import eos
+
+        configure(config_eos, SIMPLE_DEVICES)
+        client = TestClient(eos.app)
+        query = client.post(f"{self.RUN_PATH}?horizon_hours=6", json={})
+        assert query.status_code == 422
+        assert query.json()["title"] == "Invalid optimization query"
+        invalid = client.post(self.RUN_PATH, json={"soc": {"bat1": 150}})
+        assert invalid.status_code == 422
+        assert ems_world.optimizer_run("OHMRAKEL42") is None
+
+    @pytest.mark.asyncio
+    async def test_a_failed_run_is_a_problem_503(
+        self,
+        ems_world: EnergyManagement,
+        config_eos: ConfigEOS,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """A run that produces no solution answers 503; the cause is in the log."""
+        from akkudoktoreos.optimization.ohmrakel42.ohmrakel42optimizer import (
+            Ohmrakel42Optimizer,
+        )
+        from akkudoktoreos.server import eos
+
+        def broken(self: Any, parameters: Any) -> Any:
+            raise RuntimeError("solver crashed")
+
+        monkeypatch.setattr(Ohmrakel42Optimizer, "run", broken)
+        configure(config_eos, SIMPLE_DEVICES)
+        response = TestClient(eos.app).post(self.RUN_PATH, json={})
+        assert response.status_code == 503
+        assert response.json()["title"] == "OHMRAKEL42 optimization failed"
 
     @pytest.mark.asyncio
     async def test_the_endpoints_deliver_the_types(

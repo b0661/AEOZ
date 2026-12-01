@@ -103,6 +103,6 @@ class Ohmrakel42Request(PydanticBaseModel):
         description=(
             "Ids of devices an event concerns (a vehicle that leaves earlier, a battery that "
             "fails, a block of the heat pump). They are planned first, starting from the plan "
-            "of the last run. An unknown id is an error."
+            "of the last run. An unknown id is ignored and logged as an error."
         ),
     )

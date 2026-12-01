@@ -675,7 +675,7 @@ def output_of(
     """Return the output of a run: what its consumers read, as JSON values."""
     return {
         "error": None,
-        "solution": ohmrakel42api.solution_of(parameters, result).model_dump(mode="json"),
+        "solution": ohmrakel42api.solution_of(result).model_dump(mode="json"),
         "optimization_solution": optimization_solution.model_dump(mode="json"),
         "plan": plan.model_dump(mode="json"),
         "thermal_plans": [

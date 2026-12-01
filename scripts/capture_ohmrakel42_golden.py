@@ -13,7 +13,11 @@ controlled. Prediction providers are updated in the copy as a live run would do 
 
 Usage, on the live host in the environment of the installed snapshot::
 
-    python capture_ohmrakel42_golden.py --eos-dir /path/to/EOS_DIR --name live_house
+    TZ=Europe/Berlin python capture_ohmrakel42_golden.py --eos-dir /path/to/EOS_DIR --name live_house
+
+Run it with the host in the installation's time zone (``TZ``): some keys of the output render
+in the host's zone, and the golden test replays in the installation's zone. Without a live
+installation, ``generate_ohmrakel42_environment.py`` builds an artificial one to capture.
 
 Review the written file before you commit it: it holds the configuration and the measured
 histories of the installation (secrets, location and server/adapter settings are removed).
@@ -154,6 +158,8 @@ def anonymize(settings: Any, path: str = "") -> Any:
                 continue
             if path == "general" and key in DROPPED_GENERAL_KEYS:
                 continue
+            if key == "import_file_path":  # a host path; the replay never imports
+                continue
             if SECRET_KEY_PATTERN.search(key) and value not in (None, "", [], {}):
                 result[key] = ANONYMOUS
                 continue
@@ -179,7 +185,9 @@ def user_profiles(data_folder: Path) -> dict[str, str]:
     }
 
 
-async def capture(name: str, originals: dict[Path, Path]) -> dict[str, Any]:
+async def capture(
+    name: str, originals: dict[Path, Path], description: Optional[str] = None
+) -> dict[str, Any]:
     """Run preparation and planning once with recording proxies; return the golden input.
 
     Args:
@@ -250,7 +258,9 @@ async def capture(name: str, originals: dict[Path, Path]) -> dict[str, Any]:
             }
         ]
     return {
-        "description": f"Captured on a live installation ({name}), snapshot e9f39ad5.",
+        "description": (
+            f"{description or 'Captured on a live installation'} ({name}), snapshot e9f39ad5."
+        ),
         "settings": settings,
         "runs": [{"start": now.isoformat(), "request": {}, "changed_devices": []}],
         "measurements": {},
@@ -276,6 +286,11 @@ def main(argv: Optional[list[str]] = None) -> int:
         "--name", required=True, help="Case name, lowercase letters, digits and '_'."
     )
     parser.add_argument("--out", type=Path, default=Path.cwd(), help="Output directory.")
+    parser.add_argument(
+        "--description",
+        default=None,
+        help="Where the case was captured; default 'Captured on a live installation'.",
+    )
     args = parser.parse_args(argv)
     if not re.fullmatch(r"[a-z0-9_]+", args.name):
         parser.error("--name may contain lowercase letters, digits and '_' only.")
@@ -295,7 +310,7 @@ def main(argv: Optional[list[str]] = None) -> int:
             os.environ["EOS_CONFIG_DIR"] = str(config_dir)
         else:
             os.environ.pop("EOS_CONFIG_DIR", None)
-        case = asyncio.run(capture(args.name, originals))
+        case = asyncio.run(capture(args.name, originals, args.description))
 
     args.out.mkdir(parents=True, exist_ok=True)
     target = args.out / f"golden_{args.name}_input.json"

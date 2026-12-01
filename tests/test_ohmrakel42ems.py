@@ -227,7 +227,7 @@ class TestEnergyManagement:
         )
 
     @pytest.mark.asyncio
-    async def test_a_changed_device_is_planned_first_and_an_unknown_one_fails_the_run(
+    async def test_a_changed_device_is_planned_first_and_an_unknown_one_is_ignored(
         self, ems_world: EnergyManagement, config_eos: ConfigEOS
     ) -> None:
         configure(config_eos, SIMPLE_DEVICES)
@@ -242,21 +242,24 @@ class TestEnergyManagement:
         assert first is not None and event is not None
         assert event.warm_started
         assert event.objective["total_eur"] <= first.objective["total_eur"] + 1e-6
-        published = ems_world.optimizer_run("OHMRAKEL42")
-        # An unknown device fails the run: the energy management logs the cause, publishes nothing.
-        assert await planned(changed_devices=["ghost"]) is None
-        # The failed run left the energy management usable and the last run in place.
+        # An unknown device is ignored (logged): the run plans the known ones first.
+        ignored = await planned(changed_devices=["ghost", "ev1"])
+        assert ignored is not None and ignored.warm_started
         assert EnergyManagement.stage() == EnergyManagementStage.IDLE
-        assert ems_world.optimizer_run("OHMRAKEL42") is published
-        assert await planned() is not None
 
     @pytest.mark.asyncio
-    async def test_a_failed_planning_publishes_nothing(
+    async def test_a_configuration_without_inverter_still_gives_a_plan(
         self, ems_world: EnergyManagement, config_eos: ConfigEOS
     ) -> None:
+        """The preparation never fails: grid energy only, the battery is left out."""
         configure(config_eos, {**SIMPLE_DEVICES, "inverters": {}})
-        assert await run(ems_world, START, request_for(3600, SIMPLE_SOC)) is None
-        assert ems_world.optimizer_run("OHMRAKEL42") is None and ems_world.plan() is None
+        assert await run(ems_world, START, request_for(3600, SIMPLE_SOC)) is not None
+        solution = native(ems_world)
+        assert solution is not None and solution.battery_ids == []
+        assert solution.vehicle_ids == ["ev1"] and solution.appliance_ids == ["dishwasher"]
+        plan = ems_world.plan()
+        assert plan is not None
+        assert {i.resource_id for i in plan.instructions} == {"ev1", "dishwasher"}
         assert EnergyManagement.stage() == EnergyManagementStage.IDLE
 
     @pytest.mark.asyncio

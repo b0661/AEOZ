@@ -135,16 +135,16 @@ class ThermalResolver(ConfigMixin, MeasurementMixin, PredictionMixin):
             absences: Reported absences of this run, for the presence forecast.
         """
         self.grid = grid
-        self.blocks = blocks or {}
         self.absences = absences or []
         self._forecast: dict[str, tuple[list[PresenceEstimate], int]] = {}
-        unknown = set(self.blocks) - {
-            s.device_id for s in self.config.devices.heat_sources.values() if s.enabled
-        }
+        enabled = {s.device_id for s in self.config.devices.heat_sources.values() if s.enabled}
+        unknown = set(blocks or {}) - enabled
         if unknown:
-            raise ValueError(
-                f"Blocks supplied for unknown or disabled heat sources: {sorted(unknown)}."
+            logger.error(
+                "OHMRAKEL42: Blocks supplied for unknown or disabled heat sources: {}; ignored.",
+                sorted(unknown),
             )
+        self.blocks = {key: value for key, value in (blocks or {}).items() if key in enabled}
 
     def _blocked(self, source_id: str) -> Optional[np.ndarray]:
         """Return the blocked mask per slot of a heat source, None without blocks."""
@@ -202,8 +202,9 @@ class ThermalResolver(ConfigMixin, MeasurementMixin, PredictionMixin):
                 raise
             except Exception as exc:
                 message = str(exc) or type(exc).__name__
-                logger.warning(
-                    "Heat source {} is not planned, the other devices are: {}",
+                logger.error(
+                    "OHMRAKEL42: Heat source {} cannot be planned, left out (the other devices "
+                    "are planned): {}",
                     source.device_id,
                     message,
                 )

@@ -4,6 +4,7 @@ from typing import Any, Optional
 
 import numpy as np
 import pandas as pd
+from loguru import logger
 
 from akkudoktoreos.optimization.ohmrakel42.ohmrakel42grid import TimeGrid
 from akkudoktoreos.utils.datetimeutil import (
@@ -91,8 +92,11 @@ async def read_series(
     if supplied is not None:
         return np.asarray(supplied, dtype=float)
     if updated is not None and not updated[0]:
-        await prediction.update_data()
         updated[0] = True
+        try:
+            await prediction.update_data()
+        except Exception as exc:
+            logger.error("OHMRAKEL42: Prediction update failed, using stored data: {}", exc)
     end = grid.start.add(hours=grid.prediction_hours)
     values = await bounded_forecast_array(
         prediction,

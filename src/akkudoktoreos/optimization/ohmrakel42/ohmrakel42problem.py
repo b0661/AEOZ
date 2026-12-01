@@ -149,8 +149,8 @@ class PlanningProblem:
             raise ValueError(
                 f"first_slot_fraction must be in (0, 1], got {self.first_slot_fraction}."
             )
-        if not self.inverters:
-            raise ValueError("At least one inverter is required.")
+        if not self.inverters and (self.pv_wh.any() or self.tail_pv_wh.any()):
+            raise ValueError("PV needs an inverter; without one the PV energy must be 0.")
         attached = [i.battery_index for i in self.inverters if i.battery_index is not None]
         if sorted(attached) != list(range(len(self.batteries))):
             raise ValueError("Each battery needs exactly one inverter that refers to its index.")

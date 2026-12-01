@@ -153,7 +153,25 @@ the heat source ids and the cause. Water and buffer distributions are not suppor
 ## Output
 
 The automatic energy management runs OHMRAKEL42 when it is the selected algorithm, see
-[automatic optimization](optimauto.md).
+[automatic optimization](optimauto.md). `POST /v1/energy-management/optimization/run/OHMRAKEL42`
+runs it at once, with optional runtime values in the body:
+
+- `soc`: state of charge per device [%], instead of the measurement,
+- `forecasts`: from local midnight, one value per slot of the configured interval:
+  `pv_forecast_wh` and `total_load` in Wh per slot, `electricity_price_per_wh` and
+  `feed_in_tariff_per_wh` in EUR per Wh,
+- `vehicle_available`: per vehicle, plugged in or not, one value per slot of the control horizon,
+- `heat_source_blocks`: per heat source, periods (`start`, `end`) in which it must not run,
+- `absences`: reported absences of this run, like `presence.absences`,
+- `changed_devices`: ids of devices an event concerns; they are planned first, starting from the
+  last plan.
+
+The endpoint runs OHMRAKEL42 whatever `optimization.algorithm` selects. Its plan, solution and
+thermal plans are published like those of an automatic run and stay until the next run; the
+response is the native solution. Runtime values that do not fit are ignored with an error log,
+like other invalid inputs. Query parameters and a body that does not validate are rejected
+(422); a run that produces no solution, for example while the energy management is disabled,
+answers 503.
 
 - Series per slot, forecasts and planned heat:
   `GET /v1/energy-management/optimization/solution`

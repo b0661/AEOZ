@@ -12,10 +12,11 @@ import dataclasses
 from typing import TYPE_CHECKING, Any, Optional
 
 import numpy as np
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Body, Depends, Request
 from pydantic import ConfigDict, Field
 
 from akkudoktoreos.core.pydantic import PydanticBaseModel
+from akkudoktoreos.optimization.ohmrakel42.ohmrakel42request import Ohmrakel42Request
 from akkudoktoreos.optimization.optimizer import (
     OptimizerApi,
     OptimizerProblem,
@@ -248,11 +249,10 @@ class Ohmrakel42Solution(PydanticBaseModel):
 # ----------------------------------------------------------------------------------------------
 
 
-def solution_of(parameters: Ohmrakel42Parameters, result: Ohmrakel42Result) -> Ohmrakel42Solution:
+def solution_of(result: Ohmrakel42Result) -> Ohmrakel42Solution:
     """Return the native solution of a run.
 
     Args:
-        parameters: The optimization parameters of the run.
         result: The result of the run.
 
     Returns:
@@ -454,7 +454,7 @@ async def fastapi_energy_management_optimization_solution_ohmrakel42_get(
                 "Did you run the optimization/ energy management?"
             ),
         )
-    return solution_of(latest.parameters, latest.result)
+    return solution_of(latest.result)
 
 
 @router.get(
@@ -481,3 +481,45 @@ async def fastapi_energy_management_optimization_solution_ohmrakel42_thermal_pla
             ),
         )
     return list(thermal_plans(latest.parameters, latest.result))
+
+
+@router.post("/v1/energy-management/optimization/run/OHMRAKEL42", tags=["energy-management"])
+async def fastapi_energy_management_optimization_run_ohmrakel42_post(
+    request: Request,
+    parameters: Ohmrakel42Request = Body(default_factory=Ohmrakel42Request),
+    trigger: RunTrigger = Depends(run),
+) -> Ohmrakel42Solution:
+    """Run OHMRAKEL42 now with the stored configuration and optional runtime values.
+
+    The body may carry the state of charge per device (`soc`), forecast series from local
+    midnight (`forecasts`), the plug-in times of vehicles (`vehicle_available`), periods in
+    which a heat source must not run (`heat_source_blocks`), reported absences (`absences`) and
+    the devices an event concerns (`changed_devices`; they are planned first, starting from the
+    last plan). An empty body runs with the configured providers and measurements. Hardware,
+    tariffs and schedules belong in the configuration; query parameters are rejected.
+
+    The run is published like an automatic one (plan, solution, thermal plans) and is
+    reproducible from its stored optimization parameters.
+    """
+    from akkudoktoreos.optimization.ohmrakel42.ohmrakel42result import Ohmrakel42Result
+
+    if request.query_params:
+        raise OptimizerProblem(
+            status=422,
+            title="Invalid optimization query",
+            detail="Configure optimization settings; query overrides are not supported.",
+        )
+    result = await trigger(request=parameters)
+    if result is None:
+        raise OptimizerProblem(
+            status=503,
+            title="OHMRAKEL42 optimization failed",
+            detail="No new solution was produced; the log names the cause.",
+        )
+    if not isinstance(result, Ohmrakel42Result):
+        raise OptimizerProblem(
+            status=500,
+            title="Unexpected optimization algorithm result",
+            detail="OHMRAKEL42 did not return its native result type.",
+        )
+    return solution_of(result)

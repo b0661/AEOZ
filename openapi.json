@@ -8,7 +8,7 @@
       "name": "Apache 2.0",
       "url": "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
-    "version": "v0.3.0.dev2611302378159422"
+    "version": "v0.3.0.dev2612010981609802"
   },
   "paths": {
     "/v1/measurement/battery-capacity/{battery_id}": {
@@ -1249,6 +1249,47 @@
                   },
                   "type": "array",
                   "title": "Response Fastapi Energy Management Optimization Solution Ohmrakel42 Thermal Plan Get V1 Energy Management Optimization Solution Ohmrakel42 Thermal Plan Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/energy-management/optimization/run/OHMRAKEL42": {
+      "post": {
+        "tags": [
+          "energy-management"
+        ],
+        "summary": "Fastapi Energy Management Optimization Run Ohmrakel42 Post",
+        "description": "Run OHMRAKEL42 now with the stored configuration and optional runtime values.\n\nThe body may carry the state of charge per device (`soc`), forecast series from local\nmidnight (`forecasts`), the plug-in times of vehicles (`vehicle_available`), periods in\nwhich a heat source must not run (`heat_source_blocks`), reported absences (`absences`) and\nthe devices an event concerns (`changed_devices`; they are planned first, starting from the\nlast plan). An empty body runs with the configured providers and measurements. Hardware,\ntariffs and schedules belong in the configuration; query parameters are rejected.\n\nThe run is published like an automatic one (plan, solution, thermal plans) and is\nreproducible from its stored optimization parameters.",
+        "operationId": "fastapi_energy_management_optimization_run_ohmrakel42_post_v1_energy_management_optimization_run_OHMRAKEL42_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Ohmrakel42Request"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ohmrakel42Solution"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -16238,6 +16279,207 @@
         ],
         "title": "OMBCStatus",
         "description": "Reports the current operational status of an Operation Mode Based Control system.\n\nThis model provides real-time status information about an OMBC-controlled device,\nincluding which operation mode is currently active, how it is configured,\nand information about recent mode transitions. It enables monitoring of the\ndevice's operational state and tracking mode transition history."
+      },
+      "Ohmrakel42AbsenceRequest": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start",
+            "examples": [
+              "2026-12-24T08:00:00+01:00"
+            ]
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End",
+            "examples": [
+              "2026-12-28T18:00:00+01:00"
+            ]
+          },
+          "zone_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 16,
+            "title": "Zone Ids"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label",
+            "examples": [
+              "Holiday"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "start"
+        ],
+        "title": "Ohmrakel42AbsenceRequest",
+        "description": "A reported absence of this run (away from ... until ...).\n\nSame fields and checks as ``presence.absences`` of the configuration: ``start``/``end`` are\nISO date-times; a value with an offset is exact, one without is read in the installation's\ntime zone. ``end=None`` means \"until revoked\". ``zone_ids`` limits the entry to some presence\nareas (empty = all areas)."
+      },
+      "Ohmrakel42BlockedIntervalRequest": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "End"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "Ohmrakel42BlockedIntervalRequest",
+        "description": "A period in which a heat source must not run (a block by the user or the grid operator)."
+      },
+      "Ohmrakel42ForecastsRequest": {
+        "properties": {
+          "pv_forecast_wh": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pv Forecast Wh"
+          },
+          "total_load": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Load"
+          },
+          "electricity_price_per_wh": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Electricity Price Per Wh"
+          },
+          "feed_in_tariff_per_wh": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feed In Tariff Per Wh"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Ohmrakel42ForecastsRequest",
+        "description": "External series from local midnight on the optimization grid, in slot Wh and EUR per Wh.\n\nThe grid interval is configured in the optimization settings. Omitted series are read from\nthe configured providers, preserving their raw coverage."
+      },
+      "Ohmrakel42Request": {
+        "properties": {
+          "soc": {
+            "additionalProperties": {
+              "type": "number",
+              "maximum": 100.0,
+              "minimum": 0.0
+            },
+            "type": "object",
+            "title": "Soc"
+          },
+          "forecasts": {
+            "$ref": "#/components/schemas/Ohmrakel42ForecastsRequest"
+          },
+          "vehicle_available": {
+            "additionalProperties": {
+              "items": {
+                "type": "boolean"
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Vehicle Available",
+            "description": "Per vehicle id whether it is plugged in, one value per slot from the run on. A vehicle without an entry is plugged in all the time."
+          },
+          "heat_source_blocks": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/Ohmrakel42BlockedIntervalRequest"
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Heat Source Blocks",
+            "description": "Per heat source id the periods in which it must not run. A slot that overlaps a period is blocked."
+          },
+          "absences": {
+            "items": {
+              "$ref": "#/components/schemas/Ohmrakel42AbsenceRequest"
+            },
+            "type": "array",
+            "title": "Absences",
+            "description": "Reported absences of this run, added to presence.absences of the configuration for the presence forecast of the thermal zones."
+          },
+          "changed_devices": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Changed Devices",
+            "description": "Ids of devices an event concerns (a vehicle that leaves earlier, a battery that fails, a block of the heat pump). They are planned first, starting from the plan of the last run. An unknown id is ignored and logged as an error."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Ohmrakel42Request",
+        "description": "Supply observations while hardware, tariffs and scheduling remain in the configuration.\n\nAn explicit SoC takes precedence over a fresh measurement. Without a usable measurement a\nstorage starts at 0 % and a warning says so."
       },
       "Ohmrakel42SearchSettings": {
         "properties": {

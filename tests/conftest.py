@@ -1203,7 +1203,7 @@ def ohmrakel42_views(outcome: Any, plan_ttl_seconds: int = 1800) -> Any:
     parameters = Ohmrakel42Parameters(task=outcome.task, plan_ttl_seconds=plan_ttl_seconds)
     result = Ohmrakel42Result(outcome, warm_start_of(outcome.task, outcome.plan))
     return SimpleNamespace(
-        solution=ohmrakel42api.solution_of(parameters, result),
+        solution=ohmrakel42api.solution_of(result),
         optimization_solution=optimization_solution_of(
             outcome.task, outcome.plan, outcome.result, outcome.breakdown, outcome.generated_at
         ),

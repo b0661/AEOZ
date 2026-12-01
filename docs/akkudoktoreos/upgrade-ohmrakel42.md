@@ -62,11 +62,15 @@ These settings keep their names and meaning; nothing to do:
 | `GET /v1/energy-management/optimization/solution/OHMRAKEL42` | unchanged |
 | `GET /v1/energy-management/plan`, `GET /v1/energy-management/optimization/solution` | unchanged |
 | `/v1/thermal/absences` (report, back home, change, delete) | unchanged |
-| `POST /v1/energy-management/run` with runtime values | not available yet (automatic runs only) |
+| `POST /v1/energy-management/run` with runtime values | `POST /v1/energy-management/optimization/run/OHMRAKEL42` |
 | `POST /v1/optimize`, `POST /optimize` | run GENETIC and GENETIC0 again, not OHMRAKEL42 |
 | `GET .../optimization/solution/GENETIC/pdf`, `GET /visualization_results.pdf` | reports of GENETIC and GENETIC0 |
 
-A Node-RED flow or a script that reads the thermal plan needs the new path. Flows that read the
+A Node-RED flow or a script that reads the thermal plan or starts runs needs the new paths. The
+run endpoint takes the same body as before (`soc`, `forecasts`, `vehicle_available`,
+`heat_source_blocks`, `absences`, `changed_devices`) and returns the native solution instead of
+the plan; read the plan from `GET /v1/energy-management/plan`. An unknown id in
+`changed_devices` no longer rejects the run; it is ignored and logged. Flows that read the
 instructions (`op_mode`, `op_factor`) or the device columns of the solution need no change. The
 `genetic_*` columns of the solution exist only with at most one battery and one vehicle, as on the
 test branch; with more devices use the device columns. The native solution keeps its fields;

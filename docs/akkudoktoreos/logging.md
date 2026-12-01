@@ -89,7 +89,7 @@ the formatted `text` and the loguru `record` (level, message, time and more):
 
 ```bash
 # the newest warning
-curl "http://localhost:8503/v1/logging/log?tail=true&limit=1&level=WARNING"
+curl "http://localhost:8603/v1/logging/log?tail=true&limit=1&level=WARNING"
 ```
 
 :::{admonition} Note

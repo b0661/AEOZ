@@ -91,11 +91,11 @@
   },
   "server": {
     "host": "0.0.0.0",
-    "port": 8503,
+    "port": 8603,
     "verbose": true,
     "startup_eosdash": true,
     "eosdash_host": "0.0.0.0",
-    "eosdash_port": 8504
+    "eosdash_port": 8604
   },
   "utils": {}
 }

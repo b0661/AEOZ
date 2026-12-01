@@ -184,9 +184,9 @@ def format_endpoint(path: str, method: str, details: dict, devel: bool = False) 
         path.lower().strip().replace("/", "_").replace(".", "_").replace("{", "_").replace("}", "_")
     )
     link_method = f"_{method.lower()})"
-    # [local](http://localhost:8503/docs#/default/fastapi_config_get_v1_config_get)
+    # [local](http://localhost:8603/docs#/default/fastapi_config_get_v1_config_get)
     local_path = (
-        "[local](http://localhost:8503/docs#/default/" + link_summary + link_path + link_method
+        "[local](http://localhost:8603/docs#/default/" + link_summary + link_path + link_method
     )
     # [swagger](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_strompreis_strompreis_get)
     akkudoktoreos_main_path = (

@@ -400,7 +400,7 @@ def _fetch_cec_names(kind: str) -> tuple[str, ...]:
         return ()
     host, port = eos_server_address
     # host = "127.0.0.1"
-    # port = 8503
+    # port = 8603
     server = f"http://{host}:{port}"
     path = f"/v1/prediction/pvforecast/pvlib/{kind}"
     try:

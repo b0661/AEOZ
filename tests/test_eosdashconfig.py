@@ -84,7 +84,7 @@ class TestEOSdashConfig:
             values = json.load(fd)
         config_details = create_config_details(type(config_eos), values)
         assert any(
-            item["name"] == "server.eosdash_port" and item["value"] == "8504"
+            item["name"] == "server.eosdash_port" and item["value"] == "8604"
             for key, item in config_details.items()
         )
         assert any(

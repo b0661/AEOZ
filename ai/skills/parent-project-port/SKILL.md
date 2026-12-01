@@ -72,6 +72,9 @@ and its own `Ported-from:` trailer naming the new head. Never re-port the whole 
 - **Parameters are dataclasses**: Pydantic stays in the request (`<Name><Thing>Request`); the
   parameters are dataclasses (ADR 0009).
 - **Date-times** through `datetimeutil`, zone per the `timezones` skill.
+- **Ports**: the parent project's 8503 (EOS), 8504 (EOSdash) and the example host ports 8505/8506
+  become 8603, 8604, 8605 and 8606, in code, docs, examples and tests (ADR 0016). Grep the
+  ported diff for `850[3-6]` and check each hit; numbers that are not ports stay.
 - **Architecture test**: `tests/test_architecture.py` passes without new baseline
   entries (ADR 0007).
 - Every other project rule in `AGENTS.md` and `ai/skills/`.

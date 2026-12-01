@@ -33,7 +33,7 @@ def get_default_host() -> str:
 
 def get_default_port() -> int:
     """Default port for EOS."""
-    return 8503
+    return 8603
 
 
 def get_host_ip() -> str:
@@ -401,9 +401,9 @@ class ServerCommonSettings(SettingsBaseModel):
     port: int = Field(
         default=get_default_port(),
         json_schema_extra={
-            "description": "EOS server IP port number. Defaults to 8503.",
+            "description": "EOS server IP port number. Defaults to 8603.",
             "examples": [
-                8503,
+                8603,
             ],
         },
     )
@@ -424,9 +424,9 @@ class ServerCommonSettings(SettingsBaseModel):
     eosdash_port: int = Field(
         default=get_default_port() + 1,
         json_schema_extra={
-            "description": "EOSdash server IP port number. Defaults to 8504.",
+            "description": "EOSdash server IP port number. Defaults to 8604.",
             "examples": [
-                8504,
+                8604,
             ],
         },
     )

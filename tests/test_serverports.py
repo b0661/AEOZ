@@ -40,7 +40,7 @@ def test_free_port_does_not_require_system_process_inspection(
 ) -> None:
     env = port_environment
 
-    assert server.wait_for_port_free(8503)
+    assert server.wait_for_port_free(8603)
 
     env.connections.assert_not_called()
     env.sleep.assert_not_called()
@@ -55,7 +55,7 @@ def test_occupied_port_remains_occupied_when_diagnostics_are_denied(
     env.probe.bind.side_effect = OSError(errno.EADDRINUSE, "Already bound")
     env.connections.side_effect = error
 
-    assert not server.wait_for_port_free(8503)
+    assert not server.wait_for_port_free(8603)
 
     env.connections.assert_called_once_with(kind="inet")
     env.sleep.assert_not_called()
@@ -68,7 +68,7 @@ def test_port_wait_respects_timeout_with_denied_diagnostics(
     env = port_environment
     env.probe.bind.side_effect = OSError(errno.EADDRINUSE, "Already bound")
 
-    assert not server.wait_for_port_free(8503, timeout=timeout)
+    assert not server.wait_for_port_free(8603, timeout=timeout)
 
     assert env.clock[0] == timeout
     assert all(call.args[0] <= 3 for call in env.sleep.call_args_list)
@@ -79,7 +79,7 @@ def test_port_becomes_available_during_wait(port_environment: SimpleNamespace) -
     env = port_environment
     env.probe.bind.side_effect = [OSError(errno.EADDRINUSE, "Already bound"), None]
 
-    assert server.wait_for_port_free(8503, timeout=5)
+    assert server.wait_for_port_free(8603, timeout=5)
 
     assert env.clock[0] == 3
     env.connections.assert_not_called()
@@ -93,11 +93,11 @@ def test_diagnostic_process_errors_do_not_change_occupied_result(
     env.probe.bind.side_effect = OSError(errno.EADDRINUSE, "Already bound")
     env.connections.side_effect = None
     env.connections.return_value = [
-        SimpleNamespace(pid=101, laddr=SimpleNamespace(port=8503)),
-        SimpleNamespace(pid=102, laddr=SimpleNamespace(port=8503)),
-        SimpleNamespace(pid=102, laddr=SimpleNamespace(port=8503)),
+        SimpleNamespace(pid=101, laddr=SimpleNamespace(port=8603)),
+        SimpleNamespace(pid=102, laddr=SimpleNamespace(port=8603)),
+        SimpleNamespace(pid=102, laddr=SimpleNamespace(port=8603)),
         SimpleNamespace(pid=103, laddr=SimpleNamespace(port=9000)),
-        SimpleNamespace(pid=None, laddr=SimpleNamespace(port=8503)),
+        SimpleNamespace(pid=None, laddr=SimpleNamespace(port=8603)),
     ]
     inaccessible = Mock()
     inaccessible.cmdline.side_effect = error
@@ -106,7 +106,7 @@ def test_diagnostic_process_errors_do_not_change_occupied_result(
     process = Mock(side_effect=[inaccessible, accessible])
     monkeypatch.setattr(server.psutil, "Process", process)
 
-    assert not server.wait_for_port_free(8503)
+    assert not server.wait_for_port_free(8603)
 
     assert [call.args[0] for call in process.call_args_list] == [101, 102]
     accessible.cmdline.assert_called_once_with()
@@ -116,9 +116,9 @@ def test_port_with_unknown_owner_is_still_occupied(port_environment: SimpleNames
     env = port_environment
     env.probe.bind.side_effect = OSError(errno.EADDRINUSE, "Already bound")
     env.connections.side_effect = None
-    env.connections.return_value = [SimpleNamespace(pid=None, laddr=SimpleNamespace(port=8503))]
+    env.connections.return_value = [SimpleNamespace(pid=None, laddr=SimpleNamespace(port=8603))]
 
-    assert not server.wait_for_port_free(8503)
+    assert not server.wait_for_port_free(8603)
 
 
 def test_ipv6_listener_is_detected_after_free_ipv4_probe(
@@ -128,7 +128,7 @@ def test_ipv6_listener_is_detected_after_free_ipv4_probe(
     monkeypatch.setattr(server.socket, "has_ipv6", True)
     env.probe.bind.side_effect = [None, OSError(errno.EADDRINUSE, "IPv6 listener")]
 
-    assert not server.wait_for_port_free(8503)
+    assert not server.wait_for_port_free(8603)
 
     assert [call.args[0] for call in env.factory.call_args_list] == [
         socket.AF_INET,
@@ -147,7 +147,7 @@ def test_scoped_ipv6_port_probe_preserves_interface_id(
     """Linux requires an explicit scope ID when binding link-local IPv6 addresses."""
     env = port_environment
     address = f"fe80::1%{scope}"
-    scoped_sockaddr = ("fe80::1", 8503, 0, 3)
+    scoped_sockaddr = ("fe80::1", 8603, 0, 3)
     monkeypatch.setattr(server.socket, "has_ipv6", True)
     monkeypatch.setattr(
         server.psutil,
@@ -156,7 +156,7 @@ def test_scoped_ipv6_port_probe_preserves_interface_id(
     )
     resolver = Mock(
         side_effect=[
-            [(socket.AF_INET6, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", ("::", 8503, 0, 0))],
+            [(socket.AF_INET6, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", ("::", 8603, 0, 0))],
             [(socket.AF_INET6, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", scoped_sockaddr)],
         ]
     )
@@ -171,11 +171,11 @@ def test_scoped_ipv6_port_probe_preserves_interface_id(
 
     env.probe.bind.side_effect = bind
 
-    assert server.wait_for_port_free(8503) is not occupied
+    assert server.wait_for_port_free(8603) is not occupied
 
     env.probe.bind.assert_any_call(scoped_sockaddr)
     resolver.assert_called_with(
-        address, 8503, socket.AF_INET6, socket.SOCK_STREAM, 0, socket.AI_NUMERICHOST
+        address, 8603, socket.AF_INET6, socket.SOCK_STREAM, 0, socket.AI_NUMERICHOST
     )
 
 
@@ -189,14 +189,14 @@ def test_disabled_ipv6_does_not_block_free_ipv4_port(
     monkeypatch.setattr(server.socket, "has_ipv6", True)
     env.factory.side_effect = [env.probe, OSError(error_number, "IPv6 unavailable")]
 
-    assert server.wait_for_port_free(8503)
+    assert server.wait_for_port_free(8603)
 
 
 def test_socket_resource_error_is_not_reported_as_free(port_environment: SimpleNamespace) -> None:
     port_environment.factory.side_effect = OSError(errno.EMFILE, "No file descriptors")
 
     with pytest.raises(OSError) as error:
-        server.wait_for_port_free(8503)
+        server.wait_for_port_free(8603)
 
     assert error.value.errno == errno.EMFILE
 
@@ -204,10 +204,10 @@ def test_socket_resource_error_is_not_reported_as_free(port_environment: SimpleN
 def test_bind_permission_denied_is_not_reported_as_free(port_environment: SimpleNamespace) -> None:
     port_environment.probe.bind.side_effect = OSError(errno.EACCES, "Cannot bind")
 
-    assert not server.wait_for_port_free(8503)
+    assert not server.wait_for_port_free(8603)
 
 
-@pytest.mark.parametrize("port,timeout", [(-1, 0), (65536, 0), (8503, -1)])
+@pytest.mark.parametrize("port,timeout", [(-1, 0), (65536, 0), (8603, -1)])
 def test_port_wait_validates_arguments(
     port_environment: SimpleNamespace, port: int, timeout: int
 ) -> None:
@@ -279,6 +279,6 @@ def test_missing_interface_details_use_exclusive_probe(
     monkeypatch.setattr(server.psutil, "net_if_addrs", Mock(side_effect=psutil.AccessDenied()))
     env.probe.bind.side_effect = OSError(errno.EADDRINUSE, "Already bound")
 
-    assert not server.wait_for_port_free(8503)
+    assert not server.wait_for_port_free(8603)
 
     assert all(call.args[1] != socket.SO_REUSEADDR for call in env.probe.setsockopt.call_args_list)

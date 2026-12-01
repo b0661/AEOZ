@@ -454,7 +454,7 @@ too. Do not run `make clean` in the sandbox either. It deletes the host's `.venv
 ### Run EOS and EOSdash in the sandbox
 
 A server started in the sandbox can always be tested from within the same container, e.g. let the
-agent start it in the background and query it with `curl http://localhost:8503/v1/health`. A second
+agent start it in the background and query it with `curl http://localhost:8603/v1/health`. A second
 `./ai/run.sh` starts a separate container, which cannot reach it.
 
 To open EOS and EOSdash in the browser on the host:
@@ -466,7 +466,7 @@ To open EOS and EOSdash in the browser on the host:
    ```
 
    On Windows, set the variable first: `$env:AI_SANDBOX_PORTS = "1"` in PowerShell or
-   `set AI_SANDBOX_PORTS=1` in CMD. The ports 8503 (EOS) and 8504 (EOSdash) are published on the
+   `set AI_SANDBOX_PORTS=1` in CMD. The ports 8603 (EOS) and 8604 (EOSdash) are published on the
    host's loopback interface only, so they are not reachable from the network. Only one sandbox at a
    time can publish them. That's why publishing is off by default.
 
@@ -476,14 +476,14 @@ To open EOS and EOSdash in the browser on the host:
 
    ```bash
    uv run --frozen python -m akkudoktoreos.server.eos \
-       --host 0.0.0.0 --port 8503 --log_level DEBUG \
+       --host 0.0.0.0 --port 8603 --log_level DEBUG \
        --startup_eosdash false --reload true &
    uv run --frozen python -m akkudoktoreos.server.eosdash \
-       --host 0.0.0.0 --port 8504 --eos-host localhost --eos-port 8503 \
+       --host 0.0.0.0 --port 8604 --eos-host localhost --eos-port 8603 \
        --log_level DEBUG --reload true
    ```
 
-3. Open <http://localhost:8504> (EOSdash) or <http://localhost:8503/docs> (EOS REST API) in the
+3. Open <http://localhost:8604> (EOSdash) or <http://localhost:8603/docs> (EOS REST API) in the
    browser on the host.
 
 (ai-sandbox-github)=

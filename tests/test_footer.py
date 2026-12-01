@@ -20,9 +20,9 @@ from akkudoktoreos.server.dash.footer import Footer
 def test_footer_docs_link_uses_reachable_host(bind_host, request_host, expected_host):
     """The browser link must not expose a wildcard bind address."""
     with patch("akkudoktoreos.server.dash.footer.get_alive", return_value="alive") as health:
-        footer = BeautifulSoup(to_xml(Footer(bind_host, 8503, request_host)), "html.parser")
+        footer = BeautifulSoup(to_xml(Footer(bind_host, 8603, request_host)), "html.parser")
 
-    link = footer.find("a", href=f"http://{expected_host}:8503/docs")
+    link = footer.find("a", href=f"http://{expected_host}:8603/docs")
     assert link is not None
-    assert link.get_text(strip=True) == f"EOS {expected_host}:8503"
-    health.assert_called_once_with(bind_host, 8503)
+    assert link.get_text(strip=True) == f"EOS {expected_host}:8603"
+    health.assert_called_once_with(bind_host, 8603)

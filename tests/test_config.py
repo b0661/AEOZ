@@ -113,8 +113,8 @@ class TestConfigEOS:
 
     def test_config_from_env(self, monkeypatch, config_eos):
         """Test configuration from env."""
-        assert config_eos.server.port == 8503
-        assert config_eos.server.eosdash_port == 8504
+        assert config_eos.server.port == 8603
+        assert config_eos.server.eosdash_port == 8604
 
         monkeypatch.setenv("EOS_SERVER__PORT", "8553")
         monkeypatch.setenv("EOS_SERVER__EOSDASH_PORT", "8555")

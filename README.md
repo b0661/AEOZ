@@ -37,19 +37,19 @@ the configuration effort needed for the integration you should better use other 
 
 ### Start with Docker
 
-Run EOS with Docker (access dashboard at `http://localhost:8504`):
+Run EOS with Docker (access dashboard at `http://localhost:8604`):
 
 ```bash
 docker run -d \
   --name eos \
-  -p 8503:8503 \
-  -p 8504:8504 \
+  -p 8603:8603 \
+  -p 8604:8604 \
   -e OPENBLAS_NUM_THREADS=1 \
   -e OMP_NUM_THREADS=1 \
   -e MKL_NUM_THREADS=1 \
   -e EOS_SERVER__HOST=0.0.0.0 \
   -e EOS_SERVER__EOSDASH_HOST=0.0.0.0 \
-  -e EOS_SERVER__EOSDASH_PORT=8504 \
+  -e EOS_SERVER__EOSDASH_PORT=8604 \
   --ulimit nproc=65535:65535 \
   --ulimit nofile=65535:65535 \
   --security-opt seccomp=unconfined \
@@ -123,14 +123,14 @@ services:
       - OMP_NUM_THREADS=1
       - MKL_NUM_THREADS=1
       - EOS_SERVER__HOST=0.0.0.0
-      - EOS_SERVER__PORT=8503
+      - EOS_SERVER__PORT=8603
       - EOS_SERVER__EOSDASH_HOST=0.0.0.0
-      - EOS_SERVER__EOSDASH_PORT=8504
+      - EOS_SERVER__EOSDASH_PORT=8604
       # Change this to a random secret, e.g. output of: openssl rand -hex 32
       - EOS_SERVER__EOSDASH_SESSKEY=change-me
     ports:
-      - "8503:8503"   # EOS API
-      - "8504:8504"   # EOSdash
+      - "8603:8603"   # EOS API
+      - "8604:8604"   # EOSdash
     volumes:
       - ./data:/data
 ```
@@ -150,9 +150,9 @@ docker compose up -d
 
 4. **Access EOS**:
 
-   - API: http://localhost:8503
-   - API docs: http://localhost:8503/docs
-   - EOSdash: http://localhost:8504
+   - API: http://localhost:8603
+   - API docs: http://localhost:8603/docs
+   - EOSdash: http://localhost:8604
 
 Configuration and data are stored in `./data`.
 
@@ -208,7 +208,7 @@ export EOS_DIR=/path/to/your/config
 
 ### Configuration Methods
 
-1. **EOSdash** (Recommended) - Web interface at `http://localhost:8504`, with a setup assistant
+1. **EOSdash** (Recommended) - Web interface at `http://localhost:8604`, with a setup assistant
    for the first configuration (menu **Setup**)
 2. **Manual** - Edit `EOS.config.json` directly
 3. **API** - Use the [Server API](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json)
@@ -217,18 +217,18 @@ See the [documentation](https://bobbys-eos.readthedocs.io/) for all configuratio
 
 ## Port Configuration
 
-**Default ports**: 8503 (API), 8504 (Dashboard)
+**Default ports**: 8603 (API), 8604 (Dashboard)
 
 If running on shared systems (e.g., Synology NAS), these ports may conflict with system services. Reconfigure port mappings as needed:
 
 ```bash
-docker run -p 8505:8503 -p 8506:8504 ...
+docker run -p 8605:8603 -p 8606:8604 ...
 ```
 
 ## API Documentation
 
 Interactive API docs available at:
-- Swagger UI: `http://localhost:8503/docs`
+- Swagger UI: `http://localhost:8603/docs`
 - OpenAPI Spec: [View Online](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json)
 
 ## Resources

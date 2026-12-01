@@ -23,9 +23,9 @@ services:
       - PIP_NO_COLOR=1
       - EOS_SERVER__EOSDASH_SESSKEY=s3cr3t
       - EOS_SERVER__HOST=0.0.0.0
-      - EOS_SERVER__PORT=8503
+      - EOS_SERVER__PORT=8603
       - EOS_SERVER__EOSDASH_HOST=0.0.0.0
-      - EOS_SERVER__EOSDASH_PORT=8504
+      - EOS_SERVER__EOSDASH_PORT=8604
       - DOCKER_COMPOSE_DATA_DIR=${HOME}/.local/share/eos
     ulimits:
       nproc: 65535
@@ -35,8 +35,8 @@ services:
     restart: unless-stopped
     ports:
       # Configure what ports to expose on host
-      - "${EOS_SERVER__PORT}:8503"
-      - "${EOS_SERVER__EOSDASH_PORT}:8504"
+      - "${EOS_SERVER__PORT}:8603"
+      - "${EOS_SERVER__EOSDASH_PORT}:8604"
 
     # Volume mount configuration
     volumes:

@@ -34,7 +34,7 @@ Options (environment variables):
 
 - `AI_SANDBOX_REBUILD=1` – rebuild the image (e.g. after bumping the agent CLI versions in
   `Dockerfile`)
-- `AI_SANDBOX_PORTS=1` – publish the ports of `compose.yaml` (8503 EOS, 8504 EOSdash) on
+- `AI_SANDBOX_PORTS=1` – publish the ports of `compose.yaml` (8603 EOS, 8604 EOSdash) on
   `127.0.0.1` of the host. Off by default, as only one sandbox at a time can publish them.
   Start the servers with `--host 0.0.0.0` inside the container to make them reachable.
 - `AI_SANDBOX_SKILLS_RW=1` – make `ai/skills` writable in the sandbox, so the agent can update the

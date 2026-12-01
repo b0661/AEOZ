@@ -7,7 +7,7 @@ A freshly installed EOS runs, but it does not know your home yet: where it is, w
 looks like, what electricity costs and which devices it may plan for. The **setup assistant** of
 EOSdash takes you through these settings step by step.
 
-Open EOSdash - by default at [http://localhost:8504](http://localhost:8504), or with **Open Web UI**
+Open EOSdash - by default at [http://localhost:8604](http://localhost:8604), or with **Open Web UI**
 in the Home Assistant add-on - and select **Setup** in the menu.
 
 ![EOSdash setup assistant](../_static/eosdash_setup.png)

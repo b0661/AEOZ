@@ -50,7 +50,7 @@ class DashPage:
 
         Args:
             page: Browser page to use.
-            base_url: Base URL of EOSdash, e.g. ``http://127.0.0.1:8504``.
+            base_url: Base URL of EOSdash, e.g. ``http://127.0.0.1:8604``.
         """
         self.page = page
         self.base_url = base_url

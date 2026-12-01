@@ -9,7 +9,7 @@ allowing for seamless integration with a wide range of home automation systems.
 ## EOSdash
 
 `EOSdash` is a lightweight support dashboard for EOS. It is pre-integrated with EOS. When enabled,
-it can be accessed by navigating to [http://localhost:8503](http://localhost:8503) in your browser.
+it can be accessed by navigating to [http://localhost:8603](http://localhost:8603) in your browser.
 
 ## Node-RED
 

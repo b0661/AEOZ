@@ -119,8 +119,8 @@ ENV EOS_BUILD_VERSION=${BUILD_VERSION}
 
 ENTRYPOINT []
 
-EXPOSE 8503
-EXPOSE 8504
+EXPOSE 8603
+EXPOSE 8604
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
     CMD ["python", "-m", "akkudoktoreos.server.containerhealthcheck"]

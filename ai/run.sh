@@ -128,7 +128,7 @@ if grep -Eq '^[[:space:]]*ports:' <<<"$compose_text"; then
     ' <<<"$compose_text"; then
         echo "ERROR: compose.yaml publishes a port on a non-loopback interface." >&2
         echo "       Every entry under 'ports:' must start with '127.0.0.1:'." >&2
-        echo "       Change e.g. \"8503:8503\" to \"127.0.0.1:8503:8503\"." >&2
+        echo "       Change e.g. \"8603:8603\" to \"127.0.0.1:8603:8603\"." >&2
         exit 3
     fi
 fi

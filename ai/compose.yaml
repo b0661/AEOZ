@@ -82,8 +82,8 @@ services:
     # Add new ports here only when you have a concrete test need.
     # ------------------------------------------------------------------
     ports:
-      - "127.0.0.1:8503:8503"
-      - "127.0.0.1:8504:8504"
+      - "127.0.0.1:8603:8603"
+      - "127.0.0.1:8604:8604"
 
     # ------------------------------------------------------------------
     # Resource limits (defense in depth against runaway agents)

@@ -82,9 +82,9 @@
   "server": {
     "startup_eosdash": true,
     "host": "127.0.0.1",
-    "port": 8503,
+    "port": 8603,
     "eosdash_host": "127.0.0.1",
-    "eosdash_port": 8504
+    "eosdash_port": 8604
   },
   "weather": {
     "provider": "WeatherImport"

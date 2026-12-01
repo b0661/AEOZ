@@ -117,7 +117,7 @@ run:
 
 run-dev:
 	@echo "Starting EOS development server, please wait..."
-	$(PYTHON) -m akkudoktoreos.server.eos --host localhost --port 8503 --log_level DEBUG --startup_eosdash false --reload true
+	$(PYTHON) -m akkudoktoreos.server.eos --host localhost --port 8603 --log_level DEBUG --startup_eosdash false --reload true
 
 run-dash:
 	@echo "Starting EOSdash production server, please wait..."
@@ -125,7 +125,7 @@ run-dash:
 
 run-dash-dev:
 	@echo "Starting EOSdash development server, please wait..."
-	$(PYTHON) -m akkudoktoreos.server.eosdash --host localhost --port 8504 --eos-host localhost --eos-port 8503 --log_level DEBUG --reload true
+	$(PYTHON) -m akkudoktoreos.server.eosdash --host localhost --port 8604 --eos-host localhost --eos-port 8603 --log_level DEBUG --reload true
 
 # Target to setup tests.
 test-setup: install

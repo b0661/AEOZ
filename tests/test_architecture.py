@@ -1,6 +1,7 @@
-"""Architecture test for the optimizer boundaries (ADR 0003 to 0011).
+"""Architecture test: import rules between the parts of the code base (ADR 0007).
 
-Parses the imports of ``src/akkudoktoreos`` and checks these rules:
+Parses the imports of ``src/akkudoktoreos`` and checks the optimizer boundaries
+(ADR 0003 to 0011):
 
 - ``cross-optimizer``: an optimizer never imports another optimizer.
 - ``internals``: code outside an optimizer imports only the optimizer's package
@@ -20,8 +21,17 @@ Parses the imports of ``src/akkudoktoreos`` and checks these rules:
   it. The package and ``<name>optimizer.py`` may re-export the preparation, so
   the other modules import neither; only the package imports
   ``<name>optimizer.py``.
-- ``pydantic``: only the settings, request, preparation and API modules of an
-  optimizer import Pydantic; optimization parameters are dataclasses.
+- ``optimizer-pydantic``: only the settings, request, preparation and API
+  modules of an optimizer import Pydantic; optimization parameters are
+  dataclasses.
+
+It also parses the imports of ``tests`` and checks the rules for the whole code
+base:
+
+- ``pydantic-import``: only ``akkudoktoreos.core.pydantic`` imports Pydantic and
+  its companion packages (``PYDANTIC_PACKAGES``); every other module imports
+  their names from there (ADR 0015). ``akkudoktoreos.utils.datetimeutil`` is
+  exempt, ``core.pydantic`` depends on it.
 
 The output contract and the public request schema partly live in modules these
 rules ban; from them the roles in ``CONTRACT_ROLES`` may import the names in
@@ -43,7 +53,9 @@ from typing import Callable, Iterable, Iterator, Mapping, NamedTuple, Optional
 import pytest
 
 PACKAGE = "akkudoktoreos"
-SRC_DIR = Path(__file__).parent.parent / "src"
+ROOT_DIR = Path(__file__).parent.parent
+SRC_DIR = ROOT_DIR / "src"
+TESTS_DIR = ROOT_DIR / "tests"
 
 Optimizers = Mapping[str, tuple[str, ...]]
 
@@ -201,12 +213,27 @@ SHARED_CONFIG_MODULES: tuple[str, ...] = (
 PYDANTIC_MODULES: tuple[str, ...] = ("pydantic", "akkudoktoreos.core.pydantic")
 PYDANTIC_ROLES: tuple[str, ...] = ("settings", "request", "api")
 
+# Pydantic and its companion packages, imported only by the modules in
+# PYDANTIC_GATEWAYS; everything else imports their names from core.pydantic
+# (ADR 0015). datetimeutil is a gateway because core.pydantic imports it.
+PYDANTIC_PACKAGES: tuple[str, ...] = (
+    "pydantic",
+    "pydantic_core",
+    "pydantic_settings",
+    "pydantic_extra_types",
+    "numpydantic",
+)
+PYDANTIC_GATEWAYS: tuple[str, ...] = (
+    "akkudoktoreos.core.pydantic",
+    "akkudoktoreos.utils.datetimeutil",
+)
+
 # What an optimizer's settings model may import beyond the generic rules.
 SETTINGS_ALLOWED_MODULES: tuple[str, ...] = ("akkudoktoreos.config.configabc",)
 
 
 class Violation(NamedTuple):
-    """One import that breaks an optimizer boundary."""
+    """One import that breaks an architecture rule."""
 
     rule: str
     module: str
@@ -302,7 +329,7 @@ def _check(module: str, imported: str, optimizers: Optimizers) -> Iterator[Viola
         and not _is_preparation(module, own)
         and not any(_has_role(module, own, role) for role in PYDANTIC_ROLES)
     ):
-        yield Violation("pydantic", module, source)
+        yield Violation("optimizer-pydantic", module, source)
     if not _within(source, PACKAGE):
         return
     other = _optimizer_of(source, optimizers)
@@ -351,7 +378,9 @@ def _check(module: str, imported: str, optimizers: Optimizers) -> Iterator[Viola
                 and _within_any(source, SETTINGS_ALLOWED_MODULES + PYDANTIC_MODULES)
             )
         ):
-            rule = "pydantic" if _within_any(source, PYDANTIC_MODULES) else "world-access"
+            rule = (
+                "optimizer-pydantic" if _within_any(source, PYDANTIC_MODULES) else "world-access"
+            )
             yield Violation(rule, module, source)
             return
         if _names_hit(WORLD_NAMES, source, name) or (
@@ -367,14 +396,26 @@ def _check(module: str, imported: str, optimizers: Optimizers) -> Iterator[Viola
         yield Violation("world-access", module, source)
 
 
+def _check_pydantic_import(module: str, imported: str) -> Iterator[Violation]:
+    """Pydantic itself is imported only by the gateways (ADR 0015)."""
+    source, _, name = imported.partition(":")
+    if not name and _within_any(source, PYDANTIC_PACKAGES) and module not in PYDANTIC_GATEWAYS:
+        yield Violation("pydantic-import", module, source)
+
+
 @functools.cache
 def collect_violations() -> frozenset[Violation]:
-    """All boundary violations in the source tree."""
+    """All architecture rule violations in the source tree and the tests."""
     violations: set[Violation] = set()
     for path in sorted((SRC_DIR / PACKAGE).rglob("*.py")):
         module = _module_name(path)
         for imported in _imports(path, module):
             violations.update(_check(module, imported, OPTIMIZERS))
+            violations.update(_check_pydantic_import(module, imported))
+    for path in sorted(TESTS_DIR.rglob("*.py")):
+        module = _module_name(path, ROOT_DIR)
+        for imported in _imports(path, module):
+            violations.update(_check_pydantic_import(module, imported))
     return frozenset(violations)
 
 
@@ -401,23 +442,27 @@ def _write(path: Path, text: str = "") -> None:
     path.write_text(text, encoding="utf-8")
 
 
-class TestOptimizerArchitecture:
-    """Optimizer boundaries of ADR 0003 to 0011."""
+class TestArchitecture:
+    """The code base keeps its architecture rules (ADR 0007)."""
 
     def test_no_new_violations(self) -> None:
         new = collect_violations() - BASELINE
         assert not new, (
-            "Imports break the optimizer boundaries (see the optimizer-architecture "
-            "skill and ADR 0003 to 0011). Fix the code; do not extend BASELINE for new code:\n"
-            + _format(new)
+            "Imports break architecture rules (see tests/test_architecture.py, the "
+            "optimizer-architecture skill, ADR 0003 to 0011 and ADR 0015). Fix the code; "
+            "do not extend BASELINE for new code:\n" + _format(new)
         )
 
     def test_baseline_has_no_stale_entries(self) -> None:
         stale = BASELINE - collect_violations()
         assert not stale, (
             "These baseline entries no longer occur. Remove them from BASELINE in "
-            "tests/test_optimizerarchitecture.py:\n" + _format(stale)
+            "tests/test_architecture.py:\n" + _format(stale)
         )
+
+
+class TestOptimizerArchitecture:
+    """Optimizer boundaries of ADR 0003 to 0011."""
 
     @pytest.mark.parametrize(
         ("module", "imported", "rule"),
@@ -559,12 +604,12 @@ class TestOptimizerArchitecture:
             (
                 "akkudoktoreos.optimization.alpha.devices.alphabattery",
                 "pydantic",
-                "pydantic",
+                "optimizer-pydantic",
             ),
             (
                 "akkudoktoreos.optimization.alpha.alphaparameters",
                 "akkudoktoreos.core.pydantic",
-                "pydantic",
+                "optimizer-pydantic",
             ),
             # Only the settings model under optimization/ may import config.configabc.
             (
@@ -745,7 +790,7 @@ class TestOptimizerArchitecture:
             (
                 "akkudoktoreos.optimization.alpha.alphasimulation",
                 "from akkudoktoreos.core.pydantic import PydanticDateTimeDataFrame\n",
-                "pydantic",
+                "optimizer-pydantic",
             ),
             (
                 "akkudoktoreos.optimization.alpha.alphaconvert",
@@ -776,7 +821,7 @@ class TestOptimizerArchitecture:
                 "from akkudoktoreos.core.pydantic import PydanticBaseModel, "
                 "PydanticDateTimeDataFrame\n",
                 Violation(
-                    "pydantic",
+                    "optimizer-pydantic",
                     "akkudoktoreos.optimization.alpha.alphaconvert",
                     "akkudoktoreos.core.pydantic",
                 ),
@@ -810,3 +855,42 @@ class TestOptimizerArchitecture:
         imported = list(_imports(path, module))
         violations = {v for i in imported for v in _check(module, i, SYNTHETIC_OPTIMIZERS)}
         assert violations == {expected}
+
+
+class TestPydanticImport:
+    """Pydantic is imported only through core.pydantic (ADR 0015)."""
+
+    @pytest.mark.parametrize(
+        ("module", "source"),
+        [
+            ("akkudoktoreos.prediction.pvforecast", "from pydantic import Field\n"),
+            ("akkudoktoreos.server.dash.carditems", "from pydantic_core import PydanticUndefined\n"),
+            ("akkudoktoreos.config.config", "import pydantic_settings\n"),
+            ("akkudoktoreos.core.dataabc", "from numpydantic import NDArray\n"),
+            ("akkudoktoreos.server.dash.configuration", "from pydantic.fields import FieldInfo\n"),
+            ("akkudoktoreos.core.emplan", "from pydantic_extra_types.pendulum_dt import Date\n"),
+            ("tests.test_presence", "from pydantic import ValidationError\n"),
+            ("akkudoktoreos.thermal.thermalmodels", "def f():\n    import pydantic\n"),
+        ],
+    )
+    def test_detects_direct_import(self, tmp_path: Path, module: str, source: str) -> None:
+        path = tmp_path / "module.py"
+        _write(path, source)
+        violations = {v for i in _imports(path, module) for v in _check_pydantic_import(module, i)}
+        assert {v.rule for v in violations} == {"pydantic-import"}
+
+    @pytest.mark.parametrize(
+        ("module", "source"),
+        [
+            ("akkudoktoreos.prediction.pvforecast", "from akkudoktoreos.core.pydantic import Field\n"),
+            ("tests.test_presence", "from akkudoktoreos.core.pydantic import ValidationError\n"),
+            ("akkudoktoreos.core.pydantic", "from pydantic import BaseModel\n"),
+            ("akkudoktoreos.utils.datetimeutil", "from pydantic_core import core_schema\n"),
+            # A package whose name only starts with "pydantic".
+            ("akkudoktoreos.core.cache", "import pydanticx\n"),
+        ],
+    )
+    def test_allows(self, tmp_path: Path, module: str, source: str) -> None:
+        path = tmp_path / "module.py"
+        _write(path, source)
+        assert [v for i in _imports(path, module) for v in _check_pydantic_import(module, i)] == []

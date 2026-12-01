@@ -15,3 +15,14 @@ docstrings, naming, `assert`, logging, dependencies).
 - Keep abstractions proportionate; avoid unnecessary complexity.
 - Use the project's configured tools; do not introduce competing formatters or
   linters.
+
+## Pydantic
+
+- Import every Pydantic name from `akkudoktoreos.core.pydantic`, in source
+  and tests (`from akkudoktoreos.core.pydantic import Field, ValidationError`).
+  It is the one seam to `pydantic`, `pydantic_core`, `pydantic_settings`,
+  `pydantic_extra_types` and `numpydantic` (ADR 0015); only it and
+  `utils/datetimeutil.py` import these packages.
+- A name it does not re-export yet: add it to its imports and to `__all__`
+  in the same change.
+- `tests/test_architecture.py` (rule `pydantic-import`) enforces this.

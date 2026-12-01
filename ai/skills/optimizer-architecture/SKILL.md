@@ -26,7 +26,7 @@ and flag any conflict.
   solution: time zone, device IDs, run start and the prediction series the run
   used travel in the optimization parameters. The modules and names this
   covers are listed once, in `WORLD_MODULES`, `WORLD_NAMES` and `PREPARATION_BANNED_*` of
-  `tests/test_optimizerarchitecture.py`; that list is authoritative. Among
+  `tests/test_architecture.py`; that list is authoritative. Among
   them: `config`, `prediction`, `measurement`, `adapter`, `server`,
   `core.ems`, `core.cache`, the `core.*settings` and database modules, the
   `core.coreabc` mixins and getters, `OptimizationBase` and the shared device
@@ -156,7 +156,8 @@ classes `<Name><Role>`. This table is the one maintained copy; ADR 0010 links he
   an exception to the tuple rule; the algorithm and the simulation read the
   derived dataclasses, never the request.
 - Only `<name>settings.py`, `<name>request.py`, parameter preparation and
-  `<name>api.py` may import `pydantic` or `akkudoktoreos.core.pydantic`.
+  `<name>api.py` may import Pydantic names (always from
+  `akkudoktoreos.core.pydantic`, see the `python-quality` skill).
 
 ## Independence
 
@@ -213,7 +214,7 @@ tests pass unchanged.
 
 ## Enforcement
 
-`tests/test_optimizerarchitecture.py` (ADR 0007) checks the import rules above
+`tests/test_architecture.py` (ADR 0007) checks the import rules above
 against `BASELINE`, the violations that existed when it was introduced.
 
 - Parameter preparation is recognised by file name:

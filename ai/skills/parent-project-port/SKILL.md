@@ -72,7 +72,7 @@ and its own `Ported-from:` trailer naming the new head. Never re-port the whole 
 - **Parameters are dataclasses**: Pydantic stays in the request (`<Name><Thing>Request`); the
   parameters are dataclasses (ADR 0009).
 - **Date-times** through `datetimeutil`, zone per the `timezones` skill.
-- **Architecture test**: `tests/test_optimizerarchitecture.py` passes without new baseline
+- **Architecture test**: `tests/test_architecture.py` passes without new baseline
   entries (ADR 0007).
 - Every other project rule in `AGENTS.md` and `ai/skills/`.
 

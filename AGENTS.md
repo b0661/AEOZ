@@ -36,6 +36,11 @@ parent project (see `GLOSSARY.md`).
   NumPy, the standard library), converted right at the boundary. Applies to new
   and changed code; migrate existing direct calls only where the change touches
   them anyway. See the `timezones` skill for which zone to use.
+- **Import Pydantic names from `akkudoktoreos.core.pydantic`**, in source and
+  tests: it is the only module that imports `pydantic` and its companion
+  packages (`pydantic_core`, `pydantic_settings`, `pydantic_extra_types`,
+  `numpydantic`). Add a missing name to its re-exports. See the
+  `python-quality` skill.
 - **Optimization parameters are always valid**: their preparation never fails
   and never cancels an optimization run. See the `energy-domain` skill.
 - Commits written or co-written by an agent end with the trailer

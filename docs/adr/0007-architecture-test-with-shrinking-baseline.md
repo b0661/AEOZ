@@ -2,7 +2,7 @@
 
 The optimizer rules ([0003](0003-optimizers-see-only-their-optimization-parameters.md) to
 [0006](0006-optimizer-interface-prepare-run-convert.md)) are mostly import rules, and a skill alone
-does not stop an agent or a contributor from breaking them. So `tests/test_optimizerarchitecture.py`
+does not stop an agent or a contributor from breaking them. So `tests/test_architecture.py`
 parses the imports of the source tree with `ast` and fails when
 
 - an optimizer imports another optimizer,
@@ -43,6 +43,11 @@ are added to the baseline in the same commit. Moving or splitting a module is no
 entries are relabelled to the new module one to one, in the same commit and named in the pull
 request, and no entry is added. The test cannot see simulation physics moved into a new shared
 module, nor a helper missing from its list; both rely on review.
+
+The test started with the optimizer boundaries as `tests/test_optimizerarchitecture.py`. It is now
+`tests/test_architecture.py` and holds the import rules of the whole code base, under the same
+baseline discipline: the first is that only `core.pydantic` imports Pydantic
+([0015](0015-pydantic-is-imported-only-through-core-pydantic.md)), checked in the tests as well.
 
 ## Considered Options
 

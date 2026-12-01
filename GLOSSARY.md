@@ -130,6 +130,13 @@ _Avoid_: forecast tail
 The planned heat of a slot as a share of the largest heat the heat source can deliver in that
 slot.
 
+## Code base
+
+**Architecture test**:
+A test that enforces the import rules between the parts of the code base; the violations it
+tolerates are listed in a baseline that only shrinks.
+_Avoid_: import linter, optimizer architecture test
+
 ## AI-assisted development
 
 **Host**:

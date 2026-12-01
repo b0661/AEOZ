@@ -14,6 +14,7 @@ gives the command to accept it.
 
 import asyncio
 import builtins
+import dataclasses
 import json
 import math
 import re
@@ -37,9 +38,15 @@ from test_requestfixtures import (  # noqa: F401  (registers the fixture)
 )
 
 from akkudoktoreos.config.config import ConfigEOS
+from akkudoktoreos.core.emplan import EnergyManagementPlan
 from akkudoktoreos.core.ems import EnergyManagement
 from akkudoktoreos.measurement.quality import MeasurementSample
 from akkudoktoreos.optimization.ohmrakel42 import ohmrakel42api
+from akkudoktoreos.optimization.ohmrakel42.ohmrakel42parameters import (
+    Ohmrakel42Parameters,
+    parameters_from_dict,
+    parameters_to_dict,
+)
 from akkudoktoreos.optimization.ohmrakel42.ohmrakel42prepare import PlanningResolver
 from akkudoktoreos.optimization.ohmrakel42.ohmrakel42request import Ohmrakel42Request
 from akkudoktoreos.optimization.ohmrakel42.ohmrakel42result import Ohmrakel42Result
@@ -49,6 +56,7 @@ from akkudoktoreos.optimization.ohmrakel42.prepare.ohmrakel42preparedevices impo
 from akkudoktoreos.optimization.ohmrakel42.prepare.ohmrakel42preparethermal import (
     ThermalResolver,
 )
+from akkudoktoreos.optimization.optimization import OptimizationSolution
 from akkudoktoreos.optimization.optimizerregistry import get_optimizer
 from akkudoktoreos.prediction.presence import PresenceEstimate
 from akkudoktoreos.utils.datetimeutil import (
@@ -627,6 +635,7 @@ async def run_case(
     ems: EnergyManagement,
     config_eos: ConfigEOS,
     monkeypatch: pytest.MonkeyPatch,
+    parameters_of_runs: Optional[list[Optional[Ohmrakel42Parameters]]] = None,
 ) -> list[dict[str, Any]]:
     """Run every run of a case through the energy management; return the outputs per run."""
     config_eos.merge_settings_from_dict(main_settings(case["settings"]))
@@ -654,16 +663,45 @@ async def run_case(
     monkeypatch.setattr(ThermalResolver, "prediction", prediction)
     monkeypatch.setattr(DeviceResolver, "measurement", measurement)
     monkeypatch.setattr(PlanningResolver, "prediction", prediction)
-    return await run_case_with_patched_world(case, ems)
+    return await run_case_with_patched_world(case, ems, parameters_of_runs)
+
+
+def output_of(
+    parameters: Ohmrakel42Parameters,
+    result: Ohmrakel42Result,
+    optimization_solution: OptimizationSolution,
+    plan: EnergyManagementPlan,
+) -> dict[str, Any]:
+    """Return the output of a run: what its consumers read, as JSON values."""
+    return {
+        "error": None,
+        "solution": ohmrakel42api.solution_of(parameters, result).model_dump(mode="json"),
+        "optimization_solution": optimization_solution.model_dump(mode="json"),
+        "plan": plan.model_dump(mode="json"),
+        "thermal_plans": [
+            p.model_dump(mode="json") for p in ohmrakel42api.thermal_plans(parameters, result)
+        ],
+    }
 
 
 async def run_case_with_patched_world(
-    case: dict[str, Any], ems: EnergyManagement
+    case: dict[str, Any],
+    ems: EnergyManagement,
+    parameters_of_runs: Optional[list[Optional[Ohmrakel42Parameters]]] = None,
 ) -> list[dict[str, Any]]:
     """Run every run of a case against the measurement and prediction patched in already.
 
     Drives the optimizer of the registry as the energy management does: the run start is
     rounded down to the optimizer's slot, the previous result is the warm start.
+
+    Args:
+        case: The golden case.
+        ems: The energy management.
+        parameters_of_runs: Gets the optimization parameters of each run (None for a run whose
+            preparation failed), for the replay files.
+
+    Returns:
+        The masked outputs per run.
     """
     optimizer = get_optimizer("OHMRAKEL42")
     assert optimizer is not None
@@ -685,21 +723,100 @@ async def run_case_with_patched_world(
             optimization_solution, plan = await optimizer.convert(parameters, result)
         except Exception as exc:  # the snapshot raises on invalid input; record the cause
             outputs.append({"error": f"{type(exc).__name__}: {exc}"})
+            if parameters_of_runs is not None:
+                parameters_of_runs.append(None)
             continue
+        if parameters_of_runs is not None:
+            parameters_of_runs.append(parameters)
         previous = result
-        outputs.append(
-            {
-                "error": None,
-                "solution": ohmrakel42api.solution_of(parameters, result).model_dump(mode="json"),
-                "optimization_solution": optimization_solution.model_dump(mode="json"),
-                "plan": plan.model_dump(mode="json"),
-                "thermal_plans": [
-                    p.model_dump(mode="json")
-                    for p in ohmrakel42api.thermal_plans(parameters, result)
-                ],
-            }
-        )
+        outputs.append(output_of(parameters, result, optimization_solution, plan))
     return mask(json.loads(json.dumps(outputs)))
+
+
+def replay_path(name: str, run: int, prefix: str = "") -> Path:
+    """Path of the replay file of a run of a golden case."""
+    return DIR_GOLDEN / f"{prefix}replay_{name}_{run}.json"
+
+
+# Replays that always run; the others take long and run with ``pytest --finalize``.
+QUICK_REPLAYS = {
+    ("simple_3600", 0),
+    ("simple_dst_3600", 0),
+    ("heat_pump_3600", 0),
+    ("heat_pump_blocks_absence_3600", 0),
+    ("simple_warm_start_900", 1),  # from a stored warm start
+}
+
+
+def load_replay(name: str, run: int) -> dict[str, Any]:
+    """Return the stored replay file of a run of a golden case."""
+    return json.loads(replay_path(name, run).read_text(encoding="utf-8"))
+
+
+def replay_names() -> list[tuple[str, int]]:
+    """The stored replay files as (case, run)."""
+    names = []
+    for path in sorted(DIR_GOLDEN.glob("replay_*.json")):
+        case, run = path.stem[len("replay_") :].rsplit("_", 1)
+        names.append((case, int(run)))
+    return names
+
+
+def assert_same(decoded: Any, original: Any, path: str) -> None:
+    """Assert that a decoded value equals the original: types, dtypes, shapes, zones, values."""
+    assert type(decoded) is type(original), (path, type(decoded), type(original))
+    if dataclasses.is_dataclass(original):
+        for field in dataclasses.fields(original):
+            if field.init:
+                assert_same(
+                    getattr(decoded, field.name), getattr(original, field.name), f"{path}.{field.name}"
+                )
+    elif isinstance(original, np.ndarray):
+        assert (decoded.dtype, decoded.shape) == (original.dtype, original.shape), path
+        assert np.array_equal(decoded, original, equal_nan=original.dtype.kind == "f"), path
+    elif isinstance(original, (tuple, list)):
+        assert len(decoded) == len(original), path
+        for index, (item, expected) in enumerate(zip(decoded, original)):
+            assert_same(item, expected, f"{path}[{index}]")
+    elif isinstance(original, DateTime):
+        assert decoded.timestamp() == original.timestamp(), path
+        assert decoded.timezone_name == original.timezone_name, path
+        assert decoded.utcoffset() == original.utcoffset(), path
+    elif isinstance(original, float) and math.isnan(original):
+        assert math.isnan(decoded), path
+    elif hasattr(original, "model_dump"):
+        assert decoded.model_dump() == original.model_dump(), path
+    else:
+        assert decoded == original, (path, decoded, original)
+
+
+def check_replays(name: str, parameters_of_runs: list[Optional[Ohmrakel42Parameters]]) -> None:
+    """Compare the runs' parameters with their replay files; write ``new_replay_*`` on a miss.
+
+    A replay file holds the complete optimization parameters of one run of a golden case; its
+    expected output is the run's entry in the case's expected file.
+    """
+    missed = []
+    for run, parameters in enumerate(parameters_of_runs):
+        if parameters is None:
+            if replay_path(name, run).exists():
+                missed.append(f"rm {replay_path(name, run)}  # the run has no parameters now")
+            continue
+        replay = {"case": name, "run": run, **parameters_to_dict(parameters)}
+        # Lossless: what the file gives back is the parameters themselves.
+        assert_same(parameters_from_dict(json.loads(json.dumps(replay))), parameters, "parameters")
+        path = replay_path(name, run)
+        new_path = replay_path(name, run, prefix="new_")
+        stored = load_replay(name, run) if path.exists() else None
+        if stored == json.loads(json.dumps(replay)):
+            new_path.unlink(missing_ok=True)
+            continue
+        with new_path.open("w", encoding="utf-8", newline="\n") as handle:
+            json.dump(replay, handle, indent=1)
+            handle.write("\n")
+        missed.append(f"mv {new_path} {path}")
+    if missed:
+        pytest.fail("Replay files differ. Accept them with:\n" + "\n".join(missed))
 
 
 @pytest.fixture
@@ -730,7 +847,9 @@ class TestOhmrakel42Optimizer:
         # Some keys render in the host's zone: pin it to the installation's zone, so the stored
         # output does not depend on the host (a capture renders in its live host's zone).
         set_other_timezone(case["settings"].get("general", {}).get("timezone", TIMEZONE))
-        outputs = await run_case(case, ems_world, config_eos, monkeypatch)
+        parameters_of_runs: list[Optional[Ohmrakel42Parameters]] = []
+        outputs = await run_case(case, ems_world, config_eos, monkeypatch, parameters_of_runs)
+        check_replays(name, parameters_of_runs)
         if "captured_outputs" in case:
             # The replay of a capture gives what the live run gave.
             assert outputs == mask(case["captured_outputs"])
@@ -784,3 +903,99 @@ class TestOhmrakel42Optimizer:
         replayed = await run_case(replayed_case, ems_world, config_eos, monkeypatch)
         assert replayed == captured
         assert replayed[0]["error"] is None and replayed[0]["thermal_plans"]
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(("name", "run"), replay_names())
+    async def test_a_run_reproduces_its_golden_output(
+        self,
+        name: str,
+        run: int,
+        ems_world: EnergyManagement,
+        config_eos: ConfigEOS,
+        set_other_timezone: Callable[[str], str],
+        is_finalize: bool,
+    ) -> None:
+        """The configuration and the run start are set to other values on purpose.
+
+        The run must not read them: everything it needs is in the parameters.
+        """
+        if (name, run) not in QUICK_REPLAYS and not is_finalize:
+            pytest.skip("Activate with pytest --finalize")
+        # Another host zone, too: the run renders no value in the host's zone.
+        set_other_timezone("Asia/Tokyo")
+        parameters = parameters_from_dict(load_replay(name, run))
+        stored_mode = parameters.task.objective.terminal_value.mode
+        config_eos.merge_settings_from_dict(
+            {
+                "general": {"timezone": "America/New_York"},
+                "prediction": {"hours": 30},
+                "optimization": {
+                    "algorithm": "OHMRAKEL42",
+                    "ohmrakel42": {
+                        "interval_sec": 900 if parameters.task.grid.interval_seconds == 3600 else 3600,
+                        "horizon_hours": 6,
+                        "tail_horizon_hours": 0,
+                        "terminal_value_mode": "FIXED" if stored_mode == "AUTO" else "AUTO",
+                        "penalties": {"ev_soc_miss": 99, "ac_charge_break_even": 3},
+                        "search": {"effort": "LOW", "time_budget_seconds": 0.001},
+                    },
+                },
+                "devices": {"max_electric_vehicles": 0, "max_home_appliances": 0},
+            }
+        )
+        ems_world.set_start_datetime(to_datetime("2027-01-05T03:00:00+00:00", in_timezone="UTC"))
+        optimizer = get_optimizer("OHMRAKEL42")
+        assert optimizer is not None
+
+        result = optimizer.run(parameters)
+        optimization_solution, plan = await optimizer.convert(parameters, result)
+
+        output = output_of(parameters, result, optimization_solution, plan)
+        expected = json.loads(
+            (DIR_GOLDEN / f"golden_{name}_expected.json").read_text(encoding="utf-8")
+        )
+        assert mask(json.loads(json.dumps(output))) == expected[run]
+
+
+class TestParametersFromDict:
+    """Replay files: the parameters of a run, stored and read back without loss."""
+
+    @pytest.mark.parametrize(("name", "run"), replay_names())
+    def test_the_round_trip_is_lossless(self, name: str, run: int) -> None:
+        stored = load_replay(name, run)
+        parameters = parameters_from_dict(stored)
+        again = {"case": name, "run": run, **parameters_to_dict(parameters)}
+        assert json.loads(json.dumps(again)) == stored
+
+    def test_a_forecast_gap_survives_the_round_trip(self) -> None:
+        """NaN (a gap the preparation keeps) and infinities are strings in the file."""
+        parameters = parameters_from_dict(load_replay("simple_3600", 0))
+        forecasts = parameters.task.forecasts
+        assert forecasts.midnight_series is not None
+        pv, load, prices, tariffs = (np.array(series) for series in forecasts.midnight_series)
+        pv[3], load[4], prices[5] = math.nan, math.inf, -math.inf
+        gappy = dataclasses.replace(
+            parameters,
+            task=dataclasses.replace(
+                parameters.task,
+                forecasts=dataclasses.replace(
+                    forecasts, midnight_series=(pv, load, prices, tariffs)
+                ),
+            ),
+        )
+        data = json.loads(json.dumps(parameters_to_dict(gappy)))
+        series = data["parameters"]["task"]["forecasts"]["midnight_series"]
+        assert (series[0]["data"][3], series[1]["data"][4], series[2]["data"][5]) == (
+            "nan",
+            "inf",
+            "-inf",
+        )
+        back = parameters_from_dict(data).task.forecasts.midnight_series
+        assert back is not None
+        assert math.isnan(back[0][3]) and back[1][4] == math.inf and back[2][5] == -math.inf
+        assert parameters_to_dict(parameters_from_dict(data)) == data
+
+    def test_another_format_is_rejected(self) -> None:
+        stored = load_replay("simple_3600", 0)
+        with pytest.raises(ValueError, match="Replay format 0 is not supported"):
+            parameters_from_dict({**stored, "format": 0})

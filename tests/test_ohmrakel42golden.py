@@ -790,6 +790,52 @@ def assert_same(decoded: Any, original: Any, path: str) -> None:
         assert decoded == original, (path, decoded, original)
 
 
+def replay_differences(stored: Any, new: Any, limit: int = 20) -> list[str]:
+    """Describe where two decoded replay files differ, at most ``limit`` lines.
+
+    Each line names the JSON path and both values; numbers also give their difference, so a
+    miss in the last bits of a float can be told from a change of content.
+
+    Args:
+        stored: The decoded stored replay (or a part of it).
+        new: The decoded replay of the run (or the same part of it).
+        limit: The maximum number of lines.
+
+    Returns:
+        The differences, one line each; the last line says how many more there are.
+    """
+    lines: list[str] = []
+
+    def walk(stored: Any, new: Any, path: str) -> None:
+        if isinstance(stored, dict) and isinstance(new, dict):
+            for key in sorted(set(stored) | set(new), key=str):
+                if key not in stored or key not in new:
+                    side = "stored" if key in stored else "new"
+                    lines.append(f"{path}/{key}: only in the {side} replay")
+                else:
+                    walk(stored[key], new[key], f"{path}/{key}")
+        elif isinstance(stored, list) and isinstance(new, list):
+            if len(stored) != len(new):
+                lines.append(f"{path}: length {len(stored)} -> {len(new)}")
+            for index, (stored_item, new_item) in enumerate(zip(stored, new)):
+                walk(stored_item, new_item, f"{path}[{index}]")
+        elif (
+            isinstance(stored, (int, float))
+            and isinstance(new, (int, float))
+            and not isinstance(stored, bool)
+            and not isinstance(new, bool)
+        ):
+            if stored != new:
+                lines.append(f"{path}: {stored!r} -> {new!r} (difference {new - stored:.3g})")
+        elif stored != new:
+            lines.append(f"{path}: {stored!r} -> {new!r}")
+
+    walk(stored, new, "")
+    if len(lines) > limit:
+        return lines[:limit] + [f"... and {len(lines) - limit} more differences"]
+    return lines
+
+
 def check_replays(name: str, parameters_of_runs: list[Optional[Ohmrakel42Parameters]]) -> None:
     """Compare the runs' parameters with their replay files; write ``new_replay_*`` on a miss.
 
@@ -808,13 +854,16 @@ def check_replays(name: str, parameters_of_runs: list[Optional[Ohmrakel42Paramet
         path = replay_path(name, run)
         new_path = replay_path(name, run, prefix="new_")
         stored = load_replay(name, run) if path.exists() else None
-        if stored == json.loads(json.dumps(replay)):
+        decoded = json.loads(json.dumps(replay))
+        if stored == decoded:
             new_path.unlink(missing_ok=True)
             continue
         with new_path.open("w", encoding="utf-8", newline="\n") as handle:
             json.dump(replay, handle, indent=1)
             handle.write("\n")
         missed.append(f"mv {new_path} {path}")
+        if stored is not None:
+            missed.extend(f"  {line}" for line in replay_differences(stored, decoded))
     if missed:
         pytest.fail("Replay files differ. Accept them with:\n" + "\n".join(missed))
 
@@ -999,3 +1048,33 @@ class TestParametersFromDict:
         stored = load_replay("simple_3600", 0)
         with pytest.raises(ValueError, match="Replay format 0 is not supported"):
             parameters_from_dict({**stored, "format": 0})
+
+
+class TestReplayDifferences:
+    """Tests of ``replay_differences``."""
+
+    def test_names_path_values_and_difference_of_a_number(self) -> None:
+        stored = {"task": {"temperature_c": {"data": [19.25, 19.5]}}}
+        new = {"task": {"temperature_c": {"data": [19.25, 19.5000000001]}}}
+        assert replay_differences(stored, new) == [
+            "/task/temperature_c/data[1]: 19.5 -> 19.5000000001 (difference 1e-10)"
+        ]
+
+    def test_names_changed_keys_lengths_and_values(self) -> None:
+        stored = {"a": 1, "b": [1, 2], "c": "x"}
+        new = {"b": [1], "c": "y", "d": True}
+        assert replay_differences(stored, new) == [
+            "/a: only in the stored replay",
+            "/b: length 2 -> 1",
+            "/c: 'x' -> 'y'",
+            "/d: only in the new replay",
+        ]
+
+    def test_equal_replays_have_no_differences(self) -> None:
+        stored = load_replay("simple_3600", 0)
+        assert replay_differences(stored, json.loads(json.dumps(stored))) == []
+
+    def test_lines_are_limited(self) -> None:
+        lines = replay_differences(list(range(5)), list(range(10, 15)), limit=2)
+        assert lines[:2] == ["[0]: 0 -> 10 (difference 10)", "[1]: 1 -> 11 (difference 10)"]
+        assert lines[2] == "... and 3 more differences"

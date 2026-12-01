@@ -6,17 +6,43 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## Unreleased
 
-### Energy planning update: read before upgrading
+## 0.3.1 (2026-12-04)
 
-This update brings the complete GENETIC energy planner to the current EOS interfaces.
-It can plan in 15-minute steps, consider battery export, schedule EV charging before
-departure and fit flexible household loads into their allowed time windows. Batteries and
-inverters are now described by **device profiles**: the technical data of a model (limits over
-temperature and state of charge, efficiency curves) comes from a profile, and the settings of a
-device only hold how the installed unit differs from it. New measurement tools make missing
-data, energy use and battery-capacity estimates easier to inspect. New providers add
-electricity prices, feed-in tariffs and PV forecasts, including a local, calibratable PV
-model. EOSdash gains a plan page, a setup assistant and a profile editor.
+### Read before upgrading
+
+This release brings the complete GENETIC energy planner to the current EOS interfaces.
+It can plan in 15-minute steps, consider battery export, keep a battery reserve, schedule EV
+charging before departure and fit flexible household loads into their allowed time windows. A
+second planner, **OHMRAKEL42**, can be selected next to GENETIC and also plans heat pumps for
+thermal zones. Batteries and inverters are now described by **device profiles**: the technical
+data of a model (limits over temperature and state of charge, efficiency curves) comes from a
+profile, and the settings of a device only hold how the installed unit differs from it. New
+measurement tools make missing data, energy use and battery-capacity estimates easier to
+inspect. New providers add electricity prices, feed-in tariffs and PV forecasts, including a
+local, calibratable PV model. EOSdash gains a plan page, a setup assistant and a profile editor.
+
+**The default ports change**: the EOS server now listens on **8603** (was 8503) and EOSdash on
+**8604** (was 8504), so Bobby's EOS and Akkudoktor-EOS can run on one host. Configurations that
+set `server.port` and `server.eosdash_port` explicitly keep their ports; clients, reverse proxies
+and port mappings of installations that rely on the defaults must follow.
+
+**The default EOS directory and EOS configuration directory change**:
+
+   - Configuration directory:
+
+     - Linux: `~/.config/EOS`
+     - macOS: `~/Library/Application Support/EOS`
+     - Windows: `C:\Users\<User>\AppData\Local\EOS`
+
+   - Data directory:
+
+     - Linux: `~/.local/share/EOS`
+     - macOS: `~/Library/Application Support/EOS`
+     - Windows: `C:\Users\<User>\AppData\Local\EOS`
+
+By this Bobby's EOS and Akkudoktor-EOS does not interfere. You may copy the content of the
+Akkudoktor-EOS directories to these directories. Automatic migration of configuration data and
+databases may work, but cannot be garanteed. Create an issue if you experience problems.
 
 **Existing installations need an integration check before upgrading.** Device settings
 now use stable IDs instead of list positions. The new `POST /v1/optimize` takes hardware
@@ -31,7 +57,8 @@ efficiencies apply instead, which can change plans. The configuration is now sav
 configuration file automatically. Back up configuration and stored data, then check device IDs,
 battery and inverter profiles, tariff units, battery measurements and the resulting plans. Read the
 [upgrade guide](docs/akkudoktoreos/upgrade-genetic.md) for the compatibility changes and a short
-test procedure. These changes are not yet a tagged release.
+test procedure. Installations coming from the OHMRAKEL42 test branch must move its settings first,
+see [Upgrading from the OHMRAKEL42 test branch](docs/akkudoktoreos/upgrade-ohmrakel42.md).
 
 ### Added
 
@@ -60,6 +87,29 @@ test procedure. These changes are not yet a tagged release.
 - Time windows (e.g. for flexible loads and fixed prices) accept `month` (1–12) and an explicit
   `end_time`. A wall-clock `end_time` stays correct across DST changes, unlike a fixed `duration`,
   which becomes optional.
+- Optional battery reserve for unplanned consumption in GENETIC: `reserve_soc_percentage` and
+  `reserve_soc_time_windows` of the battery (default 06:00–22:00 local time). The plan reaches the
+  reserve by each window start, charging from the grid in the cheapest slots before it if needed,
+  and planned discharge stops at the reserve inside the windows. Off by default.
+- The periodic full charge can be completed by an external counter, e.g. a script that knows when
+  the battery management system has finished cell balancing: `full_charge_completion: measurement`
+  takes the last increase of `<device_id>-full-charge-completed` as the last full charge and holds
+  the battery near the top until then (at most `full_charge_max_hold_hours`). The default `soc`
+  keeps the detection by the measured state of charge.
+- GENETIC keeps a started home appliance run until the device reports it finished: the executor
+  reports the start under `<device_id>.run_started_at` (setting `run_started_measurement_key`), and
+  the remaining energy is planned as fixed load instead of being re-planned or switched off.
+- A GENETIC run within a slot plans the first slot only for its remaining time; the result reports
+  `first_slot_fraction`.
+- OHMRAKEL42 optimizer (`optimization.algorithm: OHMRAKEL42`, settings under
+  `optimization.ohmrakel42`): plans batteries, electric vehicles, household appliances and heat
+  pumps on one 15-minute or hourly grid by dynamic programming per device, with a warm start from
+  the previous plan. It serves its result at
+  `GET /v1/energy-management/optimization/solution/OHMRAKEL42` (thermal plans per heat source at
+  `.../solution/OHMRAKEL42/thermal-plan`), runs on request with runtime values
+  through `POST /v1/energy-management/optimization/run/OHMRAKEL42`, and its runs can be replayed
+  from stored optimization parameters. GENETIC stays the default. See
+  [OHMRAKEL42 optimization](docs/akkudoktoreos/optimohmrakel42.md).
 
 #### Devices
 
@@ -83,10 +133,24 @@ test procedure. These changes are not yet a tagged release.
 - A missing, unreadable or invalid profile never cancels an optimization run: the packaged
   generic profile, and the former defaults if that is not usable either, are used and an error
   is logged.
+- Heat sources (`devices.heat_sources`, heat pump performance map from a preset or a custom
+  profile), the grid connection limits (`devices.grid_connection`), thermal zones with building
+  model and comfort bands (`thermal.*`), and a presence forecast (`presence.*`, provider
+  `PresenceHistory`) with reported absences under `/v1/thermal/absences`. New battery settings
+  `discharge_rates`, `pv_charge_switchable` and `adapter_supports_discharge_limit`. OHMRAKEL42
+  uses them; GENETIC and GENETIC0 are unchanged.
+- Measurement channels for temperature and presence; `GET /v1/measurement/samples` serves any
+  channel and up to 90 days instead of 31.
 
 #### Predictions and providers
 
 - Electricity price provider `ElecPriceTibber`.
+- Electricity price provider `ElecPriceResidualLoad`: the published SMARD day-ahead prices (DE-LU),
+  extended for days D+2 to D+5 by a residual-load model from the ECMWF weather forecast instead of
+  the ETS extrapolation; without a model it falls back to `ElecPriceSMARD`.
+- With `feedintariff.direct_marketing_enabled` and an exchange price provider in the same bidding
+  zone, `FeedInTariffEnergyCharts` uses the exchange price forecast of the electricity price
+  provider, so purchase and feed-in forecasts no longer diverge.
 - Feed-in tariff providers: `FeedInTariffEnergyCharts` (day-ahead market price, extended by an
   ETS forecast beyond the published period), `FeedInTariffSMARD`, `FeedInTariffAkkudoktor`,
   `FeedInTariffTibber` and `FeedInTariffDvhubOnline`.
@@ -104,7 +168,10 @@ test procedure. These changes are not yet a tagged release.
     provided by common Home Assistant PV forecast integrations.
   - `PVForecastAdaptiveAkkudoktor` (opt-in) — learns per plane from measured PV power: daily
     energy and shape calibration, weather-model weighting and corrections relative to
-    reference arrays, with the fitted parameters and errors in the status API.
+    reference arrays, with the fitted parameters and errors in the status API. Its response
+    model works for plants of any size (relative instead of fixed watt thresholds), it streams
+    its learning archive instead of holding it in memory, and it keeps one archived forecast per
+    target and 15-minute lead stage (existing archives are thinned once at start).
 - Optional local, calibratable forecasting within `PVForecastAkkudoktor`; the remote
   backend remains the default. It can model snow on the modules
   (`pvforecast.akkudoktor.snow_enabled`), corrected by the measured PV production.
@@ -133,6 +200,20 @@ test procedure. These changes are not yet a tagged release.
 
 ### Changed / compatibility
 
+- **Breaking:** the default EOS server port is 8603 (was 8503) and the default EOSdash port 8604
+  (was 8504). The Docker, compose and Home Assistant add-on defaults follow. Explicitly configured
+  ports are kept.
+- **Breaking:** the default EOS directory and EOS configuration directory change.
+- Measurements keep their recorded resolution for 8 days before compaction (was 2 hours), so the
+  thermal state estimation finds a week of room history. The measurement store grows accordingly.
+- `devices.batteries.<id>.grid_export_rates: []` is accepted and means that the battery does not
+  export to the grid (was rejected). An empty list in a GENETIC request still means the rates of
+  the configured battery.
+- GENETIC gives the same plan for the same input and seed on every CPU: the self-consumption dot
+  products are summed in a fixed order and equal prices are sorted in slot order. Plans can differ
+  once in the last bits from those of a previous version on a given CPU.
+- Faster date-time parsing of ISO 8601 instants with `Z` or an offset (database timestamps, API and
+  provider date-times), with unchanged results.
 - Device collections are maps keyed by device ID. Old list-based configuration migrates,
   but integrations using paths such as `devices.batteries.0` must use the actual device ID.
   GENETIC and GENETIC0 have separate algorithm settings.
@@ -289,6 +370,36 @@ test procedure. These changes are not yet a tagged release.
 - The date-times of a GENETIC request (battery full-charge deadline, EV minimum-SoC deadline,
   home appliance start window and run start) are held in UTC instead of the timezone of the EOS
   host. Echoed requests and replay files show them with `Z`; they name the same instants.
+- GENETIC DAILY home appliances: their expected load is included in the tail and the terminal
+  value, so the optimizer no longer drains the battery for scheduled appliances instead of using
+  cheap night energy; a run in progress counts as the run of its day; a deadline no longer caps the
+  estimate of the following days.
+- Devices use the nearest valid measurement of each key. Feeders that write keys seconds apart
+  (e.g. battery temperature and SoC) no longer make profiles fall back to the reference operating
+  point (25 °C, SoC 0.5), which could allow too high a charge power for a cold battery.
+- `FeedInTariffImport` reads its file from `feedintariff.feedintariffimport.import_file_path`;
+  every import from a file failed before.
+- `WeatherOpenMeteo` maps the instantaneous global, direct normal and diffuse irradiance. It stored
+  the direct horizontal irradiance as DNI, so `PVForecastPVLib` forecast far too little PV on tilted
+  planes, especially in winter.
+- `WeatherOpenMeteo` replaces the forecast range on every update; left-over records of earlier runs
+  no longer leave planning slots without a value.
+- ClearOutside forecasts are read in the time zone of the location (`general.timezone`, honoring
+  `timezone_override`) instead of a new lookup
+  ([Akkudoktor-EOS/EOS#1594](https://github.com/Akkudoktor-EOS/EOS/issues/1594)).
+- The time zone is looked up also for a latitude or longitude of exactly 0.
+- A failing prediction provider no longer keeps the providers after it from being updated; all
+  failures are reported together.
+- A failed cached provider call leaves no empty cache file behind.
+- Configuration file safety: defaults are never autosaved over a configuration file that could not
+  be read; a migrated file is written only after a backup copy was made and is replaced atomically.
+- Migration of Home Assistant configuration paths with device list positions (e.g.
+  `devices/batteries/0/min_soc_percentage`) to the device ID; the adapter applies them again.
+- Meter energy for load adjustment, PV calibration and snow feedback uses the quality-aware
+  conversion: intervals a meter does not fully cover are skipped, and stale or replaced meters are
+  warned once. The PV calibration window is aligned to the UTC slot grid.
+- Database: SQLite is reopened at the current data folder after a data folder change, and a record
+  on the upper bound of a lookup window is found also when it was not loaded yet.
 
 ### Security
 
@@ -302,6 +413,11 @@ test procedure. These changes are not yet a tagged release.
 - Browser tests of EOSdash in headless Chromium (`pytest --browser-test`).
 - Tests and documentation generators no longer touch the developer's configuration files.
 - Development setup with uv.
+- Pydantic is imported only through `akkudoktoreos.core.pydantic`, enforced by an architecture test.
+- GENETIC and GENETIC0 follow one optimizer architecture (prepare, run, convert) with golden tests
+  that pin their results.
+- New dependencies: numba (OHMRAKEL42, imported on first use), scikit-learn and joblib
+  (`ElecPriceResidualLoad`).
 
 ## 0.3.0 (2026-03-17)
 
@@ -449,7 +565,7 @@ In addition, bugs were fixed and new features were added.
   Improve display of JSON code and add more forms for config value update.
 - make docker image file system layout similar to home assistant
   Only use /data directory for persistent data. This is handled as a
-  docker volume. The /data volume is mapped to ~/.local/share/net.akkudoktor.eos
+  docker volume. The /data volume is mapped to ~/.local/share/EOS
   if using docker compose.
 - add home assistant add-on development environment
   Add VSCode devcontainer and task definition for home assistant add-on

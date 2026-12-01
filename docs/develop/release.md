@@ -12,7 +12,7 @@ and how to set a **development version** after the release.
 | Step | Actor       | Action |
 |------|-------------|--------|
 | 1    | Contributor | Prepare a release branch **in your fork** |
-| 2    | Contributor | Open a **Pull Request to upstream** (`Akkudoktor-EOS/EOS`) |
+| 2    | Contributor | Open a **Pull Request to upstream** (`b0661/EOS`) |
 | 3    | Maintainer  | Review and **merge the release PR** |
 | 4    | CI          | Create the **release tag** and build the **Docker images** |
 | 5    | CI          | Open a **Pull Request to set the development version marker** |
@@ -42,15 +42,16 @@ git checkout -b release/vX.Y.Z
 
 #### Bump the version information
 
-Set `__version__` in src/akkudoktoreos/core/version.py
+Set `VERSION_BASE` in src/akkudoktoreos/core/version.py, without the `.dev` suffix:
 
 ```python
-__version__ = 0.3.0
+VERSION_BASE = "0.3.1"
 ```
 
 Prepare version by updating versioned files, e.g.:
 
-- config.yaml
+- .env (Docker compose)
+- config.yaml (Home Assistant add-on)
 
 and the generated documentation:
 
@@ -77,13 +78,13 @@ Add all the changed version files and all other changes to the commit.
 
 ```bash
 git add src/akkudoktoreos/core/version.py CHANGELOG.md ...
-git commit -s -m "chore: Prepare Release v0.3.0"
+git commit -s -m "chore: prepare release v0.3.1"
 ```
 
 #### Push the branch to your fork
 
 ```bash
-git push --set-upstream origin release/v0.3.0
+git push --set-upstream origin release/v0.3.1
 ```
 
 ### 2️⃣ Contributor: Open the Release Preparation Pull Request
@@ -91,6 +92,17 @@ git push --set-upstream origin release/v0.3.0
 | From                                 | To                        |
 | ------------------------------------ | ------------------------- |
 | `<your-username>/EOS:release/vX.Y.Z` | `b0661/EOS:main` |
+
+`b0661/EOS` is itself a fork of `Akkudoktor-EOS/EOS`. GitHub and `gh` therefore propose
+`Akkudoktor-EOS/EOS:main` as the base of a new pull request. Name the base repository explicitly:
+
+```bash
+gh pr create --repo b0661/EOS --base main --head <your-username>:release/vX.Y.Z \
+  --title "chore: prepare release vX.Y.Z"
+```
+
+A branch in `b0661/EOS` itself is given without owner: `--head release/vX.Y.Z`. On the web, select
+`b0661/EOS` as the base repository of the comparison.
 
 **PR Title:**
 
@@ -117,6 +129,11 @@ This pull request prepares release **vX.Y.Z**.
 See `CHANGELOG.md` for full details.
 ```
 
+An AI-assisted release pull request also needs the `## Self-review` section of the pull request
+template, see [AI-assisted development](ai-page). The check does not skip the title
+`chore: prepare release vX.Y.Z`; it skips only titles that start with `Release` and Dependabot
+pull requests.
+
 ### 3️⃣ Maintainer: Review and Merge the Release PR
 
 **Review Checklist:**
@@ -129,7 +146,7 @@ See `CHANGELOG.md` for full details.
 **Merge Strategy:**
 
 - Prefer **Merge Commit** (or **Squash Merge**, per project preference)
-- Use commit message: `chore: Prepare Release vX.Y.Z`
+- Use commit message: `chore: prepare release vX.Y.Z`
 
 ### 4️⃣ CI: Tag the Release and Build the Docker Images
 
@@ -137,7 +154,7 @@ The CI runs `.github/workflows/bump-version.yml` for the release commit.
 
 The workflow tags the release commit `vX.Y.Z` and starts `.github/workflows/docker-build.yml` for
 the tag. That run pushes the Docker images with the tags `X.Y.Z` and `X.Y` to Docker Hub
-(`akkudoktor/eos`) and GHCR (`ghcr.io/akkudoktor-eos/eos`). Check that both tags exist after the run.
+(`b0661/eos`) and GHCR (`ghcr.io/b0661/eos`). Check that both tags exist after the run.
 If they are missing, rerun the `Bump Version` workflow run of the release commit, or start the build
 for the tag by hand: `gh workflow run docker-build.yml --ref vX.Y.Z`.
 
@@ -145,14 +162,14 @@ The CI does not create the GitHub Release; a maintainer publishes it in step 7.
 
 ### 5️⃣ CI: Open Pull Request for Development Version Marker
 
-After tagging the release, the CI automatically opens a Pull Request to bump
-the version to the next development version marker `.dev`.
+After tagging the release, the CI automatically opens a Pull Request to set
+the development version marker `.dev` on the released version (e.g. `0.3.1` becomes `0.3.1.dev`).
 See `.github/workflows/bump-version.yml` for details.
 
 **PR Title:**
 
 ```text
-chore: bump dev version to vX.Y+1.0.dev
+chore: bump dev version to X.Y.Z.dev
 ```
 
 ### 6️⃣ Maintainer: Review and Merge the Development Version PR
@@ -166,7 +183,7 @@ chore: bump dev version to vX.Y+1.0.dev
 **Merge Strategy:**
 
 - Prefer **Merge Commit** (or **Squash Merge**, per project preference)
-- Use commit message: `chore: bump dev version to vX.Y+1.0.dev`
+- Use commit message: `chore: bump dev version to X.Y.Z.dev`
 
 ### 7️⃣ Maintainer: Publish the GitHub Release
 

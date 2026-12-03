@@ -1191,22 +1191,23 @@ class ConfigEOS(SingletonMixin, SettingsEOSDefaults):
 
         config_dirs: list[Path] = []
 
-        # 1. Directory specified by EOS_CONFIG_DIR
-        eos_config_dir = os.getenv(cls.EOS_CONFIG_DIR)
-        if eos_config_dir:
-            config_dir = Path(eos_config_dir).resolve()
-            config_dirs.append(config_dir)
-            logger.debug(f"Environment EOS_CONFIG_DIR: '{config_dir}'")
-
-        # 2. Directory specified by EOS_DIR / EOS_CONFIG_DIR
         eos_dir = os.getenv(cls.EOS_DIR)
-        if eos_dir and eos_config_dir:
-            config_dir = get_absolute_path(eos_dir, eos_config_dir)
-            if config_dir:
-                config_dirs.append(Path(config_dir).resolve())
+        eos_config_dir = os.getenv(cls.EOS_CONFIG_DIR)
+
+        if eos_config_dir:
+            config_dir = Path(eos_config_dir)
+
+            # 1. EOS_CONFIG_DIR
+            if config_dir.is_absolute():
+                config_dirs.append(config_dir.resolve())
+                logger.debug(f"Environment EOS_CONFIG_DIR: '{config_dir}'")
+            # 2. EOS_DIR / EOS_CONFIG_DIR
+            elif eos_dir:
+                config_dir = Path(eos_dir) / config_dir
+                config_dirs.append(config_dir.resolve())
                 logger.debug(f"Environment EOS_DIR/EOS_CONFIG_DIR: '{config_dir}'")
 
-        # 3. Directory specified by EOS_DIR
+        # 3. EOS_DIR
         if eos_dir:
             config_dir = Path(eos_dir).resolve()
             config_dirs.append(config_dir)

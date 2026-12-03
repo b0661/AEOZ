@@ -16,13 +16,13 @@ if (Is-WSL2) {
 
     # Linux path inside WSL
     $User = $env:USERNAME.ToLower()
-    $DockerComposeDataDir = "/home/$User/.local/share/net.akkudoktor.eos"
+    $DockerComposeDataDir = "/home/$User/.local/share/eos"
 }
 else {
     Write-Host "Detected native Windows Docker"
 
     $HomeDir = [Environment]::GetFolderPath("UserProfile")
-    $DockerComposeDataDir = Join-Path $HomeDir "AppData\Local\net.akkudoktor.eos"
+    $DockerComposeDataDir = Join-Path $HomeDir "AppData\Local\EOS"
     $DockerComposeDataDir = $DockerComposeDataDir.Replace("\", "/")
 
     if (-not (Test-Path $DockerComposeDataDir)) {

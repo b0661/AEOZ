@@ -110,9 +110,10 @@ LABEL \
     io.hass.version="${BUILD_VERSION}" \
     io.hass.type="addon" \
     io.hass.arch="aarch64|amd64" \
-    source="https://github.com/Akkudoktor-EOS/EOS" \
-    org.opencontainers.image.source="https://github.com/Akkudoktor-EOS/EOS" \
-    org.opencontainers.image.licenses="Apache-2.0"
+    source="https://github.com/b0661/EOS" \
+    org.opencontainers.image.source="https://github.com/b0661/EOS" \
+    org.opencontainers.image.licenses="Apache-2.0" \
+    org.opencontainers.image.description="EOS ${BUILD_VERSION}"
 
 ENV EOS_BUILD_VERSION=${BUILD_VERSION}
 

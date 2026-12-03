@@ -2,14 +2,14 @@
 # -------------------------------------
 # https://developers.home-assistant.io/docs/add-ons/configuration#add-on-configuration
 #
-# The Akkudoktor-EOS add-on repo is special because there is only one add-on and it is in
+# The EOS add-on repo is special because there is only one add-on and it is in
 # the root directory (no add-on folder as usual).
 
-name: "Akkudoktor-EOS"
-version: "0.3.0.dev2611301658402333"
+name: "Bobby's EOS"
+version: "0.3.0.dev2612032036260720"
 slug: "eos"
-description: "Akkudoktor-EOS add-on"
-url: "https://github.com/Akkudoktor-EOS/EOS"
+description: "EOS add-on"
+url: "https://github.com/b0661/EOS"
 
 arch:
   - aarch64

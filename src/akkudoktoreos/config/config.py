@@ -1130,94 +1130,127 @@ class ConfigEOS(SingletonMixin, SettingsEOSDefaults):
 
         return result
 
-    @classmethod
-    def _get_config_file_path(cls) -> tuple[Path, bool]:
-        """Find a valid configuration file or return the desired path for a new config file.
+    @staticmethod
+    def _is_creatable_directory(directory: Path) -> bool:
+        """Check whether a directory exists or can be created.
 
-        Searches:
-            1. environment variable directory
-            2. user configuration directory
-            3. current working directory
+        Does not create directories. Instead, checks whether the nearest existing
+        parent directory is writable.
 
-        If running as Home Assistat add-on returns /data/config/EOS.config.json.
+        Args:
+            directory: Directory to check.
 
         Returns:
-            tuple[Path, bool]: The path to the configuration file and if there is already a config file there
+            bool: Whether the directory can potentially be created.
         """
+        parent = directory
+
+        while not parent.exists():
+            if parent.parent == parent:
+                return False
+            parent = parent.parent
+
+        if not parent.is_dir():
+            return False
+
+        return os.access(parent, os.W_OK | os.X_OK)
+
+    @classmethod
+    def _get_config_file_path(cls) -> tuple[Path, bool]:
+        """Find a valid configuration file or return a writable path for a new one.
+
+        Searches:
+            1. EOS_CONFIG_DIR
+            2. EOS_DIR / EOS_CONFIG_DIR
+            3. EOS_DIR
+            4. User configuration directory
+            5. Current working directory
+
+        If running as Home Assistant add-on, uses /data/config.
+
+        Returns:
+            tuple[Path, bool]: Configuration file path and whether it exists.
+        """
+        config_dir: Optional[Path] = None
+
         if is_home_assistant_addon():
-            # Only /data is persistent for home assistant add-on
-            cfile = Path("/data/config") / cls.CONFIG_FILE_NAME
-            logger.debug(f"Config file forced to: '{cfile}'")
-            return cfile, cfile.exists()
+            # Only /data is persistent for Home Assistant add-on.
+            config_dir = Path("/data/config")
+            cfile = config_dir / cls.CONFIG_FILE_NAME
 
-        config_dirs = []
-
-        # 1. Directory specified by EOS_CONFIG_DIR
-        config_dir: Optional[Union[Path, str]] = os.getenv(cls.EOS_CONFIG_DIR)
-        if config_dir:
-            logger.debug(f"Environment EOS_CONFIG_DIR: '{config_dir}'")
-            config_dir = Path(config_dir).resolve()
-            if config_dir.exists():
-                config_dirs.append(config_dir)
-            else:
-                logger.info(f"Environment EOS_CONFIG_DIR: '{config_dir}' does not exist.")
-
-        # 2. Directory specified by EOS_DIR / EOS_CONFIG_DIR
-        eos_dir = os.getenv(cls.EOS_DIR)
-        eos_config_dir = os.getenv(cls.EOS_CONFIG_DIR)
-        if eos_dir and eos_config_dir:
-            logger.debug(f"Environment EOS_DIR/EOS_CONFIG_DIR: '{eos_dir}/{eos_config_dir}'")
-            config_dir = get_absolute_path(eos_dir, eos_config_dir)
-            if config_dir:
-                config_dir = Path(config_dir).resolve()
-                if config_dir.exists():
-                    config_dirs.append(config_dir)
-                else:
-                    logger.info(
-                        f"Environment EOS_DIR/EOS_CONFIG_DIR: '{config_dir}' does not exist."
-                    )
-            else:
-                logger.debug(
-                    f"Environment EOS_DIR/EOS_CONFIG_DIR: '{eos_dir}/{eos_config_dir}' not a valid path"
-                )
-
-        # 3. Directory specified by EOS_DIR
-        config_dir = os.getenv(cls.EOS_DIR)
-        if config_dir:
-            logger.debug(f"Environment EOS_DIR: '{config_dir}'")
-            config_dir = Path(config_dir).resolve()
-            if config_dir.exists():
-                config_dirs.append(config_dir)
-            else:
-                logger.info(f"Environment EOS_DIR: '{config_dir}' does not exist.")
-
-        # 4. User configuration directory
-        config_dir = Path(user_config_dir(cls.APP_NAME, False)).resolve()
-        logger.debug(f"User config dir: '{config_dir}'")
-        if config_dir.exists():
-            config_dirs.append(config_dir)
-        else:
-            logger.info(f"User config dir: '{config_dir}' does not exist.")
-
-        # 5. Current working directory
-        config_dir = Path.cwd()
-        logger.debug(f"Current working dir: '{config_dir}'")
-        if config_dir.exists():
-            config_dirs.append(config_dir)
-        else:
-            logger.info(f"Current working dir: '{config_dir}' does not exist.")
-
-        # Search for file
-        for cdir in config_dirs:
-            cfile = cdir.joinpath(cls.CONFIG_FILE_NAME)
-            if cfile.exists():
+            if cfile.is_file():
                 logger.debug(f"Found config file: '{cfile}'")
                 return cfile, True
 
-        # Return highest priority directory with standard file name appended
-        default_config_file = config_dirs[0].joinpath(cls.CONFIG_FILE_NAME)
-        logger.debug(f"No config file found. Defaulting to: '{default_config_file}'")
-        return default_config_file, False
+            if cls._is_creatable_directory(config_dir):
+                logger.debug(f"Config file forced to: '{cfile}'")
+                return cfile, False
+
+            # Should never happen
+            raise OSError(f"Cannot create configuration file in '{config_dir}'")
+
+        config_dirs: list[Path] = []
+
+        # 1. Directory specified by EOS_CONFIG_DIR
+        eos_config_dir = os.getenv(cls.EOS_CONFIG_DIR)
+        if eos_config_dir:
+            config_dir = Path(eos_config_dir).resolve()
+            config_dirs.append(config_dir)
+            logger.debug(f"Environment EOS_CONFIG_DIR: '{config_dir}'")
+
+        # 2. Directory specified by EOS_DIR / EOS_CONFIG_DIR
+        eos_dir = os.getenv(cls.EOS_DIR)
+        if eos_dir and eos_config_dir:
+            config_dir = get_absolute_path(eos_dir, eos_config_dir)
+            if config_dir:
+                config_dirs.append(Path(config_dir).resolve())
+                logger.debug(f"Environment EOS_DIR/EOS_CONFIG_DIR: '{config_dir}'")
+
+        # 3. Directory specified by EOS_DIR
+        if eos_dir:
+            config_dir = Path(eos_dir).resolve()
+            config_dirs.append(config_dir)
+            logger.debug(f"Environment EOS_DIR: '{config_dir}'")
+
+        # 4. User configuration directory
+        user_dir = Path(user_config_dir(cls.APP_NAME, False)).resolve()
+        logger.debug(f"User config director: '{user_dir}'")
+        config_dirs.append(user_dir)
+
+        # 5. Current working directory
+        cwd = Path.cwd()
+        logger.debug(f"Current working directory '{cwd}'")
+        config_dirs.append(cwd)
+
+        # Remove duplicate directories while preserving priority.
+        config_dirs = list(dict.fromkeys(config_dirs))
+
+        # First, search for an existing configuration file.
+        for config_dir in config_dirs:
+            cfile = config_dir / cls.CONFIG_FILE_NAME
+
+            if cfile.is_file():
+                logger.debug(f"Found config file: '{cfile}'")
+                return cfile, True
+
+        # No existing configuration: find the first creatable directory.
+        for config_dir in config_dirs:
+            if cls._is_creatable_directory(config_dir):
+                cfile = config_dir / cls.CONFIG_FILE_NAME
+                logger.debug(f"No config file found. Defaulting to: '{cfile}'")
+                return cfile, False
+
+        logger.error(
+            "No writable configuration directory found. "
+            f"Checked: {', '.join(str(d) for d in config_dirs)}"
+        )
+
+        # Use temporary config directory as last resort
+        temp_dir = Path(tempfile.mkdtemp())
+        info_msg = f"Using temporary config directory {temp_dir}"
+        logger.info(info_msg)
+        cfile = temp_dir / cls.CONFIG_FILE_NAME
+        return cfile, False
 
     @classmethod
     def _setup_config_file(cls) -> Path:
@@ -1240,21 +1273,14 @@ class ConfigEOS(SingletonMixin, SettingsEOSDefaults):
             logger.debug(debug_msg)
         if not exists:
             # Create minimum config file
-            config_minimum_content = '{ "general": { "version": "' + __version__ + '" } }'
             try:
+                config_minimum_content = '{ "general": { "version": "' + __version__ + '" } }'
                 config_file_path.parent.mkdir(parents=True, exist_ok=True)
                 config_file_path.write_text(config_minimum_content, encoding="utf-8")
-            except Exception as exc:
-                # Create minimum config in temporary config directory as last resort
-                error_msg = (
-                    f"Could not create minimum config file in {config_file_path.parent}: {exc}"
-                )
-                logger.error(error_msg)
-                temp_dir = Path(tempfile.mkdtemp())
-                info_msg = f"Using temporary config directory {temp_dir}"
-                logger.info(info_msg)
-                config_file_path = temp_dir / config_file_path.name
-                config_file_path.write_text(config_minimum_content, encoding="utf-8")
+            except:
+                error_msg = f"Cannot create minimum configuration file '{config_file_path}'"
+                logger.exception(error_msg)
+                raise OSError(error_msg)
 
         # Remember config_dir and config file
         GeneralSettings._config_folder_path = config_file_path.parent

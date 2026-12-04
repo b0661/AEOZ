@@ -62,16 +62,16 @@ def generate_openapi() -> dict:
     general = config_schema.get("general", {}).get("default")
     if general:
         general.update({
-            "config_file_path": "/home/user/.config/net.akkudoktoreos.net/EOS.config.json",
-            "config_folder_path": "/home/user/.config/net.akkudoktoreos.net",
-            "data_folder_path": "/home/user/.local/share/net.akkudoktoreos.net",
-            "data_output_path": "/home/user/.local/share/net.akkudoktoreos.net/output",
+            "config_file_path": "/home/user/.config/EOS/EOS.config.json",
+            "config_folder_path": "/home/user/.config/EOS",
+            "data_folder_path": "/home/user/.local/share/EOS",
+            "data_output_path": "/home/user/.local/share/EOS/output",
         })
 
     # ---- Logging settings ----
     logging_cfg = config_schema.get("logging", {}).get("default")
     if logging_cfg:
-        logging_cfg["file_path"] = "/home/user/.local/share/net.akkudoktoreos.net/output/eos.log"
+        logging_cfg["file_path"] = "/home/user/.local/share/EOS/output/eos.log"
 
     return openapi_spec
 

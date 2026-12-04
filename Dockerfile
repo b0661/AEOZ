@@ -54,7 +54,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 
 FROM ${BUILD_FROM:-python:${PYTHON_VERSION}-slim} AS runtime
 
-ENV EOS_DIR="/opt/eos"
+ENV EOS_DIR="/opt/EOS"
 # Create persistent data directory similar to home assistant add-on
 # - EOS_DATA_DIR: Persistent data directory
 # - MPLCONFIGDIR: user customizations to Mathplotlib

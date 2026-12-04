@@ -277,6 +277,293 @@ class DatabaseBackendABC(ABC, ConfigMixin, SingletonMixin):
         return data
 
 
+# ==================== Database Collection Protocol ====================
+
+
+T_CollectionValue = TypeVar("T_CollectionValue")
+
+
+class DatabaseCollectionProtocol(Protocol, Generic[T_CollectionValue]):
+    """Protocol for database-backed collections of key/value objects.
+
+    Unlike DatabaseRecordProtocol, this protocol does not require timestamps,
+    chronological ordering, or an in-memory record cache.
+
+    The collection is identified by a database namespace. Individual objects
+    are identified by string keys.
+    """
+
+    def db_collection_namespace(self) -> str:
+        """Return the database namespace used by this collection."""
+        ...
+
+    @property
+    def db_collection_enabled(self) -> bool:
+        """Return whether the database backend is available."""
+        ...
+
+    async def db_collection_get(self, key: str) -> Optional[T_CollectionValue]:
+        """Retrieve an object by key, or None if it does not exist."""
+        ...
+
+    async def db_collection_set(self, key: str, value: T_CollectionValue) -> None:
+        """Insert or replace an object."""
+        ...
+
+    async def db_collection_delete(self, key: str) -> bool:
+        """Delete an object and return whether it existed."""
+        ...
+
+    async def db_collection_iterate(
+        self,
+    ) -> AsyncIterator[tuple[str, T_CollectionValue]]:
+        """Iterate over all objects in the collection."""
+        ...
+
+    async def db_collection_count(self) -> int:
+        """Return the number of objects in the collection."""
+        ...
+
+    async def db_collection_clear(self) -> int:
+        """Delete all objects and return the number of deleted objects."""
+        ...
+
+
+class DatabaseCollectionProtocolMixin(
+    ConfigMixin,
+    DatabaseMixin,
+    Generic[T_CollectionValue],
+):
+    """Database collection protocol mixin.
+
+    Provides asynchronous persistence for collections of objects identified
+    by string keys.
+
+    The mixin uses the generic database backend operations:
+
+    - save_records()
+    - delete_records()
+    - iterate_records()
+    - count_records()
+
+    Values are serialized using pickle and the backend's compression helpers.
+
+    Derived classes must implement db_collection_namespace().
+
+    The mixin does not maintain an in-memory cache. The database is the
+    authoritative storage for collection objects.
+    """
+
+    # -----------------------------------------------------
+    # Collection configuration
+    # -----------------------------------------------------
+
+    def db_collection_namespace(self) -> str:
+        """Return the database namespace used by this collection.
+
+        Derived classes must override this method.
+        """
+        raise NotImplementedError
+
+    @property
+    def db_collection_enabled(self) -> bool:
+        """Whether database-backed collections are enabled."""
+        return self.config.database.provider != "NoDB"
+
+    # -----------------------------------------------------
+    # Initialization
+    # -----------------------------------------------------
+
+    async def _db_collection_ensure_open(self) -> None:
+        """Ensure that the configured database backend is open.
+
+        The backend is opened lazily, using the collection's namespace.
+        Failed or disabled providers are not retried on every operation.
+        """
+        if not hasattr(self, "_db_collection_open_attempted"):
+            self._db_collection_open_attempted = False
+
+        provider = self.config.database.provider
+
+        if (
+            provider not in (None, "NoDB")
+            and not self.database.is_open
+            and not self._db_collection_open_attempted
+        ):
+            self._db_collection_open_attempted = True
+            try:
+                await self.database.open(namespace=self.db_collection_namespace())
+            except Exception:
+                logger.exception(
+                    "Could not open database backend for collection namespace "
+                    f"'{self.db_collection_namespace()}'."
+                )
+
+        if not self.db_collection_enabled:
+            raise RuntimeError(
+                "Database backend is not available for collection "
+                f"'{self.db_collection_namespace()}'."
+            )
+
+    def _db_collection_key_to_bytes(self, key: str) -> bytes:
+        """Convert a collection key to its database representation.
+
+        The metadata key is reserved by DatabaseBackendABC and cannot be
+        used as a collection key.
+        """
+        if not isinstance(key, str):
+            raise TypeError("Collection keys must be strings.")
+
+        db_key = key.encode("utf-8")
+
+        if db_key == DATABASE_METADATA_KEY:
+            raise ValueError(f"Collection key {key!r} is reserved for database metadata.")
+
+        return db_key
+
+    def _db_collection_key_from_bytes(self, key: bytes) -> str:
+        """Convert a database key to a collection key."""
+        if key == DATABASE_METADATA_KEY:
+            raise ValueError("Database metadata key encountered in collection records.")
+
+        return key.decode("utf-8")
+
+    def _db_collection_serialize(self, value: T_CollectionValue) -> bytes:
+        """Serialize a collection value for database storage."""
+        data = pickle.dumps(value, protocol=pickle.HIGHEST_PROTOCOL)
+        return self.database.serialize_data(data)
+
+    def _db_collection_deserialize(self, data: bytes) -> T_CollectionValue:
+        """Deserialize a collection value from database storage."""
+        raw_data = self.database.deserialize_data(data)
+        return cast(T_CollectionValue, pickle.loads(raw_data))  # noqa: S301
+
+    # -----------------------------------------------------
+    # CRUD operations
+    # -----------------------------------------------------
+
+    async def db_collection_get(self, key: str) -> Optional[T_CollectionValue]:
+        """Retrieve an object by key.
+
+        Args:
+            key: Collection key.
+
+        Returns:
+            The stored object, or None if no object exists.
+        """
+        await self._db_collection_ensure_open()
+
+        db_key = self._db_collection_key_to_bytes(key)
+
+        # The end key is exclusive. Appending a NUL byte gives the smallest
+        # possible exclusive upper bound for this exact byte key.
+        async for stored_key, value in self.database.iterate_records(
+            start_key=db_key,
+            end_key=db_key + b"\x00",
+            namespace=self.db_collection_namespace(),
+        ):
+            if stored_key == db_key:
+                return self._db_collection_deserialize(value)
+
+        return None
+
+    async def db_collection_set(self, key: str, value: T_CollectionValue) -> None:
+        """Insert or replace an object.
+
+        Args:
+            key: Collection key.
+            value: Object to store.
+        """
+        await self._db_collection_ensure_open()
+
+        db_key = self._db_collection_key_to_bytes(key)
+        db_value = self._db_collection_serialize(value)
+
+        await self.database.save_records(
+            [(db_key, db_value)],
+            namespace=self.db_collection_namespace(),
+        )
+
+    async def db_collection_delete(self, key: str) -> bool:
+        """Delete an object.
+
+        Args:
+            key: Collection key.
+
+        Returns:
+            True if an object was deleted, otherwise False.
+        """
+        await self._db_collection_ensure_open()
+
+        db_key = self._db_collection_key_to_bytes(key)
+
+        deleted = await self.database.delete_records(
+            [db_key],
+            namespace=self.db_collection_namespace(),
+        )
+
+        return deleted > 0
+
+    # -----------------------------------------------------
+    # Collection operations
+    # -----------------------------------------------------
+
+    async def db_collection_iterate(
+        self,
+    ) -> AsyncIterator[tuple[str, T_CollectionValue]]:
+        """Iterate over all objects in the collection.
+
+        Objects are returned in ascending key order.
+        """
+        await self._db_collection_ensure_open()
+
+        async for db_key, db_value in self.database.iterate_records(
+            namespace=self.db_collection_namespace(),
+        ):
+            # Metadata is managed separately by the backend.
+            if db_key == DATABASE_METADATA_KEY:
+                continue
+
+            key = self._db_collection_key_from_bytes(db_key)
+            value = self._db_collection_deserialize(db_value)
+
+            yield key, value
+
+    async def db_collection_count(self) -> int:
+        """Return the number of objects in the collection."""
+        await self._db_collection_ensure_open()
+
+        return await self.database.count_records(
+            namespace=self.db_collection_namespace(),
+        )
+
+    async def db_collection_clear(self) -> int:
+        """Delete all objects in the collection.
+
+        Metadata is not affected.
+
+        Returns:
+            Number of deleted objects.
+        """
+        await self._db_collection_ensure_open()
+
+        keys: list[bytes] = []
+
+        async for db_key, _ in self.database.iterate_records(
+            namespace=self.db_collection_namespace(),
+        ):
+            if db_key != DATABASE_METADATA_KEY:
+                keys.append(db_key)
+
+        if not keys:
+            return 0
+
+        return await self.database.delete_records(
+            keys,
+            namespace=self.db_collection_namespace(),
+        )
+
+
 # ==================== Database Record Protocol Mixin ====================
 
 

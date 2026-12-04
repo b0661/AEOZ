@@ -21,6 +21,8 @@ from pendulum import UTC
 
 from akkudoktoreos.core.databaseabc import (
     DATABASE_METADATA_KEY,
+    DatabaseCollectionProtocol,
+    DatabaseCollectionProtocolMixin,
     DatabaseRecordProtocolLoadPhase,
     DatabaseRecordProtocolMixin,
     DatabaseTimestamp,
@@ -1086,3 +1088,187 @@ class TestCompactDataIntegrity:
         assert compacted[-1].date_time is not None
         assert compacted[0].date_time >= expected_window_start
         assert compacted[-1].date_time < cutoff
+
+# ---------------------------------------------------------------------------
+# Database collection protocol — ID-keyed objects, independent of time series
+# ---------------------------------------------------------------------------
+
+
+class SampleCollection(DatabaseCollectionProtocolMixin[dict[str, Any]]):
+    """Small concrete collection used to test the collection protocol."""
+
+    def __init__(self) -> None:
+        self.database = SampleDatabase()
+        self.config = type(
+            "Cfg",
+            (),
+            {
+                "database": type(
+                    "DBCfg",
+                    (),
+                    {
+                        "provider": "SampleDatabase",
+                        "compression_level": 0,
+                    },
+                )()
+            },
+        )()
+
+    def db_collection_namespace(self) -> str:
+        return "test.collection"
+
+
+class TestDatabaseCollectionProtocolMixin:
+    """Tests for the generic ID-keyed database collection mixin."""
+
+    def test_protocol_is_structurally_implemented(self) -> None:
+        collection = SampleCollection()
+        protocol: DatabaseCollectionProtocol[dict[str, Any]] = collection
+        assert protocol is collection
+
+    @pytest.mark.asyncio
+    async def test_collection_enabled(self) -> None:
+        collection = SampleCollection()
+        assert collection.db_collection_enabled is True
+
+    @pytest.mark.asyncio
+    async def test_get_missing_key_returns_none(self) -> None:
+        collection = SampleCollection()
+        assert await collection.db_collection_get("missing") is None
+
+    @pytest.mark.asyncio
+    async def test_set_and_get_round_trip(self) -> None:
+        collection = SampleCollection()
+        value = {"name": "heat pump", "enabled": True, "power_w": 1250}
+
+        await collection.db_collection_set("device-1", value)
+
+        assert await collection.db_collection_get("device-1") == value
+
+    @pytest.mark.asyncio
+    async def test_set_replaces_existing_value(self) -> None:
+        collection = SampleCollection()
+        await collection.db_collection_set("device-1", {"value": 1})
+        await collection.db_collection_set("device-1", {"value": 2})
+
+        assert await collection.db_collection_get("device-1") == {"value": 2}
+        assert await collection.db_collection_count() == 1
+
+    @pytest.mark.asyncio
+    async def test_get_matches_exact_key_not_prefix(self) -> None:
+        collection = SampleCollection()
+        await collection.db_collection_set("device", {"value": 1})
+        await collection.db_collection_set("device-1", {"value": 2})
+
+        assert await collection.db_collection_get("device") == {"value": 1}
+        assert await collection.db_collection_get("device-1") == {"value": 2}
+
+    @pytest.mark.asyncio
+    async def test_unicode_key(self) -> None:
+        collection = SampleCollection()
+        value = {"label": "Batteriespeicher"}
+        key = "Speicher-ä-🔋"
+
+        await collection.db_collection_set(key, value)
+
+        assert await collection.db_collection_get(key) == value
+
+    @pytest.mark.asyncio
+    async def test_delete_existing_and_missing_key(self) -> None:
+        collection = SampleCollection()
+        await collection.db_collection_set("device-1", {"value": 1})
+
+        assert await collection.db_collection_delete("device-1") == 1
+        assert await collection.db_collection_get("device-1") is None
+        assert await collection.db_collection_delete("device-1") == 0
+
+    @pytest.mark.asyncio
+    async def test_iterate_returns_all_items_in_key_order(self) -> None:
+        collection = SampleCollection()
+        values = {
+            "device-c": {"value": 3},
+            "device-a": {"value": 1},
+            "device-b": {"value": 2},
+        }
+        for key, value in values.items():
+            await collection.db_collection_set(key, value)
+
+        items = [item async for item in collection.db_collection_iterate()]
+
+        assert items == sorted(values.items())
+
+    @pytest.mark.asyncio
+    async def test_count(self) -> None:
+        collection = SampleCollection()
+        assert await collection.db_collection_count() == 0
+
+        await collection.db_collection_set("one", {"value": 1})
+        await collection.db_collection_set("two", {"value": 2})
+
+        assert await collection.db_collection_count() == 2
+
+    @pytest.mark.asyncio
+    async def test_metadata_key_is_not_exposed_as_collection_item(self) -> None:
+        collection = SampleCollection()
+        namespace = collection.db_collection_namespace()
+        await collection.database.save_records(
+            [(DATABASE_METADATA_KEY, b"metadata")], namespace=namespace
+        )
+        await collection.db_collection_set("visible", {"value": 1})
+
+        items = [item async for item in collection.db_collection_iterate()]
+
+        assert items == [("visible", {"value": 1})]
+        assert await collection.db_collection_count() == 1
+
+    @pytest.mark.asyncio
+    async def test_clear_empty_collection(self) -> None:
+        collection = SampleCollection()
+
+        result = await collection.db_collection_clear()
+
+        assert result == 0
+        assert await collection.db_collection_count() == 0
+
+    @pytest.mark.asyncio
+    async def test_clear_removes_items(self) -> None:
+        collection = SampleCollection()
+        await collection.db_collection_set("one", {"value": 1})
+        await collection.db_collection_set("two", {"value": 2})
+
+        result = await collection.db_collection_clear()
+
+        assert result == 2
+        assert await collection.db_collection_count() == 0
+        assert await collection.db_collection_get("one") is None
+        assert await collection.db_collection_get("two") is None
+
+    @pytest.mark.asyncio
+    async def test_namespace_isolation(self) -> None:
+        first = SampleCollection()
+        second = SampleCollection()
+        second.db_collection_namespace = lambda: "other.collection"  # type: ignore[method-assign]
+
+        await first.db_collection_set("shared-key", {"owner": "first"})
+        second.database = first.database
+        await second.db_collection_set("shared-key", {"owner": "second"})
+
+        assert await first.db_collection_get("shared-key") == {"owner": "first"}
+        assert await second.db_collection_get("shared-key") == {"owner": "second"}
+
+    @pytest.mark.asyncio
+    async def test_collection_disabled_for_no_database_provider(self) -> None:
+        collection = SampleCollection()
+        collection.config.database.provider = "NoDB"
+
+        assert collection.db_collection_enabled is False
+
+    @pytest.mark.asyncio
+    async def test_collection_operations_fail_when_backend_is_unavailable(self) -> None:
+        collection = SampleCollection()
+        collection.database.is_open = False
+        collection.config.database.provider = "NoDB"
+
+        with pytest.raises(RuntimeError):
+            await collection.db_collection_get("missing")
+

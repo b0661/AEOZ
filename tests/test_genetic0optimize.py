@@ -196,18 +196,25 @@ def check_replay(parameters: Any, golden_stem: str, expected_result: str) -> Non
     check_golden(replay, f"replay_{golden_stem}.json")
 
 
-def compare_dict(actual: dict[str, Any], expected: dict[str, Any]):
-    assert set(actual) == set(expected)
+def compare_nested(actual: Any, expected: Any) -> None:
+    """Recursively compare nested structures, using approx for scalar values."""
+    if isinstance(expected, dict):
+        assert isinstance(actual, dict)
+        assert set(actual) == set(expected)
 
-    for key, value in expected.items():
-        if isinstance(value, dict):
-            assert isinstance(actual[key], dict)
-            compare_dict(actual[key], value)
-        elif isinstance(value, list):
-            assert isinstance(actual[key], list)
-            assert actual[key] == pytest.approx(value)
-        else:
-            assert actual[key] == pytest.approx(value)
+        for key, value in expected.items():
+            compare_nested(actual[key], value)
+
+    elif isinstance(expected, list):
+        assert isinstance(actual, list)
+        assert len(actual) == len(expected)
+
+        for actual_item, expected_item in zip(actual, expected):
+            compare_nested(actual_item, expected_item)
+
+    else:
+        assert actual == pytest.approx(expected)
+
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
@@ -357,7 +364,7 @@ async def test_optimize(
     # Assert that the output contains all expected entries.
     # This does not assert that the optimization always gives the same result!
     # Reproducibility and mathematical accuracy should be tested on the level of individual components.
-    compare_dict(genetic0_solution.model_dump(), expected_result.model_dump())
+    compare_nested(genetic0_solution.model_dump(), expected_result.model_dump())
 
     # Check the correct generic optimization solution is created; the prediction series were
     # read from FakePrediction by the parameter preparation.
@@ -614,4 +621,4 @@ def test_replay(golden_stem: str, config_eos: ConfigEOS, is_finalize: bool):
         **json.loads((DIR_TESTDATA / replay["expected_result"]).read_text())
     )
     assert result.result.Gesamtbilanz_Euro == pytest.approx(expected.result.Gesamtbilanz_Euro)
-    compare_dict(result.model_dump(), expected.model_dump())
+    compare_nested(result.model_dump(), expected.model_dump())

@@ -454,10 +454,10 @@ def write_to_file(file_path: Optional[Union[str, Path]], config_md: str):
     )
     # Assure pathes are set to default for documentation
     replacements = [
-        ("data_folder_path", "/home/user/.local/share/net.akkudoktoreos.net"),
-        ("data_output_path", "/home/user/.local/share/net.akkudoktoreos.net/output"),
-        ("config_folder_path", "/home/user/.config/net.akkudoktoreos.net"),
-        ("config_file_path", "/home/user/.config/net.akkudoktoreos.net/EOS.config.json"),
+        ("data_folder_path", "/home/user/.local/share/EOS"),
+        ("data_output_path", "/home/user/.local/share/EOS/output"),
+        ("config_folder_path", "/home/user/.config/EOS"),
+        ("config_file_path", "/home/user/.config/EOS/EOS.config.json"),
     ]
     for key, value in replacements:
         config_md = re.sub(

@@ -16,7 +16,7 @@ if (Is-WSL2) {
 
     # Linux path inside WSL
     $User = $env:USERNAME.ToLower()
-    $DockerComposeDataDir = "/home/$User/.local/share/eos"
+    $DockerComposeDataDir = "/home/$User/.local/share/EOS"
 }
 else {
     Write-Host "Detected native Windows Docker"

@@ -34,7 +34,7 @@
            "config_save_mode": "AUTOMATIC",
            "config_save_interval_sec": 60,
            "version": "0.0.0",
-           "data_folder_path": "/home/user/.local/share/net.akkudoktoreos.net",
+           "data_folder_path": "/home/user/.local/share/EOS",
            "data_output_subpath": "output",
            "latitude": 52.52,
            "longitude": 13.405,
@@ -55,15 +55,15 @@
            "config_save_mode": "AUTOMATIC",
            "config_save_interval_sec": 60,
            "version": "0.0.0",
-           "data_folder_path": "/home/user/.local/share/net.akkudoktoreos.net",
+           "data_folder_path": "/home/user/.local/share/EOS",
            "data_output_subpath": "output",
            "latitude": 52.52,
            "longitude": 13.405,
            "timezone_override": null,
            "timezone": "Europe/Berlin",
-           "data_output_path": "/home/user/.local/share/net.akkudoktoreos.net/output",
-           "config_folder_path": "/home/user/.config/net.akkudoktoreos.net",
-           "config_file_path": "/home/user/.config/net.akkudoktoreos.net/EOS.config.json"
+           "data_output_path": "/home/user/.local/share/EOS/output",
+           "config_folder_path": "/home/user/.config/EOS",
+           "config_file_path": "/home/user/.config/EOS/EOS.config.json"
        }
    }
 ```

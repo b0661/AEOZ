@@ -285,7 +285,7 @@ docker logs akkudoktoreos
 EOS should now be accessible at [http://localhost:8603/docs](http://localhost:8603/docs) and EOSdash
 should be available at [http://localhost:8604](http://localhost:8604).
 
-The configuration file is in `${HOME}/.local/share/net.akkudoktor.eos/config/EOS.config.json`.
+The configuration file is in `${HOME}/.local/share/EOS/config/EOS.config.json`.
 
 ### 4) Configure EOS (M4)
 
@@ -297,7 +297,7 @@ Config
 ```
 
 You may edit the configuration file directly at
-`${HOME}/.local/share/net.akkudoktor.eos/config/EOS.config.json`.
+`${HOME}/.local/share/EOS/config/EOS.config.json`.
 
 ## Installation in Home Assistant (M5)
 

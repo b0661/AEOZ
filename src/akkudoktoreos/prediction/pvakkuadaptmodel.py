@@ -51,7 +51,7 @@ class AdaptivePVModel:
         utc = history_index.tz_convert("UTC")
         if not utc.equals(utc.floor(f"{self.interval_minutes}min")):
             raise ValueError("Training timestamps must align with their actual interval.")
-        if history.index.has_duplicates:
+        if history_index.has_duplicates:
             raise ValueError("One training pair per interval is required.")
         available = pd.to_datetime(history["available_at"], utc=True)
         local_day = history_index.tz_convert(self.timezone).normalize()
@@ -59,7 +59,7 @@ class AdaptivePVModel:
         valid = (
             (available <= cutoff)
             & (local_day < today)
-            & (history.index >= cutoff - pd.Timedelta(days=self.learning_days))
+            & (history_index >= cutoff - pd.Timedelta(days=self.learning_days))
             & np.isfinite(history["raw_power"])
             & np.isfinite(history["measured_power"])
             & (history["raw_power"] >= 0)
@@ -182,12 +182,12 @@ def apply_nowcast(
     cutoff = _aware(cutoff)
     if history.empty:
         return prediction.copy()
-    _aware_index(history.index)
+    history_index = _aware_index(history.index)
     available = pd.to_datetime(history["available_at"], utc=True)
     usable = history[
         (available <= cutoff)
-        & (history.index + pd.Timedelta(minutes=15) <= cutoff)
-        & (history.index >= cutoff - pd.Timedelta(hours=1))
+        & (history_index + pd.Timedelta(minutes=15) <= cutoff)
+        & (history_index >= cutoff - pd.Timedelta(hours=1))
     ]
     usable = usable[
         np.isfinite(usable["calibrated_power"])
@@ -234,10 +234,10 @@ def apply_local_nowcast(
     prediction_index = _aware_index(prediction.index)
     if reference_interval_minutes not in (5, 15):
         raise ValueError("Local reference intervals must be 5 or 15 minutes.")
-    _aware_index(history.index, reference_interval_minutes)
+    history_index = _aware_index(history.index, reference_interval_minutes)
     if half_life_minutes <= 0 or horizon_minutes <= 0:
         raise ValueError("Local nowcast decay and horizon must be positive.")
-    if history.index.has_duplicates:
+    if history_index.has_duplicates:
         raise ValueError("One reference measurement per interval is required.")
     if history.empty:
         return prediction.copy()
@@ -245,8 +245,8 @@ def apply_local_nowcast(
     recent = (
         history[
             (available <= cutoff)
-            & (history.index + pd.Timedelta(minutes=reference_interval_minutes) <= cutoff)
-            & (history.index >= cutoff - pd.Timedelta(hours=1))
+            & (history_index + pd.Timedelta(minutes=reference_interval_minutes) <= cutoff)
+            & (history_index >= cutoff - pd.Timedelta(hours=1))
         ]
         .sort_index()
         .tail(2)

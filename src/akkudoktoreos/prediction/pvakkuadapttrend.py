@@ -36,8 +36,8 @@ def local_trend_features(
     future_index = _aware_index(future_reference.index)
     if reference_interval_minutes not in (5, 15):
         raise ValueError("Reference resolution must be 5 or 15 minutes.")
-    _aware_index(history.index, reference_interval_minutes)
-    if history.index.has_duplicates or future_index.has_duplicates:
+    history_index = _aware_index(history.index, reference_interval_minutes)
+    if history_index.has_duplicates or future_index.has_duplicates:
         raise ValueError("Distinct reference and forecast timestamps required.")
     result = pd.DataFrame(np.nan, index=future_index, columns=list(FEATURES))
     result["feature_available_at"] = pd.Series(
@@ -49,8 +49,8 @@ def local_trend_features(
     recent = (
         history[
             (available <= cutoff)
-            & (history.index + pd.Timedelta(minutes=reference_interval_minutes) <= cutoff)
-            & (history.index >= cutoff - pd.Timedelta(hours=2))
+            & (history_index + pd.Timedelta(minutes=reference_interval_minutes) <= cutoff)
+            & (history_index >= cutoff - pd.Timedelta(hours=2))
         ]
         .sort_index()
         .tail(4)

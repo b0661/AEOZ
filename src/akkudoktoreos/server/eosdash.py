@@ -239,6 +239,7 @@ app: FastHTML = FastHTML(
     title="EOSdash",  # Default page title
     hdrs=hdrs,  # Additional FT elements to add to <HEAD>
     # htmx=True,  # Include HTMX header?
+    htmx4=False,  # Stay at HTMX2. @TODO convert EOSdash to HTMX4
     middleware=[Middleware(IngressMiddleware)],
     secret_key=os.getenv("EOS_SERVER__EOSDASH_SESSKEY"),  # Signing key for sessions
 )

@@ -58,6 +58,7 @@ Detailed rules live in `ai/skills/`. Load the relevant skill for the task:
 | `ai/skills/application-configuration/SKILL.md` | Config, Pydantic models, defaults |
 | `ai/skills/commit-messages/SKILL.md` | Creating/checking commit messages |
 | `ai/skills/energy-domain/SKILL.md` | Optimization, adapters, units/signs |
+| `ai/skills/eos-fastapi/SKILL.md` | EOS FastAPI application architecture, lifecycle, startup, deployment and runtime integration |
 | `ai/skills/filename-conventions/SKILL.md` | Creating/renaming files |
 | `ai/skills/optimizer-architecture/SKILL.md` | Optimizers, their parameter preparation, simulation, solution conversion |
 | `ai/skills/parent-project-port/SKILL.md` | Porting a parent-project (Akkudoktor-EOS) pull request |
@@ -66,6 +67,15 @@ Detailed rules live in `ai/skills/`. Load the relevant skill for the task:
 | `ai/skills/rest-api/SKILL.md` | Adding/changing REST endpoints, API error responses |
 | `ai/skills/testing/SKILL.md` | Adding/updating tests, bug fixes |
 | `ai/skills/timezones/SKILL.md` | Date-times, time zones, host-independent results |
+
+### Library skills
+
+Library skills from the project's libraries. The project rules above take precedence where they
+overlap.
+
+| Skill | Load when |
+|---|---|
+| `ai/skills/libraries/fastapi/SKILL.md` | Working with FastAPI APIs, Pydantic models, dependencies, streaming responses including Server-Sent Events (SSE), and serving frontend apps. |
 
 ### Engineering skills
 

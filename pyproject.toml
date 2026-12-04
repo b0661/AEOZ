@@ -105,6 +105,9 @@ Issues = "https://github.com/b0661/EOS/issues"
 requires = ["setuptools>=84.2.1", "wheel"]
 build-backend = "setuptools.build_meta"
 
+[tool.fastapi]
+entrypoint = "akkudoktoreos.server.eos:run_eos"
+
 [tool.setuptools.dynamic]
 # version.txt must be generated
 version = { file = "version.txt" }

@@ -114,7 +114,7 @@ version = { file = "version.txt" }
 
 [tool.setuptools.packages.find]
 where = ["src/"]
-include = ["akkudoktoreos"]
+include = ["akkudoktoreos*"]
 
 [tool.setuptools.package-data]
 akkudoktoreos = ["*.json", "data/*.npz", "data/profile/*/*.json"]

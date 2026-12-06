@@ -62,16 +62,16 @@ def generate_openapi() -> dict:
     general = config_schema.get("general", {}).get("default")
     if general:
         general.update({
-            "config_file_path": "/home/user/.config/EOS/EOS.config.json",
-            "config_folder_path": "/home/user/.config/EOS",
-            "data_folder_path": "/home/user/.local/share/EOS",
-            "data_output_path": "/home/user/.local/share/EOS/output",
+            "config_file_path": "/home/user/.config/AEOZ/EOS.config.json",
+            "config_folder_path": "/home/user/.config/AEOZ",
+            "data_folder_path": "/home/user/.local/share/AEOZ",
+            "data_output_path": "/home/user/.local/share/AEOZ/output",
         })
 
     # ---- Logging settings ----
     logging_cfg = config_schema.get("logging", {}).get("default")
     if logging_cfg:
-        logging_cfg["file_path"] = "/home/user/.local/share/EOS/output/eos.log"
+        logging_cfg["file_path"] = "/home/user/.local/share/AEOZ/output/eos.log"
 
     return openapi_spec
 
@@ -102,9 +102,9 @@ def main():
 
 
 if __name__ == "__main__":
-    # EOS creates a config file if it finds none. Let it do so in a temporary
+    # The EOS creates a config file if it finds none. Let it do so in a temporary
     # directory, not in the working directory (e.g. the repository root).
-    with tempfile.TemporaryDirectory(prefix="eos-docs-") as eos_dir:
-        os.environ["EOS_DIR"] = eos_dir
-        os.environ["EOS_CONFIG_DIR"] = eos_dir
+    with tempfile.TemporaryDirectory(prefix="eos-docs-") as app_dir:
+        os.environ["AEOZ_DIR"] = app_dir
+        os.environ["AEOZ_CONFIG_DIR"] = app_dir
         main()

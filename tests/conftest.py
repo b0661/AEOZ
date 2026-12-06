@@ -307,7 +307,7 @@ def cfg_non_existent(request):
     from platformdirs import user_config_dir
 
     # The same directory as ConfigEOS uses.
-    user_dir = user_config_dir(ConfigEOS.APP_NAME, False)
+    user_dir = user_config_dir(ConfigEOS.APP_PACKAGE, False)
     user_config_file = Path(user_dir).joinpath(ConfigEOS.CONFIG_FILE_NAME)
     cwd_config_file = Path.cwd().joinpath(ConfigEOS.CONFIG_FILE_NAME)
     assert not user_config_file.exists(), (
@@ -512,10 +512,10 @@ def config_eos_factory(
         cwd = config_default_dirs[1]
         cwd.mkdir(exist_ok=True)
 
-        monkeypatch.setenv("EOS_CONFIG_DIR", str(config_dir))
-        monkeypatch.setenv("EOS_GENERAL__DATA_FOLDER_PATH", str(data_folder_path))
-        monkeypatch.setenv("EOS_GENERAL__DATA_CACHE_SUBPATH", "cache")
-        monkeypatch.setenv("EOS_GENERAL__DATA_OUTPUT_SUBPATH", "output")
+        monkeypatch.setenv("AEOZ_CONFIG_DIR", str(config_dir))
+        monkeypatch.setenv("AEOZ_GENERAL__DATA_FOLDER_PATH", str(data_folder_path))
+        monkeypatch.setenv("AEOZ_GENERAL__DATA_CACHE_SUBPATH", "cache")
+        monkeypatch.setenv("AEOZ_GENERAL__DATA_OUTPUT_SUBPATH", "output")
 
         # Ensure no config files exist
         config_file = config_dir / ConfigEOS.CONFIG_FILE_NAME
@@ -600,7 +600,7 @@ def _test_server_process(pid: int, module: str, config_dir: str) -> Optional[psu
         is_script = len(cmdline) > 1 and Path(cmdline[1]).resolve() == script.with_suffix(".py")
         if not (is_module or is_script):
             return None
-        process_config_dir = process.environ().get("EOS_CONFIG_DIR")
+        process_config_dir = process.environ().get("AEOZ_CONFIG_DIR")
         if process_config_dir and Path(process_config_dir).resolve() == Path(config_dir).resolve():
             return process
     except (psutil.Error, OSError):
@@ -746,7 +746,7 @@ def server_base(
     xprocess: XProcess,
     extra_env: Optional[dict[str, str]] = None
 ) -> Generator[dict[str, Union[str, int]], None, None]:
-    """Fixture to start the server with temporary EOS_DIR and default config.
+    """Fixture to start the server with temporary AEOZ_DIR and default config.
 
     Args:
         xprocess (XProcess): The pytest-xprocess fixture to manage the server process.
@@ -758,7 +758,7 @@ def server_base(
             - "port": port
             - "eosdash_server": eosdash_server
             - "eosdash_port": eosdash_port
-            - "eos_dir" (str): Path to the temporary EOS_DIR.
+            - "eos_dir" (str): Path to the temporary AEOZ_DIR.
             - "timeout": server_timeout
     """
     host = get_default_host()
@@ -769,12 +769,12 @@ def server_base(
     # shut down. CLOSE_WAIT, TIME_WAIT may typically take up to 120 seconds.
     server_timeout = 120
 
-    if extra_env and extra_env.get("EOS_SERVER__EOSDASH_HOST", None):
-        eosdash_host = extra_env["EOS_SERVER__EOSDASH_HOST"]
+    if extra_env and extra_env.get("AEOZ_SERVER__EOSDASH_HOST", None):
+        eosdash_host = extra_env["AEOZ_SERVER__EOSDASH_HOST"]
     else:
         eosdash_host = host
-    if extra_env and extra_env.get("EOS_SERVER__EOSDASH_PORT", None):
-        eosdash_port: int = int(extra_env["EOS_SERVER__EOSDASH_PORT"])
+    if extra_env and extra_env.get("AEOZ_SERVER__EOSDASH_PORT", None):
+        eosdash_port: int = int(extra_env["AEOZ_SERVER__EOSDASH_PORT"])
     else:
         eosdash_port = 8604
     eosdash_server = f"http://{eosdash_host}:{eosdash_port}"
@@ -788,9 +788,9 @@ def server_base(
     class Starter(ProcessStarter):
         # Set environment for server run
         env = os.environ.copy()
-        env["EOS_DIR"] = eos_dir
-        env["EOS_CONFIG_DIR"] = eos_dir
-        env["EOS_GENERAL__DATA_FOLDER_PATH"] = eos_general_data_folder_path
+        env["AEOZ_DIR"] = eos_dir
+        env["AEOZ_CONFIG_DIR"] = eos_dir
+        env["AEOZ_GENERAL__DATA_FOLDER_PATH"] = eos_general_data_folder_path
         # Windows consoles default to a legacy code page that cannot encode the log output.
         env["PYTHONIOENCODING"] = "utf-8"
         if extra_env:
@@ -898,7 +898,7 @@ def server_base(
         # A unique name prevents xprocess from reusing a different test's server.
         pid, logfile = xprocess.ensure(process_name, Starter)
         logger.info(f"Started EOS ({pid}). This may take up to {server_timeout} seconds.")
-        logger.info(f"EOS_DIR: {eos_dir}, EOS_CONFIG_DIR: {eos_dir}")
+        logger.info(f"AEOZ_DIR: {eos_dir}, AEOZ_CONFIG_DIR: {eos_dir}")
         logger.info(f"View xprocess logfile at: {logfile}")
 
         yield {

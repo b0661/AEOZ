@@ -1,5 +1,5 @@
 # docker-compose.ps1
-# EOS Docker Compose launcher for Windows
+# AEOZ Docker Compose launcher for Windows
 
 $ErrorActionPreference = "Stop"
 
@@ -16,13 +16,13 @@ if (Is-WSL2) {
 
     # Linux path inside WSL
     $User = $env:USERNAME.ToLower()
-    $DockerComposeDataDir = "/home/$User/.local/share/EOS"
+    $DockerComposeDataDir = "/home/$User/.local/share/AEOZ"
 }
 else {
     Write-Host "Detected native Windows Docker"
 
     $HomeDir = [Environment]::GetFolderPath("UserProfile")
-    $DockerComposeDataDir = Join-Path $HomeDir "AppData\Local\EOS"
+    $DockerComposeDataDir = Join-Path $HomeDir "AppData\Local\AEOZ"
     $DockerComposeDataDir = $DockerComposeDataDir.Replace("\", "/")
 
     if (-not (Test-Path $DockerComposeDataDir)) {
@@ -32,6 +32,6 @@ else {
 
 $env:DOCKER_COMPOSE_DATA_DIR = $DockerComposeDataDir
 
-Write-Host "EOS data dir: '$env:DOCKER_COMPOSE_DATA_DIR'"
+Write-Host "AEOZ data dir: '$env:DOCKER_COMPOSE_DATA_DIR'"
 
 docker compose -f docker-compose.yaml up -d

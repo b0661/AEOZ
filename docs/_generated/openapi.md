@@ -1,6 +1,6 @@
 # EOS
 
-**Version**: `v0.3.1`
+**Version**: `v0.3.1.dev2612061277983958`
 
 <!-- pyml disable line-length -->
 **Description**: This project provides a comprehensive solution for simulating and optimizing an energy system based on renewable energy sources. With a focus on photovoltaic (PV) systems, battery storage (batteries), load management (consumer requirements), heat pumps, electric vehicles, and consideration of electricity price data, this system enables forecasting and optimization of energy flow and costs over a specified period.
@@ -26,7 +26,7 @@ The genetic optimization API fields were renamed from German to English. For bac
 ## POST /gesamtlast
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/fastapi_gesamtlast_gesamtlast_post), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_gesamtlast_gesamtlast_post)
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_gesamtlast_gesamtlast_post), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_gesamtlast_gesamtlast_post)
 <!-- pyml enable line-length -->
 
 Fastapi Gesamtlast
@@ -70,7 +70,7 @@ Note:
 ## GET /gesamtlast_simple
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/fastapi_gesamtlast_simple_gesamtlast_simple_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_gesamtlast_simple_gesamtlast_simple_get)
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_gesamtlast_simple_gesamtlast_simple_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_gesamtlast_simple_gesamtlast_simple_get)
 <!-- pyml enable line-length -->
 
 Fastapi Gesamtlast Simple
@@ -113,7 +113,7 @@ Note:
 ## POST /optimize
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/fastapi_optimize_optimize_post), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_optimize_optimize_post)
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_optimize_optimize_post), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_optimize_optimize_post)
 <!-- pyml enable line-length -->
 
 Fastapi Optimize
@@ -157,7 +157,7 @@ Note:
 ## GET /pvforecast
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/fastapi_pvforecast_pvforecast_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_pvforecast_pvforecast_get)
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_pvforecast_pvforecast_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_pvforecast_pvforecast_get)
 <!-- pyml enable line-length -->
 
 Fastapi Pvforecast
@@ -192,7 +192,7 @@ Note:
 ## GET /strompreis
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/fastapi_strompreis_strompreis_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_strompreis_strompreis_get)
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_strompreis_strompreis_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_strompreis_strompreis_get)
 <!-- pyml enable line-length -->
 
 Fastapi Strompreis
@@ -228,7 +228,7 @@ Note:
 ## GET /v1/admin/cache
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/fastapi_admin_cache_get_v1_admin_cache_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_admin_cache_get_v1_admin_cache_get)
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_admin_cache_get_v1_admin_cache_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_admin_cache_get_v1_admin_cache_get)
 <!-- pyml enable line-length -->
 
 Fastapi Admin Cache Get
@@ -253,7 +253,7 @@ Returns:
 ## POST /v1/admin/cache/clear
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/fastapi_admin_cache_clear_post_v1_admin_cache_clear_post), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_admin_cache_clear_post_v1_admin_cache_clear_post)
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_admin_cache_clear_post_v1_admin_cache_clear_post), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_admin_cache_clear_post_v1_admin_cache_clear_post)
 <!-- pyml enable line-length -->
 
 Fastapi Admin Cache Clear Post
@@ -280,7 +280,7 @@ Returns:
 ## POST /v1/admin/cache/clear-expired
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/fastapi_admin_cache_clear_expired_post_v1_admin_cache_clear-expired_post), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_admin_cache_clear_expired_post_v1_admin_cache_clear-expired_post)
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_admin_cache_clear_expired_post_v1_admin_cache_clear-expired_post), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_admin_cache_clear_expired_post_v1_admin_cache_clear-expired_post)
 <!-- pyml enable line-length -->
 
 Fastapi Admin Cache Clear Expired Post
@@ -307,7 +307,7 @@ Returns:
 ## POST /v1/admin/cache/load
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/fastapi_admin_cache_load_post_v1_admin_cache_load_post), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_admin_cache_load_post_v1_admin_cache_load_post)
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_admin_cache_load_post_v1_admin_cache_load_post), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_admin_cache_load_post_v1_admin_cache_load_post)
 <!-- pyml enable line-length -->
 
 Fastapi Admin Cache Load Post
@@ -332,7 +332,7 @@ Returns:
 ## POST /v1/admin/cache/save
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/fastapi_admin_cache_save_post_v1_admin_cache_save_post), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_admin_cache_save_post_v1_admin_cache_save_post)
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_admin_cache_save_post_v1_admin_cache_save_post), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_admin_cache_save_post_v1_admin_cache_save_post)
 <!-- pyml enable line-length -->
 
 Fastapi Admin Cache Save Post
@@ -357,7 +357,7 @@ Returns:
 ## POST /v1/admin/database/save
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/fastapi_admin_database_save_post_v1_admin_database_save_post), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_admin_database_save_post_v1_admin_database_save_post)
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_admin_database_save_post_v1_admin_database_save_post), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_admin_database_save_post_v1_admin_database_save_post)
 <!-- pyml enable line-length -->
 
 Fastapi Admin Database Save Post
@@ -382,7 +382,7 @@ Returns:
 ## GET /v1/admin/database/stats
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/fastapi_admin_database_stats_get_v1_admin_database_stats_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_admin_database_stats_get_v1_admin_database_stats_get)
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_admin_database_stats_get_v1_admin_database_stats_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_admin_database_stats_get_v1_admin_database_stats_get)
 <!-- pyml enable line-length -->
 
 Fastapi Admin Database Stats Get
@@ -407,7 +407,7 @@ Returns:
 ## POST /v1/admin/database/vacuum
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/fastapi_admin_database_vacuum_post_v1_admin_database_vacuum_post), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_admin_database_vacuum_post_v1_admin_database_vacuum_post)
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_admin_database_vacuum_post_v1_admin_database_vacuum_post), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_admin_database_vacuum_post_v1_admin_database_vacuum_post)
 <!-- pyml enable line-length -->
 
 Fastapi Admin Database Vacuum Post
@@ -432,7 +432,7 @@ Returns:
 ## POST /v1/admin/server/restart
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/fastapi_admin_server_restart_post_v1_admin_server_restart_post), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_admin_server_restart_post_v1_admin_server_restart_post)
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_admin_server_restart_post_v1_admin_server_restart_post), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_admin_server_restart_post_v1_admin_server_restart_post)
 <!-- pyml enable line-length -->
 
 Fastapi Admin Server Restart Post
@@ -456,7 +456,7 @@ Restart EOS properly by starting a new instance before exiting the old one.
 ## POST /v1/admin/server/shutdown
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/fastapi_admin_server_shutdown_post_v1_admin_server_shutdown_post), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_admin_server_shutdown_post_v1_admin_server_shutdown_post)
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_admin_server_shutdown_post_v1_admin_server_shutdown_post), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_admin_server_shutdown_post_v1_admin_server_shutdown_post)
 <!-- pyml enable line-length -->
 
 Fastapi Admin Server Shutdown Post
@@ -478,7 +478,7 @@ Shutdown the server.
 ## GET /v1/config
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/fastapi_config_get_v1_config_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_config_get_v1_config_get)
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_config_get_v1_config_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_config_get_v1_config_get)
 <!-- pyml enable line-length -->
 
 Fastapi Config Get
@@ -503,7 +503,7 @@ Returns:
 ## PUT /v1/config
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/fastapi_config_put_v1_config_put), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_config_put_v1_config_put)
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_config_put_v1_config_put), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_config_put_v1_config_put)
 <!-- pyml enable line-length -->
 
 Fastapi Config Put
@@ -543,7 +543,7 @@ Returns:
 ## GET /v1/config/backup
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/fastapi_config_backup_get_v1_config_backup_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_config_backup_get_v1_config_backup_get)
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_config_backup_get_v1_config_backup_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_config_backup_get_v1_config_backup_get)
 <!-- pyml enable line-length -->
 
 Fastapi Config Backup Get
@@ -568,7 +568,7 @@ Returns:
 ## PUT /v1/config/file
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/fastapi_config_file_put_v1_config_file_put), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_config_file_put_v1_config_file_put)
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_config_file_put_v1_config_file_put), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_config_file_put_v1_config_file_put)
 <!-- pyml enable line-length -->
 
 Fastapi Config File Put
@@ -593,7 +593,7 @@ Returns:
 ## POST /v1/config/reset
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/fastapi_config_reset_post_v1_config_reset_post), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_config_reset_post_v1_config_reset_post)
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_config_reset_post_v1_config_reset_post), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_config_reset_post_v1_config_reset_post)
 <!-- pyml enable line-length -->
 
 Fastapi Config Reset Post
@@ -618,7 +618,7 @@ Returns:
 ## PUT /v1/config/revert
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/fastapi_config_revert_put_v1_config_revert_put), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_config_revert_put_v1_config_revert_put)
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_config_revert_put_v1_config_revert_put), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_config_revert_put_v1_config_revert_put)
 <!-- pyml enable line-length -->
 
 Fastapi Config Revert Put
@@ -649,7 +649,7 @@ Returns:
 ## GET /v1/config/{path}
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/fastapi_config_get_key_v1_config__path__get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_config_get_key_v1_config__path__get)
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_config_get_key_v1_config__path__get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_config_get_key_v1_config__path__get)
 <!-- pyml enable line-length -->
 
 Fastapi Config Get Key
@@ -683,7 +683,7 @@ Returns:
 ## PUT /v1/config/{path}
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/fastapi_config_put_key_v1_config__path__put), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_config_put_key_v1_config__path__put)
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_config_put_key_v1_config__path__put), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_config_put_key_v1_config__path__put)
 <!-- pyml enable line-length -->
 
 Fastapi Config Put Key
@@ -731,7 +731,7 @@ Returns:
 ## POST /v1/energy-management/optimization/run/OHMRAKEL42
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/fastapi_energy_management_optimization_run_ohmrakel42_post_v1_energy-management_optimization_run_ohmrakel42_post), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_energy_management_optimization_run_ohmrakel42_post_v1_energy-management_optimization_run_ohmrakel42_post)
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_energy_management_optimization_run_ohmrakel42_post_v1_energy-management_optimization_run_ohmrakel42_post), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_energy_management_optimization_run_ohmrakel42_post_v1_energy-management_optimization_run_ohmrakel42_post)
 <!-- pyml enable line-length -->
 
 Fastapi Energy Management Optimization Run Ohmrakel42 Post
@@ -771,7 +771,7 @@ reproducible from its stored optimization parameters.
 ## GET /v1/energy-management/optimization/solution
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/fastapi_energy_management_optimization_solution_get_v1_energy-management_optimization_solution_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_energy_management_optimization_solution_get_v1_energy-management_optimization_solution_get)
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_energy_management_optimization_solution_get_v1_energy-management_optimization_solution_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_energy_management_optimization_solution_get_v1_energy-management_optimization_solution_get)
 <!-- pyml enable line-length -->
 
 Fastapi Energy Management Optimization Solution Get
@@ -793,7 +793,7 @@ Get the latest solution of the optimization.
 ## GET /v1/energy-management/optimization/solution/GENETIC
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/fastapi_energy_management_optimization_solution_genetic_get_v1_energy-management_optimization_solution_genetic_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_energy_management_optimization_solution_genetic_get_v1_energy-management_optimization_solution_genetic_get)
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_energy_management_optimization_solution_genetic_get_v1_energy-management_optimization_solution_genetic_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_energy_management_optimization_solution_genetic_get_v1_energy-management_optimization_solution_genetic_get)
 <!-- pyml enable line-length -->
 
 Fastapi Energy Management Optimization Solution Genetic Get
@@ -815,7 +815,7 @@ Get the latest GENETIC specific solution of the optimization.
 ## GET /v1/energy-management/optimization/solution/GENETIC/pdf
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/fastapi_energy_management_optimization_solution_genetic_pdf_get_v1_energy-management_optimization_solution_genetic_pdf_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_energy_management_optimization_solution_genetic_pdf_get_v1_energy-management_optimization_solution_genetic_pdf_get)
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_energy_management_optimization_solution_genetic_pdf_get_v1_energy-management_optimization_solution_genetic_pdf_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_energy_management_optimization_solution_genetic_pdf_get_v1_energy-management_optimization_solution_genetic_pdf_get)
 <!-- pyml enable line-length -->
 
 Fastapi Energy Management Optimization Solution Genetic Pdf Get
@@ -841,7 +841,7 @@ The legacy /visualization_results.pdf route continues to serve GENETIC0.
 ## GET /v1/energy-management/optimization/solution/GENETIC0
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/fastapi_energy_management_optimization_solution_genetic0_get_v1_energy-management_optimization_solution_genetic0_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_energy_management_optimization_solution_genetic0_get_v1_energy-management_optimization_solution_genetic0_get)
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_energy_management_optimization_solution_genetic0_get_v1_energy-management_optimization_solution_genetic0_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_energy_management_optimization_solution_genetic0_get_v1_energy-management_optimization_solution_genetic0_get)
 <!-- pyml enable line-length -->
 
 Fastapi Energy Management Optimization Solution Genetic0 Get
@@ -863,7 +863,7 @@ Get the latest GENETIC0 specific solution of the optimization.
 ## GET /v1/energy-management/optimization/solution/OHMRAKEL42
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/fastapi_energy_management_optimization_solution_ohmrakel42_get_v1_energy-management_optimization_solution_ohmrakel42_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_energy_management_optimization_solution_ohmrakel42_get_v1_energy-management_optimization_solution_ohmrakel42_get)
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_energy_management_optimization_solution_ohmrakel42_get_v1_energy-management_optimization_solution_ohmrakel42_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_energy_management_optimization_solution_ohmrakel42_get_v1_energy-management_optimization_solution_ohmrakel42_get)
 <!-- pyml enable line-length -->
 
 Fastapi Energy Management Optimization Solution Ohmrakel42 Get
@@ -885,7 +885,7 @@ Get the latest native OHMRAKEL42 solution.
 ## GET /v1/energy-management/optimization/solution/OHMRAKEL42/thermal-plan
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/fastapi_energy_management_optimization_solution_ohmrakel42_thermal_plan_get_v1_energy-management_optimization_solution_ohmrakel42_thermal-plan_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_energy_management_optimization_solution_ohmrakel42_thermal_plan_get_v1_energy-management_optimization_solution_ohmrakel42_thermal-plan_get)
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_energy_management_optimization_solution_ohmrakel42_thermal_plan_get_v1_energy-management_optimization_solution_ohmrakel42_thermal-plan_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_energy_management_optimization_solution_ohmrakel42_thermal_plan_get_v1_energy-management_optimization_solution_ohmrakel42_thermal-plan_get)
 <!-- pyml enable line-length -->
 
 Fastapi Energy Management Optimization Solution Ohmrakel42 Thermal Plan Get
@@ -912,7 +912,7 @@ The list is empty when the latest run planned no heat source.
 ## GET /v1/energy-management/plan
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/fastapi_energy_management_plan_get_v1_energy-management_plan_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_energy_management_plan_get_v1_energy-management_plan_get)
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_energy_management_plan_get_v1_energy-management_plan_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_energy_management_plan_get_v1_energy-management_plan_get)
 <!-- pyml enable line-length -->
 
 Fastapi Energy Management Plan Get
@@ -934,7 +934,7 @@ Get the latest energy management plan.
 ## GET /v1/health
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/fastapi_health_get_v1_health_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_health_get_v1_health_get)
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_health_get_v1_health_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_health_get_v1_health_get)
 <!-- pyml enable line-length -->
 
 Fastapi Health Get
@@ -956,7 +956,7 @@ Health check endpoint to verify that the EOS server is alive.
 ## GET /v1/logging/log
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/fastapi_logging_get_log_v1_logging_log_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_logging_get_log_v1_logging_log_get)
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_logging_get_log_v1_logging_log_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_logging_get_log_v1_logging_log_get)
 <!-- pyml enable line-length -->
 
 Fastapi Logging Get Log
@@ -1016,7 +1016,7 @@ Raises:
 ## POST /v1/measurement/battery-capacity/{battery_id}
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/post_battery_capacity_v1_measurement_battery-capacity__battery_id__post), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/post_battery_capacity_v1_measurement_battery-capacity__battery_id__post)
+**Links**: [local](http://localhost:8603/docs#/default/post_battery_capacity_v1_measurement_battery-capacity__battery_id__post), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/post_battery_capacity_v1_measurement_battery-capacity__battery_id__post)
 <!-- pyml enable line-length -->
 
 Post Battery Capacity
@@ -1054,7 +1054,7 @@ The active capacity_wh and raw measurements are never changed here.
 ## PUT /v1/measurement/data
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/fastapi_measurement_data_put_v1_measurement_data_put), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_measurement_data_put_v1_measurement_data_put)
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_measurement_data_put_v1_measurement_data_put), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_measurement_data_put_v1_measurement_data_put)
 <!-- pyml enable line-length -->
 
 Fastapi Measurement Data Put
@@ -1062,7 +1062,7 @@ Fastapi Measurement Data Put
 <!-- pyml disable line-length -->
 ```python
 """
-Merge the measurement data given as datetime data into EOS measurements.
+Merge the measurement data given as datetime data into the EOS measurements.
 """
 ```
 <!-- pyml enable line-length -->
@@ -1084,7 +1084,7 @@ Merge the measurement data given as datetime data into EOS measurements.
 ## PUT /v1/measurement/dataframe
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/fastapi_measurement_dataframe_put_v1_measurement_dataframe_put), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_measurement_dataframe_put_v1_measurement_dataframe_put)
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_measurement_dataframe_put_v1_measurement_dataframe_put), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_measurement_dataframe_put_v1_measurement_dataframe_put)
 <!-- pyml enable line-length -->
 
 Fastapi Measurement Dataframe Put
@@ -1092,7 +1092,7 @@ Fastapi Measurement Dataframe Put
 <!-- pyml disable line-length -->
 ```python
 """
-Merge the measurement data given as dataframe into EOS measurements.
+Merge the measurement data given as dataframe into the EOS measurements.
 """
 ```
 <!-- pyml enable line-length -->
@@ -1114,7 +1114,7 @@ Merge the measurement data given as dataframe into EOS measurements.
 ## GET /v1/measurement/energy
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/get_energy_v1_measurement_energy_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/get_energy_v1_measurement_energy_get)
+**Links**: [local](http://localhost:8603/docs#/default/get_energy_v1_measurement_energy_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/get_energy_v1_measurement_energy_get)
 <!-- pyml enable line-length -->
 
 Get Energy
@@ -1148,7 +1148,7 @@ Energy in Wh, with temporal coverage and quality; no missing-to-zero filling.
 ## GET /v1/measurement/household
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/get_household_v1_measurement_household_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/get_household_v1_measurement_household_get)
+**Links**: [local](http://localhost:8603/docs#/default/get_household_v1_measurement_household_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/get_household_v1_measurement_household_get)
 <!-- pyml enable line-length -->
 
 Get Household
@@ -1180,7 +1180,7 @@ Site, household without EV, and base without separately measured devices.
 ## GET /v1/measurement/keys
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/fastapi_measurement_keys_get_v1_measurement_keys_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_measurement_keys_get_v1_measurement_keys_get)
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_measurement_keys_get_v1_measurement_keys_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_measurement_keys_get_v1_measurement_keys_get)
 <!-- pyml enable line-length -->
 
 Fastapi Measurement Keys Get
@@ -1202,7 +1202,7 @@ Get a list of available measurement keys.
 ## DELETE /v1/measurement/range
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/fastapi_measurement_range_delete_v1_measurement_range_delete), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_measurement_range_delete_v1_measurement_range_delete)
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_measurement_range_delete_v1_measurement_range_delete), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_measurement_range_delete_v1_measurement_range_delete)
 <!-- pyml enable line-length -->
 
 Fastapi Measurement Range Delete
@@ -1234,7 +1234,7 @@ Delete measurement values for a key within a datetime range.
 ## GET /v1/measurement/samples
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/get_samples_v1_measurement_samples_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/get_samples_v1_measurement_samples_get)
+**Links**: [local](http://localhost:8603/docs#/default/get_samples_v1_measurement_samples_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/get_samples_v1_measurement_samples_get)
 <!-- pyml enable line-length -->
 
 Get Samples
@@ -1266,7 +1266,7 @@ Read raw samples including quality, in a bounded half-open range.
 ## PUT /v1/measurement/samples
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/put_samples_v1_measurement_samples_put), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/put_samples_v1_measurement_samples_put)
+**Links**: [local](http://localhost:8603/docs#/default/put_samples_v1_measurement_samples_put), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/put_samples_v1_measurement_samples_put)
 <!-- pyml enable line-length -->
 
 Put Samples
@@ -1301,7 +1301,7 @@ Upsert raw values and their quality; legacy value/series payloads remain valid.
 ## GET /v1/measurement/series
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/fastapi_measurement_series_get_v1_measurement_series_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_measurement_series_get_v1_measurement_series_get)
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_measurement_series_get_v1_measurement_series_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_measurement_series_get_v1_measurement_series_get)
 <!-- pyml enable line-length -->
 
 Fastapi Measurement Series Get
@@ -1413,7 +1413,7 @@ Returns:
 ## PUT /v1/measurement/series
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/fastapi_measurement_series_put_v1_measurement_series_put), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_measurement_series_put_v1_measurement_series_put)
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_measurement_series_put_v1_measurement_series_put), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_measurement_series_put_v1_measurement_series_put)
 <!-- pyml enable line-length -->
 
 Fastapi Measurement Series Put
@@ -1447,7 +1447,7 @@ Merge measurement given as series into given key.
 ## PUT /v1/measurement/value
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/fastapi_measurement_value_put_v1_measurement_value_put), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_measurement_value_put_v1_measurement_value_put)
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_measurement_value_put_v1_measurement_value_put), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_measurement_value_put_v1_measurement_value_put)
 <!-- pyml enable line-length -->
 
 Fastapi Measurement Value Put
@@ -1455,7 +1455,7 @@ Fastapi Measurement Value Put
 <!-- pyml disable line-length -->
 ```python
 """
-Merge the measurement of given key and value into EOS measurements at given datetime.
+Merge the measurement of given key and value into the EOS measurements at given datetime.
 """
 ```
 <!-- pyml enable line-length -->
@@ -1479,7 +1479,7 @@ Merge the measurement of given key and value into EOS measurements at given date
 ## POST /v1/optimize
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/fastapi_optimize_config_v1_optimize_post), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_optimize_config_v1_optimize_post)
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_optimize_config_v1_optimize_post), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_optimize_config_v1_optimize_post)
 <!-- pyml enable line-length -->
 
 Fastapi Optimize Config
@@ -1517,7 +1517,7 @@ The deprecated /optimize endpoint continues to run hourly GENETIC0.
 ## GET /v1/prediction/dataframe
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/fastapi_prediction_dataframe_get_v1_prediction_dataframe_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_prediction_dataframe_get_v1_prediction_dataframe_get)
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_prediction_dataframe_get_v1_prediction_dataframe_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_prediction_dataframe_get_v1_prediction_dataframe_get)
 <!-- pyml enable line-length -->
 
 Fastapi Prediction Dataframe Get
@@ -1608,7 +1608,7 @@ Args:
 ## PUT /v1/prediction/import/{provider_id}
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/fastapi_prediction_import_provider_v1_prediction_import__provider_id__put), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_prediction_import_provider_v1_prediction_import__provider_id__put)
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_prediction_import_provider_v1_prediction_import__provider_id__put), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_prediction_import_provider_v1_prediction_import__provider_id__put)
 <!-- pyml enable line-length -->
 
 Fastapi Prediction Import Provider
@@ -1665,7 +1665,7 @@ Args:
 ## GET /v1/prediction/keys
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/fastapi_prediction_keys_get_v1_prediction_keys_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_prediction_keys_get_v1_prediction_keys_get)
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_prediction_keys_get_v1_prediction_keys_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_prediction_keys_get_v1_prediction_keys_get)
 <!-- pyml enable line-length -->
 
 Fastapi Prediction Keys Get
@@ -1687,7 +1687,7 @@ Get a list of available prediction keys.
 ## GET /v1/prediction/list
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/fastapi_prediction_list_get_v1_prediction_list_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_prediction_list_get_v1_prediction_list_get)
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_prediction_list_get_v1_prediction_list_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_prediction_list_get_v1_prediction_list_get)
 <!-- pyml enable line-length -->
 
 Fastapi Prediction List Get
@@ -1778,7 +1778,7 @@ Args:
 ## GET /v1/prediction/providers
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/fastapi_prediction_providers_get_v1_prediction_providers_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_prediction_providers_get_v1_prediction_providers_get)
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_prediction_providers_get_v1_prediction_providers_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_prediction_providers_get_v1_prediction_providers_get)
 <!-- pyml enable line-length -->
 
 Fastapi Prediction Providers Get
@@ -1809,7 +1809,7 @@ Args:
 ## GET /v1/prediction/pv-adaptive/comparisons
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/comparisons_v1_prediction_pv-adaptive_comparisons_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/comparisons_v1_prediction_pv-adaptive_comparisons_get)
+**Links**: [local](http://localhost:8603/docs#/default/comparisons_v1_prediction_pv-adaptive_comparisons_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/comparisons_v1_prediction_pv-adaptive_comparisons_get)
 <!-- pyml enable line-length -->
 
 Comparisons
@@ -1841,7 +1841,7 @@ Export genuinely issued forecasts with later measured truth, issuance and lead.
 ## GET /v1/prediction/pv-adaptive/latest
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/latest_v1_prediction_pv-adaptive_latest_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/latest_v1_prediction_pv-adaptive_latest_get)
+**Links**: [local](http://localhost:8603/docs#/default/latest_v1_prediction_pv-adaptive_latest_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/latest_v1_prediction_pv-adaptive_latest_get)
 <!-- pyml enable line-length -->
 
 Latest
@@ -1863,7 +1863,7 @@ Latest complete output curve; validation uses the separate immutable archive.
 ## PUT /v1/prediction/pv-adaptive/samples
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/samples_v1_prediction_pv-adaptive_samples_put), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/samples_v1_prediction_pv-adaptive_samples_put)
+**Links**: [local](http://localhost:8603/docs#/default/samples_v1_prediction_pv-adaptive_samples_put), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/samples_v1_prediction_pv-adaptive_samples_put)
 <!-- pyml enable line-length -->
 
 Samples
@@ -1898,7 +1898,7 @@ Store original power readings in the bounded adaptive archive, without zero fill
 ## GET /v1/prediction/pv-adaptive/status
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/status_v1_prediction_pv-adaptive_status_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/status_v1_prediction_pv-adaptive_status_get)
+**Links**: [local](http://localhost:8603/docs#/default/status_v1_prediction_pv-adaptive_status_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/status_v1_prediction_pv-adaptive_status_get)
 <!-- pyml enable line-length -->
 
 Status
@@ -1920,7 +1920,7 @@ Status contains honest cold-start counts and matched per-lead error metrics.
 ## GET /v1/prediction/pvforecast/pvlib/inverters
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/fastapi_prediction_pvforecast_inverters_get_v1_prediction_pvforecast_pvlib_inverters_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_prediction_pvforecast_inverters_get_v1_prediction_pvforecast_pvlib_inverters_get)
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_prediction_pvforecast_inverters_get_v1_prediction_pvforecast_pvlib_inverters_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_prediction_pvforecast_inverters_get_v1_prediction_pvforecast_pvlib_inverters_get)
 <!-- pyml enable line-length -->
 
 Fastapi Prediction Pvforecast Inverters Get
@@ -1942,7 +1942,7 @@ Get inverter names supported by PVForecast PVLib provider.
 ## GET /v1/prediction/pvforecast/pvlib/modules
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/fastapi_prediction_pvforecast_modules_get_v1_prediction_pvforecast_pvlib_modules_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_prediction_pvforecast_modules_get_v1_prediction_pvforecast_pvlib_modules_get)
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_prediction_pvforecast_modules_get_v1_prediction_pvforecast_pvlib_modules_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_prediction_pvforecast_modules_get_v1_prediction_pvforecast_pvlib_modules_get)
 <!-- pyml enable line-length -->
 
 Fastapi Prediction Pvforecast Modules Get
@@ -1964,7 +1964,7 @@ Get module names supported by PVForecast PVLib provider.
 ## DELETE /v1/prediction/range
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/fastapi_prediction_range_delete_v1_prediction_range_delete), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_prediction_range_delete_v1_prediction_range_delete)
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_prediction_range_delete_v1_prediction_range_delete), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_prediction_range_delete_v1_prediction_range_delete)
 <!-- pyml enable line-length -->
 
 Fastapi Prediction Range Delete
@@ -1996,7 +1996,7 @@ Delete prediction values for a key within a datetime range.
 ## GET /v1/prediction/series
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/fastapi_prediction_series_get_v1_prediction_series_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_prediction_series_get_v1_prediction_series_get)
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_prediction_series_get_v1_prediction_series_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_prediction_series_get_v1_prediction_series_get)
 <!-- pyml enable line-length -->
 
 Fastapi Prediction Series Get
@@ -2108,7 +2108,7 @@ Returns:
 ## POST /v1/prediction/update
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/fastapi_prediction_update_v1_prediction_update_post), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_prediction_update_v1_prediction_update_post)
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_prediction_update_v1_prediction_update_post), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_prediction_update_v1_prediction_update_post)
 <!-- pyml enable line-length -->
 
 Fastapi Prediction Update
@@ -2144,7 +2144,7 @@ Args:
 ## POST /v1/prediction/update/{provider_id}
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/fastapi_prediction_update_provider_v1_prediction_update__provider_id__post), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_prediction_update_provider_v1_prediction_update__provider_id__post)
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_prediction_update_provider_v1_prediction_update__provider_id__post), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_prediction_update_provider_v1_prediction_update__provider_id__post)
 <!-- pyml enable line-length -->
 
 Fastapi Prediction Update Provider
@@ -2183,7 +2183,7 @@ Args:
 ## GET /v1/profile
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/get_profile_kinds_v1_profile_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/get_profile_kinds_v1_profile_get)
+**Links**: [local](http://localhost:8603/docs#/default/get_profile_kinds_v1_profile_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/get_profile_kinds_v1_profile_get)
 <!-- pyml enable line-length -->
 
 Get Profile Kinds
@@ -2205,7 +2205,7 @@ Return the registered profile kinds.
 ## GET /v1/profile/{kind}
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/get_profiles_v1_profile__kind__get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/get_profiles_v1_profile__kind__get)
+**Links**: [local](http://localhost:8603/docs#/default/get_profiles_v1_profile__kind__get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/get_profiles_v1_profile__kind__get)
 <!-- pyml enable line-length -->
 
 Get Profiles
@@ -2233,7 +2233,7 @@ Return the profiles of a kind, from the user and the packaged data directory.
 ## GET /v1/profile/{kind}/schema
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/get_profile_schema_v1_profile__kind__schema_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/get_profile_schema_v1_profile__kind__schema_get)
+**Links**: [local](http://localhost:8603/docs#/default/get_profile_schema_v1_profile__kind__schema_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/get_profile_schema_v1_profile__kind__schema_get)
 <!-- pyml enable line-length -->
 
 Get Profile Schema
@@ -2261,7 +2261,7 @@ Return the JSON schema of the profile documents of a kind.
 ## DELETE /v1/profile/{kind}/{name}
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/delete_profile_v1_profile__kind___name__delete), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/delete_profile_v1_profile__kind___name__delete)
+**Links**: [local](http://localhost:8603/docs#/default/delete_profile_v1_profile__kind___name__delete), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/delete_profile_v1_profile__kind___name__delete)
 <!-- pyml enable line-length -->
 
 Delete Profile
@@ -2295,7 +2295,7 @@ be deleted if a packaged profile of the same name applies afterwards.
 ## GET /v1/profile/{kind}/{name}
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/get_profile_v1_profile__kind___name__get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/get_profile_v1_profile__kind___name__get)
+**Links**: [local](http://localhost:8603/docs#/default/get_profile_v1_profile__kind___name__get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/get_profile_v1_profile__kind___name__get)
 <!-- pyml enable line-length -->
 
 Get Profile
@@ -2325,7 +2325,7 @@ Return the document of a profile (user profile first, then packaged).
 ## PUT /v1/profile/{kind}/{name}
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/put_profile_v1_profile__kind___name__put), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/put_profile_v1_profile__kind___name__put)
+**Links**: [local](http://localhost:8603/docs#/default/put_profile_v1_profile__kind___name__put), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/put_profile_v1_profile__kind___name__put)
 <!-- pyml enable line-length -->
 
 Put Profile
@@ -2366,7 +2366,7 @@ Returns the saved (validated, defaults filled in) document.
 ## GET /v1/resource/status
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/fastapi_devices_status_get_v1_resource_status_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_devices_status_get_v1_resource_status_get)
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_devices_status_get_v1_resource_status_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_devices_status_get_v1_resource_status_get)
 <!-- pyml enable line-length -->
 
 Fastapi Devices Status Get
@@ -2399,7 +2399,7 @@ Return:
 ## PUT /v1/resource/status
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/fastapi_devices_status_put_v1_resource_status_put), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_devices_status_put_v1_resource_status_put)
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_devices_status_put_v1_resource_status_put), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_devices_status_put_v1_resource_status_put)
 <!-- pyml enable line-length -->
 
 Fastapi Devices Status Put
@@ -2482,7 +2482,7 @@ Return:
 ## GET /v1/thermal/absences
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/get_absences_v1_thermal_absences_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/get_absences_v1_thermal_absences_get)
+**Links**: [local](http://localhost:8603/docs#/default/get_absences_v1_thermal_absences_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/get_absences_v1_thermal_absences_get)
 <!-- pyml enable line-length -->
 
 Get Absences
@@ -2504,7 +2504,7 @@ Stored absences with the running and the next one.
 ## POST /v1/thermal/absences
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/post_absence_v1_thermal_absences_post), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/post_absence_v1_thermal_absences_post)
+**Links**: [local](http://localhost:8603/docs#/default/post_absence_v1_thermal_absences_post), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/post_absence_v1_thermal_absences_post)
 <!-- pyml enable line-length -->
 
 Post Absence
@@ -2534,7 +2534,7 @@ Report a new absence (``start`` defaults to now, ``end`` None = until back home)
 ## POST /v1/thermal/absences/back
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/post_back_v1_thermal_absences_back_post), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/post_back_v1_thermal_absences_back_post)
+**Links**: [local](http://localhost:8603/docs#/default/post_back_v1_thermal_absences_back_post), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/post_back_v1_thermal_absences_back_post)
 <!-- pyml enable line-length -->
 
 Post Back
@@ -2556,7 +2556,7 @@ Back home: end every running absence now (kept for learning).
 ## DELETE /v1/thermal/absences/{ident}
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/delete_absence_v1_thermal_absences__ident__delete), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/delete_absence_v1_thermal_absences__ident__delete)
+**Links**: [local](http://localhost:8603/docs#/default/delete_absence_v1_thermal_absences__ident__delete), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/delete_absence_v1_thermal_absences__ident__delete)
 <!-- pyml enable line-length -->
 
 Delete Absence
@@ -2584,7 +2584,7 @@ Revoke an absence (a running one ends now, a future one is removed).
 ## PUT /v1/thermal/absences/{ident}
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/put_absence_v1_thermal_absences__ident__put), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/put_absence_v1_thermal_absences__ident__put)
+**Links**: [local](http://localhost:8603/docs#/default/put_absence_v1_thermal_absences__ident__put), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/put_absence_v1_thermal_absences__ident__put)
 <!-- pyml enable line-length -->
 
 Put Absence
@@ -2628,7 +2628,7 @@ Raises:
 ## GET /visualization_results.pdf
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/get_pdf_visualization_results_pdf_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/get_pdf_visualization_results_pdf_get)
+**Links**: [local](http://localhost:8603/docs#/default/get_pdf_visualization_results_pdf_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/get_pdf_visualization_results_pdf_get)
 <!-- pyml enable line-length -->
 
 Get Pdf

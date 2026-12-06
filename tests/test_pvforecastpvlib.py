@@ -38,7 +38,7 @@ def provider(monkeypatch, config_eos):
     """Create a fresh PVForecastPVLib provider."""
 
     monkeypatch.setenv(
-        "EOS_PVFORECAST__PVFORECAST_PROVIDER",
+        "AEOZ_PVFORECAST__PVFORECAST_PROVIDER",
         "PVForecastPVLib",
     )
 
@@ -1015,7 +1015,7 @@ class TestProvider:
         """Wrong provider name disables provider."""
 
         monkeypatch.setenv(
-            "EOS_PVFORECAST__PVFORECAST_PROVIDER",
+            "AEOZ_PVFORECAST__PVFORECAST_PROVIDER",
             "InvalidProvider",
         )
 

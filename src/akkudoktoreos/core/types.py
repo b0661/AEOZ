@@ -1,4 +1,4 @@
-"""Common type aliases used throughout EOS.
+"""Common type aliases used throughout the EOS.
 
 This module centralizes reusable type definitions shared across multiple
 packages. Defining common types here avoids duplication of complex type

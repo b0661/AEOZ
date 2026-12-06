@@ -1,10 +1,32 @@
 # Changelog
 
-All notable changes to the EOS project will be documented in this file.
+All notable changes to the `AEOZ` project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## Unreleased
+
+### Read before upgrading
+
+The project moved to `b0661/AEOZ`. `AEOZ` is now used to denote the repo and the project name.
+
+**The environment variables prefix moved to `AEOZ_` instead of `EOS_`**
+
+**The default EOS directory and EOS configuration directory are now**:
+
+   - Configuration directory:
+
+     - Linux: `~/.config/AEOZ`
+     - macOS: `~/Library/Application Support/AEOZ`
+     - Windows: `C:\Users\<User>\AppData\Local\AEOZ`
+
+   - Data directory:
+
+     - Linux: `~/.local/share/AEOZ`
+     - macOS: `~/Library/Application Support/AEOZ`
+     - Windows: `C:\Users\<User>\AppData\Local\AEOZ`
+
+**The Dockerhub repo is now `b0661/aeoz`**
 
 ## 0.3.1 (2026-12-04)
 

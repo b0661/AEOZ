@@ -1,88 +1,79 @@
 ---
 name: parent-project-port
-description: Use when porting a pull request from the parent project (Akkudoktor-EOS) onto this repository's main, or following up on changes to an already ported one.
+description: Use when porting a pull request from the parent project (Akkudoktor-EOS) onto AEOZ main, or following up on changes to an already ported one.
 ---
 
 # Parent-project port
 
-Terms as in `GLOSSARY.md`: **parent project** (Akkudoktor-EOS, git remote `eos`), **upstream**
-(`b0661/EOS`, remote `origin`), **port**. A port keeps the behaviour of the parent-project pull
-request and reworks its code onto this repository's architecture and rules. It is a rework, so
-every file of the pull request is read and placed by hand; a cherry-pick or merge of the parent
-branch only gives a starting diff.
+Terms as defined in `GLOSSARY.md`:
+
+- **Parent project:** Akkudoktor-EOS, Git remote `eos`.
+- **Upstream:** AEOZ (`b0661/AEOZ`), Git remote `origin`.
+- **Port:** a behaviour-preserving rework of a parent-project change onto AEOZ.
+
+A port keeps the behaviour of the parent-project pull request and reworks its code to fit AEOZ's architecture and rules.
+
+It is a rework, not a merge. Every file of the pull request is read and placed by hand. A cherry-pick or merge of the parent branch only provides a starting diff.
+
+Follow the `aeoz-migration` skill for branding, naming and namespace decisions. This skill owns the porting process and its architectural adaptations; it does not redefine the general AEOZ naming rules.
 
 ## Steps
 
-1. **Fetch and pin.** `git fetch eos pull/<n>/head:refs/remotes/eos/pr/<n>`. Note the full head
-   SHA (the **pinned commit**), the base (`git merge-base eos/main eos/pr/<n>`) and the linked
-   parent-project issue. Done when all three are in the task plan.
-2. **Branch.** Bring `develop` up to `main`, then cut a topic branch from it:
-   `feat/<topic>` (or `fix/`, ...). The pre-push hook (`scripts/cz_check_branch.py`) only accepts
-   `(feat|fix|chore|docs|refactor|test)/...`, so the port is never pushed as `develop`. The task
-   plan lives in `.scratch/<branch>/plan.md`.
-3. **Measure the drift.** List what `main` changed since the base in the files the pull request
-   touches: `git diff --name-status -M30 <base> main -- <paths>` and
-   `git log --oneline <base>..main -- <paths>`. Done when every file of the pull request has a
-   current home: an unchanged path, a renamed path, or a split (see
-   [GENETIC layout](#genetic-layout)).
-4. **Map and deviate.** Write the file mapping table into the task plan, then go through the
-   [deviation checklist](#deviation-checklist) and list every place where the pull request breaks
-   a rule of this repository, with the change that fixes it. Done when each changed hunk of the
-   pull request is covered by a mapping row and each checklist item is marked "applies" (with the
-   change) or "n/a".
-5. **Grill.** Put to the user every clash with an ADR in `docs/adr/`, every behaviour the rules
-   force to change, and anything the mapping leaves open. Record the decisions in the task plan.
-   The default answer is "same behaviour as the pull request, changed only where a rule forces it".
-6. **Port.** Implement following the task plan. Port the pull request's tests too, renamed to
-   the module they test; keep its end-to-end scenarios as acceptance tests. Regenerate generated
-   files (`make gen-docs`: `docs/_generated/`, `openapi.json`) instead of copying them.
-7. **Prove nothing else changed.** Goldens and replay files under `tests/testdata/` keep every
-   value while the new feature is off (ADR 0008). Goldens that echo the request or the
-   settings gain the new keys (a `null` request field, a penalty default): show with a
-   comparison that tolerates only those keys that nothing else changed, then insert exactly
-   those keys with a script. Regenerating goldens is a decision for the user, never part of a
-   port. Run the GENETIC goldens with `--finalize`.
-8. **Commit** as in [Credit and trailers](#credit-and-trailers), then run the self-review: its spec
-   is the parent-project issue plus the task plan.
-9. **Hand over.** Push to `origin` only on the user's go-ahead; the user opens the pull request
-   against upstream `main`. Pushing to the contributor's fork, and offering the port back to the
-   parent project, are the user's decisions.
+1. **Fetch and pin.** `git fetch eos pull/<n>/head:refs/remotes/eos/pr/<n>`. Note the full head SHA (the **pinned commit**), the base (`git merge-base eos/main eos/pr/<n>`) and the linked parent-project issue. Done when all three are in the task plan.
+
+2. **Branch.** Bring `develop` up to `main`, then cut a topic branch from it: `feat/<topic>` (or `fix/`, ...). The pre-push hook (`scripts/cz_check_branch.py`) only accepts `(feat|fix|chore|docs|refactor|test)/...`, so the port is never pushed as `develop`. The task plan lives in `.scratch/<branch>/plan.md`.
+
+3. **Measure the drift.** List what `main` changed since the base in the files the pull request touches: `git diff --name-status -M30 <base> main -- <paths>` and `git log --oneline <base>..main -- <paths>`. Done when every file of the pull request has a current home: an unchanged path, a renamed path, or a split (see [GENETIC layout](#genetic-layout)).
+
+4. **Map and deviate.** Write the file mapping table into the task plan, then go through the [deviation checklist](#deviation-checklist) and list every place where the pull request breaks a rule of this repository, with the change that fixes it.
+
+   In addition to architectural changes, account for the differences between the parent project's naming and package layout and AEOZ's layout. Follow `aeoz-migration` rather than applying blind text replacements.
+
+   Done when each changed hunk of the pull request is covered by a mapping row and each checklist item is marked "applies" (with the change) or "n/a".
+
+5. **Grill.** Put to the user every clash with an ADR in `docs/adr/`, every behaviour the rules force to change, and anything the mapping leaves open. Record the decisions in the task plan. The default answer is "same behaviour as the pull request, changed only where a rule forces it".
+
+6. **Port.** Implement following the task plan. Port the pull request's tests too, renamed to the module they test; keep its end-to-end scenarios as acceptance tests. Regenerate generated files (`make gen-docs`: `docs/_generated/`, `openapi.json`) instead of copying them.
+
+7. **Prove nothing else changed.** Goldens and replay files under `tests/testdata/` keep every value while the new feature is off (ADR 0008). Goldens that echo the request or the settings gain the new keys (a `null` request field, a penalty default): show with a comparison that tolerates only those keys that nothing else changed, then insert exactly those keys with a script. Regenerating goldens is a decision for the user, never part of a port. Run the GENETIC goldens with `--finalize`.
+
+8. **Commit** as in [Credit and trailers](#credit-and-trailers), then run the self-review: its spec is the parent-project issue plus the task plan.
+
+9. **Hand over.** Push to `origin` only on the user's go-ahead; the user opens the pull request against AEOZ `main`. Pushing to the AEOZ repository and offering the port back to the parent project are the user's decisions.
 
 ## Follow-up ports
 
-When the parent pull request changes after the port, diff the new head against the pinned commit
-(`git diff <pinned commit> eos/pr/<n>`) and port that diff as a new change with its own task plan
-and its own `Ported-from:` trailer naming the new head. Never re-port the whole pull request.
+When the parent pull request changes after the port, diff the new head against the pinned commit (`git diff <pinned commit> eos/pr/<n>`) and port that diff as a new change with its own task plan and its own `Ported-from:` trailer naming the new head.
+
+Never re-port the whole pull request.
 
 ## Deviation checklist
 
-- **Optimizer layout**: code lands in `optimization/<name>/` with `<name><role>.py` names
-  (ADR 0010, `optimizer-architecture` skill). A new module of the pull request gets the `<name>`
-  prefix (`reserve.py` → `geneticreserve.py`).
-- **Who reads what**: configuration, predictions and measurements are read only in parameter
-  preparation; whatever the algorithm, simulation or conversion needs travels in the
-  optimization parameters (ADR 0003).
-- **No shared code across optimizers, no `to_<optimizer>_*()` in settings**: settings stay
-  optimizer-free; conversion into the optimizer's parameters happens in its preparation
-  (ADR 0004). Shared request types (`TimeWindowSequence`, ...) are translated into the
-  optimizer's own dataclasses.
-- **Always valid**: a `raise`, `assert` or `None` return in preparation or the run becomes a
-  fallback value plus an error log (`energy-domain` skill). The API request validator may still
-  reject invalid client input.
-- **Parameters are dataclasses**: Pydantic stays in the request (`<Name><Thing>Request`); the
-  parameters are dataclasses (ADR 0009).
-- **Date-times** through `datetimeutil`, zone per the `timezones` skill.
-- **Ports**: the parent project's 8503 (EOS), 8504 (EOSdash) and the example host ports 8505/8506
-  become 8603, 8604, 8605 and 8606, in code, docs, examples and tests (ADR 0016). Grep the
-  ported diff for `850[3-6]` and check each hit; numbers that are not ports stay.
-- **Architecture test**: `tests/test_architecture.py` passes without new baseline
-  entries (ADR 0007).
-- Every other project rule in `AGENTS.md` and `ai/skills/`.
+- **AEOZ naming and package layout:** Apply the rules from the `aeoz-migration` skill. In particular, parent-project package paths and imports must be mapped to their current AEOZ equivalents. Do not blindly replace generic EOS terminology: EOS remains the generic application name. Preserve explicit references to Akkudoktor-EOS when referring to the parent project. The migration skill is authoritative for the detailed naming rules.
+
+- **Optimizer layout:** code lands in `optimization/<name>/` with `<name><role>.py` names (ADR 0010, `optimizer-architecture` skill). A new module of the pull request gets the `<name>` prefix (`reserve.py` → `geneticreserve.py`).
+
+- **Who reads what:** configuration, predictions and measurements are read only in parameter preparation; whatever the algorithm, simulation or conversion needs travels in the optimization parameters (ADR 0003).
+
+- **No shared code across optimizers, no `to_<optimizer>_*()` in settings:** settings stay optimizer-free; conversion into the optimizer's parameters happens in its preparation (ADR 0004). Shared request types (`TimeWindowSequence`, ...) are translated into the optimizer's own dataclasses.
+
+- **Always valid:** a `raise`, `assert` or `None` return in preparation or the run becomes a fallback value plus an error log (`energy-domain` skill). The API request validator may still reject invalid client input.
+
+- **Parameters are dataclasses:** Pydantic stays in the request (`<Name><Thing>Request`); the parameters are dataclasses (ADR 0009).
+
+- **Date-times:** through `datetimeutil`, zone per the `timezones` skill.
+
+- **Ports:** the parent project's 8503 (EOS), 8504 (EOSdash) and the example host ports 8505/8506 become 8603, 8604, 8605 and 8606, in code, docs, examples and tests (ADR 0016). Grep the ported diff for `850[3-6]` and check each hit; numbers that are not ports stay.
+
+- **Architecture test:** `tests/test_architecture.py` passes without new baseline entries (ADR 0007).
+
+- **Project-specific configuration and infrastructure:** adapt parent-project references to AEOZ where required, including environment prefixes, package names, Docker references, documentation paths and project metadata. Do not change generic EOS application concepts or configuration fields merely for branding.
+
+- **Every other project rule:** follow `AGENTS.md` and the skills under `ai/skills/`.
 
 ## GENETIC layout
 
-Pull requests based before `b3d5334d` (GENETIC refactor) use the old GENETIC layout. Git shows
-renames (`git diff --name-status -M30 <base> main`); these splits it cannot show:
+Pull requests based before `b3d5334d` (GENETIC refactor) use the old GENETIC layout. Git shows renames (`git diff --name-status -M30 <base> main`); these splits it cannot show:
 
 | Old | New |
 |---|---|
@@ -98,14 +89,11 @@ renames (`git diff --name-status -M30 <base> main`); these splits it cannot show
 | `to_genetic_*()` in `devices/settings/` | `geneticprepare.py` |
 | `devices/genetic/<device>.py` | `optimization/genetic/devices/genetic<device>.py` |
 
-For a feature on the stationary battery, the periodic full charge is the worked example: battery
-settings → `GeneticBatteryRequest` fields → `geneticprepare.py` → pure functions in
-`geneticfullcharge.py`.
+For a feature on the stationary battery, the periodic full charge is the worked example: battery settings → `GeneticBatteryRequest` fields → `geneticprepare.py` → pure functions in `geneticfullcharge.py`.
 
 ## Credit and trailers
 
-The port commit keeps the original author as its author (`git commit --author=...`) and ends with
-these lines, in this order:
+The port commit keeps the original author as its author (`git commit --author=...`) and ends with these lines, in this order:
 
 ```text
 Refs: Akkudoktor-EOS/EOS#<issue>
@@ -115,5 +103,4 @@ Co-Authored-By: <agent co-author line>
 Assisted-by: <tool> (<model id>)
 ```
 
-Parent-project references are always written cross-repository (`Akkudoktor-EOS/EOS#<n>`); a plain
-`#<n>` points at upstream. The pull request body credits the parent pull request the same way.
+Parent-project references are always written cross-repository (`Akkudoktor-EOS/EOS#<n>`); a plain `#<n>` points at AEOZ. The pull request body credits the parent pull request the same way.

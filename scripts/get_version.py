@@ -1,4 +1,4 @@
-"""Get version of EOS"""
+"""Get version of AEOZ"""
 
 import sys
 

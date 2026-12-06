@@ -110,7 +110,7 @@ class SelfConsumptionProbabilityInterpolator:
 
 
 class Genetic0LoadInterpolator(SelfConsumptionProbabilityInterpolator):
-    """The self-consumption table shipped with EOS."""
+    """The self-consumption table shipped with AEOZ."""
 
     def __init__(self, backend: GridInterpolatorBackend = GridInterpolatorBackend.SCIPY) -> None:
         """Load the shipped table.

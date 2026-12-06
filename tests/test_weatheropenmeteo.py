@@ -23,9 +23,9 @@ FILE_TESTDATA_WEATHEROPENMETEO_2_JSON = DIR_TESTDATA.joinpath("weatherforecast_o
 @pytest.fixture
 def provider(monkeypatch):
     """Fixture to create a WeatherProvider instance."""
-    monkeypatch.setenv("EOS_WEATHER__WEATHER_PROVIDER", "OpenMeteo")
-    monkeypatch.setenv("EOS_GENERAL__LATITUDE", "50.0")
-    monkeypatch.setenv("EOS_GENERAL__LONGITUDE", "10.0")
+    monkeypatch.setenv("AEOZ_WEATHER__WEATHER_PROVIDER", "OpenMeteo")
+    monkeypatch.setenv("AEOZ_GENERAL__LATITUDE", "50.0")
+    monkeypatch.setenv("AEOZ_GENERAL__LONGITUDE", "10.0")
     return WeatherOpenMeteo()
 
 
@@ -108,15 +108,15 @@ def test_singleton_instance(provider):
 
 def test_invalid_provider(provider, monkeypatch):
     """Test requesting an unsupported provider."""
-    monkeypatch.setenv("EOS_WEATHER__WEATHER_PROVIDER", "<invalid>")
+    monkeypatch.setenv("AEOZ_WEATHER__WEATHER_PROVIDER", "<invalid>")
     provider.config.reset_settings()
     assert not provider.enabled()
 
 
 def test_invalid_coordinates(provider, monkeypatch):
     """Test invalid coordinates raise ValueError."""
-    monkeypatch.setenv("EOS_GENERAL__LATITUDE", "1000")
-    monkeypatch.setenv("EOS_GENERAL__LONGITUDE", "1000")
+    monkeypatch.setenv("AEOZ_GENERAL__LATITUDE", "1000")
+    monkeypatch.setenv("AEOZ_GENERAL__LONGITUDE", "1000")
     with pytest.raises(
         ValueError,  # match="Latitude '1000' and/ or longitude `1000` out of valid range."
     ):

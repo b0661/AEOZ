@@ -2,8 +2,8 @@
 # ------------------------------------------------
 # https://developers.home-assistant.io/docs/add-ons/repository#repository-configuration
 #
-# The EOS add-on repo is special because there is only one add-on and it is in
+# The add-on repo is special because there is only one add-on and it is in
 # the root directory (no add-on folder as usual).
-name: Bobby's EOS
-url: http://github.com/b0661/EOS
+name: AEOZ
+url: http://github.com/b0661/AEOZ
 maintainer: b0661

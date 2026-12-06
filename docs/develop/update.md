@@ -3,7 +3,7 @@
 
 # Update Guide
 
-This guide explains how to update EOS to a newer version.
+This guide explains how to update `AEOZ` to a newer version.
 
 - Updating from Source (M1)
 - Updating from Release Package (M2)
@@ -28,17 +28,17 @@ If you need to revert instead, see the see the [Revert Guideline](revert-page).
      .. code-block:: powershell
 
         git pull origin main
-        .venv\Scripts\pip install -r requirements.txt --upgrade
+        uv sync --extra dev
 
   .. tab:: Linux
 
      .. code-block:: bash
 
         git pull origin main
-        .venv/bin/pip install -r requirements.txt --upgrade
+        uv sync --extra dev
 ```
 
-Restart EOS normally.
+Restart the `EOS` normally.
 
 ## Updating from Release Package (M2)
 
@@ -52,9 +52,9 @@ Follow steps from [Installation from Release Package (GitHub) (M2)](install-page
 ## Updating Docker Installation (M3)
 
 ```bash
-docker pull akkudoktor/eos:latest
-docker stop akkudoktoreos
-docker rm akkudoktoreos
+docker pull b0661/aeoz:latest
+docker stop aeoz
+docker rm aeoz
 ```
 
 Then start the container again using your normal `docker run` command.
@@ -64,8 +64,8 @@ Then start the container again using your normal `docker run` command.
 1. Stop & remove existing container
 
    ```bash
-   docker stop akkudoktoreos
-   docker rm akkudoktoreos
+   docker stop aeoz
+   docker rm aeoz
    ```
 
 2. Update source (if using source checkout) — see M1 or M2
@@ -91,7 +91,7 @@ Then visit:
 ## Updating Home Assistant Add-on Installation (M5)
 
 1. Open 'Home Assistant' and navigate to 'Settings → Add-ons'.
-2. Select the 'Bobby's EOS' add-on from your installed add-ons.
+2. Select the 'AEOZ' add-on from your installed add-ons.
 3. If an update is available, click 'Update'.
 4. Wait for the update process to finish, then restart the add-on if prompted.
 
@@ -106,4 +106,4 @@ Before updating, back up your config:
 EOS.config.json
 ```
 
-EOS also maintains internal configuration backups.
+The `EOS` also maintains internal configuration backups.

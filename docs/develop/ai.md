@@ -3,7 +3,7 @@
 
 # AI-Assisted Development
 
-EOS can be developed together with an AI coding agent such as
+`AEOZ` can be developed together with an AI coding agent such as
 [Claude Code](https://docs.anthropic.com/en/docs/claude-code),
 [OpenCode](https://opencode.ai/) or [Qwen Code](https://github.com/QwenLM/qwen-code).
 The agent reads and edits the code, runs the tests and checks, and writes commits. You stay in
@@ -107,7 +107,7 @@ the skills, start the sandbox with `AI_SANDBOX_SKILLS_RW=1`.
 [Skills For Real Engineers](https://github.com/mattpocock/skills) (MIT license, see
 `ai/skills/engineering/LICENSE`). They are small, composable workflows for everyday engineering
 work, such as test-driven development, diagnosing bugs, code review and domain modeling, and they
-work with any agent. The EOS project rules take precedence where they overlap.
+work with any agent. The `AEOZ` project rules take precedence where they overlap.
 
 `AGENTS.md` lists them in two groups:
 
@@ -217,8 +217,8 @@ rerun the self-review and rewrite `pr.md`, not just edit the SHA; replace the bo
 push:
 
 ```bash
-gh pr create --repo b0661/EOS --body-file .scratch/<branch>/pr.md ...
-gh pr edit <number> --repo b0661/EOS --body-file .scratch/<branch>/pr.md
+gh pr create --repo b0661/AEOZ --body-file .scratch/<branch>/pr.md ...
+gh pr edit <number> --repo b0661/AEOZ --body-file .scratch/<branch>/pr.md
 ```
 
 Without `gh`, do it by hand on GitHub: paste the content of `pr.md` as the description when you
@@ -300,7 +300,7 @@ container that sees only the repository and its own home volume.
 :::{warning}
 The sandbox does not protect your repository from harmful changes by the agent. The repository is
 mounted read-write, so the agent can write any change into it, and such a change takes effect when
-you run tests, `make`, pre-commit or EOS on the host, or when it is pushed. **Check every change
+you run tests, `make`, pre-commit on `AEOZ` on the host, or when it is pushed. **Check every change
 the agent made before you run it on the host, open a pull request or update one.** See
 [](#ai-review-checklist).
 :::
@@ -440,7 +440,7 @@ The usual commands work:
 | Check file names | `uv run --frozen python scripts/lint_filenames.py` |
 | Check commit messages since `main` | `uv run --frozen cz check --rev-range main..HEAD` |
 | Generate the documentation | `make gen-docs` |
-| Start the EOS server for development | `make run-dev` (see [](#ai-sandbox-servers)) |
+| Start the `EOS` server for development | `make run-dev` (see [](#ai-sandbox-servers)) |
 | Start EOSdash for development | `make run-dash-dev` (see [](#ai-sandbox-servers)) |
 
 Do not run `pre-commit run --all-files` in the sandbox: some hooks open every file for writing,
@@ -451,13 +451,13 @@ too. Do not run `make clean` in the sandbox either. It deletes the host's `.venv
 
 (ai-sandbox-servers)=
 
-### Run EOS and EOSdash in the sandbox
+### Run the EOS and EOSdash in the sandbox
 
 A server started in the sandbox can always be tested from within the same container, e.g. let the
 agent start it in the background and query it with `curl http://localhost:8603/v1/health`. A second
 `./ai/run.sh` starts a separate container, which cannot reach it.
 
-To open EOS and EOSdash in the browser on the host:
+To open the `EOS` and EOSdash in the browser on the host:
 
 1. Start the sandbox with published ports:
 
@@ -512,7 +512,7 @@ restricted to your fork over a full login.
 Everything in the sandbox is temporary, except
 
 - `/workspace`: the repository on your machine,
-- `/home/dev`: the Docker volume `akkudoktor-ai-home`. It holds the logins of the agents and of
+- `/home/dev`: the Docker volume `aeoz-ai`. It holds the logins of the agents and of
   `gh`, the agents' settings, memory and session transcripts, the `uv` cache and the virtual
   environment. The shell startup files (`~/.bashrc`, `~/.profile`) are reset on every start, so
   changes to them do not persist.
@@ -520,7 +520,7 @@ Everything in the sandbox is temporary, except
 To log out of everything and start over, remove the volume while no sandbox is running:
 
 ```bash
-docker volume rm akkudoktor-ai-home
+docker volume rm aeoz-ai
 ```
 
 ### Security model

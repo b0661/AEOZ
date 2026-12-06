@@ -177,8 +177,8 @@ _SCEN: list[dict[str, Any]] = [
 ]
 SCENARIO_NAMES = [str(s["name"]) for s in _SCEN]
 # Another draw of the noise of every scenario (other days of the same weather types), for the
-# check on cases not used to tune the search: ``EOS_SCENARIO_VARIANT=1``. 0 is the study's set.
-VARIANT = int(os.environ.get("EOS_SCENARIO_VARIANT", "0"))
+# check on cases not used to tune the search: ``AEOZ_SCENARIO_VARIANT=1``. 0 is the study's set.
+VARIANT = int(os.environ.get("AEOZ_SCENARIO_VARIANT", "0"))
 # The five scenarios of the study with a heating load, and their outdoor temperature (daily mean
 # of each of the three days, daily amplitude) from the study's ``scenarios.py``.
 HEAT_SCENARIOS = ("winter_dark", "winter_clear", "price_spike", "shoulder_mixed", "flat_tariff")

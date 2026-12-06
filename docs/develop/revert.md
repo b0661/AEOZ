@@ -3,8 +3,8 @@
 
 # Revert Guide
 
-This guide explains how to **revert EOS to a previous version**.
-The exact methods and steps differ depending on how EOS was installed:
+This guide explains how to **revert AEOZ to a previous version**.
+The exact methods and steps differ depending on how `AEOZ` was installed:
 
 - M1/M2: Reverting when Installed from Source or Release Package
 - M3/M4: Reverting when Installed via Docker
@@ -12,7 +12,7 @@ The exact methods and steps differ depending on how EOS was installed:
 :::{admonition} Important
 :class: warning
 Before reverting, ensure you have a backup of your `EOS.config.json`.
-EOS also maintains internal configuration backups that can be restored after a downgrade.
+The `EOS` also maintains internal configuration backups that can be restored after a downgrade.
 :::
 
 :::{admonition} Tip
@@ -20,7 +20,7 @@ EOS also maintains internal configuration backups that can be restored after a d
 If you need to update instead, see the [Update Guideline](update-page).
 :::
 
-## Revert to a Previous Version of EOS
+## Revert to a Previous Version of the EOS
 
 You can revert to a previous version using the same installation method you originally selected.
 See: [Installation Guideline](install-page)
@@ -31,7 +31,7 @@ See: [Installation Guideline](install-page)
 
 Go to the GitHub Releases page:
 
-> <https://github.com/b0661/EOS/tags>
+> <https://github.com/b0661/AEOZ/tags>
 
 ### 2) Download or check out that version (M1/M2)
 
@@ -88,25 +88,25 @@ If your configuration changed since the downgrade, you may restore a previous ba
 ### 1) Pull the desired image version (M3/M4)
 
 ```bash
-docker pull b0661/eos:v<version>
+docker pull b0661/aeoz:v<version>
 ```
 
 Example:
 
 ```bash
-docker pull b0661/eos:v0.1.0
+docker pull b0661/aeoz:v0.1.0
 ```
 
 ### 2) Stop and remove the current container (M3/M4)
 
 ```bash
-docker stop eos
-docker rm eos
+docker stop aeoz
+docker rm aeoz
 ```
 
 ### 3) Start a container with the selected version (M3/M4)
 
-Start EOS as usual, using your existing `docker run` or `docker compose` setup
+Start the `EOS` as usual, using your existing `docker run` or `docker compose` setup
 (see Method 3 or Method 4 in the [Installation Guideline](install-page)).
 
 ### 4) Restore configuration (optional) (M3/M4)
@@ -130,7 +130,7 @@ If needed, you may restore a configuration backup:
 
 ## About Configuration Backups
 
-EOS keeps configuration backup files next to your active `EOS.config.json`.
+The `EOS` keeps configuration backup files next to your active `EOS.config.json`.
 
 You can list and restore backups:
 

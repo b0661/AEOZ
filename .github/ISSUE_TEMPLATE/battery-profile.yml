@@ -10,8 +10,8 @@ body:
     value: >
       Thank you for sharing a battery profile. EOSdash fills this form for you:
       open **Profiles**, select the profile and press **Share**.
-      The profile is reviewed before it is packaged with EOS. See the
-      [battery profile documentation](https://akkudoktor-eos.readthedocs.io/en/latest/akkudoktoreos/resource.html)
+      The profile is reviewed before it is packaged with AEOZ. See the
+      [battery profile documentation](https://aeoz.readthedocs.io/en/latest/akkudoktoreos/resource.html)
       for the meaning of the values.
 
 - type: input

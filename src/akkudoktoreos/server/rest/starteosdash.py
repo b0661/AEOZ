@@ -375,9 +375,9 @@ async def supervise_eosdash() -> None:
     env = os.environ.copy()
     env.update(
         {
-            "EOS_DIR": str(config_eos.package_root_path),
-            "EOS_DATA_DIR": str(config_eos.general.data_folder_path),
-            "EOS_CONFIG_DIR": str(config_eos.general.config_folder_path),
+            "AEOZ_DIR": str(config_eos.package_root_path),
+            "AEOZ_DATA_DIR": str(config_eos.general.data_folder_path),
+            "AEOZ_CONFIG_DIR": str(config_eos.general.config_folder_path),
         }
     )
 

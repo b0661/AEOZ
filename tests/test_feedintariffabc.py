@@ -65,7 +65,7 @@ class TestFeedInTariffDataRecord:
 @pytest.fixture
 def provider(monkeypatch, config_eos):
     """Fixture to create a concrete FeedInTariffProvider instance for testing apply_fees()."""
-    monkeypatch.setenv("EOS_FEEDINTARIFF__FEEDINTARIFF_PROVIDER", "FeedInTariffProviderForTest")
+    monkeypatch.setenv("AEOZ_FEEDINTARIFF__FEEDINTARIFF_PROVIDER", "FeedInTariffProviderForTest")
 
     _FeedInTariffProviderForTest.reset_instance()
     return _FeedInTariffProviderForTest()
@@ -105,7 +105,7 @@ class TestFeedInTariffProvider:
 
     def test_invalid_provider(self, provider, monkeypatch):
         """Test requesting an unsupported provider."""
-        monkeypatch.setenv("EOS_FEEDINTARIFF__FEEDINTARIFF_PROVIDER", "<invalid>")
+        monkeypatch.setenv("AEOZ_FEEDINTARIFF__FEEDINTARIFF_PROVIDER", "<invalid>")
         provider.config.reset_settings()
         assert not provider.enabled()
 

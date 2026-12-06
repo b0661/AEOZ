@@ -1,35 +1,47 @@
-![Bobby's EOS](./docs/_static/logo.png#gh-light-mode-only)
-![Bobby's EOS](./docs/_static/logo_dark.png#gh-dark-mode-only)
+![AEOZ](./docs/_static/logo.png#gh-light-mode-only)
+![AEOZ](./docs/_static/logo_dark.png#gh-dark-mode-only)
 
 **Build optimized energy management plans for your home automation**
 
-EOS is a comprehensive solution for simulating and optimizing energy systems based on
-renewable sources. Optimize your photovoltaic systems, battery storage, load management, and
-electric vehicles while considering real-time electricity pricing.
+[AEOZ](https://github.com/b0661/AEOZ) provides an adaptable Energy Optimization System (`EOS`). It
+is a comprehensive solution for simulating and optimizing home energy systems powered by renewables.
+Fine-tune your photovoltaic systems, battery storage, load management, and electric vehicles, all
+while factoring in real-time electricity pricing.
 
-[Bobby's EOS](https://github.com/b0661/EOS) loosely follows and extends
-[Akkudoktor-EOS](https://github.com/Akkudoktor-EOS). If you are unsure, please use the original
-[Akkudoktor-EOS](https://github.com/Akkudoktor-EOS).
+`AEOZ` builds upon and extends the principles of Akkudokotr-EOS. If you're uncertain which to
+choose, we recommend starting with the original [Akkudoktor-EOS](https://github.com/Akkudoktor-EOS).
 
-## Why use EOS?
+You can install und use `AEOZ` alongside Akkudoktor-EOS without any interference.
 
-EOS can be used to build energy management plans that are optimized for your specific
-setup of PV system, battery, electric vehicle, household load and electricity pricing. It can
-be integrated into home automation systems such as NodeRED, Home Assistant, EVCC.
+## Why choose AEOZ?
+
+`AEOZ` empowers you to create optimized energy management plans tailored to your unique setup,
+including PV systems, batteries, electric vehicles, household loads, and electricity pricing.
+Seamlessly integrate `AEOZ` with popular home automation systems like NodeRED, Home Assistant,
+and EVCC.
+
+While largely feature-equivalent to Akkudoktor-EOS, `AEOZ` offers enhancements.
+
+- The GENETIC0 and GENETIC optimizers are still at your disposal (to be removed from
+  Akkudoktor-EOS).
+
+Did you know? The name `AEOZ` is inspired by one of the
+[mythical horses](https://en.wikipedia.org/wiki/The_Horses_of_Helios) that, alongside the Greek god
+[Helios](https://en.wikipedia.org/wiki/Helios), pulled the Sun Chariot across the sky.
 
 ## Contributions
 
 Here are some ways to get involved:
 
-- [GitHub Issue Tracker](https://github.com/b0661/EOS/issues): discuss ideas and features, and
+- [GitHub Issue Tracker](https://github.com/b0661/AEOZ/issues): discuss ideas and features, and
   report bugs.
 
 - [Akkudoktor Forum](https://www.akkudoktor.net/c/der-akkudoktor/eos): get direct suppport from the
   community.
 
-## Why not use EOS?
+## Why not use AEOZ?
 
-EOS does not control your home automation assets. It must be integrated into a home
+The EOS does not control your home automation assets. It must be integrated into a home
 automation system. If you do not use a home automation system or you feel uncomfortable with
 the configuration effort needed for the integration you should better use other solutions.
 
@@ -37,23 +49,23 @@ the configuration effort needed for the integration you should better use other 
 
 ### Start with Docker
 
-Run EOS with Docker (access dashboard at `http://localhost:8604`):
+Run the EOS with Docker (access dashboard at `http://localhost:8604`):
 
 ```bash
 docker run -d \
-  --name eos \
+  --name aeoz \
   -p 8603:8603 \
   -p 8604:8604 \
   -e OPENBLAS_NUM_THREADS=1 \
   -e OMP_NUM_THREADS=1 \
   -e MKL_NUM_THREADS=1 \
-  -e EOS_SERVER__HOST=0.0.0.0 \
-  -e EOS_SERVER__EOSDASH_HOST=0.0.0.0 \
-  -e EOS_SERVER__EOSDASH_PORT=8604 \
+  -e AEOZ_SERVER__HOST=0.0.0.0 \
+  -e AEOZ_SERVER__EOSDASH_HOST=0.0.0.0 \
+  -e AEOZ_SERVER__EOSDASH_PORT=8604 \
   --ulimit nproc=65535:65535 \
   --ulimit nofile=65535:65535 \
   --security-opt seccomp=unconfined \
-  b0661/eos:latest
+  b0661/aeoz:latest
 ```
 
 ## System Requirements
@@ -74,9 +86,9 @@ docker run -d \
 [aarch64-shield]: https://img.shields.io/badge/aarch64-yes-green.svg
 [amd64-shield]: https://img.shields.io/badge/amd64-yes-green.svg
 
-To install the **EOS** add-on in Home Assistant:
+To install the **AEOZ** add-on in Home Assistant:
 
-[![Open your Home Assistant instance and show the add add-on repository dialog with a specific repository URL pre-filled.](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fb0661%2FEOS)
+[![Open your Home Assistant instance and show the add add-on repository dialog with a specific repository URL pre-filled.](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fb0661%2FAEOZ)
 
 1. **Add the repository URL**:
 
@@ -89,7 +101,7 @@ To install the **EOS** add-on in Home Assistant:
    and enter the URL of this Git repository:
 
    ```
-   https://github.com/b0661/EOS
+   https://github.com/b0661/AEOZ
    ```
 
 2. **Install the add-on**:
@@ -104,7 +116,7 @@ To install the **EOS** add-on in Home Assistant:
 
    Click **Open Web UI** in the add-on panel.
 
-5. **Configure EOS**:
+5. **Configure AEOZ**:
    In the dashboard, go to **Setup** for the first configuration step by step, or to **Config**
    for all settings.
 
@@ -115,19 +127,19 @@ To install the **EOS** add-on in Home Assistant:
 ```yaml
 services:
   eos:
-    image: b0661/eos:latest
-    container_name: eos
+    image: b0661/aeoz:latest
+    container_name: aeoz
     restart: unless-stopped
     environment:
       - OPENBLAS_NUM_THREADS=1
       - OMP_NUM_THREADS=1
       - MKL_NUM_THREADS=1
-      - EOS_SERVER__HOST=0.0.0.0
-      - EOS_SERVER__PORT=8603
-      - EOS_SERVER__EOSDASH_HOST=0.0.0.0
-      - EOS_SERVER__EOSDASH_PORT=8604
+      - AEOZ_SERVER__HOST=0.0.0.0
+      - AEOZ_SERVER__PORT=8603
+      - AEOZ_SERVER__EOSDASH_HOST=0.0.0.0
+      - AEOZ_SERVER__EOSDASH_PORT=8604
       # Change this to a random secret, e.g. output of: openssl rand -hex 32
-      - EOS_SERVER__EOSDASH_SESSKEY=change-me
+      - AEOZ_SERVER__EOSDASH_SESSKEY=change-me
     ports:
       - "8603:8603"   # EOS API
       - "8604:8604"   # EOSdash
@@ -138,17 +150,17 @@ services:
 2. **create a .env file with the secret**:
 
 ```bash
-echo "EOS_SESSKEY=$(openssl rand -hex 16)" > .env
+echo "AEOZ_SESSKEY=$(openssl rand -hex 16)" > .env
 ```
 
 3. **pull image and start**:
 
 ```bash
-docker pull b0661/eos:latest
+docker pull b0661/aeoz:latest
 docker compose up -d
 ```
 
-4. **Access EOS**:
+4. **Access the EOS**:
 
    - API: http://localhost:8603
    - API docs: http://localhost:8603/docs
@@ -179,8 +191,8 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
 #### Clone the Repository
 
 ```bash
-git clone https://github.com/b0661/EOS.git
-cd EOS
+git clone https://github.com/b0661/AEOZ.git
+cd AEOZ
 ```
 
 #### Create a Virtual Environment and install dependencies
@@ -189,7 +201,7 @@ cd EOS
 uv sync --extra dev
 ```
 
-#### Run EOS
+#### Run the EOS
 
 ```bash
 uv run python -m akkudoktoreos.server.eos
@@ -197,13 +209,13 @@ uv run python -m akkudoktoreos.server.eos
 
 ## Configuration
 
-EOS uses `EOS.config.json` for configuration. If the file doesn't exist, a default configuration is
-created automatically.
+The EOS uses `EOS.config.json` for configuration. If the file doesn't exist, a default configuration
+is created automatically.
 
 ### Custom Configuration Directory
 
 ```bash
-export EOS_DIR=/path/to/your/config
+export AEOZ_DIR=/path/to/your/config
 ```
 
 ### Configuration Methods
@@ -211,7 +223,7 @@ export EOS_DIR=/path/to/your/config
 1. **EOSdash** (Recommended) - Web interface at `http://localhost:8604`, with a setup assistant
    for the first configuration (menu **Setup**)
 2. **Manual** - Edit `EOS.config.json` directly
-3. **API** - Use the [Server API](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json)
+3. **API** - Use the [Server API](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json)
 
 See the [documentation](https://bobbys-eos.readthedocs.io/) for all configuration options.
 
@@ -219,7 +231,8 @@ See the [documentation](https://bobbys-eos.readthedocs.io/) for all configuratio
 
 **Default ports**: 8603 (API), 8604 (Dashboard)
 
-If running on shared systems (e.g., Synology NAS), these ports may conflict with system services. Reconfigure port mappings as needed:
+If running on shared systems (e.g., Synology NAS), these ports may conflict with system services.
+Reconfigure port mappings as needed:
 
 ```bash
 docker run -p 8605:8603 -p 8606:8604 ...
@@ -229,17 +242,17 @@ docker run -p 8605:8603 -p 8606:8604 ...
 
 Interactive API docs available at:
 - Swagger UI: `http://localhost:8603/docs`
-- OpenAPI Spec: [View Online](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json)
+- OpenAPI Spec: [View Online](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json)
 
 ## Resources
 
-- [Full Documentation](https://bobbys-eos.readthedocs.io/en/latest/)
+- [Full Documentation](https://aeoz.readthedocs.io/en/latest/)
 
 ## Contributing
 
 We welcome contributions! See [CONTRIBUTING](CONTRIBUTING.md) for guidelines.
 
-[![Contributors](https://contrib.rocks/image?repo=b0661/EOS)](https://github.com/b0661/EOS/graphs/contributors)
+[![Contributors](https://contrib.rocks/image?repo=b0661/AEOZ)](https://github.com/b0661/AEOZ/graphs/contributors)
 
 ## License
 

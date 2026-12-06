@@ -7,20 +7,20 @@
 
 | Name | Environment Variable | Type | Read-Only | Default | Description |
 | ---- | -------------------- | ---- | --------- | ------- | ----------- |
-| absence_delay_seconds | `EOS_PRESENCE__ABSENCE_DELAY_SECONDS` | `int` | `rw` | `1800` | None |
-| absence_probability_threshold | `EOS_PRESENCE__ABSENCE_PROBABILITY_THRESHOLD` | `float` | `rw` | `0.2` | None |
-| absence_return_hold_minutes | `EOS_PRESENCE__ABSENCE_RETURN_HOLD_MINUTES` | `int` | `rw` | `120` | After a reported absence ends, comfort is required for this long. |
-| absences | `EOS_PRESENCE__ABSENCES` | `list[akkudoktoreos.prediction.presence.PresenceAbsence]` | `rw` | `required` | Reported absences (from/until); they beat the learned presence pattern. |
-| allow_provisional_setback | `EOS_PRESENCE__ALLOW_PROVISIONAL_SETBACK` | `bool` | `rw` | `False` | None |
-| history_days | `EOS_PRESENCE__HISTORY_DAYS` | `int` | `rw` | `56` | None |
-| local_correction_seconds | `EOS_PRESENCE__LOCAL_CORRECTION_SECONDS` | `int` | `rw` | `3600` | None |
-| minimum_bucket_coverage | `EOS_PRESENCE__MINIMUM_BUCKET_COVERAGE` | `float` | `rw` | `0.8` | None |
-| minimum_support_days | `EOS_PRESENCE__MINIMUM_SUPPORT_DAYS` | `int` | `rw` | `7` | Minimum history for comfort reduction; provisional probabilities appear earlier. |
-| occupancy_hold_seconds | `EOS_PRESENCE__OCCUPANCY_HOLD_SECONDS` | `int` | `rw` | `600` | A detection counts as presence for this long (a radar reports flashes of seconds); 0 holds it only until the next sample. |
-| provider | `EOS_PRESENCE__PROVIDER` | `Optional[Literal['PresenceHistory']]` | `rw` | `None` | None |
-| recency_half_life_days | `EOS_PRESENCE__RECENCY_HALF_LIFE_DAYS` | `float` | `rw` | `21` | None |
-| sample_max_age_seconds | `EOS_PRESENCE__SAMPLE_MAX_AGE_SECONDS` | `int` | `rw` | `90` | None |
-| zones | `EOS_PRESENCE__ZONES` | `dict[str, akkudoktoreos.prediction.presence.PresenceZoneSettings]` | `rw` | `required` | None |
+| absence_delay_seconds | `AEOZ_PRESENCE__ABSENCE_DELAY_SECONDS` | `int` | `rw` | `1800` | None |
+| absence_probability_threshold | `AEOZ_PRESENCE__ABSENCE_PROBABILITY_THRESHOLD` | `float` | `rw` | `0.2` | None |
+| absence_return_hold_minutes | `AEOZ_PRESENCE__ABSENCE_RETURN_HOLD_MINUTES` | `int` | `rw` | `120` | After a reported absence ends, comfort is required for this long. |
+| absences | `AEOZ_PRESENCE__ABSENCES` | `list[akkudoktoreos.prediction.presence.PresenceAbsence]` | `rw` | `required` | Reported absences (from/until); they beat the learned presence pattern. |
+| allow_provisional_setback | `AEOZ_PRESENCE__ALLOW_PROVISIONAL_SETBACK` | `bool` | `rw` | `False` | None |
+| history_days | `AEOZ_PRESENCE__HISTORY_DAYS` | `int` | `rw` | `56` | None |
+| local_correction_seconds | `AEOZ_PRESENCE__LOCAL_CORRECTION_SECONDS` | `int` | `rw` | `3600` | None |
+| minimum_bucket_coverage | `AEOZ_PRESENCE__MINIMUM_BUCKET_COVERAGE` | `float` | `rw` | `0.8` | None |
+| minimum_support_days | `AEOZ_PRESENCE__MINIMUM_SUPPORT_DAYS` | `int` | `rw` | `7` | Minimum history for comfort reduction; provisional probabilities appear earlier. |
+| occupancy_hold_seconds | `AEOZ_PRESENCE__OCCUPANCY_HOLD_SECONDS` | `int` | `rw` | `600` | A detection counts as presence for this long (a radar reports flashes of seconds); 0 holds it only until the next sample. |
+| provider | `AEOZ_PRESENCE__PROVIDER` | `Optional[Literal['PresenceHistory']]` | `rw` | `None` | None |
+| recency_half_life_days | `AEOZ_PRESENCE__RECENCY_HALF_LIFE_DAYS` | `float` | `rw` | `21` | None |
+| sample_max_age_seconds | `AEOZ_PRESENCE__SAMPLE_MAX_AGE_SECONDS` | `int` | `rw` | `90` | None |
+| zones | `AEOZ_PRESENCE__ZONES` | `dict[str, akkudoktoreos.prediction.presence.PresenceZoneSettings]` | `rw` | `required` | None |
 :::
 <!-- pyml enable line-length -->
 

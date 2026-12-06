@@ -1,11 +1,11 @@
 # Own default ports 8603 and 8604
 
-Bobby's EOS and its parent project Akkudoktor-EOS both used 8503 for the EOS server (REST API)
+AEOZ and its parent project Akkudoktor-EOS both used 8503 for the EOS server (REST API)
 and 8504 for EOSdash. Two instances on one host, for example to compare their optimizations or to
 migrate step by step, could not both start with their defaults, and a client or an integration
-configured for one silently talked to the other. Bobby's EOS therefore uses its own defaults:
-**8603** for the EOS server (`server/port`, `EOS_SERVER__PORT`) and **8604** for EOSdash
-(`server/eosdash_port`, `EOS_SERVER__EOSDASH_PORT`). Derived ports move with them: the alternative
+configured for one silently talked to the other. AEOZ therefore uses its own defaults:
+**8603** for the EOS server (`server/port`, `AEOZ_SERVER__PORT`) and **8604** for EOSdash
+(`server/eosdash_port`, `AEOZ_SERVER__EOSDASH_PORT`). Derived ports move with them: the alternative
 host ports in the examples are 8605 and 8606 instead of 8505 and 8506.
 
 The new numbers appear everywhere the old ones did: the configuration defaults and their

@@ -1,6 +1,6 @@
 # Issue tracker: GitHub
 
-Issues and specs for this repo live as GitHub issues of `b0661/EOS`. Use the `gh` CLI for all operations.
+Issues and specs for this repo live as GitHub issues of `b0661/AEOZ`. Use the `gh` CLI for all operations.
 
 ## Conventions
 
@@ -14,15 +14,15 @@ Issues and specs for this repo live as GitHub issues of `b0661/EOS`. Use the `gh
 - **Apply / remove labels**: `gh issue edit <number> --add-label "..."` / `--remove-label "..."`
 - **Close**: post the explanation with `gh issue comment <number> --body "..."`, then `gh issue close <number>`. On an already-closed issue, `gh issue close --comment` drops the comment and still exits 0.
 
-The tracker is the upstream repository **`b0661/EOS`**, not a contributor's fork. Pass
-`--repo b0661/EOS` to every `gh issue` command, because a clone of a fork may resolve to
+The tracker is the upstream repository **`b0661/AEOZ`**, not a contributor's fork. Pass
+`--repo b0661/AEOZ` to every `gh issue` command, because a clone of a fork may resolve to
 the fork.
 
 Reading issues needs no confirmation. Before creating, editing, labelling, commenting on or closing
 an issue, show the content to the user and wait for their go: these are public actions in the
 upstream project. Never file into `mattpocock/skills` (the repo these skills come from).
 
-Labels are created by the EOS maintainers only; do not run `gh label create`.
+Labels are created by the AEOZ maintainers only; do not run `gh label create`.
 
 ## Pull requests as a triage surface
 

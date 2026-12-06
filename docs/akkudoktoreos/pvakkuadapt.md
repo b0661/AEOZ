@@ -52,7 +52,7 @@ More training data do not guarantee a lower error on every day.
 
 ## Configuration
 
-Merge the following sections into the existing EOS configuration, keeping the
+Merge the following sections into the existing `EOS` configuration, keeping the
 site location, devices, tariffs and other settings. Replace the example planes
 with your actual plant. Azimuth is clockwise from north; peak power is in kWp.
 Use a distinct power channel per measured plane, or one whole-plant power
@@ -120,7 +120,7 @@ Mark battery-full-curtailed strings as `curtailment_sensitive`. Without further
 evidence they retain the physical calibration and do not learn unrestricted
 weather gain. An optional `curtailment_key` names an original measured flag:
 `0` means explicitly unrestricted and `1` means curtailed. Supply it through
-the sample endpoint, or a configured EOS measurement key. Missing, stale or
+the sample endpoint, or a configured `EOS` measurement key. Missing, stale or
 estimated flags do not authorize learning. A partial day needs at least eight
 unrestricted daylight intervals; at least `min_training_days` suitable days
 are still required. A full battery alone is not a universal curtailment flag.
@@ -185,7 +185,7 @@ shape; substitute the real acquisition timestamp and value:
 ```
 
 Supply all configured planes regularly, including legitimate night-time zeros.
-EOS integrates complete 15-minute intervals with actual temporal coverage.
+The `EOS` integrates complete 15-minute intervals with actual temporal coverage.
 Missing readings stay missing. Use the `linear` integration method instead of
 `hold` only if that matches the sensor's semantics.
 
@@ -193,8 +193,8 @@ Missing readings stay missing. Use the `linear` integration method instead of
 
 ### Update an existing source installation
 
-Stop EOS and back up its configuration and data directory. In your existing
-EOS checkout, update to the PR branch and synchronize dependencies:
+Stop the `EOS` and back up its configuration and data directory. In your existing
+`AEOZ` checkout, update to the PR branch and synchronize dependencies:
 
 ```bash
 git fetch origin
@@ -211,19 +211,19 @@ with the command shown in the Docker section below, then run `uv sync --frozen`.
 Merge the PV configuration into the existing `EOS.config.json`, retaining your
 devices, tariffs and native data paths. In particular, preserve
 `general.data_folder_path`, `general.data_output_subpath` and the environment
-variables used by your existing launcher, including `EOS_CONFIG_DIR` and
-`EOS_DATA_DIR` where set. Select `PVForecastAdaptiveAkkudoktor` as the provider
+variables used by your existing launcher, including `AEOZ_CONFIG_DIR` and
+`AEOZ_DATA_DIR` where set. Select `PVForecastAdaptiveAkkudoktor` as the provider
 and configure the per-plane measurement channels above.
 
 To retain an existing adaptive instance's learning, transfer its configuration
 and SQLite archive together. Stop the source instance while copying, or use
-SQLite's backup API for a consistent live copy. With the target EOS stopped,
+SQLite's backup API for a consistent live copy. With the target `EOS` stopped,
 back up any existing target archive and copy the transferred `learning.sqlite3`
 to `<data_folder_path>/<data_output_subpath>/adaptive-pv/learning.sqlite3`.
 The default output subpath is `output`; the destination must be writable by
-the user running EOS. A configuration patch alone does not transfer learning.
+the user running the `EOS`. A configuration patch alone does not transfer learning.
 
-Restart EOS with your existing service or launcher. For a manual LAN start
+Restart the `EOS` with your existing service or launcher. For a manual LAN start
 from the checkout, using the same configuration environment as before:
 
 ```bash
@@ -232,10 +232,10 @@ uv run python -m akkudoktoreos.server.eos --host 0.0.0.0 --eosdash-host 0.0.0.0
 
 Retain your existing port options if customized. Check the adaptive `status`
 and `latest` endpoints below, including tomorrow's forecast, then redirect
-Node-RED's EOS measurement delivery, optimizer requests and diagnostic export
-to the NUC's EOS host and port. Remove any external `pv_forecast_wh` override
+Node-RED's `EOS` measurement delivery, optimizer requests and diagnostic export
+to the NUC's `EOS` host and port. Remove any external `pv_forecast_wh` override
 from optimizer requests so the native provider supplies the PV forecast.
-Switch control and export delivery to one EOS instance when activating it.
+Switch control and export delivery to one `EOS` instance when activating it.
 Check that a valid optimization plan is produced using the adaptive provider.
 This provider does not require changing battery or optimizer settings.
 
@@ -256,9 +256,8 @@ docker run -d --name eos-adaptive-pv --restart unless-stopped \
   -v eos-adaptive-data:/data eos:adaptive-pv
 ```
 
-These example host ports allow a separate instance; select available ports on
-your NUC. Configure
-it through EOS before switching measurement delivery and the optimizer client
+These example host ports allow a separate instance; select available ports on your NUC. Configure
+it through the `EOS` before switching measurement delivery and the optimizer client
 to the new instance. A fresh volume begins without your plant configuration.
 
 The container stores configuration at `/data/config/EOS.config.json` and the
@@ -279,7 +278,7 @@ installation has produced a valid forecast and an optimization using it.
 
 ## Learning progress and Grafana
 
-The configured EOS database retains samples, issued forecasts and trained models across
+The configured `EOS` database retains samples, issued forecasts and trained models across
 restarts. Its default retention is 60 days; the learning window is 21 days.
 Changing the plant, weather configuration or response profiles changes the
 training signature so incompatible histories are not mixed.
@@ -323,27 +322,27 @@ Retain the data directory or container volume with the learned archive.
 
 ## EOS database and legacy migration
 
-Durable adaptive records use the existing EOS `Database` frontend and its configured
+Durable adaptive records use the existing `EOS` `Database` frontend and its configured
 `SQLite` or `LMDB` backend, under `pvakkuadapt.*` namespaces. No separate persistent
 SQLite database is created. An in-memory relational index serves the provider's
-bounded analytical queries. Database calls are made through the asynchronous EOS
+bounded analytical queries. Database calls are made through the asynchronous `EOS`
 frontend from background numerical workers; REST handlers do not perform migration
 on the web event loop. Pruning removes only adaptive namespaces' expired records.
 
 Set `database.provider` to `SQLite` or `LMDB` before enabling persistent learning.
 With `null` or `NoDB`, learning is explicitly volatile and an old private file is
 not imported. `/status.storage` exposes the selected backend and persistence state.
-Changing the global database provider also affects other EOS persistence; choose it
+Changing the global database provider also affects other `EOS` persistence; choose it
 as part of the installation configuration.
 
 On first persistent startup, an existing
 `<data_output_subpath>/adaptive-pv/learning.sqlite3` is opened read-only and copied
-through the EOS frontend. Forecast IDs, issue times, first measurement availability,
+through the `EOS` frontend. Forecast IDs, issue times, first measurement availability,
 physical signatures and fitted models are preserved. A completion marker is written
 after all migrated records are flushed. Interrupted migration can be retried.
-Keep the original file as a rollback backup; subsequent writes use the common EOS
-backend. For later migrations between computers, stop EOS and copy the configured
-EOS data directory (including `db/`) together with its configuration. Instructions
+Keep the original file as a rollback backup; subsequent writes use the common `EOS`
+backend. For later migrations between computers, stop the `EOS` and copy the configured
+`EOS` data directory (including `db/`) together with its configuration. Instructions
 above mentioning the legacy SQLite archive apply to old installations only.
 
 ## Inspect long-horizon learning

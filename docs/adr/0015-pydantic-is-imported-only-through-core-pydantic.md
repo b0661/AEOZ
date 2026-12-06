@@ -38,6 +38,6 @@ existing imports were rewritten when the rule was introduced.
   and it validates every assignment. Moving the value models (`ThermalModel`,
   `MeasurementSample`, `ProfileEntry`, …) onto it breaks their equality, so the rule covers imports,
   not base classes, until the base classes offer value equality
-  ([#2](https://github.com/b0661/EOS/issues/2)).
+  ([#2](https://github.com/b0661/AEOZ/issues/2)).
 - mypy's Pydantic and numpydantic plugins resolve the re-exported names to their origin, so
   type checking does not change.

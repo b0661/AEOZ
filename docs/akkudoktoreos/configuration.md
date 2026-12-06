@@ -3,30 +3,30 @@
 
 # Configuration Guide
 
-The configuration controls all aspects of EOS: optimization, prediction, measurement, and energy
-management.
+The configuration controls all aspects of the `EOS`: optimization, prediction, measurement, and
+energy management.
 
 ## Storing Configuration
 
-EOS stores configuration data in a `nested structure`.
+The EOS stores configuration data in a `nested structure`.
 
 Some `configuration keys` are read-only and cannot be altered. These keys are either set up by other
 means, such as environment variables, or determined from other information.
 
-Several endpoints of the EOS REST server allow for the management and retrieval of configuration
+Several endpoints of the `EOS` REST server allow for the management and retrieval of configuration
 data.
 
 :::{admonition} Note
 :class: note
-Configuration changes inside EOS are updated in memory, meaning all changes will be lost upon
-restarting the EOS REST server unless the configuration is saved to the `EOS configuration file`.
+Configuration changes inside the EOS are updated in memory, meaning all changes will be lost upon
+restarting the `EOS` REST server unless the configuration is saved to the `EOS configuration file`.
 This can be done manually or is done automatically by default.
 :::
 
 ### Save Configuration File
 
-Configure EOS for `AUTOMATIC` (vs. `MANUAL`) configuration file update in case of configuration
-changes.
+Configure the `EOS` for `AUTOMATIC` (vs. `MANUAL`) configuration file update in case of
+configuration changes.
 
 Use endpoint `PUT /v1/config/file` to save the current configuration to the
 `EOS configuration file`.
@@ -52,7 +52,7 @@ all configuration keys that were not set during runtime.
 
 ### Runtime Config Updates
 
-The EOS configuration can be updated at runtime.
+The `EOS` configuration can be updated at runtime.
 
 Use the following endpoints to change the current runtime configuration:
 
@@ -66,18 +66,18 @@ the `EOS configuration file`. See [Save Configuration File](#save-configuration-
 
 ### Environment Variables
 
-All `configuration keys` can be set by environment variables prefixed with `EOS_` and separated by
+All `configuration keys` can be set by environment variables prefixed with `AEOZ_` and separated by
 `__` for nested structures. Environment variables are case insensitive.
 
-EOS recognizes the following special environment variables (case sensitive):
+The `EOS` recognizes the following special environment variables (case sensitive):
 
-- `EOS_CONFIG_DIR`: The directory to search for an EOS configuration file.
-- `EOS_DIR`: The directory used by EOS for data, which will also be searched for an EOS
+- `AEOZ_CONFIG_DIR`: The directory to search for an EOS configuration file.
+- `AEOZ_DIR`: The directory used by the EOS for data, which will also be searched for an EOS
              configuration file.
 
 ### EOS Configuration File
 
-The EOS configuration file provides persistent storage for configuration data. It can be modified
+The `EOS` configuration file provides persistent storage for configuration data. It can be modified
 directly or through the REST interface.
 
 If you do not have a configuration file, it will be automatically created on the first startup of
@@ -86,23 +86,23 @@ the REST server in a system-dependent location.
 To determine the location of the configuration file used by EOS, ask the REST server. The endpoint
 `GET /v1/config` provides the `general.config_file_path` configuration key.
 
-EOS searches for the configuration file in the following order:
+The `EOS` searches for the configuration file in the following order:
 
-1. The directory specified by the `EOS_CONFIG_DIR` environment variable
-2. The directory specified by the `EOS_DIR` environment variable
-3. A platform-specific default directory for EOS
+1. The directory specified by the `AEOZ_CONFIG_DIR` environment variable
+2. The directory specified by the `AEOZ_DIR` environment variable
+3. A platform-specific default directory for the `EOS`
 
    - Configuration directory:
 
-     - Linux: `~/.config/EOS`
-     - macOS: `~/Library/Application Support/EOS`
-     - Windows: `C:\Users\<User>\AppData\Local\EOS`
+     - Linux: `~/.config/AEOZ`
+     - macOS: `~/Library/Application Support/AEOZ`
+     - Windows: `C:\Users\<User>\AppData\Local\AEOZ`
 
    - Data directory:
 
-     - Linux: `~/.local/share/EOS`
-     - macOS: `~/Library/Application Support/EOS`
-     - Windows: `C:\Users\<User>\AppData\Local\EOS`
+     - Linux: `~/.local/share/AEOZ`
+     - macOS: `~/Library/Application Support/AEOZ`
+     - Windows: `C:\Users\<User>\AppData\Local\AEOZ`
 
 4. The current working directory
 
@@ -111,14 +111,14 @@ found, a default configuration file is created, and the default settings are wri
 location of the created configuration file follows the same order in which EOS searches for
 configuration files, and it depends on whether the relevant environment variables are set.
 
-A configuration file of an older EOS version is migrated to the current version. The old file is
+A configuration file of an older `EOS` version is migrated to the current version. The old file is
 kept as a backup next to it (`EOS.config.<timestamp>`). If the migration fails, the file is left
 as it is.
 
 If the configuration file cannot be loaded, e.g. because of a JSON syntax error or a failed
-migration, EOS logs an error and runs with the default configuration. It then does not save the
-configuration automatically, so the defaults never replace the file. Fix the file and reload it
-with `POST /v1/config/reset` or a restart of EOS. `PUT /v1/config/file` saves the current
+migration, the `EOS` logs an error and runs with the default configuration. It then does not save
+the configuration automatically, so the defaults never replace the file. Fix the file and reload it
+with `POST /v1/config/reset` or a restart of the EOS. `PUT /v1/config/file` saves the current
 configuration anyway; it keeps a copy of the file that could not be loaded as
 `EOS.config.unreadable.<timestamp>`.
 

@@ -133,7 +133,7 @@ class TestThermalConfigBlocks:
             "quantity": "temperature",
             "unit": "degC",
         }
-        with pytest.raises(ValidationError, match="typed EOS presence measurement channel"):
+        with pytest.raises(ValidationError, match="typed presence measurement channel"):
             SettingsEOSDefaults.model_validate(data)
 
     def test_heat_source_id_must_not_clash_with_another_device(self):

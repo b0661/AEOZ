@@ -1,13 +1,13 @@
 # Optimizer API, visualization and wizard steps get no exception
 
-An optimizer owns its REST endpoints, its visualization and its EOSdash wizard steps
+An optimizer owns its EOS REST endpoints, its visualization and its EOSdash wizard steps
 ([0005](0005-optimizers-plug-in-through-one-registry.md)), and all three read configuration or EMS
 state today. None of them gets an exception from
 [0003](0003-optimizers-see-only-their-optimization-parameters.md):
 
 - The visualization (`<name>visualize.py`) is part of the solution conversion and renders from the
   optimization parameters and the optimization result only.
-- The REST router (`<name>api.py`) never fetches anything itself. It declares placeholder
+- The EOS REST router (`<name>api.py`) never fetches anything itself. It declares placeholder
   dependency functions for what it needs: the optimizer's last optimization parameters and result,
   kept by the energy management, and the call that starts a run. The generic server fills them in
   through FastAPI's `app.dependency_overrides`, using the registry. The router may import FastAPI,

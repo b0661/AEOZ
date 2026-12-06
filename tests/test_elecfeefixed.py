@@ -175,7 +175,7 @@ class TestElecFeeFixed:
 
     def test_invalid_provider(self, provider, monkeypatch):
         """Test requesting an unsupported provider."""
-        monkeypatch.setenv("EOS_ELECFEE__ELECFEE_PROVIDER", "<invalid>")
+        monkeypatch.setenv("AEOZ_ELECFEE__ELECFEE_PROVIDER", "<invalid>")
         provider.config.reset_settings()
         assert not provider.enabled()
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ai/run.sh
-# Entry point for the AkkudoktorEOS AI development sandbox (Linux/macOS).
+# Entry point for the AEOZ AI development sandbox (Linux/macOS).
 #
 # Launcher:
 #   - Sanity-checks ai/compose.yaml for the main sandbox controls. This is not

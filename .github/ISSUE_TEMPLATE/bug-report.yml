@@ -42,9 +42,9 @@ body:
   attributes:
     label: "Version information:"
     description: >
-      EOS Version or commit SHA:
+      AEOZ Version or commit SHA:
       Operating system:
-      How did you install EOS?
+      How did you install AEOZ?
     placeholder: |
       <details>
       configuration information

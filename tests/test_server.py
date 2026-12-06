@@ -111,8 +111,8 @@ class TestServerStartStop:
         """Test logging from EOSdash can also handle very long lines."""
 
         eos_dir = tmp_path
-        monkeypatch.setenv("EOS_DIR", str(eos_dir))
-        monkeypatch.setenv("EOS_CONFIG_DIR", str(eos_dir))
+        monkeypatch.setenv("AEOZ_DIR", str(eos_dir))
+        monkeypatch.setenv("AEOZ_CONFIG_DIR", str(eos_dir))
 
         # Import after env vars are set
         from akkudoktoreos.server.rest import starteosdash
@@ -172,8 +172,8 @@ class TestServerStartStop:
         """Lines that do not fit into the log queue are dropped with a single warning."""
 
         eos_dir = tmp_path
-        monkeypatch.setenv("EOS_DIR", str(eos_dir))
-        monkeypatch.setenv("EOS_CONFIG_DIR", str(eos_dir))
+        monkeypatch.setenv("AEOZ_DIR", str(eos_dir))
+        monkeypatch.setenv("AEOZ_CONFIG_DIR", str(eos_dir))
 
         # Import after env vars are set
         from akkudoktoreos.server.rest import starteosdash
@@ -222,8 +222,8 @@ class TestServerStartStop:
         4. EOSdash can be terminated cleanly
         """
         eos_dir = tmp_path
-        monkeypatch.setenv("EOS_DIR", str(eos_dir))
-        monkeypatch.setenv("EOS_CONFIG_DIR", str(eos_dir))
+        monkeypatch.setenv("AEOZ_DIR", str(eos_dir))
+        monkeypatch.setenv("AEOZ_CONFIG_DIR", str(eos_dir))
 
         # Import with environment vars set to prevent creation of EOS.config.json in wrong dir.
         from akkudoktoreos.server.rest import starteosdash
@@ -351,7 +351,7 @@ class TestServerStartStop:
 
         result = requests.post(f"{server}/v1/admin/server/restart")
         assert result.status_code == HTTPStatus.OK
-        assert "Restarting EOS.." in result.json()["message"]
+        assert "Restarting the EOS.." in result.json()["message"]
         new_pid = result.json()["pid"]
 
         # Wait for server to shut down
@@ -409,13 +409,13 @@ class TestServerStartStop:
         # Shutdown the newly created server
         result = requests.post(f"{server}/v1/admin/server/shutdown")
         assert result.status_code == HTTPStatus.OK
-        assert "Stopping EOS.." in result.json()["message"]
+        assert "Stopping the EOS.." in result.json()["message"]
         new_pid = result.json()["pid"]
 
 
 class TestServerWithEnv:
     eos_env = {
-        "EOS_SERVER__EOSDASH_PORT": "8555",
+        "AEOZ_SERVER__EOSDASH_PORT": "8555",
     }
 
     def test_server_setup_for_class(self, server_setup_for_class):
@@ -423,7 +423,7 @@ class TestServerWithEnv:
         server = server_setup_for_class["server"]
 
         assert server_setup_for_class["eosdash_port"] == int(
-            self.eos_env["EOS_SERVER__EOSDASH_PORT"]
+            self.eos_env["AEOZ_SERVER__EOSDASH_PORT"]
         )
 
         result = requests.get(f"{server}/v1/config")
@@ -434,7 +434,7 @@ class TestServerWithEnv:
 
         # Assure config got configuration from environment
         assert config_json["server"]["eosdash_port"] == int(
-            self.eos_env["EOS_SERVER__EOSDASH_PORT"]
+            self.eos_env["AEOZ_SERVER__EOSDASH_PORT"]
         )
 
 
@@ -494,8 +494,8 @@ class TestServerReload:
         env = os.environ.copy()
         env.update(
             {
-                "EOS_DIR": str(eos_dir),
-                "EOS_CONFIG_DIR": str(eos_dir),
+                "AEOZ_DIR": str(eos_dir),
+                "AEOZ_CONFIG_DIR": str(eos_dir),
                 "PYTHONIOENCODING": "utf-8",
             }
         )

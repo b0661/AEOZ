@@ -20,7 +20,7 @@ ENV UV_COMPILE_BYTECODE=1 \
     VIRTUAL_ENV=/opt/venv \
     PATH="/opt/venv/bin:$PATH"
 
-WORKDIR /opt/eos
+WORKDIR /opt/aeoz
 
 # Build toolchain for the numpy/scipy/pandas/matplotlib stack. python3 is
 # explicit because the Home Assistant base image ships without it.
@@ -42,7 +42,7 @@ COPY scripts/get_version.py ./scripts/get_version.py
 # Home Assistant supplies BUILD_VERSION from config.yaml. Use it for the
 # installed package as well as the dashboard when building an add-on.
 ARG BUILD_VERSION=dev
-ENV EOS_BUILD_VERSION=${BUILD_VERSION}
+ENV AEOZ_BUILD_VERSION=${BUILD_VERSION}
 RUN python scripts/get_version.py > version.txt
 
 # Install the project itself. Editable, because akkudoktoreos.core.version
@@ -54,24 +54,24 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 
 FROM ${BUILD_FROM:-python:${PYTHON_VERSION}-slim} AS runtime
 
-ENV EOS_DIR="/opt/EOS"
+ENV AEOZ_DIR="/opt/AEOZ"
 # Create persistent data directory similar to home assistant add-on
-# - EOS_DATA_DIR: Persistent data directory
+# - AEOZ_DATA_DIR: Persistent data directory
 # - MPLCONFIGDIR: user customizations to Mathplotlib
-ENV EOS_DATA_DIR="/data"
-ENV EOS_CACHE_DIR="${EOS_DATA_DIR}/cache"
+ENV AEOZ_DATA_DIR="/data"
+ENV AEOZ_CACHE_DIR="${AEOZ_DATA_DIR}/cache"
 # Written by EOS after resolving its startup configuration.
-ENV EOS_HEALTHCHECK_PORT_FILE="${EOS_CACHE_DIR}/eos-healthcheck-port"
-ENV EOS_OUTPUT_DIR="${EOS_DATA_DIR}/output"
-ENV EOS_CONFIG_DIR="${EOS_DATA_DIR}/config"
-ENV MPLCONFIGDIR="${EOS_DATA_DIR}/mplconfigdir"
+ENV AEOZ_HEALTHCHECK_PORT_FILE="${AEOZ_CACHE_DIR}/eos-healthcheck-port"
+ENV AEOZ_OUTPUT_DIR="${AEOZ_DATA_DIR}/output"
+ENV AEOZ_CONFIG_DIR="${AEOZ_DATA_DIR}/config"
+ENV MPLCONFIGDIR="${AEOZ_DATA_DIR}/mplconfigdir"
 
 # Overwrite when starting the container in a production environment
-ENV EOS_SERVER__EOSDASH_SESSKEY=s3cr3t
+ENV AEOZ_SERVER__EOSDASH_SESSKEY=s3cr3t
 # EOSdash must listen on all interfaces so HA ingress can reach it.
 # server.eosdash_host defaults to 127.0.0.1 (not None), so it does not
 # inherit --host 0.0.0.0 from the CLI.
-ENV EOS_SERVER__EOSDASH_HOST=0.0.0.0
+ENV AEOZ_SERVER__EOSDASH_HOST=0.0.0.0
 
 # Set environment variables to reduce threading needs
 ENV OPENBLAS_NUM_THREADS=1
@@ -86,15 +86,15 @@ ENV VENV_PATH=/opt/venv
 # - Use .venv for python commands
 ENV PATH="$VENV_PATH/bin:$PATH"
 
-WORKDIR ${EOS_DIR}
+WORKDIR ${AEOZ_DIR}
 
 # Runtime shared libraries only (no -dev packages, no compilers). Create the eos
 # user and the persistent data directories with eos ownership.
 RUN apt-get update && apt-get install -y --no-install-recommends \
     adduser python3 libopenblas0 liblapack3 \
     && adduser --system --group --no-create-home eos \
-    && mkdir -p "${EOS_DATA_DIR}" "${EOS_CACHE_DIR}" "${EOS_OUTPUT_DIR}" "${EOS_CONFIG_DIR}" "${MPLCONFIGDIR}" \
-    && chown -R eos:eos "${EOS_DATA_DIR}" \
+    && mkdir -p "${AEOZ_DATA_DIR}" "${AEOZ_CACHE_DIR}" "${AEOZ_OUTPUT_DIR}" "${AEOZ_CONFIG_DIR}" "${MPLCONFIGDIR}" \
+    && chown -R eos:eos "${AEOZ_DATA_DIR}" \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=builder /opt/venv /opt/venv
@@ -110,12 +110,12 @@ LABEL \
     io.hass.version="${BUILD_VERSION}" \
     io.hass.type="addon" \
     io.hass.arch="aarch64|amd64" \
-    source="https://github.com/b0661/EOS" \
-    org.opencontainers.image.source="https://github.com/b0661/EOS" \
+    source="https://github.com/b0661/AEOZ" \
+    org.opencontainers.image.source="https://github.com/b0661/AEOZ" \
     org.opencontainers.image.licenses="Apache-2.0" \
-    org.opencontainers.image.description="EOS ${BUILD_VERSION}"
+    org.opencontainers.image.description="AEOZ ${BUILD_VERSION}"
 
-ENV EOS_BUILD_VERSION=${BUILD_VERSION}
+ENV AEOZ_BUILD_VERSION=${BUILD_VERSION}
 
 ENTRYPOINT []
 
@@ -131,4 +131,4 @@ CMD ["python", "-m", "akkudoktoreos.server.eos", "--host", "0.0.0.0", "--run_as_
 
 # Persistent data
 # (Not recognized by home assistant add-on management, but there we have /data anyway)
-VOLUME ["${EOS_DATA_DIR}"]
+VOLUME ["${AEOZ_DATA_DIR}"]

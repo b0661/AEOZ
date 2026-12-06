@@ -121,8 +121,8 @@ class TestFeedInTariffDvhubOnline:
 
 
 @pytest.mark.skipif(
-    os.environ.get("EOS_DVHUB_ONLINE_LIVE") != "1",
-    reason="live API smoke — set EOS_DVHUB_ONLINE_LIVE=1 to run",
+    os.environ.get("AEOZ_DVHUB_ONLINE_LIVE") != "1",
+    reason="live API smoke — set AEOZ_DVHUB_ONLINE_LIVE=1 to run",
 )
 def test_live_api_smoke(provider):
     data = provider._request_forecast(

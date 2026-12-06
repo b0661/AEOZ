@@ -1,7 +1,7 @@
-# Bobby's EOS AI Development Sandbox
+# AEOZ AI Development Sandbox
 
 Isolated Docker environment for AI-assisted development (OpenCode + Claude Code + Qwen Code)
-against the local EOS repository.
+against the local AEOZ repository.
 
 **The sandbox does not protect your repository from harmful changes by the agent.** It limits
 what a misled agent can reach on your machine, but the agent can still write any change into the

@@ -10,7 +10,7 @@ jobs:
   stale:
     name: Find Stale issues and PRs
     runs-on: ubuntu-22.04
-    if: github.repository == 'Akkudoktor-EOS/EOS'
+    if: github.repository == 'b0661/aeoz'
     permissions:
       pull-requests: write # to comment on stale pull requests
       issues: write        # to comment on stale issues

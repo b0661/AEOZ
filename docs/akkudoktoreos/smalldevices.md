@@ -1,9 +1,9 @@
 % SPDX-License-Identifier: Apache-2.0
 (smalldevices-page)=
 
-# Running EOS on Small Devices
+# Running the EOS on Small Devices
 
-EOS runs on single-board computers with 512 MB to 1 GB of RAM and on eMMC or SD storage.
+The `EOS` runs on single-board computers with 512 MB to 1 GB of RAM and on eMMC or SD storage.
 With the default configuration it needs about 290 MB at idle and 400–450 MB while a GENETIC
 run is in progress. The settings on this page bring that down to about 140 MB, without
 changing the optimization result.
@@ -35,7 +35,7 @@ Example configuration:
 }
 ```
 
-Environment of the EOS process (for example in the systemd unit):
+Environment of the `EOS` process (for example in the systemd unit):
 
 ```ini
 Environment=PYTHONMALLOC=malloc
@@ -98,14 +98,14 @@ written every few seconds. On an installation that pushes its forecasts and meas
 an external system this amounted to 12–14 MB per minute; with autosave disabled about
 1 KiB per minute remained. On SD cards and small eMMC this is the main source of wear.
 
-Disabling autosave means that data pushed to EOS is lost when EOS restarts. That is fine when an
-external system (an energy manager, Home Assistant, Node-RED) pushes forecasts and measurements
-again; it is not suitable when EOS fetches and keeps its own history.
+Disabling autosave means that data pushed to the `EOS` is lost when the `EOS` restarts. That is fine
+when an external system (an energy manager, Home Assistant, Node-RED) pushes forecasts and measurements
+again; it is not suitable when the `EOS` fetches and keeps its own history.
 
 ### Allocator
 
 On glibc, Python keeps memory freed after a run in its own pools. Measured on an x86 VM with an
 unbounded fitness cache, `PYTHONMALLOC=malloc` together with the trim thresholds above lowered
-the idle memory from about 295 MB to 238 MB, and after each run EOS fell back to about 260 MB
+the idle memory from about 295 MB to 238 MB, and after each run the `EOS` fell back to about 260 MB
 instead of staying at its peak. With the fitness cache disabled the difference is small
 (about 5 MB), because the large per-run allocations no longer happen.

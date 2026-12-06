@@ -94,7 +94,7 @@ class TestPredictionABC:
     @pytest.fixture
     def base(self, monkeypatch):
         # Provide default values for configuration
-        monkeypatch.setenv("EOS_PREDICTION__HOURS", "10")
+        monkeypatch.setenv("AEOZ_PREDICTION__HOURS", "10")
         derived = DerivedBase()
         derived.config.reset_settings()
         assert derived.config.prediction.hours == 10
@@ -102,17 +102,17 @@ class TestPredictionABC:
 
     def test_config_value_from_env_variable(self, base, monkeypatch):
         # From Prediction Config
-        monkeypatch.setenv("EOS_PREDICTION__HOURS", "2")
+        monkeypatch.setenv("AEOZ_PREDICTION__HOURS", "2")
         base.config.reset_settings()
         assert base.config.prediction.hours == 2
 
     def test_config_value_from_field_default(self, base, monkeypatch):
         assert base.config.prediction.__class__.model_fields["historic_hours"].default == 48
         assert base.config.prediction.historic_hours == 48
-        monkeypatch.setenv("EOS_PREDICTION__HISTORIC_HOURS", "128")
+        monkeypatch.setenv("AEOZ_PREDICTION__HISTORIC_HOURS", "128")
         base.config.reset_settings()
         assert base.config.prediction.historic_hours == 128
-        monkeypatch.delenv("EOS_PREDICTION__HISTORIC_HOURS")
+        monkeypatch.delenv("AEOZ_PREDICTION__HISTORIC_HOURS")
         base.config.reset_settings()
         assert base.config.prediction.historic_hours == 48
 
@@ -212,8 +212,8 @@ class TestPredictionProvider:
         # EOS config supersedes
         ems_eos = get_ems()
         # The following values are currently not set in EOS config, we can override
-        monkeypatch.setenv("EOS_PREDICTION__HISTORIC_HOURS", "2")
-        assert os.getenv("EOS_PREDICTION__HISTORIC_HOURS") == "2"
+        monkeypatch.setenv("AEOZ_PREDICTION__HISTORIC_HOURS", "2")
+        assert os.getenv("AEOZ_PREDICTION__HISTORIC_HOURS") == "2"
         provider.config.reset_settings()
 
         start = to_datetime(sample_start_datetime, in_timezone=timezone)
@@ -231,8 +231,8 @@ class TestPredictionProvider:
     async def test_update_method_force_enable(self, provider, monkeypatch):
         """Test that `update` executes when `force_enable` is True, even if `enabled` is False."""
         # Preset values that are needed by update
-        monkeypatch.setenv("EOS_GENERAL__LATITUDE", "37.7749")
-        monkeypatch.setenv("EOS_GENERAL__LONGITUDE", "-122.4194")
+        monkeypatch.setenv("AEOZ_GENERAL__LATITUDE", "37.7749")
+        monkeypatch.setenv("AEOZ_GENERAL__LONGITUDE", "-122.4194")
 
         # Override enabled to return False for this test
         DerivedPredictionProvider.provider_enabled = False

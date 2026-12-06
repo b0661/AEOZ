@@ -55,18 +55,18 @@ def _loaded_modules(tmp_path: Path, extra_env: dict[str, str]) -> list[str]:
     # Prevent fallback to the user's configuration.
     (tmp_path / "EOS.config.json").write_text("{}", encoding="utf-8")
 
-    env = {key: value for key, value in os.environ.items() if not key.startswith("EOS_")}
+    env = {key: value for key, value in os.environ.items() if not key.startswith("AEOZ_")}
     env.update(
         {
-            "EOS_DIR": str(tmp_path),
-            "EOS_CONFIG_DIR": str(tmp_path),
-            "EOS_GENERAL__DATA_FOLDER_PATH": str(tmp_path / "data"),
-            "EOS_SERVER__STARTUP_EOSDASH": "false",
-            "EOS_OPTIMIZATION__ALGORITHM": "GENETIC",
-            "EOS_LOGGING__CONSOLE_LEVEL": "ERROR",
+            "AEOZ_DIR": str(tmp_path),
+            "AEOZ_CONFIG_DIR": str(tmp_path),
+            "AEOZ_GENERAL__DATA_FOLDER_PATH": str(tmp_path / "data"),
+            "AEOZ_SERVER__STARTUP_EOSDASH": "false",
+            "AEOZ_OPTIMIZATION__ALGORITHM": "GENETIC",
+            "AEOZ_LOGGING__CONSOLE_LEVEL": "ERROR",
         }
     )
-    env.pop("EOS_GENERAL__TIMEZONE_OVERRIDE", None)
+    env.pop("AEOZ_GENERAL__TIMEZONE_OVERRIDE", None)
     env.update(extra_env)
     result = subprocess.run(  # noqa: S603
         [sys.executable, "-c", PROBE.format(modules=LAZY_MODULES)],
@@ -85,14 +85,14 @@ def _loaded_modules(tmp_path: Path, extra_env: dict[str, str]) -> list[str]:
 
 
 def test_server_start_does_not_import_heavy_optional_modules(tmp_path: Path):
-    loaded = _loaded_modules(tmp_path, {"EOS_GENERAL__TIMEZONE_OVERRIDE": "Europe/Berlin"})
+    loaded = _loaded_modules(tmp_path, {"AEOZ_GENERAL__TIMEZONE_OVERRIDE": "Europe/Berlin"})
     assert loaded == []
 
 def test_timezone_lookup_still_used_without_override(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ):
     # Latitude/longitude are in Berlin, so the lookup gives the same name.
-    monkeypatch.delenv("EOS_GENERAL__TIMEZONE_OVERRIDE", raising=False)
+    monkeypatch.delenv("AEOZ_GENERAL__TIMEZONE_OVERRIDE", raising=False)
     loaded = _loaded_modules(tmp_path, {})
     assert loaded == ["tzfpy"]
 

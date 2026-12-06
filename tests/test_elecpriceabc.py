@@ -62,7 +62,7 @@ class TestElecPriceDataRecord:
 @pytest.fixture
 def provider(monkeypatch, config_eos):
     """Fixture to create a concrete ElecPriceProvider instance for testing apply_fees()."""
-    monkeypatch.setenv("EOS_ELECPRICE__ELECPRICE_PROVIDER", "ElecPriceProviderForTest")
+    monkeypatch.setenv("AEOZ_ELECPRICE__ELECPRICE_PROVIDER", "ElecPriceProviderForTest")
 
     _ElecPriceProviderForTest.reset_instance()
     return _ElecPriceProviderForTest()
@@ -102,7 +102,7 @@ class TestElecPriceProvider:
 
     def test_invalid_provider(self, provider, monkeypatch):
         """Test requesting an unsupported provider."""
-        monkeypatch.setenv("EOS_ELECPRICE__ELECPRICE_PROVIDER", "<invalid>")
+        monkeypatch.setenv("AEOZ_ELECPRICE__ELECPRICE_PROVIDER", "<invalid>")
         provider.config.reset_settings()
         assert not provider.enabled()
 

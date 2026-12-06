@@ -10,7 +10,7 @@ sphinx:
 
 python:
    install:
-   # uv sync installs EOS with the Sphinx packages of the dev extra in the versions of uv.lock.
+   # uv sync installs AEOZ with the Sphinx packages of the dev extra in the versions of uv.lock.
    - method: uv
      command: sync
      extras:

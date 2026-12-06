@@ -32,9 +32,9 @@ repos:
 
   - repo: local
     hooks:
-    # Run EOS custom file name linter
-    - id: eos-filename-linter
-      name: EOS filename linter
+    # Run AEOZ custom file name linter
+    - id: aeoz-filename-linter
+      name: AEOZ filename linter
       entry: uv run --locked --exact --extra dev python scripts/lint_filenames.py
       language: system
       types: [python]

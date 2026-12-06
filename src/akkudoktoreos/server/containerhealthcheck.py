@@ -6,7 +6,7 @@ import tempfile
 from pathlib import Path
 from urllib.request import ProxyHandler, build_opener
 
-PORT_FILE_ENV = "EOS_HEALTHCHECK_PORT_FILE"
+PORT_FILE_ENV = "AEOZ_HEALTHCHECK_PORT_FILE"
 
 
 def publish_port(port: int) -> None:

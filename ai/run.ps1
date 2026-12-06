@@ -1,5 +1,5 @@
 # ai/run.ps1
-# Entry point for the AkkudoktorEOS AI development sandbox (Windows PowerShell).
+# Entry point for the AEOZ AI development sandbox (Windows PowerShell).
 #
 # Launcher:
 #   - Sanity-checks ai/compose.yaml for the main sandbox controls. This is not
@@ -74,7 +74,7 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 if (-not (Test-Path "pyproject.toml")) {
-    Fail "pyproject.toml not found; run from inside the AkkudoktorEOS repository."
+    Fail "pyproject.toml not found; run from inside the AEOZ repository."
 }
 
 if (-not (Test-Path $ComposeFile)) {

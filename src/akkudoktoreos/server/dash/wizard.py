@@ -155,7 +155,7 @@ def check_location(config_details: dict[str, dict]) -> list[str]:
         )
     if not config_value(config_details, "general.timezone"):
         todo.append(
-            "EOS has no time zone for this location. Check latitude and longitude or set "
+            "The EOS has no time zone for this location. Check latitude and longitude or set "
             "general.timezone_override."
         )
     return todo
@@ -175,7 +175,7 @@ def check_horizon(config_details: dict[str, dict]) -> list[str]:
         )
     if config_value(config_details, "ems.mode") == "DISABLED":
         todo.append(
-            "ems.mode is DISABLED: EOS does not run the energy management. Set it to "
+            "ems.mode is DISABLED: The EOS does not run the energy management. Set it to "
             "OPTIMIZATION to get a plan, or to PREDICTION to only update the predictions."
         )
     return todo
@@ -297,7 +297,7 @@ def check_devices(config_details: dict[str, dict]) -> list[str]:
     ):
         return [
             "No battery, electric vehicle or home appliance is configured, so there is "
-            "nothing EOS can schedule."
+            "nothing the EOS can schedule."
         ]
     # The packaged profiles are generic: the unit has to give its size
     todo = []
@@ -348,8 +348,8 @@ def check_homeassistant(config_details: dict[str, dict]) -> list[str]:
     if not is_home_assistant_addon():
         # EOSdash is started by the EOS server and inherits its environment
         todo.append(
-            "EOS does not run as a Home Assistant add-on, so the Home Assistant adapter "
-            "cannot reach Home Assistant. Run EOS as an add-on, or remove HomeAssistant "
+            "The EOS does not run as a Home Assistant add-on, so the Home Assistant adapter "
+            "cannot reach Home Assistant. Run the EOS as an add-on, or remove HomeAssistant "
             "from adapter.provider and send the measurements with PUT /v1/measurement/value."
         )
 
@@ -383,23 +383,23 @@ WIZARD_STEPS: tuple[WizardStep, ...] = (
         id="start",
         title="Start",
         intro="""
-This assistant takes you through the settings EOS needs before it can predict and optimize.
+This assistant takes you through the settings the EOS needs before it can predict and optimize.
 
 Each step explains a few settings, gives an example and shows the configuration cards of
 these settings. The cards are the same as on the **Config** page:
 
 - Click a card to open it. It shows the description, the type and the default of the setting.
 - Type the new value into the **update** field and press Enter, or choose a value and press
-  **Set**. The value is checked by EOS; if EOS rejects it, the card shows why.
-- A new value is used by EOS right away. By default EOS also saves it to the configuration
-  file within a minute, so it survives a restart of EOS. If you switched the automatic saving
+  **Set**. The value is checked by the EOS; if the EOS rejects it, the card shows why.
+- A new value is used by the EOS right away. By default the EOS also saves it to the configuration
+  file within a minute, so it survives a restart of the EOS. If you switched the automatic saving
   off, save the configuration in the last step.
 
-Above the explanation you see all steps. A check mark means EOS has what it needs from that
+Above the explanation you see all steps. A check mark means the EOS has what it needs from that
 step, a warning sign means something is left to do. You can leave the assistant at any time
 and come back later: it reads the state from the EOS configuration.
 
-If EOS is already configured, save a copy of the configuration on the **Admin** page before
+If the EOS is already configured, save a copy of the configuration on the **Admin** page before
 you change it.
 """,
     ),
@@ -407,17 +407,17 @@ you change it.
         id="location",
         title="Location",
         intro="""
-EOS needs to know where your home is. The weather forecast and the PV forecast are made for
-this location, and EOS looks up your **time zone** from it. All times in the predictions and
+The EOS needs to know where your home is. The weather forecast and the PV forecast are made for
+this location, and the EOS looks up your **time zone** from it. All times in the predictions and
 in the plan are local times of this time zone.
 
 - `general.latitude` - decimal degrees, north is positive.
 - `general.longitude` - decimal degrees, east is positive.
-- `general.timezone_override` - only needed if the time zone EOS looks up is not the one you
+- `general.timezone_override` - only needed if the time zone the EOS looks up is not the one you
   want. Leave it at `null` otherwise.
 """,
         example="""
-A house in Munich: latitude `48.137`, longitude `11.575`. EOS looks up the time zone
+A house in Munich: latitude `48.137`, longitude `11.575`. The EOS looks up the time zone
 `Europe/Berlin`. Three decimal places are precise enough (about 100 m).
 
 To set the time zone yourself use an IANA name such as `Europe/Vienna`.
@@ -429,10 +429,10 @@ To set the time zone yourself use an IANA name such as `Europe/Vienna`.
         id="horizon",
         title="Horizons and energy management",
         intro="""
-Two horizons decide how far EOS looks ahead, and the energy management decides whether and
-how often EOS works on its own.
+Two horizons decide how far the EOS looks ahead, and the energy management decides whether and
+how often the EOS works on its own.
 
-- `prediction.hours` - how many hours into the future EOS predicts PV yield, load and prices.
+- `prediction.hours` - how many hours into the future the EOS predicts PV yield, load and prices.
 - `optimization.<algorithm>.horizon_hours` - how many hours the plan covers. The predictions
   must cover at least this horizon, otherwise the optimization fails.
 - `ems.mode` - what the energy management does in each run: `DISABLED` nothing,
@@ -471,7 +471,7 @@ Use `PREDICTION` while you are still setting up the forecasts and want to look a
         id="pv",
         title="PV system",
         intro="""
-EOS predicts the yield of your PV system. Select who makes the forecast with
+The EOS predicts the yield of your PV system. Select who makes the forecast with
 `pvforecast.provider`; the settings the selected provider needs appear below it.
 
 - `PVForecastAkkudoktor`, `PVForecastAdaptiveAkkudoktor`, `PVForecastForecastSolar` and
@@ -540,7 +540,7 @@ with the peak power of its side.
         id="weather",
         title="Weather",
         intro="""
-The weather forecast gives EOS the outside temperature, the irradiance and the cloud cover
+The weather forecast gives the EOS the outside temperature, the irradiance and the cloud cover
 at your location. You see it on the **Prediction** page, and `PVForecastPVLib` calculates
 the PV forecast from it.
 
@@ -569,7 +569,7 @@ settings; it takes the location from the **Location** step.
         id="prices",
         title="Prices and fees",
         intro="""
-EOS optimizes costs, so it needs to know what electricity from the grid costs and what you
+The EOS optimizes costs, so it needs to know what electricity from the grid costs and what you
 get for the energy you feed in. Three predictions work together:
 
 - `elecprice.provider` - the electricity price. The market price providers
@@ -652,7 +652,7 @@ time window of `0.0786`.
         id="load",
         title="Load",
         intro="""
-EOS needs a forecast of the electricity your household consumes. Select it with
+The EOS needs a forecast of the electricity your household consumes. Select it with
 `load.provider`:
 
 - `LoadAkkudoktor` - a generic load profile, scaled to your yearly consumption.
@@ -689,13 +689,13 @@ consumption on your electricity bill.
         id="devices",
         title="Devices",
         intro="""
-Tell EOS which devices it plans for. Each kind of device has its own card; open it to add a
+Tell the EOS which devices it plans for. Each kind of device has its own card; open it to add a
 device or to change one.
 
 - `devices.batteries` - stationary batteries.
 - `devices.inverters` - inverters that connect PV and battery to the house.
 - `devices.electric_vehicles` - the batteries of electric vehicles.
-- `devices.home_appliances` - appliances EOS may shift in time, e.g. a dishwasher.
+- `devices.home_appliances` - appliances the EOS may shift in time, e.g. a dishwasher.
 
 Every device has a `device_id`. Choose a short name and keep it: EOS names the measurements
 of the device after it, e.g. `battery1-soc-factor` for the state of charge of `battery1`.
@@ -748,23 +748,23 @@ between 10:00 and 16:00: add a home appliance with `device_id` = `dishwasher`,
         id="measurements",
         title="Measurements",
         intro="""
-To plan a battery or an electric vehicle EOS must know its **current state of charge**. The
+To plan a battery or an electric vehicle the EOS must know its **current state of charge**. The
 measurement is named `<device_id>-soc-factor` and is a factor from `0.0` (empty) to `1.0`
 (full) - not a percentage. It must be fresh: the GENETIC and OHMRAKEL42 optimizations do not
 use a state of charge older than `optimization.<algorithm>.measurement_max_age_seconds` and
 then assume an **empty** battery (0 %).
 
-There are two ways to get measurements into EOS:
+There are two ways to get measurements into the EOS:
 
 - An adapter, selected with `adapter.provider`. With `HomeAssistant` EOS reads the
   measurements from Home Assistant entities before each energy management run and writes
-  its instructions back to Home Assistant - this needs EOS to run as a Home Assistant
+  its instructions back to Home Assistant - this needs the EOS to run as a Home Assistant
   add-on, the next step explains it. With `NodeRED` EOS sends its instructions to a
   Node-RED flow; the measurements still have to come from your flow.
 - Your own system sends each value to the EOS server with `PUT /v1/measurement/value`.
 
 Energy meter readings are optional. They are meter readings in kWh that only count up, not
-the current power. With `LoadAkkudoktorAdjusted` EOS uses the load meter readings to adapt
+the current power. With `LoadAkkudoktorAdjusted` the EOS uses the load meter readings to adapt
 the load forecast to your household; list their measurement keys in
 `measurement.load_emr_keys`. The Home Assistant adapter does this on its own for the
 entities it reads.
@@ -804,14 +804,14 @@ step.
         intro="""
 Skip this step if you do not use Home Assistant.
 
-**EOS must run as a Home Assistant add-on.** The Home Assistant adapter talks to Home
+**The EOS must run as a Home Assistant add-on.** The Home Assistant adapter talks to Home
 Assistant through the API of the add-on system, with the access Home Assistant grants the
 add-on. There is no setting for an address or a token. If EOS runs somewhere else, remove
 `HomeAssistant` from `adapter.provider` and let Home Assistant send the measurements with
 `PUT /v1/measurement/value`, e.g. with a `rest_command`.
 
 Select `HomeAssistant` in `adapter.provider` (step **Measurements**). Before each energy
-management run EOS then **reads** from Home Assistant:
+management run the EOS then **reads** from Home Assistant:
 
 - `device_measurement_entity_ids` - the current state of your devices, above all the state
   of charge: map `<device_id>-soc-factor` to an entity whose state is a factor from `0.0` to
@@ -825,7 +825,7 @@ management run EOS then **reads** from Home Assistant:
   are addressed by their `device_id`:
   `devices/batteries/battery1/profile_adjustment/nominal_capacity_wh`.
 
-After each run EOS **writes** to Home Assistant:
+After each run the EOS **writes** to Home Assistant:
 
 - `device_instruction_entity_ids` - one entity per device, named `sensor.eos_<device_id>`,
   e.g. `sensor.eos_battery1`. The state is the operation mode EOS wants right now in lower
@@ -907,12 +907,12 @@ automation:
         intro="""
 Below is what the steps of this assistant found. Go back to a step to complete it.
 
-EOS saves changes of the configuration to the configuration file on its own if
+The EOS saves changes of the configuration to the configuration file on its own if
 `general.config_save_mode` is `AUTOMATIC`, which is the default. With `MANUAL` your settings
-are lost when EOS restarts unless you save them. **Save configuration** writes the
+are lost when the EOS restarts unless you save them. **Save configuration** writes the
 configuration file right now in both modes.
 
-All other settings of EOS are on the **Config** page.
+All other settings of the EOS are on the **Config** page.
 
 Then look at the **Prediction** page to check the forecasts and at the **Plan** page for the
 result of the optimization.
@@ -941,7 +941,7 @@ def step_todo(step: WizardStep, config_details: dict[str, dict]) -> list[str]:
 
 
 def save_config(eos_host: str, eos_port: Union[str, int]) -> Any:
-    """Let the EOS server save the configuration to its configuration file.
+    """Let the the EOS server save the configuration to its configuration file.
 
     Returns:
         A success or an error message.

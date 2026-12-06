@@ -12,7 +12,7 @@ and how to set a **development version** after the release.
 | Step | Actor       | Action |
 |------|-------------|--------|
 | 1    | Contributor | Prepare a release branch **in your fork** |
-| 2    | Contributor | Open a **Pull Request to upstream** (`b0661/EOS`) |
+| 2    | Contributor | Open a **Pull Request to upstream** (`b0661/AEOZ`) |
 | 3    | Maintainer  | Review and **merge the release PR** |
 | 4    | CI          | Create the **release tag** and build the **Docker images** |
 | 5    | CI          | Open a **Pull Request to set the development version marker** |
@@ -26,12 +26,12 @@ and how to set a **development version** after the release.
 #### Clone and sync your fork
 
 ```bash
-git clone https://github.com/<your-username>/EOS
-cd EOS
-git remote add eos https://github.com/b0661/EOS
-git fetch eos
+git clone https://github.com/<your-username>/AEOZ
+cd AEOZ
+git remote add aeoz https://github.com/b0661/AEOZ
+git fetch aeoz
 git checkout main
-git pull eos main
+git pull aeoz main
 ```
 
 #### Create the release branch
@@ -89,20 +89,21 @@ git push --set-upstream origin release/v0.3.1
 
 ### 2️⃣ Contributor: Open the Release Preparation Pull Request
 
-| From                                 | To                        |
-| ------------------------------------ | ------------------------- |
-| `<your-username>/EOS:release/vX.Y.Z` | `b0661/EOS:main` |
+| From                                  | To                        |
+| ------------------------------------- | ------------------------- |
+| `<your-username>/AEOZ:release/vX.Y.Z` | `b0661/AEOZ:main` |
 
-`b0661/EOS` is itself a fork of `Akkudoktor-EOS/EOS`. GitHub and `gh` therefore propose
+`b0661/AEOZ` is itself a fork of `Akkudoktor-EOS/EOS`. GitHub and `gh` therefore propose
 `Akkudoktor-EOS/EOS:main` as the base of a new pull request. Name the base repository explicitly:
 
+<!-- pyml disable line-length -->
 ```bash
-gh pr create --repo b0661/EOS --base main --head <your-username>:release/vX.Y.Z \
-  --title "chore: prepare release vX.Y.Z"
+gh pr create --repo b0661/AEOZ --base main --head <your-username>:release/vX.Y.Z --title "chore: prepare release vX.Y.Z"
 ```
+<!-- pyml enable line-length -->
 
-A branch in `b0661/EOS` itself is given without owner: `--head release/vX.Y.Z`. On the web, select
-`b0661/EOS` as the base repository of the comparison.
+A branch in `b0661/AEOZ` itself is given without owner: `--head release/vX.Y.Z`. On the web, select
+`b0661/AEOZ` as the base repository of the comparison.
 
 **PR Title:**
 

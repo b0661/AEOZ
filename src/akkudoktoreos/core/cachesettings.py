@@ -23,7 +23,7 @@ class CacheCommonSettings(SettingsBaseModel):
     cleanup_interval: float = Field(
         default=5.0 * 60,
         ge=5.0,
-        json_schema_extra={"description": "Intervall in seconds for EOS file cache cleanup."},
+        json_schema_extra={"description": "Intervall in seconds for the EOS file cache cleanup."},
     )
 
     # Do not make this a pydantic computed field. The pydantic model must be fully initialized

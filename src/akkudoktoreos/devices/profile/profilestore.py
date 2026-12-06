@@ -219,7 +219,7 @@ class ProfileEntry(BaseModel):
         json_schema_extra={
             "description": (
                 "Where the document in effect comes from: 'user' (user data directory, "
-                "editable) or 'package' (shipped with EOS, read only)."
+                "editable) or 'package' (shipped with AEOZ, read only)."
             ),
             "examples": ["package"],
         }
@@ -538,7 +538,7 @@ class ProfileStore(SingletonMixin):
                 if (self.package_dir(document_type) / filename).is_file():
                     raise PermissionError(
                         f"The {profile_kind(document_type)} profile '{name}' is packaged "
-                        "with EOS and cannot be deleted."
+                        "with AEOZ and cannot be deleted."
                     ) from None
                 raise FileNotFoundError(
                     f"No {profile_kind(document_type)} profile for '{name}' in {path.parent}."

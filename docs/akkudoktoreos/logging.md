@@ -3,8 +3,8 @@
 
 # Logging
 
-EOS automatically records important events and messages to help you understand what’s happening and
-to troubleshoot problems.
+The `EOS` automatically records important events and messages to help you understand what’s
+happening and to troubleshoot problems.
 
 ## How Logging Works
 
@@ -16,7 +16,7 @@ to troubleshoot problems.
 
 ### 1. Command-Line Option
 
-Set the amount of log detail shown on the console by using `--log-level` when starting EOS.
+Set the amount of log detail shown on the console by using `--log-level` when starting the `EOS`.
 
 Example:
 
@@ -60,12 +60,12 @@ You can also set logging options in your EOS configuration file (EOS.config.json
 
 ### 3. Environment Variable
 
-You can also control the log level by setting the `EOS_LOGGING__CONSOLE_LEVEL` and the
-`EOS_LOGGING__FILE_LEVEL` environment variables.
+You can also control the log level by setting the `AEOZ_LOGGING__CONSOLE_LEVEL` and the
+`AEOZ_LOGGING__FILE_LEVEL` environment variables.
 
 ```bash
-  EOS_LOGGING__CONSOLE_LEVEL="INFO"
-  EOS_LOGGING__FILE_LEVEL="DEBUG"
+  AEOZ_LOGGING__CONSOLE_LEVEL="INFO"
+  AEOZ_LOGGING__FILE_LEVEL="DEBUG"
 ```
 
 ## File Logging

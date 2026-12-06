@@ -20,7 +20,7 @@ EOS Architecture
 
 ### Configuration
 
-The configuration controls all aspects of EOS: optimization, prediction, measurement, and energy
+The configuration controls all aspects of the EOS: optimization, prediction, measurement, and energy
 management.
 
 ### Energy Management
@@ -48,9 +48,11 @@ accuracy.
 
 ### EOS Server
 
-EOS operates as a [REST](https://en.wikipedia.org/wiki/REST) [API](https://restfulapi.net/) server.
+The EOS operates as a [REST](https://en.wikipedia.org/wiki/REST) [API](https://restfulapi.net/)
+server.
 
 ### EOSdash
 
-`EOSdash` is a lightweight support dashboard for EOS. It is pre-integrated with EOS. When enabled,
-it can be accessed by navigating to [http://localhost:8603](http://localhost:8603) in your browser.
+`EOSdash` is a lightweight support dashboard for the EOS. It is pre-integrated with the EOS. When
+enabled, it can be accessed by navigating to [http://localhost:8603](http://localhost:8603) in your
+browser.

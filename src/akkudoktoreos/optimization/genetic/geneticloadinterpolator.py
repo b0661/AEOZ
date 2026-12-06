@@ -16,7 +16,7 @@ from akkudoktoreos.utils.gridinterpolator import (
     load_grid_interpolator,
 )
 
-# The table shipped with EOS: minute-load probabilities per one-hour mean load.
+# The table shipped with AEOZ: minute-load probabilities per one-hour mean load.
 _TABLE_FILE = (
     Path(__file__).parent.parent.parent.resolve() / "data" / "regular_grid_interpolator.pkl"
 )

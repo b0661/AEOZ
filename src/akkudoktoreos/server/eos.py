@@ -100,14 +100,14 @@ from akkudoktoreos.utils.datetimeutil import (
 
 
 async def save_eos_state() -> None:
-    """Save EOS state."""
+    """Save the EOS server state."""
     await get_prediction().save()
     await get_measurement().save()
     cache_save()  # keep last
 
 
 async def load_eos_state() -> None:
-    """Load EOS state."""
+    """Load the EOS server state."""
     cache_load()  # keep first
     await get_measurement().load()
     await get_prediction().load()
@@ -125,13 +125,13 @@ def terminate_eos() -> None:
 
 
 async def save_eos_database() -> None:
-    """Save EOS database."""
+    """Save the EOS databases."""
     await get_prediction().save()
     await get_measurement().save()
 
 
 async def compact_eos_database() -> None:
-    """Compact EOS database."""
+    """Compact the EOS databases."""
     await get_prediction().db_compact()
     await get_measurement().db_compact()
     await get_prediction().db_vacuum()
@@ -160,7 +160,7 @@ async def server_shutdown_task() -> None:
     """
     await save_eos_state()
 
-    # Give EOS time to finish some work
+    # Give the EOS time to finish some work
     await asyncio.sleep(5)
 
     terminate_eos()
@@ -222,7 +222,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     )
     manager.register("manage_energy", ems_manage_energy, interval_attr="ems/interval")
 
-    # Start the manager an by this all EOS repeated tasks
+    # Start the manager an by this all repeated tasks of the EOS
     retention_manager_task = asyncio.create_task(manager.run(activation_condition=config_eos_ready))
 
     # Handover to application
@@ -459,13 +459,13 @@ async def fastapi_admin_server_restart_post() -> dict:
     await save_eos_state()
 
     # Start a new EOS (Uvicorn) process
-    logger.info("🔄 Restarting EOS...")
+    logger.info("🔄 Restarting the EOS...")
 
     # Force a new process group to make the new process easily distinguishable from the current one
     # Set environment before any subprocess run, to keep custom config dir
     env = os.environ.copy()
-    env["EOS_DIR"] = str(get_config().general.data_folder_path)
-    env["EOS_CONFIG_DIR"] = str(get_config().general.config_folder_path)
+    env["AEOZ_DIR"] = str(get_config().general.data_folder_path)
+    env["AEOZ_CONFIG_DIR"] = str(get_config().general.config_folder_path)
 
     if os.name == "nt":
         # Windows
@@ -502,7 +502,7 @@ async def fastapi_admin_server_restart_post() -> dict:
 
     # Will be executed because shutdown is delegated to async coroutine
     return {
-        "message": "Restarting EOS...",
+        "message": "Restarting the EOS...",
         "pid": new_process.pid,
     }
 
@@ -510,14 +510,14 @@ async def fastapi_admin_server_restart_post() -> dict:
 @app.post("/v1/admin/server/shutdown", tags=["admin"])
 async def fastapi_admin_server_shutdown_post() -> dict:
     """Shutdown the server."""
-    logger.info("🔄 Stopping EOS...")
+    logger.info("🔄 Stopping the EOS...")
 
     # Gracefully shut down this process.
     asyncio.create_task(server_shutdown_task())
 
     # Will be executed because shutdown is delegated to async coroutine
     return {
-        "message": "Stopping EOS...",
+        "message": "Stopping the EOS...",
         "pid": psutil.Process().pid,
     }
 
@@ -980,7 +980,7 @@ async def fastapi_measurement_value_put(
     key: Annotated[str, Query(description="Measurement key.")],
     value: Union[float | str],
 ) -> PydanticDateTimeSeries:
-    """Merge the measurement of given key and value into EOS measurements at given datetime."""
+    """Merge the measurement of given key and value into the EOS measurements at given datetime."""
     if isinstance(value, str):
         try:
             value = float(value)
@@ -1065,7 +1065,7 @@ async def fastapi_measurement_series_put(
 
 @app.put("/v1/measurement/dataframe", tags=["measurement"])
 async def fastapi_measurement_dataframe_put(data: PydanticDateTimeDataFrame) -> None:
-    """Merge the measurement data given as dataframe into EOS measurements."""
+    """Merge the measurement data given as dataframe into the EOS measurements."""
     try:
         dataframe = data.to_dataframe()
     except Exception as e:
@@ -1096,7 +1096,7 @@ async def fastapi_measurement_dataframe_put(data: PydanticDateTimeDataFrame) -> 
 
 @app.put("/v1/measurement/data", tags=["measurement"])
 async def fastapi_measurement_data_put(data: PydanticDateTimeData) -> None:
-    """Merge the measurement data given as datetime data into EOS measurements."""
+    """Merge the measurement data given as datetime data into the EOS measurements."""
     try:
         datetimedata = data.to_dict()
     except Exception as e:

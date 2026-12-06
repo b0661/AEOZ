@@ -179,7 +179,7 @@ python -m pytest `
   --tb=short
 ```
 
-Do not inherit EOS_DIR/EOS_CONFIG_DIR from documentation generation when running
+Do not inherit AEOZ_DIR/AEOZ_CONFIG_DIR from documentation generation when running
 pytest: these conflict with fixture-controlled temporary config directories.
 Generate OpenAPI after committing source changes; source-dirty version timestamps
 otherwise make exact documentation comparisons nondeterministic.

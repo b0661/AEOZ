@@ -3,7 +3,7 @@
 
 # Installation Guide
 
-This guide provides different methods to install EOS:
+This guide provides different methods to install `AEOZ`:
 
 - Installation from Source (GitHub) (M1)
 - Installation from Release Package (GitHub) (M2)
@@ -47,7 +47,7 @@ your Linux distro.
 
 :::{admonition} Warning
 :class: Warning
-Bobby's EOS is a [Home Assistant add-on](https://www.home-assistant.io/addons/).
+`AEOZ` is a [Home Assistant add-on](https://www.home-assistant.io/addons/).
 [Home Assistant Container](https://www.home-assistant.io/installation/) installations don’t
 have access to add-ons.
 :::
@@ -83,15 +83,15 @@ Recommended for developers or users wanting the latest updates.
 
      .. code-block:: powershell
 
-        git clone https://github.com/b0661/EOS.git
-        cd EOS
+        git clone https://github.com/b0661/AEOZ.git
+        cd AEOZ
 
   .. tab:: Linux
 
      .. code-block:: bash
 
-        git clone https://github.com/b0661/EOS.git
-        cd EOS
+        git clone https://github.com/b0661/AEOZ.git
+        cd AEOZ
 ```
 
 ### 2) Create a Virtual Environment and install dependencies (M1)
@@ -113,7 +113,7 @@ Recommended for developers or users wanting the latest updates.
 
 ```
 
-### 3) Run EOS (M1)
+### 3) Run the EOS (M1)
 
 ```{eval-rst}
 .. tabs::
@@ -132,12 +132,12 @@ Recommended for developers or users wanting the latest updates.
 
 ```
 
-EOS is now available at:
+The `EOS` is now available at:
 
 - API: [http://localhost:8603/docs](http://localhost:8603/docs)
 - EOSdash: [http://localhost:8604](http://localhost:8604)
 
-If you want to make EOS and EOSdash accessible from outside of your machine or container at this
+If you want to make the `EOS` and EOSdash accessible from outside of your machine or container at this
 stage of the installation provide appropriate IP addresses on startup.
 
 <!-- pyml disable line-length -->
@@ -159,9 +159,9 @@ stage of the installation provide appropriate IP addresses on startup.
 ```
 <!-- pyml enable line-length -->
 
-### 4) Configure EOS (M1)
+### 4) Configure the EOS (M1)
 
-Use EOSdash at [http://localhost:8604](http://localhost:8604) to configure EOS.
+Use EOSdash at [http://localhost:8604](http://localhost:8604) to configure the `EOS`.
 
 ## Installation from Release Package (GitHub) (M2)
 
@@ -200,13 +200,13 @@ This method is recommended for easy deployment and containerized environments.
 ### 1) Pull the Docker Image (M3)
 
 ```bash
-docker pull akkudoktor/eos:latest
+docker pull b0661/aeoz:latest
 ```
 
 For a specific version:
 
 ```bash
-docker pull akkudoktor/eos:v<version>
+docker pull akkudoktor/aeoz:v<version>
 ```
 
 ### 2) Run the Container (M3)
@@ -215,20 +215,20 @@ docker pull akkudoktor/eos:v<version>
 
 ```bash
 docker run -d \
-  --name akkudoktoreos \
+  --name aeoz \
   -p 8603:8603 \
   -p 8604:8604 \
   -e OPENBLAS_NUM_THREADS=1 \
   -e OMP_NUM_THREADS=1 \
   -e MKL_NUM_THREADS=1 \
-  -e EOS_SERVER__HOST=0.0.0.0 \
-  -e EOS_SERVER__PORT=8603 \
-  -e EOS_SERVER__EOSDASH_HOST=0.0.0.0 \
-  -e EOS_SERVER__EOSDASH_PORT=8604 \
+  -e AEOZ_SERVER__HOST=0.0.0.0 \
+  -e AEOZ_SERVER__PORT=8603 \
+  -e AEOZ_SERVER__EOSDASH_HOST=0.0.0.0 \
+  -e AEOZ_SERVER__EOSDASH_PORT=8604 \
   --ulimit nproc=65535:65535 \
   --ulimit nofile=65535:65535 \
   --security-opt seccomp=unconfined \
-  akkudoktor/eos:latest
+  b0661/aeoz:latest
 ```
 
 ### 3) Verify the Container is Running (M3)
@@ -238,13 +238,13 @@ docker ps
 docker logs akkudoktoreos
 ```
 
-EOS should now be accessible at [http://localhost:8603/docs](http://localhost:8603/docs) and EOSdash
-should be available at [http://localhost:8604](http://localhost:8604).
+The `EOS` should now be accessible at [http://localhost:8603/docs](http://localhost:8603/docs) and
+EOSdash should be available at [http://localhost:8604](http://localhost:8604).
 
-### 4) Configure EOS (M3)
+### 4) Configure the EOS (M3)
 
-Use EOSdash at [http://localhost:8604](http://localhost:8604) to configure EOS. In the dashboard,
-go to:
+Use EOSdash at [http://localhost:8604](http://localhost:8604) to configure the `EOS`. In the
+dashboard, go to:
 
 ```bash
 Config
@@ -279,29 +279,29 @@ You may use either method M1 or method M2 to get the source code.
 
 ```bash
 docker ps
-docker logs akkudoktoreos
+docker logs aeoz
 ```
 
-EOS should now be accessible at [http://localhost:8603/docs](http://localhost:8603/docs) and EOSdash
-should be available at [http://localhost:8604](http://localhost:8604).
+The `EOS` should now be accessible at [http://localhost:8603/docs](http://localhost:8603/docs) and
+EOSdash should be available at [http://localhost:8604](http://localhost:8604).
 
-The configuration file is in `${HOME}/.local/share/EOS/config/EOS.config.json`.
+The configuration file is in `${HOME}/.local/share/AEOZ/config/EOS.config.json`.
 
 ### 4) Configure EOS (M4)
 
-Use EOSdash at [http://localhost:8604](http://localhost:8604) to configure EOS. In the dashboard,
-go to:
+Use EOSdash at [http://localhost:8604](http://localhost:8604) to configure the `EOS`. In the
+dashboard, go to:
 
 ```bash
 Config
 ```
 
 You may edit the configuration file directly at
-`${HOME}/.local/share/EOS/config/EOS.config.json`.
+`${HOME}/.local/share/AEOZ/config/EOS.config.json`.
 
 ## Installation in Home Assistant (M5)
 
-[![Open your Home Assistant instance and show the add add-on repository dialog with a specific repository URL pre-filled.](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fb0661%2FEOS)
+[![Open your Home Assistant instance and show the add add-on repository dialog with a specific repository URL pre-filled.](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fb0661%2FAEOZ)
 
 ### 1) Add the repository URL (M5)
 
@@ -314,7 +314,7 @@ Settings → Add-ons → Add-on Store → ⋮ (top-right menu) → Repositories
 and enter the URL of this Git repository:
 
 ```bash
-https://github.com/b0661/EOS
+https://github.com/b0661/AEOZ
 ```
 
 ### 2) Install the add-on (M5)
@@ -345,15 +345,15 @@ settings, because EOSdash runs on its own port:
 1. Map the optional add-on port `8604` in:
 
    ```bash
-   Settings → Add-ons → Bobby\'s EOS → Configuration → Network
+   Settings → Add-ons → AEOZ → Configuration → Network
    ```
 
    The port is unpublished by default. Route the proxy to it and set
    `server.eosdash_host` to `0.0.0.0`, so EOSdash accepts connections from the proxy.
 
 2. Set `server.eosdash_public_url` to the address the browser uses, for example
-   `https://eos.example.com:8604`. EOS redirects to that address instead of guessing one
-   from the request. Without it, EOS only redirects to hosts it knows, such as
+   `https://eos.example.com:8604`. The `EOS` redirects to that address instead of guessing one
+   from the request. Without it, the `EOS` only redirects to hosts it knows, such as
    `localhost` or its own IP address, and answers with an error page otherwise.
 
 ## Helpful Docker Commands
@@ -361,33 +361,33 @@ settings, because EOSdash runs on its own port:
 ### View logs
 
 ```bash
-docker logs -f eos
+docker logs -f aeoz
 ```
 
 ### Stop the container
 
 ```bash
-docker stop eos
+docker stop aeoz
 ```
 
 ### Start the container
 
 ```bash
-docker start eos
+docker start aeoz
 ```
 
 ### Remove the container
 
 ```bash
-docker rm -f eos
+docker rm -f aeoz
 ```
 
 ### Update to latest version
 
 ```bash
-docker pull b0661/eos:latest
-docker stop eos
-docker rm eos
+docker pull b0661/aeoz:latest
+docker stop aeoz
+docker rm aeoz
 # Then run the container again with the run command
 ```
 

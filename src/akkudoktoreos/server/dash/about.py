@@ -10,21 +10,21 @@ about_md = f"""![Logo](/eosdash/assets/icon.png)
 
 # EOSdash
 
-The dashboard for EOS.
+The dashboard for the EOS.
 
-EOS provides a comprehensive solution for simulating and optimizing an energy system based
+The EOS provides a comprehensive solution for simulating and optimizing an energy system based
 on renewable energy sources. With a focus on photovoltaic (PV) systems, battery storage (batteries),
 load management (consumer requirements), heat pumps, electric vehicles, and consideration of
 electricity price data, this system enables forecasting and optimization of energy flow and costs
 over a specified period.
 
-Documentation can be found at [Read the Docs](https://bobbys-eos.readthedocs.io/en/latest/).
+Documentation can be found at [Read the Docs](https://aeoz.readthedocs.io/en/latest/).
 
 ---
 
 ## Version Information
 
-**EOS:** {__version__}
+**AEOZ:** {__version__}
 
 **Environment:** {runtime_environment()}
 

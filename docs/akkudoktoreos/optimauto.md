@@ -4,7 +4,7 @@
 
 ## Introduction
 
-EOS offers two approaches to optimize your energy management system: `post /optimize optimization` and
+The `EOS` offers two approaches to optimize your energy: `post /optimize optimization` and
 `automatic optimization`.
 
 The `post /optimize optimization` interface, based on a **POST** request to `/optimize`, is widely
@@ -12,16 +12,17 @@ used. It was originally developed by Andreas at the start of the project and is 
 in his instructional videos. This interface allows users or external systems to trigger an
 optimization manually, supplying custom parameters and timing.
 
-As an alternative, EOS supports `automatic optimization`, which runs automatically at configured
-intervals. It retrieves all required input data — including electricity prices, battery storage
-capacity, PV production forecasts, and temperature data — based on your system configuration.
+As an alternative, the `EOS` supports `automatic optimization`, which runs automatically at
+configured intervals. It retrieves all required input data — including electricity prices, battery
+storage capacity, PV production forecasts, and temperature data — based on your configuration.
 
 ### Genetic Algorithm
 
-Both optimization modes use the same core optimization engine.
+Both optimization modes use the same optimization engines or algorithm variants.
 
-EOS uses a [genetic algorithm](https://en.wikipedia.org/wiki/Genetic_algorithm) to find an optimal
-control strategy for home energy devices such as household loads, batteries, and electric vehicles.
+The `EOS` uses a [genetic algorithm](https://en.wikipedia.org/wiki/Genetic_algorithm) to find an
+optimal control strategy for home energy devices such as household loads, batteries, and electric
+vehicles.
 
 In this context, each **individual** represents a possible solution — a specific control schedule
 that defines how devices should operate over time. These individuals are evaluated using
@@ -39,7 +40,7 @@ system goals within the constraints of the input data and configuration.
 :::{admonition} Note
 :class: note
 You don’t need to understand the internal workings of the genetic algorithm to benefit from
-automatic optimization. EOS handles everything behind the scenes based on your configuration.
+automatic optimization. The `EOS` handles everything behind the scenes based on your configuration.
 However, advanced users can fine-tune the optimization behavior using additional settings like
 population size, penalties, and random seed.
 :::
@@ -327,11 +328,11 @@ battery limits a discharge (low state of charge or its power limit), the convers
 at that lower load, not at the requested one; charging from the grid draws the AC energy at the
 efficiency of the AC load actually drawn.
 
-**Power derating:** inverters reduce their power when they get hot. EOS reads the ambient
+**Power derating:** inverters reduce their power when they get hot. tHE `EOS` reads the ambient
 temperature of the inverter from the measurement `<device_id>-temperature-degc` (e.g.
 `inv1-temperature-degc`) at the start of each optimization and limits the maximum power and the
 AC charge power by the derating of the profile at that temperature. Without a measurement in the
-last hour EOS assumes 45 °C, where the `generic-hybrid` profile is not derated yet.
+last hour THE `EOS` assumes 45 °C, where the `generic-hybrid` profile is not derated yet.
 
 The resolved values are shown as read-only fields of the inverter configuration
 (`effective_nominal_power_w`, `effective_max_power_w`, `effective_max_ac_charge_power_w`,
@@ -410,7 +411,7 @@ To keep other values, save an own inverter profile and select it.
 LFP batteries have an almost flat voltage curve in the middle of their range. The battery
 management system can only recalibrate the state of charge close to full charge, so many
 manufacturers expect a full charge every few weeks, and some batteries start one on their own
-at an arbitrary time. A periodic full charge lets EOS plan it instead, preferably from PV
+at an arbitrary time. A periodic full charge lets the `EOS` plan it instead, preferably from PV
 surplus or at a cheap price.
 
 The feature is off by default (GENETIC only). The interval and the detection threshold are
@@ -428,8 +429,8 @@ settings:
 - `full_charge_soc_percentage` (default `100`): the target. It may be above `max_soc_percentage`,
   which keeps applying on all other days, but is capped by the technical maximum SoC of the
   battery profile.
-- `full_charge_allow_grid` (default `false`): with `false`, EOS only raises the maximum state of
-  charge while the full charge is due, so that PV surplus can fill the battery; the target is not
+- `full_charge_allow_grid` (default `false`): with `false`, the `EOS` only raises the maximum state
+  of charge while the full charge is due, so that PV surplus can fill the battery; the target is not
   enforced. With `true`, the optimizer has to reach the target and charges from the grid if
   needed, at the cheapest time before the deadline.
 
@@ -441,7 +442,7 @@ The last full charge is taken from the measured state of charge of the battery
 (`<device_id>-soc-factor`), so a full charge from PV or one the battery started itself counts as
 well. Nothing else is stored. Without a full charge in the last interval, the interval counts
 from the oldest measurement, so a new installation is not forced into a full charge on its first
-day. The next full charge is due one interval after the last one. EOS acts once that deadline
+day. The next full charge is due one interval after the last one. The `EOS` acts once that deadline
 falls within the optimization horizon or has passed, and logs an INFO message for every run in
 which the full charge is due. The optimizer always gets at least 24 hours to finish it, so that
 a close or overdue full charge can still use the cheapest time.
@@ -472,16 +473,16 @@ balancing usually needs more: the battery management system balances only while 
 near the top, often for hours, and when balancing is done depends on the battery management
 system. One balances from a certain cell voltage at reduced current, another one only needs to
 reach 100 % once. A script that talks to the battery management system can see the cell voltages
-or the balancing state; EOS can't. So EOS can leave the decision to that script:
+or the balancing state; the `EOS` can't. So the `EOS` can leave the decision to that script:
 
 - `full_charge_completion` (default `soc`): `soc` keeps the behaviour described above.
   `measurement` waits for a completion counter instead.
 - `full_charge_completed_measurement_key` (default `null`, i.e. `<device_id>-full-charge-completed`):
   the measurement key of the counter. Your script (Node-RED, ioBroker, a Home Assistant
-  automation, ...) increments it whenever it considers the full charge done. EOS takes the time
-  of the last increase as the last full charge; a counter that goes down, e.g. after a reset,
+  automation, ...) increments it whenever it considers the full charge done. The `EOS` takes the
+  time of the last increase as the last full charge; a counter that goes down, e.g. after a reset,
   counts as no full charge. Without any reading of the counter, the interval counts from the
-  oldest state of charge sample and EOS logs a warning.
+  oldest state of charge sample and the `EOS` logs a warning.
 - `full_charge_hold_hours` (default `null`): how long you expect the battery to stay full until the
   script reports completion. It is only a planning estimate: the optimizer then plans the
   battery to stay at the target for that many hours before the deadline, so the full charge
@@ -491,16 +492,16 @@ or the balancing state; EOS can't. So EOS can leave the decision to that script:
 
 While a full charge is due and enforced (`full_charge_allow_grid: true`), the counter has not
 gone up yet, and the measured state of charge is at or above `full_charge_detect_percentage`,
-EOS holds the battery full: the first slot of the plan, and with `full_charge_hold_hours` the
+The `EOS` holds the battery full: the first slot of the plan, and with `full_charge_hold_hours` the
 remaining estimated hold time, stays in a charging state without discharge (`FORCED_CHARGE`, or
 `GRID_SUPPORT_IMPORT` with direct marketing). The simulation assumes the same, so the planned
-state of charge and cost match what happens. EOS checks this again in every run until the
+state of charge and cost match what happens. The `EOS` checks this again in every run until the
 counter goes up. Note that `FORCED_CHARGE` may mean that the house runs from the grid on some
 inverters while the battery is held.
 
 Once the battery has been at or above the detection threshold for `full_charge_max_hold_hours`
-without an increase of the counter, EOS stops holding it and logs an ERROR in every run, so that
-a script that never reports does not keep the battery full forever. Check the script in that
+without an increase of the counter, the `EOS` stops holding it and logs an ERROR in every run, so
+that a script that never reports does not keep the battery full forever. Check the script in that
 case.
 
 Rules for the script, depending on what it can see:
@@ -560,8 +561,8 @@ slot in which the plan would only hold the battery at the reserve is sent as "di
 for that reason. The inverter cannot tell forecast from unplanned consumption, so in such a slot
 it covers all consumption from the reserve, also the part the plan expected from the grid; that is
 still cheap stored energy replacing expensive grid energy. When a run starts inside a window below
-the reserve (the reserve was used), EOS does not refill it at that window's prices: the plan keeps
-the current state of charge until the window ends and refills the reserve for the next window.
+the reserve (the reserve was used), the `EOS` does not refill it at that window's prices: the plan
+keeps the current state of charge until the window ends and refills the reserve for the next window.
 
 Unused reserve energy is not lost: it stays in the battery and is credited by the terminal value.
 The penalty `battery_reserve_miss` weighs a missed reserve against the cost of the energy.
@@ -617,8 +618,8 @@ Configure the [predictions](#prediction-page) as described on the [prediction pa
 
 ### Providing your own prediction data
 
-If EOS does not have a suitable prediction provider you can provide your own data for a prediction.
-Configure the respective import provider (ElecPriceImport, LoadImport, PVForecastImport,
+If the `EOS` does not have a suitable prediction provider you can provide your own data for a
+prediction. Configure the respective import provider (ElecPriceImport, LoadImport, PVForecastImport,
 WeatherImport) and use one of the following endpoints to provide your own data:
 
 - **PUT** `/v1/prediction/import/ElecPriceImport`
@@ -706,7 +707,7 @@ curl -X PUT "http://127.0.0.1:8603/v1/measurement/value?datetime=2025-09-26T16%3
 
 ### Example: Supplying Load Data
 
-To provide your actual load measurements in EOS:
+To provide your actual load measurements to the `EOS`:
 
 1. **Configure the measurement keys** for your load energy meters. For example:
 

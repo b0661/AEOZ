@@ -3,13 +3,14 @@
 
 # Integration
 
-EOS operates as a [REST](https://en.wikipedia.org/wiki/REST) [API](https://restfulapi.net/) server,
-allowing for seamless integration with a wide range of home automation systems.
+The EOS operates as a [REST](https://en.wikipedia.org/wiki/REST) [API](https://restfulapi.net/)
+server, allowing for seamless integration with a wide range of home automation systems.
 
 ## EOSdash
 
-`EOSdash` is a lightweight support dashboard for EOS. It is pre-integrated with EOS. When enabled,
-it can be accessed by navigating to [http://localhost:8603](http://localhost:8603) in your browser.
+`EOSdash` is a lightweight support dashboard for the EOS. It is pre-integrated with the EOS. When
+enabled, it can be accessed by navigating to [http://localhost:8603](http://localhost:8603) in your
+browser.
 
 ## Node-RED
 
@@ -27,14 +28,3 @@ Andreas Schmitz uses [Node-RED](https://nodered.org/) as part of his home automa
 
 [Home Assistant](https://www.home-assistant.io/) is an open-source home automation platform that
 emphasizes local control and user privacy.
-
-(duetting-solution)=
-
-### Home Assistant Resources
-
-- Duetting's [EOS Home Assistant Addon](https://github.com/Duetting/ha_eos_addon).
-
-## EOS Connect
-
-[EOS connect](https://github.com/ohAnd/EOS_connect) uses `EOS` for energy management and optimization,
-and connects to smart home platforms to monitor, forecast, and control energy flows.

@@ -17,8 +17,8 @@ on:
   workflow_dispatch:
 
 env:
-  DOCKERHUB_REPO: b0661/eos
-  GHCR_REPO: ghcr.io/b0661/eos
+  DOCKERHUB_REPO: b0661/aeoz
+  GHCR_REPO: ghcr.io/b0661/aeoz
   EOS_LICENSE: Apache-2.0
 
 # From https://docs.docker.com/build/ci/github-actions/multi-platform/

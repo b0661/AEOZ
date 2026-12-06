@@ -4,9 +4,9 @@
 # Node-RED Adapter
 
 The Node-RED adapter provides a **bidirectional interface** between
-**NodeRED** and the **EOS** energy optimisation system.
+**NodeRED** and the **Energy Optimisation System (EOS)**.
 
-It allows EOS to:
+It allows the EOS to:
 
 * **Provide** control instructions via HTTP-IN Node
 * **Receive** measurements and device states via Node-RED
@@ -14,17 +14,17 @@ It allows EOS to:
 
 This adapter enables a handover of the EOS control instructions (EV, battery & home appliance)
 for the current timeslot via Node-RED to any desired integration,
-while keeping EOS **device simulations and optimisation
+while keeping the EOS **device simulations and optimisation
 logic decoupled from other implementations**.
 
 ## 1. Exchanging data between EOS and Node-RED
 
 ### Basic concept
 
-EOS **receives** e.g. measurements via HTTP-IN by Node-RED before each energy management run.
+The EOS **receives** e.g. measurements via HTTP-IN by Node-RED before each energy management run.
 (The HTTP-IN Node "eos_data_acquisition" is NOT yet functional)
 
-EOS **provides control instructions** via HTTP-IN to Node-RED after each optimisation run.
+The EOS **provides control instructions** via HTTP-IN to Node-RED after each optimisation run.
 
 Typical use cases with Node-RED:
 
@@ -37,7 +37,7 @@ Typical use cases with Node-RED:
 
 #### 1. Enable and configure the Node-RED adapter
 
-EOS must be configured with access to the Node-RED instance in Config->adapter.
+The EOS must be configured with access to the Node-RED instance in Config->adapter.
 
 * prerequisite is an already installed and running Node-RED instance
 * adapter.nodered.host: 192.168.1.109 (example IP of your Node-RED instance)
@@ -46,14 +46,14 @@ EOS must be configured with access to the Node-RED instance in Config->adapter.
 
 #### 2. Run energy optimisation
 
-Before the run, EOS receives:
+Before the run, the EOS receives:
 
-* EOS receives measurement values via HTTP-IN "eos_data_acquisition" before optimisation.
+* measurement values via HTTP-IN "eos_data_acquisition" before optimisation.
   (The HTTP-IN Node "eos_data_acquisition" is NOT yet functional)
 
-After the run, EOS provides:
+After the run, the EOS provides:
 
-* The device instruction and solution entities for the current time slot via HTTP-IN "Control Dispatch".
+* device instruction and solution entities for the current time slot via HTTP-IN "Control Dispatch".
 
 ### Configuration steps in NodeRED
 
@@ -66,11 +66,11 @@ After the run, EOS provides:
 ![My Picture](../../_static/EOS_Control_Dispatch_Part-3.png)
 ![My Picture](../../_static/EOS_Control_Dispatch_Part-4.png)
 
-## 2. Data obtained *from EOS*
+## 2. Data obtained *from the EOS*
 
 ### 2.1 Device instruction (Control Dispatch)
 
-After each energy optimisation run, EOS produces **device instructions** for the
+After each energy optimisation run, the EOS produces **device instructions** for the
 controlled resources.
 
 E.g.:
@@ -83,7 +83,7 @@ E.g.:
   * Power or rate limits
   * Mode-specific control parameters
 
-## 3. Data retrieved by EOS via Node-RED
+## 3. Data retrieved by the EOS via Node-RED
 
 "Under construction".
 
@@ -96,14 +96,14 @@ Once published, EOS data can be used in any needed scenario:
 * Visualised in dashboards
 * Compared with measured values for monitoring and validation
 
-EOS does **not** directly control devices.
+The EOS does **not** directly control devices.
 It provides **structured optimisation results**, while your tool of choice remains
 responsible for executing the actual control actions.
 
 ## 5. Calling the planner from an external Node-RED schedule
 
 An existing Node-RED scheduler can call `POST /v1/optimize` with device SoC and
-forecast overrides. Hardware settings and the desired charging target remain in EOS
+forecast overrides. Hardware settings and the desired charging target remain in the EOS
 configuration. See the [upgrade guide](../upgrade-genetic.md) for the request contract.
 
 ### Reuse the latest available EV SoC
@@ -114,7 +114,7 @@ when the database is being read regularly. A fixed 15-minute age limit on that r
 can prevent both EV and household planning indefinitely.
 
 Pass the latest available valid EV percentage explicitly in the request's `soc` map
-when that is the intended source policy. EOS accepts explicit SoC without requiring
+when that is the intended source policy. The EOS accepts explicit SoC without requiring
 a separate fresh measurement. There is no maximum age for the explicitly supplied
 EV SoC, whether measured or read minutes, days or months ago. Keep the latest available
 valid stored value; neither its source timestamp nor its last database-read time
@@ -158,8 +158,8 @@ Keep existing handling for failed or stale plans until a new successful plan arr
 
 ### Summary
 
-* **EOS** focuses on **forecasting, simulation, and optimisation**
+* The **EOS** focuses on **forecasting, simulation, and optimisation**
 * **Node-RED** can focus on **moving, processing, integration and execution**
 
-The Node-RED adapter provides a structured interface between EOS and a heterogeneous environment,
-allowing flexible integration without coupling EOS to device specifics.
+The Node-RED adapter provides a structured interface between the EOS and a heterogeneous
+environment, allowing flexible integration without coupling the EOS to device specifics.

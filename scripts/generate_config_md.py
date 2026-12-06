@@ -395,7 +395,7 @@ def generate_config_md(file_path: Optional[Union[str, Path]], config_eos: Config
         if model_class is None:
             raise ValueError(f"Can not find class of top level field {field_name}.")
         table = generate_config_table_md(
-            model_class, [field_name], f"EOS_{field_name.upper()}__", True
+            model_class, [field_name], f"AEOZ_{field_name.upper()}__", True
         )
         if file_path:
             # Write table to extra document
@@ -454,10 +454,10 @@ def write_to_file(file_path: Optional[Union[str, Path]], config_md: str):
     )
     # Assure pathes are set to default for documentation
     replacements = [
-        ("data_folder_path", "/home/user/.local/share/EOS"),
-        ("data_output_path", "/home/user/.local/share/EOS/output"),
-        ("config_folder_path", "/home/user/.config/EOS"),
-        ("config_file_path", "/home/user/.config/EOS/EOS.config.json"),
+        ("data_folder_path", "/home/user/.local/share/AEOZ"),
+        ("data_output_path", "/home/user/.local/share/AEOZ/output"),
+        ("config_folder_path", "/home/user/.config/AEOZ"),
+        ("config_file_path", "/home/user/.config/AEOZ/EOS.config.json"),
     ]
     for key, value in replacements:
         config_md = re.sub(
@@ -525,9 +525,9 @@ def main():
         ConfigEOS._force_documentation_mode = False
 
 if __name__ == "__main__":
-    # EOS creates a config file if it finds none. Let it do so in a temporary
+    # The EOS creates a config file if it finds none. Let it do so in a temporary
     # directory, not in the working directory (e.g. the repository root).
-    with tempfile.TemporaryDirectory(prefix="eos-docs-") as eos_dir:
-        os.environ["EOS_DIR"] = eos_dir
-        os.environ["EOS_CONFIG_DIR"] = eos_dir
+    with tempfile.TemporaryDirectory(prefix="eos-docs-") as app_dir:
+        os.environ["AEOZ_DIR"] = app_dir
+        os.environ["AEOZ_CONFIG_DIR"] = app_dir
         main()

@@ -43,7 +43,7 @@ Install your favorite editor or integrated development environment (IDE):
 [Fork the EOS repository](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/working-with-forks/fork-a-repo)
 to your GitHub account.
 
-Clone your fork locally and add the EOS upstream remote to track updates.
+Clone your fork locally and add the aeoz upstream remote to track updates.
 
 ```{eval-rst}
 .. tabs::
@@ -52,18 +52,18 @@ Clone your fork locally and add the EOS upstream remote to track updates.
 
      .. code-block:: powershell
 
-        git clone https://github.com/<YOURUSERNAME>/EOS.git
-        cd EOS
-        git remote add eos https://github.com/b0661/EOS.git
+        git clone https://github.com/<YOURUSERNAME>/AEOZ.git
+        cd AEOZ
+        git remote add aeoz https://github.com/b0661/AEOZ.git
         git config --global core.autocrlf false
 
   .. tab:: Linux
 
      .. code-block:: bash
 
-        git clone https://github.com/<YOURUSERNAME>/EOS.git
-        cd EOS
-        git remote add eos https://github.com/b0661/EOS.git
+        git clone https://github.com/<YOURUSERNAME>/AEOZ.git
+        cd AEOZ
+        git remote add aeoz https://github.com/b0661/AEOZ.git
 ```
 
 Replace `<YOURUSERNAME>` with your GitHub username.
@@ -122,7 +122,7 @@ Our code style and commit message checks use [`pre-commit`](https://pre-commit.c
 
 ## Step 3 - Run EOS
 
-Make EOS accessible at [http://localhost:8603/docs](http://localhost:8603/docs) and EOSdash at
+Make `EOS` accessible at [http://localhost:8603/docs](http://localhost:8603/docs) and EOSdash at
 [http://localhost:8604](http://localhost:8604).
 
 ### Option 1 – Using Python Virtual Environment
@@ -160,8 +160,8 @@ processes. It may take more than 60 seconds until the ports are released.
 :::
 
 You may add the `--reload true` parameter to have the servers automatically restarted on source code
-changes. It is best to also add `--startup_eosdash false` to EOS to prevent the automatic restart
-interfere with the EOS server trying to start EOSdash.
+changes. It is best to also add `--startup_eosdash false` to the `EOS` server arguments to prevent
+the automatic restart interfere with the `EOS` server trying to start EOSdash.
 
 <!-- pyml disable line-length -->
 ```{eval-rst}
@@ -239,40 +239,40 @@ interfere with the EOS server trying to start EOSdash.
      .. code-block:: powershell
 
         docker run -d `
-          --name akkudoktoreos `
+          --name aeoz `
           -p 8603:8603 `
           -p 8604:8604 `
           -e OPENBLAS_NUM_THREADS=1 `
           -e OMP_NUM_THREADS=1 `
           -e MKL_NUM_THREADS=1 `
-          -e EOS_SERVER__HOST=0.0.0.0 `
-          -e EOS_SERVER__PORT=8603 `
-          -e EOS_SERVER__EOSDASH_HOST=0.0.0.0 `
-          -e EOS_SERVER__EOSDASH_PORT=8604 `
+          -e AEOZ_SERVER__HOST=0.0.0.0 `
+          -e AEOZ_SERVER__PORT=8603 `
+          -e AEOZ_SERVER__EOSDASH_HOST=0.0.0.0 `
+          -e AEOZ_SERVER__EOSDASH_PORT=8604 `
           --ulimit nproc=65535:65535 `
           --ulimit nofile=65535:65535 `
           --security-opt seccomp=unconfined `
-          akkudoktor-eos:latest
+          aeoz:latest
 
   .. tab:: Linux
 
      .. code-block:: bash
 
           docker run -d \
-            --name akkudoktoreos \
+            --name aeoz \
             -p 8603:8603 \
             -p 8604:8604 \
             -e OPENBLAS_NUM_THREADS=1 \
             -e OMP_NUM_THREADS=1 \
             -e MKL_NUM_THREADS=1 \
-            -e EOS_SERVER__HOST=0.0.0.0 \
-            -e EOS_SERVER__PORT=8603 \
-            -e EOS_SERVER__EOSDASH_HOST=0.0.0.0 \
-            -e EOS_SERVER__EOSDASH_PORT=8604 \
+            -e AEOZ_SERVER__HOST=0.0.0.0 \
+            -e AEOZ_SERVER__PORT=8603 \
+            -e AEOZ_SERVER__EOSDASH_HOST=0.0.0.0 \
+            -e AEOZ_SERVER__EOSDASH_PORT=8604 \
             --ulimit nproc=65535:65535 \
             --ulimit nofile=65535:65535 \
             --security-opt seccomp=unconfined \
-            akkudoktor-eos:latest
+            aeoz:latest
 ```
 
 #### Step 3.3 – Manage the Container
@@ -284,19 +284,19 @@ interfere with the EOS server trying to start EOSdash.
 
      .. code-block:: powershell
 
-        docker logs -f akkudoktoreos
-        docker stop akkudoktoreos
-        docker start akkudoktoreos
-        docker rm -f akkudoktoreos
+        docker logs -f aeoz
+        docker stop aeoz
+        docker start aeoz
+        docker rm -f aeoz
 
   .. tab:: Linux
 
      .. code-block:: bash
 
-        docker logs -f akkudoktoreos
-        docker stop akkudoktoreos
-        docker start akkudoktoreos
-        docker rm -f akkudoktoreos
+        docker logs -f aeoz
+        docker stop aeoz
+        docker start aeoz
+        docker rm -f aeoz
 ```
 
 For detailed Docker instructions, refer to [Installation Guideline](install-page)
@@ -405,7 +405,7 @@ resources:
         make test-system
 ```
 
-If you change EOSdash, also run the browser tests. They start EOS and EOSdash and check the
+If you change EOSdash, also run the browser tests. They start the `EOS` and EOSdash and check the
 pages in a headless Chromium browser, e.g. that every page renders in light and dark mode without
 JavaScript errors. The browser has to be installed once:
 
@@ -470,13 +470,13 @@ Create a commit.
 
 ### Step 5 - Pull request
 
-Before creating a pull request assure the changes are based on the latest EOS upstream.
+Before creating a pull request assure the changes are based on the latest `AEOZ` upstream.
 
 Update your local main branch:
 
 ```bash
 git checkout main
-git pull eos main
+git pull aeoz main
 ```
 
 Switch back to your local development branch and rebase to main.
@@ -505,14 +505,14 @@ git push -f --no-verify origin
 
 <!-- pyml disable line-length -->
 Once ready, [submit a pull request](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/creating-a-pull-request-from-a-fork)
-with your fork to the [b0661/EOS@master](https://github.com/b0661/EOS) repository.
+with your fork to the [b0661/AEOZ@master](https://github.com/b0661/AEOZ) repository.
 <!-- pyml enable line-length -->
 
 ## Developer Tips
 
 ### Keep Your Fork Updated
 
-Regularly pull changes from the eos repository to avoid merge conflicts:
+Regularly pull changes from the `AEOZ` repository to avoid merge conflicts:
 
 ```{eval-rst}
 .. tabs::
@@ -522,7 +522,7 @@ Regularly pull changes from the eos repository to avoid merge conflicts:
      .. code-block:: powershell
 
         git checkout main
-        git pull eos main
+        git pull aeoz main
         git push origin
 
   .. tab:: Linux
@@ -530,7 +530,7 @@ Regularly pull changes from the eos repository to avoid merge conflicts:
      .. code-block:: bash
 
         git checkout main
-        git pull eos main
+        git pull aeoz main
         git push origin
 ```
 
@@ -664,7 +664,7 @@ time. Set the variable for local coverage runs as well. On Python 3.13 this core
 branch coverage: with `--cov-branch`, coverage.py falls back to the default tracer.
 
 Run the tests in parallel with `uv run pytest -n auto --dist loadgroup` (pytest-xdist). The tests
-that start a real EOS or EOSdash server listen on fixed ports and must not run next to each
+that start a real `EOS` or EOSdash server listen on fixed ports and must not run next to each
 other. They carry the `eos_server` marker, set automatically for every test that uses the
 `xprocess` fixture, and share one xdist group, which `--dist loadgroup` keeps on one worker.
 Without `--dist loadgroup` these tests collide. Give a test that binds the ports without the
@@ -747,7 +747,7 @@ http://localhost:7123/
 
 If this is your first start, complete the standard Home Assistant onboarding process.
 
-### 6. Install the local EOS Add-on
+### 6. Install the local AEOZ Add-on
 
 #### 6.1 Open the Add-on Store
 
@@ -763,11 +763,11 @@ Open the top-right menu (⋮), then select:
 Repositories → Local add-ons
 ```
 
-Choose **Bobby's EOS**.
+Choose **AEOZ**.
 
 #### 6.2 Install the Add-on
 
-Bobby's EOS add-on is automatically available.
+AEOZ add-on is automatically available.
 Click **Install** to begin installation.
 
 #### 6.3 Start the Add-on
@@ -778,9 +778,9 @@ After installation completes, click **Start** in the add-on panel.
 
 In the add-on panel, click **Open Web UI** to access the EOS dashboard.
 
-#### 6.5 Configure EOS (Optional)
+#### 6.5 Configure the EOS (Optional)
 
-In the EOS dashboard, navigate to:
+In the the `EOS` dashboard, navigate to:
 
 ```text
 Config

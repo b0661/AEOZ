@@ -14,13 +14,13 @@ optimization is executed. In EOS, a standard set of predictions is managed, incl
 
 ## Storing Predictions
 
-EOS stores predictions in a **key-value store**, where the term `prediction key` refers to the
+The `EOS` stores predictions in a **key-value store**, where the term `prediction key` refers to the
 unique key used to retrieve specific prediction data.
 
 ## Prediction Providers
 
 Most predictions can be sourced from various providers. The specific provider to use is configured
-in the EOS configuration and can be set by prediction type. For example:
+in the `EOS` configuration and can be set by prediction type. For example:
 
 ```json
 {
@@ -71,8 +71,8 @@ A dictionary with the following structure:
     }
 ```
 
-If `start_datetime` is not provided EOS defaults to the `start_datetime` of the current energy
-management run. If `interval` is not provided EOS defaults to one hour.
+If `start_datetime` is not provided the `EOS` defaults to the `start_datetime` of the current energy
+management run. If `interval` is not provided the `EOS` defaults to one hour.
 
 #### 2. DateTimeDataFrame
 
@@ -99,7 +99,7 @@ of your system.
 
 ## Prediction Updates
 
-Predictions are updated at the start of each energy management run, i.e., when EOS performs
+Predictions are updated at the start of each energy management run, i.e., when the `EOS` performs
 optimization. Key considerations for updates include:
 
 - Predictions sourced from online providers are usually rate-limited to one retrieval per hour.
@@ -111,17 +111,18 @@ optimization. Key considerations for updates include:
 
 ## Accessing Predictions
 
-Prediction data can be accessed using the EOS **REST API** via the `/v1/prediction/<...>` endpoints.
+Prediction data can be accessed using the `EOS` **REST API** via the `/v1/prediction/<...>`
+endpoints.
 
-In a standard configuration, the [**REST API**](http://localhost:8603/docs) of a running EOS instance
-is available at [http://localhost:8603/docs](http://localhost:8603/docs). This link provides access to
-the API documentation and allows you to explore available endpoints interactively.
+In a standard configuration, the [**REST API**](http://localhost:8603/docs) of a running the `EOS`
+instance is available at [http://localhost:8603/docs](http://localhost:8603/docs). This link
+provides access to the API documentation and allows you to explore available endpoints interactively.
 
 To view all available prediction keys, use the **GET** `/v1/prediction/keys` endpoint.
 
 If no keys are displayed, or if the ones you need are missing, it indicates that your configuration
 lacks the necessary prediction provider settings. You can configure prediction providers by using
-the **PUT** `/v1/config` endpoint. You may save your configuration to the EOS configuration file.
+the **PUT** `/v1/config` endpoint. You may save your configuration to the `EOS` configuration file.
 
 ## Electricity Fee Prediction
 
@@ -405,8 +406,8 @@ the configured prediction horizon with the same seasonal ETS or median fallback 
 Akkudoktor electricity-price provider.
 
 The Akkudoktor endpoint currently forwards hourly market prices from aWATTar. With a 15-minute
-optimization interval, EOS holds each hourly price constant for its four quarter-hour slots. This
-keeps the slot grid consistent but does not create genuine quarter-hour market prices.
+optimization interval, the `EOS` holds each hourly price constant for its four quarter-hour slots.
+This keeps the slot grid consistent but does not create genuine quarter-hour market prices.
 
 ```json
 {
@@ -543,7 +544,7 @@ Fees are applied if given by the `ElecFee` prediction.
 
 The `FeedInTariffTibber` provider requests `priceInfo` and `priceInfoRange` with
 `resolution: QUARTER_HOURLY` and preserves the native 15-minute timestamps. It uses Tibber's
-`energy` spot-price component without the `tax` part or EOS electricity-price charges. The
+`energy` spot-price component without the `tax` part or the `EOS` electricity-price charges. The
 end-customer `total` component is deliberately ignored.
 
 The provider deliberately rejects hourly API responses instead of silently repeating them. It
@@ -620,7 +621,8 @@ For details on how to supply load measurements, see the [Measurements](measureme
 The `LoadVrm` provider retrieves load forecast data from the VRM API by Victron Energy.
 To receive forecasts, the system data must be configured under Dynamic ESS in the VRM portal.
 To query the forecasts, an API token is required, which can also be created in the VRM portal under
-Preferences. This token must be stored in the EOS configuration along with the VRM-Installations-ID.
+Preferences. This token must be stored in the `EOS` configuration along with the
+VRM-Installations-ID.
 
 ```json
     {
@@ -920,7 +922,7 @@ to Wh by an optimizer. Hourly consumers obtain the hourly mean power. Neither
 backend selects or changes the optimization algorithm or the legacy `/optimize`
 request schema.
 
-Open-Meteo radiation timestamps label the preceding interval. By default EOS
+Open-Meteo radiation timestamps label the preceding interval. By default the `EOS`
 shifts them to interval starts and uses the interval midpoint for solar position.
 Native 15-minute weather is available in Central Europe and North America;
 elsewhere Open-Meteo interpolates hourly weather. See the
@@ -1000,7 +1002,7 @@ of being silently dropped during file migration.
 The `PVForecastVrm` provider retrieves pv power forecast data from the Victron Remote Management
 (VRM) API by Victron Energy. To receive forecasts, the system data must be configured under Dynamic
 ESS in the VRM portal. To query the forecasts, an API token is required, which can also be created
-in the VRM portal under Preferences. This token must be stored in the EOS configuration along with
+in the VRM portal under Preferences. This token must be stored in the `EOS` configuration along with
 the VRM-Installations-ID (site_id).
 
 ```python
@@ -1054,7 +1056,7 @@ The configured system loss (`planes[].loss`, percent) is applied to both DC
 and AC output as a factor of `1 - loss / 100`, with the same semantics as
 `PVForecastAkkudoktorLocal`.
 Module and inverter models are selected from the CEC database by name or by
-their nominal power rating. AkkudoktorEOS automatically generates and caches
+their nominal power rating. The `EOS` automatically generates and caches
 the required CEC databases on first use by combining the current SAM database,
 legacy PVLib entries, and the additional EMHASS models.
 
@@ -1071,7 +1073,7 @@ configured, a default value of `0.2` is used.
 
 The `PVForecastPVNode` provider retrieves native 15-minute PV power forecasts from the
 [pvnode.com](https://pvnode.com) V2 API. Register a site in the pvnode web app and store the API
-key together with the site id in the EOS configuration (saved-site mode). Alternatively, leave the
+key together with the site id in the `EOS` configuration (saved-site mode). Alternatively, leave the
 site id empty to send the configured `planes` geometry inline.
 
 ```python
@@ -1129,7 +1131,7 @@ The prediction keys for the PV forecast data are:
 
 The `PVForecastSolcast` provider retrieves PV power forecasts from the
 [Solcast](https://solcast.com) rooftop-site API. Register a rooftop site in the Solcast web app and
-store the API key together with the resource (site) id in the EOS configuration. Note that the free
+store the API key together with the resource (site) id in the `EOS` configuration. Note that the free
 tier limits the number of API calls per day.
 
 ```python

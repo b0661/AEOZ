@@ -2,15 +2,15 @@
   DOCS.md is used by Home Assistant for the Add-on Store documentation.
 -->
 
-# Bobby's EOS – Home Assistant Add-on Documentation
+# AEOZ – Home Assistant Add-on Documentation
 
 ## Overview
 
-**Bobby's EOS** is a Home Assistant add-on that optimizes household energy flows such as battery storage, photovoltaic (PV) generation, grid usage, and controllable loads.
+**AEOZ** is a Home Assistant add-on that optimizes household energy flows such as battery storage, photovoltaic (PV) generation, grid usage, and controllable loads.
 
 The add-on is designed to be *practical and user-focused*: once configured, it runs automatically in the background and integrates seamlessly with Home Assistant. Advanced optimization logic and simulations are handled internally — no programming required.
 
-EOS is especially suited for users who:
+AEOZ is especially suited for users who:
 
 * Have a home battery and/or PV system
 * Want to use forecasts to make smarter energy decisions

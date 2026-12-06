@@ -2,14 +2,14 @@
 # -------------------------------------
 # https://developers.home-assistant.io/docs/add-ons/configuration#add-on-configuration
 #
-# The EOS add-on repo is special because there is only one add-on and it is in
+# The add-on repo is special because there is only one add-on and it is in
 # the root directory (no add-on folder as usual).
 
-name: "Bobby's EOS"
+name: "AEOZ"
 version: "0.3.1"
 slug: "eos"
-description: "EOS add-on"
-url: "https://github.com/b0661/EOS"
+description: "AEOZ add-on"
+url: "https://github.com/b0661/AEOZ"
 
 arch:
   - aarch64
@@ -49,7 +49,7 @@ ingress_port: 8604
 ingress_stream: true
 panel_icon: "mdi:web"
 
-# EOS uses several directories under /data - config, cache, output
+# AEOZ uses several directories under /data - config, cache, output
 backup_exclude:
   - /data/cache
   - /data/output

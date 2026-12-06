@@ -1,6 +1,6 @@
-# Asynchronous Design of EOS
+# Asynchronous Design of the EOS
 
-The EOS server is built on **FastAPI** and is transitioning to a fully asynchronous
+The `EOS` server is built on **FastAPI** and is transitioning to a fully asynchronous
 design to improve scalability, responsiveness, and resource utilisation, especially for
 long‑running or I/O‑bound operations.
 The server manages a variety of background tasks through a central **Retention Manager**, which
@@ -154,7 +154,7 @@ Beyond the Retention Manager, the server uses:
 - **Non‑blocking logging** – Log entries are written asynchronously (via loguru’s async sinks when
   configured).
 
-The combination of FastAPI, the Retention Manager, and asynchronous I/O enables EOS to
+The combination of FastAPI, the Retention Manager, and asynchronous I/O enables the `EOS` to
 run efficiently on resource‑constrained devices (e.g., Raspberry Pi) while maintaining responsive
 REST APIs and reliable background data maintenance.
 

@@ -2,11 +2,11 @@
 
 # Introduction
 
-The Energy System Simulation and Optimization System (EOS) simulates and optimizes renewable energy
-systems, focusing on PV, battery storage, load management, heat pumps, EVs, and electricity prices.
-It forecasts and optimizes energy flow and costs.
+[AEOZ](https://github.com/b0661/AEOZ) provides an adaptable Energy Optimization System (`EOS`) that
+simulates and optimizes renewable energy systems, focusing on PV, battery storage, load management,
+heat pumps, EVs, and electricity prices. It forecasts and optimizes energy flow and costs.
 
-Unlike other solutions that may focus on specific components or data types, EOS integrates
+Unlike other solutions that may focus on specific components or data types, the `EOS` integrates
 historical, current, and forecast data (consumption, PV yield, electricity prices, battery/EV
 charge levels). It also considers charging batteries from the grid during low prices and supports a
 range of consumers (EVs, heat pumps, dryers). EOS is an independent, open-source solution
@@ -14,22 +14,29 @@ compatible with various smart home systems or custom integrations.
 
 ![Introdution](../_static/introduction/introduction.png)
 
-EOS addresses the challenge of cost-effectively managing energy by simulating household energy flows
-over a 48-hour period, considering target values, forecasts, and operating data. It explores
+The `EOS` addresses the challenge of cost-effectively managing energy by simulating household energy
+flows over a 48-hour period, considering target values, forecasts, and operating data. It explores
 numerous scenarios to generate a cost-optimized plan for controlling consumers.
 
-[Bobby's EOS](https://github.com/b0661/EOS) loosely follows and extends
-[Akkudoktor-EOS](https://github.com/Akkudoktor-EOS). If you are unsure, please use the original
-[Akkudoktor-EOS](https://github.com/Akkudoktor-EOS).
+`AEOZ` builds upon and extends the principles of Akkudokotr-EOS. If you're uncertain which to
+choose, we recommend starting with the original [Akkudoktor-EOS](https://github.com/Akkudoktor-EOS).
+
+You can install und use `AEOZ` alongside Akkudoktor-EOS without any interference.
+
+While largely feature-equivalent to Akkudoktor-EOS, `AEOZ` offers enhancements.
+
+- The GENETIC0 and GENETIC optimizers are still at your disposal (to be removed from
+  Akkudoktor-EOS).
+
+Did you know? The name `AEOZ` is inspired by one of the
+[mythical horses](https://en.wikipedia.org/wiki/The_Horses_of_Helios) that, alongside the Greek god
+[Helios](https://en.wikipedia.org/wiki/Helios), pulled the Sun Chariot across the sky.
 
 ## Prerequisites
 
-- Technical requirements
-- Input data
-
 ### Technical requirements
 
-- reasonably fast computer on which EOS is installed
+- reasonably fast computer on which `AEOZ` is installed
 - controllable energy system consisting of photovoltaic system, solar battery storage,
   energy intensive consumers that must provide the appropriate interfaces
 - integration solution for integrating the energy system and EOS
@@ -38,7 +45,8 @@ numerous scenarios to generate a cost-optimized plan for controlling consumers.
 
 ![Overview](../_static/introduction/overview.png)
 
-The EOS requires various types of data for the simulation:
+The energy optimization system (`EOS`) provided by `AEOZ` requires various types of data for the
+simulation:
 
 Forecast data
 
@@ -61,11 +69,11 @@ Target values
 
 There are various service providers available for PV forecasting that calculate forecast
 data for a PV system based on the various influencing factors, such as system size,
-orientation, location, time of year and weather conditions. EOS also offers a
+orientation, location, time of year and weather conditions. The `EOS` also offers a
 [PV forecasting service](#prediction-page) which can be used. This service uses
 public data in the background.
 
-For the forecast of household consumption EOS provides a standard load curve for an
+For the forecast of household consumption the `EOS` provides a standard load curve for an
 average day based on annual household consumption that you can fetch via API. This data
 was compiled based on data from several households and provides an initial usable basis.
 Alternatively your own collected historical data could be used to reflect your personal
@@ -73,7 +81,7 @@ consumption behaviour.
 
 ## Simulation Results
 
-Based on the input data, the EOS uses a genetic algorithm to create a cost-optimized
+Based on the input data, the `EOS` uses a genetic algorithm to create a cost-optimized
 schedule for the coming hours from numerous simulations of the overall system.
 
 The plan created contains for each of the coming hours
@@ -103,18 +111,17 @@ form as a PDF from EOS.
 
 ## Integration
 
-The EOS can be integrated into a wide variety of systems with a variety
-of components.
+The `EOS` can be integrated into a wide variety of systems with a variety of components.
 
 ![Integration](../_static/introduction/integration.png)
 
-However, the components are not integrated by the EOS itself, but must be integrated by
+However, the components are not integrated by the `EOS` itself, but must be integrated by
 the user using an integration solution and currently requires some effort and technical
 know-how.
 
 Any [integration](#integration-page) solution that can act as an intermediary between the
-components and the REST API of EOS can be used. One possible solution that enables the
-integration of components and EOS is Node-RED. Another solution could be Home Assistant
+components and the REST API of the `EOS` can be used. One possible solution that enables the
+integration of components and the `EOS` is Node-RED. Another solution could be Home Assistant
 usings its built in features.
 
 Access to the data and functions of the components can be done in a variety of ways.
@@ -128,20 +135,20 @@ solutions already take over the technical integration and communication with the
 at a technical level and Node-RED offers nodes for accessing these solutions, so that the
 corresponding sources can be easily integrated into a flow.
 
-In Home Assistant you could use an automation to prepare the input payload for EOS and
-then use the RESTful integration to call EOS.
+In Home Assistant you could use an automation to prepare the input payload for the `EOS` and
+then use the RESTful integration to call the `EOS`.
 
-The plan created by EOS must also be executed via the chosen integration solution,
+The plan created by the `EOS` must also be executed via the chosen integration solution,
 with the respective devices receiving their instructions according to the plan.
 
 ## Limitations
 
-The plan calculated by EOS is cost-optimized due to the genetic algorithm used, but not
+The plan calculated by the `EOS` is cost-optimized due to the genetic algorithm used, but not
 necessarily cost-optimal, since genetic algorithms do not always find the global optimum,
 but usually find good local optima very quickly in a large solution space.
 
 ## Links
 
+- [AEOZ GitHub Repository](https://github.com/b0661/AEOZ)
+- [Latest AEOZ Documentation](https://aeoz.readthedocs.io/en/latest/)
 - [German Forum of Akkudoktor-EOS](https://akkudoktor.net/c/der-akkudoktor/eos)
-- [Bobby's EOS GitHub Repository](https://github.com/b0661/EOS)
-- [Latest EOS Documentation](https://bobbys-eos.readthedocs.io/en/latest/)

@@ -34,16 +34,14 @@ class EnergyManagementCommonSettings(SettingsBaseModel):
     startup_delay: float = Field(
         default=5,
         ge=1,
-        json_schema_extra={
-            "description": "Startup delay in seconds for EOS energy management runs."
-        },
+        json_schema_extra={"description": "Startup delay in seconds for energy management runs."},
     )
 
     interval: float = Field(
         default=300.0,
         ge=60.0,
         json_schema_extra={
-            "description": "Intervall between EOS energy management runs [seconds].",
+            "description": "Intervall between energy management runs [seconds].",
             "examples": ["300"],
         },
     )

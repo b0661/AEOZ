@@ -4,7 +4,7 @@
 
 ## Introduction
 
-OHMRAKEL42 is an optimizer of EOS next to GENETIC and GENETIC0. It plans batteries, electric
+OHMRAKEL42 is an optimizer of the `EOS` next to GENETIC and GENETIC0. It plans batteries, electric
 vehicles, household appliances and heat pumps on one time grid of 15 minutes or one hour. Select
 it with `optimization.algorithm: OHMRAKEL42`; its settings are under `optimization.ohmrakel42`.
 GENETIC stays the default algorithm.
@@ -73,7 +73,7 @@ and with `discharge_rates: []` or `[1.0]`, the battery discharges on or off. Cha
 surplus is always on unless `pv_charge_switchable` is set for the battery. `grid_export_rates: []`
 means that the battery never exports to the grid.
 
-For the heat pump EOS sets temperature targets and limits, not a power set point. The planned
+For the heat pump the `EOS` sets temperature targets and limits, not a power set point. The planned
 electric power is a forecast of consumption. The target of a slot is the planned room
 temperature at the end of the slot, held within the comfort band of the slot.
 

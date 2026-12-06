@@ -12,10 +12,10 @@ accuracy.
 
 ## Storing Measurements
 
-EOS stores measurements in a **key-value store**, where the term `measurement key` refers to the
-unique identifier used to store and retrieve specific measurement data.
+The `EOS` stores measurements in a **key-value store**, where the term `measurement key` refers to
+the unique identifier used to store and retrieve specific measurement data.
 
-Several endpoints of the EOS REST server allow for the management and retrieval of these
+Several endpoints of the `EOS` REST server allow for the management and retrieval of these
 measurements.
 
 The measurement data must be or is provided in one of the following formats:
@@ -62,7 +62,7 @@ Creates a dictionary like this:
 
 ## Load Measurement
 
-The EOS measurement store provides for storing energy meter readings of loads.
+The `EOS` measurement store provides for storing energy meter readings of loads.
 
 The associated `measurement key`s can be configured by:
 
@@ -77,7 +77,7 @@ The associated `measurement key`s can be configured by:
 Load measurements can be stored for any datetime. The values between different meter readings are
 linearly approximated. Storing values between optimization intervals is generally not useful.
 
-The EOS measurement store automatically sums all given loads to create a total load value series
+The `EOS` measurement store automatically sums all given loads to create a total load value series
 for specified intervals, usually one hour. This aggregated data can be used for load predictions.
 An interval that the meters do not fully cover (before the first or after the last reading, a meter
 reset, or a gap longer than the meter's gap limit) has no value instead of zero load; with
@@ -88,8 +88,8 @@ without a value.
 
 The energy between two readings of a `*_emr_keys` meter (load, grid import/export, PV production)
 is spread evenly over the time between them. A gap longer than `measurement.emr_max_gap_seconds`
-(default 10800 s, 3 hours) has no energy value instead: an outage of EOS or of the meter does not
-turn into invented, even consumption or production, nights included.
+(default 10800 s, 3 hours) has no energy value instead: an outage of the `EOS` or of the meter does
+not turn into invented, even consumption or production, nights included.
 
 ```json
 {
@@ -131,7 +131,7 @@ Example: `112345.77`, `112389.23`, `112412.55`, …
 
 ## Grid Export/ Import Measurement
 
-The EOS measurement store also allows for the storage of meter readings for grid import and export.
+The `EOS` measurement store also allows for the storage of meter readings for grid import and export.
 
 The associated `measurement key`s can be configured by:
 

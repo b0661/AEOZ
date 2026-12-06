@@ -3,7 +3,7 @@ from pathlib import Path
 from typing import Awaitable, Callable, Optional
 
 from loguru import logger
-from platformdirs import user_config_dir
+from platformdirs import user_data_dir
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import Response
@@ -20,7 +20,7 @@ EOSDASH_ROOT = "eosdash/"
 
 # Directory to export files to, or to import files from
 export_import_directory = (
-    Path(os.environ.get("EOS_DATA_DIR", user_config_dir("net.akkudoktor.eosdash", "akkudoktor")))
+    Path(os.environ.get("AEOZ_DATA_DIR", user_data_dir("AEOZ", False)))
     if not HASSIO_TOKEN
     else Path("/data")
 )

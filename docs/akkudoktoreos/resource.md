@@ -132,7 +132,7 @@ sets how the battery is operated:
 }
 ```
 
-EOS resolves every effective parameter from exactly two sources, the profile and the profile
+The `EOS` resolves every effective parameter from exactly two sources, the profile and the profile
 adjustment, evaluated at the operating point (battery temperature and SoC). There are no built-in
 fallback values:
 
@@ -157,9 +157,9 @@ The resolved values are shown as read-only fields of the device configuration
 25 °C and 50 % SoC.
 
 If a battery cannot be resolved, e.g. its profile does not exist or a generic profile lacks the
-capacity in the adjustment, its read-only fields are empty (`null`) and EOS logs an error naming
-the battery whenever the configuration is set up or changed. A power limit in the adjustment above
-the profile limit has no effect and is logged as a warning.
+capacity in the adjustment, its read-only fields are empty (`null`) and the `EOS` logs an error
+naming the battery whenever the configuration is set up or changed. A power limit in the adjustment
+above the profile limit has no effect and is logged as a warning.
 
 The parameter preparation of the GENETIC and GENETIC0 optimizations always succeeds for such a
 configuration error. It resolves whatever the configuration allows and fills only the rest with
@@ -209,11 +209,11 @@ A battery profile is a JSON document with:
 All of these are required, except the optional ones. Unknown keys are rejected, so a misspelled
 key fails validation instead of being ignored.
 
-EOS ships the profile `generic-lfp` for a generic LFP home battery. Profiles are looked up by name
-first in the user data directory `<general/data_folder_path>/profile/battery/` and then in the
+The `EOS` ships the profile `generic-lfp` for a generic LFP home battery. Profiles are looked up by
+name first in the user data directory `<general/data_folder_path>/profile/battery/` and then in the
 packaged profiles. Saving a profile always writes to the user data directory; a user profile with
 the name of a packaged profile replaces it until the user profile is deleted. Changed profiles are
-used on their next access, without a restart of EOS. A profile name is the file name without
+used on their next access, without a restart of the `EOS`. A profile name is the file name without
 `.json`: letters, digits, `.`, `_` and `-`, starting with a letter or digit, at most 100
 characters. `schema` is reserved.
 
@@ -228,18 +228,19 @@ Profiles can be managed with the REST API:
 | **PUT** `/v1/profile/{kind}/{name}`    | Validate a profile document and save it as user profile.         |
 | **DELETE** `/v1/profile/{kind}/{name}` | Delete a user profile. Returns the profile that applies instead. |
 
-The **Profiles** page of EOSdash edits battery and inverter profiles as JSON and plots them as EOS
-evaluates them: for a battery the limit maps and efficiency curves, for an inverter the efficiency
-curves and the power derating. Edits can be previewed before they are saved.
+The **Profiles** page of EOSdash edits battery and inverter profiles as JSON and plots them as the
+`EOS` evaluates them: for a battery the limit maps and efficiency curves, for an inverter the
+efficiency curves and the power derating. Edits can be previewed before they are saved.
 
 To share a profile with other users, open it on the **Profiles** page and press **Share**. It
 opens a new issue with the battery or inverter profile form in your browser, filled in with the
-profile; check it and submit it. EOS sends nothing itself. Reviewed profiles are packaged with EOS.
+profile; check it and submit it. The `EOS` sends nothing itself. Reviewed profiles are packaged with
+`AEOZ`.
 
 ### Battery Stati
 
 To keep the battery simulation in synchonization with the actual stati of the battery the following
-resource stati may be reported to EOS by the **PUT** `/v1/resource/status` API endpoint.
+resource stati may be reported to the `EOS` by the **PUT** `/v1/resource/status` API endpoint.
 
 #### Battery FRBCActuatorStatus
 
@@ -367,15 +368,15 @@ Unknown keys are rejected.
 }
 ```
 
-EOS ships the profile `generic-hybrid` with typical efficiencies of a hybrid inverter, no nominal
-power (set `profile_adjustment.nominal_power_w`) and full power up to 45 °C. EOS evaluates the
+`AEOZ` ships the profile `generic-hybrid` with typical efficiencies of a hybrid inverter, no nominal
+power (set `profile_adjustment.nominal_power_w`) and full power up to 45 °C. The `EOS` evaluates the
 derating at the ambient temperature measured as `<device_id>-temperature-degc`, or at 45 °C
 without a measurement. Inverter profiles are stored, looked up and managed like battery profiles
 (kind `inverter`, user directory `<general/data_folder_path>/profile/inverter/`), with the same
 REST API and the **Profiles** page of EOSdash.
 
-The optimization always gets valid inverter parameters. If they cannot be resolved, EOS logs an
-error and uses defaults: the profile `generic-hybrid` for an unusable profile, a nominal power of
+The optimization always gets valid inverter parameters. If they cannot be resolved, the `EOS` logs
+an error and uses defaults: the profile `generic-hybrid` for an unusable profile, a nominal power of
 10000 W if none is set, and the parameters at 45 °C if the inverter is derated to zero power at
 the measured temperature.
 

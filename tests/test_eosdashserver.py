@@ -138,8 +138,8 @@ class TestEOSDash:
 
         with patch("akkudoktoreos.server.dash.context.ROOT_PATH", "/api/hassio_ingress/TOKEN/"):
             eos_dir = tmp_path
-            monkeypatch.setenv("EOS_DIR", str(eos_dir))
-            monkeypatch.setenv("EOS_CONFIG_DIR", str(eos_dir))
+            monkeypatch.setenv("AEOZ_DIR", str(eos_dir))
+            monkeypatch.setenv("AEOZ_CONFIG_DIR", str(eos_dir))
 
             # Import with environment vars set to prevent creation of EOS.config.json in wrong dir.
             from akkudoktoreos.server.eosdash import app

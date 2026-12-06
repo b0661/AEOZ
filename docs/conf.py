@@ -23,7 +23,7 @@ from akkudoktoreos.core.version import __version__
 # -- Project information -----------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#project-information
 
-project = "Bobby's EOS"
+project = "AEOZ"
 copyright = "2025..2026, Andreas Schmitz; 2026, Bobby Noelte"
 author = "Andreas Schmitz, Bobby Noelte"
 release = __version__
@@ -81,12 +81,12 @@ myst_url_schemes = {
     "wiki": "https://en.wikipedia.org/wiki/{{path}}#{{fragment}}",
     "doi": "https://doi.org/{{path}}",
     "gh-pr": {
-        "url": "https://github.com/b0661/EOS/pull/{{path}}#{{fragment}}",
+        "url": "https://github.com/b0661/AEOZ/pull/{{path}}#{{fragment}}",
         "title": "PR #{{path}}",
         "classes": ["github"],
     },
     "gh-issue": {
-        "url": "https://github.com/b0661/EOS/issue/{{path}}#{{fragment}}",
+        "url": "https://github.com/b0661/AEOZ/issue/{{path}}#{{fragment}}",
         "title": "Issue #{{path}}",
         "classes": ["github"],
     },

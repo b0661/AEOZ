@@ -20,10 +20,10 @@ else:
     from . import generate_openapi
 
 
-def eos_base_branch():
-    """Find the remote branch from the EOS repository that the current branch is based on.
+def aeoz_base_branch():
+    """Find the remote branch from the AEOZ repository that the current branch is based on.
 
-    This function searches through all branches in the EOS remote to find the first commit of the
+    This function searches through all branches in the AEOZ remote to find the first commit of the
     remote branch that is in the current branch and returns the name of the remote branch (without
     the remote name).
 
@@ -46,7 +46,7 @@ def eos_base_branch():
     # Iterate over all remote branches to find the first commit
     for remote in repo.remotes:
         if "https://github.com/b0661" in remote.url:
-            # Only search for EOS
+            # Only search for AEOZ
             for ref in remote.refs:
                 try:
                     # Check if the first commit of the current branch is in the remote branch history
@@ -188,9 +188,9 @@ def format_endpoint(path: str, method: str, details: dict, devel: bool = False) 
     local_path = (
         "[local](http://localhost:8603/docs#/default/" + link_summary + link_path + link_method
     )
-    # [swagger](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/fastapi_strompreis_strompreis_get)
+    # [swagger](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_strompreis_strompreis_get)
     akkudoktoreos_main_path = (
-        "[eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/main/openapi.json#/default/"
+        "[eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/"
         + link_summary
         + link_path
         + link_method
@@ -203,15 +203,15 @@ def format_endpoint(path: str, method: str, details: dict, devel: bool = False) 
     markdown += f"**Links**: {local_path}, {akkudoktoreos_main_path}"
     if devel:
         # Add link to eos branch the development has used
-        eos_branch = eos_base_branch()
-        if eos_branch is not None:
-            akkudoktoreos_base_path = (
-                f"[devel](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/EOS/refs/heads/{eos_branch}/openapi.json#/default/"
+        aeoz_branch = aeoz_base_branch()
+        if aeoz_branch is not None:
+            aeoz_base_path = (
+                f"[devel](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/{aeoz_branch}/openapi.json#/default/"
                 + link_summary
                 + link_path
                 + link_method
             )
-            markdown += f", {akkudoktoreos_base_path}"
+            markdown += f", {aeoz_base_path}"
     markdown += "\n<!-- pyml enable line-length -->\n\n"
     # -- links end
 
@@ -319,9 +319,9 @@ def main():
 
 
 if __name__ == "__main__":
-    # EOS creates a config file if it finds none. Let it do so in a temporary
+    # The EOS creates a config file if it finds none. Let it do so in a temporary
     # directory, not in the working directory (e.g. the repository root).
-    with tempfile.TemporaryDirectory(prefix="eos-docs-") as eos_dir:
-        os.environ["EOS_DIR"] = eos_dir
-        os.environ["EOS_CONFIG_DIR"] = eos_dir
+    with tempfile.TemporaryDirectory(prefix="eos-docs-") as app_dir:
+        os.environ["AEOZ_DIR"] = app_dir
+        os.environ["AEOZ_CONFIG_DIR"] = app_dir
         main()

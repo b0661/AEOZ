@@ -74,10 +74,10 @@ def logging_track_config(config_eos: Any, path: str, old_value: Any, value: Any)
 
     if not config_eos.logging.console_level:
         # No value given - check environment value - may also be None
-        config_eos.logging.console_level = os.getenv("EOS_LOGGING__LEVEL")
+        config_eos.logging.console_level = os.getenv("AEOZ_LOGGING__LEVEL")
     if not config_eos.logging.file_level:
         # No value given - check environment value - may also be None
-        config_eos.logging.file_level = os.getenv("EOS_LOGGING__LEVEL")
+        config_eos.logging.file_level = os.getenv("AEOZ_LOGGING__LEVEL")
 
     # Remove handlers
     if console_handler_id:

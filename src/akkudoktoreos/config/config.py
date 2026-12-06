@@ -96,8 +96,8 @@ def get_absolute_path(
 def default_data_folder_path() -> Path:
     """Provide default data folder path.
 
-    1. From EOS_DATA_DIR env
-    2. From EOS_DIR env
+    1. From AEOZ_DATA_DIR env
+    2. From AEOZ_DIR env
     3. From platform specific default path
     4. Current working directory
 
@@ -107,8 +107,8 @@ def default_data_folder_path() -> Path:
     if is_home_assistant_addon():
         return Path("/data")
 
-    # 1. From EOS_DATA_DIR env
-    if env_dir := os.getenv(ConfigEOS.EOS_DATA_DIR):
+    # 1. From AEOZ_DATA_DIR env
+    if env_dir := os.getenv(ConfigEOS.APP_ENV_DATA_DIR):
         try:
             data_dir = Path(env_dir).resolve()
             data_dir.mkdir(parents=True, exist_ok=True)
@@ -116,8 +116,8 @@ def default_data_folder_path() -> Path:
         except Exception as e:
             logger.warning(f"Could not setup data folder {data_dir}: {e}")
 
-    # 2. From EOS_DIR env
-    if env_dir := os.getenv(ConfigEOS.EOS_DIR):
+    # 2. From AEOZ_DIR env
+    if env_dir := os.getenv(ConfigEOS.APP_ENV_DIR):
         try:
             data_dir = Path(env_dir).resolve()
             data_dir.mkdir(parents=True, exist_ok=True)
@@ -127,7 +127,7 @@ def default_data_folder_path() -> Path:
 
     # 3. From platform specific default path
     try:
-        data_dir = Path(user_data_dir(ConfigEOS.APP_NAME, False))
+        data_dir = Path(user_data_dir(ConfigEOS.APP_PACKAGE, False))
         if data_dir is not None:
             data_dir.mkdir(parents=True, exist_ok=True)
             return data_dir
@@ -254,13 +254,13 @@ class GeneralSettings(SettingsBaseModel):
     @computed_field  # type: ignore[prop-decorator]
     @property
     def config_folder_path(self) -> Optional[Path]:
-        """Path to EOS configuration directory."""
+        """Path to the EOS configuration directory."""
         return self.config._config_file_path.parent
 
     @computed_field  # type: ignore[prop-decorator]
     @property
     def config_file_path(self) -> Optional[Path]:
-        """Path to EOS configuration file."""
+        """Path to the EOS configuration file."""
         return self.config._config_file_path
 
     compatible_versions: ClassVar[list[str]] = [__version__]
@@ -285,7 +285,7 @@ class GeneralSettings(SettingsBaseModel):
 
 
 class SettingsEOS(BaseSettings, PydanticModelNestedValueMixin):
-    """Settings for all EOS.
+    """Settings for all the EOS.
 
     Only used to update the configuration with specific settings.
     """
@@ -361,7 +361,7 @@ class SettingsEOS(BaseSettings, PydanticModelNestedValueMixin):
     model_config = SettingsConfigDict(
         env_nested_delimiter="__",
         nested_model_default_partial_update=True,
-        env_prefix="EOS_",
+        env_prefix="AEOZ_",
         ignored_types=(classproperty,),
     )
 
@@ -440,7 +440,7 @@ class SettingsEOSDefaults(SettingsEOS):
                 channel = self.measurement.channels.get(binding.measurement_key)
                 if channel is None or channel.quantity != "presence":
                     raise ValueError(
-                        "Presence providers require a typed EOS presence measurement channel"
+                        "Presence providers require a typed presence measurement channel"
                     )
         return self
 
@@ -454,7 +454,7 @@ class SettingsEOSDefaults(SettingsEOS):
 
         This never rejects a configuration. ``prediction.hours`` is a general
         setting that also serves callers with nothing to do with optimization,
-        and refusing it here would stop EOS from starting over a horizon the
+        and refusing it here would stop the EOS from starting over a horizon the
         user may not even optimize on. A tail that does not fit is simply
         shortened, and a control horizon that does not fit is caught by the
         optimizer itself, which knows exactly which forecast series ran out.
@@ -489,14 +489,14 @@ class ConfigEOS(SingletonMixin, SettingsEOSDefaults):
     initialization.
 
     `ConfigEOS` ensures that only one instance of the class is created throughout the application,
-    allowing consistent access to EOS configuration settings. This singleton instance loads
+    allowing consistent access to the EOS configuration settings. This singleton instance loads
     configuration data from a predefined set of directories or creates a default configuration if
     none is found.
 
     Initialization Process:
       - Upon instantiation, the singleton instance attempts to load a configuration file in this order:
-        1. The directory specified by the `EOS_CONFIG_DIR` environment variable
-        2. The directory specified by the `EOS_DIR` environment variable.
+        1. The directory specified by the `AEOZ_CONFIG_DIR` environment variable
+        2. The directory specified by the `AEOZ_DIR` environment variable.
         3. A platform specific default directory for EOS.
         4. The current working directory.
       - The first available configuration file found in these directories is loaded.
@@ -523,10 +523,11 @@ class ConfigEOS(SingletonMixin, SettingsEOSDefaults):
 
     """
 
-    APP_NAME: ClassVar[str] = "EOS"  # reverse order, if path is given
-    EOS_DIR: ClassVar[str] = "EOS_DIR"
-    EOS_DATA_DIR: ClassVar[str] = "EOS_DATA_DIR"
-    EOS_CONFIG_DIR: ClassVar[str] = "EOS_CONFIG_DIR"
+    APP_NAME: ClassVar[str] = "EOS"
+    APP_PACKAGE: ClassVar[str] = "AEOZ"
+    APP_ENV_DIR: ClassVar[str] = "AEOZ_DIR"
+    APP_ENV_DATA_DIR: ClassVar[str] = "AEOZ_DATA_DIR"
+    APP_ENV_CONFIG_DIR: ClassVar[str] = "AEOZ_CONFIG_DIR"
     ENCODING: ClassVar[str] = "UTF-8"
     CONFIG_FILE_NAME: ClassVar[str] = "EOS.config.json"
     _init_config_eos: ClassVar[dict[str, bool]] = {
@@ -538,7 +539,7 @@ class ConfigEOS(SingletonMixin, SettingsEOSDefaults):
     }
     _config_file_path: ClassVar[Optional[Path]] = None
     # Why the configuration file could not be loaded, None if it was loaded. The automatic save
-    # never replaces such a file by the default configuration EOS falls back to.
+    # never replaces such a file by the default configuration the EOS falls back to.
     _config_file_load_error: ClassVar[Optional[str]] = None
     _config_autosave: ClassVar[str] = ""
     # Settings provided at runtime, e.g. by the REST interface. Highest priority after CLI.
@@ -811,7 +812,7 @@ class ConfigEOS(SingletonMixin, SettingsEOSDefaults):
                     f"Error reading config file '{config_file}' (falling back to default config): "
                     f"{cls._config_file_load_error}. The configuration is not saved automatically "
                     "until the file is loaded, so the file is kept. Fix the file and reload it "
-                    "(POST /v1/config/reset or restart EOS), or save the current configuration "
+                    "(POST /v1/config/reset or restart the EOS), or save the current configuration "
                     "explicitly (PUT /v1/config/file), which keeps a copy of the file."
                 )
 
@@ -938,7 +939,9 @@ class ConfigEOS(SingletonMixin, SettingsEOSDefaults):
         return cls._settings_generation
 
     def merge_settings(self, settings: SettingsEOS) -> None:
-        """Merges the provided settings into the global settings for EOS, with optional overwrite.
+        """Merges the provided settings into the global settings for the EOS.
+
+        None or unset values and computed fields are exclude from the merge.
 
         Args:
             settings (SettingsEOS): The settings to apply globally.
@@ -1160,9 +1163,9 @@ class ConfigEOS(SingletonMixin, SettingsEOSDefaults):
         """Find a valid configuration file or return a writable path for a new one.
 
         Searches:
-            1. EOS_CONFIG_DIR
-            2. EOS_DIR / EOS_CONFIG_DIR
-            3. EOS_DIR
+            1. AEOZ_CONFIG_DIR
+            2. AEOZ_DIR / AEOZ_CONFIG_DIR
+            3. AEOZ_DIR
             4. User configuration directory
             5. Current working directory
 
@@ -1191,30 +1194,30 @@ class ConfigEOS(SingletonMixin, SettingsEOSDefaults):
 
         config_dirs: list[Path] = []
 
-        eos_dir = os.getenv(cls.EOS_DIR)
-        eos_config_dir = os.getenv(cls.EOS_CONFIG_DIR)
+        app_dir = os.getenv(cls.APP_ENV_DIR)
+        app_config_dir = os.getenv(cls.APP_ENV_CONFIG_DIR)
 
-        if eos_config_dir:
-            config_dir = Path(eos_config_dir)
+        if app_config_dir:
+            config_dir = Path(app_config_dir)
 
-            # 1. EOS_CONFIG_DIR
+            # 1. AEOZ_CONFIG_DIR
             if config_dir.is_absolute():
                 config_dirs.append(config_dir.resolve())
-                logger.debug(f"Environment EOS_CONFIG_DIR: '{config_dir}'")
-            # 2. EOS_DIR / EOS_CONFIG_DIR
-            elif eos_dir:
-                config_dir = Path(eos_dir) / config_dir
+                logger.debug(f"Environment AEOZ_CONFIG_DIR: '{config_dir}'")
+            # 2. AEOZ_DIR / AEOZ_CONFIG_DIR
+            elif app_dir:
+                config_dir = Path(app_dir) / config_dir
                 config_dirs.append(config_dir.resolve())
-                logger.debug(f"Environment EOS_DIR/EOS_CONFIG_DIR: '{config_dir}'")
+                logger.debug(f"Environment AEOZ_DIR/AEOZ_CONFIG_DIR: '{config_dir}'")
 
-        # 3. EOS_DIR
-        if eos_dir:
-            config_dir = Path(eos_dir).resolve()
+        # 3. AEOZ_DIR
+        if app_dir:
+            config_dir = Path(app_dir).resolve()
             config_dirs.append(config_dir)
-            logger.debug(f"Environment EOS_DIR: '{config_dir}'")
+            logger.debug(f"Environment AEOZ_DIR: '{config_dir}'")
 
         # 4. User configuration directory
-        user_dir = Path(user_config_dir(cls.APP_NAME, False)).resolve()
+        user_dir = Path(user_config_dir(cls.APP_PACKAGE, False)).resolve()
         logger.debug(f"User config director: '{user_dir}'")
         config_dirs.append(user_dir)
 

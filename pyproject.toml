@@ -1,5 +1,5 @@
 [project]
-name = "eos"
+name = "AEOZ"
 dynamic = ["version"] # Get version information dynamically
 authors = [
   { name="Andreas Schmitz", email="author@example.com" },
@@ -98,8 +98,8 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/b0661/EOS"
-Issues = "https://github.com/b0661/EOS/issues"
+Homepage = "https://github.com/b0661/AEOZ"
+Issues = "https://github.com/b0661/AEOZ/issues"
 
 [build-system]
 requires = ["setuptools>=84.2.1", "wheel"]
@@ -178,7 +178,7 @@ markers = [
     "eos_server: marks tests that start an EOS or EOSdash server on the fixed ports (set for all tests using the xprocess fixture)",
 ]
 filterwarnings = [
-    # Treat pandas 4 deprecations in EOS code as errors; upstream callers remain visible.
+    # Treat pandas 4 deprecations in AEOZ code as errors; upstream callers remain visible.
     "error::pandas.errors.Pandas4Warning:akkudoktoreos\\.",
     # pvlib may exercise SciPy's root solver at night/zero irradiance; the resulting
     # PV output is explicitly verified as zero by integration tests.
@@ -217,7 +217,7 @@ module = "xprocess.*"
 ignore_missing_imports = true
 
 # These dependencies do not publish complete PEP 561 typing information.
-# Keep their imports explicit; installed typed libraries and EOS code are checked.
+# Keep their imports explicit; installed typed libraries and AEOZ code are checked.
 [[tool.mypy.overrides]]
 module = ["cachebox", "fasthtml.*", "monsterui.*", "pvlib.*", "statsmodels.*"]
 ignore_missing_imports = true

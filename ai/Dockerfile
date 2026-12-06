@@ -1,5 +1,5 @@
 # ai/Dockerfile
-# AI development sandbox for AkkudoktorEOS.
+# AI development sandbox for AEOZ.
 # Runs as a non-root user whose UID/GID match the host to keep bind-mount ownership sane.
 
 # uv comes from its official image. BuildKit does not expand variables in
@@ -16,9 +16,9 @@ ARG USERNAME=dev
 
 # Pinned tool versions (UV_VERSION is above). Bump them and rebuild
 # (AI_SANDBOX_REBUILD=1) to update.
-ARG CLAUDE_CODE_VERSION=2.1.319
-ARG OPENCODE_VERSION=1.19.5
-ARG QWEN_CODE_VERSION=0.27.0
+ARG CLAUDE_CODE_VERSION=2.1.337
+ARG OPENCODE_VERSION=1.19.6
+ARG QWEN_CODE_VERSION=0.29.5
 
 ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONUNBUFFERED=1 \

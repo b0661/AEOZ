@@ -4,8 +4,8 @@
 
 This guide is for installations that run the OHMRAKEL42 test branch, where OHMRAKEL42 replaced
 GENETIC and GENETIC0. It describes the unreleased update that brings OHMRAKEL42 to the main line
-of EOS: OHMRAKEL42 is one optimizer next to GENETIC and GENETIC0, and **GENETIC is the default**.
-Your configuration needs a manual edit; without it, EOS plans with GENETIC after the update. What
+of the `EOS`: OHMRAKEL42 is one optimizer next to GENETIC and GENETIC0, and **GENETIC is the default**.
+Your configuration needs a manual edit; without it, the `EOS` plans with GENETIC after the update. What
 OHMRAKEL42 does is described in [OHMRAKEL42 optimization](optimohmrakel42.md).
 
 Keep a copy of your configuration file and your data folder before you update.
@@ -30,13 +30,13 @@ them under `optimization.ohmrakel42` and selects the optimizer with `optimizatio
 
 Do it before the first start of the new version:
 
-1. Stop EOS and copy the configuration file (`EOS.config.json`) and the data folder.
+1. Stop the `EOS` and copy the configuration file (`EOS.config.json`) and the data folder.
 2. In the configuration file, add `"algorithm": "OHMRAKEL42"` to `optimization` and move the keys
    of the table into a new object `optimization.ohmrakel42`.
 3. Change environment variables and scripts that set the old paths, for example
-   `EOS_OPTIMIZATION__HORIZON_HOURS` becomes `EOS_OPTIMIZATION__OHMRAKEL42__HORIZON_HOURS`, and a
+   `AEOZ_OPTIMIZATION__HORIZON_HOURS` becomes `AEOZ_OPTIMIZATION__OHMRAKEL42__HORIZON_HOURS`, and a
    REST call that writes `optimization/horizon_hours` writes `optimization/ohmrakel42/horizon_hours`.
-4. Start EOS and check `optimization` in EOSdash.
+4. Start the `EOS` and check `optimization` in EOSdash.
 
 If you start the new version with the old file unchanged, the automatic energy management plans
 with GENETIC, and OHMRAKEL42 has its defaults when you select it later. Some flat keys

@@ -4,7 +4,7 @@
 
 ```
 
-# EOS documentation
+# AEOZ documentation
 
 ```{toctree}
 :maxdepth: 2
@@ -72,11 +72,10 @@ develop/ai.md
 develop/release.md
 develop/async.md
 adr/index.md
+develop/GLOSSARY.md
 develop/CHANGELOG.md
 
 ```
-
-## Indices and tables
 
 - {ref}`genindex`
 - {ref}`modindex`

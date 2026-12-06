@@ -1,5 +1,5 @@
 # ai/compose.yaml
-# Sandbox for the AkkudoktorEOS AI coding agent.
+# Sandbox for AEOZ AI coding agent.
 # The launchers (run.sh, run.ps1, run.bat) sanity-check a few of the controls below.
 # The real protection of this file is the read-only mount of ai/: the agent
 # cannot change the sandbox definition from inside the sandbox.
@@ -12,7 +12,7 @@ services:
       args:
         UID: ${HOST_UID:-1000}
         GID: ${HOST_GID:-1000}
-    image: akkudoktor-eos-ai:latest
+    image: aeoz-ai:latest
     # NOTE: no container_name — required for `docker compose run` and parallelism.
     working_dir: /workspace
 
@@ -56,7 +56,7 @@ services:
 
     tmpfs:
       # /tmp is needed by many tools but must never be executable.
-      - /tmp:rw,nosuid,nodev,noexec,size=512m,mode=1777
+      - /tmp:rw,nosuid,nodev,noexec,size=1024m,mode=1777
       # /run and /var/tmp kept in-memory, noexec.
       - /run:rw,nosuid,nodev,noexec,size=64m
       - /var/tmp:rw,nosuid,nodev,noexec,size=256m

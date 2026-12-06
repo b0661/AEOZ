@@ -25,7 +25,7 @@ help:
 	@echo "  format        - Format source code."
 	@echo "  gitlint       - Lint last commit message."
 	@echo "  mypy          - Run mypy."
-	@echo "  install       - Install EOS in editable form (development mode) into virtual environment."
+	@echo "  install       - Install AEOZ in editable form (development mode) into virtual environment."
 	@echo "  update-env    - Update virtual environmenr to match pyproject.toml."
 	@echo "  docker-run    - Run entire setup on docker"
 	@echo "  docker-build  - Rebuild docker image"
@@ -55,11 +55,11 @@ version-txt:
 	@$(PYTHON) -c "from pathlib import Path; Path('version.txt').write_text('$(VERSION)', encoding='utf-8')"
 	@echo "version.txt set to '$(VERSION)'."
 
-# Target to install EOS in editable form (development mode) into virtual environment.
+# Target to install AEOZ in editable form (development mode) into virtual environment.
 # Upgrades installation and dependencies
 install: version-txt
 	$(UV) sync --extra dev
-	@echo "EOS version $(VERSION) installed in editable form (development mode)."
+	@echo "AEOZ version $(VERSION) installed in editable form (development mode)."
 
 # Target to rebuild the virtual environment.
 update-env:
@@ -189,14 +189,14 @@ mypy:
 
 # Run entire setup on docker
 docker-run:
-	@echo "Build and run EOS docker container locally."
-	@echo "Persistent data (and config) in ${HOME}/.local/share/EOS"
+	@echo "Build and run AEOZ docker container locally."
+	@echo "Persistent data (and config) in ${HOME}/.local/share/AEOZ"
 	@docker pull python:3.13.15-slim
 	@docker compose up --remove-orphans
 
 docker-build:
-	@echo "Build EOS docker container locally."
-	@echo "Persistent data (and config) in ${HOME}/.local/share/EOS"
+	@echo "Build AEOZ docker container locally."
+	@echo "Persistent data (and config) in ${HOME}/.local/share/AEOZ"
 	@docker pull python:3.13.15-slim
 	@docker compose build
 

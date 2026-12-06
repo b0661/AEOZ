@@ -48,7 +48,7 @@ def _clock_time(text: str) -> Any:
 
 
 class PresenceZoneSettings(SettingsBaseModel):
-    """Bind any occupancy area to an existing typed EOS presence measurement."""
+    """Bind any occupancy area to an existing typed presence measurement."""
 
     model_config = ConfigDict(extra="forbid")
     measurement_key: str = Field(min_length=1)

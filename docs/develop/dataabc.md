@@ -3,7 +3,7 @@
 ## Overview
 
 The `dataabc` module provides the foundational abstractions for managing time-series data
-in EOS. It defines a layered class hierarchy that covers individual data records, ordered
+in the `EOS`. It defines a layered class hierarchy that covers individual data records, ordered
 sequences of records, singleton data providers, and multi-provider containers.
 
 All classes in this module are designed for use in predictive modelling workflows and share
@@ -35,7 +35,7 @@ DataImportMixin                  (StartMixin)
 ### `DataABC`
 
 Base class for all data-handling objects. Inherits from `ConfigMixin` and `StartMixin`,
-making the global EOS configuration available as `self.config` on every derived instance.
+making the global `EOS` configuration available as `self.config` on every derived instance.
 Not intended to be instantiated directly.
 
 ### `DataRecord`
@@ -50,7 +50,7 @@ entries (`record["field"]`) and as attributes (`record.field`).
 present and validated on assignment.
 
 **Configured fields** are dynamic: their names are returned by the classmethod
-`configured_data_keys()`, which derived classes override to pull key names from the EOS
+`configured_data_keys()`, which derived classes override to pull key names from the `EOS`
 configuration. These keys are stored in the internal `configured_data` dict but appear
 transparent to callers — they show up in `dir()`, `iter()`, and attribute access just like
 static fields.
@@ -259,7 +259,7 @@ that are independent of the locks on each provider. See
 
 ### Problem
 
-EOS runs under FastAPI with an async event loop. Multiple HTTP requests are handled
+The `EOS` runs under FastAPI with an async event loop. Multiple HTTP requests are handled
 concurrently as coroutines on a single thread. Because coroutines yield at `await` points,
 two coroutines can interleave between a read and a subsequent write, producing a
 **check-then-act race condition**:

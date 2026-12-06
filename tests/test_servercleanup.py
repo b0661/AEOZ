@@ -23,7 +23,7 @@ def cleanup_environment(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Simp
         process.terminate = process.kill
         process.pid = pid
         process.cmdline.return_value = ["python", "-m", module]
-        process.environ.return_value = {"EOS_CONFIG_DIR": str(tmp_path)}
+        process.environ.return_value = {"AEOZ_CONFIG_DIR": str(tmp_path)}
         process.children.return_value = []
         process.status.return_value = psutil.STATUS_RUNNING
         processes[pid] = process
@@ -114,7 +114,7 @@ def test_cleanup_connection_fallback_is_limited_to_verified_test_servers(
     dashboard = env.make_process(102, "akkudoktoreos.server.eosdash")
     other_application = env.make_process(103, "unrelated.application")
     other_test = env.make_process(104)
-    other_test.environ.return_value = {"EOS_CONFIG_DIR": "/another/test"}
+    other_test.environ.return_value = {"AEOZ_CONFIG_DIR": "/another/test"}
     misleading_module = env.make_process(105, "akkudoktoreos.server.eos_extra")
     wrong_port = env.make_process(106, "akkudoktoreos.server.eosdash")
     env.connections.return_value = [
@@ -226,7 +226,7 @@ def test_server_base_cleans_owned_process_and_directory_on_failure(
     monkeypatch.setattr("conftest.ProcessStarter.wait", Mock(return_value=True))
 
     def ensure(name: str, starter_type: type[ProcessStarter]) -> tuple[int, str]:
-        config_dirs.append(Path(starter_type.env["EOS_CONFIG_DIR"]))
+        config_dirs.append(Path(starter_type.env["AEOZ_CONFIG_DIR"]))
         assert name == f"eos-{config_dirs[-1].name}"
         starter = starter_type(None, xprocess)
         starter.wait(Mock())

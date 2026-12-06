@@ -178,8 +178,8 @@ class TestSphinxDocumentation:
         eos_tmp_dir = tempfile.TemporaryDirectory()
         eos_dir = str(eos_tmp_dir.name)
         env = os.environ.copy()
-        env["EOS_DIR"] = eos_dir
-        env["EOS_CONFIG_DIR"] = eos_dir
+        env["AEOZ_DIR"] = eos_dir
+        env["AEOZ_CONFIG_DIR"] = eos_dir
         # An empty config file, so EOS does not fall back to (and migrate) the
         # user's own config file in the user config directory.
         Path(eos_dir, "EOS.config.json").write_text("{}", encoding="utf-8")
@@ -206,7 +206,7 @@ class TestSphinxDocumentation:
             output = f"Failed to execute command: {e}"
             returncode = -1
 
-        # Remove temporary EOS_DIR
+        # Remove temporary application directory
         eos_tmp_dir.cleanup()
 
         if returncode != 0:

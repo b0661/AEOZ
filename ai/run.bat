@@ -3,7 +3,7 @@ setlocal EnableExtensions EnableDelayedExpansion
 
 :: ==========================================================================
 :: ai\run.bat
-:: Entry point for the AkkudoktorEOS AI development sandbox (Windows CMD).
+:: Entry point for the AEOZ AI development sandbox (Windows CMD).
 ::
 :: Launcher:
 ::   - Sanity-checks ai\compose.yaml for the main sandbox controls. This is not
@@ -101,7 +101,7 @@ if errorlevel 1 (
 )
 
 if not exist "pyproject.toml" (
-    echo ERROR: pyproject.toml not found; run from inside the AkkudoktorEOS repository. 1>&2
+    echo ERROR: pyproject.toml not found; run from inside the AEOZ repository. 1>&2
     popd >nul
     exit /b 1
 )

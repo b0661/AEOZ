@@ -8,7 +8,7 @@
       "name": "Apache 2.0",
       "url": "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
-    "version": "v0.3.1"
+    "version": "v0.3.1.dev2612061277983958"
   },
   "paths": {
     "/v1/measurement/battery-capacity/{battery_id}": {
@@ -2524,7 +2524,7 @@
           "measurement"
         ],
         "summary": "Fastapi Measurement Value Put",
-        "description": "Merge the measurement of given key and value into EOS measurements at given datetime.",
+        "description": "Merge the measurement of given key and value into the EOS measurements at given datetime.",
         "operationId": "fastapi_measurement_value_put_v1_measurement_value_put",
         "parameters": [
           {
@@ -2596,7 +2596,7 @@
           "measurement"
         ],
         "summary": "Fastapi Measurement Dataframe Put",
-        "description": "Merge the measurement data given as dataframe into EOS measurements.",
+        "description": "Merge the measurement data given as dataframe into the EOS measurements.",
         "operationId": "fastapi_measurement_dataframe_put_v1_measurement_dataframe_put",
         "requestBody": {
           "content": {
@@ -2636,7 +2636,7 @@
           "measurement"
         ],
         "summary": "Fastapi Measurement Data Put",
-        "description": "Merge the measurement data given as datetime data into EOS measurements.",
+        "description": "Merge the measurement data given as datetime data into the EOS measurements.",
         "operationId": "fastapi_measurement_data_put_v1_measurement_data_put",
         "requestBody": {
           "content": {
@@ -5556,7 +5556,7 @@
             "type": "number",
             "minimum": 5.0,
             "title": "Cleanup Interval",
-            "description": "Intervall in seconds for EOS file cache cleanup.",
+            "description": "Intervall in seconds for the EOS file cache cleanup.",
             "default": 300.0
           }
         },
@@ -5651,7 +5651,7 @@
         "additionalProperties": false,
         "type": "object",
         "title": "ConfigEOS",
-        "description": "Singleton configuration handler for the EOS application.\n\nConfigEOS extends `SettingsEOS` with support for  default configuration paths and automatic\ninitialization.\n\n`ConfigEOS` ensures that only one instance of the class is created throughout the application,\nallowing consistent access to EOS configuration settings. This singleton instance loads\nconfiguration data from a predefined set of directories or creates a default configuration if\nnone is found.\n\nInitialization Process:\n  - Upon instantiation, the singleton instance attempts to load a configuration file in this order:\n    1. The directory specified by the `EOS_CONFIG_DIR` environment variable\n    2. The directory specified by the `EOS_DIR` environment variable.\n    3. A platform specific default directory for EOS.\n    4. The current working directory.\n  - The first available configuration file found in these directories is loaded.\n  - If no configuration file is found, a default configuration file is created in the platform\n    specific default directory, and default settings are loaded into it.\n\nAttributes from the loaded configuration are accessible directly as instance attributes of\n`ConfigEOS`, providing a centralized, shared configuration object for EOS.\n\nSingleton Behavior:\n  - This class uses the `SingletonMixin` to ensure that all requests for `ConfigEOS` return\n    the same instance, which contains the most up-to-date configuration. Modifying the configuration\n    in one part of the application reflects across all references to this class.\n\nRaises:\n    FileNotFoundError: If no configuration file is found, and creating a default configuration fails.\n\nExample:\n    To initialize and access configuration attributes (only one instance is created):\n    .. code-block:: python\n\n        config_eos = ConfigEOS()  # Always returns the same instance\n            print(config_eos.prediction.hours)  # Access a setting from the loaded configuration"
+        "description": "Singleton configuration handler for the EOS application.\n\nConfigEOS extends `SettingsEOS` with support for  default configuration paths and automatic\ninitialization.\n\n`ConfigEOS` ensures that only one instance of the class is created throughout the application,\nallowing consistent access to the EOS configuration settings. This singleton instance loads\nconfiguration data from a predefined set of directories or creates a default configuration if\nnone is found.\n\nInitialization Process:\n  - Upon instantiation, the singleton instance attempts to load a configuration file in this order:\n    1. The directory specified by the `AEOZ_CONFIG_DIR` environment variable\n    2. The directory specified by the `AEOZ_DIR` environment variable.\n    3. A platform specific default directory for EOS.\n    4. The current working directory.\n  - The first available configuration file found in these directories is loaded.\n  - If no configuration file is found, a default configuration file is created in the platform\n    specific default directory, and default settings are loaded into it.\n\nAttributes from the loaded configuration are accessible directly as instance attributes of\n`ConfigEOS`, providing a centralized, shared configuration object for EOS.\n\nSingleton Behavior:\n  - This class uses the `SingletonMixin` to ensure that all requests for `ConfigEOS` return\n    the same instance, which contains the most up-to-date configuration. Modifying the configuration\n    in one part of the application reflects across all references to this class.\n\nRaises:\n    FileNotFoundError: If no configuration file is found, and creating a default configuration fails.\n\nExample:\n    To initialize and access configuration attributes (only one instance is created):\n    .. code-block:: python\n\n        config_eos = ConfigEOS()  # Always returns the same instance\n            print(config_eos.prediction.hours)  # Access a setting from the loaded configuration"
       },
       "ConfigSaveMode": {
         "type": "string",
@@ -7492,14 +7492,14 @@
             "type": "number",
             "minimum": 1.0,
             "title": "Startup Delay",
-            "description": "Startup delay in seconds for EOS energy management runs.",
+            "description": "Startup delay in seconds for energy management runs.",
             "default": 5
           },
           "interval": {
             "type": "number",
             "minimum": 60.0,
             "title": "Interval",
-            "description": "Intervall between EOS energy management runs [seconds].",
+            "description": "Intervall between energy management runs [seconds].",
             "default": 300.0,
             "examples": [
               "300"
@@ -7539,14 +7539,14 @@
             "type": "number",
             "minimum": 1.0,
             "title": "Startup Delay",
-            "description": "Startup delay in seconds for EOS energy management runs.",
+            "description": "Startup delay in seconds for energy management runs.",
             "default": 5
           },
           "interval": {
             "type": "number",
             "minimum": 60.0,
             "title": "Interval",
-            "description": "Intervall between EOS energy management runs [seconds].",
+            "description": "Intervall between energy management runs [seconds].",
             "default": 300.0,
             "examples": [
               "300"
@@ -8495,7 +8495,7 @@
               }
             ],
             "title": "Config Folder Path",
-            "description": "Path to EOS configuration directory.",
+            "description": "Path to the EOS configuration directory.",
             "readOnly": true
           },
           "config_file_path": {
@@ -8509,7 +8509,7 @@
               }
             ],
             "title": "Config File Path",
-            "description": "Path to EOS configuration file.",
+            "description": "Path to the EOS configuration file.",
             "readOnly": true
           }
         },
@@ -20528,7 +20528,7 @@
           "measurement_key"
         ],
         "title": "PresenceZoneSettings",
-        "description": "Bind any occupancy area to an existing typed EOS presence measurement."
+        "description": "Bind any occupancy area to an existing typed presence measurement."
       },
       "ProfileEntry": {
         "properties": {
@@ -20547,7 +20547,7 @@
               "package"
             ],
             "title": "Source",
-            "description": "Where the document in effect comes from: 'user' (user data directory, editable) or 'package' (shipped with EOS, read only).",
+            "description": "Where the document in effect comes from: 'user' (user data directory, editable) or 'package' (shipped with AEOZ, read only).",
             "examples": [
               "package"
             ]
@@ -21095,7 +21095,7 @@
         "additionalProperties": false,
         "type": "object",
         "title": "SettingsEOS",
-        "description": "Settings for all EOS.\n\nOnly used to update the configuration with specific settings."
+        "description": "Settings for all the EOS.\n\nOnly used to update the configuration with specific settings."
       },
       "TailDiagnostics": {
         "properties": {

@@ -6,7 +6,7 @@ It describes the intended combined update, not a new capability of the last tagg
 
 ## What changes for you?
 
-EOS can plan energy use in 15-minute or hourly steps. The new GENETIC planner can reuse a
+The `EOS` can plan energy use in 15-minute or hourly steps. The new GENETIC planner can reuse a
 previous plan with its timestamps, charge an EV before a deadline, schedule flexible
 household appliances and optionally export stored battery energy to the grid. Battery
 export requires explicit opt-in; configuring export rates alone does not enable it.
@@ -70,7 +70,7 @@ key, by default `<device_id>-soc-factor`. For example, 50% is `50` in the reques
 `0.5` in that measurement channel.
 
 Explicit request SoC values take precedence over measurements. Without an override,
-EOS uses the latest valid fresh measurement. If the measurement is missing, future,
+The `EOS` uses the latest valid fresh measurement. If the measurement is missing, future,
 invalid or stale, the run assumes **0% initial SoC** for that battery or EV and continues.
 The fallback is logged as an assumption and is never written as a measurement or a
 configuration change. SoC updates are therefore optional for planning.
@@ -108,7 +108,7 @@ time, charging power and supported charge rates.
   the device reports it finished. Without it, a re-plan may move or stop a running
   appliance.
 - Runtime purchase and sale prices are **currency per Wh**: 0.30 EUR/kWh is 0.00030 EUR/Wh.
-  Provider power forecasts are converted by EOS; do not convert them a second time.
+  Provider power forecasts are converted by the `EOS`; do not convert them a second time.
 - Read returned timestamps and interval information instead of assuming 24 hourly values
   or a fixed number of slots on daylight-saving transition days. Automatic GENETIC runs
   use the site's timezone derived from its configured coordinates.

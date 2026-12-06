@@ -4,25 +4,25 @@
 # Home Assistant Adapter
 
 The Home Assistant adapter provides a **bidirectional interface** between
-**Home Assistant (HA)** and the **EOS** energy optimisation system.
+**Home Assistant (HA)** and the **Energy Optimisation System (EOS)**.
 
-It allows EOS to:
+It allows the EOS to:
 
 * **Read** entity states and attributes from Home Assistant
 * **Write** optimisation results and control instructions back to Home Assistant
 
-This enables EOS to integrate seamlessly with Home Assistant–managed devices,
-sensors, and energy meters, while keeping EOS **device simulations and optimisation
+This enables the EOS to integrate seamlessly with Home Assistant–managed devices,
+sensors, and energy meters, while keeping the EOS **device simulations and optimisation
 logic decoupled from HA-specific implementations**.
 
-## 1. Exchanging data between EOS and Home Assistant
+## 1. Exchanging data between the EOS and Home Assistant
 
 ### Basic concept
 
-EOS **reads** configuration data and measurements from **Home Assistant entity states**
+The EOS **reads** configuration data and measurements from **Home Assistant entity states**
 before each energy management run.
 
-EOS **publishes results** by writing states and attributes to Home Assistant entities.
+The EOS **publishes results** by writing states and attributes to Home Assistant entities.
 After each optimisation run, these values are available as standard Home Assistant entities
 and can be used like any other sensor or state.
 
@@ -37,12 +37,12 @@ Typical use cases in Home Assistant:
 
 #### 1. Enable and configure the Home Assistant adapter
 
-EOS must be configured with access to the Home Assistant API. It must be run
+The EOS must be configured with access to the Home Assistant API. It must be run
 as a Home Assistant add-on.
 
 #### 2. Define source entity IDs
 
-Configure EOS to read configuration and measurement entities from Home Assistant.
+Configure the EOS to read configuration and measurement entities from Home Assistant.
 Typical sources include:
 
 * Configuration entities
@@ -50,7 +50,7 @@ Typical sources include:
 
 #### 3. Define target entity IDs
 
-Configure EOS to write the results back to Home Assistant.
+Configure the EOS to write the results back to Home Assistant.
 Typical targets include:
 
 * Device instruction entities
@@ -59,17 +59,17 @@ Typical targets include:
 #### 4. Run energy optimisation
 
 * EOS reads the source entities before optimisation.
-* After the run, EOS writes the device instruction and solution entities back to Home Assistant.
+* After the run, the EOS writes the device instruction and solution entities back to Home Assistant.
 
 ### Configuration steps in Home Assistant
 
 #### 1. Accept entities created by EOS
 
-Entities written by EOS automatically appear in Home Assistant’s state machine.
+Entities written by the EOS automatically appear in Home Assistant’s state machine.
 
 #### 2. Make entities usable in the UI
 
-* Entities created by EOS have **no unique ID**.
+* Entities created by the EOS have **no unique ID**.
 * To use them properly in dashboards, history, or automations, wrap them in **template sensors**.
 
 #### 3. Use EOS data
@@ -83,7 +83,7 @@ EOS entities can be referenced in:
 
 :::{admonition} Warning
 :class: warning
-Entities created by EOS have **no unique ID**. The unique ID cannot be set by an add-on.
+Entities created by the EOS have **no unique ID**. The unique ID cannot be set by an add-on.
 To use the entity information in the Home Assistant UI, a template sensor should be used.
 :::
 
@@ -106,7 +106,7 @@ template:
 
 ### 2.1 Device instruction entity IDs
 
-After each energy optimisation run, EOS produces **device instructions** for the
+After each energy optimisation run, the EOS produces **device instructions** for the
 controlled resources. These instructions are written back to Home Assistant via
 dedicated entities.
 
@@ -123,22 +123,22 @@ dedicated entities.
 
 Each energy management run produces an **optimisation solution**.
 
-EOS can publish solution-level details to dedicated Home Assistant entities for:
+The EOS can publish solution-level details to dedicated Home Assistant entities for:
 
 * Debugging and validation
 * Visualisation and dashboards
 * Gaining deeper insight into optimisation decisions
 
-EOS updates these entities **after each energy management run**.
+The EOS updates these entities **after each energy management run**.
 
 ## 3. Data read by EOS from Home Assistant
 
-Before starting an energy optimisation run, EOS retrieves several categories of
+Before starting an energy optimisation run, the EOS retrieves several categories of
 data from Home Assistant, including:
 
 ### 3.1 Configuration entity IDs
 
-EOS can synchronise parts of its configuration from Home Assistant entity states.
+The EOS can synchronise parts of its configuration from Home Assistant entity states.
 This is particularly useful for **device (resource) parameters** already provided
 by Home Assistant integrations, such as:
 
@@ -146,16 +146,17 @@ by Home Assistant integrations, such as:
 * Maximum charge or discharge power
 * Nominal device ratings
 
-These values are typically consumed by EOS **device simulations** during optimisation.
+These values are typically consumed by the EOS **device simulations** during optimisation.
 
 The configuration key is the `/`-separated path of the setting. Devices are addressed by their
 `device_id`, e.g. `devices/batteries/battery1/profile_adjustment/nominal_capacity_wh`. Only
 existing settings are updated: a path that names no setting, e.g. a device that is not configured,
-is reported as an error in the EOS log. An entity that is unavailable or unknown leaves the configured value unchanged.
+is reported as an error in the EOS log. An entity that is unavailable or unknown leaves the
+configured value unchanged.
 
 ### 3.2 Device measurement entity IDs
 
-EOS retrieves **measurement values** that describe the *current state* of devices, such as:
+The EOS retrieves **measurement values** that describe the *current state* of devices, such as:
 
 * Battery state of charge (SoC)
 * Current power or energy levels
@@ -173,7 +174,7 @@ optimisation results.
 * **Grid import** energy meter readings
 * **PV production** energy meter readings
 
-EOS retrieves these readings from Home Assistant **before each energy management run**
+The EOS retrieves these readings from Home Assistant **before each energy management run**
 to align forecasts with actual consumption.
 
 ## 4. Entity state and value conversion
@@ -190,7 +191,7 @@ EOS value:
 
 ### Recommendation: value conversion in Home Assistant
 
-To adapt, scale, or transform Home Assistant entity values to match EOS
+To adapt, scale, or transform Home Assistant entity values to match the EOS
 expectations, it is recommended to use
 [template sensors](https://www.home-assistant.io/integrations/template/#sensor).
 
@@ -224,13 +225,13 @@ Once published, EOS data behaves like any other Home Assistant entity and can be
 * Visualised in dashboards
 * Compared with measured values for monitoring and validation
 
-EOS does **not** directly control devices.
+The EOS does **not** directly control devices.
 It provides **structured optimisation results**, while Home Assistant remains
 responsible for executing the actual control actions.
 
 ## 6. Data sent *to EOS* and how
 
-All data sent to EOS is provided via **Home Assistant entity states and attributes**.
+All data sent to the EOS is provided via **Home Assistant entity states and attributes**.
 
 | Data type             | HA entity type  | Purpose in EOS       |
 | --------------------- | --------------- | -------------------- |
@@ -243,9 +244,9 @@ All data sent to EOS is provided via **Home Assistant entity states and attribut
 
 ### Summary
 
-* **EOS** focuses on **forecasting, simulation, and optimisation**
+* The **EOS** focuses on **forecasting, simulation, and optimisation**
 * **Home Assistant** focuses on **measurement, integration, and execution**
 
 The Home Assistant adapter provides a clear, structured interface between both
-systems, allowing flexible integration without coupling EOS to Home Assistant
+systems, allowing flexible integration without coupling the EOS to Home Assistant
 device specifics.

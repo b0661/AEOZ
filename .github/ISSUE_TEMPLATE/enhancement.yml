@@ -8,7 +8,7 @@ body:
 - type: markdown
   attributes:
     value: >
-      Check the [Contributor Guide](https://github.com/Akkudoktor-EOS/EOS/blob/main/CONTRIBUTING.md)
+      Check the [Contributor Guide](https://github.com/b0661/AEOZ/blob/main/CONTRIBUTING.md)
       if you need more information.
 
 - type: textarea

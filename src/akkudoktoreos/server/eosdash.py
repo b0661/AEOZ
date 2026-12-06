@@ -43,7 +43,7 @@ from akkudoktoreos.utils.stringutil import str2bool
 
 # Config is the EOS configuration
 # Config uses sysv args for initialisation
-# sysv host and port is set for EOSdash but expected to be set for EOS
+# sysv host and port is set for EOSdash but expected to be set for the EOS
 config_eos = get_config(init=True)
 
 
@@ -241,7 +241,7 @@ app: FastHTML = FastHTML(
     # htmx=True,  # Include HTMX header?
     htmx4=False,  # Stay at HTMX2. @TODO convert EOSdash to HTMX4
     middleware=[Middleware(IngressMiddleware)],
-    secret_key=os.getenv("EOS_SERVER__EOSDASH_SESSKEY"),  # Signing key for sessions
+    secret_key=os.getenv("AEOZ_SERVER__EOSDASH_SESSKEY"),  # Signing key for sessions
 )
 
 

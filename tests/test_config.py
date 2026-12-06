@@ -74,7 +74,8 @@ class TestConfigEOS:
     def test_config_constants(self, config_eos):
         """Test config constants are the way expected by the tests."""
         assert config_eos.APP_NAME == "EOS"
-        assert config_eos.EOS_DIR == "EOS_DIR"
+        assert config_eos.APP_PACKAGE == "AEOZ"
+        assert config_eos.APP_ENV_DIR == "AEOZ_DIR"
         assert config_eos.ENCODING == "UTF-8"
         assert config_eos.CONFIG_FILE_NAME == "EOS.config.json"
 
@@ -82,9 +83,9 @@ class TestConfigEOS:
         """Test computed paths for output and cache."""
 
         # Ensure we do not have the environment patched by conftest.py
-        monkeypatch.delenv("EOS_GENERAL__DATA_FOLDER_PATH", raising=False)
-        monkeypatch.delenv("EOS_GENERAL__DATA_CACHE_SUBPATH", raising=False)
-        monkeypatch.delenv("EOS_GENERAL__DATA_OUTPUT_SUBPATH", raising=False)
+        monkeypatch.delenv("AEOZ_GENERAL__DATA_FOLDER_PATH", raising=False)
+        monkeypatch.delenv("AEOZ_GENERAL__DATA_CACHE_SUBPATH", raising=False)
+        monkeypatch.delenv("AEOZ_GENERAL__DATA_OUTPUT_SUBPATH", raising=False)
 
         # Don't actually try to create the data folder
         with patch("pathlib.Path.mkdir"), \
@@ -116,8 +117,8 @@ class TestConfigEOS:
         assert config_eos.server.port == 8603
         assert config_eos.server.eosdash_port == 8604
 
-        monkeypatch.setenv("EOS_SERVER__PORT", "8553")
-        monkeypatch.setenv("EOS_SERVER__EOSDASH_PORT", "8555")
+        monkeypatch.setenv("AEOZ_SERVER__PORT", "8553")
+        monkeypatch.setenv("AEOZ_SERVER__EOSDASH_PORT", "8555")
 
         config_eos.reset_settings()
 
@@ -133,18 +134,18 @@ class TestConfigEOS:
         monkeypatch.setattr("akkudoktoreos.server.server.socket.gethostbyname", resolver)
         assert config_eos.server.host == "127.0.0.1"
 
-        monkeypatch.setenv("EOS_SERVER__HOST", "0.0.0.0")
+        monkeypatch.setenv("AEOZ_SERVER__HOST", "0.0.0.0")
         config_eos.reset_settings()
         assert config_eos.server.host == "0.0.0.0"
         resolver.assert_not_called()
 
-        monkeypatch.setenv("EOS_SERVER__HOST", "mail.akkudoktor.net")
+        monkeypatch.setenv("AEOZ_SERVER__HOST", "mail.akkudoktor.net")
         config_eos.reset_settings()
         assert config_eos.server.host == "mail.akkudoktor.net"
         resolver.assert_called_with("mail.akkudoktor.net")
 
         # keep last
-        monkeypatch.setenv("EOS_SERVER__HOST", "localhost")
+        monkeypatch.setenv("AEOZ_SERVER__HOST", "localhost")
         config_eos.reset_settings()
         assert config_eos.server.host == "localhost"
         resolver.assert_called_with("localhost")
@@ -153,7 +154,7 @@ class TestConfigEOS:
         """Test that ConfigEOS behaves as a singleton."""
         config_eos.reset_instance()
 
-        monkeypatch.setenv("EOS_CONFIG_DIR", str(config_default_dirs[0]))
+        monkeypatch.setenv("AEOZ_CONFIG_DIR", str(config_default_dirs[0]))
 
         instance1 = ConfigEOS()
         instance2 = ConfigEOS()
@@ -208,11 +209,11 @@ class TestConfigEOS:
 
         with tempfile.TemporaryDirectory() as temp_dir:
             temp_dir_path = Path(temp_dir)
-            monkeypatch.setenv("EOS_DIR", str(temp_dir_path))
-            monkeypatch.delenv("EOS_CONFIG_DIR", raising=False)
+            monkeypatch.setenv("AEOZ_DIR", str(temp_dir_path))
+            monkeypatch.delenv("AEOZ_CONFIG_DIR", raising=False)
             assert config_eos._get_config_file_path() == (cfg_file(temp_dir_path), False)
 
-            monkeypatch.setenv("EOS_CONFIG_DIR", "config")
+            monkeypatch.setenv("AEOZ_CONFIG_DIR", "config")
             config_dir = temp_dir_path / "config"
             config_dir.mkdir(exist_ok=True)
             assert config_eos._get_config_file_path() == (
@@ -220,7 +221,7 @@ class TestConfigEOS:
                 False,
             )
 
-            monkeypatch.setenv("EOS_CONFIG_DIR", str(temp_dir_path / "config2"))
+            monkeypatch.setenv("AEOZ_CONFIG_DIR", str(temp_dir_path / "config2"))
             config_dir = temp_dir_path / "config2"
             config_dir.mkdir(exist_ok=True)
             assert config_eos._get_config_file_path() == (
@@ -228,11 +229,11 @@ class TestConfigEOS:
                 False,
             )
 
-            monkeypatch.delenv("EOS_DIR")
-            monkeypatch.setenv("EOS_CONFIG_DIR", "config3")
+            monkeypatch.delenv("AEOZ_DIR")
+            monkeypatch.setenv("AEOZ_CONFIG_DIR", "config3")
             assert config_eos._get_config_file_path() == (cfg_file(config_default_dir_user), False)
 
-            monkeypatch.setenv("EOS_CONFIG_DIR", str(temp_dir_path / "config3"))
+            monkeypatch.setenv("AEOZ_CONFIG_DIR", str(temp_dir_path / "config3"))
             config_dir = temp_dir_path / "config3"
             config_dir.mkdir(exist_ok=True)
             assert config_eos._get_config_file_path() == (
@@ -245,7 +246,7 @@ class TestConfigEOS:
         with tempfile.TemporaryDirectory() as temp_dir:
             temp_folder_path = Path(temp_dir)
             temp_config_file_path = temp_folder_path.joinpath(config_eos.CONFIG_FILE_NAME).resolve()
-            monkeypatch.setenv("EOS_CONFIG_DIR", str(temp_folder_path))
+            monkeypatch.setenv("AEOZ_CONFIG_DIR", str(temp_folder_path))
             assert not temp_config_file_path.exists()
             with patch("akkudoktoreos.config.config.user_config_dir", return_value=temp_dir):
                 assert config_eos._get_config_file_path() == (temp_config_file_path, False)
@@ -660,7 +661,7 @@ class TestConfigEOS:
 
     def test_merge_settings_overrides_env(self, config_eos_file, monkeypatch):
         """Runtime settings take precedence over environment variables."""
-        monkeypatch.setenv("EOS_OPTIMIZATION__GENETIC__INDIVIDUALS", "150")
+        monkeypatch.setenv("AEOZ_OPTIMIZATION__GENETIC__INDIVIDUALS", "150")
         config_eos_file.reset_settings()
         assert config_eos_file.optimization.genetic.individuals == 150
 
@@ -671,7 +672,7 @@ class TestConfigEOS:
     def test_env_overrides_config_file_after_merge(self, config_eos_file, monkeypatch):
         """Environment variables keep precedence over the config file for untouched keys."""
         write_config_file(config_eos_file, {"server": {"port": 9000}})
-        monkeypatch.setenv("EOS_SERVER__PORT", "9500")
+        monkeypatch.setenv("AEOZ_SERVER__PORT", "9500")
         config_eos_file.reset_settings()
         assert config_eos_file.server.port == 9500
 
@@ -680,7 +681,7 @@ class TestConfigEOS:
         assert config_eos_file.general.latitude == 51.1657
         assert config_eos_file.server.port == 9500
 
-        monkeypatch.setenv("EOS_SERVER__PORT", "9600")
+        monkeypatch.setenv("AEOZ_SERVER__PORT", "9600")
         config_eos_file.reset_settings()
         assert config_eos_file.server.port == 9600
 
@@ -771,8 +772,8 @@ class TestConfigEOS:
         """Environment variables are applied on the first configuration build."""
         config_eos.reset_instance()
 
-        monkeypatch.setenv("EOS_CONFIG_DIR", str(config_default_dirs[0]))
-        monkeypatch.setenv("EOS_SERVER__PORT", "8553")
+        monkeypatch.setenv("AEOZ_CONFIG_DIR", str(config_default_dirs[0]))
+        monkeypatch.setenv("AEOZ_SERVER__PORT", "8553")
 
         assert ConfigEOS().server.port == 8553
 
@@ -1233,7 +1234,7 @@ class TestThermalReferences:
                         "zones": {"home": {"measurement_key": "away"}},
                     }
                 },
-                "typed EOS presence measurement channel",
+                "typed presence measurement channel",
             ),
         ],
     )

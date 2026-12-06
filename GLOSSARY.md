@@ -1,18 +1,46 @@
-# Bobby's EOS
+# AEOZ
 
 Energy forecasts, optimization and energy management plans for local energy devices, and the
 AI-assisted workflow used to develop them. Written for contributors and coding agents; where
 user-facing docs use another name, it is listed under _Avoid_.
 
-Bobby's EOS is a fork of Akkudoktor-EOS (https://github.com/Akkudoktor-EOS/EOS)
+**AEOZ**:
+The repository, its project identity and distribution branding.
+
+**aeoz**:
+Python distribution and import package.
+
+**EOS**:
+Generic application name, domain concepts, APIs, settings and architecture. Also more specifically
+the application and server that provides the energy optimization functionality.
+
+**EOSdash**:
+Dashboard for EOS. Also more specifically the application and server that provides the dashboard
+functionality.
+
+**Akkudoktor-EOS**:
+The parent project that AEOZ is a fork of (https://github.com/Akkudoktor-EOS/EOS).
+
+## Documentation terminology
+
+Documentation is named according to the subject it describes:
+
+**AEOZ documentation**:
+Describes the project, its development, contribution processes and distribution.
+
+**EOS documentation**:
+Describes the application, its functionality, domain concepts and architecture.
+
+**EOSdash documentation**:
+Describes the dashboard application, its functionality and architecture.
 
 ## Repositories
 
-**Upstream**:
-The repository `b0661/EOS`, which contributors fork and send pull requests to.
+**Project repository**:
+The canonical repository `b0661/AEOZ`, which contributors fork and send pull requests to.
 
 **Parent project**:
-Akkudoktor-EOS, the project Bobby's EOS was forked from; its changes reach this repository only
+Akkudoktor-EOS, the project AEOZ was forked from; its changes reach this repository only
 as ports.
 _Avoid_: upstream, origin
 
@@ -24,14 +52,20 @@ _Avoid_: backport, cherry-pick (for this)
 ## Optimization
 
 **Optimizer**:
-One optimization algorithm (such as GENETIC or GENETIC0) together with its parameter preparation,
-simulation, simulation devices and solution conversion.
+A self-contained optimization implementation consisting of parameter preparation, an optimization
+algorithm (such as GENETIC or GENETIC0 or OHMRAKEL42), simulation, simulation devices and solution
+conversion.
 _Avoid_: optimization algorithm (for the whole), optimization
 
+**Optimization run**:
+One complete execution of an optimizer, starting with parameter preparation and ending with solution
+conversion.
+
 **Parameter preparation**:
-The part of an optimizer that derives its optimization parameters from configuration, predictions,
-measurements, the run start and the warm start, once before each optimization run; the only part of
-an optimizer that reads configuration, predictions or measurements.
+The part of an optimizer that derives a complete set of optimization parameters from configuration,
+predictions, measurements, the run start, the warm start and EMS state. It runs once before each
+optimization run and is the only part of an optimizer that reads configuration, predictions,
+measurements or EMS state.
 _Avoid_: parameter creation, request building
 
 **Solution conversion**:
@@ -40,8 +74,8 @@ solution and the energy management plan.
 _Avoid_: solution post-processing
 
 **Optimization request**:
-The input a client sends to start an optimization run through the API; parameter preparation
-completes it into optimization parameters.
+The input a client sends through the API to start an optimization run. Parameter preparation
+transforms it into complete optimization parameters.
 _Avoid_: optimization parameters (for client input)
 
 **Optimization result**:
@@ -53,8 +87,12 @@ The optimizer-independent outcome of an optimization run that the energy managem
 together with the energy management plan.
 _Avoid_: result (for this)
 
+**Energy management plan**:
+The actionable plan published by the energy management system.
+
 **Warm start**:
-The result of an optimizer's previous optimization run, used to seed its next run.
+Information derived from a previous optimization run that is used to initialize the next run of an
+optimizer.
 _Avoid_: start solution, previous solution
 
 **Optimization parameters**:
@@ -62,18 +100,21 @@ The complete, valid input set handed to one optimizer for one optimization run.
 _Avoid_: optimization input, request parameters
 
 **Presentation data**:
-The part of the optimization parameters that only the solution conversion and the visualization
-use, such as the time zone, device IDs, the run start and the prediction series the run used.
+The part of the optimization parameters intended for solution conversion and visualization rather
+than simulation, such as the time zone, device IDs, the run start and the prediction series used
+for the optimization run.
 _Avoid_: display data, conversion context
 
 **Simulation device**:
-An optimizer's own model of a device (battery, inverter, home appliance, ...) that its simulation
-steps through an optimization run, built only from the optimization parameters.
+An optimizer-specific model of an energy device (such as a battery, inverter or household appliance)
+used by its simulation during an optimization run. It is constructed exclusively from optimization
+parameters.
 _Avoid_: device (for this), device settings
 
 **EMS state**:
-What the energy management keeps between optimization runs, such as the run start, the last
-results and the run cache; it reaches an optimizer only as arguments of parameter preparation.
+Information maintained by the energy management system between optimization runs, such as previous
+esults and the run cache. It is made available to an optimizer exclusively through parameter
+preparation.
 _Avoid_: EMS data
 
 **Golden input**:
@@ -82,23 +123,25 @@ kept with it, so a test can show that a refactoring does not change results.
 _Avoid_: test fixture (for this), reference data
 
 **Replay file**:
-A golden input made of complete optimization parameters plus the expected optimization result, so
-an optimization run can be repeated without configuration, predictions or measurements.
+A golden input containing complete optimization parameters and the expected optimization result,
+allowing an optimization run to be reproduced without accessing configuration, predictions or
+measurements.
 _Avoid_: snapshot, recording
 
 **Fallback value**:
-A default or heuristic value that replaces an invalid or missing input while the optimization
-parameters are prepared, always reported as an error.
+A default or heuristic value used during parameter preparation to replace an invalid or missing
+input. Every fallback is explicitly reported as an error and must never be applied silently.
 _Avoid_: dummy value, demo value
 
 ## Heating
 
 **Heat source**:
-A device that heats one or more thermal zones, such as a heat pump.
+A device or system that supplies thermal energy to one or more thermal zones, such as a heat pump.
 _Avoid_: heater
 
 **Thermal zone**:
-A part of a building with one room temperature, its own building model and comfort band.
+A part of a building treated as one thermal unit, with a shared temperature, building model and
+comfort band.
 
 **Comfort band**:
 The room temperature range that counts as comfortable in a slot; it is lowered while nobody is
@@ -110,46 +153,51 @@ The lowest room temperature allowed at any time, also during an absence.
 _Avoid_: frost protection
 
 **Thermal plan**:
-The temperature targets and limits per slot that a heat source executes, instead of a power set
-point.
+The desired temperature targets and limits for each time slot, expressed in terms of thermal comfort
+and protection rather than electrical or thermal power set points. A heat source uses this plan to
+derive its operating commands.
 _Avoid_: heat plan
 
 **Presence forecast**:
-The probability per slot that someone is home in an area.
+The probability per slot that someone is home in an area. A presence forecast represents predicted
+information.
 
 **Reported absence**:
-A period, reported by a user, in which nobody is home.
+A period, reported by a user, in which nobody is home. A reported absence represents known
+information.
 _Avoid_: vacation mode
 
 **Tail horizon**:
-The time after the optimization horizon that is planned on forecasts only, to value the energy
-left in storage.
+An extension beyond the optimization horizon, simulated using forecasts only, to evaluate the value
+of energy remaining in storage at the end of the optimization horizon.
 _Avoid_: forecast tail
 
 **Run share**:
-The planned heat of a slot as a share of the largest heat the heat source can deliver in that
-slot.
+The planned thermal output in a slot expressed as a fraction of the maximum thermal output the heat
+source can deliver in that slot.
 
 ## Code base
 
 **Architecture test**:
-A test that enforces the import rules between the parts of the code base; the violations it
-tolerates are listed in a baseline that only shrinks.
+A test that enforces the allowed import dependencies between parts of the code base. Existing
+violations are documented in a baseline that may only shrink.
 _Avoid_: import linter, optimizer architecture test
 
 ## AI-assisted development
 
 **Host**:
-The contributor's own machine, where the repository is checked out and where changes are reviewed,
-run and pushed.
+The contributor's development environment, where the repository is checked out and changes are
+reviewed, tested and pushed.
 
 **Sandbox**:
-The isolated container in which a coding agent works on the repository.
+The isolated execution environment in which a coding agent works on the repository, separated from
+the contributor's host environment.
 _Avoid_: container, VM
 
 **Task plan**:
-The plan the contributor and the agent agreed on for one task; it is the spec the self-review checks
-the change against, unless the change references an issue.
+The plan agreed upon by the contributor and the coding agent for one task. It is the spec the
+self-review checks the change against, unless a referenced issue explicitly defines the requirements
+and acceptance criteria for the change.
 _Avoid_: design note, ticket
 
 **Self-review**:
@@ -165,7 +213,7 @@ _Avoid_: error, blocker
 
 **Judgement call**:
 A self-review finding based on a heuristic, such as a code smell or possible scope creep; it is
-reported and left to the author.
+reported and left to the author to decide whether to address.
 _Avoid_: warning, nit
 
 **Author review**:

@@ -12,7 +12,7 @@ state today. None of them gets an exception from
   kept by the energy management, and the call that starts a run. The generic server fills them in
   through FastAPI's `app.dependency_overrides`, using the registry. The router may import FastAPI,
   Pydantic and its own optimization request, never configuration, EMS state or the server
-  (`akkudoktoreos.server`). No other part of the optimizer, its parameter preparation included,
+  (`aeoz.server`). No other part of the optimizer, its parameter preparation included,
   imports the server either. It reports errors as the generic `OptimizerProblem`, which the server
   renders like its own problem responses, and it holds the public response models, built from the
   optimization parameters and result. The server includes the optimizers' routers before its own

@@ -5,7 +5,7 @@ description: Use when code or tests create, parse, render or compare date-times,
 
 # Time zones
 
-`akkudoktoreos.utils.datetimeutil` is the single place for time zones, as the
+`aeoz.utils.datetimeutil` is the single place for time zones, as the
 rule in `AGENTS.md` says. This skill holds what that rule leaves out: which
 zone to use and how to keep results independent of the host.
 

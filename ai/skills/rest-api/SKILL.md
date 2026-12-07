@@ -1,6 +1,6 @@
 ---
 name: rest-api
-description: Use when adding or changing EOS REST endpoints (FastAPI, `src/akkudoktoreos/server/eos.py` and `src/akkudoktoreos/server/rest/`). Enforces RFC 7807 problem details via EOSProblem for all errors.
+description: Use when adding or changing EOS REST endpoints (FastAPI, `src/aeoz/server/eos.py` and `src/aeoz/server/rest/`). Enforces RFC 7807 problem details via EOSProblem for all errors.
 ---
 
 # REST API
@@ -15,12 +15,12 @@ description: Use when adding or changing EOS REST endpoints (FastAPI, `src/akkud
 
 EOS answers errors as RFC 7807 problem details (`application/problem+json`
 with `type`, `title`, `status`, `detail`, `instance`), see
-`src/akkudoktoreos/server/rest/error.py`.
+`src/aeoz/server/rest/error.py`.
 
 - Raise `EOSProblem`, **never** FastAPI's `HTTPException`:
 
   ```python
-  from akkudoktoreos.server.rest.error import EOSProblem
+  from aeoz.server.rest.error import EOSProblem
 
   try:
       value = get_config().get_nested_value(path)

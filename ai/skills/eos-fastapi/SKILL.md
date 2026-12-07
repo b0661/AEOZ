@@ -17,11 +17,11 @@ ecommendations.
 
 The EOS REST server is implemented in:
 
-- `src/akkudoktoreos/server/eos.py`: Main FastAPI application and server lifecycle.
-- `src/akkudoktoreos/server/rest/`: REST routers and API-specific functionality.
-- `src/akkudoktoreos/server/server.py`: Server-related operating system functionality.
-- `src/akkudoktoreos/server/retentionmanager.py`: Periodic background tasks.
-- `src/akkudoktoreos/server/rest/error.py`: EOS problem details and exception handlers.
+- `src/aeoz/server/eos.py`: Main FastAPI application and server lifecycle.
+- `src/aeoz/server/rest/`: REST routers and API-specific functionality.
+- `src/aeoz/server/server.py`: Server-related operating system functionality.
+- `src/aeoz/server/retentionmanager.py`: Periodic background tasks.
+- `src/aeoz/server/rest/error.py`: EOS problem details and exception handlers.
 
 Follow the existing architecture.
 
@@ -41,12 +41,12 @@ Load the `rest-api` skill when adding or modifying REST endpoints.
 
 The supported application entrypoint is:
 
-`akkudoktoreos.server.eos:run_eos`
+`aeoz.server.eos:run_eos`
 
 Run EOS normally with:
 
 ```bash
-uv run python -m akkudoktoreos.server.eos
+uv run python -m aeoz.server.eos
 ```
 
 The `main()` function in `server/eos.py` delegates to `run_eos()`.
@@ -164,7 +164,7 @@ Load `application-configuration` when modifying configuration models or persiste
 Import all Pydantic names through:
 
 ```python
-from akkudoktoreos.core.pydantic import BaseModel, Field
+from aeoz.core.pydantic import BaseModel, Field
 ```
 
 This applies to:
@@ -177,7 +177,7 @@ This applies to:
 - Pydantic settings.
 - Tests.
 
-The module `akkudoktoreos.core.pydantic` is the project's central Pydantic integration boundary.
+The module `aeoz.core.pydantic` is the project's central Pydantic integration boundary.
 
 If a required name is missing, add it to the central module's imports and `__all__`.
 
@@ -214,7 +214,7 @@ EOS uses RFC 7807 problem details.
 
 The implementation is in:
 
-`src/akkudoktoreos/server/rest/error.py`
+`src/aeoz/server/rest/error.py`
 
 Use:
 
@@ -325,7 +325,7 @@ Examples:
 
 | Upstream recommendation | EOS adaptation |
 |---|---|
-| Import `BaseModel` from `pydantic` | Import from `akkudoktoreos.core.pydantic` |
+| Import `BaseModel` from `pydantic` | Import from `aeoz.core.pydantic` |
 | Start with `fastapi dev` | Use the EOS startup mechanism |
 | Configure a generic FastAPI CLI entrypoint | Use `run_eos()` |
 | Use unrestricted dictionary responses | Define explicit public response contracts |

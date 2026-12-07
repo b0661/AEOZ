@@ -100,7 +100,7 @@ class ElecPriceSMARD(ElecPriceEnergyCharts):
             try:
                 response = requests.get(
                     url,
-                    headers={"User-Agent": "Akkudoktor-EOS/SMARD price provider"},
+                    headers={"User-Agent": "AEOZ/SMARD price provider"},
                     timeout=(5, 30),
                 )
                 response.raise_for_status()

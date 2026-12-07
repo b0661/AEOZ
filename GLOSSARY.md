@@ -44,7 +44,7 @@ _Avoid_: project repository, parent project (for this)
 **Parent project**:
 Akkudoktor-EOS, the project AEOZ was forked from; its changes reach this repository only
 as ports.
-_Avoid_: upstream, origin
+_Avoid_: upstream
 
 **Port**:
 A change from a parent-project pull request, reworked onto this repository's `main` under its
@@ -115,7 +115,7 @@ _Avoid_: device (for this), device settings
 
 **EMS state**:
 Information maintained by the energy management system between optimization runs, such as previous
-esults and the run cache. It is made available to an optimizer exclusively through parameter
+results and the run cache. It is made available to an optimizer exclusively through parameter
 preparation.
 _Avoid_: EMS data
 

@@ -25,7 +25,7 @@ import pandas as pd
 from aeoz.prediction import elecpriceresidualloadcore as core
 from aeoz.utils.datetimeutil import Date, Duration
 
-USER_AGENT = "Akkudoktor-EOS/ElecPriceResidualLoad"
+USER_AGENT = "AEOZ/ElecPriceResidualLoad"
 SMARD_BASE = "https://www.smard.de/app/chart_data"
 OPENMETEO_PREVIOUS_RUNS = "https://previous-runs-api.open-meteo.com/v1/forecast"
 WEATHER_MODEL = "ecmwf_ifs025"

@@ -21,6 +21,10 @@ parent project (see `GLOSSARY.md`).
 - Keep code compatible with the supported Python version (`pyproject.toml`).
 - Avoid introducing unnecessary dependencies.
 - Use descriptive, domain-meaningful names.
+- Name the project and its distribution **AEOZ**, the Python package `aeoz`,
+  environment variables `AEOZ_...`, and the application and its concepts
+  **EOS** (classes, settings, API, EOS and EOSdash documentation). Name
+  **Akkudoktor-EOS** only for the parent project. See `GLOSSARY.md`.
 - Never use production `assert` for input validation or runtime error
   handling; use explicit exceptions.
 - Use existing logging facilities and conventions.

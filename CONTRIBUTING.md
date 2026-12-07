@@ -18,10 +18,7 @@ using the corresponding issue template.
 
 ## Ideas & Features
 
-Issues in the [GitHub Issue Tracker](https://github.com/b0661/AEOZ/issues) are also fine
-to discuss ideas and features.
-
-You may first discuss the idea in the [Akkudoktor Forum](https://www.akkudoktor.net/forum/diy-energie-optimierungssystem-opensource-projekt/) before opening an issue.
+Discuss ideas and features in the [GitHub Issue Tracker](https://github.com/b0661/AEOZ/issues).
 
 ## Code Contributions
 

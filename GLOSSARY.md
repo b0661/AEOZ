@@ -38,12 +38,12 @@ Describes the dashboard application, its functionality and architecture.
 
 **Upstream**:
 The canonical repository `b0661/AEOZ`, which contributors fork and send pull requests to and
-which holds the issues; Git remote `origin`.
+which holds the issues.
 _Avoid_: project repository, parent project (for this)
 
 **Parent project**:
 Akkudoktor-EOS, the project AEOZ was forked from; its changes reach this repository only
-as ports. Git remote `eos`.
+as ports.
 _Avoid_: upstream, origin
 
 **Port**:

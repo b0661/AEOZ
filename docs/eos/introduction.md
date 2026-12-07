@@ -18,10 +18,10 @@ The `EOS` addresses the challenge of cost-effectively managing energy by simulat
 flows over a 48-hour period, considering target values, forecasts, and operating data. It explores
 numerous scenarios to generate a cost-optimized plan for controlling consumers.
 
-`AEOZ` builds upon and extends the principles of Akkudokotr-EOS. If you're uncertain which to
+`AEOZ` builds upon and extends the principles of Akkudoktor-EOS. If you're uncertain which to
 choose, we recommend starting with the original [Akkudoktor-EOS](https://github.com/Akkudoktor-EOS).
 
-You can install und use `AEOZ` alongside Akkudoktor-EOS without any interference.
+You can install and use `AEOZ` alongside Akkudoktor-EOS without any interference.
 
 While largely feature-equivalent to Akkudoktor-EOS, `AEOZ` offers enhancements.
 

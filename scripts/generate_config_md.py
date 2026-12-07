@@ -449,7 +449,7 @@ def write_to_file(file_path: Optional[Union[str, Path]], config_md: str):
     # Assure log path does not leak to documentation. Covers Linux and Windows path.
     config_md = re.sub(
         r'(?<=["\'])[^"\']*/output/eos\.log(?=["\'])',
-        '/home/user/.local/share/net.akkudoktor.eos/output/eos.log',
+        '/home/user/.local/share/AEOZ/output/eos.log',
         config_md,
     )
     # Assure pathes are set to default for documentation

@@ -1,9 +1,9 @@
-# Contributing to AEOS
+# Contributing to AEOZ
 
 Thanks for taking the time to read this!
 
 `AEOZ` loosely follows and extends [Akkudoktor-EOS](https://github.com/Akkudoktor-EOS/EOS). Please
-do not bother Akkudoktor-EOS with `ÀEOZ` issues. We have our own info channels - see below.
+do not bother Akkudoktor-EOS with `AEOZ` issues. We have our own info channels - see below.
 
 `AEOZ` encourages contribution in the following ways:
 
@@ -157,7 +157,7 @@ workflow and the exact format.
 
 ## Thank you!
 
-And last but not least thanks to all that contributet to `AEOZ` and
+And last but not least thanks to all that contributed to `AEOZ` and
 [Akkudoktor-EOS](https://github.com/Akkudoktor-EOS/EOS).
 
 [![Contributors](https://contrib.rocks/image?repo=b0661/AEOZ)](https://github.com/b0661/AEOZ/graphs/contributors)

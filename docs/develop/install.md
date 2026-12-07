@@ -169,7 +169,7 @@ This method is recommended for users who want a stable, tested version.
 
 ### 1) Download the Latest Release (M2)
 
-Visit the [Releases page](https://github.com/b0661/EOS/tags) and download the latest
+Visit the [Releases page](https://github.com/b0661/AEOZ/tags) and download the latest
 release package (e.g., `eos-v0.2.0.tar.gz` or `eos-v0.2.0.zip`).
 
 ### 2) Extract the Package (M2)

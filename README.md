@@ -8,10 +8,10 @@ is a comprehensive solution for simulating and optimizing home energy systems po
 Fine-tune your photovoltaic systems, battery storage, load management, and electric vehicles, all
 while factoring in real-time electricity pricing.
 
-`AEOZ` builds upon and extends the principles of Akkudokotr-EOS. If you're uncertain which to
+`AEOZ` builds upon and extends the principles of Akkudoktor-EOS. If you're uncertain which to
 choose, we recommend starting with the original [Akkudoktor-EOS](https://github.com/Akkudoktor-EOS).
 
-You can install und use `AEOZ` alongside Akkudoktor-EOS without any interference.
+You can install and use `AEOZ` alongside Akkudoktor-EOS without any interference.
 
 ## Why choose AEOZ?
 
@@ -225,7 +225,7 @@ export AEOZ_DIR=/path/to/your/config
 2. **Manual** - Edit `EOS.config.json` directly
 3. **API** - Use the [Server API](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json)
 
-See the [documentation](https://bobbys-eos.readthedocs.io/) for all configuration options.
+See the [documentation](https://aeoz.readthedocs.io/) for all configuration options.
 
 ## Port Configuration
 

@@ -4,7 +4,7 @@ networks:
     name: "eos"
 services:
   eos:
-    image: "b0661/AEOZ:${VERSION}"
+    image: "b0661/aeoz:${VERSION}"
     container_name: "aeoz"
     read_only: true
     build:

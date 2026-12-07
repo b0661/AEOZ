@@ -8,11 +8,11 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from akkudoktoreos.devices.profile.batteryprofile import BatteryProfileSettings
-from akkudoktoreos.devices.profile.inverterprofile import InverterProfileSettings
-from akkudoktoreos.devices.profile.profilestore import ProfileStore, get_profile_store
-from akkudoktoreos.server.rest.error import register_problem_handlers
-from akkudoktoreos.server.rest.profile import router
+from aeoz.devices.profile.batteryprofile import BatteryProfileSettings
+from aeoz.devices.profile.inverterprofile import InverterProfileSettings
+from aeoz.devices.profile.profilestore import ProfileStore, get_profile_store
+from aeoz.server.rest.error import register_problem_handlers
+from aeoz.server.rest.profile import router
 
 
 @pytest.fixture
@@ -224,7 +224,7 @@ class TestDelete:
 
 
 def test_eos_app_serves_the_profile_api(config_eos):
-    from akkudoktoreos.server.eos import app
+    from aeoz.server.eos import app
 
     paths = app.openapi()["paths"]
     assert "/v1/profile/{kind}/{name}" in paths

@@ -16,15 +16,15 @@ from test_requestfixtures import (  # noqa: F401  (fake_measurement_fixture regi
     resolve_task,
 )
 
-from akkudoktoreos.config.config import ConfigEOS
-from akkudoktoreos.optimization.ohmrakel42 import ohmrakel42result as result_module
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42algorithm import run_planning
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42api import (
+from aeoz.config.config import ConfigEOS
+from aeoz.optimization.ohmrakel42 import ohmrakel42result as result_module
+from aeoz.optimization.ohmrakel42.ohmrakel42algorithm import run_planning
+from aeoz.optimization.ohmrakel42.ohmrakel42api import (
     Ohmrakel42TerminalValueReport,
 )
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42objective import Objective
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42result import PlanningOutcome
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42tailvalue import tail_plan
+from aeoz.optimization.ohmrakel42.ohmrakel42objective import Objective
+from aeoz.optimization.ohmrakel42.ohmrakel42result import PlanningOutcome
+from aeoz.optimization.ohmrakel42.ohmrakel42tailvalue import tail_plan
 
 DEVICES: dict[str, Any] = {
     "batteries": {

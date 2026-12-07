@@ -20,7 +20,7 @@ from sphinx.ext.napoleon.docstring import GoogleDocstring
 DIR_PROJECT_ROOT = Path(__file__).absolute().parent.parent
 DIR_DOCS = DIR_PROJECT_ROOT / "docs"
 
-PACKAGE_NAME = "akkudoktoreos"
+PACKAGE_NAME = "aeoz"
 
 # ---------------------------------------------------------------------------
 # Location ignore rules (regex)
@@ -126,7 +126,7 @@ IGNORE_LOCATIONS = [
 # Error message ignore rules by location (regex)
 # ---------------------------------------------------------------------------
 IGNORE_ERRORS_BY_LOCATION = {
-    r"^akkudoktoreos.*": [
+    r"^aeoz.*": [
         r"Unexpected possible title overline or transition.*",
     ],
 }
@@ -143,7 +143,7 @@ sys.modules["sphinx_conf"] = sphinx_conf
 if spec.loader is None:
     raise AssertionError(f"Can not import sphinx_conf from {conf_path}")
 # conf.py marks the process as a Sphinx build, which enables documentation mode
-# of akkudoktoreos. Only its settings are read here: keep the other tests of this
+# of aeoz. Only its settings are read here: keep the other tests of this
 # process out of documentation mode.
 _called_from_sphinx = getattr(sys, "_called_from_sphinx", None)
 try:

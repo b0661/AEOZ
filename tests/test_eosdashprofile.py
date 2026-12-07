@@ -15,12 +15,12 @@ from fastapi.testclient import TestClient
 from fasthtml.common import to_xml
 from monsterui.franken import ButtonT
 
-from akkudoktoreos.devices.profile.batteryprofile import BatteryProfileSettings
-from akkudoktoreos.devices.profile.inverterprofile import InverterProfileSettings
-from akkudoktoreos.devices.profile.profilestore import ProfileStore, get_profile_store
-from akkudoktoreos.server.dash import profile as page
-from akkudoktoreos.server.rest.error import register_problem_handlers
-from akkudoktoreos.server.rest.profile import router
+from aeoz.devices.profile.batteryprofile import BatteryProfileSettings
+from aeoz.devices.profile.inverterprofile import InverterProfileSettings
+from aeoz.devices.profile.profilestore import ProfileStore, get_profile_store
+from aeoz.server.dash import profile as page
+from aeoz.server.rest.error import register_problem_handlers
+from aeoz.server.rest.profile import router
 
 
 class RestShim:
@@ -525,7 +525,7 @@ class TestDelete:
 
 
 def test_page_is_served_by_eosdash():
-    from akkudoktoreos.server import eosdash
+    from aeoz.server import eosdash
 
     paths = {getattr(route, "path", None) for route in eosdash.app.routes}
     assert "/eosdash/profile" in paths
@@ -533,7 +533,7 @@ def test_page_is_served_by_eosdash():
 
 # --- efficiency plot ------------------------------------------------------
 
-from akkudoktoreos.devices.profile.batteryprofile import (  # noqa: E402
+from aeoz.devices.profile.batteryprofile import (  # noqa: E402
     EfficiencyCurve,
     PrecomputedEfficiencyCurve,
 )

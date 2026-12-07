@@ -6,25 +6,25 @@ from typing import Any, Optional
 
 import pytest
 
-from akkudoktoreos.devices.profile.inverterprofile import (
+from aeoz.devices.profile.inverterprofile import (
     InverterProfile,
     InverterProfileSettings,
 )
-from akkudoktoreos.devices.profile.profilecurve import PrecomputedCurve
-from akkudoktoreos.devices.profile.profilestore import get_profile_store
-from akkudoktoreos.devices.settings import invertermeasurement
-from akkudoktoreos.devices.settings.inverterresolution import (
+from aeoz.devices.profile.profilecurve import PrecomputedCurve
+from aeoz.devices.profile.profilestore import get_profile_store
+from aeoz.devices.settings import invertermeasurement
+from aeoz.devices.settings.inverterresolution import (
     INVERTER_DEFAULT_TEMPERATURE_DEGC,
     InverterOperatingPoint,
     InverterResolutionError,
 )
-from akkudoktoreos.devices.settings.invertersettings import (
+from aeoz.devices.settings.invertersettings import (
     INVERTER_DEFAULT_PROFILE,
     InverterCommonSettings,
     InverterProfileAdjustment,
 )
-from akkudoktoreos.optimization.genetic import geneticprepare
-from akkudoktoreos.optimization.genetic0 import genetic0prepare
+from aeoz.optimization.genetic import geneticprepare
+from aeoz.optimization.genetic0 import genetic0prepare
 
 
 def make_settings(**adjustment: Any) -> InverterCommonSettings:

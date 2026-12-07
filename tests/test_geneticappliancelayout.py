@@ -4,17 +4,17 @@ from typing import Any
 
 import pytest
 
-from akkudoktoreos.optimization.genetic.devices.genetichomeappliance import (
+from aeoz.optimization.genetic.devices.genetichomeappliance import (
     GeneticHomeAppliance,
 )
-from akkudoktoreos.optimization.genetic.geneticappliancelayout import (
+from aeoz.optimization.genetic.geneticappliancelayout import (
     ApplianceGeneLayout,
     build_appliance_layout,
 )
-from akkudoktoreos.optimization.genetic.geneticrequest import (
+from aeoz.optimization.genetic.geneticrequest import (
     GeneticHomeApplianceRequest,
 )
-from akkudoktoreos.utils.datetimeutil import DateTime, to_datetime
+from aeoz.utils.datetimeutil import DateTime, to_datetime
 
 
 def _layout(

@@ -10,7 +10,7 @@
 | absence_delay_seconds | `AEOZ_PRESENCE__ABSENCE_DELAY_SECONDS` | `int` | `rw` | `1800` | None |
 | absence_probability_threshold | `AEOZ_PRESENCE__ABSENCE_PROBABILITY_THRESHOLD` | `float` | `rw` | `0.2` | None |
 | absence_return_hold_minutes | `AEOZ_PRESENCE__ABSENCE_RETURN_HOLD_MINUTES` | `int` | `rw` | `120` | After a reported absence ends, comfort is required for this long. |
-| absences | `AEOZ_PRESENCE__ABSENCES` | `list[akkudoktoreos.prediction.presence.PresenceAbsence]` | `rw` | `required` | Reported absences (from/until); they beat the learned presence pattern. |
+| absences | `AEOZ_PRESENCE__ABSENCES` | `list[aeoz.prediction.presence.PresenceAbsence]` | `rw` | `required` | Reported absences (from/until); they beat the learned presence pattern. |
 | allow_provisional_setback | `AEOZ_PRESENCE__ALLOW_PROVISIONAL_SETBACK` | `bool` | `rw` | `False` | None |
 | history_days | `AEOZ_PRESENCE__HISTORY_DAYS` | `int` | `rw` | `56` | None |
 | local_correction_seconds | `AEOZ_PRESENCE__LOCAL_CORRECTION_SECONDS` | `int` | `rw` | `3600` | None |
@@ -20,7 +20,7 @@
 | provider | `AEOZ_PRESENCE__PROVIDER` | `Optional[Literal['PresenceHistory']]` | `rw` | `None` | None |
 | recency_half_life_days | `AEOZ_PRESENCE__RECENCY_HALF_LIFE_DAYS` | `float` | `rw` | `21` | None |
 | sample_max_age_seconds | `AEOZ_PRESENCE__SAMPLE_MAX_AGE_SECONDS` | `int` | `rw` | `90` | None |
-| zones | `AEOZ_PRESENCE__ZONES` | `dict[str, akkudoktoreos.prediction.presence.PresenceZoneSettings]` | `rw` | `required` | None |
+| zones | `AEOZ_PRESENCE__ZONES` | `dict[str, aeoz.prediction.presence.PresenceZoneSettings]` | `rw` | `required` | None |
 :::
 <!-- pyml enable line-length -->
 

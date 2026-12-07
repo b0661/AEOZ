@@ -8,31 +8,31 @@ import numpy as np
 import pytest
 import test_searchscenarios as sc
 
-from akkudoktoreos.optimization.ohmrakel42.devices import ohmrakel42thermal as thm
-from akkudoktoreos.optimization.ohmrakel42.devices.ohmrakel42inverter import (
+from aeoz.optimization.ohmrakel42.devices import ohmrakel42thermal as thm
+from aeoz.optimization.ohmrakel42.devices.ohmrakel42inverter import (
     InverterParams,
 )
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42objective import (
+from aeoz.optimization.ohmrakel42.ohmrakel42objective import (
     Objective,
     ObjectiveSettings,
 )
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42problem import (
+from aeoz.optimization.ohmrakel42.ohmrakel42problem import (
     Plan,
     PlanningProblem,
 )
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42search import (
+from aeoz.optimization.ohmrakel42.ohmrakel42search import (
     DeviceRef,
     DeviceSearch,
 )
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42searchchecks import check_plan
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42searchspace import SearchSettings
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42simulate import simulate
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42warmstart import shift_plan
-from akkudoktoreos.optimization.ohmrakel42.prepare.ohmrakel42preparethermalinput import (
+from aeoz.optimization.ohmrakel42.ohmrakel42searchchecks import check_plan
+from aeoz.optimization.ohmrakel42.ohmrakel42searchspace import SearchSettings
+from aeoz.optimization.ohmrakel42.ohmrakel42simulate import simulate
+from aeoz.optimization.ohmrakel42.ohmrakel42warmstart import shift_plan
+from aeoz.optimization.ohmrakel42.prepare.ohmrakel42preparethermalinput import (
     build_thermal_device,
 )
-from akkudoktoreos.thermal.thermaldistribution import DirectDistributionSettings
-from akkudoktoreos.thermal.thermalmodels import ThermalComfortBand
+from aeoz.thermal.thermaldistribution import DirectDistributionSettings
+from aeoz.thermal.thermalmodels import ThermalComfortBand
 
 
 def band(low: float, high: float) -> ThermalComfortBand:
@@ -174,7 +174,7 @@ def _house_with_battery(
     slots: int, price: Any, terminal_price_per_wh: float, high_c: float
 ) -> tuple[PlanningProblem, Objective]:
     """Return a house with a full battery, a heat pump and a wide comfort band (min 20.7 C)."""
-    from akkudoktoreos.optimization.ohmrakel42.ohmrakel42objective import (
+    from aeoz.optimization.ohmrakel42.ohmrakel42objective import (
         TerminalValueSettings,
     )
 
@@ -200,7 +200,7 @@ def _plan_thermal_with_warnings(
     """Return the heat candidate of the first thermal device and the warnings logged on the way."""
     from loguru import logger
 
-    from akkudoktoreos.optimization.ohmrakel42.ohmrakel42searchmoves import MoveContext
+    from aeoz.optimization.ohmrakel42.ohmrakel42searchmoves import MoveContext
 
     messages: list[str] = []
     sink = logger.add(lambda message: messages.append(str(message)), level="WARNING")
@@ -380,7 +380,7 @@ class TestDeviceSearch:
         trace of the accepted plans falls strictly, which excludes a cycle between the heat plan
         and the other devices.
         """
-        from akkudoktoreos.optimization.ohmrakel42.ohmrakel42searchmoves import (
+        from aeoz.optimization.ohmrakel42.ohmrakel42searchmoves import (
             MoveContext,
         )
 
@@ -509,8 +509,8 @@ class TestDeviceSearch:
         The simulation starts at the first operating point; the program must not take the (higher)
         power of the highest heat for it, or the two disagree about which starts fit the limit.
         """
-        from akkudoktoreos.optimization.ohmrakel42 import ohmrakel42heatplan as heatplan
-        from akkudoktoreos.optimization.ohmrakel42.ohmrakel42searchmoves import (
+        from aeoz.optimization.ohmrakel42 import ohmrakel42heatplan as heatplan
+        from aeoz.optimization.ohmrakel42.ohmrakel42searchmoves import (
             MoveContext,
         )
 
@@ -551,7 +551,7 @@ class TestDeviceSearch:
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """A solver status other than 0 gives no heat plan: the plan is held and the failure counted."""
-        from akkudoktoreos.optimization.ohmrakel42 import ohmrakel42heatplan as heatplan
+        from aeoz.optimization.ohmrakel42 import ohmrakel42heatplan as heatplan
 
         class Failed:
             status = 4
@@ -568,7 +568,7 @@ class TestDeviceSearch:
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """An exception of the solver keeps the plan; the search of the other devices goes on."""
-        from akkudoktoreos.optimization.ohmrakel42 import ohmrakel42heatplan as heatplan
+        from aeoz.optimization.ohmrakel42 import ohmrakel42heatplan as heatplan
 
         def explode(*args: Any, **kwargs: Any) -> Any:
             raise ValueError(
@@ -615,9 +615,7 @@ class TestDeviceSearch:
         later (import at a similar price, end value). The result must not cost more than holding the
         room at the lower band, whose battery plan the search finds with the heat held fixed.
         """
-        from akkudoktoreos.optimization.ohmrakel42 import (
-            ohmrakel42search as search_module,
-        )
+        from aeoz.optimization.ohmrakel42 import ohmrakel42search as search_module
 
         slots = 48
         price = np.concatenate([np.linspace(6.7e-4, 5.0e-4, 24), np.linspace(4.9e-4, 3.3e-4, 24)])
@@ -791,7 +789,7 @@ class TestSimulate:
 
     def test_non_finite_input_gives_no_heat_plan_instead_of_an_error(self) -> None:
         """A NaN in the outdoor temperature reaches the program as non-finite input: no candidate."""
-        from akkudoktoreos.optimization.ohmrakel42.ohmrakel42searchmoves import (
+        from aeoz.optimization.ohmrakel42.ohmrakel42searchmoves import (
             MoveContext,
         )
 
@@ -808,7 +806,7 @@ class TestSimulate:
         self,
     ) -> None:
         """A plan whose simulation has no thermal result is no candidate; the run goes on."""
-        from akkudoktoreos.optimization.ohmrakel42.ohmrakel42searchmoves import (
+        from aeoz.optimization.ohmrakel42.ohmrakel42searchmoves import (
             MoveContext,
         )
 

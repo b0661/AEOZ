@@ -4,8 +4,8 @@ import numpy as np
 import pytest
 import test_searchscenarios as sc
 
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42simulate import simulate
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42warmstart import empty_plan
+from aeoz.optimization.ohmrakel42.ohmrakel42simulate import simulate
+from aeoz.optimization.ohmrakel42.ohmrakel42warmstart import empty_plan
 
 
 class TestEmptyPlan:

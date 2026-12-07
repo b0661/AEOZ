@@ -10,14 +10,14 @@ import pandas as pd
 import pytest
 import requests
 
-from akkudoktoreos.core.coreabc import get_ems
-from akkudoktoreos.prediction.elecfeefixed import ElecFeeFixed
-from akkudoktoreos.prediction.elecpriceenergycharts import (
+from aeoz.core.coreabc import get_ems
+from aeoz.prediction.elecfeefixed import ElecFeeFixed
+from aeoz.prediction.elecpriceenergycharts import (
     EnergyChartsElecPrice,
 )
-from akkudoktoreos.prediction.elecpricesmard import ElecPriceSMARD
-from akkudoktoreos.prediction.feedintariffenergycharts import FeedInTariffEnergyCharts
-from akkudoktoreos.utils.datetimeutil import to_datetime, to_duration
+from aeoz.prediction.elecpricesmard import ElecPriceSMARD
+from aeoz.prediction.feedintariffenergycharts import FeedInTariffEnergyCharts
+from aeoz.utils.datetimeutil import to_datetime, to_duration
 
 DIR_TESTDATA = Path(__file__).absolute().parent.joinpath("testdata")
 
@@ -225,7 +225,7 @@ class TestFeedInTariffEnergyCharts:
             return await original_read(self, *args, **kwargs)
 
         with (
-            patch("akkudoktoreos.prediction.feedintariffenergycharts.pd", wraps=pd) as pandas,
+            patch("aeoz.prediction.feedintariffenergycharts.pd", wraps=pd) as pandas,
             patch.object(provider, "_request_forecast", return_value=response) as request,
             patch.object(provider, "_predict", side_effect=predict),
             patch.object(FeedInTariffEnergyCharts, "key_to_raw_series", read_source),
@@ -355,7 +355,7 @@ class TestFeedInTariffEnergyCharts:
 
         with (
             patch("requests.get", side_effect=[requests.exceptions.ReadTimeout("t1"), ok_response]) as get_mock,
-            patch("akkudoktoreos.prediction.feedintariffenergycharts.time.sleep", return_value=None),
+            patch("aeoz.prediction.feedintariffenergycharts.time.sleep", return_value=None),
         ):
             provider._request_forecast(start_date="2024-12-10", force_update=True)
 

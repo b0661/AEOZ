@@ -8,10 +8,10 @@ from unittest.mock import AsyncMock, Mock
 import pytest
 import yaml
 
-import akkudoktoreos.adapter.homeassistant as homeassistant_module
-from akkudoktoreos.adapter.homeassistant import HomeAssistantAdapter
-from akkudoktoreos.core.ems import EnergyManagementStage
-from akkudoktoreos.core.pydantic import ValidationError
+import aeoz.adapter.homeassistant as homeassistant_module
+from aeoz.adapter.homeassistant import HomeAssistantAdapter
+from aeoz.core.ems import EnergyManagementStage
+from aeoz.core.pydantic import ValidationError
 
 
 class TestHomeAssistantAddon:

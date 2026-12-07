@@ -12,18 +12,18 @@ import pytest
 import uvicorn
 from conftest import genetic_optimization
 
-from akkudoktoreos.config.config import ConfigEOS
-from akkudoktoreos.core.cache import CacheEnergyManagementStore
-from akkudoktoreos.core.coreabc import get_ems
-from akkudoktoreos.optimization.genetic import geneticalgorithm as genetic_module
-from akkudoktoreos.optimization.genetic.geneticalgorithm import (
+from aeoz.config.config import ConfigEOS
+from aeoz.core.cache import CacheEnergyManagementStore
+from aeoz.core.coreabc import get_ems
+from aeoz.optimization.genetic import geneticalgorithm as genetic_module
+from aeoz.optimization.genetic.geneticalgorithm import (
     GeneticOptimization,
     auto_evaluation_workers,
 )
-from akkudoktoreos.optimization.genetic.geneticrequest import (
+from aeoz.optimization.genetic.geneticrequest import (
     GeneticOptimizationParameters,
 )
-from akkudoktoreos.utils.datetimeutil import to_datetime
+from aeoz.utils.datetimeutil import to_datetime
 
 ems_eos = get_ems(init=True)  # init once
 
@@ -185,7 +185,7 @@ def server_signal_handlers():
     uvicorn's handler only asks the server to shut down; the evaluation workers
     are forked from that process and inherit it.
     """
-    server = uvicorn.Server(uvicorn.Config("akkudoktoreos.server.eos:app"))
+    server = uvicorn.Server(uvicorn.Config("aeoz.server.eos:app"))
     with server.capture_signals():
         assert signal.getsignal(signal.SIGTERM) == server.handle_exit
         yield
@@ -442,7 +442,7 @@ def test_unsupported_fork_falls_back_to_serial(config_eos: ConfigEOS, monkeypatc
 
 
 def test_cgroup_cpu_limit_reads_own_and_parent_cgroups(tmp_path, monkeypatch):
-    from akkudoktoreos.optimization.genetic.geneticalgorithm import (
+    from aeoz.optimization.genetic.geneticalgorithm import (
         _cgroup_cpu_limit,
     )
 
@@ -481,7 +481,7 @@ def test_cgroup_cpu_limit_reads_own_and_parent_cgroups(tmp_path, monkeypatch):
     ],
 )
 def test_worker_cpu_set(workers, allowed, expected):
-    from akkudoktoreos.optimization.genetic.geneticalgorithm import (
+    from aeoz.optimization.genetic.geneticalgorithm import (
         worker_cpu_set,
     )
 

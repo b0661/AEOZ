@@ -13,35 +13,35 @@ from unittest.mock import Mock, patch
 import numpy as np
 import pytest
 
-from akkudoktoreos.core.pydantic import ValidationError
-from akkudoktoreos.devices.devicesabc import (
+from aeoz.core.pydantic import ValidationError
+from aeoz.devices.devicesabc import (
     interpolate_efficiency_curve,
     solve_ac_for_charge_dc_energy,
     solve_ac_for_dc_energy,
     validate_efficiency_curve,
 )
-from akkudoktoreos.devices.settings.invertersettings import (
+from aeoz.devices.settings.invertersettings import (
     InverterCommonSettings,
     InverterProfileAdjustment,
 )
-from akkudoktoreos.optimization.genetic import geneticprepare
-from akkudoktoreos.optimization.genetic0 import genetic0prepare
-from akkudoktoreos.optimization.genetic.devices.geneticbattery import (
+from aeoz.optimization.genetic import geneticprepare
+from aeoz.optimization.genetic0 import genetic0prepare
+from aeoz.optimization.genetic.devices.geneticbattery import (
     GeneticBattery,
 )
-from akkudoktoreos.optimization.genetic.devices.geneticinverter import (
+from aeoz.optimization.genetic.devices.geneticinverter import (
     GeneticInverter,
 )
-from akkudoktoreos.optimization.genetic.geneticrequest import (
+from aeoz.optimization.genetic.geneticrequest import (
     GeneticBatteryRequest,
     GeneticEnergyManagementRequest,
     GeneticInverterRequest,
 )
-from akkudoktoreos.optimization.genetic.geneticsimulation import (
+from aeoz.optimization.genetic.geneticsimulation import (
     GeneticSimulation,
 )
-from akkudoktoreos.optimization.genetic.genetictailvalue import build_tail_value_curve
-from akkudoktoreos.optimization.genetic.geneticterminalvalue import TerminalValueCurve
+from aeoz.optimization.genetic.genetictailvalue import build_tail_value_curve
+from aeoz.optimization.genetic.geneticterminalvalue import TerminalValueCurve
 
 CURVE = [(0.05, 0.80), (0.20, 0.90), (0.50, 0.95), (1.0, 0.93)]
 
@@ -56,7 +56,7 @@ def _make_inverter(
     predictor = Mock()
     predictor.calculate_expected_direct_consumption.side_effect = min
     with patch(
-        "akkudoktoreos.optimization.genetic.devices.geneticinverter.get_genetic_load_interpolator",
+        "aeoz.optimization.genetic.devices.geneticinverter.get_genetic_load_interpolator",
         return_value=predictor,
     ):
         return GeneticInverter(
@@ -175,7 +175,7 @@ class TestInterpolation:
         """max_power_wh is scaled to the slot, so 250 Wh in 15 min is 1 kW."""
         predictor = Mock()
         with patch(
-            "akkudoktoreos.optimization.genetic.devices.geneticinverter.get_genetic_load_interpolator",
+            "aeoz.optimization.genetic.devices.geneticinverter.get_genetic_load_interpolator",
             return_value=predictor,
         ):
             inverter = GeneticInverter(
@@ -496,7 +496,7 @@ def _real_inverter(battery: GeneticBattery, curve=None, slot_duration_h: float =
     predictor = Mock()
     predictor.calculate_expected_direct_consumption.side_effect = min
     with patch(
-        "akkudoktoreos.optimization.genetic.devices.geneticinverter.get_genetic_load_interpolator",
+        "aeoz.optimization.genetic.devices.geneticinverter.get_genetic_load_interpolator",
         return_value=predictor,
     ):
         return GeneticInverter(

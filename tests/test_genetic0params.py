@@ -12,18 +12,18 @@ import pendulum
 import pytest
 import pytest_asyncio
 
-from akkudoktoreos.core.coreabc import get_ems, get_measurement
-from akkudoktoreos.optimization.genetic0 import genetic0prepare
-from akkudoktoreos.optimization.genetic0.genetic0optimizer import Genetic0Optimizer
-from akkudoktoreos.optimization.genetic0.genetic0parameters import (
+from aeoz.core.coreabc import get_ems, get_measurement
+from aeoz.optimization.genetic0 import genetic0prepare
+from aeoz.optimization.genetic0.genetic0optimizer import Genetic0Optimizer
+from aeoz.optimization.genetic0.genetic0parameters import (
     Genetic0Parameters,
     parameters_from_dict,
     parameters_to_dict,
 )
-from akkudoktoreos.optimization.genetic0.genetic0request import (
+from aeoz.optimization.genetic0.genetic0request import (
     Genetic0Request,
 )
-from akkudoktoreos.utils.datetimeutil import to_datetime, to_duration
+from aeoz.utils.datetimeutil import to_datetime, to_duration
 
 
 class TestGenetic0ParameterTimeAlignment:
@@ -1120,8 +1120,8 @@ class TestGenetic0HomeApplianceShown:
 
         from test_genetic0optimize import result_of
 
-        from akkudoktoreos.optimization.genetic0 import genetic0convert
-        from akkudoktoreos.optimization.genetic0.genetic0api import (
+        from aeoz.optimization.genetic0 import genetic0convert
+        from aeoz.optimization.genetic0.genetic0api import (
             Genetic0Solution,
         )
 

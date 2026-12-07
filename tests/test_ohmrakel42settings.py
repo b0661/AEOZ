@@ -4,24 +4,24 @@ from typing import Any
 
 import pytest
 
-from akkudoktoreos.config.config import ConfigEOS
-from akkudoktoreos.config.configabc import ConfigScope
-from akkudoktoreos.core.pydantic import ValidationError
-from akkudoktoreos.devices.settings.batterysettings import BatteriesCommonSettings
-from akkudoktoreos.devices.settings.gridsettings import GridConnectionSettings
-from akkudoktoreos.devices.settings.heatsourcesettings import HeatSourceSettings
-from akkudoktoreos.devices.settings.homeappliancesettings import (
+from aeoz.config.config import ConfigEOS
+from aeoz.config.configabc import ConfigScope
+from aeoz.core.pydantic import ValidationError
+from aeoz.devices.settings.batterysettings import BatteriesCommonSettings
+from aeoz.devices.settings.gridsettings import GridConnectionSettings
+from aeoz.devices.settings.heatsourcesettings import HeatSourceSettings
+from aeoz.devices.settings.homeappliancesettings import (
     HomeApplianceCommonSettings,
 )
-from akkudoktoreos.devices.settings.invertersettings import InverterCommonSettings
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42searchspace import SearchSettings
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42settings import (
+from aeoz.devices.settings.invertersettings import InverterCommonSettings
+from aeoz.optimization.ohmrakel42.ohmrakel42searchspace import SearchSettings
+from aeoz.optimization.ohmrakel42.ohmrakel42settings import (
     Ohmrakel42SearchSettings,
     Ohmrakel42Settings,
     SearchEffort,
     TerminalValueMode,
 )
-from akkudoktoreos.optimization.optimization import OptimizationCommonSettings
+from aeoz.optimization.optimization import OptimizationCommonSettings
 
 
 def scope(model: Any, field: str) -> list[str]:

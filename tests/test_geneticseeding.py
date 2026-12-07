@@ -7,19 +7,19 @@ import pytest
 from conftest import genetic_optimization
 from deap import creator, tools
 
-from akkudoktoreos.config.config import ConfigEOS
-from akkudoktoreos.core.coreabc import get_ems
-from akkudoktoreos.optimization.genetic.geneticalgorithm import (
+from aeoz.config.config import ConfigEOS
+from aeoz.core.coreabc import get_ems
+from aeoz.optimization.genetic.geneticalgorithm import (
     GeneticOptimization,
     _pack_genes,
     _release_freed_memory,
     _unpack_genes,
 )
-from akkudoktoreos.optimization.genetic.geneticrequest import (
+from aeoz.optimization.genetic.geneticrequest import (
     GeneticEnergyManagementRequest,
     GeneticOptimizationParameters,
 )
-from akkudoktoreos.utils.datetimeutil import DateTime, compare_datetimes, to_datetime
+from aeoz.utils.datetimeutil import DateTime, compare_datetimes, to_datetime
 
 
 def _configure_hourly_grid(config_eos: ConfigEOS, *, start_hour: int = 0) -> None:

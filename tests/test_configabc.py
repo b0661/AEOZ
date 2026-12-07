@@ -22,21 +22,21 @@ import pandas as pd
 import pendulum
 import pytest
 
-from akkudoktoreos.config.configabc import (
+from aeoz.config.configabc import (
     CycleTimeWindowSequence,
     TimeWindow,
     TimeWindowSequence,
     ValueTimeWindow,
     ValueTimeWindowSequence,
 )
-from akkudoktoreos.core.pydantic import ValidationError
-from akkudoktoreos.optimization.genetic.devices.genetichomeappliance import (
+from aeoz.core.pydantic import ValidationError
+from aeoz.optimization.genetic.devices.genetichomeappliance import (
     GeneticHomeAppliance,
 )
-from akkudoktoreos.optimization.genetic.geneticrequest import (
+from aeoz.optimization.genetic.geneticrequest import (
     GeneticHomeApplianceRequest,
 )
-from akkudoktoreos.utils.datetimeutil import Time, to_datetime, to_duration
+from aeoz.utils.datetimeutil import Time, to_datetime, to_duration
 
 # ===========================================================================
 # Helpers

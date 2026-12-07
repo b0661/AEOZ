@@ -3,10 +3,10 @@
 
 import json
 
-from akkudoktoreos.optimization.genetic0.genetic0api import (
+from aeoz.optimization.genetic0.genetic0api import (
     Genetic0SimulationResult,
 )
-from akkudoktoreos.optimization.genetic0.genetic0request import (
+from aeoz.optimization.genetic0.genetic0request import (
     Genetic0EnergyManagementRequest,
 )
 
@@ -131,7 +131,7 @@ if __name__ == "__main__":
 
 def test_genetic0_optimization_parameters_device_translations():
     """Test that German device field names are accepted and re-emitted."""
-    from akkudoktoreos.optimization.genetic0.genetic0request import (
+    from aeoz.optimization.genetic0.genetic0request import (
         Genetic0Request,
     )
 

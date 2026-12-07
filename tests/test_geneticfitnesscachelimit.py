@@ -12,19 +12,19 @@ import pytest
 from conftest import genetic_optimization
 from deap import creator
 
-from akkudoktoreos.config.config import ConfigEOS
-from akkudoktoreos.core.cache import CacheEnergyManagementStore
-from akkudoktoreos.core.coreabc import get_ems
-from akkudoktoreos.core.pydantic import ValidationError
-from akkudoktoreos.optimization.genetic import geneticapi
-from akkudoktoreos.optimization.genetic.geneticalgorithm import (
+from aeoz.config.config import ConfigEOS
+from aeoz.core.cache import CacheEnergyManagementStore
+from aeoz.core.coreabc import get_ems
+from aeoz.core.pydantic import ValidationError
+from aeoz.optimization.genetic import geneticapi
+from aeoz.optimization.genetic.geneticalgorithm import (
     GeneticOptimization,
 )
-from akkudoktoreos.optimization.genetic.geneticrequest import (
+from aeoz.optimization.genetic.geneticrequest import (
     GeneticOptimizationParameters,
 )
-from akkudoktoreos.optimization.genetic.geneticsettings import GeneticSettings
-from akkudoktoreos.utils.datetimeutil import to_datetime
+from aeoz.optimization.genetic.geneticsettings import GeneticSettings
+from aeoz.utils.datetimeutil import to_datetime
 
 DIR_TESTDATA = Path(__file__).parent / "testdata" / "genetic"
 

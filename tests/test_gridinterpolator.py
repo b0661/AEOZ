@@ -11,14 +11,14 @@ import numpy as np
 import pytest
 from scipy.interpolate import RegularGridInterpolator
 
-from akkudoktoreos.utils.gridinterpolator import (
+from aeoz.utils.gridinterpolator import (
     GridInterpolatorBackend,
     LinearGridInterpolator,
     SwitchableGridInterpolator,
     load_grid_interpolator,
 )
 
-DATA_DIR = Path(__file__).parent.parent / "src" / "akkudoktoreos" / "data"
+DATA_DIR = Path(__file__).parent.parent / "src" / "aeoz" / "data"
 TABLES = [
     DATA_DIR / "regular_grid_interpolator.pkl",
     DATA_DIR / "genetic0_load_interpolator.pkl",
@@ -140,7 +140,7 @@ def test_loader_rejects_foreign_pickles():
 def test_loading_the_tables_does_not_import_scipy():
     code = (
         "import sys\n"
-        "from akkudoktoreos.utils.gridinterpolator import load_grid_interpolator\n"
+        "from aeoz.utils.gridinterpolator import load_grid_interpolator\n"
         + "".join(f"load_grid_interpolator({str(table)!r})([[500.0, 100.0]])\n" for table in TABLES)
         + "print('scipy' in sys.modules)\n"
     )
@@ -169,7 +169,7 @@ def test_switchable_interpolator_defaults_to_scipy(table: Path):
 
 
 def test_setting_selects_the_backend(config_eos):
-    from akkudoktoreos.prediction.interpolator import get_eos_load_interpolator
+    from aeoz.prediction.interpolator import get_eos_load_interpolator
 
     assert config_eos.optimization.self_consumption_interpolator == GridInterpolatorBackend.SCIPY
     interpolator = get_eos_load_interpolator().interpolator
@@ -193,7 +193,7 @@ def test_setting_selects_the_backend(config_eos):
 def test_numpy_backend_does_not_import_scipy(backend: str, imports_scipy: str):
     code = (
         "import sys\n"
-        "from akkudoktoreos.utils.gridinterpolator import SwitchableGridInterpolator, load_grid_interpolator\n"
+        "from aeoz.utils.gridinterpolator import SwitchableGridInterpolator, load_grid_interpolator\n"
         + "".join(
             f"SwitchableGridInterpolator(load_grid_interpolator({str(table)!r}), lambda: {backend!r})([[500.0, 100.0]])\n"
             for table in TABLES

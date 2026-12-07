@@ -11,21 +11,21 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from akkudoktoreos.core.coreabc import get_ems
-from akkudoktoreos.prediction import elecpricecalibration as calibration
-from akkudoktoreos.prediction import elecpriceresidualloadcore as core
-from akkudoktoreos.prediction import elecpriceresidualloaddata as data
-from akkudoktoreos.prediction.elecprice import (
+from aeoz.core.coreabc import get_ems
+from aeoz.prediction import elecpricecalibration as calibration
+from aeoz.prediction import elecpriceresidualloadcore as core
+from aeoz.prediction import elecpriceresidualloaddata as data
+from aeoz.prediction.elecprice import (
     ElecPriceCommonSettings,
     elecprice_provider_ids,
 )
-from akkudoktoreos.prediction.elecpriceenergycharts import EnergyChartsElecPrice
-from akkudoktoreos.prediction.elecpriceresidualload import ElecPriceResidualLoad
-from akkudoktoreos.prediction.elecpriceresidualloadengine import (
+from aeoz.prediction.elecpriceenergycharts import EnergyChartsElecPrice
+from aeoz.prediction.elecpriceresidualload import ElecPriceResidualLoad
+from aeoz.prediction.elecpriceresidualloadengine import (
     ForecastOutcome,
     ResidualLoadEngine,
 )
-from akkudoktoreos.utils.datetimeutil import Date, to_datetime
+from aeoz.utils.datetimeutil import Date, to_datetime
 
 DIR_TESTDATA = Path(__file__).absolute().parent.joinpath("testdata")
 
@@ -160,11 +160,11 @@ class TestElecPriceResidualLoad:
         )
         with (
             patch(
-                "akkudoktoreos.prediction.elecpriceresidualload.ElecPriceSMARD._request_forecast",
+                "aeoz.prediction.elecpriceresidualload.ElecPriceSMARD._request_forecast",
                 return_value=smard,
             ),
             patch(
-                "akkudoktoreos.prediction.elecpriceresidualload.ElecPriceEnergyCharts._request_forecast",
+                "aeoz.prediction.elecpriceresidualload.ElecPriceEnergyCharts._request_forecast",
                 side_effect=ValueError("down"),
             ),
         ):
@@ -207,7 +207,7 @@ class TestElecPriceResidualLoad:
         )
 
         with patch(
-            "akkudoktoreos.prediction.elecpriceresidualload.get_engine", return_value=StubEngine()
+            "aeoz.prediction.elecpriceresidualload.get_engine", return_value=StubEngine()
         ):
             await provider._apply_model()
 

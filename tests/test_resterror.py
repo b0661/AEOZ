@@ -5,7 +5,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 from loguru import logger
 
-from akkudoktoreos.server.rest.error import EOSProblem, register_problem_handlers
+from aeoz.server.rest.error import EOSProblem, register_problem_handlers
 
 
 @pytest.mark.parametrize("api_level", ["TRACE", "DEBUG", "INFO", "WARNING", "ERROR"])

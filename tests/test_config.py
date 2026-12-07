@@ -8,10 +8,10 @@ from unittest.mock import Mock, patch
 import numpy as np
 import pytest
 
-from akkudoktoreos.config.config import ConfigEOS, GeneralSettings
-from akkudoktoreos.core.pydantic import ValidationError
-from akkudoktoreos.core.version import __version__
-from akkudoktoreos.devices.devices import DevicesCommonSettings
+from aeoz.config.config import ConfigEOS, GeneralSettings
+from aeoz.core.pydantic import ValidationError
+from aeoz.core.version import __version__
+from aeoz.devices.devices import DevicesCommonSettings
 
 
 def assert_values_equal(actual, expected):
@@ -107,7 +107,7 @@ class TestConfigEOS:
         assert config_eos.cache.path() == Path("/base/data/somewhere/cache")
         # Check non configurable pathes
         assert config_eos.package_root_path == Path(__file__).parent.parent.resolve().joinpath(
-            "src/akkudoktoreos"
+            "src/aeoz"
         )
         # reset settings so the config_eos fixture can verify the default paths
         config_eos.reset_settings()
@@ -131,7 +131,7 @@ class TestConfigEOS:
             "mail.akkudoktor.net": "192.0.2.1",
             "localhost": "127.0.0.1",
         }.__getitem__)
-        monkeypatch.setattr("akkudoktoreos.server.server.socket.gethostbyname", resolver)
+        monkeypatch.setattr("aeoz.server.server.socket.gethostbyname", resolver)
         assert config_eos.server.host == "127.0.0.1"
 
         monkeypatch.setenv("AEOZ_SERVER__HOST", "0.0.0.0")
@@ -193,7 +193,7 @@ class TestConfigEOS:
         config_eos.update()
         assert config_eos.general.config_file_path == config_file_user
 
-    @patch("akkudoktoreos.config.config.user_config_dir")
+    @patch("aeoz.config.config.user_config_dir")
     def test_get_config_file_path(self, user_config_dir_patch, config_eos, config_default_dirs, monkeypatch):
         """Test that _get_config_file_path identifies the correct config file."""
         config_default_dir_user, _, _, _ = config_default_dirs
@@ -248,7 +248,7 @@ class TestConfigEOS:
             temp_config_file_path = temp_folder_path.joinpath(config_eos.CONFIG_FILE_NAME).resolve()
             monkeypatch.setenv("AEOZ_CONFIG_DIR", str(temp_folder_path))
             assert not temp_config_file_path.exists()
-            with patch("akkudoktoreos.config.config.user_config_dir", return_value=temp_dir):
+            with patch("aeoz.config.config.user_config_dir", return_value=temp_dir):
                 assert config_eos._get_config_file_path() == (temp_config_file_path, False)
                 config_eos.update()
             assert temp_config_file_path.exists()
@@ -894,7 +894,7 @@ class TestUnreadableConfigFile:
         return uncreated_config
 
     def test_autosave_keeps_unreadable_file(self, unreadable_config_file: Path) -> None:
-        from akkudoktoreos.core.coreabc import get_config
+        from aeoz.core.coreabc import get_config
 
         config = get_config(init=True)
         assert config.general.latitude == GeneralSettings.model_fields["latitude"].default
@@ -908,8 +908,8 @@ class TestUnreadableConfigFile:
     def test_autosave_keeps_file_of_failed_migration(
         self, uncreated_config: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        from akkudoktoreos.config import configmigrate
-        from akkudoktoreos.core.coreabc import get_config
+        from aeoz.config import configmigrate
+        from aeoz.core.coreabc import get_config
 
         content = json.dumps({"general": {"version": "0.0.0-old", "latitude": 48.1}}).encode()
         uncreated_config.write_bytes(content)
@@ -925,7 +925,7 @@ class TestUnreadableConfigFile:
 
     def test_save_keeps_copy_of_unreadable_file(self, unreadable_config_file: Path) -> None:
         """An explicit save replaces the file, but keeps a copy of it."""
-        from akkudoktoreos.core.coreabc import get_config
+        from aeoz.core.coreabc import get_config
 
         config = get_config(init=True)
         config.merge_settings_from_dict({"general": {"longitude": 11.5}})
@@ -938,7 +938,7 @@ class TestUnreadableConfigFile:
         assert [copy.read_bytes() for copy in copies] == [self.UNREADABLE]
 
     def test_autosave_resumes_when_file_is_loaded(self, unreadable_config_file: Path) -> None:
-        from akkudoktoreos.core.coreabc import get_config
+        from aeoz.core.coreabc import get_config
 
         config = get_config(init=True)
         unreadable_config_file.write_text(
@@ -1026,8 +1026,8 @@ class TestConfigProviderValidation:
         self, uncreated_config, monkeypatch
     ):
         """No prediction instance exists yet while the configuration is created."""
-        from akkudoktoreos.core import coreabc
-        from akkudoktoreos.core.version import __version__
+        from aeoz.core import coreabc
+        from aeoz.core.version import __version__
 
         providers = {
             "weather": {"provider": "OpenMeteo"},
@@ -1072,8 +1072,8 @@ class TestDocumentationMode:
 
     def test_optimization_solution_keys_are_left_out(self, monkeypatch):
         """Keys of a solution of a previous run do not reach the documentation."""
-        from akkudoktoreos.optimization import optimization
-        from akkudoktoreos.optimization.optimization import OptimizationCommonSettings
+        from aeoz.optimization import optimization
+        from aeoz.optimization.optimization import OptimizationCommonSettings
 
         solution = Mock()
         solution.solution.to_dataframe.return_value.columns.tolist.return_value = ["b", "a"]
@@ -1116,7 +1116,7 @@ class TestConfigSetup:
         )
 
     def test_config_with_battery_is_created(self, uncreated_config_with_battery):
-        from akkudoktoreos.core.coreabc import get_config
+        from aeoz.core.coreabc import get_config
 
         config = get_config(init=True)
 
@@ -1129,7 +1129,7 @@ class TestConfigSetup:
         """With trace logging the configuration is rendered during its creation."""
         from loguru import logger
 
-        from akkudoktoreos.core.coreabc import get_config
+        from aeoz.core.coreabc import get_config
 
         messages: list[str] = []
         sink_id = logger.add(
@@ -1148,7 +1148,7 @@ class TestConfigSetup:
 
     def test_access_before_settings_are_loaded_raises(self, uncreated_config, monkeypatch):
         """During creation the configuration is usable only once its settings are loaded."""
-        from akkudoktoreos.core import coreabc
+        from aeoz.core import coreabc
 
         monkeypatch.setattr(coreabc, "_config_eos_setup_running", True)
 
@@ -1159,7 +1159,7 @@ class TestConfigSetup:
         self, uncreated_config, monkeypatch
     ):
         """During creation the configuration is returned once its settings are loaded."""
-        from akkudoktoreos.core import coreabc
+        from aeoz.core import coreabc
 
         config_in_setup = SimpleNamespace(_initialized=True)
         monkeypatch.setattr(coreabc, "_config_eos_setup_running", True)

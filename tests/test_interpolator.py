@@ -1,8 +1,8 @@
 import numpy as np
 import pytest
 
-from akkudoktoreos.core.cache import CacheEnergyManagementStore
-from akkudoktoreos.prediction.interpolator import (
+from aeoz.core.cache import CacheEnergyManagementStore
+from aeoz.prediction.interpolator import (
     fixed_order_dot,
     get_eos_load_interpolator,
 )
@@ -87,13 +87,13 @@ def test_genetic_interpolator_boundaries_are_finite_and_physical(load, pv):
 
 
 def test_genetic0_inverter_keeps_its_independent_interpolator():
-    from akkudoktoreos.optimization.genetic0.devices.genetic0inverter import (
+    from aeoz.optimization.genetic0.devices.genetic0inverter import (
         Genetic0Inverter,
     )
-    from akkudoktoreos.optimization.genetic0.genetic0loadinterpolator import (
+    from aeoz.optimization.genetic0.genetic0loadinterpolator import (
         get_genetic0_load_interpolator,
     )
-    from akkudoktoreos.optimization.genetic0.genetic0request import (
+    from aeoz.optimization.genetic0.genetic0request import (
         Genetic0InverterRequest,
     )
 
@@ -104,10 +104,10 @@ def test_genetic0_inverter_keeps_its_independent_interpolator():
 
 @pytest.mark.parametrize("load,pv", [(4000.0, 5000.0), (10000.0, 20000.0)])
 def test_genetic_inverter_boundary_flows_remain_nonnegative(load, pv):
-    from akkudoktoreos.optimization.genetic.devices.geneticinverter import (
+    from aeoz.optimization.genetic.devices.geneticinverter import (
         GeneticInverter,
     )
-    from akkudoktoreos.optimization.genetic.geneticrequest import (
+    from aeoz.optimization.genetic.geneticrequest import (
         GeneticInverterRequest,
     )
 

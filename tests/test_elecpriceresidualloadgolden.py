@@ -20,18 +20,18 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from akkudoktoreos.core.coreabc import get_ems
-from akkudoktoreos.prediction import elecpricecalibration as calibration
-from akkudoktoreos.prediction import elecpriceresidualloadcore as core
-from akkudoktoreos.prediction.elecprice import ElecPriceCommonSettings
-from akkudoktoreos.prediction.elecpriceresidualload import ElecPriceResidualLoad
-from akkudoktoreos.prediction.elecpriceresidualloadengine import (
+from aeoz.core.coreabc import get_ems
+from aeoz.prediction import elecpricecalibration as calibration
+from aeoz.prediction import elecpriceresidualloadcore as core
+from aeoz.prediction.elecprice import ElecPriceCommonSettings
+from aeoz.prediction.elecpriceresidualload import ElecPriceResidualLoad
+from aeoz.prediction.elecpriceresidualloadengine import (
     BASIS_VERSION,
     ForecastOutcome,
     ResidualLoadEngine,
 )
-from akkudoktoreos.prediction.elecpricerevision import FEATURES
-from akkudoktoreos.utils.datetimeutil import to_datetime, to_duration
+from aeoz.prediction.elecpricerevision import FEATURES
+from aeoz.utils.datetimeutil import to_datetime, to_duration
 
 DIR_TESTDATA = Path(__file__).absolute().parent / "testdata"
 GOLDEN = DIR_TESTDATA / "elecpriceresidualload_golden.json"
@@ -315,7 +315,7 @@ async def test_the_model_gives_the_stored_prices(
     provider.highest_orig_datetime = to_datetime(quarter.index.max().isoformat(), in_timezone=ZONE)
     clock.issue(MODEL_DAY, minute=45)
     monkeypatch.setattr(
-        "akkudoktoreos.prediction.elecpriceresidualload.get_engine", lambda folder: engine
+        "aeoz.prediction.elecpriceresidualload.get_engine", lambda folder: engine
     )
     await provider._apply_model()
     stored = await provider.key_to_raw_series(

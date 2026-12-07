@@ -4,9 +4,9 @@ from types import SimpleNamespace
 from typing import Any, cast
 from unittest.mock import patch
 
-from akkudoktoreos.optimization.genetic import geneticalgorithm
-from akkudoktoreos.optimization.genetic.geneticoptimizer import GeneticOptimizer
-from akkudoktoreos.utils.datetimeutil import to_datetime
+from aeoz.optimization.genetic import geneticalgorithm
+from aeoz.optimization.genetic.geneticoptimizer import GeneticOptimizer
+from aeoz.utils.datetimeutil import to_datetime
 
 
 class TestGeneticOptimizer:

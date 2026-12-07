@@ -13,9 +13,9 @@ from typing import Any, ClassVar
 import cachebox
 import pytest
 
-from akkudoktoreos.core.pydantic import ValidationError
-from akkudoktoreos.devices.profile import profilestore as profilestore_module
-from akkudoktoreos.devices.profile.profilestore import (
+from aeoz.core.pydantic import ValidationError
+from aeoz.devices.profile import profilestore as profilestore_module
+from aeoz.devices.profile.profilestore import (
     ProfileDocument,
     ProfileEntry,
     ProfileStore,
@@ -97,7 +97,7 @@ class TestRegistry:
         assert {"dummy", "other"} <= set(profile_kinds())
 
     def test_battery_profile_is_registered(self):
-        from akkudoktoreos.devices.profile.batteryprofile import BatteryProfileSettings
+        from aeoz.devices.profile.batteryprofile import BatteryProfileSettings
 
         assert profile_type("battery") is BatteryProfileSettings
 

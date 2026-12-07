@@ -5,21 +5,21 @@ from typing import Any
 
 import pytest
 
-from akkudoktoreos.core.pydantic import ValidationError
-from akkudoktoreos.measurement.quality import MeasurementSample, SampleQuality
-from akkudoktoreos.prediction.presence import (
+from aeoz.core.pydantic import ValidationError
+from aeoz.measurement.quality import MeasurementSample, SampleQuality
+from aeoz.prediction.presence import (
     PresenceAbsence,
     PresenceCommonSettings,
     PresenceEstimate,
     forecast_presence,
 )
-from akkudoktoreos.thermal.thermalcomfort import (
+from aeoz.thermal.thermalcomfort import (
     DEFAULT_ABSENCE_MINIMUM_C,
     comfort_bands_from_presence,
     reported_absence_band,
 )
-from akkudoktoreos.thermal.thermalmodels import ThermalComfortBand
-from akkudoktoreos.utils.datetimeutil import Duration, to_datetime
+from aeoz.thermal.thermalmodels import ThermalComfortBand
+from aeoz.utils.datetimeutil import Duration, to_datetime
 
 TZN = "Europe/Berlin"
 KEY = "motion"
@@ -161,7 +161,7 @@ class TestPresenceAbsence:
         assert start == to_datetime("2026-10-25T02:30:00+02:00").timestamp()
 
     def test_the_absence_store_reads_a_naive_time_the_same_way(self, tmp_path):
-        from akkudoktoreos.thermal.thermalabsences import AbsenceStore
+        from aeoz.thermal.thermalabsences import AbsenceStore
 
         store = AbsenceStore(tmp_path / "absences.json", TZN)
         naive = PresenceAbsence.model_validate({"start": "2026-10-25T02:30:00"}).start
@@ -276,7 +276,7 @@ class TestForecastPresence:
             start=NOW - Duration(hours=1), end=NOW + Duration(hours=24), zone_ids=["other"]
         )
         assert a.zone_ids == ["other"]
-        from akkudoktoreos.prediction.presence import PresenceCorrection
+        from aeoz.prediction.presence import PresenceCorrection
 
         absence = [PresenceAbsence(start=NOW - Duration(hours=1), end=NOW + Duration(hours=24))]
         corr = PresenceCorrection(

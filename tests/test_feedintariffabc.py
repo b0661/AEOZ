@@ -15,11 +15,11 @@ from unittest.mock import AsyncMock
 import pandas as pd
 import pytest
 
-from akkudoktoreos.prediction.feedintariffabc import (
+from aeoz.prediction.feedintariffabc import (
     FeedInTariffDataRecord,
     FeedInTariffProvider,
 )
-from akkudoktoreos.utils.datetimeutil import to_datetime
+from aeoz.utils.datetimeutil import to_datetime
 
 
 class _FeedInTariffProviderForTest(FeedInTariffProvider):

@@ -1,8 +1,8 @@
 import numpy as np
 import pytest
 
-from akkudoktoreos.optimization.genetic0.devices.genetic0battery import Genetic0Battery
-from akkudoktoreos.optimization.genetic0.genetic0request import (
+from aeoz.optimization.genetic0.devices.genetic0battery import Genetic0Battery
+from aeoz.optimization.genetic0.genetic0request import (
     Genetic0SolarPanelBatteryRequest,
 )
 
@@ -260,7 +260,7 @@ def test_charge_energy_with_charge_factor(setup_pv_battery, wh, charge_factor, e
 
 @pytest.fixture
 def setup_car_battery():
-    from akkudoktoreos.optimization.genetic0.genetic0request import (
+    from aeoz.optimization.genetic0.genetic0request import (
         Genetic0ElectricVehicleRequest,
     )
 

@@ -4,11 +4,11 @@ import math
 
 import pytest
 
-from akkudoktoreos.measurement.quality import MeasurementSample
-from akkudoktoreos.thermal.thermaldistributionlearning import (
+from aeoz.measurement.quality import MeasurementSample
+from aeoz.thermal.thermaldistributionlearning import (
     estimate_emitter_temperature,
 )
-from akkudoktoreos.utils.datetimeutil import Duration, to_datetime
+from aeoz.utils.datetimeutil import Duration, to_datetime
 
 NOW = to_datetime("2026-11-08T12:00:00Z", in_timezone="UTC")
 

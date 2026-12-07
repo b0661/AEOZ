@@ -33,7 +33,7 @@ GENETIC port.
 
 ## Exact review scope
 
-- `src/akkudoktoreos/measurement/measurement.py`
+- `src/aeoz/measurement/measurement.py`
 - `tests/test_measurement_file_restore.py`
 
 Only these two files differ from the pinned main. Do not publish the integration

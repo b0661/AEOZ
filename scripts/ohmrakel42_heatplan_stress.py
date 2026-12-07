@@ -12,7 +12,7 @@ the solver shows as an exit code other than 0 (no server, no port, nothing on di
 With ``--leave-running`` the process ends while solves are still queued on the worker (the end of
 the process with a running worker).
 
-The script needs nothing but the ``akkudoktoreos`` package (no test modules, no pytest), so the
+The script needs nothing but the ``aeoz`` package (no test modules, no pytest), so the
 install script of a bundle can run it on the target machine before the service is stopped. It is
 used by ``test_thermalsearch.py``.
 """
@@ -24,30 +24,30 @@ from typing import Any
 
 import numpy as np
 
-from akkudoktoreos.devices.heatpump import (
+from aeoz.devices.heatpump import (
     HeatPumpElectricalSettings,
     HeatPumpProfile,
 )
-from akkudoktoreos.optimization.ohmrakel42 import ohmrakel42heatplan as heatplan
-from akkudoktoreos.optimization.ohmrakel42.devices.ohmrakel42inverter import (
+from aeoz.optimization.ohmrakel42 import ohmrakel42heatplan as heatplan
+from aeoz.optimization.ohmrakel42.devices.ohmrakel42inverter import (
     InverterParams,
 )
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42objective import (
+from aeoz.optimization.ohmrakel42.ohmrakel42objective import (
     Objective,
     ObjectiveSettings,
 )
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42problem import (
+from aeoz.optimization.ohmrakel42.ohmrakel42problem import (
     Plan,
     PlanningProblem,
 )
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42searchmoves import MoveContext
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42searchspace import SearchSettings
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42simulate import simulate
-from akkudoktoreos.optimization.ohmrakel42.prepare.ohmrakel42preparethermalinput import (
+from aeoz.optimization.ohmrakel42.ohmrakel42searchmoves import MoveContext
+from aeoz.optimization.ohmrakel42.ohmrakel42searchspace import SearchSettings
+from aeoz.optimization.ohmrakel42.ohmrakel42simulate import simulate
+from aeoz.optimization.ohmrakel42.prepare.ohmrakel42preparethermalinput import (
     build_thermal_device,
 )
-from akkudoktoreos.thermal.thermaldistribution import DirectDistributionSettings
-from akkudoktoreos.thermal.thermalmodels import (
+from aeoz.thermal.thermaldistribution import DirectDistributionSettings
+from aeoz.thermal.thermalmodels import (
     ThermalBuildingRC2Parameters,
     ThermalComfortBand,
 )

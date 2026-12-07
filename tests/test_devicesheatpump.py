@@ -2,7 +2,7 @@
 
 import pytest
 
-from akkudoktoreos.devices.heatpump import (
+from aeoz.devices.heatpump import (
     HeatPumpElectricalSettings,
     WaterHeatingCurve,
     calculate_dew_point,
@@ -13,8 +13,8 @@ from akkudoktoreos.devices.heatpump import (
     infer_thermal_power_from_electric,
     list_heat_pump_presets,
 )
-from akkudoktoreos.prediction.weatherabc import WeatherDataRecord
-from akkudoktoreos.utils.datetimeutil import to_datetime
+from aeoz.prediction.weatherabc import WeatherDataRecord
+from aeoz.utils.datetimeutil import to_datetime
 
 PRESET = "aira_8"
 DELIVERY_C = 35.0

@@ -8,15 +8,15 @@ import pandas as pd
 import pytest
 import pytest_asyncio
 
-from akkudoktoreos.core.cache import CacheFileStore
-from akkudoktoreos.prediction.elecprice import ElecPriceCommonSettings
-from akkudoktoreos.prediction.elecpricetibber import (
+from aeoz.core.cache import CacheFileStore
+from aeoz.prediction.elecprice import ElecPriceCommonSettings
+from aeoz.prediction.elecpricetibber import (
     TIBBER_PRICE_QUERY_QUARTER_HOURLY,
     ElecPriceTibber,
     ElecPriceTibberCommonSettings,
     TibberGraphQLResponse,
 )
-from akkudoktoreos.utils.datetimeutil import to_datetime
+from aeoz.utils.datetimeutil import to_datetime
 
 
 class _FakeEms:
@@ -70,7 +70,7 @@ def provider(config_eos):
 @pytest.fixture
 def tibber_provider(provider, monkeypatch):
     """Create a Tibber provider with a deterministic EMS start time."""
-    monkeypatch.setattr("akkudoktoreos.core.coreabc.get_ems", lambda: _FakeEms())
+    monkeypatch.setattr("aeoz.core.coreabc.get_ems", lambda: _FakeEms())
     return provider
 
 
@@ -243,7 +243,7 @@ class TestElecPriceTibber:
             _tibber_payload([_price("2026-07-07T00:00:00.000+02:00", 0.3109662)])
         )
 
-        with patch("akkudoktoreos.prediction.elecpricetibber.logger.warning") as mock_warning:
+        with patch("aeoz.prediction.elecpricetibber.logger.warning") as mock_warning:
             series = provider._parse_data(response)
 
         assert len(series) == 1

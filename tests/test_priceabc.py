@@ -17,10 +17,10 @@ from unittest.mock import AsyncMock
 import pandas as pd
 import pytest
 
-from akkudoktoreos.core.pydantic import Field
-from akkudoktoreos.prediction.predictionabc import PredictionRecord
-from akkudoktoreos.prediction.priceabc import PricePredictionProviderBase
-from akkudoktoreos.utils.datetimeutil import to_datetime
+from aeoz.core.pydantic import Field
+from aeoz.prediction.predictionabc import PredictionRecord
+from aeoz.prediction.priceabc import PricePredictionProviderBase
+from aeoz.utils.datetimeutil import to_datetime
 
 
 class _PriceProviderForTest(PricePredictionProviderBase[PredictionRecord]):

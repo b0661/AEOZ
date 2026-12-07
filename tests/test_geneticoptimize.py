@@ -14,35 +14,35 @@ import pytest
 from conftest import genetic_optimization, genetic_run_parameters
 from pypdf import PdfReader
 
-from akkudoktoreos.config.config import ConfigEOS
-from akkudoktoreos.core.cache import CacheEnergyManagementStore
-from akkudoktoreos.core.coreabc import get_ems
-from akkudoktoreos.core.ems import EnergyManagement
-from akkudoktoreos.core.emsettings import EnergyManagementMode
-from akkudoktoreos.optimization.genetic import (
+from aeoz.config.config import ConfigEOS
+from aeoz.core.cache import CacheEnergyManagementStore
+from aeoz.core.coreabc import get_ems
+from aeoz.core.ems import EnergyManagement
+from aeoz.core.emsettings import EnergyManagementMode
+from aeoz.optimization.genetic import (
     geneticapi,
     geneticconvert,
     geneticprepare,
 )
-from akkudoktoreos.optimization.genetic.geneticalgorithm import (
+from aeoz.optimization.genetic.geneticalgorithm import (
     GeneticOptimization,
 )
-from akkudoktoreos.optimization.genetic.geneticapi import GeneticSolution
-from akkudoktoreos.optimization.genetic.geneticoptimizer import GeneticOptimizer
-from akkudoktoreos.optimization.genetic.geneticparameters import (
+from aeoz.optimization.genetic.geneticapi import GeneticSolution
+from aeoz.optimization.genetic.geneticoptimizer import GeneticOptimizer
+from aeoz.optimization.genetic.geneticparameters import (
     GeneticParameters,
     parameters_from_dict,
     parameters_to_dict,
 )
-from akkudoktoreos.optimization.genetic.geneticrequest import (
+from aeoz.optimization.genetic.geneticrequest import (
     GeneticOptimizationParameters,
 )
-from akkudoktoreos.optimization.genetic.geneticresult import GeneticResult
-from akkudoktoreos.optimization.genetic.geneticvisualize import (
+from aeoz.optimization.genetic.geneticresult import GeneticResult
+from aeoz.optimization.genetic.geneticvisualize import (
     GeneticVisualizationReport,
     genetic_prepare_visualize,
 )
-from akkudoktoreos.utils.datetimeutil import DateTime, to_datetime
+from aeoz.utils.datetimeutil import DateTime, to_datetime
 
 ems_eos = get_ems(init=True)  # init once
 

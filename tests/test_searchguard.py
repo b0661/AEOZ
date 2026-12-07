@@ -7,43 +7,43 @@ import numpy as np
 import pytest
 import test_searchscenarios as sc
 
-from akkudoktoreos.optimization.ohmrakel42.devices.ohmrakel42appliance import (
+from aeoz.optimization.ohmrakel42.devices.ohmrakel42appliance import (
     ApplianceParams,
 )
-from akkudoktoreos.optimization.ohmrakel42.devices.ohmrakel42inverter import (
+from aeoz.optimization.ohmrakel42.devices.ohmrakel42inverter import (
     InverterParams,
 )
-from akkudoktoreos.optimization.ohmrakel42.devices.ohmrakel42storage import (
+from aeoz.optimization.ohmrakel42.devices.ohmrakel42storage import (
     StorageParams,
 )
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42objective import (
+from aeoz.optimization.ohmrakel42.ohmrakel42objective import (
     FullChargeTarget,
     Objective,
 )
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42problem import (
+from aeoz.optimization.ohmrakel42.ohmrakel42problem import (
     Plan,
     PlanningProblem,
 )
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42search import (
+from aeoz.optimization.ohmrakel42.ohmrakel42search import (
     DeviceRef,
     DeviceSearch,
     SearchResult,
 )
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42searchactions import (
+from aeoz.optimization.ohmrakel42.ohmrakel42searchactions import (
     battery_actions,
     normalize_discharge,
 )
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42searchchecks import (
+from aeoz.optimization.ohmrakel42.ohmrakel42searchchecks import (
     check_plan,
     repair_plan,
 )
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42searchspace import (
+from aeoz.optimization.ohmrakel42.ohmrakel42searchspace import (
     ApplianceSchedule,
     SearchSettings,
     SearchSpace,
 )
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42simulate import simulate
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42warmstart import (
+from aeoz.optimization.ohmrakel42.ohmrakel42simulate import simulate
+from aeoz.optimization.ohmrakel42.ohmrakel42warmstart import (
     empty_plan,
     shift_plan,
     vehicle_rule_plan,
@@ -292,7 +292,7 @@ class TestDeviceSearch:
 
     def test_the_start_plan_reaches_a_reachable_full_charge_target(self) -> None:
         """A hard full charge target is met by the start plan itself, not left to the search."""
-        from akkudoktoreos.optimization.ohmrakel42.ohmrakel42warmstart import (
+        from aeoz.optimization.ohmrakel42.ohmrakel42warmstart import (
             secure_full_charge,
         )
 

@@ -17,7 +17,7 @@ def cleanup_environment(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Simp
     processes: dict[int, Mock] = {}
     process_type = psutil.Process
 
-    def make_process(pid: int, module: str = "akkudoktoreos.server.eos") -> Mock:
+    def make_process(pid: int, module: str = "aeoz.server.eos") -> Mock:
         process = Mock(spec=process_type)
         # Track either platform's termination method with the same mock.
         process.terminate = process.kill
@@ -73,7 +73,7 @@ def test_cleanup_owned_tree_when_enumeration_is_denied(
     """Protected system processes must not prevent termination of owned servers."""
     env = cleanup_environment
     parent = env.make_process(101)
-    child = env.make_process(102, "akkudoktoreos.server.eosdash")
+    child = env.make_process(102, "aeoz.server.eosdash")
     parent.children.return_value = [child]
     env.connections.side_effect = error
 
@@ -93,7 +93,7 @@ def test_cleanup_uses_verified_health_pid_without_connection_inspection(
     env = cleanup_environment
     restarted = env.make_process(103)
     # EOS restarts using the script path rather than `python -m`.
-    script = Path(__file__).parent.parent / "src/akkudoktoreos/server/eos.py"
+    script = Path(__file__).parent.parent / "src/aeoz/server/eos.py"
     restarted.cmdline.return_value = ["python", str(script)]
     response = Mock(status_code=200)
     response.json.return_value = {"pid": restarted.pid}
@@ -111,12 +111,12 @@ def test_cleanup_connection_fallback_is_limited_to_verified_test_servers(
     """Port matches alone must not kill other applications or another EOS instance."""
     env = cleanup_environment
     eos = env.make_process(101)
-    dashboard = env.make_process(102, "akkudoktoreos.server.eosdash")
+    dashboard = env.make_process(102, "aeoz.server.eosdash")
     other_application = env.make_process(103, "unrelated.application")
     other_test = env.make_process(104)
     other_test.environ.return_value = {"AEOZ_CONFIG_DIR": "/another/test"}
-    misleading_module = env.make_process(105, "akkudoktoreos.server.eos_extra")
-    wrong_port = env.make_process(106, "akkudoktoreos.server.eosdash")
+    misleading_module = env.make_process(105, "aeoz.server.eos_extra")
+    wrong_port = env.make_process(106, "aeoz.server.eosdash")
     env.connections.return_value = [
         connection(101, 8603),
         connection(101, 8603),

@@ -1,0 +1,98 @@
+from typing import Optional, Union
+from urllib.parse import urlunsplit
+
+import requests
+from loguru import logger
+from monsterui.daisy import Loading, LoadingT
+from monsterui.franken import A, ButtonT, DivFullySpaced, P
+from requests.exceptions import RequestException
+
+import aeoz.server.dash.eosstatus as eosstatus
+from aeoz.core.coreabc import get_config
+
+
+def get_alive(eos_host: str, eos_port: Union[str, int]) -> str:
+    """Fetch alive information from the specified EOS server.
+
+    Args:
+        eos_host (str): The hostname of the server.
+        eos_port (Union[str, int]): The port of the server.
+
+    Returns:
+        str: Alive data.
+    """
+    global eos_health
+    result = requests.Response()
+    try:
+        result = requests.get(f"http://{eos_host}:{eos_port}/v1/health", timeout=10)
+        if result.status_code == 200:
+            eosstatus.eos_health = result.json()
+            alive = eosstatus.eos_health["status"]
+        else:
+            eosstatus.eos_health = None
+            alive = f"Server responded with status code: {result.status_code}"
+    except RequestException as e:
+        warning_msg = f"{e}"
+        logger.warning(warning_msg)
+        alive = warning_msg
+
+    return alive
+
+
+def Footer(eos_host: Optional[str], eos_port: Optional[Union[str, int]], request_host: str) -> str:
+    if eos_host is None:
+        eos_host = get_config().server.host
+    if eos_port is None:
+        eos_port = get_config().server.port
+    # A bind address is useful inside the container, but cannot be opened by a browser.
+    public_host = request_host if eos_host in ("0.0.0.0", "::") else eos_host  # noqa: S104
+    url_host = f"[{public_host}]" if public_host and ":" in public_host else public_host
+    docs_url = urlunsplit(("http", f"{url_host}:{eos_port}", "/docs", "", ""))
+    alive_icon = None
+    if eos_host is None or eos_port is None:
+        alive = "EOS server not given: {eos_host}:{eos_port}"
+    else:
+        alive = get_alive(eos_host, eos_port)
+        if alive == "alive":
+            alive_icon = Loading(
+                cls=(
+                    LoadingT.ring,
+                    LoadingT.sm,
+                ),
+            )
+            alive = f"EOS {url_host}:{eos_port}"
+    if alive_icon:
+        alive_cls = f"{ButtonT.primary} uk-link rounded-md"
+    else:
+        alive_cls = f"{ButtonT.secondary} uk-link rounded-md"
+    return DivFullySpaced(
+        P(
+            alive_icon,
+            A(alive, href=docs_url, target="_blank", cls=alive_cls),
+        ),
+        P(
+            A(
+                "Documentation",
+                href="https://aeoz.readthedocs.io/en/latest/",
+                target="_blank",
+                cls="uk-link",
+            ),
+        ),
+        P(
+            A(
+                "Issues",
+                href="https://github.com/b0661/AEOZ/issues",
+                target="_blank",
+                cls="uk-link",
+            ),
+        ),
+        P(
+            A(
+                "GitHub",
+                href="https://github.com/b0661/AEOZ/",
+                target="_blank",
+                cls="uk-link",
+            ),
+        ),
+        cls="uk-padding-remove-top uk-padding-remove-botton",
+    )

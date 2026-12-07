@@ -6,9 +6,9 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
 
-from akkudoktoreos.core import ems as ems_module
-from akkudoktoreos.core.emsettings import EnergyManagementCommonSettings
-from akkudoktoreos.core.pydantic import ValidationError
+from aeoz.core import ems as ems_module
+from aeoz.core.emsettings import EnergyManagementCommonSettings
+from aeoz.core.pydantic import ValidationError
 
 
 def _receiver():

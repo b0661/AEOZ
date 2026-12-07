@@ -7,30 +7,30 @@ import numpy as np
 import pendulum
 import pytest
 
-from akkudoktoreos.adapter import homeassistant
-from akkudoktoreos.adapter.homeassistant import (
+from aeoz.adapter import homeassistant
+from aeoz.adapter.homeassistant import (
     HomeAssistantAdapter,
     HomeAssistantAdapterCommonSettings,
 )
-from akkudoktoreos.adapter.nodered import NodeREDAdapter
-from akkudoktoreos.config.config import ConfigEOS, GeneralSettings
-from akkudoktoreos.config.configabc import TimeWindow, TimeWindowSequence
-from akkudoktoreos.core.cachesettings import CacheCommonSettings
-from akkudoktoreos.core.dataabc import DataRecord, DataSequence
-from akkudoktoreos.core.databaseabc import DatabaseTimestamp
-from akkudoktoreos.core.ems import EnergyManagement
-from akkudoktoreos.core.pydantic import PydanticDateTimeData
-from akkudoktoreos.devices.devices import (
+from aeoz.adapter.nodered import NodeREDAdapter
+from aeoz.config.config import ConfigEOS, GeneralSettings
+from aeoz.config.configabc import TimeWindow, TimeWindowSequence
+from aeoz.core.cachesettings import CacheCommonSettings
+from aeoz.core.dataabc import DataRecord, DataSequence
+from aeoz.core.databaseabc import DatabaseTimestamp
+from aeoz.core.ems import EnergyManagement
+from aeoz.core.pydantic import PydanticDateTimeData
+from aeoz.devices.devices import (
     BATTERY_DEFAULT_CHARGE_RATES,
     BatteriesCommonSettings,
 )
-from akkudoktoreos.measurement.measurement import Measurement, MeasurementDataRecord
-from akkudoktoreos.prediction.elecpricefixed import ElecPriceFixed
-from akkudoktoreos.prediction.pvforecastforecastsolar import PVForecastForecastSolar
-from akkudoktoreos.prediction.pvforecastpvnode import PVForecastPVNode
-from akkudoktoreos.server import eos
-from akkudoktoreos.server.rest.error import EOSProblem
-from akkudoktoreos.utils.datetimeutil import to_datetime
+from aeoz.measurement.measurement import Measurement, MeasurementDataRecord
+from aeoz.prediction.elecpricefixed import ElecPriceFixed
+from aeoz.prediction.pvforecastforecastsolar import PVForecastForecastSolar
+from aeoz.prediction.pvforecastpvnode import PVForecastPVNode
+from aeoz.server import eos
+from aeoz.server.rest.error import EOSProblem
+from aeoz.utils.datetimeutil import to_datetime
 
 
 def test_path_defaults_keep_the_json_representation() -> None:
@@ -159,7 +159,7 @@ def test_energy_management_initializes_its_start_datetime_once(
     def fixed_datetime(*args, **kwargs):
         return to_datetime(*args, **kwargs) if args or kwargs else clock()
 
-    monkeypatch.setattr("akkudoktoreos.core.ems.to_datetime", fixed_datetime)
+    monkeypatch.setattr("aeoz.core.ems.to_datetime", fixed_datetime)
     monkeypatch.setattr(EnergyManagement, "_start_datetime", None)
     monkeypatch.setattr(EnergyManagement, "_observation_datetime", None)
     ems = EnergyManagement()
@@ -173,7 +173,7 @@ def test_energy_management_initializes_its_start_datetime_once(
 def test_dashboard_details_accept_top_level_settings_and_nested_eos_models(
     config_eos: ConfigEOS,
 ) -> None:
-    from akkudoktoreos.server.dash.configuration import create_config_details
+    from aeoz.server.dash.configuration import create_config_details
 
     values = config_eos.model_dump(mode="json")
     top_level = create_config_details(ConfigEOS, values)

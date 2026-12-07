@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 import pytest
 
-from akkudoktoreos.config.config import ConfigEOS
+from aeoz.config.config import ConfigEOS
 
 DIR_PROJECT_ROOT = Path(__file__).parent.parent
 DIR_TESTDATA = Path(__file__).parent / "testdata"
@@ -87,7 +87,7 @@ def test_config_documentation_requires_a_timezone_name(
 
 
 def test_generic_time_windows_keep_nested_documentation(monkeypatch):
-    from akkudoktoreos.config.configabc import TimeWindowSequence
+    from aeoz.config.configabc import TimeWindowSequence
 
     monkeypatch.syspath_prepend(str(DIR_PROJECT_ROOT))
     from scripts import generate_config_md
@@ -97,7 +97,7 @@ def test_generic_time_windows_keep_nested_documentation(monkeypatch):
     markdown = generate_config_md.generate_config_table_md(
         TimeWindowSequence, ["time_windows"], "", toplevel=True, extra_config=True
     )
-    assert "`list[akkudoktoreos.config.configabc.TimeWindow]`" in markdown
+    assert "`list[aeoz.config.configabc.TimeWindow]`" in markdown
     assert ":::{table} time_windows::windows::list" in markdown
     assert "| start_time | `Time`" in markdown
     assert "| duration | `Duration`" in markdown
@@ -115,7 +115,7 @@ def test_openapi_spec_current(config_eos, set_other_timezone):
         expected_spec = json.load(f_expected)
 
     # Patch get_config and import within guard to patch global variables within the eos module.
-    with patch("akkudoktoreos.core.coreabc.get_config", return_value=config_eos):
+    with patch("aeoz.core.coreabc.get_config", return_value=config_eos):
         # Ensure the script works correctly as part of a package
         root_dir = Path(__file__).resolve().parent.parent
         sys.path.insert(0, str(root_dir))
@@ -153,7 +153,7 @@ def test_openapi_md_current(config_eos, set_other_timezone):
         expected_spec_md = f_expected.read()
 
     # Patch get_config and import within guard to patch global variables within the eos module.
-    with patch("akkudoktoreos.core.coreabc.get_config", return_value=config_eos):
+    with patch("aeoz.core.coreabc.get_config", return_value=config_eos):
         # Ensure the script works correctly as part of a package
         root_dir = Path(__file__).resolve().parent.parent
         sys.path.insert(0, str(root_dir))
@@ -188,7 +188,7 @@ def test_config_md_current(config_eos, set_other_timezone):
     DIR_TEST_GENERATED.mkdir(parents=True, exist_ok=True)
 
     # Patch get_config and import within guard to patch global variables within the eos module.
-    with patch("akkudoktoreos.core.coreabc.get_config", return_value=config_eos):
+    with patch("aeoz.core.coreabc.get_config", return_value=config_eos):
         # Ensure the script works correctly as part of a package
         root_dir = Path(__file__).resolve().parent.parent
         sys.path.insert(0, str(root_dir))

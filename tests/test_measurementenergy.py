@@ -8,10 +8,10 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from akkudoktoreos.measurement.energy import energy_intervals, valid_reading
-from akkudoktoreos.measurement.measurement import MeasurementChannelSettings
-from akkudoktoreos.measurement.quality import SampleQuality
-from akkudoktoreos.utils.datetimeutil import to_datetime
+from aeoz.measurement.energy import energy_intervals, valid_reading
+from aeoz.measurement.measurement import MeasurementChannelSettings
+from aeoz.measurement.quality import SampleQuality
+from aeoz.utils.datetimeutil import to_datetime
 
 START = datetime(2026, 9, 10, tzinfo=timezone.utc)
 
@@ -124,8 +124,8 @@ def test_dst_calendar_day(month, day, hours):
 
 @pytest.mark.asyncio
 async def test_measurement_wrapper_preserves_asynchronous_channels(config_eos):
-    from akkudoktoreos.core.coreabc import get_measurement
-    from akkudoktoreos.measurement.measurement import MeasurementCommonSettings
+    from aeoz.core.coreabc import get_measurement
+    from aeoz.measurement.measurement import MeasurementCommonSettings
 
     measurement = get_measurement()
     previous, records = config_eos.measurement, measurement.records

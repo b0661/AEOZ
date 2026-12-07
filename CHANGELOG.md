@@ -28,6 +28,12 @@ The project moved to `b0661/AEOZ`. `AEOZ` is now used to denote the repo and the
 
 **The Dockerhub repo is now `b0661/aeoz`**
 
+**The Python package moved from `akkudoktoreos` to `aeoz`**
+
+   Imports change from `akkudoktoreos.<module>` to `aeoz.<module>`; start the servers with
+   `python -m aeoz.server.eos` and `python -m aeoz.server.eosdash`. There is no compatibility
+   alias for `akkudoktoreos`.
+
 ## 0.3.1 (2026-12-04)
 
 ### Read before upgrading

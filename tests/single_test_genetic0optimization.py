@@ -12,13 +12,13 @@ from typing import Any
 import numpy as np
 from loguru import logger
 
-from akkudoktoreos.core.coreabc import get_config, get_ems, get_prediction
-from akkudoktoreos.core.emsettings import EnergyManagementMode
-from akkudoktoreos.optimization.genetic0.genetic0request import (
+from aeoz.core.coreabc import get_config, get_ems, get_prediction
+from aeoz.core.emsettings import EnergyManagementMode
+from aeoz.optimization.genetic0.genetic0request import (
     Genetic0Request,
 )
-from akkudoktoreos.optimization.optimization import OptimizationAlgorithm
-from akkudoktoreos.utils.datetimeutil import to_datetime
+from aeoz.optimization.optimization import OptimizationAlgorithm
+from aeoz.utils.datetimeutil import to_datetime
 
 config_eos = get_config()
 prediction_eos = get_prediction()

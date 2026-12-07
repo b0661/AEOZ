@@ -7,8 +7,8 @@ from typing import Any
 
 import pytest
 
-from akkudoktoreos.config.config import SettingsEOS, SettingsEOSDefaults
-from akkudoktoreos.core.pydantic import ValidationError
+from aeoz.config.config import SettingsEOS, SettingsEOSDefaults
+from aeoz.core.pydantic import ValidationError
 
 SETTINGS: dict[str, Any] = {
     "measurement": {

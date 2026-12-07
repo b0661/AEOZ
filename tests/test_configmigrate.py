@@ -11,10 +11,10 @@ from unittest.mock import Mock
 
 import pytest
 
-from akkudoktoreos.config import configmigrate
-from akkudoktoreos.config.config import ConfigEOS, SettingsEOSDefaults
-from akkudoktoreos.config.configmigrate import migrate_config_data
-from akkudoktoreos.core.version import __version__
+from aeoz.config import configmigrate
+from aeoz.config.config import ConfigEOS, SettingsEOSDefaults
+from aeoz.config.configmigrate import migrate_config_data
+from aeoz.core.version import __version__
 
 DIR_TESTDATA = Path(__file__).absolute().parent.joinpath("testdata")
 

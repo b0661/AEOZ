@@ -3,15 +3,15 @@ import unittest
 import numpy as np
 import pytest
 
-from akkudoktoreos.core.pydantic import ValidationError
-from akkudoktoreos.devices.devices import BatteriesCommonSettings
-from akkudoktoreos.devices.settings.batterysettings import BatteryProfileAdjustment
-from akkudoktoreos.optimization.genetic import geneticprepare
-from akkudoktoreos.optimization.genetic0 import genetic0prepare
-from akkudoktoreos.optimization.genetic.devices.geneticbattery import (
+from aeoz.core.pydantic import ValidationError
+from aeoz.devices.devices import BatteriesCommonSettings
+from aeoz.devices.settings.batterysettings import BatteryProfileAdjustment
+from aeoz.optimization.genetic import geneticprepare
+from aeoz.optimization.genetic0 import genetic0prepare
+from aeoz.optimization.genetic.devices.geneticbattery import (
     GeneticBattery,
 )
-from akkudoktoreos.optimization.genetic.geneticrequest import (
+from aeoz.optimization.genetic.geneticrequest import (
     GeneticBatteryRequest,
     GeneticElectricVehicleRequest,
 )
@@ -287,7 +287,7 @@ def test_charge_energy_with_charge_factor(setup_pv_battery, wh, charge_factor, e
 
 @pytest.fixture
 def setup_car_battery():
-    from akkudoktoreos.optimization.genetic.geneticrequest import (
+    from aeoz.optimization.genetic.geneticrequest import (
         GeneticElectricVehicleRequest,
     )
 

@@ -8,15 +8,15 @@ from typing import Any
 import pytest
 from conftest import ohmrakel42_resolver
 
-from akkudoktoreos.config.config import ConfigEOS
-from akkudoktoreos.core.coreabc import get_ems
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42request import (
+from aeoz.config.config import ConfigEOS
+from aeoz.core.coreabc import get_ems
+from aeoz.optimization.ohmrakel42.ohmrakel42request import (
     Ohmrakel42ForecastsRequest,
 )
-from akkudoktoreos.optimization.ohmrakel42.prepare.ohmrakel42preparedevices import (
+from aeoz.optimization.ohmrakel42.prepare.ohmrakel42preparedevices import (
     DeviceResolver,
 )
-from akkudoktoreos.utils.datetimeutil import to_datetime
+from aeoz.utils.datetimeutil import to_datetime
 
 DIR_TESTDATA = Path(__file__).parent / "testdata" / "genetic"
 

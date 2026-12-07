@@ -4,7 +4,7 @@ import pandas as pd
 import pytest
 import requests
 
-from akkudoktoreos.server.dash import prediction
+from aeoz.server.dash import prediction
 
 PREDICTION_KEYS = [
     "pvforecast_ac_power",

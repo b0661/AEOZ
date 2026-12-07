@@ -1,26 +1,26 @@
 import numpy as np
 import pytest
 
-from akkudoktoreos.config.configabc import TimeWindow, TimeWindowSequence
-from akkudoktoreos.optimization.genetic0.devices.genetic0battery import Genetic0Battery
-from akkudoktoreos.optimization.genetic0.devices.genetic0homeappliance import (
+from aeoz.config.configabc import TimeWindow, TimeWindowSequence
+from aeoz.optimization.genetic0.devices.genetic0battery import Genetic0Battery
+from aeoz.optimization.genetic0.devices.genetic0homeappliance import (
     Genetic0HomeAppliance,
 )
-from akkudoktoreos.optimization.genetic0.devices.genetic0inverter import (
+from aeoz.optimization.genetic0.devices.genetic0inverter import (
     Genetic0Inverter,
 )
-from akkudoktoreos.optimization.genetic0.genetic0api import (
+from aeoz.optimization.genetic0.genetic0api import (
     Genetic0SimulationResult,
 )
-from akkudoktoreos.optimization.genetic0.genetic0request import (
+from aeoz.optimization.genetic0.genetic0request import (
     Genetic0ElectricVehicleRequest,
     Genetic0EnergyManagementRequest,
     Genetic0HomeApplianceRequest,
     Genetic0InverterRequest,
     Genetic0SolarPanelBatteryRequest,
 )
-from akkudoktoreos.optimization.genetic0.genetic0simulation import Genetic0Simulation
-from akkudoktoreos.utils.datetimeutil import to_duration, to_time
+from aeoz.optimization.genetic0.genetic0simulation import Genetic0Simulation
+from aeoz.utils.datetimeutil import to_duration, to_time
 
 START_HOUR = 0
 

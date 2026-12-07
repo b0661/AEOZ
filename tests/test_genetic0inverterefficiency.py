@@ -17,16 +17,16 @@ from unittest.mock import Mock, patch
 import numpy as np
 import pytest
 
-from akkudoktoreos.optimization.genetic0.devices.genetic0battery import Genetic0Battery
-from akkudoktoreos.optimization.genetic0.devices.genetic0inverter import (
+from aeoz.optimization.genetic0.devices.genetic0battery import Genetic0Battery
+from aeoz.optimization.genetic0.devices.genetic0inverter import (
     Genetic0Inverter,
 )
-from akkudoktoreos.optimization.genetic0.genetic0request import (
+from aeoz.optimization.genetic0.genetic0request import (
     Genetic0EnergyManagementRequest,
     Genetic0InverterRequest,
     Genetic0SolarPanelBatteryRequest,
 )
-from akkudoktoreos.optimization.genetic0.genetic0simulation import Genetic0Simulation
+from aeoz.optimization.genetic0.genetic0simulation import Genetic0Simulation
 
 # ---------------------------------------------------------------------------
 # Helpers / Fixtures
@@ -53,7 +53,7 @@ def _make_inverter(
         max_ac_charge_power_w=max_ac_charge_power_w,
     )
     with patch(
-        "akkudoktoreos.optimization.genetic0.devices.genetic0inverter.get_genetic0_load_interpolator",
+        "aeoz.optimization.genetic0.devices.genetic0inverter.get_genetic0_load_interpolator",
         return_value=mock_self_consumption_predictor,
     ):
         return Genetic0Inverter(params.to_parameters(), battery=mock_battery)
@@ -213,10 +213,10 @@ class TestAcChargingInSimulation:
     @pytest.fixture
     def simulation_setup(self, config_eos):
         """Set up a minimal GeneticSimulation with battery and inverter."""
-        from akkudoktoreos.optimization.genetic0.genetic0request import (
+        from aeoz.optimization.genetic0.genetic0request import (
             Genetic0EnergyManagementRequest,
         )
-        from akkudoktoreos.optimization.genetic0.genetic0simulation import (
+        from aeoz.optimization.genetic0.genetic0simulation import (
             Genetic0Simulation,
         )
 
@@ -550,13 +550,13 @@ def _run_evaluate_with_mocked_sim(
     - self.simulation is replaced by mock_sim
     Then call evaluate() and return the fitness tuple.
     """
-    from akkudoktoreos.optimization.genetic0.genetic0algorithm import (
+    from aeoz.optimization.genetic0.genetic0algorithm import (
         Genetic0Optimization,
     )
-    from akkudoktoreos.optimization.genetic0.genetic0parameters import (
+    from aeoz.optimization.genetic0.genetic0parameters import (
         Genetic0RunSettings,
     )
-    from akkudoktoreos.utils.gridinterpolator import GridInterpolatorBackend
+    from aeoz.utils.gridinterpolator import GridInterpolatorBackend
 
     optim = Genetic0Optimization.__new__(Genetic0Optimization)
     # Minimal __init__ state expected by evaluate()

@@ -1,6 +1,6 @@
 """Architecture test: import rules between the parts of the code base (ADR 0007).
 
-Parses the imports of ``src/akkudoktoreos`` and checks the optimizer boundaries
+Parses the imports of ``src/aeoz`` and checks the optimizer boundaries
 (ADR 0003 to 0011):
 
 - ``cross-optimizer``: an optimizer never imports another optimizer.
@@ -13,7 +13,7 @@ Parses the imports of ``src/akkudoktoreos`` and checks the optimizer boundaries
   (``<name>prepare.py`` or a ``prepare`` subpackage) reads configuration,
   predictions and measurements; no module of an optimizer, the preparation
   included, reads EMS state or the server. The optimizer's settings model
-  (``<name>settings.py``) may import ``akkudoktoreos.config.configabc`` to define
+  (``<name>settings.py``) may import ``aeoz.config.configabc`` to define
   ``optimization.<name>``.
 - ``preparation``: inside an optimizer only ``<name>optimizer.py``, the
   package ``__init__.py`` and the parameter preparation itself import the
@@ -28,9 +28,9 @@ Parses the imports of ``src/akkudoktoreos`` and checks the optimizer boundaries
 It also parses the imports of ``tests`` and checks the rules for the whole code
 base:
 
-- ``pydantic-import``: only ``akkudoktoreos.core.pydantic`` imports Pydantic and
+- ``pydantic-import``: only ``aeoz.core.pydantic`` imports Pydantic and
   its companion packages (``PYDANTIC_PACKAGES``); every other module imports
-  their names from there (ADR 0015). ``akkudoktoreos.utils.datetimeutil`` is
+  their names from there (ADR 0015). ``aeoz.utils.datetimeutil`` is
   exempt, ``core.pydantic`` depends on it.
 
 The output contract and the public request schema partly live in modules these
@@ -52,7 +52,7 @@ from typing import Callable, Iterable, Iterator, Mapping, NamedTuple, Optional
 
 import pytest
 
-PACKAGE = "akkudoktoreos"
+PACKAGE = "aeoz"
 ROOT_DIR = Path(__file__).parent.parent
 SRC_DIR = ROOT_DIR / "src"
 TESTS_DIR = ROOT_DIR / "tests"
@@ -113,28 +113,28 @@ OPTIMIZERS: dict[str, tuple[str, ...]] = _discover_optimizers()
 # predictions, measurements, EMS state, the server, and the shared device
 # configuration (device settings, profiles, operation-mode enums).
 WORLD_MODULES: tuple[str, ...] = (
-    "akkudoktoreos.config",
-    "akkudoktoreos.prediction",
-    "akkudoktoreos.measurement",
-    "akkudoktoreos.core.ems",
-    "akkudoktoreos.core.emsettings",
-    "akkudoktoreos.core.cachesettings",
-    "akkudoktoreos.core.logsettings",
-    "akkudoktoreos.core.database",
-    "akkudoktoreos.core.databaseabc",
-    "akkudoktoreos.core.dataabc",
-    "akkudoktoreos.core.cache",
-    "akkudoktoreos.adapter",
-    "akkudoktoreos.server",
-    "akkudoktoreos.devices.settings",
-    "akkudoktoreos.devices.profile",
-    "akkudoktoreos.devices.devices",
-    "akkudoktoreos.devices.devicesabc",
+    "aeoz.config",
+    "aeoz.prediction",
+    "aeoz.measurement",
+    "aeoz.core.ems",
+    "aeoz.core.emsettings",
+    "aeoz.core.cachesettings",
+    "aeoz.core.logsettings",
+    "aeoz.core.database",
+    "aeoz.core.databaseabc",
+    "aeoz.core.dataabc",
+    "aeoz.core.cache",
+    "aeoz.adapter",
+    "aeoz.server",
+    "aeoz.devices.settings",
+    "aeoz.devices.profile",
+    "aeoz.devices.devices",
+    "aeoz.devices.devicesabc",
 )
 
 # Names that give access to configuration, predictions, measurements or EMS state.
 WORLD_NAMES: dict[str, frozenset[str]] = {
-    "akkudoktoreos.core.coreabc": frozenset(
+    "aeoz.core.coreabc": frozenset(
         {
             "ConfigMixin",
             "PredictionMixin",
@@ -154,8 +154,8 @@ WORLD_NAMES: dict[str, frozenset[str]] = {
             "singletons_init",
         }
     ),
-    "akkudoktoreos.optimization.optimizationabc": frozenset({"OptimizationBase"}),
-    "akkudoktoreos.utils.gridinterpolator": frozenset({"configured_grid_interpolator_backend"}),
+    "aeoz.optimization.optimizationabc": frozenset({"OptimizationBase"}),
+    "aeoz.utils.gridinterpolator": frozenset({"configured_grid_interpolator_backend"}),
 }
 
 # Modules that mix the output contract or the public request schema with
@@ -164,9 +164,9 @@ WORLD_NAMES: dict[str, frozenset[str]] = {
 # enums of the plan's instructions, and the time windows and consumer schedule
 # enums of a request.
 CONTRACT_NAMES: dict[str, frozenset[str]] = {
-    "akkudoktoreos.optimization.optimization": frozenset({"OptimizationSolution"}),
-    "akkudoktoreos.core.pydantic": frozenset({"PydanticDateTimeDataFrame"}),
-    "akkudoktoreos.devices.devicesabc": frozenset(
+    "aeoz.optimization.optimization": frozenset({"OptimizationSolution"}),
+    "aeoz.core.pydantic": frozenset({"PydanticDateTimeDataFrame"}),
+    "aeoz.devices.devicesabc": frozenset(
         {
             "ApplianceOperationMode",
             "BatteryOperationMode",
@@ -174,7 +174,7 @@ CONTRACT_NAMES: dict[str, frozenset[str]] = {
             "ConsumerScheduleMode",
         }
     ),
-    "akkudoktoreos.config.configabc": frozenset(
+    "aeoz.config.configabc": frozenset(
         {"TimeWindow", "TimeWindowSequence", "ValueTimeWindow", "CycleTimeWindowSequence"}
     ),
 }
@@ -182,35 +182,35 @@ CONTRACT_NAMES: dict[str, frozenset[str]] = {
 # that may import the contract names of these modules; the parameters and the
 # simulation stay free of Pydantic and configuration types (ADR 0009, 0004).
 CONTRACT_ROLES: dict[str, tuple[str, ...]] = {
-    "akkudoktoreos.core.pydantic": ("request", "convert", "visualize", "api"),
-    "akkudoktoreos.devices.devicesabc": ("request", "convert", "visualize", "api"),
-    "akkudoktoreos.config.configabc": ("request", "convert", "visualize", "api"),
+    "aeoz.core.pydantic": ("request", "convert", "visualize", "api"),
+    "aeoz.devices.devicesabc": ("request", "convert", "visualize", "api"),
+    "aeoz.config.configabc": ("request", "convert", "visualize", "api"),
 }
 
 # EMS state and the server, banned in parameter preparation too: the energy
 # management passes the run start and the warm start as arguments (ADR 0006),
 # and the optimizer never imports server code (ADR 0011).
 PREPARATION_BANNED_MODULES: tuple[str, ...] = (
-    "akkudoktoreos.core.ems",
-    "akkudoktoreos.core.cache",
-    "akkudoktoreos.server",
+    "aeoz.core.ems",
+    "aeoz.core.cache",
+    "aeoz.server",
 )
 PREPARATION_BANNED_NAMES: dict[str, frozenset[str]] = {
-    "akkudoktoreos.core.coreabc": frozenset(
+    "aeoz.core.coreabc": frozenset(
         {"EnergyManagementSystemMixin", "StartMixin", "get_ems"}
     ),
 }
 
 # The shared device configuration: never imports an optimizer (ADR 0004).
 SHARED_CONFIG_MODULES: tuple[str, ...] = (
-    "akkudoktoreos.devices.settings",
-    "akkudoktoreos.devices.profile",
-    "akkudoktoreos.devices.devices",
-    "akkudoktoreos.devices.devicesabc",
+    "aeoz.devices.settings",
+    "aeoz.devices.profile",
+    "aeoz.devices.devices",
+    "aeoz.devices.devicesabc",
 )
 
 # Pydantic, allowed only where external input arrives (ADR 0009, 0010).
-PYDANTIC_MODULES: tuple[str, ...] = ("pydantic", "akkudoktoreos.core.pydantic")
+PYDANTIC_MODULES: tuple[str, ...] = ("pydantic", "aeoz.core.pydantic")
 PYDANTIC_ROLES: tuple[str, ...] = ("settings", "request", "api")
 
 # Pydantic and its companion packages, imported only by the modules in
@@ -224,12 +224,12 @@ PYDANTIC_PACKAGES: tuple[str, ...] = (
     "numpydantic",
 )
 PYDANTIC_GATEWAYS: tuple[str, ...] = (
-    "akkudoktoreos.core.pydantic",
-    "akkudoktoreos.utils.datetimeutil",
+    "aeoz.core.pydantic",
+    "aeoz.utils.datetimeutil",
 )
 
 # What an optimizer's settings model may import beyond the generic rules.
-SETTINGS_ALLOWED_MODULES: tuple[str, ...] = ("akkudoktoreos.config.configabc",)
+SETTINGS_ALLOWED_MODULES: tuple[str, ...] = ("aeoz.config.configabc",)
 
 
 class Violation(NamedTuple):
@@ -264,7 +264,7 @@ def _optimizer_of(module: str, optimizers: Optimizers) -> Optional[str]:
 
 def _is_preparation(module: str, optimizer: str, src_dir: Path = SRC_DIR) -> bool:
     """``optimization/<name>/<name>prepare.py`` or a package ``optimization/<name>/prepare/``."""
-    package = f"akkudoktoreos.optimization.{optimizer}"
+    package = f"aeoz.optimization.{optimizer}"
     subpackage = f"{package}.prepare"
     return (
         module == f"{package}.{optimizer}prepare"
@@ -275,7 +275,7 @@ def _is_preparation(module: str, optimizer: str, src_dir: Path = SRC_DIR) -> boo
 
 def _has_role(module: str, optimizer: str, role: str) -> bool:
     """Module ``optimization/<name>/<name><role>.py`` (ADR 0010)."""
-    return module == f"akkudoktoreos.optimization.{optimizer}.{optimizer}{role}"
+    return module == f"aeoz.optimization.{optimizer}.{optimizer}{role}"
 
 
 def _names_hit(names: Mapping[str, frozenset[str]], source: str, name: str) -> bool:
@@ -357,7 +357,7 @@ def _check(module: str, imported: str, optimizers: Optimizers) -> Iterator[Viola
         return
     # The preparation and the modules that may re-export it: the package and
     # <name>optimizer.py. Only the package imports the optimizer module.
-    package = f"akkudoktoreos.optimization.{own}"
+    package = f"aeoz.optimization.{own}"
     source_is_optimizer = _has_role(source, own, "optimizer")
     if not name and (_is_preparation(source, own) or source == package or source_is_optimizer):
         if module != package and not (
@@ -428,8 +428,8 @@ BASELINE: frozenset[Violation] = frozenset(
 
 # Made-up optimizers for the rule checks, so no real one is named in them.
 SYNTHETIC_OPTIMIZERS: dict[str, tuple[str, ...]] = {
-    "alpha": ("akkudoktoreos.optimization.alpha", "akkudoktoreos.devices.alpha"),
-    "beta": ("akkudoktoreos.optimization.beta", "akkudoktoreos.devices.beta"),
+    "alpha": ("aeoz.optimization.alpha", "aeoz.devices.alpha"),
+    "beta": ("aeoz.optimization.beta", "aeoz.devices.beta"),
 }
 
 
@@ -469,152 +469,152 @@ class TestOptimizerArchitecture:
         [
             # An optimizer importing another one.
             (
-                "akkudoktoreos.optimization.beta.betaparams",
-                "akkudoktoreos.optimization.alpha.forecast",
+                "aeoz.optimization.beta.betaparams",
+                "aeoz.optimization.alpha.forecast",
                 "cross-optimizer",
             ),
             # Outside code importing an optimizer's module.
             (
-                "akkudoktoreos.core.ems",
-                "akkudoktoreos.optimization.alpha.alpha",
+                "aeoz.core.ems",
+                "aeoz.optimization.alpha.alpha",
                 "internals",
             ),
             # The shared device configuration importing an optimizer, even its package.
             (
-                "akkudoktoreos.devices.settings.batterysettings",
-                "akkudoktoreos.devices.alpha.battery",
+                "aeoz.devices.settings.batterysettings",
+                "aeoz.devices.alpha.battery",
                 "shared-config",
             ),
             (
-                "akkudoktoreos.devices.devicesabc",
-                "akkudoktoreos.optimization.alpha",
+                "aeoz.devices.devicesabc",
+                "aeoz.optimization.alpha",
                 "shared-config",
             ),
             # The simulation reading predictions.
             (
-                "akkudoktoreos.devices.alpha.inverter",
-                "akkudoktoreos.prediction.interpolator",
+                "aeoz.devices.alpha.inverter",
+                "aeoz.prediction.interpolator",
                 "world-access",
             ),
             # The solution conversion reading EMS state through a getter.
             (
-                "akkudoktoreos.optimization.alpha.alphasolution",
-                "akkudoktoreos.core.coreabc:get_ems",
+                "aeoz.optimization.alpha.alphasolution",
+                "aeoz.core.coreabc:get_ems",
                 "world-access",
             ),
             # A getter reached through the whole module.
             (
-                "akkudoktoreos.optimization.alpha.alpha",
-                "akkudoktoreos.core.coreabc:*",
+                "aeoz.optimization.alpha.alpha",
+                "aeoz.core.coreabc:*",
                 "world-access",
             ),
             # EMS access through StartMixin.
             (
-                "akkudoktoreos.devices.alpha.battery",
-                "akkudoktoreos.core.coreabc:StartMixin",
+                "aeoz.devices.alpha.battery",
+                "aeoz.core.coreabc:StartMixin",
                 "world-access",
             ),
             # The API or visualization reaching configuration through a server helper.
             (
-                "akkudoktoreos.optimization.alpha.alphaapi",
-                "akkudoktoreos.server.rest.error",
+                "aeoz.optimization.alpha.alphaapi",
+                "aeoz.server.rest.error",
                 "world-access",
             ),
             # Configuration settings next to the output contract.
             (
-                "akkudoktoreos.optimization.alpha.alphaconvert",
-                "akkudoktoreos.optimization.optimization:OptimizationCommonSettings",
+                "aeoz.optimization.alpha.alphaconvert",
+                "aeoz.optimization.optimization:OptimizationCommonSettings",
                 "world-access",
             ),
             (
-                "akkudoktoreos.optimization.alpha.alphaconvert",
-                "akkudoktoreos.optimization.optimization:*",
+                "aeoz.optimization.alpha.alphaconvert",
+                "aeoz.optimization.optimization:*",
                 "world-access",
             ),
             # A module that only ends in "prepare" is not parameter preparation.
             (
-                "akkudoktoreos.optimization.alpha.unprepare",
-                "akkudoktoreos.config.config",
+                "aeoz.optimization.alpha.unprepare",
+                "aeoz.config.config",
                 "world-access",
             ),
             # Neither is a plain module prepare.py.
             (
-                "akkudoktoreos.optimization.alpha.prepare",
-                "akkudoktoreos.config.config",
+                "aeoz.optimization.alpha.prepare",
+                "aeoz.config.config",
                 "world-access",
             ),
             # Parameter preparation does not read EMS state either.
             (
-                "akkudoktoreos.optimization.alpha.alphaprepare",
-                "akkudoktoreos.core.coreabc:get_ems",
+                "aeoz.optimization.alpha.alphaprepare",
+                "aeoz.core.coreabc:get_ems",
                 "world-access",
             ),
             (
-                "akkudoktoreos.optimization.alpha.alphaprepare",
-                "akkudoktoreos.core.ems",
+                "aeoz.optimization.alpha.alphaprepare",
+                "aeoz.core.ems",
                 "world-access",
             ),
             # The EMS run cache, also banned in parameter preparation.
             (
-                "akkudoktoreos.optimization.alpha.alphaprepare",
-                "akkudoktoreos.core.cache",
+                "aeoz.optimization.alpha.alphaprepare",
+                "aeoz.core.cache",
                 "world-access",
             ),
             # Configuration read through a utility.
             (
-                "akkudoktoreos.optimization.alpha.alphainterpolator",
-                "akkudoktoreos.utils.gridinterpolator:configured_grid_interpolator_backend",
+                "aeoz.optimization.alpha.alphainterpolator",
+                "aeoz.utils.gridinterpolator:configured_grid_interpolator_backend",
                 "world-access",
             ),
             # Configuration reached through the parameter preparation.
             (
-                "akkudoktoreos.optimization.alpha.alphaconvert",
-                "akkudoktoreos.optimization.alpha.alphaprepare",
+                "aeoz.optimization.alpha.alphaconvert",
+                "aeoz.optimization.alpha.alphaprepare",
                 "preparation",
             ),
             (
-                "akkudoktoreos.optimization.alpha.alphavisualize",
-                "akkudoktoreos.optimization.alpha.prepare.alphadevices",
+                "aeoz.optimization.alpha.alphavisualize",
+                "aeoz.optimization.alpha.prepare.alphadevices",
                 "preparation",
             ),
             # The parameter preparation reaching the server.
             (
-                "akkudoktoreos.optimization.alpha.alphaprepare",
-                "akkudoktoreos.server.rest.error",
+                "aeoz.optimization.alpha.alphaprepare",
+                "aeoz.server.rest.error",
                 "world-access",
             ),
             # The package may re-export the preparation.
             (
-                "akkudoktoreos.optimization.alpha.alphaconvert",
-                "akkudoktoreos.optimization.alpha",
+                "aeoz.optimization.alpha.alphaconvert",
+                "aeoz.optimization.alpha",
                 "preparation",
             ),
             # The optimizer module may re-export the preparation.
             (
-                "akkudoktoreos.optimization.alpha.alphaconvert",
-                "akkudoktoreos.optimization.alpha.alphaoptimizer",
+                "aeoz.optimization.alpha.alphaconvert",
+                "aeoz.optimization.alpha.alphaoptimizer",
                 "preparation",
             ),
             (
-                "akkudoktoreos.devices.alpha.battery",
-                "akkudoktoreos.optimization.alpha.alphaoptimizer",
+                "aeoz.devices.alpha.battery",
+                "aeoz.optimization.alpha.alphaoptimizer",
                 "preparation",
             ),
             # Pydantic in the simulation.
             (
-                "akkudoktoreos.optimization.alpha.devices.alphabattery",
+                "aeoz.optimization.alpha.devices.alphabattery",
                 "pydantic",
                 "optimizer-pydantic",
             ),
             (
-                "akkudoktoreos.optimization.alpha.alphaparameters",
-                "akkudoktoreos.core.pydantic",
+                "aeoz.optimization.alpha.alphaparameters",
+                "aeoz.core.pydantic",
                 "optimizer-pydantic",
             ),
             # Only the settings model under optimization/ may import config.configabc.
             (
-                "akkudoktoreos.devices.alpha.alphasettings",
-                "akkudoktoreos.config.configabc",
+                "aeoz.devices.alpha.alphasettings",
+                "aeoz.config.configabc",
                 "world-access",
             ),
         ],
@@ -626,66 +626,66 @@ class TestOptimizerArchitecture:
         ("module", "imported"),
         [
             # Parameter preparation reads the world.
-            ("akkudoktoreos.optimization.alpha.alphaprepare", "akkudoktoreos.config.config"),
+            ("aeoz.optimization.alpha.alphaprepare", "aeoz.config.config"),
             (
-                "akkudoktoreos.optimization.alpha.prepare.alphadevices",
-                "akkudoktoreos.config.config",
+                "aeoz.optimization.alpha.prepare.alphadevices",
+                "aeoz.config.config",
             ),
             (
-                "akkudoktoreos.optimization.alpha.alphaprepare",
-                "akkudoktoreos.core.coreabc:get_prediction",
+                "aeoz.optimization.alpha.alphaprepare",
+                "aeoz.core.coreabc:get_prediction",
             ),
             (
-                "akkudoktoreos.optimization.alpha.alphaprepare",
-                "akkudoktoreos.optimization.optimization:OptimizationCommonSettings",
+                "aeoz.optimization.alpha.alphaprepare",
+                "aeoz.optimization.optimization:OptimizationCommonSettings",
             ),
             # The settings model defines optimization.<name>.
             (
-                "akkudoktoreos.optimization.alpha.alphasettings",
-                "akkudoktoreos.config.configabc",
+                "aeoz.optimization.alpha.alphasettings",
+                "aeoz.config.configabc",
             ),
             # The optimizer, the package and the preparation itself use the preparation.
             (
-                "akkudoktoreos.optimization.alpha.alphaoptimizer",
-                "akkudoktoreos.optimization.alpha.alphaprepare",
+                "aeoz.optimization.alpha.alphaoptimizer",
+                "aeoz.optimization.alpha.alphaprepare",
             ),
             (
-                "akkudoktoreos.optimization.alpha",
-                "akkudoktoreos.optimization.alpha.alphaprepare",
+                "aeoz.optimization.alpha",
+                "aeoz.optimization.alpha.alphaprepare",
             ),
             (
-                "akkudoktoreos.optimization.alpha.prepare.alphadevices",
-                "akkudoktoreos.optimization.alpha.alphaprepare",
+                "aeoz.optimization.alpha.prepare.alphadevices",
+                "aeoz.optimization.alpha.alphaprepare",
             ),
             (
-                "akkudoktoreos.optimization.alpha.alphaoptimizer",
-                "akkudoktoreos.optimization.alpha",
+                "aeoz.optimization.alpha.alphaoptimizer",
+                "aeoz.optimization.alpha",
             ),
-            ("akkudoktoreos.optimization.alpha", "akkudoktoreos.optimization.alpha.alphaoptimizer"),
+            ("aeoz.optimization.alpha", "aeoz.optimization.alpha.alphaoptimizer"),
             # Generic utilities and the output contract.
-            ("akkudoktoreos.devices.alpha.battery", "akkudoktoreos.utils.datetimeutil"),
-            ("akkudoktoreos.optimization.alpha.alphasolution", "akkudoktoreos.core.emplan"),
+            ("aeoz.devices.alpha.battery", "aeoz.utils.datetimeutil"),
+            ("aeoz.optimization.alpha.alphasolution", "aeoz.core.emplan"),
             (
-                "akkudoktoreos.optimization.alpha.alphaconvert",
-                "akkudoktoreos.optimization.optimization:OptimizationSolution",
+                "aeoz.optimization.alpha.alphaconvert",
+                "aeoz.optimization.optimization:OptimizationSolution",
             ),
             # Outside code importing the optimizer's package.
-            ("akkudoktoreos.core.ems", "akkudoktoreos.optimization.alpha"),
-            ("akkudoktoreos.core.ems", "akkudoktoreos.optimization.alpha:AlphaOptimizer"),
+            ("aeoz.core.ems", "aeoz.optimization.alpha"),
+            ("aeoz.core.ems", "aeoz.optimization.alpha:AlphaOptimizer"),
             # Pydantic where external input arrives.
-            ("akkudoktoreos.optimization.alpha.alpharequest", "pydantic"),
-            ("akkudoktoreos.optimization.alpha.alphasettings", "akkudoktoreos.core.pydantic"),
-            ("akkudoktoreos.optimization.alpha.alphaapi", "pydantic"),
-            ("akkudoktoreos.optimization.alpha.alphaprepare", "pydantic"),
+            ("aeoz.optimization.alpha.alpharequest", "pydantic"),
+            ("aeoz.optimization.alpha.alphasettings", "aeoz.core.pydantic"),
+            ("aeoz.optimization.alpha.alphaapi", "pydantic"),
+            ("aeoz.optimization.alpha.alphaprepare", "pydantic"),
             # Pydantic outside optimizers.
-            ("akkudoktoreos.core.emplan", "pydantic"),
+            ("aeoz.core.emplan", "pydantic"),
             # Harmless names from core.coreabc.
             (
-                "akkudoktoreos.optimization.alpha.alpha",
-                "akkudoktoreos.core.coreabc:documentation_mode",
+                "aeoz.optimization.alpha.alpha",
+                "aeoz.core.coreabc:documentation_mode",
             ),
             # Third-party imports.
-            ("akkudoktoreos.devices.alpha.battery", "numpy"),
+            ("aeoz.devices.alpha.battery", "numpy"),
         ],
     )
     def test_allows(self, module: str, imported: str) -> None:
@@ -700,8 +700,8 @@ class TestOptimizerArchitecture:
         (package / "optimization" / "empty").mkdir()
         _write(package / "devices" / "alpha" / "battery.py")
         assert _discover_optimizers(tmp_path) == {
-            "alpha": ("akkudoktoreos.optimization.alpha", "akkudoktoreos.devices.alpha"),
-            "beta": ("akkudoktoreos.optimization.beta",),
+            "alpha": ("aeoz.optimization.alpha", "aeoz.devices.alpha"),
+            "beta": ("aeoz.optimization.beta",),
         }
 
     def test_module_names_match_case_exactly(
@@ -732,45 +732,45 @@ class TestOptimizerArchitecture:
 
     def test_recognises_preparation_package(self, tmp_path: Path) -> None:
         """``prepare/`` counts as parameter preparation only as a package."""
-        module = "akkudoktoreos.optimization.alpha.prepare"
+        module = "aeoz.optimization.alpha.prepare"
         assert not _is_preparation(module, "alpha", tmp_path)
         _write(tmp_path / PACKAGE / "optimization" / "alpha" / "prepare" / "__init__.py")
         assert _is_preparation(module, "alpha", tmp_path)
 
     def test_settings_imports_configabc_as_module(self, tmp_path: Path) -> None:
-        """``from akkudoktoreos.config import configabc`` depends on configabc only."""
+        """``from aeoz.config import configabc`` depends on configabc only."""
         path = tmp_path / "alphasettings.py"
-        _write(path, "from akkudoktoreos.config import configabc\n")
-        module = "akkudoktoreos.optimization.alpha.alphasettings"
+        _write(path, "from aeoz.config import configabc\n")
+        module = "aeoz.optimization.alpha.alphasettings"
         imported = list(_imports(path, module))
-        assert "akkudoktoreos.config" not in imported
+        assert "aeoz.config" not in imported
         assert [v for i in imported for v in _check(module, i, SYNTHETIC_OPTIMIZERS)] == []
 
     def test_resolves_relative_imports(self, tmp_path: Path) -> None:
         """A relative import is checked like the absolute one it stands for."""
         path = tmp_path / "alphaconvert.py"
         _write(path, "from ...config import config\n")
-        module = "akkudoktoreos.optimization.alpha.alphaconvert"
+        module = "aeoz.optimization.alpha.alphaconvert"
         imported = list(_imports(path, module))
-        assert "akkudoktoreos.config.config" in imported
+        assert "aeoz.config.config" in imported
         violations = {v for i in imported for v in _check(module, i, SYNTHETIC_OPTIMIZERS)}
-        assert violations == {Violation("world-access", module, "akkudoktoreos.config.config")}
+        assert violations == {Violation("world-access", module, "aeoz.config.config")}
 
     @pytest.mark.parametrize(
         "source",
         [
-            "from akkudoktoreos.core.pydantic import PydanticDateTimeDataFrame\n",
-            "from akkudoktoreos.devices.devicesabc import ApplianceOperationMode, "
+            "from aeoz.core.pydantic import PydanticDateTimeDataFrame\n",
+            "from aeoz.devices.devicesabc import ApplianceOperationMode, "
             "BatteryOperationMode\n",
-            "from akkudoktoreos.config.configabc import TimeWindow, TimeWindowSequence\n",
-            "from akkudoktoreos.optimization.optimization import OptimizationSolution\n",
+            "from aeoz.config.configabc import TimeWindow, TimeWindowSequence\n",
+            "from aeoz.optimization.optimization import OptimizationSolution\n",
         ],
     )
     def test_allows_contract_names(self, tmp_path: Path, source: str) -> None:
         """Contract names may be imported from modules that are otherwise banned."""
         path = tmp_path / "alphaconvert.py"
         _write(path, source)
-        module = "akkudoktoreos.optimization.alpha.alphaconvert"
+        module = "aeoz.optimization.alpha.alphaconvert"
         imported = list(_imports(path, module))
         assert [v for i in imported for v in _check(module, i, SYNTHETIC_OPTIMIZERS)] == []
 
@@ -778,28 +778,28 @@ class TestOptimizerArchitecture:
         ("module", "source", "rule"),
         [
             (
-                "akkudoktoreos.optimization.alpha.alphaparameters",
-                "from akkudoktoreos.config.configabc import TimeWindowSequence\n",
+                "aeoz.optimization.alpha.alphaparameters",
+                "from aeoz.config.configabc import TimeWindowSequence\n",
                 "world-access",
             ),
             (
-                "akkudoktoreos.optimization.alpha.devices.alphabattery",
-                "from akkudoktoreos.devices.devicesabc import BatteryOperationMode\n",
+                "aeoz.optimization.alpha.devices.alphabattery",
+                "from aeoz.devices.devicesabc import BatteryOperationMode\n",
                 "world-access",
             ),
             (
-                "akkudoktoreos.optimization.alpha.alphasimulation",
-                "from akkudoktoreos.core.pydantic import PydanticDateTimeDataFrame\n",
+                "aeoz.optimization.alpha.alphasimulation",
+                "from aeoz.core.pydantic import PydanticDateTimeDataFrame\n",
                 "optimizer-pydantic",
             ),
             (
-                "akkudoktoreos.optimization.alpha.alphaconvert",
-                "from akkudoktoreos.config.configabc import *\n",
+                "aeoz.optimization.alpha.alphaconvert",
+                "from aeoz.config.configabc import *\n",
                 "world-access",
             ),
             (
-                "akkudoktoreos.optimization.alpha.alphaconvert",
-                "import akkudoktoreos.devices.devicesabc as modes\n",
+                "aeoz.optimization.alpha.alphaconvert",
+                "import aeoz.devices.devicesabc as modes\n",
                 "world-access",
             ),
         ],
@@ -818,29 +818,29 @@ class TestOptimizerArchitecture:
         ("source", "expected"),
         [
             (
-                "from akkudoktoreos.core.pydantic import PydanticBaseModel, "
+                "from aeoz.core.pydantic import PydanticBaseModel, "
                 "PydanticDateTimeDataFrame\n",
                 Violation(
                     "optimizer-pydantic",
-                    "akkudoktoreos.optimization.alpha.alphaconvert",
-                    "akkudoktoreos.core.pydantic",
+                    "aeoz.optimization.alpha.alphaconvert",
+                    "aeoz.core.pydantic",
                 ),
             ),
             (
-                "from akkudoktoreos.devices.devicesabc import BatteryOperationMode, "
+                "from aeoz.devices.devicesabc import BatteryOperationMode, "
                 "validate_efficiency_curve\n",
                 Violation(
                     "world-access",
-                    "akkudoktoreos.optimization.alpha.alphaconvert",
-                    "akkudoktoreos.devices.devicesabc",
+                    "aeoz.optimization.alpha.alphaconvert",
+                    "aeoz.devices.devicesabc",
                 ),
             ),
             (
-                "import akkudoktoreos.config.configabc\n",
+                "import aeoz.config.configabc\n",
                 Violation(
                     "world-access",
-                    "akkudoktoreos.optimization.alpha.alphaconvert",
-                    "akkudoktoreos.config.configabc",
+                    "aeoz.optimization.alpha.alphaconvert",
+                    "aeoz.config.configabc",
                 ),
             ),
         ],
@@ -851,7 +851,7 @@ class TestOptimizerArchitecture:
         """Any other name, or the whole module, from such a module is a violation."""
         path = tmp_path / "alphaconvert.py"
         _write(path, source)
-        module = "akkudoktoreos.optimization.alpha.alphaconvert"
+        module = "aeoz.optimization.alpha.alphaconvert"
         imported = list(_imports(path, module))
         violations = {v for i in imported for v in _check(module, i, SYNTHETIC_OPTIMIZERS)}
         assert violations == {expected}
@@ -863,14 +863,14 @@ class TestPydanticImport:
     @pytest.mark.parametrize(
         ("module", "source"),
         [
-            ("akkudoktoreos.prediction.pvforecast", "from pydantic import Field\n"),
-            ("akkudoktoreos.server.dash.carditems", "from pydantic_core import PydanticUndefined\n"),
-            ("akkudoktoreos.config.config", "import pydantic_settings\n"),
-            ("akkudoktoreos.core.dataabc", "from numpydantic import NDArray\n"),
-            ("akkudoktoreos.server.dash.configuration", "from pydantic.fields import FieldInfo\n"),
-            ("akkudoktoreos.core.emplan", "from pydantic_extra_types.pendulum_dt import Date\n"),
+            ("aeoz.prediction.pvforecast", "from pydantic import Field\n"),
+            ("aeoz.server.dash.carditems", "from pydantic_core import PydanticUndefined\n"),
+            ("aeoz.config.config", "import pydantic_settings\n"),
+            ("aeoz.core.dataabc", "from numpydantic import NDArray\n"),
+            ("aeoz.server.dash.configuration", "from pydantic.fields import FieldInfo\n"),
+            ("aeoz.core.emplan", "from pydantic_extra_types.pendulum_dt import Date\n"),
             ("tests.test_presence", "from pydantic import ValidationError\n"),
-            ("akkudoktoreos.thermal.thermalmodels", "def f():\n    import pydantic\n"),
+            ("aeoz.thermal.thermalmodels", "def f():\n    import pydantic\n"),
         ],
     )
     def test_detects_direct_import(self, tmp_path: Path, module: str, source: str) -> None:
@@ -882,12 +882,12 @@ class TestPydanticImport:
     @pytest.mark.parametrize(
         ("module", "source"),
         [
-            ("akkudoktoreos.prediction.pvforecast", "from akkudoktoreos.core.pydantic import Field\n"),
-            ("tests.test_presence", "from akkudoktoreos.core.pydantic import ValidationError\n"),
-            ("akkudoktoreos.core.pydantic", "from pydantic import BaseModel\n"),
-            ("akkudoktoreos.utils.datetimeutil", "from pydantic_core import core_schema\n"),
+            ("aeoz.prediction.pvforecast", "from aeoz.core.pydantic import Field\n"),
+            ("tests.test_presence", "from aeoz.core.pydantic import ValidationError\n"),
+            ("aeoz.core.pydantic", "from pydantic import BaseModel\n"),
+            ("aeoz.utils.datetimeutil", "from pydantic_core import core_schema\n"),
             # A package whose name only starts with "pydantic".
-            ("akkudoktoreos.core.cache", "import pydanticx\n"),
+            ("aeoz.core.cache", "import pydanticx\n"),
         ],
     )
     def test_allows(self, tmp_path: Path, module: str, source: str) -> None:

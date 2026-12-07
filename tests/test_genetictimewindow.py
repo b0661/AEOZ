@@ -5,14 +5,14 @@ from typing import Any
 import numpy as np
 import pytest
 
-from akkudoktoreos.config.configabc import CycleTimeWindowSequence
-from akkudoktoreos.optimization.genetic.devices.genetichomeappliance import (
+from aeoz.config.configabc import CycleTimeWindowSequence
+from aeoz.optimization.genetic.devices.genetichomeappliance import (
     GeneticHomeAppliance,
 )
-from akkudoktoreos.optimization.genetic.geneticrequest import (
+from aeoz.optimization.genetic.geneticrequest import (
     GeneticHomeApplianceRequest,
 )
-from akkudoktoreos.utils.datetimeutil import to_datetime, to_duration
+from aeoz.utils.datetimeutil import to_datetime, to_duration
 
 WINDOWS: list[dict[str, Any]] = [
     # Plain window per cycle, two windows sharing cycle 1.

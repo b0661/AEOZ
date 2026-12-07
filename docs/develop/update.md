@@ -80,7 +80,7 @@ Then start the container again using your normal `docker run` command.
 Check logs:
 
 ```bash
-docker logs akkudoktoreos
+docker logs aeoz
 ```
 
 Then visit:

@@ -106,7 +106,7 @@ requires = ["setuptools>=84.2.1", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [tool.fastapi]
-entrypoint = "akkudoktoreos.server.eos:run_eos"
+entrypoint = "aeoz.server.eos:run_eos"
 
 [tool.setuptools.dynamic]
 # version.txt must be generated
@@ -114,10 +114,10 @@ version = { file = "version.txt" }
 
 [tool.setuptools.packages.find]
 where = ["src/"]
-include = ["akkudoktoreos*"]
+include = ["aeoz*"]
 
 [tool.setuptools.package-data]
-akkudoktoreos = ["*.json", "data/*.npz", "data/profile/*/*.json"]
+aeoz = ["*.json", "data/*.npz", "data/profile/*/*.json"]
 
 [tool.pyright]
 # used in Pylance extension for language server
@@ -179,7 +179,7 @@ markers = [
 ]
 filterwarnings = [
     # Treat pandas 4 deprecations in AEOZ code as errors; upstream callers remain visible.
-    "error::pandas.errors.Pandas4Warning:akkudoktoreos\\.",
+    "error::pandas.errors.Pandas4Warning:aeoz\\.",
     # pvlib may exercise SciPy's root solver at night/zero irradiance; the resulting
     # PV output is explicitly verified as zero by integration tests.
     "ignore:invalid value encountered in divide:RuntimeWarning:scipy\\.optimize\\._chandrupatla",
@@ -201,7 +201,7 @@ incremental = false
 init_typed = true
 
 [[tool.mypy.overrides]]
-module = "akkudoktoreos.*"
+module = "aeoz.*"
 disallow_untyped_defs = true
 
 [[tool.mypy.overrides]]
@@ -251,7 +251,7 @@ suggestion = "single_test_prefix_alnum"
 # Production Python modules.
 [[tool.eos-filename-linter.rules]]
 name = "python source module: lowercase letters and digits without underscores or hyphens"
-paths = ["src/akkudoktoreos/**/*.py"]
+paths = ["src/aeoz/**/*.py"]
 pattern = "^[a-z][a-z0-9]*\\.py$"
 allowed_names = ["__init__.py", "_version_date.py"]
 suggestion = "lowercase_alnum"

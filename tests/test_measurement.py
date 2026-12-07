@@ -8,18 +8,18 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pendulum import datetime, duration
 
-from akkudoktoreos.core.coreabc import get_measurement
-from akkudoktoreos.core.dataabc import DataSequence
-from akkudoktoreos.core.databaseabc import DatabaseTimestamp
-from akkudoktoreos.core.pydantic import ValidationError
-from akkudoktoreos.measurement.measurement import (
+from aeoz.core.coreabc import get_measurement
+from aeoz.core.dataabc import DataSequence
+from aeoz.core.databaseabc import DatabaseTimestamp
+from aeoz.core.pydantic import ValidationError
+from aeoz.measurement.measurement import (
     MeasurementChannelSettings,
     MeasurementCommonSettings,
     MeasurementDataRecord,
 )
-from akkudoktoreos.measurement.quality import MeasurementSample, SampleQuality
-from akkudoktoreos.server.rest.measurement import router as measurement_router
-from akkudoktoreos.utils.datetimeutil import (
+from aeoz.measurement.quality import MeasurementSample, SampleQuality
+from aeoz.server.rest.measurement import router as measurement_router
+from aeoz.utils.datetimeutil import (
     compare_datetimes,
     to_datetime,
     to_duration,

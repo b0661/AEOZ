@@ -6,10 +6,10 @@ from pathlib import Path
 import numpy.testing as npt
 import pytest
 
-from akkudoktoreos.config.config import ConfigEOS
-from akkudoktoreos.core.coreabc import get_ems
-from akkudoktoreos.prediction.feedintariffimport import FeedInTariffImport
-from akkudoktoreos.utils.datetimeutil import to_datetime, to_duration
+from aeoz.config.config import ConfigEOS
+from aeoz.core.coreabc import get_ems
+from aeoz.prediction.feedintariffimport import FeedInTariffImport
+from aeoz.utils.datetimeutil import to_datetime, to_duration
 
 START = "2026-11-10T00:00:00+01:00"
 TARIFF_WH = [0.000079, 0.000081, 0.000079, 0.0000795, 0.00008, 0.000078]

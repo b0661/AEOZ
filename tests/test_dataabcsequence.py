@@ -9,9 +9,9 @@ import pendulum
 import pytest
 import pytest_asyncio
 
-from akkudoktoreos.config.configabc import SettingsBaseModel
-from akkudoktoreos.core.coreabc import get_ems
-from akkudoktoreos.core.dataabc import (
+from aeoz.config.configabc import SettingsBaseModel
+from aeoz.core.coreabc import get_ems
+from aeoz.core.dataabc import (
     DataABC,
     DataContainer,
     DataImportProvider,
@@ -19,9 +19,9 @@ from akkudoktoreos.core.dataabc import (
     DataRecord,
     DataSequence,
 )
-from akkudoktoreos.core.databaseabc import DatabaseTimestamp
-from akkudoktoreos.core.pydantic import Field, ValidationError
-from akkudoktoreos.utils.datetimeutil import compare_datetimes, to_datetime, to_duration
+from aeoz.core.databaseabc import DatabaseTimestamp
+from aeoz.core.pydantic import Field, ValidationError
+from aeoz.utils.datetimeutil import compare_datetimes, to_datetime, to_duration
 
 # Derived classes for testing
 # ---------------------------
@@ -1073,7 +1073,7 @@ class TestDataSequence:
         assert pd.isna(values_keep[1])
 
     async def test_raw_none_record_keeps_forecast_gap_and_true_interval_length(self, sequence):
-        from akkudoktoreos.optimization.genetic.geneticforecast import (
+        from aeoz.optimization.genetic.geneticforecast import (
             bounded_forecast_array,
         )
 

@@ -9,14 +9,14 @@ from typing import TypeAlias
 
 import pytest
 
-from akkudoktoreos.adapter.adapter import (
+from aeoz.adapter.adapter import (
     Adapter,
     AdapterCommonSettings,
 )
-from akkudoktoreos.adapter.adapterabc import AdapterContainer
-from akkudoktoreos.adapter.homeassistant import HomeAssistantAdapter
-from akkudoktoreos.adapter.nodered import NodeREDAdapter
-from akkudoktoreos.core.coreabc import get_adapter
+from aeoz.adapter.adapterabc import AdapterContainer
+from aeoz.adapter.homeassistant import HomeAssistantAdapter
+from aeoz.adapter.nodered import NodeREDAdapter
+from aeoz.core.coreabc import get_adapter
 
 # ---------- Typed aliases for fixtures ----------
 AdapterFixture: TypeAlias = Adapter

@@ -7,8 +7,8 @@ import pytest
 from numpy.testing import assert_allclose
 from scipy.linalg import expm
 
-from akkudoktoreos.core.pydantic import TypeAdapter, ValidationError
-from akkudoktoreos.thermal.thermaldistribution import (
+from aeoz.core.pydantic import TypeAdapter, ValidationError
+from aeoz.thermal.thermaldistribution import (
     AirDistributionSettings,
     AirFanLevel,
     DirectDistributionSettings,
@@ -27,7 +27,7 @@ from akkudoktoreos.thermal.thermaldistribution import (
     source_temperature_state_index,
     step_distribution,
 )
-from akkudoktoreos.thermal.thermalmodels import (
+from aeoz.thermal.thermalmodels import (
     ThermalBuildingRC2Parameters,
     ThermalRC2Parameters,
 )

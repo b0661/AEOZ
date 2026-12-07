@@ -11,21 +11,21 @@ from typing import Optional
 import numpy as np
 import pytest
 
-from akkudoktoreos.optimization.ohmrakel42.devices.ohmrakel42appliance import (
+from aeoz.optimization.ohmrakel42.devices.ohmrakel42appliance import (
     ApplianceParams,
 )
-from akkudoktoreos.optimization.ohmrakel42.devices.ohmrakel42inverter import (
+from aeoz.optimization.ohmrakel42.devices.ohmrakel42inverter import (
     InverterParams,
 )
-from akkudoktoreos.optimization.ohmrakel42.devices.ohmrakel42storage import (
+from aeoz.optimization.ohmrakel42.devices.ohmrakel42storage import (
     StorageParams,
 )
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42problem import (
+from aeoz.optimization.ohmrakel42.ohmrakel42problem import (
     GridConnection,
     Plan,
     PlanningProblem,
 )
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42simulate import (
+from aeoz.optimization.ohmrakel42.ohmrakel42simulate import (
     initial_state,
     simulate,
     simulate_batch,

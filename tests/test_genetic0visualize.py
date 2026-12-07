@@ -5,14 +5,14 @@ import numpy as np
 import pytest
 from matplotlib.testing.compare import compare_images
 
-from akkudoktoreos.core.coreabc import get_ems
-from akkudoktoreos.optimization.genetic0 import genetic0prepare
-from akkudoktoreos.optimization.genetic0.genetic0optimizer import Genetic0Optimizer
-from akkudoktoreos.optimization.genetic0.genetic0visualize import (
+from aeoz.core.coreabc import get_ems
+from aeoz.optimization.genetic0 import genetic0prepare
+from aeoz.optimization.genetic0.genetic0optimizer import Genetic0Optimizer
+from aeoz.optimization.genetic0.genetic0visualize import (
     genetic0_generate_example_report,
     genetic0_prepare_visualize,
 )
-from akkudoktoreos.utils.datetimeutil import to_datetime
+from aeoz.utils.datetimeutil import to_datetime
 
 filename = "example_report.pdf"
 

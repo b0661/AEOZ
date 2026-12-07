@@ -1,6 +1,6 @@
 import pytest
 
-from akkudoktoreos.thermal.thermaldiagnostics import planning_components
+from aeoz.thermal.thermaldiagnostics import planning_components
 
 
 class TestThermalDiagnostics:

@@ -17,17 +17,17 @@ import pytest
 import pytest_asyncio
 from pendulum import UTC
 
-from akkudoktoreos.core.coreabc import get_database
-from akkudoktoreos.core.dataabc import (
+from aeoz.core.coreabc import get_database
+from aeoz.core.dataabc import (
     DataContainer,
     DataProvider,
     DataRecord,
     DataSequence,
 )
-from akkudoktoreos.core.database import Database
-from akkudoktoreos.core.databaseabc import DatabaseTimestamp
-from akkudoktoreos.core.pydantic import Field
-from akkudoktoreos.utils.datetimeutil import DateTime, to_datetime, to_duration
+from aeoz.core.database import Database
+from aeoz.core.databaseabc import DatabaseTimestamp
+from aeoz.core.pydantic import Field
+from aeoz.utils.datetimeutil import DateTime, to_datetime, to_duration
 
 # ---------------------------------------------------------------------------
 # Minimal concrete record / sequence / provider
@@ -1292,7 +1292,7 @@ class TestMeasurementCompaction:
         reading holds for a few minutes: 15-minute values give 20 % coverage and the zone
         cannot be planned.
         """
-        from akkudoktoreos.measurement.measurement import (
+        from aeoz.measurement.measurement import (
             Measurement,
             MeasurementDataRecord,
         )

@@ -45,8 +45,8 @@ ARG BUILD_VERSION=dev
 ENV AEOZ_BUILD_VERSION=${BUILD_VERSION}
 RUN python scripts/get_version.py > version.txt
 
-# Install the project itself. Editable, because akkudoktoreos.core.version
-# requires the src/akkudoktoreos layout at runtime; the runtime stage copies
+# Install the project itself. Editable, because aeoz.core.version
+# requires the src/aeoz layout at runtime; the runtime stage copies
 # src/ back in.
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-dev
@@ -123,11 +123,11 @@ EXPOSE 8603
 EXPOSE 8604
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
-    CMD ["python", "-m", "akkudoktoreos.server.containerhealthcheck"]
+    CMD ["python", "-m", "aeoz.server.containerhealthcheck"]
 
 # Ensure EOS and EOSdash bind to 0.0.0.0
 # EOS is started with root privileges. EOS will drop root privileges and switch to user eos.
-CMD ["python", "-m", "akkudoktoreos.server.eos", "--host", "0.0.0.0", "--run_as_user", "eos"]
+CMD ["python", "-m", "aeoz.server.eos", "--host", "0.0.0.0", "--run_as_user", "eos"]
 
 # Persistent data
 # (Not recognized by home assistant add-on management, but there we have /data anyway)

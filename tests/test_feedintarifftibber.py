@@ -6,10 +6,10 @@ from unittest.mock import Mock, patch
 import pytest
 import pytest_asyncio
 
-from akkudoktoreos.core.coreabc import get_ems
-from akkudoktoreos.prediction.elecpricetibber import TibberGraphQLResponse
-from akkudoktoreos.prediction.feedintarifftibber import FeedInTariffTibber
-from akkudoktoreos.utils.datetimeutil import to_datetime, to_duration
+from aeoz.core.coreabc import get_ems
+from aeoz.prediction.elecpricetibber import TibberGraphQLResponse
+from aeoz.prediction.feedintarifftibber import FeedInTariffTibber
+from aeoz.utils.datetimeutil import to_datetime, to_duration
 
 
 def _point(starts_at: str, energy: float, total: float = 0.40) -> dict[str, object]:

@@ -2,8 +2,8 @@
 
 import pytest
 
-from akkudoktoreos.core.pydantic import ValidationError
-from akkudoktoreos.thermal.thermalmodels import (
+from aeoz.core.pydantic import ValidationError
+from aeoz.thermal.thermalmodels import (
     TemperatureInterval,
     ThermalBuildingRC2Parameters,
     ThermalComfortBand,
@@ -12,7 +12,7 @@ from akkudoktoreos.thermal.thermalmodels import (
     ThermalRC2Parameters,
     ThermalState,
 )
-from akkudoktoreos.utils.datetimeutil import Duration, to_datetime
+from aeoz.utils.datetimeutil import Duration, to_datetime
 
 START = to_datetime("2026-01-10T08:00:00Z", in_timezone="UTC")
 

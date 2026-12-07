@@ -5,9 +5,9 @@ from pathlib import Path
 import numpy.testing as npt
 import pytest
 
-from akkudoktoreos.core.coreabc import get_ems
-from akkudoktoreos.prediction.elecpriceimport import ElecPriceImport
-from akkudoktoreos.utils.datetimeutil import compare_datetimes, to_datetime, to_duration
+from aeoz.core.coreabc import get_ems
+from aeoz.prediction.elecpriceimport import ElecPriceImport
+from aeoz.utils.datetimeutil import compare_datetimes, to_datetime, to_duration
 
 DIR_TESTDATA = Path(__file__).absolute().parent.joinpath("testdata")
 

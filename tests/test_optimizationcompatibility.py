@@ -6,14 +6,14 @@ from unittest.mock import Mock
 
 import pytest
 
-from akkudoktoreos.optimization.genetic import geneticprepare
-from akkudoktoreos.optimization.genetic0.genetic0request import (
+from aeoz.optimization.genetic import geneticprepare
+from aeoz.optimization.genetic0.genetic0request import (
     Genetic0EnergyManagementRequest,
 )
-from akkudoktoreos.optimization.genetic.geneticrequest import (
+from aeoz.optimization.genetic.geneticrequest import (
     GeneticEnergyManagementRequest,
 )
-from akkudoktoreos.optimization.optimization import OptimizationAlgorithm
+from aeoz.optimization.optimization import OptimizationAlgorithm
 
 
 @pytest.mark.parametrize(
@@ -50,7 +50,7 @@ async def test_algorithm_result_endpoint_keeps_solution_types_separate(monkeypat
     """Each optimizer serves its own solution from its router (ADR 0005, 0011)."""
     from httpx import ASGITransport, AsyncClient
 
-    from akkudoktoreos.server import eos
+    from aeoz.server import eos
 
     fake = SimpleNamespace(optimizer_run=Mock(return_value=None))
     monkeypatch.setattr(eos, "get_ems", lambda: fake)
@@ -74,7 +74,7 @@ async def test_unknown_algorithm_solution_is_a_problem_response(algorithm):
     """An algorithm without its own solution endpoint gets a 404 problem response, not HTML."""
     from httpx import ASGITransport, AsyncClient
 
-    from akkudoktoreos.server import eos
+    from aeoz.server import eos
 
     async with AsyncClient(
         transport=ASGITransport(app=eos.app, raise_app_exceptions=False), base_url="http://test"
@@ -90,7 +90,7 @@ async def test_unknown_algorithm_solution_is_a_problem_response(algorithm):
 
 @pytest.mark.parametrize("algorithm", ["genetic", "genetic0"])
 def test_device_maps_feed_algorithm_specific_converters(algorithm):
-    from akkudoktoreos.devices.devices import DevicesCommonSettings
+    from aeoz.devices.devices import DevicesCommonSettings
 
     settings = DevicesCommonSettings.model_validate(
         {
@@ -124,7 +124,7 @@ def test_device_maps_feed_algorithm_specific_converters(algorithm):
     appliance: Any
     if algorithm == "genetic0":
         # GENETIC0 converts the device settings in its parameter preparation (ADR 0004).
-        from akkudoktoreos.optimization.genetic0 import genetic0prepare
+        from aeoz.optimization.genetic0 import genetic0prepare
 
         battery = genetic0prepare.battery_request(storage)
         ev = genetic0prepare.electric_vehicle_request(car)

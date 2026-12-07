@@ -10,9 +10,9 @@ from typing import Union
 
 import pytest
 
-from akkudoktoreos.core.pydantic import FieldInfo, PydanticBaseModel
-from akkudoktoreos.prediction.pvforecast import PVForecastPlaneSetting
-from akkudoktoreos.server.dash.configuration import (
+from aeoz.core.pydantic import FieldInfo, PydanticBaseModel
+from aeoz.prediction.pvforecast import PVForecastPlaneSetting
+from aeoz.server.dash.configuration import (
     create_config_details,
     get_default_value,
     get_nested_value,

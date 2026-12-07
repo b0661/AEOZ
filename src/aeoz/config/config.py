@@ -1,0 +1,1419 @@
+"""This module provides functionality to manage and handle configuration for the EOS.
+
+The module including loading, merging, and validating JSON configuration files.
+It also provides utility functions for working directory setup and date handling.
+
+Key features:
+- Loading and merging configurations from default or custom JSON files
+- Validating configurations using Pydantic models
+- Managing directory setups for the application
+"""
+
+import json
+import os
+import shutil
+import sys
+import tempfile
+from copy import deepcopy
+from pathlib import Path
+from typing import Any, Callable, ClassVar, Optional, Type, Union
+
+import pendulum
+from loguru import logger
+from platformdirs import user_config_dir, user_data_dir
+
+# settings
+from aeoz.adapter.adapter import AdapterCommonSettings
+from aeoz.config.configabc import (
+    ConfigSaveMode,
+    SettingsBaseModel,
+    is_home_assistant_addon,
+)
+from aeoz.config.configmigrate import migrate_config_data, migrate_config_file
+from aeoz.core.cachesettings import CacheCommonSettings
+from aeoz.core.coreabc import SingletonMixin
+from aeoz.core.database import DatabaseCommonSettings
+from aeoz.core.decorators import classproperty
+from aeoz.core.emsettings import (
+    EnergyManagementCommonSettings,
+)
+from aeoz.core.logabc import LOGGING_LEVELS
+from aeoz.core.logsettings import LoggingCommonSettings
+from aeoz.core.pydantic import (
+    BaseSettings,
+    Field,
+    JsonConfigSettingsSource,
+    PydanticBaseSettingsSource,
+    PydanticModelNestedValueMixin,
+    SettingsConfigDict,
+    computed_field,
+    deep_merge,
+    field_validator,
+    model_validator,
+)
+from aeoz.core.version import __version__
+from aeoz.devices.devices import DevicesCommonSettings
+from aeoz.measurement.measurement import MeasurementCommonSettings
+from aeoz.optimization.optimization import OptimizationCommonSettings
+from aeoz.prediction.elecfee import ElecFeeCommonSettings
+from aeoz.prediction.elecprice import ElecPriceCommonSettings
+from aeoz.prediction.feedintariff import FeedInTariffCommonSettings
+from aeoz.prediction.load import LoadCommonSettings
+from aeoz.prediction.prediction import PredictionCommonSettings
+from aeoz.prediction.presence import PresenceCommonSettings
+from aeoz.prediction.pvforecast import PVForecastCommonSettings
+from aeoz.prediction.weather import WeatherCommonSettings
+from aeoz.server.dash.dashsettings import EOSdashCommonSettings
+from aeoz.server.rest.cli import cli_argument_parser
+from aeoz.server.server import ServerCommonSettings
+from aeoz.thermal.thermalsettings import ThermalCommonSettings
+from aeoz.utils.datetimeutil import (
+    _canonicalize_tz_name,
+    to_datetime,
+    to_timezone,
+)
+from aeoz.utils.utils import UtilsCommonSettings
+
+
+def get_absolute_path(
+    basepath: Optional[Path | str], subpath: Optional[Path | str]
+) -> Optional[Path]:
+    """Get path based on base path."""
+    if isinstance(basepath, str):
+        basepath = Path(basepath)
+    if subpath is None:
+        return basepath
+
+    if isinstance(subpath, str):
+        subpath = Path(subpath)
+    if subpath.is_absolute():
+        return subpath
+    if basepath is not None:
+        return basepath.joinpath(subpath)
+    return None
+
+
+def default_data_folder_path() -> Path:
+    """Provide default data folder path.
+
+    1. From AEOZ_DATA_DIR env
+    2. From AEOZ_DIR env
+    3. From platform specific default path
+    4. Current working directory
+
+    Note:
+        When running as Home Assistant add-on the path is fixed to /data.
+    """
+    if is_home_assistant_addon():
+        return Path("/data")
+
+    # 1. From AEOZ_DATA_DIR env
+    if env_dir := os.getenv(ConfigEOS.APP_ENV_DATA_DIR):
+        try:
+            data_dir = Path(env_dir).resolve()
+            data_dir.mkdir(parents=True, exist_ok=True)
+            return data_dir
+        except Exception as e:
+            logger.warning(f"Could not setup data folder {data_dir}: {e}")
+
+    # 2. From AEOZ_DIR env
+    if env_dir := os.getenv(ConfigEOS.APP_ENV_DIR):
+        try:
+            data_dir = Path(env_dir).resolve()
+            data_dir.mkdir(parents=True, exist_ok=True)
+            return data_dir
+        except Exception as e:
+            logger.warning(f"Could not setup data folder {data_dir}: {e}")
+
+    # 3. From platform specific default path
+    try:
+        data_dir = Path(user_data_dir(ConfigEOS.APP_PACKAGE, False))
+        if data_dir is not None:
+            data_dir.mkdir(parents=True, exist_ok=True)
+            return data_dir
+    except Exception as e:
+        logger.warning(f"Could not setup data folder {data_dir}: {e}")
+
+    # 4. Current working directory
+    return Path.cwd()
+
+
+class GeneralSettings(SettingsBaseModel):
+    """General settings."""
+
+    # Legacy configuration-path metadata populated by ConfigEOS._setup_config_file.
+    _config_file_path: ClassVar[Path | None] = None
+    _config_folder_path: ClassVar[Path | None] = None
+
+    config_save_mode: ConfigSaveMode = Field(
+        default=ConfigSaveMode.AUTOMATIC,
+        json_schema_extra={
+            "description": (
+                "Configuration file save mode for configuration changes "
+                "['MANUAL', 'AUTOMATIC']. Defaults to 'AUTOMATIC'."
+            ),
+        },
+        examples=["AUTOMATIC", "MANUAL"],
+    )
+
+    config_save_interval_sec: int = Field(
+        default=60,
+        ge=5,
+        json_schema_extra={
+            "description": ("Automatic configuration file saving interval [seconds]."),
+            "examples": [60],
+        },
+    )
+
+    home_assistant_addon: bool = Field(
+        default_factory=is_home_assistant_addon,
+        json_schema_extra={"description": "EOS is running as home assistant add-on."},
+        exclude=True,
+    )
+
+    version: Optional[str] = Field(
+        default=None,  # keep None here, will be set elsewhere
+        json_schema_extra={"description": "Configuration file version."},
+        examples=["0.0.0"],
+    )
+
+    data_folder_path: Path = Field(
+        default_factory=default_data_folder_path,
+        json_schema_extra={
+            "description": "Path to EOS data folder.",
+        },
+    )
+
+    # Validate this raw default to Path. Retain the string so
+    # exclude_defaults preserves the output path in migrated configurations.
+    data_output_subpath: Optional[Path] = Field(
+        default="output",
+        validate_default=True,
+        json_schema_extra={"description": "Sub-path for the EOS output data folder."},
+    )
+
+    latitude: Optional[float] = Field(
+        default=52.52,
+        ge=-90.0,
+        le=90.0,
+        json_schema_extra={
+            "description": "Latitude in decimal degrees between -90 and 90. North is positive (ISO 19115) (°)"
+        },
+    )
+    longitude: Optional[float] = Field(
+        default=13.405,
+        ge=-180.0,
+        le=180.0,
+        json_schema_extra={"description": "Longitude in decimal degrees within -180 to 180 (°)"},
+    )
+
+    timezone_override: Optional[str] = Field(
+        default=None,
+        json_schema_extra={
+            "description": (
+                "IANA timezone name, e.g. 'Europe/Berlin'. If set, 'timezone' is this "
+                "value instead of the timezone looked up from latitude and longitude, "
+                "and the lookup data (~25 MB) is never loaded. Defaults to None (look up)."
+            ),
+            "examples": [None, "Europe/Berlin"],
+        },
+    )
+
+    @field_validator("timezone_override", mode="after")
+    @classmethod
+    def validate_timezone_override(cls, value: Optional[str]) -> Optional[str]:
+        """Ensure the timezone override is a known IANA timezone name."""
+        if value is None:
+            return None
+        try:
+            name = pendulum.timezone(value).name
+        except Exception as e:
+            raise ValueError(f"Unknown timezone '{value}'.") from e
+        return _canonicalize_tz_name(name)
+
+    # Computed fields
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def timezone(self) -> Optional[str]:
+        """Timezone: 'timezone_override' if set, else looked up from latitude and longitude."""
+        if self.timezone_override is not None:
+            return self.timezone_override
+        if self.latitude is not None and self.longitude is not None:
+            return to_timezone(location=(self.latitude, self.longitude), as_string=True)
+        return None
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def data_output_path(self) -> Optional[Path]:
+        """Computed data_output_path based on data_folder_path."""
+        if self.home_assistant_addon:
+            # Only /data is persistent for home assistant add-on
+            return Path("/data/output")
+        return get_absolute_path(self.data_folder_path, self.data_output_subpath)
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def config_folder_path(self) -> Optional[Path]:
+        """Path to the EOS configuration directory."""
+        return self.config._config_file_path.parent
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def config_file_path(self) -> Optional[Path]:
+        """Path to the EOS configuration file."""
+        return self.config._config_file_path
+
+    compatible_versions: ClassVar[list[str]] = [__version__]
+
+    @field_validator("data_folder_path", mode="after")
+    @classmethod
+    def validate_data_folder_path(cls, value: Optional[Union[str, Path]]) -> Path:
+        """Ensure dir is available."""
+        if is_home_assistant_addon():
+            # Force to home assistant add-on /data directory
+            return Path("/data")
+        if value is None:
+            return default_data_folder_path()
+        if isinstance(value, str):
+            value = Path(value)
+        try:
+            value.resolve()
+            value.mkdir(parents=True, exist_ok=True)
+        except Exception:
+            raise ValueError(f"Data folder path '{value}' is not a directory.")
+        return value
+
+
+class SettingsEOS(BaseSettings, PydanticModelNestedValueMixin):
+    """Settings for all the EOS.
+
+    Only used to update the configuration with specific settings.
+    """
+
+    general: Optional[GeneralSettings] = Field(
+        default=None, json_schema_extra={"description": "General Settings"}
+    )
+    cache: Optional[CacheCommonSettings] = Field(
+        default=None, json_schema_extra={"description": "Cache Settings"}
+    )
+    database: Optional[DatabaseCommonSettings] = Field(
+        default=None, json_schema_extra={"description": "Database Settings"}
+    )
+    ems: Optional[EnergyManagementCommonSettings] = Field(
+        default=None, json_schema_extra={"description": "Energy Management Settings"}
+    )
+    logging: Optional[LoggingCommonSettings] = Field(
+        default=None, json_schema_extra={"description": "Logging Settings"}
+    )
+    devices: Optional[DevicesCommonSettings] = Field(
+        default=None, json_schema_extra={"description": "Devices Settings"}
+    )
+    thermal: Optional[ThermalCommonSettings] = Field(
+        default=None,
+        json_schema_extra={
+            "description": "Optional thermal planning settings; disabled by default."
+        },
+    )
+    measurement: Optional[MeasurementCommonSettings] = Field(
+        default=None, json_schema_extra={"description": "Measurement Settings"}
+    )
+    optimization: Optional[OptimizationCommonSettings] = Field(
+        default=None, json_schema_extra={"description": "Optimization Settings"}
+    )
+    prediction: Optional[PredictionCommonSettings] = Field(
+        default=None, json_schema_extra={"description": "Prediction Settings"}
+    )
+    presence: Optional[PresenceCommonSettings] = Field(
+        default=None,
+        json_schema_extra={"description": "Optional learned presence prediction settings"},
+    )
+    elecfee: Optional[ElecFeeCommonSettings] = Field(
+        default=None, json_schema_extra={"description": "Electricity Fee Settings"}
+    )
+    elecprice: Optional[ElecPriceCommonSettings] = Field(
+        default=None, json_schema_extra={"description": "Electricity Price Settings"}
+    )
+    feedintariff: Optional[FeedInTariffCommonSettings] = Field(
+        default=None, json_schema_extra={"description": "Feed In Tariff Settings"}
+    )
+    load: Optional[LoadCommonSettings] = Field(
+        default=None, json_schema_extra={"description": "Load Settings"}
+    )
+    pvforecast: Optional[PVForecastCommonSettings] = Field(
+        default=None, json_schema_extra={"description": "PV Forecast Settings"}
+    )
+    weather: Optional[WeatherCommonSettings] = Field(
+        default=None, json_schema_extra={"description": "Weather Settings"}
+    )
+    server: Optional[ServerCommonSettings] = Field(
+        default=None, json_schema_extra={"description": "Server Settings"}
+    )
+    utils: Optional[UtilsCommonSettings] = Field(
+        default=None, json_schema_extra={"description": "Utilities Settings"}
+    )
+    adapter: Optional[AdapterCommonSettings] = Field(
+        default=None, json_schema_extra={"description": "Adapter Settings"}
+    )
+    eosdash: Optional[EOSdashCommonSettings] = Field(
+        default=None, json_schema_extra={"description": "EOS-Dash Settings"}
+    )
+
+    model_config = SettingsConfigDict(
+        env_nested_delimiter="__",
+        nested_model_default_partial_update=True,
+        env_prefix="AEOZ_",
+        ignored_types=(classproperty,),
+    )
+
+
+class SettingsEOSDefaults(SettingsEOS):
+    """Settings for all of EOS with defaults.
+
+    Used by ConfigEOS instance to make all fields available.
+    """
+
+    general: GeneralSettings = Field(default_factory=GeneralSettings)
+    cache: CacheCommonSettings = Field(default_factory=CacheCommonSettings)
+    database: DatabaseCommonSettings = Field(default_factory=DatabaseCommonSettings)
+    ems: EnergyManagementCommonSettings = Field(default_factory=EnergyManagementCommonSettings)
+    logging: LoggingCommonSettings = Field(default_factory=LoggingCommonSettings)
+    devices: DevicesCommonSettings = Field(default_factory=DevicesCommonSettings)
+    thermal: ThermalCommonSettings = Field(default_factory=ThermalCommonSettings)
+    measurement: MeasurementCommonSettings = Field(default_factory=MeasurementCommonSettings)
+    optimization: OptimizationCommonSettings = Field(default_factory=OptimizationCommonSettings)
+    prediction: PredictionCommonSettings = Field(default_factory=PredictionCommonSettings)
+    presence: PresenceCommonSettings = Field(default_factory=PresenceCommonSettings)
+    elecfee: ElecFeeCommonSettings = Field(default_factory=ElecFeeCommonSettings)
+    elecprice: ElecPriceCommonSettings = Field(default_factory=ElecPriceCommonSettings)
+    feedintariff: FeedInTariffCommonSettings = Field(default_factory=FeedInTariffCommonSettings)
+    load: LoadCommonSettings = Field(default_factory=LoadCommonSettings)
+    pvforecast: PVForecastCommonSettings = Field(default_factory=PVForecastCommonSettings)
+    weather: WeatherCommonSettings = Field(default_factory=WeatherCommonSettings)
+    server: ServerCommonSettings = Field(default_factory=ServerCommonSettings)
+    utils: UtilsCommonSettings = Field(default_factory=UtilsCommonSettings)
+    adapter: AdapterCommonSettings = Field(default_factory=AdapterCommonSettings)
+    eosdash: EOSdashCommonSettings = Field(default_factory=EOSdashCommonSettings)
+
+    @model_validator(mode="after")
+    def validate_thermal_references(self) -> "SettingsEOSDefaults":
+        """Validate staged heat-source bindings without collecting or scheduling data."""
+        heat_sources = self.devices.heat_sources
+        known_zones = set(self.thermal.zones)
+        existing_ids = {
+            device_id
+            for collection in (
+                self.devices.batteries,
+                self.devices.electric_vehicles,
+                self.devices.inverters,
+                self.devices.home_appliances,
+            )
+            for device_id in (collection or {})
+        }
+        if existing_ids.intersection(heat_sources):
+            raise ValueError("Heat-source device IDs must be unique across device groups")
+        planned_zones: dict[str, str] = {}
+        for device in heat_sources.values():
+            unknown = set(device.zone_ids) - known_zones
+            if unknown:
+                raise ValueError(
+                    f"Heat source {device.device_id!r} references unknown thermal zones: "
+                    f"{sorted(unknown)}"
+                )
+            if device.enabled and device.kind == "heat_pump":  # one planned source per zone
+                for zone_id in device.zone_ids:
+                    first = planned_zones.setdefault(zone_id, device.device_id)
+                    if first != device.device_id:
+                        raise ValueError(
+                            f"Thermal zone {zone_id!r} is heated by two heat sources, "
+                            f"{first!r} and {device.device_id!r}"
+                        )
+        for zone in self.thermal.zones.values():
+            if (
+                zone.presence_area_id is not None
+                and zone.presence_area_id not in self.presence.zones
+            ):
+                raise ValueError(
+                    f"Thermal zone {zone.zone_id!r} references an unknown presence area"
+                )
+        if self.presence.provider is not None:
+            for binding in self.presence.zones.values():
+                channel = self.measurement.channels.get(binding.measurement_key)
+                if channel is None or channel.quantity != "presence":
+                    raise ValueError(
+                        "Presence providers require a typed presence measurement channel"
+                    )
+        return self
+
+    def __hash__(self) -> int:
+        # Just for usage in configmigrate, finally overwritten when used by ConfigEOS.
+        # This is mutable, so pydantic does not set a hash.
+        return id(self)
+
+    def validate_optimization_horizons(self) -> "SettingsEOSDefaults":
+        """Report a forecast budget that cannot serve the optimization horizons.
+
+        This never rejects a configuration. ``prediction.hours`` is a general
+        setting that also serves callers with nothing to do with optimization,
+        and refusing it here would stop the EOS from starting over a horizon the
+        user may not even optimize on. A tail that does not fit is simply
+        shortened, and a control horizon that does not fit is caught by the
+        optimizer itself, which knows exactly which forecast series ran out.
+        """
+        control = self.optimization.genetic.horizon_hours
+        tail = self.optimization.genetic.tail_horizon_hours
+        prediction = self.prediction.hours
+        if prediction is None or prediction < control:
+            logger.warning(
+                "Prediction horizon {} h is shorter than the {} h control horizon. GENETIC "
+                "plans the control horizon with fallback forecasts until prediction.hours covers "
+                "it.",
+                prediction,
+                control,
+            )
+        elif prediction < control + tail:
+            logger.info(
+                "Prediction horizon {} h covers the {} h control horizon but not the requested "
+                "{} h tail. The tail is shortened to {} h; raise prediction.hours to use it fully.",
+                prediction,
+                control,
+                tail,
+                prediction - control,
+            )
+        return self
+
+
+class ConfigEOS(SingletonMixin, SettingsEOSDefaults):
+    """Singleton configuration handler for the EOS application.
+
+    ConfigEOS extends `SettingsEOS` with support for  default configuration paths and automatic
+    initialization.
+
+    `ConfigEOS` ensures that only one instance of the class is created throughout the application,
+    allowing consistent access to the EOS configuration settings. This singleton instance loads
+    configuration data from a predefined set of directories or creates a default configuration if
+    none is found.
+
+    Initialization Process:
+      - Upon instantiation, the singleton instance attempts to load a configuration file in this order:
+        1. The directory specified by the `AEOZ_CONFIG_DIR` environment variable
+        2. The directory specified by the `AEOZ_DIR` environment variable.
+        3. A platform specific default directory for EOS.
+        4. The current working directory.
+      - The first available configuration file found in these directories is loaded.
+      - If no configuration file is found, a default configuration file is created in the platform
+        specific default directory, and default settings are loaded into it.
+
+    Attributes from the loaded configuration are accessible directly as instance attributes of
+    `ConfigEOS`, providing a centralized, shared configuration object for EOS.
+
+    Singleton Behavior:
+      - This class uses the `SingletonMixin` to ensure that all requests for `ConfigEOS` return
+        the same instance, which contains the most up-to-date configuration. Modifying the configuration
+        in one part of the application reflects across all references to this class.
+
+    Raises:
+        FileNotFoundError: If no configuration file is found, and creating a default configuration fails.
+
+    Example:
+        To initialize and access configuration attributes (only one instance is created):
+        .. code-block:: python
+
+            config_eos = ConfigEOS()  # Always returns the same instance
+                print(config_eos.prediction.hours)  # Access a setting from the loaded configuration
+
+    """
+
+    APP_NAME: ClassVar[str] = "EOS"
+    APP_PACKAGE: ClassVar[str] = "AEOZ"
+    APP_ENV_DIR: ClassVar[str] = "AEOZ_DIR"
+    APP_ENV_DATA_DIR: ClassVar[str] = "AEOZ_DATA_DIR"
+    APP_ENV_CONFIG_DIR: ClassVar[str] = "AEOZ_CONFIG_DIR"
+    ENCODING: ClassVar[str] = "UTF-8"
+    CONFIG_FILE_NAME: ClassVar[str] = "EOS.config.json"
+    _init_config_eos: ClassVar[dict[str, bool]] = {
+        "with_init_settings": True,
+        "with_env_settings": True,
+        "with_dotenv_settings": True,
+        "with_file_settings": True,
+        "with_file_secret_settings": True,
+    }
+    _config_file_path: ClassVar[Optional[Path]] = None
+    # Why the configuration file could not be loaded, None if it was loaded. The automatic save
+    # never replaces such a file by the default configuration the EOS falls back to.
+    _config_file_load_error: ClassVar[Optional[str]] = None
+    _config_autosave: ClassVar[str] = ""
+    # Settings provided at runtime, e.g. by the REST interface. Highest priority after CLI.
+    _runtime_settings: ClassVar[dict[str, Any]] = {}
+    # Counts the setups and nested value changes, see `settings_generation()`.
+    _settings_generation: ClassVar[int] = 0
+    # A ClassVar: without the annotation pydantic makes it a private attribute,
+    # and the class attribute would be a (truthy) descriptor object.
+    _force_documentation_mode: ClassVar[bool] = False
+    # Device profile problems logged last, see _log_device_profile_problems().
+    _device_profile_problems: ClassVar[tuple[tuple[str, ...], tuple[str, ...]]] = ((), ())
+
+    def __hash__(self) -> int:
+        # ConfigEOS is a singleton
+        return hash("config_eos")
+
+    def __eq__(self, other: Any) -> bool:
+        if not isinstance(other, ConfigEOS):
+            return False
+        # ConfigEOS is a singleton
+        return True
+
+    @classmethod
+    # Pydantic Settings accepts zero-argument callables as well as source objects.
+    def settings_customise_sources(  # type: ignore[override]
+        cls,
+        settings_cls: Type[BaseSettings],
+        init_settings: PydanticBaseSettingsSource,
+        env_settings: PydanticBaseSettingsSource,
+        dotenv_settings: PydanticBaseSettingsSource,
+        file_secret_settings: PydanticBaseSettingsSource,
+    ) -> tuple[PydanticBaseSettingsSource | Callable[[], dict[str, Any]], ...]:
+        """Customizes the order and handling of settings sources for a pydantic_settings.BaseSettings subclass.
+
+        This method determines the sources for application configuration settings, including
+        environment variables, dotenv files and JSON configuration files.
+        It ensures that a default configuration file exists and creates one if necessary.
+
+        Args:
+            settings_cls (Type[pydantic_settings.BaseSettings]): The Pydantic BaseSettings class for
+                which sources are customized.
+            init_settings (pydantic_settings.PydanticBaseSettingsSource): The initial settings source, typically passed at runtime.
+            env_settings (pydantic_settings.PydanticBaseSettingsSource): Settings sourced from environment variables.
+            dotenv_settings (pydantic_settings.PydanticBaseSettingsSource): Settings sourced from a dotenv file.
+            file_secret_settings (pydantic_settings.PydanticBaseSettingsSource): Unused (needed for parent class interface).
+
+        Returns:
+            tuple[pydantic_settings.PydanticBaseSettingsSource, ...]: A tuple of settings sources in the order they     should be applied.
+
+        Behavior:
+            1. Checks for the existence of a JSON configuration file in the expected location.
+            2. If the configuration file does not exist, creates the directory (if needed) and
+               attempts to create a default configuration file in the location. If the creation
+               fails, a temporary configuration directory is used.
+            3. Creates a `pydantic_settings.JsonConfigSettingsSource` for the configuration
+               file.
+            4. Updates class attributes `GeneralSettings._config_folder_path` and
+               `GeneralSettings._config_file_path` to reflect the determined paths.
+            5. Returns a tuple containing all provided and newly created settings sources in
+               the desired order.
+
+        Notes:
+            - This method logs an error if the default configuration file in the normal
+              configuration directory cannot be created.
+            - It ensures that a fallback to a default configuration file is always possible.
+        """
+
+        def lazy_config_cli_settings() -> dict:
+            """CLI settings.
+
+            This function runs at **instance creation**, not class definition. Ensures if ConfigEOS
+            is recreated this function is run.
+            """
+            args, args_unknown = cli_argument_parser().parse_known_args()  # defaults to sys.ARGV
+
+            # Initialize nested settings dictionary
+            settings: dict[str, Any] = {}
+
+            # Helper function to set nested dictionary values
+            def set_nested(dict_obj: dict[str, Any], path: str, value: Any) -> None:
+                """Set a value in a nested dictionary using dot notation path."""
+                parts = path.split(".")
+                current = dict_obj
+                for part in parts[:-1]:
+                    if part not in current:
+                        current[part] = {}
+                    current = current[part]
+                current[parts[-1]] = value
+
+            # Server host
+            if args.host is not None:
+                if "dash" in sys.argv[0]:
+                    # Config is read from EOSdash
+                    set_nested(settings, "server.eosdash_host", args.host)
+                    logger.debug(f"CLI arg: server.eosdash_host set to {args.host}")
+                else:
+                    set_nested(settings, "server.host", args.host)
+                    logger.debug(f"CLI arg: server.host set to {args.host}")
+
+            # Server port
+            if args.port is not None:
+                if "dash" in sys.argv[0]:
+                    # Config is read from EOSdash
+                    set_nested(settings, "server.eosdash_port", args.port)
+                    logger.debug(f"CLI arg: server.eosdash_port set to {args.port}")
+                else:
+                    set_nested(settings, "server.port", args.port)
+                    logger.debug(f"CLI arg: server.port set to {args.port}")
+
+            # Server startup_eosdash
+            if args.startup_eosdash is not None:
+                set_nested(settings, "server.startup_eosdash", args.startup_eosdash)
+                logger.debug(f"CLI arg: server.startup_eosdash set to {args.startup_eosdash}")
+
+            # Logging level (skip if "none" as that means don't change)
+            if args.log_level is not None and args.log_level.lower() != "none":
+                log_level = args.log_level.upper()
+                if log_level in LOGGING_LEVELS:
+                    set_nested(settings, "logging.console_level", log_level)
+                    logger.debug(f"CLI arg: logging.console_level set to {log_level}")
+                else:
+                    logger.warning(f"Invalid log level '{args.log_level}' ignored")
+
+            if args.run_as_user is not None:
+                set_nested(settings, "server.run_as_user", args.run_as_user)
+                logger.debug(f"CLI arg: server.run_as_user set to {args.run_as_user}")
+
+            if args.reload is not None:
+                set_nested(settings, "server.reload", args.reload)
+                logger.debug(f"CLI arg: server.reload set to {args.reload}")
+
+            return settings
+
+        def lazy_runtime_settings() -> dict:
+            """Runtime settings.
+
+            Settings provided during runtime, e.g. by the REST interface. They supersede any
+            setting from the environment or the configuration file until they are reset.
+            """
+            return deepcopy(cls._runtime_settings)
+
+        def lazy_config_file_settings() -> dict:
+            """Config file settings.
+
+            Resolves/ creates config file path.
+
+            This function runs at **instance creation**, not class definition. Ensures if ConfigEOS
+            is recreated this function is run.
+            """
+            config_file_path, exists = cls._get_config_file_path()
+            if not exists:
+                # Create minimum config file
+                config_minimum_content = '{ "general": { "version": "' + __version__ + '" } }'
+                if config_file_path.is_relative_to(ConfigEOS.package_root_path):
+                    # Never write into package directory
+                    error_msg = (
+                        f"Could not create minimum config file. "
+                        f"Config file path '{config_file_path}' is within package root "
+                        f"'{ConfigEOS.package_root_path}'"
+                    )
+                    logger.error(error_msg)
+                    raise RuntimeError(error_msg)
+                try:
+                    config_file_path.parent.mkdir(parents=True, exist_ok=True)
+                    config_file_path.write_text(config_minimum_content, encoding="utf-8")
+                except Exception as exc:
+                    # Create minimum config in temporary config directory as last resort
+                    error_msg = (
+                        f"Could not create minimum config file in {config_file_path.parent}: {exc}"
+                    )
+                    logger.error(error_msg)
+                    temp_dir = Path(tempfile.mkdtemp())
+                    info_msg = f"Using temporary config directory {temp_dir}"
+                    logger.info(info_msg)
+                    config_file_path = temp_dir / config_file_path.name
+                    config_file_path.write_text(config_minimum_content, encoding="utf-8")
+
+            # Remember for other lazy settings and computed_field
+            cls._config_file_path = config_file_path
+
+            return {}
+
+        def lazy_data_folder_path_settings() -> dict:
+            """Data folder path settings.
+
+            This function runs at **instance creation**, not class definition. Ensures if ConfigEOS
+            is recreated this function is run.
+            """
+            # Updates path to the data directory.
+            settings = {
+                "general": {
+                    "data_folder_path": default_data_folder_path(),
+                },
+            }
+
+            return settings
+
+        def lazy_init_settings() -> dict:
+            """Init settings.
+
+            This function runs at **instance creation**, not class definition. Ensures if ConfigEOS
+            is recreated this function is run.
+            """
+            if not cls._init_config_eos.get("with_init_settings", True):
+                logger.debug("Config initialisation with init settings is disabled.")
+                return {}
+
+            settings = init_settings()
+
+            return settings
+
+        def lazy_env_settings() -> dict:
+            """Env settings.
+
+            This function runs at **instance creation**, not class definition. Ensures if ConfigEOS
+            is recreated this function is run.
+            """
+            if not cls._init_config_eos.get("with_env_settings", True):
+                logger.debug("Config initialisation with env settings is disabled.")
+                return {}
+
+            settings = env_settings()
+
+            return settings
+
+        def lazy_dotenv_settings() -> dict:
+            """Dotenv settings.
+
+            This function runs at **instance creation**, not class definition. Ensures if ConfigEOS
+            is recreated this function is run.
+            """
+            if not cls._init_config_eos.get("with_dotenv_settings", True):
+                logger.debug("Config initialisation with dotenv settings is disabled.")
+                return {}
+
+            settings = dotenv_settings()
+
+            return settings
+
+        def lazy_file_settings() -> dict:
+            """File settings.
+
+            This function runs at **instance creation**, not class definition. Ensures if ConfigEOS
+            is recreated this function is run.
+
+            Ensures the config file exists and creates a backup if necessary.
+            """
+            cls._config_file_load_error = None
+            if not cls._init_config_eos.get("with_file_settings", True):
+                logger.debug("Config initialisation with file settings is disabled.")
+                return {}
+
+            config_file = cls._config_file_path  # provided by lazy_config_file_settings
+            if config_file is None:
+                # This should not happen
+                raise RuntimeError("Config file path not set.")
+
+            settings = {}
+            try:
+                backup_file = config_file.with_suffix(f".{to_datetime(as_string='YYYYMMDDHHmmss')}")
+                if migrate_config_file(config_file, backup_file):
+                    # If the config file does have the correct version add it as settings source
+                    settings = JsonConfigSettingsSource(settings_cls, json_file=config_file)()
+                else:
+                    cls._config_file_load_error = "the file could not be read or migrated"
+            except Exception as ex:
+                cls._config_file_load_error = str(ex)
+            if cls._config_file_load_error is not None:
+                logger.error(
+                    f"Error reading config file '{config_file}' (falling back to default config): "
+                    f"{cls._config_file_load_error}. The configuration is not saved automatically "
+                    "until the file is loaded, so the file is kept. Fix the file and reload it "
+                    "(POST /v1/config/reset or restart the EOS), or save the current configuration "
+                    "explicitly (PUT /v1/config/file), which keeps a copy of the file."
+                )
+
+            return settings
+
+        def lazy_file_secret_settings() -> dict:
+            """File secret settings.
+
+            This function runs at **instance creation**, not class definition. Ensures if ConfigEOS
+            is recreated this function is run.
+            """
+            if not cls._init_config_eos.get("with_file_secret_settings", True):
+                logger.debug("Config initialisation with file secret settings is disabled.")
+                return {}
+
+            settings = file_secret_settings()
+
+            return settings
+
+        # All the settings sources in priority sequence
+        # The settings are all lazyly evaluated at instance creation time to allow for
+        # runtime configuration.
+        setting_sources = [
+            lazy_config_cli_settings,  # Prio high
+            lazy_runtime_settings,  # settings provided during runtime
+            lazy_env_settings,
+            lazy_dotenv_settings,
+            lazy_config_file_settings,  # resolves/creates config file path
+            lazy_file_settings,  # actually loads JSON config values
+            lazy_init_settings,
+            lazy_data_folder_path_settings,
+            lazy_file_secret_settings,  # Prio low
+        ]
+
+        return tuple(setting_sources)
+
+    @classproperty
+    def package_root_path(cls) -> Path:
+        """Compute the package root path."""
+        return Path(__file__).parent.parent.resolve()
+
+    @classmethod
+    def documentation_mode(cls) -> bool:
+        """Are we running in documentation mode.
+
+        Some checks may be relaxed to allow for proper documentation execution,
+        and runtime state is left out of the documentation.
+
+        Documentation mode is set explicitly: by the documentation generators
+        (``_force_documentation_mode``) or by the Sphinx configuration
+        (``sys._called_from_sphinx``). Merely having Sphinx imported, e.g. by a
+        test in the same process, does not enable it.
+        """
+        is_sphinx = getattr(sys, "_called_from_sphinx", False)
+        return bool(cls._force_documentation_mode or is_sphinx)
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        """Initializes the singleton ConfigEOS instance.
+
+        Configuration data is loaded from a configuration file or a default one is created if none
+        exists.
+        """
+        # Check for singleton guard
+        if hasattr(self, "_initialized"):
+            logger.debug("Config init called again with parameters {} {}", args, kwargs)
+            return
+        logger.debug("Config init with parameters {} {}", args, kwargs)
+        # Do not pass self - the first positional argument of pydantic_settings.BaseSettings
+        # is _case_sensitive, which would make environment variable lookup case sensitive.
+        self._setup(*args, **kwargs)
+
+    def _setup(self, *args: Any, **kwargs: Any) -> None:
+        """Re-initialize global settings."""
+        logger.debug("Config setup with parameters {} {}", args, kwargs)
+        ConfigEOS._settings_generation += 1
+
+        # Assure settings base knows the singleton EOS configuration
+        SettingsBaseModel.config = self
+
+        # (Re-)load settings - call base class init
+        SettingsEOSDefaults.__init__(self, *args, **kwargs)
+
+        self._initialized = True
+        # Lazy: rendering the configuration evaluates all computed fields, e.g.
+        # the battery profile lookups. Only do it if trace logging is enabled.
+        logger.opt(lazy=True).trace("Config setup:\n{config}", config=lambda: str(self))
+        self._log_device_profile_problems()
+
+    def _log_device_profile_problems(self) -> None:
+        """Log devices that cannot be resolved from their device profile.
+
+        Battery and inverter profiles are checked once the configuration is set up, because
+        the user profile directory depends on ``general.data_folder_path``.
+        Problems are logged when they change, not on every settings update.
+        """
+        if self.documentation_mode():
+            return
+        try:
+            errors, warnings = self.devices.check_device_profiles()
+        except Exception:
+            logger.exception("Device profile check failed.")
+            return
+        problems = (tuple(errors), tuple(warnings))
+        if problems == ConfigEOS._device_profile_problems:
+            return
+        ConfigEOS._device_profile_problems = problems
+        for message in errors:
+            logger.error(message)
+        for message in warnings:
+            logger.warning(message)
+
+    @classmethod
+    def settings_generation(cls) -> int:
+        """Number that changes whenever the settings may have changed.
+
+        It counts every setup of the settings (merge, reset, revert, update) and every
+        `set_nested_value()`. Use it to keep values derived from the settings until the
+        next change. A direct attribute assignment, e.g. ``config.general.latitude = 1.0``,
+        does not count.
+
+        Returns:
+            The current generation.
+        """
+        return cls._settings_generation
+
+    def merge_settings(self, settings: SettingsEOS) -> None:
+        """Merges the provided settings into the global settings for the EOS.
+
+        None or unset values and computed fields are exclude from the merge.
+
+        Args:
+            settings (SettingsEOS): The settings to apply globally.
+
+        Raises:
+            ValueError: If the `settings` is not a `SettingsEOS` instance.
+        """
+        if not isinstance(settings, SettingsEOS):
+            error_msg = f"Settings must be an instance of SettingsEOS: '{settings}'."
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+        # Exclude None, unset and computed fields from generating settings.
+        # Pydantic may use even provided computed field values instead of recalculating.
+        self.merge_settings_from_dict(
+            settings.model_dump(exclude_none=True, exclude_unset=True, exclude_computed_fields=True)
+        )
+
+    def merge_settings_from_dict(self, data: dict) -> None:
+        """Merges the provided dictionary data into the runtime settings.
+
+        The data is added to the runtime settings, which have priority over the environment and
+        the EOS configuration file. All configuration sources are re-evaluated afterwards.
+
+        Args:
+            data (dict): Dictionary containing field values to merge into the
+                current settings instance.
+
+        Raises:
+            ValidationError: If the data contains invalid values for the defined fields.
+
+        Example:
+            .. code-block:: python
+
+                config = get_config()
+                new_data = {"prediction": {"hours": 24}, "server": {"port": 8000}}
+                config.merge_settings_from_dict(new_data)
+
+        """
+        previous_settings = ConfigEOS._runtime_settings
+        ConfigEOS._runtime_settings = deep_merge(previous_settings, deepcopy(data))
+        try:
+            self._setup()
+        except Exception:
+            # Keep the runtime settings in sync with the actual configuration
+            ConfigEOS._runtime_settings = previous_settings
+            raise
+
+    def set_nested_value(self, path: str, value: Any) -> None:
+        """Set a nested configuration value and remember it as runtime setting.
+
+        Args:
+            path (str): A '/'-separated path to the nested attribute (e.g. "server/port").
+            value (Any): The new value to set.
+        """
+        try:
+            super().set_nested_value(path, value)
+        finally:
+            # Also after a partly applied change.
+            ConfigEOS._settings_generation += 1
+
+        # Remember as runtime setting to survive re-evaluation of the configuration sources.
+        # List indices can not be expressed by the settings dictionary - remember the whole list.
+        keys = []
+        for key in path.strip("/").split("/"):
+            if key.isdigit():
+                break
+            keys.append(key)
+        setting = self.get_nested_value("/".join(keys))
+        if isinstance(setting, SettingsBaseModel):
+            setting = setting.model_dump(
+                exclude_none=True, exclude_unset=True, exclude_computed_fields=True
+            )
+        elif isinstance(setting, list):
+            setting = [
+                item.model_dump(exclude_none=True, exclude_unset=True, exclude_computed_fields=True)
+                if isinstance(item, SettingsBaseModel)
+                else item
+                for item in setting
+            ]
+        runtime_setting: dict[str, Any] = {}
+        node = runtime_setting
+        for key in keys[:-1]:
+            node = node.setdefault(key, {})
+        node[keys[-1]] = setting
+        ConfigEOS._runtime_settings = deep_merge(ConfigEOS._runtime_settings, runtime_setting)
+
+        if keys and keys[0] in ("devices", "general"):
+            # Device settings and the data folder (user profiles) affect the batteries.
+            self._log_device_profile_problems()
+
+    def reset_settings(self) -> None:
+        """Reset all changed settings to environment/config file defaults.
+
+        This functions basically deletes the settings provided before.
+        """
+        ConfigEOS._runtime_settings = {}
+        self._setup()
+
+    def revert_settings(self, backup_id: str) -> None:
+        """Revert application settings to a stored backup.
+
+        This method restores configuration values from a backup file identified
+        by `backup_id`. The backup is expected to exist alongside the main
+        configuration file, using the main config file's path but with the given
+        suffix. Any settings previously applied will be overwritten.
+
+        Args:
+            backup_id (str): The suffix used to locate the backup configuration
+                file. Example: ``".bak"`` or ``".backup"``.
+
+        Returns:
+            None: The method does not return a value.
+
+        Raises:
+            ValueError: If the backup file cannot be found at the constructed path.
+            json.JSONDecodeError: If the backup file exists but contains invalid JSON.
+            TypeError: If the unpacked backup data fails to match the signature
+                required by ``self._setup()``.
+            OSError: If reading the backup file fails due to I/O issues.
+        """
+        config_file_path = self.general.config_file_path
+        # Configuration setup initializes this path; should never raise.
+        if config_file_path is None:
+            raise AssertionError("Configuration file path is not initialized")
+        backup_file_path = config_file_path.with_suffix(f".{backup_id}")
+        if not backup_file_path.exists():
+            error_msg = f"Configuration backup `{backup_id}` not found."
+            logger.error(error_msg)
+            raise ValueError(error_msg)
+
+        with backup_file_path.open("r", encoding="utf-8") as f:
+            backup_data: dict[str, Any] = json.load(f)
+        backup_settings = migrate_config_data(backup_data)
+
+        # Backup settings are runtime settings - they supersede environment and config file.
+        ConfigEOS._runtime_settings = backup_settings.model_dump(
+            exclude_none=True, exclude_defaults=True, exclude_computed_fields=True
+        )
+        self._setup()
+
+    def list_backups(self) -> dict[str, dict[str, Any]]:
+        """List available configuration backup files and extract metadata.
+
+        Backup files are identified by sharing the same stem as the main config
+        file but having a different suffix. Each backup file is assumed to contain
+        a JSON object.
+
+        The returned dictionary uses `backup_id` (suffix) as keys. The value for
+        each key is a dictionary including:
+        - ``storage_time``: The file modification timestamp in ISO-8601 format.
+        - ``version``: Version information found in the backup file (defaults to ``"unknown"``).
+
+        Returns:
+            dict[str, dict[str, Any]]: Mapping of backup identifiers to metadata.
+
+        Raises:
+            OSError: If directory scanning or file reading fails.
+            json.JSONDecodeError: If a backup file cannot be parsed as JSON.
+        """
+        result: dict[str, dict[str, Any]] = {}
+
+        base_path = self.general.config_file_path
+        # Configuration setup initializes this path; should never raise.
+        if base_path is None:
+            raise AssertionError("Configuration file path is not initialized")
+        parent = base_path.parent
+        stem = base_path.stem
+
+        # Iterate files next to config file
+        for file in parent.iterdir():
+            if file.is_file() and file.stem == stem and file != base_path:
+                backup_id = file.suffix[1:]
+
+                # Read version from file
+                with file.open("r", encoding="utf-8") as f:
+                    data: dict[str, Any] = json.load(f)
+
+                # Extract version safely
+                version = data.get("general", {}).get("version", "unknown")
+
+                # Read file modification time (OS-independent)
+                ts = file.stat().st_mtime
+                storage_time = to_datetime(ts, as_string=True)
+                result[backup_id] = {
+                    "date_time": storage_time,
+                    "version": version,
+                }
+
+        return result
+
+    @staticmethod
+    def _is_creatable_directory(directory: Path) -> bool:
+        """Check whether a directory exists or can be created.
+
+        Does not create directories. Instead, checks whether the nearest existing
+        parent directory is writable.
+
+        Args:
+            directory: Directory to check.
+
+        Returns:
+            bool: Whether the directory can potentially be created.
+        """
+        parent = directory
+
+        while not parent.exists():
+            if parent.parent == parent:
+                return False
+            parent = parent.parent
+
+        if not parent.is_dir():
+            return False
+
+        return os.access(parent, os.W_OK | os.X_OK)
+
+    @classmethod
+    def _get_config_file_path(cls) -> tuple[Path, bool]:
+        """Find a valid configuration file or return a writable path for a new one.
+
+        Searches:
+            1. AEOZ_CONFIG_DIR
+            2. AEOZ_DIR / AEOZ_CONFIG_DIR
+            3. AEOZ_DIR
+            4. User configuration directory
+            5. Current working directory
+
+        If running as Home Assistant add-on, uses /data/config.
+
+        Returns:
+            tuple[Path, bool]: Configuration file path and whether it exists.
+        """
+        config_dir: Optional[Path] = None
+
+        if is_home_assistant_addon():
+            # Only /data is persistent for Home Assistant add-on.
+            config_dir = Path("/data/config")
+            cfile = config_dir / cls.CONFIG_FILE_NAME
+
+            if cfile.is_file():
+                logger.debug(f"Found config file: '{cfile}'")
+                return cfile, True
+
+            if cls._is_creatable_directory(config_dir):
+                logger.debug(f"Config file forced to: '{cfile}'")
+                return cfile, False
+
+            # Should never happen
+            raise OSError(f"Cannot create configuration file in '{config_dir}'")
+
+        config_dirs: list[Path] = []
+
+        app_dir = os.getenv(cls.APP_ENV_DIR)
+        app_config_dir = os.getenv(cls.APP_ENV_CONFIG_DIR)
+
+        if app_config_dir:
+            config_dir = Path(app_config_dir)
+
+            # 1. AEOZ_CONFIG_DIR
+            if config_dir.is_absolute():
+                config_dirs.append(config_dir.resolve())
+                logger.debug(f"Environment AEOZ_CONFIG_DIR: '{config_dir}'")
+            # 2. AEOZ_DIR / AEOZ_CONFIG_DIR
+            elif app_dir:
+                config_dir = Path(app_dir) / config_dir
+                config_dirs.append(config_dir.resolve())
+                logger.debug(f"Environment AEOZ_DIR/AEOZ_CONFIG_DIR: '{config_dir}'")
+
+        # 3. AEOZ_DIR
+        if app_dir:
+            config_dir = Path(app_dir).resolve()
+            config_dirs.append(config_dir)
+            logger.debug(f"Environment AEOZ_DIR: '{config_dir}'")
+
+        # 4. User configuration directory
+        user_dir = Path(user_config_dir(cls.APP_PACKAGE, False)).resolve()
+        logger.debug(f"User config director: '{user_dir}'")
+        config_dirs.append(user_dir)
+
+        # 5. Current working directory
+        cwd = Path.cwd()
+        logger.debug(f"Current working directory '{cwd}'")
+        config_dirs.append(cwd)
+
+        # Remove duplicate directories while preserving priority.
+        config_dirs = list(dict.fromkeys(config_dirs))
+
+        # First, search for an existing configuration file.
+        for config_dir in config_dirs:
+            cfile = config_dir / cls.CONFIG_FILE_NAME
+
+            if cfile.is_file():
+                logger.debug(f"Found config file: '{cfile}'")
+                return cfile, True
+
+        # No existing configuration: find the first creatable directory.
+        for config_dir in config_dirs:
+            if cls._is_creatable_directory(config_dir):
+                cfile = config_dir / cls.CONFIG_FILE_NAME
+                logger.debug(f"No config file found. Defaulting to: '{cfile}'")
+                return cfile, False
+
+        logger.error(
+            "No writable configuration directory found. "
+            f"Checked: {', '.join(str(d) for d in config_dirs)}"
+        )
+
+        # Use temporary config directory as last resort
+        temp_dir = Path(tempfile.mkdtemp())
+        info_msg = f"Using temporary config directory {temp_dir}"
+        logger.info(info_msg)
+        cfile = temp_dir / cls.CONFIG_FILE_NAME
+        return cfile, False
+
+    @classmethod
+    def _setup_config_file(cls) -> Path:
+        """Setup config file.
+
+        Creates an initial config file if it does not exist.
+
+        Returns:
+            config_file_path (Path): Path to config file
+        """
+        config_file_path, exists = cls._get_config_file_path()
+        if (
+            GeneralSettings._config_file_path
+            and GeneralSettings._config_file_path != config_file_path
+        ):
+            debug_msg = (
+                f"Config file changed from '{GeneralSettings._config_file_path}' to "
+                f"'{config_file_path}'"
+            )
+            logger.debug(debug_msg)
+        if not exists:
+            # Create minimum config file
+            try:
+                config_minimum_content = '{ "general": { "version": "' + __version__ + '" } }'
+                config_file_path.parent.mkdir(parents=True, exist_ok=True)
+                config_file_path.write_text(config_minimum_content, encoding="utf-8")
+            except:
+                error_msg = f"Cannot create minimum configuration file '{config_file_path}'"
+                logger.exception(error_msg)
+                raise OSError(error_msg)
+
+        # Remember config_dir and config file
+        GeneralSettings._config_folder_path = config_file_path.parent
+        GeneralSettings._config_file_path = config_file_path
+
+        return config_file_path
+
+    def to_config_json(self) -> str:
+        """Serialize the configuration to a normalized JSON string.
+
+        The serialization routine ensures that the resulting JSON:
+
+        - Excludes computed fields.
+        - Excludes fields set to their default values.
+        - Excludes fields with value ``None``.
+        - Uses field aliases.
+        - Recursively removes empty dictionaries and lists.
+        - Ensures that ``general.version`` is always present and set
+            to the current application version.
+
+        Returns:
+            str: A normalized, human-readable JSON string representation
+                of the configuration.
+
+        Raises:
+            TypeError: If the serialized configuration root is not a dictionary.
+        """
+
+        def remove_empty(
+            obj: Union[dict[str, Any], list[Any], Any],
+        ) -> Union[dict[str, Any], list[Any], Any]:
+            """Recursively remove empty dictionaries, lists, and None values."""
+            if isinstance(obj, dict):
+                cleaned: dict[str, Any] = {k: remove_empty(v) for k, v in obj.items()}
+                return {k: v for k, v in cleaned.items() if v not in (None, {}, [])}
+            elif isinstance(obj, list):
+                cleaned_list: list[Any] = [remove_empty(v) for v in obj]
+                return [v for v in cleaned_list if v not in (None, {}, [])]
+            else:
+                return obj
+
+        # Use model_dump_json to respect custom Pydantic serialization
+        json_str = self.model_dump_json(
+            exclude_computed_fields=True,
+            exclude_defaults=True,
+            exclude_none=True,
+            by_alias=True,
+        )
+
+        # Load as JSON
+        root: Any = json.loads(json_str)
+
+        # Remove empty values recursively
+        cleaned_root = remove_empty(root)
+
+        # Validate that root is a dictionary
+        if not isinstance(cleaned_root, dict):
+            raise TypeError(
+                f"Configuration serialization error: root element must be a dictionary, "
+                f"got {type(cleaned_root).__name__}"
+            )
+
+        # Ensure version is present and correct
+        cleaned_root.setdefault("general", {})
+        cleaned_root["general"]["version"] = __version__
+
+        # Return pretty-printed JSON
+        return json.dumps(
+            cleaned_root,
+            indent=4,
+            sort_keys=True,
+            ensure_ascii=False,
+        )
+
+    def to_config_file(self) -> None:
+        """Saves the current configuration to the configuration file.
+
+        Also updates the configuration file settings. If the configuration file could not be
+        loaded, a copy of it is kept as ``<stem>.unreadable.<timestamp>`` next to it.
+
+        Raises:
+            ValueError: If the configuration file path is not specified or can not be written to.
+            OSError: If the copy of a configuration file that could not be loaded fails.
+        """
+        config_file_path = self.general.config_file_path
+        if not config_file_path:
+            raise ValueError("Configuration file path unknown.")
+        config_json = self.to_config_json()
+        if ConfigEOS._config_file_load_error is not None and config_file_path.exists():
+            # The current configuration does not hold the content of the file - keep it.
+            unreadable_file_path = config_file_path.with_name(
+                f"{config_file_path.stem}.unreadable.{to_datetime(as_string='YYYYMMDDHHmmss')}"
+            )
+            shutil.copy2(config_file_path, unreadable_file_path)
+            logger.warning(
+                f"Kept a copy of the configuration file that could not be loaded "
+                f"as '{unreadable_file_path}'."
+            )
+        with config_file_path.open("w", encoding="utf-8", newline="\n") as f_out:
+            f_out.write(config_json)
+        ConfigEOS._config_file_load_error = None
+        logger.info(f"Saved configuration to '{config_file_path}'.")
+
+    def autosave(self) -> None:
+        """Saves the current configuration if AUTOMATIC save mode is configured.
+
+        Tries to avoid save operation if there are no changes between last and actual save.
+        A configuration file that could not be loaded is never saved automatically: the current
+        configuration fell back to the defaults and would replace the content of the file.
+        """
+        if self.general.config_save_mode != ConfigSaveMode.AUTOMATIC:
+            return
+        if ConfigEOS._config_file_load_error is not None:
+            return
+
+        config_str = self.to_config_json()
+        if config_str != ConfigEOS._config_autosave:
+            self.to_config_file()
+            ConfigEOS._config_autosave = config_str
+
+    def update(self) -> None:
+        """Updates all configuration fields.
+
+        This method updates all configuration fields using the following order for value retrieval:
+            1. Runtime settings.
+            2. Environment variables.
+            3. EOS configuration file.
+            4. Field default constants.
+
+        The first non None value in priority order is taken.
+        """
+        self._setup()

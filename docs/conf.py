@@ -7,7 +7,7 @@ https://www.sphinx-doc.org/en/master/usage/configuration.html
 import sys
 from pathlib import Path
 
-# Add the src directory to sys.path so Sphinx can import akkudoktoreos
+# Add the src directory to sys.path so Sphinx can import aeoz
 PROJECT_ROOT = Path(__file__).parent.parent
 SRC_DIR = PROJECT_ROOT / "src"
 sys.path.insert(0, str(SRC_DIR))
@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).parent / "_ext"))
 # (see ConfigEOS.documentation_mode()).
 sys._called_from_sphinx = True  # type: ignore[attr-defined]
 
-from akkudoktoreos.core.version import __version__
+from aeoz.core.version import __version__
 
 # -- Project information -----------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#project-information

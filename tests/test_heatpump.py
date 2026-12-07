@@ -1,6 +1,6 @@
 import pytest
 
-from akkudoktoreos.optimization.genetic.devices.geneticheatpump import GeneticHeatpump
+from aeoz.optimization.genetic.devices.geneticheatpump import GeneticHeatpump
 
 
 @pytest.fixture(scope="function")

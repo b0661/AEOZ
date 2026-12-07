@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 import requests
 
-from akkudoktoreos.utils.datetimeutil import to_datetime
+from aeoz.utils.datetimeutil import to_datetime
 
 DIR_TESTDATA = Path(__file__).absolute().parent.joinpath("testdata")
 

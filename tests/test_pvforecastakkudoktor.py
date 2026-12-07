@@ -6,15 +6,15 @@ import pytest
 import pytest_asyncio
 from loguru import logger
 
-from akkudoktoreos.core.coreabc import get_ems, get_prediction
-from akkudoktoreos.prediction.pvforecastakkudoktor import (
+from aeoz.core.coreabc import get_ems, get_prediction
+from aeoz.prediction.pvforecastakkudoktor import (
     AkkudoktorForecastHorizon,
     AkkudoktorForecastMeta,
     AkkudoktorForecastValue,
     PVForecastAkkudoktor,
     PVForecastAkkudoktorDataRecord,
 )
-from akkudoktoreos.utils.datetimeutil import compare_datetimes, to_datetime, to_duration
+from aeoz.utils.datetimeutil import compare_datetimes, to_datetime, to_duration
 
 DIR_TESTDATA = Path(__file__).absolute().parent.joinpath("testdata")
 

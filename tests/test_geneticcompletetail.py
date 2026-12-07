@@ -9,28 +9,28 @@ import pytest
 from conftest import genetic_optimization, genetic_run_parameters
 from loguru import logger
 
-from akkudoktoreos.config.config import SettingsEOSDefaults
-from akkudoktoreos.core.coreabc import get_ems
-from akkudoktoreos.optimization.genetic import geneticconvert
-from akkudoktoreos.optimization.genetic.devices.geneticbattery import (
+from aeoz.config.config import SettingsEOSDefaults
+from aeoz.core.coreabc import get_ems
+from aeoz.optimization.genetic import geneticconvert
+from aeoz.optimization.genetic.devices.geneticbattery import (
     GeneticBattery,
 )
-from akkudoktoreos.optimization.genetic.devices.geneticinverter import (
+from aeoz.optimization.genetic.devices.geneticinverter import (
     GeneticInverter,
 )
-from akkudoktoreos.optimization.genetic.geneticalgorithm import (
+from aeoz.optimization.genetic.geneticalgorithm import (
     GeneticOptimization,
 )
-from akkudoktoreos.optimization.genetic.geneticforecast import bounded_forecast_array
-from akkudoktoreos.optimization.genetic.geneticrequest import (
+from aeoz.optimization.genetic.geneticforecast import bounded_forecast_array
+from aeoz.optimization.genetic.geneticrequest import (
     GeneticBatteryRequest,
     GeneticHomeApplianceRequest,
     GeneticInverterRequest,
     GeneticOptimizationParameters,
 )
-from akkudoktoreos.optimization.genetic.genetictailvalue import build_tail_value_curve
-from akkudoktoreos.optimization.genetic.geneticterminalvalue import TerminalValueCurve
-from akkudoktoreos.utils.datetimeutil import to_datetime, to_duration
+from aeoz.optimization.genetic.genetictailvalue import build_tail_value_curve
+from aeoz.optimization.genetic.geneticterminalvalue import TerminalValueCurve
+from aeoz.utils.datetimeutil import to_datetime, to_duration
 
 
 def device_requests(power=1000, efficiency=1.0, lcos=0, ac_limit=None, export_power=5000):
@@ -232,7 +232,7 @@ async def test_genome_output_and_final_control_state(config_eos, interval, start
     with (
         patch.object(opt, "optimize", side_effect=choose),
         patch(
-            "akkudoktoreos.optimization.genetic.geneticalgorithm.build_tail_value_curve",
+            "aeoz.optimization.genetic.geneticalgorithm.build_tail_value_curve",
             wraps=build_tail_value_curve,
         ) as builder,
     ):
@@ -350,7 +350,7 @@ def test_missing_price_inside_tail_stops_at_first_gap(config_eos):
 
 
 def test_ev_genome_and_output_are_control_only(config_eos):
-    from akkudoktoreos.optimization.genetic.geneticrequest import (
+    from aeoz.optimization.genetic.geneticrequest import (
         GeneticElectricVehicleRequest,
     )
 
@@ -561,7 +561,7 @@ def test_daily_appliance_day_planned_in_control_is_not_counted_again_in_tail(
     with (
         patch.object(opt, "optimize", side_effect=choose),
         patch(
-            "akkudoktoreos.optimization.genetic.geneticalgorithm.build_tail_value_curve",
+            "aeoz.optimization.genetic.geneticalgorithm.build_tail_value_curve",
             wraps=build_tail_value_curve,
         ) as builder,
     ):
@@ -655,7 +655,7 @@ def test_daily_appliance_deadline_does_not_cap_tail(config_eos, policy):
         with (
             patch.object(opt, "optimize", side_effect=choose),
             patch(
-                "akkudoktoreos.optimization.genetic.geneticalgorithm.build_tail_value_curve",
+                "aeoz.optimization.genetic.geneticalgorithm.build_tail_value_curve",
                 wraps=build_tail_value_curve,
             ) as builder,
         ):

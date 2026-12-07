@@ -22,52 +22,52 @@ from typing import Any, Optional
 
 import numpy as np
 
-from akkudoktoreos.devices.heatpump import (
+from aeoz.devices.heatpump import (
     HeatPumpElectricalSettings,
     HeatPumpProfile,
 )
-from akkudoktoreos.optimization.ohmrakel42.devices import ohmrakel42thermal as thm
-from akkudoktoreos.optimization.ohmrakel42.devices.ohmrakel42inverter import (
+from aeoz.optimization.ohmrakel42.devices import ohmrakel42thermal as thm
+from aeoz.optimization.ohmrakel42.devices.ohmrakel42inverter import (
     InverterParams,
 )
-from akkudoktoreos.optimization.ohmrakel42.devices.ohmrakel42storage import (
+from aeoz.optimization.ohmrakel42.devices.ohmrakel42storage import (
     StorageParams,
 )
-from akkudoktoreos.optimization.ohmrakel42.devices.ohmrakel42thermal import (
+from aeoz.optimization.ohmrakel42.devices.ohmrakel42thermal import (
     ThermalParams,
 )
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42objective import (
+from aeoz.optimization.ohmrakel42.ohmrakel42objective import (
     Objective,
     ObjectiveSettings,
     TerminalValueSettings,
     ThermalObjectiveSettings,
     VehicleTarget,
 )
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42problem import (
+from aeoz.optimization.ohmrakel42.ohmrakel42problem import (
     GridConnection,
     PlanningProblem,
 )
-from akkudoktoreos.optimization.ohmrakel42.prepare.ohmrakel42preparethermalinput import (
+from aeoz.optimization.ohmrakel42.prepare.ohmrakel42preparethermalinput import (
     build_thermal_device,
 )
-from akkudoktoreos.prediction.presence import PresenceEstimate
-from akkudoktoreos.thermal.thermalcomfort import (
+from aeoz.prediction.presence import PresenceEstimate
+from aeoz.thermal.thermalcomfort import (
     apply_comfort_windows,
     comfort_bands_from_presence,
 )
-from akkudoktoreos.thermal.thermaldistribution import (
+from aeoz.thermal.thermaldistribution import (
     AirDistributionSettings,
     AirFanLevel,
     DirectDistributionSettings,
     DistributionTemperatureBounds,
     ThermalDistributionSettings,
 )
-from akkudoktoreos.thermal.thermalmodels import (
+from aeoz.thermal.thermalmodels import (
     TemperatureInterval,
     ThermalBuildingRC2Parameters,
     ThermalComfortBand,
 )
-from akkudoktoreos.utils.datetimeutil import Duration, to_datetime
+from aeoz.utils.datetimeutil import Duration, to_datetime
 
 SLOT_H = 0.25
 DAY = 96

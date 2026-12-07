@@ -20,9 +20,9 @@ import pvlib
 import pytest
 import pytest_asyncio
 
-from akkudoktoreos.core.coreabc import get_ems, get_measurement
-from akkudoktoreos.prediction.pvforecastakkudoktor import PVForecastAkkudoktor
-from akkudoktoreos.prediction.pvforecastakkudoktorlocal import (
+from aeoz.core.coreabc import get_ems, get_measurement
+from aeoz.prediction.pvforecastakkudoktor import PVForecastAkkudoktor
+from aeoz.prediction.pvforecastakkudoktorlocal import (
     PVForecastAkkudoktorLocal,
     PVForecastAkkudoktorLocalCommonSettings,
 )
@@ -182,7 +182,7 @@ def test_request_asks_for_hourly_snow_and_enough_history(snow_instance, resoluti
     block = "minutely_15" if resolution_minutes == 15 else "hourly"
     response.json.return_value = {block: {"time": []}}
     with patch(
-        "akkudoktoreos.prediction.pvforecastakkudoktorlocal.requests.get", return_value=response
+        "aeoz.prediction.pvforecastakkudoktorlocal.requests.get", return_value=response
     ) as request:
         snow_instance._request_local_forecast(force_update=True)
 

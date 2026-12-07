@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Any, Optional, cast
 import pytest
 import yaml
 
-from akkudoktoreos.core.coreabc import singletons_init
+from aeoz.core.coreabc import singletons_init
 
 if TYPE_CHECKING:
     from sphinx.domains.python import PythonDomain
@@ -113,7 +113,7 @@ def test_cleanup_removes_generated_autosummary(tmp_path: Path) -> None:
     """
     stale = tmp_path / "akkudoktoreos" / "_autosummary"
     stale.mkdir(parents=True)
-    (stale / "akkudoktoreos.removed.rst").write_text("stale")
+    (stale / "aeoz.removed.rst").write_text("stale")
     kept = tmp_path / "akkudoktoreos" / "summary.md"
     kept.write_text("kept")
 

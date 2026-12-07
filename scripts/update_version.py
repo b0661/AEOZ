@@ -8,7 +8,7 @@ Without files, the version is replaced in DEFAULT_VERSION_FILES.
 
 If the version string changed in one of the project's version files
 (DEFAULT_VERSION_FILES), a new version was created and
-``src/akkudoktoreos/core/_version_date.py`` is regenerated. Its
+``src/aeoz/core/_version_date.py`` is regenerated. Its
 VERSION_DATE is the date ``_version_date_hash()`` computes: the date of the
 last commit touching package files, or the current UTC time if package files
 have uncommitted changes (a commit is expected soon).
@@ -22,11 +22,11 @@ from pathlib import Path
 from typing import TYPE_CHECKING, List
 
 if TYPE_CHECKING:
-    from datetime import datetime  # type of the dates of akkudoktoreos.core.version
+    from datetime import datetime  # type of the dates of aeoz.core.version
 
 PROJECT_ROOT = Path(__file__).parent.parent
 
-# Add the src directory to sys.path so import akkudoktoreos works in all cases
+# Add the src directory to sys.path so import aeoz works in all cases
 SRC_DIR = PROJECT_ROOT / "src"
 sys.path.insert(0, str(SRC_DIR))
 
@@ -128,7 +128,7 @@ def write_version_date(version_date: datetime, date_file: Path) -> bool:
     Returns:
         True if the file was written.
     """
-    from akkudoktoreos.core.version import (
+    from aeoz.core.version import (
         format_version_date_file,
         parse_version_date_file,
         version_date_digits,
@@ -151,7 +151,7 @@ def write_version_date(version_date: datetime, date_file: Path) -> bool:
 
 def update_version_date_file() -> None:
     """Write the current version date to _version_date.py if it changes."""
-    from akkudoktoreos.core.version import VERSION_DATE_FILE, _version_date_hash
+    from aeoz.core.version import VERSION_DATE_FILE, _version_date_hash
 
     version_date, _ = _version_date_hash()
     if write_version_date(version_date, VERSION_DATE_FILE):

@@ -5,10 +5,10 @@ from unittest.mock import Mock, patch
 
 import pytest
 
-from akkudoktoreos.core.coreabc import get_ems
-from akkudoktoreos.prediction.elecprice import ElecPriceCommonSettings
-from akkudoktoreos.prediction.elecpricesmard import ElecPriceSMARD
-from akkudoktoreos.utils.datetimeutil import to_datetime
+from aeoz.core.coreabc import get_ems
+from aeoz.prediction.elecprice import ElecPriceCommonSettings
+from aeoz.prediction.elecpricesmard import ElecPriceSMARD
+from aeoz.utils.datetimeutil import to_datetime
 
 
 @pytest.fixture
@@ -32,7 +32,7 @@ def _response(payload):
     return response
 
 
-@patch("akkudoktoreos.prediction.elecpricesmard.requests.get")
+@patch("aeoz.prediction.elecpricesmard.requests.get")
 def test_request_forecast_fetches_index_and_overlapping_chunks(mock_get, provider):
     """SMARD index and weekly chunks are combined, sorted, and stripped of null values."""
     chunk_start = 1785103200000

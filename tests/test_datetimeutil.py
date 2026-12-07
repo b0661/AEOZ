@@ -16,8 +16,8 @@ import pendulum
 import pytest
 from pendulum.tz.timezone import Timezone
 
-from akkudoktoreos.core.pydantic import PydanticBaseModel, ValidationError
-from akkudoktoreos.utils.datetimeutil import (
+from aeoz.core.pydantic import PydanticBaseModel, ValidationError
+from aeoz.utils.datetimeutil import (
     MAX_DURATION_STRING_LENGTH,
     Date,
     DateTime,
@@ -705,7 +705,7 @@ class TestToTime:
         assert to_time("2026-01-15T23:45", as_string="HH:mm:ss") == "23:45:00"
         assert to_time("23:45", as_string="HH:mm:ss") == "23:45:00"
 
-    @patch('akkudoktoreos.utils.datetimeutil.logger.trace')
+    @patch('aeoz.utils.datetimeutil.logger.trace')
     def test_to_time_logging_on_parse_failures(self, mock_trace):
         """Test that parsing failures are logged appropriately."""
         # This test verifies that failed parsing attempts are logged

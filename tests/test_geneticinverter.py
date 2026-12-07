@@ -4,16 +4,16 @@ from unittest.mock import Mock, call, patch
 import numpy as np
 import pytest
 
-from akkudoktoreos.devices.settings.invertersettings import InverterCommonSettings
-from akkudoktoreos.optimization.genetic import geneticprepare
-from akkudoktoreos.optimization.genetic0 import genetic0prepare
-from akkudoktoreos.optimization.genetic.devices.geneticbattery import (
+from aeoz.devices.settings.invertersettings import InverterCommonSettings
+from aeoz.optimization.genetic import geneticprepare
+from aeoz.optimization.genetic0 import genetic0prepare
+from aeoz.optimization.genetic.devices.geneticbattery import (
     GeneticBattery,
 )
-from akkudoktoreos.optimization.genetic.devices.geneticinverter import (
+from aeoz.optimization.genetic.devices.geneticinverter import (
     GeneticInverter,
 )
-from akkudoktoreos.optimization.genetic.geneticrequest import (
+from aeoz.optimization.genetic.geneticrequest import (
     GeneticBatteryRequest,
     GeneticInverterRequest,
 )
@@ -36,7 +36,7 @@ def inverter(mock_battery) -> GeneticInverter:
     mock_self_consumption_predictor = Mock()
     mock_self_consumption_predictor.calculate_expected_direct_consumption.side_effect = min
     with patch(
-        "akkudoktoreos.optimization.genetic.devices.geneticinverter.get_genetic_load_interpolator",
+        "aeoz.optimization.genetic.devices.geneticinverter.get_genetic_load_interpolator",
         return_value=mock_self_consumption_predictor,
     ):
         iv = GeneticInverter(
@@ -140,7 +140,7 @@ def test_probabilistic_bypass_conserves_energy_without_battery():
     predictor = Mock()
     predictor.calculate_expected_direct_consumption.return_value = 150.0
     with patch(
-        "akkudoktoreos.optimization.genetic.devices.geneticinverter.get_genetic_load_interpolator",
+        "aeoz.optimization.genetic.devices.geneticinverter.get_genetic_load_interpolator",
         return_value=predictor,
     ):
         inverter_without_battery = GeneticInverter(
@@ -166,7 +166,7 @@ def test_probabilistic_bypass_conserves_energy_on_quarter_hour_grid():
     predictor = Mock()
     predictor.calculate_expected_direct_consumption.return_value = 600.0
     with patch(
-        "akkudoktoreos.optimization.genetic.devices.geneticinverter.get_genetic_load_interpolator",
+        "aeoz.optimization.genetic.devices.geneticinverter.get_genetic_load_interpolator",
         return_value=predictor,
     ):
         inverter_without_battery = GeneticInverter(
@@ -564,7 +564,7 @@ class TestFirstSlotFraction:
         predictor = Mock()
         predictor.calculate_expected_direct_consumption.side_effect = min
         with patch(
-            "akkudoktoreos.optimization.genetic.devices.geneticinverter.get_genetic_load_interpolator",
+            "aeoz.optimization.genetic.devices.geneticinverter.get_genetic_load_interpolator",
             return_value=predictor,
         ):
             inverter = GeneticInverter(

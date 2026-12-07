@@ -15,7 +15,7 @@ from unittest.mock import MagicMock, patch
 import cachebox
 import pytest
 
-from akkudoktoreos.core.cache import (
+from aeoz.core.cache import (
     CacheEnergyManagementStore,
     CacheFileRecord,
     CacheFileStore,
@@ -23,7 +23,7 @@ from akkudoktoreos.core.cache import (
     cache_energy_management,
     cache_in_file,
 )
-from akkudoktoreos.utils.datetimeutil import (
+from aeoz.utils.datetimeutil import (
     Duration,
     compare_datetimes,
     to_datetime,
@@ -1054,7 +1054,7 @@ class TestCacheFileDecorators:
     @staticmethod
     def _clock(monkeypatch):
         now = [to_datetime("2026-11-15T12:00:00+00:00")]
-        monkeypatch.setattr("akkudoktoreos.core.cache._hold_now", lambda: now[0])
+        monkeypatch.setattr("aeoz.core.cache._hold_now", lambda: now[0])
         return now
 
     def test_key_context_hold_allows_one_change_per_hold(self, cache_file_store, monkeypatch):
@@ -1122,7 +1122,7 @@ class TestCacheFileDecorators:
 
 class TestFuncCodeHash:
     def test_hash_is_stable(self):
-        from akkudoktoreos.core.cache import _get_func_code_hash
+        from aeoz.core.cache import _get_func_code_hash
 
         def f(x):
             return x + 1
@@ -1130,7 +1130,7 @@ class TestFuncCodeHash:
         assert _get_func_code_hash(f) == _get_func_code_hash(f)
 
     def test_hash_changes_with_logic(self):
-        from akkudoktoreos.core.cache import _get_func_code_hash
+        from aeoz.core.cache import _get_func_code_hash
 
         def f(x):
             return x + 1
@@ -1141,7 +1141,7 @@ class TestFuncCodeHash:
         assert _get_func_code_hash(f) != _get_func_code_hash(g)
 
     def test_hash_changes_with_constant(self):
-        from akkudoktoreos.core.cache import _get_func_code_hash
+        from aeoz.core.cache import _get_func_code_hash
 
         def f(x):
             return x + 100
@@ -1235,7 +1235,7 @@ class TestFuncCodeHash:
         )
         script = (
             "import cacheprobe as m\n"
-            "from akkudoktoreos.core.cache import _get_func_code_hash as h\n"
+            "from aeoz.core.cache import _get_func_code_hash as h\n"
             "for name in ('with_lambda', 'with_genexpr', 'with_set_literal',\n"
             "             'with_set_default', 'with_closure'):\n"
             "    print(name, h(getattr(m, name)))\n"

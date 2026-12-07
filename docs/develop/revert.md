@@ -62,7 +62,7 @@ Refer to **Method 2** in the [Installation Guideline](install-page).
 ### 3) Restart EOS (M1/M2)
 
 ```bash
-uv run python -m akkudoktoreos.server.eos
+uv run python -m aeoz.server.eos
 ```
 
 ### 4) Restore configuration (optional) (M1/M2)

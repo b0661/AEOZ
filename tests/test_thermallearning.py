@@ -12,7 +12,7 @@ from conftest import learning_model as model
 from conftest import learning_observer as observer
 from conftest import learning_sample as sample
 
-from akkudoktoreos.thermal.thermallearning import (
+from aeoz.thermal.thermallearning import (
     DEFAULT_MIN_MODEL_INPUT_W,
     annual_heat_loss_prior,
     fit_room_model,
@@ -21,11 +21,11 @@ from akkudoktoreos.thermal.thermallearning import (
     rc2_transition,
     sample_values,
 )
-from akkudoktoreos.thermal.thermalmodels import (
+from aeoz.thermal.thermalmodels import (
     ThermalBuildingRC2Parameters,
     ThermalRC2Parameters,
 )
-from akkudoktoreos.utils.datetimeutil import Duration
+from aeoz.utils.datetimeutil import Duration
 
 
 def _defrost_history(heat_w: float) -> list:

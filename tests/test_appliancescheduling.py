@@ -5,18 +5,18 @@ from typing import Any, Optional
 import numpy as np
 import pytest
 
-from akkudoktoreos.config.config import ConfigEOS
-from akkudoktoreos.devices.devicesabc import ConsumerDeadlinePolicy
-from akkudoktoreos.devices.settings.homeappliancesettings import (
+from aeoz.config.config import ConfigEOS
+from aeoz.devices.devicesabc import ConsumerDeadlinePolicy
+from aeoz.devices.settings.homeappliancesettings import (
     HomeApplianceCommonSettings,
 )
-from akkudoktoreos.optimization.ohmrakel42.prepare.ohmrakel42prepareappliances import (
+from aeoz.optimization.ohmrakel42.prepare.ohmrakel42prepareappliances import (
     ApplianceTimes,
     estimate_daily_load,
     plan_appliance,
     resample_power_to_slot_energy,
 )
-from akkudoktoreos.utils.datetimeutil import to_datetime
+from aeoz.utils.datetimeutil import to_datetime
 
 SLOT0 = to_datetime("2026-09-16T10:00:00+02:00", in_timezone="Europe/Berlin")
 OBSERVATION = to_datetime("2026-09-16T10:20:00+02:00", in_timezone="Europe/Berlin")

@@ -6,9 +6,9 @@ import pendulum
 import pytest
 import requests
 
-from akkudoktoreos.optimization.genetic.geneticforecast import bounded_forecast_array
-from akkudoktoreos.prediction.pvforecastforecastsolar import PVForecastForecastSolar
-from akkudoktoreos.utils.datetimeutil import to_datetime, to_duration
+from aeoz.optimization.genetic.geneticforecast import bounded_forecast_array
+from aeoz.prediction.pvforecastforecastsolar import PVForecastForecastSolar
+from aeoz.utils.datetimeutil import to_datetime, to_duration
 
 
 def _config(config_eos, planes=None, api_key=None):

@@ -4,15 +4,15 @@ from typing import Any
 
 import pytest
 
-from akkudoktoreos.core.pydantic import ValidationError
-from akkudoktoreos.thermal.thermalmodels import ThermalPlan
-from akkudoktoreos.thermal.thermalsettings import ThermalCommonSettings
-from akkudoktoreos.thermal.thermaltracking import (
+from aeoz.core.pydantic import ValidationError
+from aeoz.thermal.thermalmodels import ThermalPlan
+from aeoz.thermal.thermalsettings import ThermalCommonSettings
+from aeoz.thermal.thermaltracking import (
     ThermalTrackingPolicy,
     ThermalTrackingRequest,
     ThermalTrackingSettings,
 )
-from akkudoktoreos.utils.datetimeutil import Duration, to_datetime
+from aeoz.utils.datetimeutil import Duration, to_datetime
 
 NOW = to_datetime("2026-01-10T08:05:00Z", in_timezone="UTC")
 

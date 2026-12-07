@@ -8,9 +8,9 @@ from unittest.mock import MagicMock, patch
 import pandas as pd
 import pytest
 
-from akkudoktoreos.core.cache import CacheFileStore
-from akkudoktoreos.prediction.prediction import Prediction
-from akkudoktoreos.prediction.pvforecastpvlib import (
+from aeoz.core.cache import CacheFileStore
+from aeoz.prediction.prediction import Prediction
+from aeoz.prediction.pvforecastpvlib import (
     PVForecastPVLib,
     PVForecastPVLibCommonSettings,
     _cec_cache,
@@ -20,7 +20,7 @@ from akkudoktoreos.prediction.pvforecastpvlib import (
     _cec_modules_path,
     _load_cec_database,
 )
-from akkudoktoreos.utils.datetimeutil import to_duration
+from aeoz.utils.datetimeutil import to_duration
 
 DIR_TESTDATA = Path(__file__).parent / "testdata" / "pvforecastpvlib"
 
@@ -173,7 +173,7 @@ class TestLoadUpdateCECDatabase:
     """Test for CEC databases."""
 
     @patch(
-        "akkudoktoreos.prediction.pvforecastpvlib._cec_inverters_path",
+        "aeoz.prediction.pvforecastpvlib._cec_inverters_path",
     )
     def test_load_cec_inverters_database(
         self,
@@ -210,7 +210,7 @@ class TestLoadUpdateCECDatabase:
 
 
     @patch(
-        "akkudoktoreos.prediction.pvforecastpvlib._cec_modules_path",
+        "aeoz.prediction.pvforecastpvlib._cec_modules_path",
     )
     def test_load_cec_modules_database(
         self,
@@ -333,10 +333,10 @@ class TestCECDatabase:
         assert path.name == "cec_inverters.pbz2"
 
     @patch(
-        "akkudoktoreos.prediction.pvforecastpvlib.pickle.load",
+        "aeoz.prediction.pvforecastpvlib.pickle.load",
     )
     @patch(
-        "akkudoktoreos.prediction.pvforecastpvlib.bz2.BZ2File",
+        "aeoz.prediction.pvforecastpvlib.bz2.BZ2File",
     )
     def test_load_database(
         self,
@@ -361,10 +361,10 @@ class TestCECDatabase:
         mock_pickle.assert_called_once()
 
     @patch(
-        "akkudoktoreos.prediction.pvforecastpvlib.pickle.load",
+        "aeoz.prediction.pvforecastpvlib.pickle.load",
     )
     @patch(
-        "akkudoktoreos.prediction.pvforecastpvlib.bz2.BZ2File",
+        "aeoz.prediction.pvforecastpvlib.bz2.BZ2File",
     )
     def test_load_database_uses_cache(
         self,
@@ -390,13 +390,13 @@ class TestCECDatabase:
         mock_pickle.assert_called_once()
 
     @patch(
-        "akkudoktoreos.prediction.pvforecastpvlib._update_cec_database",
+        "aeoz.prediction.pvforecastpvlib._update_cec_database",
     )
     @patch(
-        "akkudoktoreos.prediction.pvforecastpvlib.pickle.load",
+        "aeoz.prediction.pvforecastpvlib.pickle.load",
     )
     @patch(
-        "akkudoktoreos.prediction.pvforecastpvlib.bz2.BZ2File",
+        "aeoz.prediction.pvforecastpvlib.bz2.BZ2File",
     )
     def test_missing_database_creates_database(
         self,
@@ -428,10 +428,10 @@ class TestCECDatabase:
         mock_update.assert_called_once()
 
     @patch(
-        "akkudoktoreos.prediction.pvforecastpvlib.pickle.load",
+        "aeoz.prediction.pvforecastpvlib.pickle.load",
     )
     @patch(
-        "akkudoktoreos.prediction.pvforecastpvlib.bz2.BZ2File",
+        "aeoz.prediction.pvforecastpvlib.bz2.BZ2File",
     )
     def test_cache_contains_loaded_database(
         self,
@@ -458,10 +458,10 @@ class TestCECDatabase:
         assert cached is database
 
     @patch(
-        "akkudoktoreos.prediction.pvforecastpvlib.pickle.load",
+        "aeoz.prediction.pvforecastpvlib.pickle.load",
     )
     @patch(
-        "akkudoktoreos.prediction.pvforecastpvlib.bz2.BZ2File",
+        "aeoz.prediction.pvforecastpvlib.bz2.BZ2File",
     )
     def test_reload_when_timestamp_changes(
         self,
@@ -567,7 +567,7 @@ class TestHelpers:
             == expected
         )
 
-    @patch("akkudoktoreos.prediction.pvforecastpvlib.logger.warning")
+    @patch("aeoz.prediction.pvforecastpvlib.logger.warning")
     def test_warn_once(self, mock_warning, provider):
         """A warning shall only be logged once."""
         provider._warned_features.clear()
@@ -577,7 +577,7 @@ class TestHelpers:
 
         mock_warning.assert_called_once_with("test warning")
 
-    @patch("akkudoktoreos.prediction.pvforecastpvlib.logger.warning")
+    @patch("aeoz.prediction.pvforecastpvlib.logger.warning")
     def test_warn_twice_for_different_features(self, mock_warning, provider):
         """Different features shall each generate one warning."""
         provider._warned_features.clear()

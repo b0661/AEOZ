@@ -41,7 +41,7 @@
            "api_level": "TRACE",
            "console_level": "TRACE",
            "file_level": "TRACE",
-           "file_path": "/home/user/.local/share/net.akkudoktor.eos/output/eos.log"
+           "file_path": "/home/user/.local/share/AEOZ/output/eos.log"
        }
    }
 ```

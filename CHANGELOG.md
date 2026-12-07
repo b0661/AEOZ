@@ -6,9 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## Unreleased
 
+## 0.3.2 (2026-12-07)
+
 ### Read before upgrading
 
 The project moved to `b0661/AEOZ`. `AEOZ` is now used to denote the repo and the project name.
+The application keeps its name EOS (EOS server, EOSdash, EOS configuration and API); the planning
+features are unchanged from 0.3.1.
 
 **The environment variables prefix moved to `AEOZ_` instead of `EOS_`**
 
@@ -26,13 +30,41 @@ The project moved to `b0661/AEOZ`. `AEOZ` is now used to denote the repo and the
      - macOS: `~/Library/Application Support/AEOZ`
      - Windows: `C:\Users\<User>\AppData\Local\AEOZ`
 
-**The Dockerhub repo is now `b0661/aeoz`**
+   Copy the content of the 0.3.1 directories (`EOS`) to these directories to keep configuration
+   and stored data.
+
+**The Docker images are now `b0661/aeoz` (Docker Hub) and `ghcr.io/b0661/aeoz` (GHCR)**
 
 **The Python package moved from `akkudoktoreos` to `aeoz`**
 
    Imports change from `akkudoktoreos.<module>` to `aeoz.<module>`; start the servers with
    `python -m aeoz.server.eos` and `python -m aeoz.server.eosdash`. There is no compatibility
    alias for `akkudoktoreos`.
+
+### Changed / compatibility
+
+- Project and documentation are named AEOZ, logos and favicon show AEOZ, and the EOSdash footer
+  links to the AEOZ documentation, issues and repository. The application keeps the name EOS.
+- The default EOS directories derive from the package name `AEOZ`.
+- Docker compose (`.env`) sets the `AEOZ_` port variables and the `AEOZ` data directory, and uses
+  the lowercase image name `b0661/aeoz`.
+- The electricity price providers SMARD and ElecPriceResidualLoad send `AEOZ` as client name.
+- Ask for support, discuss ideas and report bugs in the
+  [AEOZ issue tracker](https://github.com/b0661/AEOZ/issues); README and CONTRIBUTING no longer
+  point to the Akkudoktor Forum.
+
+### Fixed
+
+- Built distributions include all subpackages, e.g. the server package.
+- Leftover project links and paths point at AEOZ.
+
+### Development
+
+- The documentation moved from `docs/akkudoktoreos` to `docs/eos`; `AGENTS.md`, skills and ADRs
+  use the `aeoz` paths.
+- A layout test checks the AEOZ names and paths.
+- The Docker CI workflow variables use the `AEOZ_` prefix.
+- FastAPI library skills for AI agents.
 
 ## 0.3.1 (2026-12-04)
 

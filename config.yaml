@@ -6,7 +6,7 @@
 # the root directory (no add-on folder as usual).
 
 name: "AEOZ"
-version: "0.3.1"
+version: "0.3.2"
 slug: "eos"
 description: "AEOZ add-on"
 url: "https://github.com/b0661/AEOZ"

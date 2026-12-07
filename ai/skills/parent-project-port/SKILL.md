@@ -7,15 +7,16 @@ description: Use when porting a pull request from the parent project (Akkudoktor
 
 Terms as defined in `GLOSSARY.md`:
 
-- **Parent project:** Akkudoktor-EOS, Git remote `eos`.
+- **Parent project:** Akkudoktor-EOS (`Akkudoktor-EOS/EOS`), Git remote `eos`.
 - **Upstream:** AEOZ (`b0661/AEOZ`), Git remote `origin`.
 - **Port:** a behaviour-preserving rework of a parent-project change onto AEOZ.
+- **AEOZ / aeoz / EOS:** the project, the Python package, the generic application name.
 
 A port keeps the behaviour of the parent-project pull request and reworks its code to fit AEOZ's architecture and rules.
 
 It is a rework, not a merge. Every file of the pull request is read and placed by hand. A cherry-pick or merge of the parent branch only provides a starting diff.
 
-Follow the `aeoz-migration` skill for branding, naming and namespace decisions. This skill owns the porting process and its architectural adaptations; it does not redefine the general AEOZ naming rules.
+AEOZ renamed the parent project's package, paths, environment variables and defaults; the [AEOZ layout](#aeoz-layout) maps them.
 
 ## Steps
 
@@ -26,8 +27,6 @@ Follow the `aeoz-migration` skill for branding, naming and namespace decisions. 
 3. **Measure the drift.** List what `main` changed since the base in the files the pull request touches: `git diff --name-status -M30 <base> main -- <paths>` and `git log --oneline <base>..main -- <paths>`. Done when every file of the pull request has a current home: an unchanged path, a renamed path, or a split (see [GENETIC layout](#genetic-layout)).
 
 4. **Map and deviate.** Write the file mapping table into the task plan, then go through the [deviation checklist](#deviation-checklist) and list every place where the pull request breaks a rule of this repository, with the change that fixes it.
-
-   In addition to architectural changes, account for the differences between the parent project's naming and package layout and AEOZ's layout. Follow `aeoz-migration` rather than applying blind text replacements.
 
    Done when each changed hunk of the pull request is covered by a mapping row and each checklist item is marked "applies" (with the change) or "n/a".
 
@@ -49,7 +48,7 @@ Never re-port the whole pull request.
 
 ## Deviation checklist
 
-- **AEOZ naming and package layout:** Apply the rules from the `aeoz-migration` skill. In particular, parent-project package paths and imports must be mapped to their current AEOZ equivalents. Do not blindly replace generic EOS terminology: EOS remains the generic application name. Preserve explicit references to Akkudoktor-EOS when referring to the parent project. The migration skill is authoritative for the detailed naming rules.
+- **AEOZ layout:** package, docs paths, environment variables, default directories and project references follow the [AEOZ layout](#aeoz-layout) table. Grep the ported diff for `akkudoktoreos|akkudoktor|EOS_` and check each hit.
 
 - **Optimizer layout:** code lands in `optimization/<name>/` with `<name><role>.py` names (ADR 0010, `optimizer-architecture` skill). A new module of the pull request gets the `<name>` prefix (`reserve.py` → `geneticreserve.py`).
 
@@ -67,9 +66,31 @@ Never re-port the whole pull request.
 
 - **Architecture test:** `tests/test_architecture.py` passes without new baseline entries (ADR 0007).
 
-- **Project-specific configuration and infrastructure:** adapt parent-project references to AEOZ where required, including environment prefixes, package names, Docker references, documentation paths and project metadata. Do not change generic EOS application concepts or configuration fields merely for branding.
-
 - **Every other project rule:** follow `AGENTS.md` and the skills under `ai/skills/`.
+
+## AEOZ layout
+
+Git follows the renamed paths (`git diff --name-status -M30 <base> main`). Map everything else by meaning, never by a blind search-and-replace:
+
+| Parent project | AEOZ |
+|---|---|
+| package `src/akkudoktoreos/`, imports `akkudoktoreos.<module>` | `src/aeoz/`, `aeoz.<module>` |
+| `python -m akkudoktoreos.server.eos` (also Makefile, Dockerfile, docs) | `python -m aeoz.server.eos` |
+| `docs/akkudoktoreos/` | `docs/eos/` |
+| environment prefix `EOS_` (`EOS_SERVER__PORT`, `EOS_DIR`, `EOS_DATA_DIR`, `EOS_CONFIG_DIR`, `EOS_BUILD_VERSION`, ...) | `AEOZ_` |
+| `ConfigEOS.EOS_DIR` / `EOS_DATA_DIR` / `EOS_CONFIG_DIR` | `ConfigEOS.APP_ENV_DIR` / `APP_ENV_DATA_DIR` / `APP_ENV_CONFIG_DIR` |
+| default directories from `APP_NAME` `net.akkudoktor.eos` and `APP_AUTHOR` | `APP_PACKAGE` `AEOZ`, no author |
+| distribution `akkudoktor-eos` | `AEOZ` |
+| Docker image `akkudoktor/eos`, container `akkudoktoreos` | `b0661/aeoz`, `aeoz` |
+| `akkudoktor-eos.readthedocs.io` | `aeoz.readthedocs.io` |
+| `#<n>` (parent issue or pull request) | `Akkudoktor-EOS/EOS#<n>` |
+
+The deviation checklist maps the ports.
+
+Keep as is:
+
+- **EOS** as the generic application name: class names (`ConfigEOS`, `EOSProblem`), settings, API paths, `server/eos.py`, `server/eosdash.py`, `config_eos`, `EOS.config.json`.
+- **Akkudoktor-EOS** where the text means the parent project: attribution, licence, `Ported-from:` and `Refs:` trailers.
 
 ## GENETIC layout
 

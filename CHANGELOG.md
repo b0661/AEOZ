@@ -43,7 +43,8 @@ features are unchanged from 0.3.1.
 
 ### Changed / compatibility
 
-- Project, documentation, logos, favicon and the EOSdash footer name and link AEOZ.
+- Project and documentation are named AEOZ, logos and favicon show AEOZ, and the EOSdash footer
+  links to the AEOZ documentation, issues and repository. The application keeps the name EOS.
 - The default EOS directories derive from the package name `AEOZ`.
 - Docker compose (`.env`) sets the `AEOZ_` port variables and the `AEOZ` data directory, and uses
   the lowercase image name `b0661/aeoz`.

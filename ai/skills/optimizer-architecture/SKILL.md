@@ -45,7 +45,7 @@ and flag any conflict.
 - Parameter preparation does not read EMS state either (`core.ems`,
   `get_ems()`, `EnergyManagementSystemMixin`, `StartMixin`); the energy
   management passes the run start and the warm start as arguments. No part of
-  an optimizer, its preparation included, imports `akkudoktoreos.server`.
+  an optimizer, its preparation included, imports `aeoz.server`.
 - Only `<name>optimizer.py`, the package `__init__.py` and the parameter
   preparation itself import the parameter preparation. Any other module would
   reach the configuration through it. The package and `<name>optimizer.py`
@@ -75,8 +75,8 @@ class Optimizer(Protocol[P, Q, R]):
     ) -> tuple[OptimizationSolution, EnergyManagementPlan]
 ```
 
-The code is `akkudoktoreos.optimization.optimizer.Optimizer`; the energy management finds an
-optimizer through `akkudoktoreos.optimization.optimizerregistry.get_optimizer(name)` and keeps
+The code is `aeoz.optimization.optimizer.Optimizer`; the energy management finds an
+optimizer through `aeoz.optimization.optimizerregistry.get_optimizer(name)` and keeps
 the last parameters and result per optimizer (`OptimizerRun`); the result is the next warm start.
 `start_datetime` is the start of the run's first slot; `observation_datetime` is the unrounded
 moment of the run that measurements (e.g. a measured state of charge) refer to.
@@ -122,7 +122,7 @@ preparation, and the energy management reads no optimizer's settings.
 
 ## Layout and names (ADR 0010)
 
-Everything of an optimizer lives in `src/akkudoktoreos/optimization/<name>/`,
+Everything of an optimizer lives in `src/aeoz/optimization/<name>/`,
 `<name>` being the optimizer's name in lowercase (`genetic`, `genetic0`); its
 simulation devices in `devices/` below it. Modules are `<name><role>.py`,
 classes `<Name><Role>`. This table is the one maintained copy; ADR 0010 links here.
@@ -157,7 +157,7 @@ classes `<Name><Role>`. This table is the one maintained copy; ADR 0010 links he
   derived dataclasses, never the request.
 - Only `<name>settings.py`, `<name>request.py`, parameter preparation and
   `<name>api.py` may import Pydantic names (always from
-  `akkudoktoreos.core.pydantic`, see the `python-quality` skill).
+  `aeoz.core.pydantic`, see the `python-quality` skill).
 
 ## Independence
 
@@ -199,7 +199,7 @@ None of these gets an exception from the hard rule (ADR 0011):
   routes, so a specific path wins) and fills the placeholders through
   `app.dependency_overrides`. Errors are `OptimizerProblem`s, which the server
   renders like its own RFC 7807 problems. It imports FastAPI, Pydantic and its
-  request, never configuration, EMS state or `akkudoktoreos.server`. The public
+  request, never configuration, EMS state or `aeoz.server`. The public
   response models live there and are built from the parameters and the result.
 - Wizard steps are field metadata in `<name>settings.py` that EOSdash reads;
   no EOSdash code inside an optimizer.

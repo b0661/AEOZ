@@ -21,7 +21,7 @@ parses the imports of the source tree with `ast` and fails when
   ([0009](0009-optimization-parameters-are-dataclasses.md)).
 
 The test holds the one authoritative list of these modules and names, including helpers that read
-the configuration, the server (`akkudoktoreos.server`,
+the configuration, the server (`aeoz.server`,
 [0011](0011-optimizer-api-visualization-and-wizard-get-no-exception.md)), the shared device
 configuration (`devices.settings`, `devices.profile`, `devices.devices`, `devices.devicesabc`) and
 the contract names that may be imported from a module that mixes them with configuration or

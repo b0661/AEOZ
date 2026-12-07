@@ -3,7 +3,7 @@
 Removing an optimizer ([0005](0005-optimizers-plug-in-through-one-registry.md)) and telling the
 optimizers apart in code, tracebacks and search results is easiest when every optimizer has the
 same shape. So everything that belongs to an optimizer, its simulation devices included, lives in
-one directory `src/akkudoktoreos/optimization/<name>/`, named after the optimizer in lowercase
+one directory `src/aeoz/optimization/<name>/`, named after the optimizer in lowercase
 (`genetic`, `genetic0`). Its simulation devices live in the subdirectory `devices/`; the top-level
 `devices/` package keeps only the shared device configuration (`settings/`, `profile/`,
 `devices.py`, `devicesabc.py`). Every module is named `<name><role>.py` and every class

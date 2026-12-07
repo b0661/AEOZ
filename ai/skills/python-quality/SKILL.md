@@ -18,8 +18,8 @@ docstrings, naming, `assert`, logging, dependencies).
 
 ## Pydantic
 
-- Import every Pydantic name from `akkudoktoreos.core.pydantic`, in source
-  and tests (`from akkudoktoreos.core.pydantic import Field, ValidationError`).
+- Import every Pydantic name from `aeoz.core.pydantic`, in source
+  and tests (`from aeoz.core.pydantic import Field, ValidationError`).
   It is the one seam to `pydantic`, `pydantic_core`, `pydantic_settings`,
   `pydantic_extra_types` and `numpydantic` (ADR 0015); only it and
   `utils/datetimeutil.py` import these packages.

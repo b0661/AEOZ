@@ -5,16 +5,16 @@ devices, optimization requests, the server. When each module imports Pydantic it
 upgrade (up to a v3), a workaround for one of its bugs or a change of a companion package touches
 the whole code base, and nothing steers a model towards the project's own base classes, which add
 the time zone aware `DateTime` handling, nested value access and stable hashing. So
-`akkudoktoreos.core.pydantic` is the one seam to Pydantic: it alone imports `pydantic`,
+`aeoz.core.pydantic` is the one seam to Pydantic: it alone imports `pydantic`,
 `pydantic_core`, `pydantic_settings`, `pydantic_extra_types` and `numpydantic`, and re-exports the
 names the code base uses (explicitly, listed in `__all__`). Every other module and every test
-imports these names from `akkudoktoreos.core.pydantic`.
+imports these names from `aeoz.core.pydantic`.
 
-The one exception is `akkudoktoreos.utils.datetimeutil`: `core.pydantic` imports it, so it keeps
+The one exception is `aeoz.utils.datetimeutil`: `core.pydantic` imports it, so it keeps
 its own Pydantic imports for the `DateTime` and `Duration` types it defines.
 
 The architecture test ([0007](0007-architecture-test-with-shrinking-baseline.md)) enforces the rule
-for `src/akkudoktoreos` and `tests` (rule `pydantic-import`). It started without a baseline: all
+for `src/aeoz` and `tests` (rule `pydantic-import`). It started without a baseline: all
 existing imports were rewritten when the rule was introduced.
 
 ## Considered Options

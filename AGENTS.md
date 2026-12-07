@@ -29,14 +29,14 @@ parent project (see `GLOSSARY.md`).
 - Preserve compatibility with existing tests and supported integrations unless
   a change explicitly requires otherwise.
 - **Create, parse, convert and compare dates, times, durations and time zones
-  with `akkudoktoreos.utils.datetimeutil`** (`to_datetime`, `to_duration`,
+  with `aeoz.utils.datetimeutil`** (`to_datetime`, `to_duration`,
   `to_timezone`, `to_time`, `compare_datetimes`, `DateTime`, `Duration`). Do not call
   `datetime`, `pendulum` or `dateutil` directly. Exceptions: `datetimeutil.py`
   itself, and boundaries where a third-party API needs its own type (pandas,
   NumPy, the standard library), converted right at the boundary. Applies to new
   and changed code; migrate existing direct calls only where the change touches
   them anyway. See the `timezones` skill for which zone to use.
-- **Import Pydantic names from `akkudoktoreos.core.pydantic`**, in source and
+- **Import Pydantic names from `aeoz.core.pydantic`**, in source and
   tests: it is the only module that imports `pydantic` and its companion
   packages (`pydantic_core`, `pydantic_settings`, `pydantic_extra_types`,
   `numpydantic`). Add a missing name to its re-exports. See the

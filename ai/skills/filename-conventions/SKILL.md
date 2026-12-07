@@ -18,7 +18,7 @@ inconsistent, follow the configuration.
 4. Do not invent alternative conventions or infer acceptability from valid Python.
 5. Do not weaken the linter configuration to accommodate a filename.
 
-## Python source modules (`src/akkudoktoreos/`)
+## Python source modules (`src/aeoz/`)
 
 - Follow the configured pattern for that directory.
 - Where lowercase-alphanumeric is required: lowercase letters and digits only,

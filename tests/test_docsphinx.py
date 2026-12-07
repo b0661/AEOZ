@@ -111,10 +111,10 @@ def test_cleanup_removes_generated_autosummary(tmp_path: Path) -> None:
 
     Outside the ``docs`` class, so the unit test run covers it.
     """
-    stale = tmp_path / "akkudoktoreos" / "_autosummary"
+    stale = tmp_path / "eos" / "_autosummary"
     stale.mkdir(parents=True)
     (stale / "aeoz.removed.rst").write_text("stale")
-    kept = tmp_path / "akkudoktoreos" / "summary.md"
+    kept = tmp_path / "eos" / "summary.md"
     kept.write_text("kept")
 
     TestSphinxDocumentation._cleanup_autosummary_dirs(tmp_path)

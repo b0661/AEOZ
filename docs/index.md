@@ -10,7 +10,7 @@
 :maxdepth: 2
 :caption: Overview
 
-akkudoktoreos/introduction.md
+eos/introduction.md
 
 ```
 
@@ -28,15 +28,15 @@ develop/getting_started.md
 
 develop/CONTRIBUTING.md
 develop/install.md
-akkudoktoreos/setup.md
-akkudoktoreos/configuration.md
+eos/setup.md
+eos/configuration.md
 develop/update.md
-akkudoktoreos/upgrade-genetic.md
-akkudoktoreos/upgrade-ohmrakel42.md
-akkudoktoreos/smalldevices.md
+eos/upgrade-genetic.md
+eos/upgrade-ohmrakel42.md
+eos/smalldevices.md
 develop/revert.md
-akkudoktoreos/adapter/adapterhomeassistant.md
-akkudoktoreos/adapter/adapternodered.md
+eos/adapter/adapterhomeassistant.md
+eos/adapter/adapternodered.md
 
 ```
 
@@ -44,22 +44,22 @@ akkudoktoreos/adapter/adapternodered.md
 :maxdepth: 2
 :caption: Reference
 
-akkudoktoreos/architecture.md
-akkudoktoreos/configuration.md
-akkudoktoreos/configtimewindow.md
-akkudoktoreos/optimpost.md
-akkudoktoreos/optimauto.md
-akkudoktoreos/optimohmrakel42.md
-akkudoktoreos/resource.md
-akkudoktoreos/prediction.md
-akkudoktoreos/pvakkuadapt.md
-akkudoktoreos/measurement.md
-akkudoktoreos/integration.md
-akkudoktoreos/logging.md
-akkudoktoreos/database.md
-akkudoktoreos/adapter.md
-akkudoktoreos/serverapi.md
-akkudoktoreos/api.rst
+eos/architecture.md
+eos/configuration.md
+eos/configtimewindow.md
+eos/optimpost.md
+eos/optimauto.md
+eos/optimohmrakel42.md
+eos/resource.md
+eos/prediction.md
+eos/pvakkuadapt.md
+eos/measurement.md
+eos/integration.md
+eos/logging.md
+eos/database.md
+eos/adapter.md
+eos/serverapi.md
+eos/api.rst
 
 ```
 

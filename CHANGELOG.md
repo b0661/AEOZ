@@ -84,9 +84,9 @@ settings into the profile adjustment and **drops the configured efficiencies**: 
 efficiencies apply instead, which can change plans. The configuration is now saved to the
 configuration file automatically. Back up configuration and stored data, then check device IDs,
 battery and inverter profiles, tariff units, battery measurements and the resulting plans. Read the
-[upgrade guide](docs/akkudoktoreos/upgrade-genetic.md) for the compatibility changes and a short
+[upgrade guide](docs/eos/upgrade-genetic.md) for the compatibility changes and a short
 test procedure. Installations coming from the OHMRAKEL42 test branch must move its settings first,
-see [Upgrading from the OHMRAKEL42 test branch](docs/akkudoktoreos/upgrade-ohmrakel42.md).
+see [Upgrading from the OHMRAKEL42 test branch](docs/eos/upgrade-ohmrakel42.md).
 
 ### Added
 
@@ -137,7 +137,7 @@ see [Upgrading from the OHMRAKEL42 test branch](docs/akkudoktoreos/upgrade-ohmra
   `.../solution/OHMRAKEL42/thermal-plan`), runs on request with runtime values
   through `POST /v1/energy-management/optimization/run/OHMRAKEL42`, and its runs can be replayed
   from stored optimization parameters. GENETIC stays the default. See
-  [OHMRAKEL42 optimization](docs/akkudoktoreos/optimohmrakel42.md).
+  [OHMRAKEL42 optimization](docs/eos/optimohmrakel42.md).
 
 #### Devices
 

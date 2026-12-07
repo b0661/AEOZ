@@ -206,7 +206,7 @@ docker pull b0661/aeoz:latest
 For a specific version:
 
 ```bash
-docker pull akkudoktor/aeoz:v<version>
+docker pull b0661/aeoz:v<version>
 ```
 
 ### 2) Run the Container (M3)

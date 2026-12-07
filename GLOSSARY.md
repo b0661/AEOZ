@@ -6,6 +6,7 @@ user-facing docs use another name, it is listed under _Avoid_.
 
 **AEOZ**:
 The repository, its project identity and distribution branding.
+_Avoid_: Bobby's EOS
 
 **aeoz**:
 Python distribution and import package.

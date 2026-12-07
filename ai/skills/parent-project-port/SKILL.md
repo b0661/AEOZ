@@ -48,7 +48,7 @@ Never re-port the whole pull request.
 
 ## Deviation checklist
 
-- **AEOZ layout:** package, docs paths, environment variables, default directories and project references follow the [AEOZ layout](#aeoz-layout) table. Grep the ported diff for `akkudoktoreos|akkudoktor|EOS_` and check each hit.
+- **AEOZ layout:** package, docs paths, environment variables, default directories and project references follow the [AEOZ layout](#aeoz-layout) table. The layout test `tests/test_aeozlayout.py` fails on the parent project's names; grep the ported diff for `akkudoktor|EOS_` as well and check each hit the test cannot know, such as prose.
 
 - **Optimizer layout:** code lands in `optimization/<name>/` with `<name><role>.py` names (ADR 0010, `optimizer-architecture` skill). A new module of the pull request gets the `<name>` prefix (`reserve.py` → `geneticreserve.py`).
 
@@ -70,7 +70,7 @@ Never re-port the whole pull request.
 
 ## AEOZ layout
 
-Git follows the renamed paths (`git diff --name-status -M30 <base> main`). Map everything else by meaning, never by a blind search-and-replace:
+Git follows the renamed paths (`git diff --name-status -M30 <base> main`). Map everything else by meaning, never by a blind search-and-replace. The layout test `tests/test_aeozlayout.py` enforces every row but the issue references: a changed row changes the test in the same commit.
 
 | Parent project | AEOZ |
 |---|---|
@@ -83,6 +83,7 @@ Git follows the renamed paths (`git diff --name-status -M30 <base> main`). Map e
 | distribution `akkudoktor-eos` | `AEOZ` |
 | Docker image `akkudoktor/eos`, container `akkudoktoreos` | `b0661/aeoz`, `aeoz` |
 | `akkudoktor-eos.readthedocs.io` | `aeoz.readthedocs.io` |
+| User-Agent `Akkudoktor-EOS/<client>` | `AEOZ/<client>` |
 | `#<n>` (parent issue or pull request) | `Akkudoktor-EOS/EOS#<n>` |
 
 The deviation checklist maps the ports.

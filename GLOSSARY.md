@@ -185,6 +185,10 @@ A test that enforces the allowed import dependencies between parts of the code b
 violations are documented in a baseline that may only shrink.
 _Avoid_: import linter, optimizer architecture test
 
+**Layout test**:
+A test that enforces the names and paths where AEOZ differs from its parent project.
+_Avoid_: naming test, rename test
+
 ## AI-assisted development
 
 **Host**:

@@ -9,9 +9,9 @@ import pendulum
 import pytest
 import pytest_asyncio
 
-from akkudoktoreos.config.configabc import SettingsBaseModel
-from akkudoktoreos.core.coreabc import get_ems
-from akkudoktoreos.core.dataabc import (
+from aeoz.config.configabc import SettingsBaseModel
+from aeoz.core.coreabc import get_ems
+from aeoz.core.dataabc import (
     DataABC,
     DataContainer,
     DataImportProvider,
@@ -19,9 +19,9 @@ from akkudoktoreos.core.dataabc import (
     DataRecord,
     DataSequence,
 )
-from akkudoktoreos.core.databaseabc import DatabaseTimestamp
-from akkudoktoreos.core.pydantic import Field, PrivateAttr
-from akkudoktoreos.utils.datetimeutil import compare_datetimes, to_datetime, to_duration
+from aeoz.core.databaseabc import DatabaseTimestamp
+from aeoz.core.pydantic import Field, PrivateAttr
+from aeoz.utils.datetimeutil import compare_datetimes, to_datetime, to_duration
 
 # ---------------------------------------------------------------------------
 # Derived classes for testing

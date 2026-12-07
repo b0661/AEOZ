@@ -21,19 +21,19 @@ from test_requestfixtures import (
     resolve_task,
 )
 
-from akkudoktoreos.config.config import ConfigEOS
-from akkudoktoreos.measurement.quality import MeasurementSample
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42prepare import PlanningResolver
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42problem import Plan
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42simulate import simulate
-from akkudoktoreos.optimization.ohmrakel42.prepare.ohmrakel42preparedevices import (
+from aeoz.config.config import ConfigEOS
+from aeoz.measurement.quality import MeasurementSample
+from aeoz.optimization.ohmrakel42.ohmrakel42prepare import PlanningResolver
+from aeoz.optimization.ohmrakel42.ohmrakel42problem import Plan
+from aeoz.optimization.ohmrakel42.ohmrakel42simulate import simulate
+from aeoz.optimization.ohmrakel42.prepare.ohmrakel42preparedevices import (
     DeviceResolver,
 )
-from akkudoktoreos.optimization.ohmrakel42.prepare.ohmrakel42preparethermal import (
+from aeoz.optimization.ohmrakel42.prepare.ohmrakel42preparethermal import (
     ThermalResolver,
 )
-from akkudoktoreos.prediction.presence import PresenceEstimate
-from akkudoktoreos.utils.datetimeutil import DateTime, Duration, to_datetime
+from aeoz.prediction.presence import PresenceEstimate
+from aeoz.utils.datetimeutil import DateTime, Duration, to_datetime
 
 NOW = to_datetime("2026-09-16T10:00:00+02:00", in_timezone="Europe/Berlin")
 HISTORY_MINUTES = 14 * 60
@@ -299,8 +299,8 @@ def _band_tuple(band: Any) -> tuple[float, float, float]:
 
 def _real_presence(config_eos: ConfigEOS, thermal_world: dict[str, Any], monkeypatch: Any) -> Any:
     """The real presence provider (absence store of this test) behind the thermal request."""
-    from akkudoktoreos.core.coreabc import get_prediction
-    from akkudoktoreos.prediction.presence import PresenceHistory
+    from aeoz.core.coreabc import get_prediction
+    from aeoz.prediction.presence import PresenceHistory
 
     config_eos.merge_settings_from_dict(THERMAL)
     provider = next(row for row in get_prediction().providers if isinstance(row, PresenceHistory))
@@ -555,7 +555,7 @@ class TestThermalResolver:
     async def test_blocks_and_reported_absences_of_the_request_reach_the_thermal_device(
         self, config_eos: ConfigEOS, thermal_world: dict[str, Any], caplog: Any
     ) -> None:
-        from akkudoktoreos.optimization.ohmrakel42.ohmrakel42request import (
+        from aeoz.optimization.ohmrakel42.ohmrakel42request import (
             Ohmrakel42AbsenceRequest,
             Ohmrakel42BlockedIntervalRequest,
         )
@@ -602,10 +602,10 @@ class TestThermalResolver:
     async def test_the_planned_heat_never_draws_more_than_the_source_limit(
         self, config_eos: ConfigEOS, thermal_world: dict[str, Any]
     ) -> None:
-        from akkudoktoreos.optimization.ohmrakel42.devices.ohmrakel42thermal import (
+        from aeoz.optimization.ohmrakel42.devices.ohmrakel42thermal import (
             base_electric_w,
         )
-        from akkudoktoreos.optimization.ohmrakel42.ohmrakel42algorithm import (
+        from aeoz.optimization.ohmrakel42.ohmrakel42algorithm import (
             run_planning,
         )
 
@@ -703,7 +703,7 @@ class TestThermalResolver:
     async def test_a_tight_limit_keeps_every_slot_within_it_with_the_start_energy_counted(
         self, config_eos: ConfigEOS, thermal_world: dict[str, Any]
     ) -> None:
-        from akkudoktoreos.optimization.ohmrakel42.ohmrakel42algorithm import (
+        from aeoz.optimization.ohmrakel42.ohmrakel42algorithm import (
             run_planning,
         )
 
@@ -732,7 +732,7 @@ class TestThermalResolver:
         self, config_eos: ConfigEOS, thermal_world: dict[str, Any]
     ) -> None:
         """A defrost takes at most the heat pump's own size from the room; more is rejected."""
-        from akkudoktoreos.optimization.ohmrakel42.prepare.ohmrakel42preparethermal import (
+        from aeoz.optimization.ohmrakel42.prepare.ohmrakel42preparethermal import (
             THERMAL_NOT_PLANNED,
             max_heat_w,
         )
@@ -768,8 +768,8 @@ class TestThermalResolver:
         self, config_eos: ConfigEOS, thermal_world: dict[str, Any], monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """When the solver fails the other devices are planned and the solution carries a warning."""
-        from akkudoktoreos.optimization.ohmrakel42 import ohmrakel42heatplan as heatplan
-        from akkudoktoreos.optimization.ohmrakel42.ohmrakel42algorithm import (
+        from aeoz.optimization.ohmrakel42 import ohmrakel42heatplan as heatplan
+        from aeoz.optimization.ohmrakel42.ohmrakel42algorithm import (
             run_planning,
         )
 
@@ -789,11 +789,11 @@ class TestThermalResolver:
         """A violating heat plan is replaced by a valid one and reported; the run goes on."""
         from dataclasses import replace
 
-        from akkudoktoreos.optimization.ohmrakel42.ohmrakel42algorithm import (
+        from aeoz.optimization.ohmrakel42.ohmrakel42algorithm import (
             run_planning,
         )
-        from akkudoktoreos.optimization.ohmrakel42.ohmrakel42search import DeviceSearch
-        from akkudoktoreos.optimization.ohmrakel42.ohmrakel42searchchecks import (
+        from aeoz.optimization.ohmrakel42.ohmrakel42search import DeviceSearch
+        from aeoz.optimization.ohmrakel42.ohmrakel42searchchecks import (
             check_plan,
         )
 
@@ -831,7 +831,7 @@ class TestThermalResolver:
         ``changed_devices`` (its warning stays); an id that no device and no warning names is still
         an error.
         """
-        from akkudoktoreos.optimization.ohmrakel42.ohmrakel42algorithm import (
+        from aeoz.optimization.ohmrakel42.ohmrakel42algorithm import (
             run_planning,
         )
 
@@ -867,12 +867,12 @@ class TestThermalResolver:
         """
         from dataclasses import replace
 
-        from akkudoktoreos.optimization.ohmrakel42 import ohmrakel42heatplan as heatplan
-        from akkudoktoreos.optimization.ohmrakel42.ohmrakel42algorithm import (
+        from aeoz.optimization.ohmrakel42 import ohmrakel42heatplan as heatplan
+        from aeoz.optimization.ohmrakel42.ohmrakel42algorithm import (
             run_planning,
         )
-        from akkudoktoreos.optimization.ohmrakel42.ohmrakel42search import DeviceSearch
-        from akkudoktoreos.optimization.ohmrakel42.ohmrakel42searchchecks import (
+        from aeoz.optimization.ohmrakel42.ohmrakel42search import DeviceSearch
+        from aeoz.optimization.ohmrakel42.ohmrakel42searchchecks import (
             check_plan,
         )
 
@@ -927,10 +927,10 @@ class TestThermalResolver:
         carries a ``thermal_protection_violated`` warning for the heat pump that names the zone and
         the first slot with the room below the protection minimum.
         """
-        from akkudoktoreos.optimization.ohmrakel42.ohmrakel42algorithm import (
+        from aeoz.optimization.ohmrakel42.ohmrakel42algorithm import (
             run_planning,
         )
-        from akkudoktoreos.optimization.ohmrakel42.ohmrakel42request import (
+        from aeoz.optimization.ohmrakel42.ohmrakel42request import (
             Ohmrakel42BlockedIntervalRequest,
         )
 
@@ -1018,7 +1018,7 @@ class TestThermalResolver:
     async def test_a_reported_absence_in_the_horizon_lowers_exactly_its_slots_to_the_absence_band(
         self, config_eos: ConfigEOS, thermal_world: dict[str, Any], monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        from akkudoktoreos.thermal.thermalabsences import AbsenceInput
+        from aeoz.thermal.thermalabsences import AbsenceInput
 
         provider = _real_presence(config_eos, thermal_world, monkeypatch)
         # Hourly slots from 10:00: away from 13:00 to 18:00 are the slots 3 to 7.

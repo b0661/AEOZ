@@ -9,13 +9,13 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from akkudoktoreos.measurement.quality import MeasurementSample
-from akkudoktoreos.prediction.pvakkuadapt import (
+from aeoz.measurement.quality import MeasurementSample
+from aeoz.prediction.pvakkuadapt import (
     PVForecastAdaptiveAkkudoktor,
     PVForecastAdaptiveAkkudoktorCommonSettings,
 )
-from akkudoktoreos.prediction.pvakkuadaptstore import PVLearningStore
-from akkudoktoreos.utils.datetimeutil import to_datetime
+from aeoz.prediction.pvakkuadaptstore import PVLearningStore
+from aeoz.utils.datetimeutil import to_datetime
 
 
 def sample(key, time, value):
@@ -151,7 +151,7 @@ async def test_cold_provider_generates_standard_power_and_status(provider):
         )
 
     with (
-        patch("akkudoktoreos.prediction.pvakkuadapt.to_datetime", side_effect=clock),
+        patch("aeoz.prediction.pvakkuadapt.to_datetime", side_effect=clock),
         patch.object(type(provider), "_request_local_forecast", return_value=synthetic_openmeteo()),
     ):
         await provider._update_data()
@@ -226,7 +226,7 @@ def test_regional_missing_tail_falls_back_without_filling_radiation_gaps(provide
 
     data = synthetic_openmeteo()
     raw = data["minutely_15"]
-    from akkudoktoreos.prediction.pvforecastakkudoktorlocal import OPENMETEO_VARIABLES
+    from aeoz.prediction.pvforecastakkudoktorlocal import OPENMETEO_VARIABLES
 
     provider.config.pvforecast.adaptive.regional_weather_model = "icon_d2"
     for variable in OPENMETEO_VARIABLES:
@@ -264,7 +264,7 @@ async def test_native_measurements_keep_first_seen_availability(provider):
 
 
 def test_persisted_live_features_train_after_five_complete_days(tmp_path):
-    from akkudoktoreos.prediction.pvakkuadapttrend import FEATURES, LocalPVTrendModel
+    from aeoz.prediction.pvakkuadapttrend import FEATURES, LocalPVTrendModel
 
     store = PVLearningStore(tmp_path / "learning.sqlite3")
     for day in pd.date_range("2026-09-12T08:00Z", periods=5, freq="D"):
@@ -303,7 +303,7 @@ def adaptive_client(provider, monkeypatch):
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
 
-    from akkudoktoreos.server.rest import pvakkuadaptrest
+    from aeoz.server.rest import pvakkuadaptrest
 
     monkeypatch.setattr(pvakkuadaptrest, "provider", lambda: provider)
     app = FastAPI()
@@ -387,7 +387,7 @@ def test_curtailment_flag_missing_does_not_authorize_learning(provider):
 
 
 def test_explicit_site_guard_excludes_high_values_and_requires_support(provider):
-    from akkudoktoreos.prediction.pvforecast import PVForecastPlaneSetting
+    from aeoz.prediction.pvforecast import PVForecastPlaneSetting
 
     provider.config.pvforecast.planes[0] = PVForecastPlaneSetting(
         **{
@@ -421,7 +421,7 @@ def test_explicit_site_guard_excludes_high_values_and_requires_support(provider)
     ],
 )
 def test_invalid_learning_guard_config_rejected(fields):
-    from akkudoktoreos.prediction.pvforecast import PVForecastPlaneSetting
+    from aeoz.prediction.pvforecast import PVForecastPlaneSetting
 
     with pytest.raises(ValueError):
         PVForecastPlaneSetting(**fields)
@@ -436,7 +436,7 @@ def test_new_quality_options_preserve_legacy_physical_signature(provider):
 
 
 def test_total_channel_and_no_independent_reference_are_supported(provider):
-    from akkudoktoreos.measurement.measurement import MeasurementChannelSettings
+    from aeoz.measurement.measurement import MeasurementChannelSettings
 
     provider.config.pvforecast.adaptive.total_measurement_key = "whole_plant"
     provider.config.pvforecast.adaptive.total_curtailment_sensitive = True
@@ -499,7 +499,7 @@ async def test_calibrated_ac_is_limited_per_plane_and_dc_is_not_reconstructed(pr
         )
 
     with (
-        patch("akkudoktoreos.prediction.pvakkuadapt.to_datetime", side_effect=clock),
+        patch("aeoz.prediction.pvakkuadapt.to_datetime", side_effect=clock),
         patch.object(type(provider), "_physical_frames", return_value=[raw, raw.copy()]),
         patch.object(type(provider), "_request_local_forecast", return_value=synthetic_openmeteo()),
         patch.object(type(provider), "_models", return_value=models),
@@ -628,7 +628,7 @@ def test_day_ahead_metrics_count_dst_intervals_and_never_zero_fill(tmp_path):
 
 
 def test_censored_calibration_uses_only_authorized_partial_days():
-    from akkudoktoreos.prediction.pvakkuadaptmodel import AdaptivePVModel
+    from aeoz.prediction.pvakkuadaptmodel import AdaptivePVModel
 
     index = pd.DatetimeIndex(
         [
@@ -654,7 +654,7 @@ def test_eos_backend_migrates_archive_and_preserves_identity(config_eos, tmp_pat
     import hashlib
     import sqlite3
 
-    from akkudoktoreos.prediction.pvakkuadaptstore import _DatabaseWorker
+    from aeoz.prediction.pvakkuadaptstore import _DatabaseWorker
 
     path = tmp_path / "legacy.sqlite3"
     store = PVLearningStore(path)
@@ -711,7 +711,7 @@ def test_nodb_is_explicitly_volatile_and_creates_no_private_file(config_eos, tmp
 
 
 def test_long_snapshots_and_received_weather_are_immutable(config_eos, tmp_path):
-    from akkudoktoreos.prediction.pvakkuadaptstore import _DatabaseWorker
+    from aeoz.prediction.pvakkuadaptstore import _DatabaseWorker
 
     config_eos.database.provider = "SQLite"
     store = PVLearningStore(tmp_path / "unused.sqlite3")
@@ -754,7 +754,7 @@ def test_long_snapshots_and_received_weather_are_immutable(config_eos, tmp_path)
 def test_backend_write_failure_is_reported_and_pending_changes_retry(config_eos, tmp_path):
     from unittest.mock import AsyncMock
 
-    from akkudoktoreos.prediction.pvakkuadaptstore import _DatabaseWorker
+    from aeoz.prediction.pvakkuadaptstore import _DatabaseWorker
 
     config_eos.database.provider = "SQLite"
     store = PVLearningStore(tmp_path / "no-legacy.sqlite3")
@@ -786,7 +786,7 @@ def test_long_solar_candidate_limits_ac_and_keeps_physical_dc(provider):
 @pytest.fixture
 def persistent_store(config_eos, tmp_path):
     """A store on the SQLite backend; the backend is closed after the test."""
-    from akkudoktoreos.prediction.pvakkuadaptstore import _DatabaseWorker
+    from aeoz.prediction.pvakkuadaptstore import _DatabaseWorker
 
     config_eos.database.provider = "SQLite"
     store = PVLearningStore(tmp_path / "no-legacy.sqlite3")
@@ -796,7 +796,7 @@ def persistent_store(config_eos, tmp_path):
 
 def backend_count(store: PVLearningStore, table: str) -> int:
     """Records of a pvakkuadapt namespace in the EOS backend."""
-    from akkudoktoreos.prediction.pvakkuadaptstore import _DatabaseWorker
+    from aeoz.prediction.pvakkuadaptstore import _DatabaseWorker
 
     return _DatabaseWorker.run(store.database.count_records(namespace="pvakkuadapt." + table))
 
@@ -814,7 +814,7 @@ class TestPVLearningStoreWorkFile:
     def test_the_index_lives_in_the_cache_folder_and_stale_files_go(self, config_eos, tmp_path):
         import os
 
-        from akkudoktoreos.prediction.pvakkuadaptstore import _DatabaseWorker
+        from aeoz.prediction.pvakkuadaptstore import _DatabaseWorker
 
         config_eos.database.provider = "SQLite"
         cache = Path(config_eos.cache.path())
@@ -995,7 +995,7 @@ class TestResponseVersion:
     ISSUE = pd.Timestamp("2026-09-18T12:20:00Z")
 
     def test_a_saved_response_of_another_version_is_refitted(self, provider):
-        from akkudoktoreos.prediction.pvakkuadaptresponse import RESPONSE_VERSION
+        from aeoz.prediction.pvakkuadaptresponse import RESPONSE_VERSION
 
         signature = provider._signature()
         models = provider._models(signature, self.ISSUE)
@@ -1008,8 +1008,8 @@ class TestResponseVersion:
         assert "stale" not in refitted and refitted["identity"] == saved["identity"]
 
     def test_groups_validate_only_current_version_snapshots(self, provider, monkeypatch):
-        from akkudoktoreos.prediction import pvakkuadapt
-        from akkudoktoreos.prediction.pvakkuadaptresponse import RESPONSE_VERSION
+        from aeoz.prediction import pvakkuadapt
+        from aeoz.prediction.pvakkuadaptresponse import RESPONSE_VERSION
 
         calls: list[dict] = []
 
@@ -1033,7 +1033,7 @@ class TestResponseVersion:
     async def test_issued_snapshots_carry_the_current_version(self, provider):
         from test_pvforecastakkudoktorlocal import synthetic_openmeteo
 
-        from akkudoktoreos.prediction.pvakkuadaptresponse import RESPONSE_VERSION
+        from aeoz.prediction.pvakkuadaptresponse import RESPONSE_VERSION
 
         original = to_datetime
         issue = pd.Timestamp("2025-06-15T12:05:00+02:00")
@@ -1050,7 +1050,7 @@ class TestResponseVersion:
             issued.extend(payload for _, payload in rows)
 
         with (
-            patch("akkudoktoreos.prediction.pvakkuadapt.to_datetime", side_effect=clock),
+            patch("aeoz.prediction.pvakkuadapt.to_datetime", side_effect=clock),
             patch.object(
                 type(provider), "_request_local_forecast", return_value=synthetic_openmeteo()
             ),

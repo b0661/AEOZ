@@ -5,10 +5,10 @@ from unittest.mock import Mock, patch
 import pytest
 import pytest_asyncio
 
-from akkudoktoreos.core.coreabc import get_ems
-from akkudoktoreos.prediction.elecpriceakkudoktor import AkkudoktorElecPrice
-from akkudoktoreos.prediction.feedintariffakkudoktor import FeedInTariffAkkudoktor
-from akkudoktoreos.utils.datetimeutil import to_datetime, to_duration
+from aeoz.core.coreabc import get_ems
+from aeoz.prediction.elecpriceakkudoktor import AkkudoktorElecPrice
+from aeoz.prediction.feedintariffakkudoktor import FeedInTariffAkkudoktor
+from aeoz.utils.datetimeutil import to_datetime, to_duration
 
 
 @pytest.fixture

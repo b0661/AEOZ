@@ -7,14 +7,14 @@ import pytest
 import requests
 from loguru import logger
 
-from akkudoktoreos.core.cache import CacheFileStore
-from akkudoktoreos.core.coreabc import get_ems
-from akkudoktoreos.prediction.elecpriceakkudoktor import (
+from aeoz.core.cache import CacheFileStore
+from aeoz.core.coreabc import get_ems
+from aeoz.prediction.elecpriceakkudoktor import (
     AkkudoktorElecPrice,
     AkkudoktorElecPriceValue,
     ElecPriceAkkudoktor,
 )
-from akkudoktoreos.utils.datetimeutil import to_datetime
+from aeoz.utils.datetimeutil import to_datetime
 
 DIR_TESTDATA = Path(__file__).absolute().parent.joinpath("testdata")
 
@@ -79,7 +79,7 @@ class TestElecPriceAkkudokor:
     # ------------------------------------------------
 
 
-    @patch("akkudoktoreos.prediction.elecpriceakkudoktor.logger.error")
+    @patch("aeoz.prediction.elecpriceakkudoktor.logger.error")
     def test_validate_data_invalid_format(self, mock_logger, provider):
         """Test validation for invalid Akkudoktor data."""
         invalid_data = '{"invalid": "data"}'
@@ -188,7 +188,7 @@ class TestElecPriceAkkudokor:
 
     @pytest.mark.asyncio
     @patch("requests.get")
-    @patch("akkudoktoreos.core.cache.CacheFileStore")
+    @patch("aeoz.core.cache.CacheFileStore")
     async def test_cache_integration(self, mock_cache, mock_get, provider, sample_akkudoktor_1_json):
         """Test caching of 8-day electricity price data."""
         # Mock response object

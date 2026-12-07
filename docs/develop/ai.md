@@ -475,10 +475,10 @@ To open the `EOS` and EOSdash in the browser on the host:
    ports:
 
    ```bash
-   uv run --frozen python -m akkudoktoreos.server.eos \
+   uv run --frozen python -m aeoz.server.eos \
        --host 0.0.0.0 --port 8603 --log_level DEBUG \
        --startup_eosdash false --reload true &
-   uv run --frozen python -m akkudoktoreos.server.eosdash \
+   uv run --frozen python -m aeoz.server.eosdash \
        --host 0.0.0.0 --port 8604 --eos-host localhost --eos-port 8603 \
        --log_level DEBUG --reload true
    ```

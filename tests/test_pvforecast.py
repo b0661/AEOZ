@@ -1,6 +1,6 @@
 import pytest
 
-from akkudoktoreos.prediction.pvforecast import (
+from aeoz.prediction.pvforecast import (
     PVForecastCommonSettings,
     PVForecastPlaneSetting,
 )

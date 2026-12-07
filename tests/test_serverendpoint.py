@@ -3,8 +3,8 @@
 import numpy as np
 import pytest
 
-from akkudoktoreos.server.eos import fastapi_strompreis
-from akkudoktoreos.utils.datetimeutil import to_duration
+from aeoz.server.eos import fastapi_strompreis
+from aeoz.utils.datetimeutil import to_duration
 
 
 class _FakeConfig:
@@ -42,15 +42,15 @@ class TestServerEndpointDirect:
         prediction = _FakePrediction()
 
         monkeypatch.setattr(
-            "akkudoktoreos.server.eos.get_config",
+            "aeoz.server.eos.get_config",
             lambda: config,
         )
         monkeypatch.setattr(
-            "akkudoktoreos.server.eos.get_ems",
+            "aeoz.server.eos.get_ems",
             lambda: ems,
         )
         monkeypatch.setattr(
-            "akkudoktoreos.server.eos.get_prediction",
+            "aeoz.server.eos.get_prediction",
             lambda: prediction,
         )
 

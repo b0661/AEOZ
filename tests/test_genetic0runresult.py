@@ -7,21 +7,21 @@ from unittest.mock import ANY, AsyncMock, Mock
 
 import pytest
 
-from akkudoktoreos.core import ems as ems_module
-from akkudoktoreos.core.emsettings import EnergyManagementMode
-from akkudoktoreos.optimization.genetic import geneticalgorithm as genetic_module
-from akkudoktoreos.optimization.genetic import geneticconvert, geneticprepare
-from akkudoktoreos.optimization.genetic0 import genetic0algorithm as genetic0_module
-from akkudoktoreos.optimization.genetic0 import genetic0convert, genetic0prepare
-from akkudoktoreos.optimization.genetic0.genetic0request import (
+from aeoz.core import ems as ems_module
+from aeoz.core.emsettings import EnergyManagementMode
+from aeoz.optimization.genetic import geneticalgorithm as genetic_module
+from aeoz.optimization.genetic import geneticconvert, geneticprepare
+from aeoz.optimization.genetic0 import genetic0algorithm as genetic0_module
+from aeoz.optimization.genetic0 import genetic0convert, genetic0prepare
+from aeoz.optimization.genetic0.genetic0request import (
     Genetic0Request,
 )
-from akkudoktoreos.optimization.genetic.geneticrequest import GeneticRequest
-from akkudoktoreos.optimization.ohmrakel42.prepare import ohmrakel42prepareclock
-from akkudoktoreos.optimization.optimization import OptimizationAlgorithm
-from akkudoktoreos.optimization.optimizer import OptimizerRun
-from akkudoktoreos.utils.datetimeutil import to_datetime
-from akkudoktoreos.utils.gridinterpolator import GridInterpolatorBackend
+from aeoz.optimization.genetic.geneticrequest import GeneticRequest
+from aeoz.optimization.ohmrakel42.prepare import ohmrakel42prepareclock
+from aeoz.optimization.optimization import OptimizationAlgorithm
+from aeoz.optimization.optimizer import OptimizerRun
+from aeoz.utils.datetimeutil import to_datetime
+from aeoz.utils.gridinterpolator import GridInterpolatorBackend
 
 
 def _patch_optimizer(monkeypatch, prefix: str, constructor: Any) -> None:
@@ -355,7 +355,7 @@ async def test_legacy_optimize_explicitly_uses_genetic0(monkeypatch, start_hour)
     """
     from httpx import ASGITransport, AsyncClient
 
-    from akkudoktoreos.server import eos
+    from aeoz.server import eos
 
     fake = SimpleNamespace(
         run=AsyncMock(return_value=None), optimizer_run=Mock(return_value=None)
@@ -404,8 +404,8 @@ async def test_failed_legacy_http_run_never_reports_previous_solution(
 
     from httpx import ASGITransport, AsyncClient
 
-    from akkudoktoreos.optimization.genetic0.genetic0api import Genetic0Solution
-    from akkudoktoreos.server import eos
+    from aeoz.optimization.genetic0.genetic0api import Genetic0Solution
+    from aeoz.server import eos
 
     cls = ems_module.EnergyManagement
     data = json.loads(
@@ -497,8 +497,8 @@ async def test_legacy_endpoint_uses_run_return_value_not_last_cached_solution(mo
     from httpx import ASGITransport, AsyncClient
     from test_genetic0optimize import result_of
 
-    from akkudoktoreos.optimization.genetic0.genetic0api import Genetic0Solution
-    from akkudoktoreos.server import eos
+    from aeoz.optimization.genetic0.genetic0api import Genetic0Solution
+    from aeoz.server import eos
 
     data = json.loads(
         (Path(__file__).parent / "testdata/genetic0/optimize_result_1.json").read_text()

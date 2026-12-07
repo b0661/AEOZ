@@ -6,14 +6,14 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from akkudoktoreos.config.configabc import ValueTimeWindow, ValueTimeWindowSequence
-from akkudoktoreos.core.cache import CacheFileStore
-from akkudoktoreos.core.coreabc import get_ems
-from akkudoktoreos.prediction.elecfeefixed import (
+from aeoz.config.configabc import ValueTimeWindow, ValueTimeWindowSequence
+from aeoz.core.cache import CacheFileStore
+from aeoz.core.coreabc import get_ems
+from aeoz.prediction.elecfeefixed import (
     ElecFeeFixed,
     ElecFeeFixedCommonSettings,
 )
-from akkudoktoreos.utils.datetimeutil import to_datetime
+from aeoz.utils.datetimeutil import to_datetime
 
 DIR_TESTDATA = Path(__file__).absolute().parent.joinpath("testdata")
 FILE_TESTDATA_ELECFEEFIXED_CONFIG_JSON = DIR_TESTDATA.joinpath("elecfeefixed_config.json")

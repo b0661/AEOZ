@@ -3,9 +3,9 @@
 import numpy as np
 from conftest import genetic_optimization
 
-from akkudoktoreos.devices.devicesabc import BatteryOperationMode
-from akkudoktoreos.optimization.genetic import geneticconvert
-from akkudoktoreos.optimization.genetic.geneticalgorithm import (
+from aeoz.devices.devicesabc import BatteryOperationMode
+from aeoz.optimization.genetic import geneticconvert
+from aeoz.optimization.genetic.geneticalgorithm import (
     GeneticOptimization,
 )
 
@@ -123,11 +123,11 @@ def test_battery_grid_export_factor_becomes_operation_factor(config_eos):
 
 
 def test_disjoint_cycle_masks_keep_feasible_non_deadline_order(config_eos):
-    from akkudoktoreos.core.coreabc import get_ems
-    from akkudoktoreos.optimization.genetic.geneticrequest import (
+    from aeoz.core.coreabc import get_ems
+    from aeoz.optimization.genetic.geneticrequest import (
         GeneticOptimizationParameters,
     )
-    from akkudoktoreos.utils.datetimeutil import to_datetime
+    from aeoz.utils.datetimeutil import to_datetime
 
     config_eos.merge_settings_from_dict(
         {

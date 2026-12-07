@@ -36,30 +36,30 @@ from test_requestfixtures import (  # noqa: F401  (registers the fixture)
     forecast_series,
 )
 
-from akkudoktoreos.config.config import ConfigEOS
-from akkudoktoreos.core.emplan import EnergyManagementPlan
-from akkudoktoreos.core.ems import EnergyManagement
-from akkudoktoreos.core.pydantic import BaseModel
-from akkudoktoreos.measurement.quality import MeasurementSample
-from akkudoktoreos.optimization.ohmrakel42 import ohmrakel42api
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42parameters import (
+from aeoz.config.config import ConfigEOS
+from aeoz.core.emplan import EnergyManagementPlan
+from aeoz.core.ems import EnergyManagement
+from aeoz.core.pydantic import BaseModel
+from aeoz.measurement.quality import MeasurementSample
+from aeoz.optimization.ohmrakel42 import ohmrakel42api
+from aeoz.optimization.ohmrakel42.ohmrakel42parameters import (
     Ohmrakel42Parameters,
     parameters_from_dict,
     parameters_to_dict,
 )
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42prepare import PlanningResolver
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42request import Ohmrakel42Request
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42result import Ohmrakel42Result
-from akkudoktoreos.optimization.ohmrakel42.prepare.ohmrakel42preparedevices import (
+from aeoz.optimization.ohmrakel42.ohmrakel42prepare import PlanningResolver
+from aeoz.optimization.ohmrakel42.ohmrakel42request import Ohmrakel42Request
+from aeoz.optimization.ohmrakel42.ohmrakel42result import Ohmrakel42Result
+from aeoz.optimization.ohmrakel42.prepare.ohmrakel42preparedevices import (
     DeviceResolver,
 )
-from akkudoktoreos.optimization.ohmrakel42.prepare.ohmrakel42preparethermal import (
+from aeoz.optimization.ohmrakel42.prepare.ohmrakel42preparethermal import (
     ThermalResolver,
 )
-from akkudoktoreos.optimization.optimization import OptimizationSolution
-from akkudoktoreos.optimization.optimizerregistry import get_optimizer
-from akkudoktoreos.prediction.presence import PresenceEstimate
-from akkudoktoreos.utils.datetimeutil import (
+from aeoz.optimization.optimization import OptimizationSolution
+from aeoz.optimization.optimizerregistry import get_optimizer
+from aeoz.prediction.presence import PresenceEstimate
+from aeoz.utils.datetimeutil import (
     DateTime,
     Duration,
     to_datetime,

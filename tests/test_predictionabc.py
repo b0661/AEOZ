@@ -10,10 +10,10 @@ import pendulum
 import pytest
 import pytest_asyncio
 
-from akkudoktoreos.core.coreabc import get_ems
-from akkudoktoreos.core.pydantic import Field
-from akkudoktoreos.prediction.prediction import PredictionCommonSettings
-from akkudoktoreos.prediction.predictionabc import (
+from aeoz.core.coreabc import get_ems
+from aeoz.core.pydantic import Field
+from aeoz.prediction.prediction import PredictionCommonSettings
+from aeoz.prediction.predictionabc import (
     PredictionABC,
     PredictionContainer,
     PredictionProvider,
@@ -22,7 +22,7 @@ from akkudoktoreos.prediction.predictionabc import (
     cache_request,
     request_config_context,
 )
-from akkudoktoreos.utils.datetimeutil import compare_datetimes, to_datetime, to_duration
+from aeoz.utils.datetimeutil import compare_datetimes, to_datetime, to_duration
 
 # Derived classes for testing
 # ---------------------------
@@ -467,7 +467,7 @@ def test_request_config_context_follows_only_its_settings(config_eos):
 
 def test_request_config_context_is_a_digest_reused_until_the_settings_change(config_eos):
     """The context is a short digest, computed once per settings generation."""
-    import akkudoktoreos.prediction.predictionabc as predictionabc
+    import aeoz.prediction.predictionabc as predictionabc
 
     context = request_config_context("general/latitude", "pvforecast/planes")
     provider = _ConfigHolder(config_eos)
@@ -520,7 +520,7 @@ def test_request_config_context_needs_a_path():
     ],
 )
 def test_cache_request_passes_its_options_to_cache_in_file(cache_kwargs, expected):
-    import akkudoktoreos.prediction.predictionabc as predictionabc
+    import aeoz.prediction.predictionabc as predictionabc
 
     with patch.object(predictionabc, "cache_in_file") as cache_in_file:
         cache_request("general/latitude", **cache_kwargs)
@@ -538,7 +538,7 @@ def test_cache_request_builds_the_key_context_itself():
 
 def _cached_requests() -> list[tuple[str, ast.FunctionDef, list[str], dict]]:
     """The ``@cache_request`` methods of the prediction package, with their module's methods."""
-    import akkudoktoreos.prediction as prediction_package
+    import aeoz.prediction as prediction_package
 
     found = []
     for path in sorted(Path(prediction_package.__file__).parent.glob("*.py")):
@@ -601,7 +601,7 @@ def _config_reads(method: ast.FunctionDef, methods: dict, seen: set) -> set[str]
 
 def test_provider_requests_are_cached_with_cache_request():
     """Provider requests use ``cache_request``, which keys on their settings (#1559)."""
-    import akkudoktoreos.prediction as prediction_package
+    import aeoz.prediction as prediction_package
 
     package = Path(prediction_package.__file__).parent
     plain = [

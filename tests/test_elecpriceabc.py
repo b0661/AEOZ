@@ -15,8 +15,8 @@ from unittest.mock import AsyncMock
 import pandas as pd
 import pytest
 
-from akkudoktoreos.prediction.elecpriceabc import ElecPriceDataRecord, ElecPriceProvider
-from akkudoktoreos.utils.datetimeutil import to_datetime
+from aeoz.prediction.elecpriceabc import ElecPriceDataRecord, ElecPriceProvider
+from aeoz.utils.datetimeutil import to_datetime
 
 
 class _ElecPriceProviderForTest(ElecPriceProvider):

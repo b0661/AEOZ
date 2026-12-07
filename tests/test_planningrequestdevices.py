@@ -21,22 +21,22 @@ from test_requestfixtures import (  # noqa: F401  (registers the fixture)
     resolve_task,
 )
 
-from akkudoktoreos.config.config import ConfigEOS
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42algorithm import run_planning
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42objective import Objective
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42prepare import (
+from aeoz.config.config import ConfigEOS
+from aeoz.optimization.ohmrakel42.ohmrakel42algorithm import run_planning
+from aeoz.optimization.ohmrakel42.ohmrakel42objective import Objective
+from aeoz.optimization.ohmrakel42.ohmrakel42prepare import (
     FALLBACK_LOAD_W,
     PlanningResolver,
 )
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42problem import Plan
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42request import (
+from aeoz.optimization.ohmrakel42.ohmrakel42problem import Plan
+from aeoz.optimization.ohmrakel42.ohmrakel42request import (
     Ohmrakel42ForecastsRequest,
     Ohmrakel42Request,
 )
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42search import DeviceSearch
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42searchchecks import check_plan
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42simulate import simulate
-from akkudoktoreos.utils.datetimeutil import to_datetime
+from aeoz.optimization.ohmrakel42.ohmrakel42search import DeviceSearch
+from aeoz.optimization.ohmrakel42.ohmrakel42searchchecks import check_plan
+from aeoz.optimization.ohmrakel42.ohmrakel42simulate import simulate
+from aeoz.utils.datetimeutil import to_datetime
 
 MANY_DEVICES: dict[str, Any] = {
     "batteries": {
@@ -571,10 +571,10 @@ class TestPlanningResolver:
         caplog: Any,
         monkeypatch: Any,
     ) -> None:
-        from akkudoktoreos.devices.settings.batterysettings import (
+        from aeoz.devices.settings.batterysettings import (
             BatteriesCommonSettings,
         )
-        from akkudoktoreos.devices.settings.invertersettings import (
+        from aeoz.devices.settings.invertersettings import (
             InverterCommonSettings,
         )
 
@@ -638,7 +638,7 @@ class TestPlanningResolver:
     async def test_unknown_changed_devices_are_dropped(
         self, config_eos: ConfigEOS, fake_measurement: Any, caplog: Any
     ) -> None:
-        from akkudoktoreos.optimization.ohmrakel42.ohmrakel42prepare import (
+        from aeoz.optimization.ohmrakel42.ohmrakel42prepare import (
             prepare_from_request,
         )
 

@@ -12,8 +12,8 @@ from typing import Any
 import numpy as np
 import pytest
 
-from akkudoktoreos.core.pydantic import ValidationError
-from akkudoktoreos.devices.profile.batteryprofile import (
+from aeoz.core.pydantic import ValidationError
+from aeoz.devices.profile.batteryprofile import (
     Axes,
     BatteryProfile,
     BatteryProfileSettings,
@@ -27,7 +27,7 @@ from akkudoktoreos.devices.profile.batteryprofile import (
     PrecomputedEfficiencyCurve,
     Units,
 )
-from akkudoktoreos.devices.profile.profilestore import get_profile_store
+from aeoz.devices.profile.profilestore import get_profile_store
 
 # --- helpers -------------------------------------------------------------
 

@@ -4,7 +4,7 @@ import pendulum
 import pytest
 import requests
 
-from akkudoktoreos.prediction.pvforecasthomeassistant import PVForecastHomeAssistant
+from aeoz.prediction.pvforecasthomeassistant import PVForecastHomeAssistant
 
 # Fixed "current" EMS time so tests can assert on the [ems_start_datetime, end_datetime)
 # window that _update_data clears before writing, independent of wall-clock time.
@@ -152,7 +152,7 @@ async def test_update_data_clears_stale_entries_missing_from_shorter_forecast(
       since Home Assistant forecasts are future-only and every refresh would blank
       everything between midnight and the EMS start.
     """
-    with patch("akkudoktoreos.core.coreabc.get_ems") as mock_get_ems:
+    with patch("aeoz.core.coreabc.get_ems") as mock_get_ems:
         mock_get_ems.return_value.start_datetime = FIXED_EMS_START
 
         # Seed a historical value from before the active window: must survive.

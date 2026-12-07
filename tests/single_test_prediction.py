@@ -7,7 +7,7 @@ import pstats
 import sys
 import time
 
-from akkudoktoreos.core.coreabc import get_config, get_prediction
+from aeoz.core.coreabc import get_config, get_prediction
 
 config_eos = get_config()
 prediction_eos = get_prediction()

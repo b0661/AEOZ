@@ -6,28 +6,28 @@ from unittest.mock import AsyncMock, Mock
 import pytest
 from conftest import genetic_optimization
 
-from akkudoktoreos.config.config import ConfigEOS
-from akkudoktoreos.config.configabc import TimeWindowSequence
-from akkudoktoreos.core.cache import CacheEnergyManagementStore
-from akkudoktoreos.core.coreabc import get_ems
-from akkudoktoreos.optimization.genetic import geneticprepare
-from akkudoktoreos.optimization.genetic.devices.geneticbattery import GeneticBattery
-from akkudoktoreos.optimization.genetic.devices.genetictimewindow import (
+from aeoz.config.config import ConfigEOS
+from aeoz.config.configabc import TimeWindowSequence
+from aeoz.core.cache import CacheEnergyManagementStore
+from aeoz.core.coreabc import get_ems
+from aeoz.optimization.genetic import geneticprepare
+from aeoz.optimization.genetic.devices.geneticbattery import GeneticBattery
+from aeoz.optimization.genetic.devices.genetictimewindow import (
     GeneticTimeWindow,
 )
-from akkudoktoreos.optimization.genetic.geneticalgorithm import GeneticOptimization
-from akkudoktoreos.optimization.genetic.geneticrequest import (
+from aeoz.optimization.genetic.geneticalgorithm import GeneticOptimization
+from aeoz.optimization.genetic.geneticrequest import (
     GeneticOptimizationParameters,
     GeneticRequest,
 )
-from akkudoktoreos.optimization.genetic.geneticreserve import (
+from aeoz.optimization.genetic.geneticreserve import (
     default_reserve_time_windows,
     reserve_shortfall,
     reserve_targets,
     reserve_window_mask,
 )
-from akkudoktoreos.optimization.genetic.geneticresult import GeneticResult
-from akkudoktoreos.utils.datetimeutil import DateTime, to_datetime
+from aeoz.optimization.genetic.geneticresult import GeneticResult
+from aeoz.utils.datetimeutil import DateTime, to_datetime
 
 ems_eos = get_ems(init=True)  # init once
 

@@ -2,10 +2,10 @@
 
 import pytest
 
-from akkudoktoreos.config.config import ConfigEOS
-from akkudoktoreos.optimization.optimization import OptimizationAlgorithm
-from akkudoktoreos.optimization.optimizer import RunClock
-from akkudoktoreos.optimization.optimizerregistry import get_optimizer, optimizer_names
+from aeoz.config.config import ConfigEOS
+from aeoz.optimization.optimization import OptimizationAlgorithm
+from aeoz.optimization.optimizer import RunClock
+from aeoz.optimization.optimizerregistry import get_optimizer, optimizer_names
 
 
 class TestOptimizerRegistry:

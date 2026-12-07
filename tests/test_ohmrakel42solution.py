@@ -25,18 +25,18 @@ from test_requestfixtures import (  # noqa: F401  (fake_measurement_fixture regi
     resolve_task,
 )
 
-from akkudoktoreos.config.config import ConfigEOS
-from akkudoktoreos.core.emplan import (
+from aeoz.config.config import ConfigEOS
+from aeoz.core.emplan import (
     DDBCInstruction,
     FRBCInstruction,
 )
-from akkudoktoreos.devices.devicesabc import (
+from aeoz.devices.devicesabc import (
     ApplianceOperationMode,
     BatteryOperationMode,
 )
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42algorithm import run_planning
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42api import thermal_plans_of
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42convert import (
+from aeoz.optimization.ohmrakel42.ohmrakel42algorithm import run_planning
+from aeoz.optimization.ohmrakel42.ohmrakel42api import thermal_plans_of
+from aeoz.optimization.ohmrakel42.ohmrakel42convert import (
     battery_controls,
     battery_operation,
     plan_from_frames,
@@ -44,16 +44,16 @@ from akkudoktoreos.optimization.ohmrakel42.ohmrakel42convert import (
     vehicle_level,
     vehicle_operation,
 )
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42objective import Objective
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42problem import Plan
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42search import DeviceSearch
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42searchchecks import (
+from aeoz.optimization.ohmrakel42.ohmrakel42objective import Objective
+from aeoz.optimization.ohmrakel42.ohmrakel42problem import Plan
+from aeoz.optimization.ohmrakel42.ohmrakel42search import DeviceSearch
+from aeoz.optimization.ohmrakel42.ohmrakel42searchchecks import (
     Violation,
     repair_plan,
 )
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42simulate import simulate
-from akkudoktoreos.thermal.thermalmodels import ThermalComfortBand
-from akkudoktoreos.utils.datetimeutil import to_datetime
+from aeoz.optimization.ohmrakel42.ohmrakel42simulate import simulate
+from aeoz.thermal.thermalmodels import ThermalComfortBand
+from aeoz.utils.datetimeutil import to_datetime
 
 Mode = BatteryOperationMode
 
@@ -101,10 +101,8 @@ def random_plan(task: Any, seed: int) -> Plan:
 
 
 def _outcome(task: Any, plan: Plan) -> Any:
-    from akkudoktoreos.optimization.ohmrakel42.ohmrakel42objective import (
-        Objective as _Objective,
-    )
-    from akkudoktoreos.optimization.ohmrakel42.ohmrakel42result import build_outcome
+    from aeoz.optimization.ohmrakel42.ohmrakel42objective import Objective as _Objective
+    from aeoz.optimization.ohmrakel42.ohmrakel42result import build_outcome
 
     problem = task.problem
     result = simulate(problem, plan)
@@ -281,10 +279,10 @@ class TestRepairPlan:
     ) -> None:
         import test_searchscenarios as sc
 
-        from akkudoktoreos.optimization.ohmrakel42.ohmrakel42searchchecks import (
+        from aeoz.optimization.ohmrakel42.ohmrakel42searchchecks import (
             check_plan,
         )
-        from akkudoktoreos.optimization.ohmrakel42.ohmrakel42searchspace import (
+        from aeoz.optimization.ohmrakel42.ohmrakel42searchspace import (
             SearchSettings,
         )
 
@@ -427,15 +425,15 @@ class TestRunPlanning:
     def test_the_action_table_has_no_combination_the_modes_cannot_carry(self) -> None:
         import test_searchscenarios as sc
 
-        from akkudoktoreos.optimization.ohmrakel42.ohmrakel42searchactions import (
+        from aeoz.optimization.ohmrakel42.ohmrakel42searchactions import (
             battery_actions,
         )
-        from akkudoktoreos.optimization.ohmrakel42.ohmrakel42searchspace import (
+        from aeoz.optimization.ohmrakel42.ohmrakel42searchspace import (
             SearchSettings,
         )
 
         problem, objective = sc.build(sc.make_series("winter_clear"), "A")
-        from akkudoktoreos.optimization.ohmrakel42.ohmrakel42warmstart import empty_plan
+        from aeoz.optimization.ohmrakel42.ohmrakel42warmstart import empty_plan
 
         settings = SearchSettings(pv_charge_switchable=True, export_levels=(0.5, 1.0))
         table = battery_actions(problem, objective, settings, empty_plan(problem), 0)
@@ -481,7 +479,7 @@ class TestSimulate:
         plan.battery_pv_charge[0, 3] = 0.0  # discharge allowed but PV charging off
         result = simulate(task.problem, plan)
         breakdown = Objective(task.problem, task.objective).evaluate(plan, result)
-        from akkudoktoreos.optimization.ohmrakel42.ohmrakel42result import build_outcome
+        from aeoz.optimization.ohmrakel42.ohmrakel42result import build_outcome
 
         outcome = build_outcome(task, plan, result, breakdown, breakdown, {}, warm_started=False)
         # The conversion names the slot no operation mode carries.

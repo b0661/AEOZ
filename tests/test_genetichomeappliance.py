@@ -5,13 +5,13 @@ import numpy as np
 import pendulum
 import pytest
 
-from akkudoktoreos.optimization.genetic.devices.genetichomeappliance import (
+from aeoz.optimization.genetic.devices.genetichomeappliance import (
     GeneticHomeAppliance,
 )
-from akkudoktoreos.optimization.genetic.geneticrequest import (
+from aeoz.optimization.genetic.geneticrequest import (
     GeneticHomeApplianceRequest,
 )
-from akkudoktoreos.utils.datetimeutil import to_datetime
+from aeoz.utils.datetimeutil import to_datetime
 
 # ---------------------------------------------------------------------------
 # Fixtures / factories

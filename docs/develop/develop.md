@@ -134,13 +134,13 @@ Make `EOS` accessible at [http://localhost:8603/docs](http://localhost:8603/docs
 
      .. code-block:: powershell
 
-        uv run python -m akkudoktoreos.server.eos
+        uv run python -m aeoz.server.eos
 
   .. tab:: Linux
 
      .. code-block:: bash
 
-        uv run python -m akkudoktoreos.server.eos
+        uv run python -m aeoz.server.eos
 
   .. tab:: Linux Make
 
@@ -171,13 +171,13 @@ the automatic restart interfere with the `EOS` server trying to start EOSdash.
 
      .. code-block:: powershell
 
-        uv run python -m akkudoktoreos.server.eosdash --host localhost --port 8604 --log_level DEBUG --reload true
+        uv run python -m aeoz.server.eosdash --host localhost --port 8604 --log_level DEBUG --reload true
 
   .. tab:: Linux
 
      .. code-block:: bash
 
-        uv run python -m akkudoktoreos.server.eosdash --host localhost --port 8604 --log_level DEBUG --reload true
+        uv run python -m aeoz.server.eosdash --host localhost --port 8604 --log_level DEBUG --reload true
 
   .. tab:: Linux Make
 
@@ -193,13 +193,13 @@ the automatic restart interfere with the `EOS` server trying to start EOSdash.
 
      .. code-block:: powershell
 
-        uv run python -m akkudoktoreos.server.eos --host localhost --port 8603 --log_level DEBUG --startup_eosdash false --reload true
+        uv run python -m aeoz.server.eos --host localhost --port 8603 --log_level DEBUG --startup_eosdash false --reload true
 
   .. tab:: Linux
 
      .. code-block:: bash
 
-        uv run python -m akkudoktoreos.server.eos --host localhost --port 8603 --log_level DEBUG --startup_eosdash false --reload true
+        uv run python -m aeoz.server.eos --host localhost --port 8603 --log_level DEBUG --startup_eosdash false --reload true
 
   .. tab:: Linux Make
 
@@ -220,13 +220,13 @@ the automatic restart interfere with the `EOS` server trying to start EOSdash.
 
      .. code-block:: powershell
 
-        docker build -t akkudoktoreos .
+        docker build -t aeoz .
 
   .. tab:: Linux
 
      .. code-block:: bash
 
-        docker build -t akkudoktoreos .
+        docker build -t aeoz .
 ```
 
 #### Step 3.2 – Run the Container

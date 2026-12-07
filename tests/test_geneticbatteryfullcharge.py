@@ -10,42 +10,42 @@ import numpy as np
 import pytest
 from conftest import genetic_optimization
 
-from akkudoktoreos.config.config import ConfigEOS
-from akkudoktoreos.core.cache import CacheEnergyManagementStore
-from akkudoktoreos.core.coreabc import get_ems
-from akkudoktoreos.core.pydantic import ValidationError
-from akkudoktoreos.devices.profile.batteryprofile import BatteryProfileSettings
-from akkudoktoreos.devices.profile.batteryprofileruntime import BatteryProfile
-from akkudoktoreos.devices.profile.profilestore import get_profile_store
-from akkudoktoreos.devices.settings.batteryresolution import (
+from aeoz.config.config import ConfigEOS
+from aeoz.core.cache import CacheEnergyManagementStore
+from aeoz.core.coreabc import get_ems
+from aeoz.core.pydantic import ValidationError
+from aeoz.devices.profile.batteryprofile import BatteryProfileSettings
+from aeoz.devices.profile.batteryprofileruntime import BatteryProfile
+from aeoz.devices.profile.profilestore import get_profile_store
+from aeoz.devices.settings.batteryresolution import (
     BatteryFullCharge,
     BatteryOperatingPoint,
     resolve_full_charge,
 )
-from akkudoktoreos.devices.settings.batterysettings import (
+from aeoz.devices.settings.batterysettings import (
     BatteriesCommonSettings,
     BatteryProfileAdjustment,
 )
-from akkudoktoreos.optimization.genetic import geneticprepare
-from akkudoktoreos.optimization.genetic.devices.geneticbattery import (
+from aeoz.optimization.genetic import geneticprepare
+from aeoz.optimization.genetic.devices.geneticbattery import (
     GeneticBattery,
 )
-from akkudoktoreos.optimization.genetic.geneticalgorithm import (
+from aeoz.optimization.genetic.geneticalgorithm import (
     GeneticOptimization,
 )
-from akkudoktoreos.optimization.genetic.geneticfullcharge import (
+from aeoz.optimization.genetic.geneticfullcharge import (
     FULL_CHARGE_MIN_LEAD_HOURS,
     completion_counter_deadline,
     enforced_full_charge_deadline,
     full_charge_deadline,
     full_charge_hold_start,
 )
-from akkudoktoreos.optimization.genetic.geneticrequest import (
+from aeoz.optimization.genetic.geneticrequest import (
     GeneticBatteryRequest,
     GeneticOptimizationParameters,
     GeneticRequest,
 )
-from akkudoktoreos.utils.datetimeutil import DateTime, to_datetime
+from aeoz.utils.datetimeutil import DateTime, to_datetime
 
 # Run start and observation time of the run the tests prepare; the fixture sets them.
 RUN = SimpleNamespace(ems=None)
@@ -411,8 +411,8 @@ async def test_cold_battery_does_not_cancel_the_request(full_charge_request, mon
 @pytest.mark.asyncio
 async def test_hot_inverter_does_not_cancel_the_request(full_charge_request, monkeypatch):
     """An inverter derated to zero power at its temperature still gets valid parameters."""
-    from akkudoktoreos.devices.settings.inverterresolution import InverterOperatingPoint
-    from akkudoktoreos.devices.settings.invertersettings import InverterCommonSettings
+    from aeoz.devices.settings.inverterresolution import InverterOperatingPoint
+    from aeoz.devices.settings.invertersettings import InverterCommonSettings
 
     config, _, _, data = full_charge_request
     config.devices.batteries["storage"].profile_adjustment.full_charge_interval_days = None

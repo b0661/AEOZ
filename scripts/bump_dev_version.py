@@ -18,7 +18,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-VERSION_FILE = ROOT / "src" / "akkudoktoreos" / "core" / "version.py"
+VERSION_FILE = ROOT / "src" / "aeoz" / "core" / "version.py"
 
 
 def bump_dev_version_file(file: Path) -> str:

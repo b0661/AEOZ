@@ -8,11 +8,11 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from akkudoktoreos.core.coreabc import get_database, get_measurement
-from akkudoktoreos.core.pydantic import ValidationError
-from akkudoktoreos.measurement.measurement import MeasurementCommonSettings
-from akkudoktoreos.measurement.quality import MeasurementSample
-from akkudoktoreos.server.rest.measurement import router
+from aeoz.core.coreabc import get_database, get_measurement
+from aeoz.core.pydantic import ValidationError
+from aeoz.measurement.measurement import MeasurementCommonSettings
+from aeoz.measurement.quality import MeasurementSample
+from aeoz.server.rest.measurement import router
 
 START = datetime(2026, 9, 10, tzinfo=timezone.utc)
 END = START + timedelta(seconds=900)
@@ -301,7 +301,7 @@ async def test_query_passes_bounded_storage_window(setup_measurement, monkeypatc
 @pytest.mark.asyncio
 async def test_actual_server_routes_and_legacy_value_api(setup_measurement):
     setup_measurement()
-    from akkudoktoreos.server.eos import app
+    from aeoz.server.eos import app
 
     # No lifespan: this test must not start schedulers or write application state.
     client = TestClient(app)
@@ -333,7 +333,7 @@ async def test_actual_server_routes_and_legacy_value_api(setup_measurement):
 
 @pytest.mark.asyncio
 async def test_quality_merge_keeps_other_channels(setup_measurement):
-    from akkudoktoreos.measurement.measurement import MeasurementDataRecord
+    from aeoz.measurement.measurement import MeasurementDataRecord
 
     m = setup_measurement(inputs=[dict(key=k, branch=k, role=k) for k in ("site", "ev")])
     (await write(m, "site", [(0, 800, {"status": "estimated"})]))

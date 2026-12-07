@@ -13,14 +13,14 @@ from typing import Any
 import numpy as np
 from loguru import logger
 
-from akkudoktoreos.core.coreabc import get_config, get_ems, get_prediction
-from akkudoktoreos.optimization.genetic import GeneticOptimizer, geneticapi
-from akkudoktoreos.optimization.genetic.geneticparameters import GeneticParameters
-from akkudoktoreos.optimization.genetic.geneticprepare import run_settings
-from akkudoktoreos.optimization.genetic.geneticrequest import (
+from aeoz.core.coreabc import get_config, get_ems, get_prediction
+from aeoz.optimization.genetic import GeneticOptimizer, geneticapi
+from aeoz.optimization.genetic.geneticparameters import GeneticParameters
+from aeoz.optimization.genetic.geneticprepare import run_settings
+from aeoz.optimization.genetic.geneticrequest import (
     GeneticOptimizationParameters,
 )
-from akkudoktoreos.utils.datetimeutil import to_datetime
+from aeoz.utils.datetimeutil import to_datetime
 
 config_eos = get_config()
 prediction_eos = get_prediction()

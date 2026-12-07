@@ -2,8 +2,8 @@
 
 import pytest
 
-from akkudoktoreos.core.pydantic import ValidationError
-from akkudoktoreos.devices.settings.gridsettings import GridConnectionSettings
+from aeoz.core.pydantic import ValidationError
+from aeoz.devices.settings.gridsettings import GridConnectionSettings
 
 
 class TestGridConnectionSettings:

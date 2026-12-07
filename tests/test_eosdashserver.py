@@ -8,7 +8,7 @@ import pytest
 import requests
 from bs4 import BeautifulSoup
 
-from akkudoktoreos.server.dash.context import EOSDASH_ROOT, ROOT_PATH, request_url_for
+from aeoz.server.dash.context import EOSDASH_ROOT, ROOT_PATH, request_url_for
 
 # -----------------------------------------------------
 # URL filtering logic
@@ -136,13 +136,13 @@ class TestEOSDash:
         # The fixture waits for EOS only; EOS starts EOSdash after its own startup.
         self._assert_server_alive(base, server_setup_for_class["timeout"])
 
-        with patch("akkudoktoreos.server.dash.context.ROOT_PATH", "/api/hassio_ingress/TOKEN/"):
+        with patch("aeoz.server.dash.context.ROOT_PATH", "/api/hassio_ingress/TOKEN/"):
             eos_dir = tmp_path
             monkeypatch.setenv("AEOZ_DIR", str(eos_dir))
             monkeypatch.setenv("AEOZ_CONFIG_DIR", str(eos_dir))
 
             # Import with environment vars set to prevent creation of EOS.config.json in wrong dir.
-            from akkudoktoreos.server.eosdash import app
+            from aeoz.server.eosdash import app
 
             for path in collect_testable_routes(app):
                 url = f"{base}{path}"
@@ -195,7 +195,7 @@ class TestEOSDash:
         )
 
         # Test fallback to global var
-        with patch("akkudoktoreos.server.dash.context.ROOT_PATH", root_path):
+        with patch("aeoz.server.dash.context.ROOT_PATH", root_path):
             result = request_url_for(path, root_path = None)
 
         assert result == expected, (

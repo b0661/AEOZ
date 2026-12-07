@@ -6,10 +6,10 @@ from typing import Any
 import pytest
 from fasthtml.common import to_xml
 
-from akkudoktoreos.optimization.optimization import OptimizationAlgorithm
-from akkudoktoreos.server.dash import wizard
-from akkudoktoreos.server.dash.configuration import create_config_details
-from akkudoktoreos.server.dash.wizard import (
+from aeoz.optimization.optimization import OptimizationAlgorithm
+from aeoz.server.dash import wizard
+from aeoz.server.dash.configuration import create_config_details
+from aeoz.server.dash.wizard import (
     PV_PLANES_PROVIDERS,
     WIZARD_STEPS,
     Wizard,
@@ -487,11 +487,11 @@ class TestWizardPage:
 
     def test_devices_step_names_existing_settings(self, eos):
         """The device settings the step names exist (they moved into profiles before)."""
-        from akkudoktoreos.devices.settings.batterysettings import (
+        from aeoz.devices.settings.batterysettings import (
             BatteriesCommonSettings,
             BatteryProfileAdjustment,
         )
-        from akkudoktoreos.devices.settings.invertersettings import (
+        from aeoz.devices.settings.invertersettings import (
             InverterCommonSettings,
             InverterProfileAdjustment,
         )

@@ -2,7 +2,7 @@
 
 import pytest
 
-from akkudoktoreos.utils.stringutil import str2bool
+from aeoz.utils.stringutil import str2bool
 
 
 class TestStr2Bool:

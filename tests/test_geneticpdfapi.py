@@ -10,11 +10,11 @@ from conftest import genetic_result_of, genetic_run_parameters
 from fastapi.testclient import TestClient
 from pypdf import PdfReader
 
-from akkudoktoreos.optimization.genetic import geneticapi, geneticvisualize
-from akkudoktoreos.optimization.genetic.geneticapi import GeneticSolution
-from akkudoktoreos.optimization.optimizer import OptimizerRun
-from akkudoktoreos.server import eos
-from akkudoktoreos.utils.datetimeutil import to_datetime
+from aeoz.optimization.genetic import geneticapi, geneticvisualize
+from aeoz.optimization.genetic.geneticapi import GeneticSolution
+from aeoz.optimization.optimizer import OptimizerRun
+from aeoz.server import eos
+from aeoz.utils.datetimeutil import to_datetime
 
 
 @pytest.fixture
@@ -37,7 +37,7 @@ def test_retained_algorithm_result_renders_real_pdf(config_eos, monkeypatch, ret
     run = OptimizerRun(parameters=genetic_run_parameters(solution.request), result=solution)
     monkeypatch.setattr(eos, "get_ems", lambda: SimpleNamespace(optimizer_run={"GENETIC": run}.get))
     # A later run and changed configuration must not retime the retained report.
-    from akkudoktoreos.core.coreabc import get_ems
+    from aeoz.core.coreabc import get_ems
 
     get_ems().set_start_datetime(to_datetime("2027-01-01T00:00:00+01:00"))
     config_eos.optimization.genetic.interval_sec = 900

@@ -9,10 +9,10 @@ import pandas as pd
 import pytest
 from loguru import logger
 
-from akkudoktoreos.core.cache import CacheFileStore
-from akkudoktoreos.core.coreabc import get_ems
-from akkudoktoreos.prediction.weatheropenmeteo import WeatherOpenMeteo
-from akkudoktoreos.utils.datetimeutil import to_datetime, to_duration
+from aeoz.core.cache import CacheFileStore
+from aeoz.core.coreabc import get_ems
+from aeoz.prediction.weatheropenmeteo import WeatherOpenMeteo
+from aeoz.utils.datetimeutil import to_datetime, to_duration
 
 DIR_TESTDATA = Path(__file__).absolute().parent.joinpath("testdata")
 
@@ -276,7 +276,7 @@ class TestUpdateData:
 def test_openmeteo_radiation_mapping(provider):
     """Test that radiation values are correctly mapped from Open-Meteo keys."""
     # Verify mapping contains the radiation fields
-    from akkudoktoreos.prediction.weatheropenmeteo import WeatherDataOpenMeteoMapping
+    from aeoz.prediction.weatheropenmeteo import WeatherDataOpenMeteoMapping
 
     descriptions = {key: desc for key, desc, _ in WeatherDataOpenMeteoMapping}
 
@@ -401,7 +401,7 @@ class TestOpenMeteoIrradiance:
 
 def test_openmeteo_unit_conversions(provider):
     """Test that unit conversions are correctly applied."""
-    from akkudoktoreos.prediction.weatheropenmeteo import WeatherDataOpenMeteoMapping
+    from aeoz.prediction.weatheropenmeteo import WeatherDataOpenMeteoMapping
 
     # Check wind speed conversion (m/s to km/h)
     wind_speed_mapping = next(item for item in WeatherDataOpenMeteoMapping
@@ -447,12 +447,12 @@ def test_openmeteo_request_mode_selection(
     fixed_now = to_datetime("2026-03-26 12:00:00+01:00", in_timezone="Europe/Berlin")
 
     # Patch to_datetime to return fixed_now when called without a datetime argument
-    with patch("akkudoktoreos.prediction.weatheropenmeteo.to_datetime") as mock_to_datetime:
+    with patch("aeoz.prediction.weatheropenmeteo.to_datetime") as mock_to_datetime:
         def to_datetime_side_effect(dt=None, in_timezone=None):
             if dt is None:
                 return fixed_now
             # Otherwise fall back to the real function
-            from akkudoktoreos.utils.datetimeutil import to_datetime as real_to_datetime
+            from aeoz.utils.datetimeutil import to_datetime as real_to_datetime
             return real_to_datetime(dt, in_timezone=in_timezone)
 
         mock_to_datetime.side_effect = to_datetime_side_effect

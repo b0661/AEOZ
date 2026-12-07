@@ -12,12 +12,12 @@ config path from ``self.device_id`` without needing an external index.
 
 | Name | Environment Variable | Type | Read-Only | Default | Description |
 | ---- | -------------------- | ---- | --------- | ------- | ----------- |
-| batteries | `AEOZ_DEVICES__BATTERIES` | `Optional[dict[str, akkudoktoreos.devices.settings.batterysettings.BatteriesCommonSettings]]` | `rw` | `None` | Stationary battery storage devices, keyed by device_id. |
-| electric_vehicles | `AEOZ_DEVICES__ELECTRIC_VEHICLES` | `Optional[dict[str, akkudoktoreos.devices.settings.batterysettings.BatteriesCommonSettings]]` | `rw` | `None` | Electric vehicle battery packs, keyed by device_id. |
+| batteries | `AEOZ_DEVICES__BATTERIES` | `Optional[dict[str, aeoz.devices.settings.batterysettings.BatteriesCommonSettings]]` | `rw` | `None` | Stationary battery storage devices, keyed by device_id. |
+| electric_vehicles | `AEOZ_DEVICES__ELECTRIC_VEHICLES` | `Optional[dict[str, aeoz.devices.settings.batterysettings.BatteriesCommonSettings]]` | `rw` | `None` | Electric vehicle battery packs, keyed by device_id. |
 | grid_connection | `AEOZ_DEVICES__GRID_CONNECTION` | `GridConnectionSettings` | `rw` | `required` | Limits of the grid connection point of the installation. |
-| heat_sources | `AEOZ_DEVICES__HEAT_SOURCES` | `dict[str, akkudoktoreos.devices.settings.heatsourcesettings.HeatSourceSettings]` | `rw` | `required` | Heat sources keyed by device_id. The OHMRAKEL42 optimizer plans each enabled heat source with a thermal zone as a device; nothing is actuated. |
-| home_appliances | `AEOZ_DEVICES__HOME_APPLIANCES` | `dict[str, akkudoktoreos.devices.settings.homeappliancesettings.HomeApplianceCommonSettings]` | `rw` | `required` | Shiftable home appliance devices, keyed by device_id. |
-| inverters | `AEOZ_DEVICES__INVERTERS` | `Optional[dict[str, akkudoktoreos.devices.settings.invertersettings.InverterCommonSettings]]` | `rw` | `None` | Inverter devices, keyed by device_id. |
+| heat_sources | `AEOZ_DEVICES__HEAT_SOURCES` | `dict[str, aeoz.devices.settings.heatsourcesettings.HeatSourceSettings]` | `rw` | `required` | Heat sources keyed by device_id. The OHMRAKEL42 optimizer plans each enabled heat source with a thermal zone as a device; nothing is actuated. |
+| home_appliances | `AEOZ_DEVICES__HOME_APPLIANCES` | `dict[str, aeoz.devices.settings.homeappliancesettings.HomeApplianceCommonSettings]` | `rw` | `required` | Shiftable home appliance devices, keyed by device_id. |
+| inverters | `AEOZ_DEVICES__INVERTERS` | `Optional[dict[str, aeoz.devices.settings.invertersettings.InverterCommonSettings]]` | `rw` | `None` | Inverter devices, keyed by device_id. |
 | max_batteries | `AEOZ_DEVICES__MAX_BATTERIES` | `Optional[int]` | `rw` | `None` | Maximum number of batteries allowed. |
 | max_electric_vehicles | `AEOZ_DEVICES__MAX_ELECTRIC_VEHICLES` | `Optional[int]` | `rw` | `None` | Maximum number of EVs allowed. |
 | max_home_appliances | `AEOZ_DEVICES__MAX_HOME_APPLIANCES` | `Optional[int]` | `rw` | `None` | Maximum number of home appliances allowed. |

@@ -11,17 +11,17 @@ import pytest
 import pytest_asyncio
 import requests
 
-from akkudoktoreos.core.coreabc import get_ems, get_measurement, get_prediction
-from akkudoktoreos.measurement.quality import MeasurementSample, SampleQuality
-from akkudoktoreos.prediction.pvforecastakkudoktor import PVForecastAkkudoktor
-from akkudoktoreos.prediction.pvforecastakkudoktorlocal import (
+from aeoz.core.coreabc import get_ems, get_measurement, get_prediction
+from aeoz.measurement.quality import MeasurementSample, SampleQuality
+from aeoz.prediction.pvforecastakkudoktor import PVForecastAkkudoktor
+from aeoz.prediction.pvforecastakkudoktorlocal import (
     PVForecastAkkudoktorLocal,
     PVForecastAkkudoktorLocalCommonSettings,
     SlotWindow,
     _slot_window,
     _utc_timestamp,
 )
-from akkudoktoreos.utils.datetimeutil import DateTime, compare_datetimes, to_datetime
+from aeoz.utils.datetimeutil import DateTime, compare_datetimes, to_datetime
 
 LATITUDE = 52.52
 LONGITUDE = 13.405
@@ -556,10 +556,10 @@ def test_transient_weather_outage_is_retried(pvforecast_instance):
 
     with (
         patch(
-            "akkudoktoreos.prediction.pvforecastakkudoktorlocal.requests.get",
+            "aeoz.prediction.pvforecastakkudoktorlocal.requests.get",
             side_effect=[failing, good],
         ) as request,
-        patch("akkudoktoreos.prediction.pvforecastakkudoktorlocal.time.sleep"),
+        patch("aeoz.prediction.pvforecastakkudoktorlocal.time.sleep"),
     ):
         data = pvforecast_instance._request_local_forecast(force_update=True)
 
@@ -575,8 +575,8 @@ def test_weather_request_cache_follows_the_configuration(pvforecast_instance, mo
     """
     sent: list[tuple[int, float]] = []
     now = [to_datetime("2026-11-15T12:00:00+00:00")]
-    monkeypatch.setattr("akkudoktoreos.core.cache._hold_now", lambda: now[0])
-    monkeypatch.setattr("akkudoktoreos.core.cache._key_context_states", {})
+    monkeypatch.setattr("aeoz.core.cache._hold_now", lambda: now[0])
+    monkeypatch.setattr("aeoz.core.cache._key_context_states", {})
 
     def respond(url, params, timeout):
         sent.append((params["past_days"], params["latitude"]))
@@ -588,7 +588,7 @@ def test_weather_request_cache_follows_the_configuration(pvforecast_instance, mo
 
     config = pvforecast_instance.config
     with patch(
-        "akkudoktoreos.prediction.pvforecastakkudoktorlocal.requests.get", side_effect=respond
+        "aeoz.prediction.pvforecastakkudoktorlocal.requests.get", side_effect=respond
     ):
         pvforecast_instance._request_local_forecast(force_update=True)
         pvforecast_instance._request_local_forecast()  # unchanged: from the cache
@@ -736,8 +736,8 @@ def test_feature_settings_migrate_without_loss_or_input_mutation(
 ):
     import copy
 
-    from akkudoktoreos.config.configmigrate import migrate_config_data
-    from akkudoktoreos.prediction.pvforecast import PVForecastCommonSettings
+    from aeoz.config.configmigrate import migrate_config_data
+    from aeoz.prediction.pvforecast import PVForecastCommonSettings
 
     source = {
         "provider": "PVForecastAkkudoktorLocal",
@@ -765,7 +765,7 @@ def test_feature_settings_migrate_without_loss_or_input_mutation(
 
 
 def test_current_pv_settings_take_precedence_during_migration(config_eos):
-    from akkudoktoreos.config.configmigrate import migrate_config_data
+    from aeoz.config.configmigrate import migrate_config_data
 
     migrated = migrate_config_data(
         {
@@ -796,7 +796,7 @@ def test_current_pv_settings_take_precedence_during_migration(config_eos):
     ],
 )
 def test_file_migration_rejects_invalid_local_settings(config_eos, invalid):
-    from akkudoktoreos.config.configmigrate import migrate_config_data
+    from aeoz.config.configmigrate import migrate_config_data
 
     with pytest.raises(ValueError):
         migrate_config_data(

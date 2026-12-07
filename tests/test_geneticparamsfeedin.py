@@ -12,19 +12,19 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from akkudoktoreos.optimization.genetic import geneticprepare
-from akkudoktoreos.optimization.genetic.devices.geneticinverter import (
+from aeoz.optimization.genetic import geneticprepare
+from aeoz.optimization.genetic.devices.geneticinverter import (
     GeneticInverter,
 )
-from akkudoktoreos.optimization.genetic.geneticrequest import (
+from aeoz.optimization.genetic.geneticrequest import (
     GeneticInverterRequest,
 )
-from akkudoktoreos.optimization.genetic.geneticsimulation import (
+from aeoz.optimization.genetic.geneticsimulation import (
     GeneticSimulation,
 )
-from akkudoktoreos.prediction.feedintariffabc import FeedInTariffDataRecord
-from akkudoktoreos.prediction.feedintariffimport import FeedInTariffImport
-from akkudoktoreos.utils.datetimeutil import to_datetime
+from aeoz.prediction.feedintariffabc import FeedInTariffDataRecord
+from aeoz.prediction.feedintariffimport import FeedInTariffImport
+from aeoz.utils.datetimeutil import to_datetime
 
 
 @pytest.fixture

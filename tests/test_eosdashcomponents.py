@@ -3,7 +3,7 @@
 import pytest
 from fasthtml.common import to_xml
 
-from akkudoktoreos.server.dash.components import (
+from aeoz.server.dash.components import (
     STATUS_TONES,
     Error,
     Info,

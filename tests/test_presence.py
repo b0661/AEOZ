@@ -6,9 +6,9 @@ from typing import Any
 import numpy as np
 import pytest
 
-from akkudoktoreos.core.pydantic import ValidationError
-from akkudoktoreos.measurement.quality import MeasurementSample, SampleQuality
-from akkudoktoreos.prediction.presence import (
+from aeoz.core.pydantic import ValidationError
+from aeoz.measurement.quality import MeasurementSample, SampleQuality
+from aeoz.prediction.presence import (
     PresenceCommonSettings,
     PresenceCorrection,
     PresenceDataRecord,
@@ -16,7 +16,7 @@ from akkudoktoreos.prediction.presence import (
     PresenceZoneSettings,
     forecast_presence,
 )
-from akkudoktoreos.utils.datetimeutil import Duration, to_datetime
+from aeoz.utils.datetimeutil import Duration, to_datetime
 
 NOW = to_datetime("2026-11-09T12:00:00Z", in_timezone="UTC")  # a Monday
 
@@ -297,8 +297,8 @@ class TestPresenceDataRecord:
     async def test_native_provider_roundtrip_uses_measurement_quality_and_prediction_keys(
         self, config_eos, monkeypatch
     ):
-        from akkudoktoreos.core.coreabc import get_measurement, get_prediction
-        from akkudoktoreos.prediction import presence as module
+        from aeoz.core.coreabc import get_measurement, get_prediction
+        from aeoz.prediction import presence as module
 
         config_eos.merge_settings_from_dict(
             {

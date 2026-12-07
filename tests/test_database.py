@@ -15,15 +15,15 @@ from typing import Any, AsyncIterator, Optional, Type, cast
 import pytest
 import pytest_asyncio
 
-from akkudoktoreos.core.coreabc import get_database
-from akkudoktoreos.core.dataabc import DataProvider, DataRecord, DataSequence
-from akkudoktoreos.core.database import Database, LMDBDatabase, SQLiteDatabase
-from akkudoktoreos.core.databaseabc import (
+from aeoz.core.coreabc import get_database
+from aeoz.core.dataabc import DataProvider, DataRecord, DataSequence
+from aeoz.core.database import Database, LMDBDatabase, SQLiteDatabase
+from aeoz.core.databaseabc import (
     DatabaseRecordProtocolLoadPhase,
     DatabaseTimestamp,
 )
-from akkudoktoreos.core.pydantic import Field
-from akkudoktoreos.utils.datetimeutil import (
+from aeoz.core.pydantic import Field
+from aeoz.utils.datetimeutil import (
     DateTime,
     Duration,
     to_datetime,

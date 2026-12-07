@@ -5,12 +5,12 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from akkudoktoreos.adapter.adapter import AdapterCommonSettings
-from akkudoktoreos.adapter.nodered import NodeREDAdapter, NodeREDAdapterCommonSettings
-from akkudoktoreos.core.emplan import DDBCInstruction, FRBCInstruction
-from akkudoktoreos.core.ems import EnergyManagementStage
-from akkudoktoreos.core.pydantic import BaseModel
-from akkudoktoreos.utils.datetimeutil import DateTime, compare_datetimes, to_datetime
+from aeoz.adapter.adapter import AdapterCommonSettings
+from aeoz.adapter.nodered import NodeREDAdapter, NodeREDAdapterCommonSettings
+from aeoz.core.emplan import DDBCInstruction, FRBCInstruction
+from aeoz.core.ems import EnergyManagementStage
+from aeoz.core.pydantic import BaseModel
+from aeoz.utils.datetimeutil import DateTime, compare_datetimes, to_datetime
 
 
 @pytest.fixture

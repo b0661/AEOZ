@@ -1,0 +1,751 @@
+"""The electrical devices of a planning request: batteries, vehicles, inverters, appliances.
+
+Every configured house battery, electric vehicle and inverter is taken over (the inverter is
+assigned to its battery by ``battery_id``); the former optimizer accepted one of each. The
+state of charge comes from the request or from a fresh measurement; where neither exists the
+device starts at 0 % and a warning says so (as the former optimizer did).
+"""
+
+import math
+from dataclasses import dataclass, field, replace
+from typing import Any, Optional
+
+import numpy as np
+import pandas as pd
+from loguru import logger
+
+from aeoz.core.coreabc import (
+    ConfigMixin,
+    MeasurementMixin,
+)
+from aeoz.devices.settings.batteryresolution import BatteryOperatingParameters
+from aeoz.devices.settings.batterysettings import BatteriesCommonSettings
+from aeoz.devices.settings.homeappliancesettings import (
+    HomeApplianceCommonSettings,
+)
+from aeoz.devices.settings.inverterresolution import (
+    InverterOperatingParameters,
+)
+from aeoz.devices.settings.invertersettings import InverterCommonSettings
+from aeoz.optimization.ohmrakel42.devices.ohmrakel42appliance import (
+    ApplianceParams,
+)
+from aeoz.optimization.ohmrakel42.devices.ohmrakel42inverter import (
+    InverterParams,
+)
+from aeoz.optimization.ohmrakel42.devices.ohmrakel42storage import (
+    DEFAULT_CHARGE_RATES,
+    StorageParams,
+)
+from aeoz.optimization.ohmrakel42.ohmrakel42grid import TimeGrid
+from aeoz.optimization.ohmrakel42.ohmrakel42objective import (
+    FullChargeTarget,
+    VehicleTarget,
+)
+from aeoz.optimization.ohmrakel42.ohmrakel42report import PlanningWarning
+from aeoz.optimization.ohmrakel42.prepare.ohmrakel42prepareappliances import (
+    AppliancePlanInput,
+    ApplianceTimes,
+    plan_appliance,
+)
+from aeoz.optimization.ohmrakel42.prepare.ohmrakel42preparefullcharge import (
+    enforced_full_charge_deadline,
+    full_charge_deadline,
+)
+from aeoz.optimization.ohmrakel42.prepare.ohmrakel42preparethermal import (
+    SYSTEM_ERRORS,
+)
+from aeoz.utils.datetimeutil import (
+    DateTime,
+    to_datetime,
+)
+
+# Codes of the warnings for a storage whose state of charge is unknown and assumed to be 0 %.
+BATTERY_SOC_MISSING = "battery_soc_missing"
+VEHICLE_SOC_MISSING = "vehicle_soc_missing"
+
+# Code of the warning for a vehicle deadline that was moved to the first slot.
+VEHICLE_DEADLINE_ADJUSTED = "vehicle_deadline_adjusted"
+
+# How far back the latest "run started" report of a home appliance is looked up.
+RUN_STARTED_LOOKBACK_HOURS = 48
+
+
+def storage_params(
+    device: BatteriesCommonSettings,
+    operating_parameters: Optional[BatteryOperatingParameters],
+    use_profile_tables: bool,
+    *,
+    initial_soc_percentage: float,
+    is_vehicle: bool = False,
+) -> StorageParams:
+    """Return the storage parameters of a battery or an electric vehicle.
+
+    Args:
+        device: The battery or vehicle settings.
+        operating_parameters: Resolved snapshot to convert, e.g. from
+            ``resolve_current_operating_parameters_or_defaults``.
+        use_profile_tables: Whether to add the SoC dependent power limits and efficiency
+            curves of the profile (False for a snapshot resolved without profile).
+        initial_soc_percentage: State of charge at the start of the horizon [%].
+        is_vehicle: Convert an electric vehicle: it has no minimum state of charge (the
+            configured minimum is its charge target, see ``VehicleTarget``), no storage
+            cost and no discharging.
+
+    Returns:
+        The storage parameters.
+
+    Raises:
+        BatteryResolutionError: See ``resolve_operating_parameters``.
+    """
+    p, profile = device.snapshot_with_profile(operating_parameters, use_profile_tables)
+    power = device.power_and_efficiency_fields(p, profile)
+
+    def table(values: Optional[list[float]]) -> Optional[tuple[float, ...]]:
+        return None if values is None else tuple(float(v) for v in values)
+
+    def curve(
+        points: Optional[list[tuple[float, float]]],
+    ) -> Optional[tuple[tuple[float, float], ...]]:
+        return None if points is None else tuple((float(a), float(b)) for a, b in points)
+
+    max_charge = power["max_charge_power_w"]
+    max_charge = float(p.capacity_wh) if max_charge is None else float(max_charge)
+    max_discharge = power.get("max_discharge_power_w")
+    rates = (
+        tuple(float(r) for r in np.unique(np.asarray(device.charge_rates, dtype=float)))
+        if device.charge_rates is not None and len(device.charge_rates)
+        else DEFAULT_CHARGE_RATES
+    )
+    return StorageParams(
+        capacity_wh=float(p.capacity_wh),
+        initial_soc_pct=float(initial_soc_percentage),
+        min_soc_pct=0.0 if is_vehicle else float(p.min_soc_percentage),
+        max_soc_pct=float(p.max_soc_percentage),
+        charging_efficiency=float(p.charging_efficiency),
+        discharging_efficiency=float(p.discharging_efficiency),
+        max_charge_power_w=max_charge,
+        max_discharge_power_w=max_charge if max_discharge is None else float(max_discharge),
+        lcos_per_kwh=0.0 if is_vehicle else float(device.levelized_cost_of_storage_amt_kwh),
+        charge_rates=rates,
+        charge_power_limit_w_by_soc=table(power.get("charge_power_limit_w_by_soc")),
+        discharge_power_limit_w_by_soc=table(power.get("discharge_power_limit_w_by_soc")),
+        charging_efficiency_curve=curve(power.get("charging_efficiency_curve")),
+        discharging_efficiency_curve=curve(power.get("discharging_efficiency_curve")),
+        is_vehicle=is_vehicle,
+    )
+
+
+def inverter_params(
+    device: InverterCommonSettings,
+    operating_parameters: Optional[InverterOperatingParameters] = None,
+    battery_index: Optional[int] = None,
+) -> InverterParams:
+    """Return the inverter parameters.
+
+    Args:
+        device: The inverter settings.
+        operating_parameters: Resolved snapshot to convert, e.g. from
+            ``resolve_current_operating_parameters_or_defaults``. None resolves at the
+            reference operating point.
+        battery_index: Index of the attached battery in the list of batteries of the plan,
+            None for an inverter without battery.
+
+    Returns:
+        The inverter parameters.
+
+    Raises:
+        InverterResolutionError: If the snapshot is resolved here and the inverter cannot
+            be resolved.
+    """
+    p = operating_parameters or device.resolve_operating_parameters()
+
+    def curve(points: Any) -> Optional[tuple[tuple[float, float], ...]]:
+        return tuple((float(a), float(b)) for a, b in points) if points else None
+
+    return InverterParams(
+        max_power_w=float(p.max_power_w),
+        battery_index=battery_index,
+        dc_to_ac_efficiency=float(p.dc_to_ac_efficiency),
+        ac_to_dc_efficiency=float(p.ac_to_dc_efficiency),
+        dc_to_ac_efficiency_curve=curve(p.dc_to_ac_efficiency_curve),
+        ac_to_dc_efficiency_curve=curve(p.ac_to_dc_efficiency_curve),
+        max_ac_charge_power_w=p.max_ac_charge_power_w,
+        ac_charge_limits_total_charge=p.ac_charge_limits_total_charge,
+        dc_to_ac_efficiency_reference_load_fraction=float(
+            device.dc_to_ac_efficiency_reference_load_fraction
+        ),
+    )
+
+
+@dataclass
+class ElectricDevices:
+    """The electrical devices of the planning problem, in plan order.
+
+    Attributes:
+        batteries: House batteries.
+        battery_ids: Their device ids.
+        vehicles: Electric vehicles.
+        vehicle_ids: Their device ids.
+        inverters: Inverters, each attached to its battery by index.
+        inverter_ids: Their device ids.
+        appliances: Parameters of the household appliances.
+        appliance_inputs: Their runs and allowed start slots.
+        appliance_ids: Their device ids.
+        vehicle_targets: Charge target per vehicle (None where none is active).
+        full_charge_targets: Periodic full charge per battery (None where not due).
+        battery_settings: Settings behind the batteries (for the search levels).
+        vehicle_settings: Settings behind the vehicles.
+        charge_rates: Positive grid charge levels of all batteries, ascending.
+        export_rates: Export levels of all batteries, descending.
+        warnings: Notes on inputs that were replaced or adjusted while resolving.
+        no_inverter: No inverter is configured or resolvable: grid energy only, PV is 0.
+    """
+
+    batteries: list[StorageParams] = field(default_factory=list)
+    battery_ids: list[str] = field(default_factory=list)
+    vehicles: list[StorageParams] = field(default_factory=list)
+    vehicle_ids: list[str] = field(default_factory=list)
+    inverters: list[InverterParams] = field(default_factory=list)
+    inverter_ids: list[str] = field(default_factory=list)
+    appliances: list[ApplianceParams] = field(default_factory=list)
+    appliance_inputs: list[AppliancePlanInput] = field(default_factory=list)
+    appliance_ids: list[str] = field(default_factory=list)
+    vehicle_targets: list[Optional[VehicleTarget]] = field(default_factory=list)
+    full_charge_targets: list[Optional[FullChargeTarget]] = field(default_factory=list)
+    battery_settings: list[BatteriesCommonSettings] = field(default_factory=list)
+    vehicle_settings: list[BatteriesCommonSettings] = field(default_factory=list)
+    charge_rates: tuple[float, ...] = (1.0,)
+    export_rates: tuple[float, ...] = (1.0,)
+    warnings: list[PlanningWarning] = field(default_factory=list)
+    no_inverter: bool = False
+
+
+def configured_devices(config: Any) -> dict[str, list[Any]]:
+    """Return the configured device groups within their maxima, with unique ids.
+
+    Devices beyond a group's configured maximum and devices whose id an earlier device already
+    uses are left out, with an error log (the parameters are always valid).
+
+    Args:
+        config: The configuration.
+
+    Returns:
+        The device settings per group.
+    """
+    devices = config.devices
+    groups: dict[str, list[Any]] = {}
+    for name in ("batteries", "electric_vehicles", "inverters", "home_appliances"):
+        entries = list((getattr(devices, name) or {}).values())
+        maximum = getattr(devices, "max_" + name)
+        if maximum is not None and len(entries) > maximum:
+            logger.error(
+                "OHMRAKEL42: devices.{} holds {} devices, max_{} {}; left out: {}.",
+                name,
+                len(entries),
+                name,
+                maximum,
+                [device.device_id for device in entries[maximum:]],
+            )
+            entries = entries[:maximum]
+        groups[name] = entries
+    groups["heat_sources"] = list((devices.heat_sources or {}).values())
+    seen: set[str] = set()
+    for name, entries in groups.items():
+        unique = []
+        for device in entries:
+            if device.device_id in seen:
+                logger.error(
+                    "OHMRAKEL42: Device id {!r} is used more than once; the {} entry is left out.",
+                    device.device_id,
+                    name,
+                )
+                continue
+            seen.add(device.device_id)
+            unique.append(device)
+        groups[name] = unique
+    return groups
+
+
+def latest_value(
+    dates: list[Any], values: list[Any], observation: DateTime
+) -> Optional[tuple[Any, Any]]:
+    """Return the newest record at or before the observation that carries a value, else None."""
+    samples = [
+        (date, value)
+        for date, value in zip(dates, values)
+        if date.timestamp() <= observation.timestamp() and value is not None and value is not pd.NA
+    ]
+    if not samples:
+        return None
+    return max(samples, key=lambda sample: sample[0].timestamp())
+
+
+class DeviceResolver(ConfigMixin, MeasurementMixin):
+    """Resolve the electrical devices of one planning from configuration and measurements."""
+
+    def __init__(
+        self,
+        grid: TimeGrid,
+        soc: dict[str, float],
+        vehicle_available: dict[str, list[bool]],
+        max_age_seconds: int,
+    ) -> None:
+        """Prepare the resolver.
+
+        Args:
+            grid: Time grid of the planning.
+            soc: State of charge per device id [%] that replaces the measurement.
+            vehicle_available: Plugged in per slot (from slot 0) per vehicle id; a vehicle
+                without an entry is plugged in all the time.
+            max_age_seconds: Oldest SoC measurement that still counts [s].
+        """
+        self.grid = grid
+        self.soc = soc
+        self.vehicle_available = vehicle_available
+        self.max_age_seconds = max_age_seconds
+        self.warnings: list[PlanningWarning] = []
+
+    async def _soc(self, device: BatteriesCommonSettings, *, is_vehicle: bool = False) -> float:
+        """Return the state of charge of a storage [%]: request, fresh measurement, else 0.
+
+        Without either the storage is planned as empty, which is not a measurement: the cause is
+        logged and reported as a ``battery_soc_missing`` or ``vehicle_soc_missing`` warning.
+        """
+        if device.device_id in self.soc:
+            return self.soc[device.device_id]
+        observation = self.grid.observation
+        try:
+            dates, values = await self.measurement.key_to_lists(
+                key=device.measurement_key_soc_factor,
+                start_datetime=observation.subtract(seconds=self.max_age_seconds),
+                end_datetime=observation.add(seconds=1),
+                dropna=False,
+            )
+            # A record without SoC (a meter reading stored by an adapter, pandas NA) must not
+            # hide an older SoC within the age limit. An explicit NaN stays an invalid sample.
+            latest = latest_value(dates, values, observation)
+            if latest is None:
+                raise ValueError("No SoC record")
+            date, value = latest
+            if (
+                observation.timestamp() - date.timestamp() > self.max_age_seconds
+                or not math.isfinite(value)
+                or not 0 <= value <= 1
+            ):
+                raise ValueError("Invalid or stale SoC factor")
+            return float(value) * 100.0
+        except (ValueError, KeyError) as exc:
+            cause = "no measurement channel" if isinstance(exc, KeyError) else str(exc)
+            message = (
+                f"No usable fresh state of charge for {device.device_id}; it is planned as "
+                f"0 % (not a measurement): {cause}."
+            )
+            logger.warning(message)
+            self.warnings.append(
+                PlanningWarning(
+                    code=VEHICLE_SOC_MISSING if is_vehicle else BATTERY_SOC_MISSING,
+                    message=message,
+                    devices=(device.device_id,),
+                )
+            )
+            return 0
+
+    async def _full_charge(
+        self, device: BatteriesCommonSettings
+    ) -> Optional[tuple[float, Optional[FullChargeTarget]]]:
+        """Return the periodic full charge of a battery if one is due within the horizon.
+
+        Returns:
+            None if none is due, else ``(target_pct, enforced)``: the state of charge to lift
+            the upper limit to, and the enforced target with its deadline slot (None where
+            grid charging is not allowed for it and PV surplus only may fill the battery).
+        """
+        policy = device.resolve_full_charge()
+        interval_days = policy.interval_days
+        if interval_days is None:
+            return None
+        grid = self.grid
+        observation = grid.observation
+        try:
+            dates, values = await self.measurement.key_to_lists(
+                key=device.measurement_key_soc_factor,
+                start_datetime=observation.subtract(days=math.ceil(interval_days)),
+                end_datetime=observation.add(seconds=1),
+                dropna=False,
+            )
+        except KeyError:
+            dates, values = [], []
+        deadline = full_charge_deadline(
+            zip(dates, values),
+            now=observation,
+            interval_days=interval_days,
+            detect_percentage=policy.detect_percentage,
+        )
+        if deadline is None:
+            logger.warning(
+                "No state of charge history for {}; cannot schedule its periodic full charge.",
+                device.device_id,
+            )
+            return None
+        horizon_end = grid.start.add(seconds=grid.control_slots * grid.interval_seconds)
+        if deadline.timestamp() > horizon_end.timestamp():
+            return None
+        target = policy.soc_percentage
+        if not device.full_charge_allow_grid:
+            logger.info(
+                "Periodic full charge of {} to {}% due by {}; PV surplus only.",
+                device.device_id,
+                target,
+                deadline,
+            )
+            return float(target), None
+        enforced = enforced_full_charge_deadline(deadline, observation)
+        logger.info(
+            "Periodic full charge of {} to {}% due by {}; enforced by {}.",
+            device.device_id,
+            target,
+            deadline,
+            enforced,
+        )
+        slot = self.grid.slot_of(enforced)
+        return float(target), FullChargeTarget(float(target), min(max(slot, 0), grid.control_slots))
+
+    def _deadline_adjusted(self, device: BatteriesCommonSettings, cause: str) -> None:
+        """Log and report that a vehicle deadline is judged at the end of slot 0."""
+        message = f"The target of {device.device_id} is charged as early as possible: {cause}."
+        logger.warning(message)
+        self.warnings.append(
+            PlanningWarning(
+                code=VEHICLE_DEADLINE_ADJUSTED, message=message, devices=(device.device_id,)
+            )
+        )
+
+    def _vehicle_deadline_slot(self, device: BatteriesCommonSettings) -> Optional[int]:
+        """Return the slot by which a vehicle has to reach its target, None for the horizon end.
+
+        The deadline may be an absolute moment, a maximum duration from now, or both; the
+        earlier one wins. The target is judged on the state of charge at the start of the
+        deadline slot (the departure inside a slot cannot credit that whole slot, so the slot
+        is rounded down). The state at the start of slot 0 is the initial state and cannot be
+        changed, so a deadline in slot 0 (a departure still ahead but within the running slot,
+        a deadline in the past, or a duration shorter than a slot) is judged at the end of slot
+        0: the vehicle charges as early as possible. A deadline already passed or shorter than
+        a slot is logged and reported as a ``vehicle_deadline_adjusted`` warning.
+        """
+        grid = self.grid
+        candidates: list[int] = []
+        if device.min_soc_deadline_datetime is not None:
+            moment = device.min_soc_deadline_datetime
+            if moment.timestamp() < grid.observation.timestamp():
+                self._deadline_adjusted(device, f"its deadline ({moment}) has passed")
+            candidates.append(grid.slot_of(moment))
+        if device.min_soc_max_duration_h is not None:
+            if device.min_soc_max_duration_h * 3600 < grid.interval_seconds:
+                self._deadline_adjusted(
+                    device,
+                    f"its deadline ({device.min_soc_max_duration_h} h) is shorter than one slot "
+                    f"({grid.interval_seconds} s)",
+                )
+            candidates.append(
+                math.floor(device.min_soc_max_duration_h * 3600 / grid.interval_seconds + 1e-9)
+            )
+        if not candidates:
+            return None
+        slot = max(min(candidates), 1)
+        if slot >= grid.control_slots:
+            return None
+        return slot
+
+    async def resolve(self) -> ElectricDevices:
+        """Resolve all electrical devices; never fails.
+
+        A device that cannot be resolved is left out, an input that does not fit is ignored,
+        each with an error log: an inverter whose battery is not configured runs without
+        battery, a battery without inverter is left out, without any inverter the run plans
+        grid energy only (``no_inverter``), SoC or plug-in times for unknown devices and
+        plug-in series of the wrong length are ignored, an appliance that cannot be planned is
+        left out.
+
+        Returns:
+            The electrical devices.
+        """
+        config = self.config
+        grid = self.grid
+        groups = configured_devices(config)
+        batteries, vehicles = groups["batteries"], groups["electric_vehicles"]
+        unknown = set(self.soc) - {device.device_id for device in batteries + vehicles}
+        if unknown:
+            logger.error(
+                "OHMRAKEL42: SoC supplied for unconfigured devices: {}; ignored.", sorted(unknown)
+            )
+        unknown = set(self.vehicle_available) - {device.device_id for device in vehicles}
+        if unknown:
+            logger.error(
+                "OHMRAKEL42: Plug-in times supplied for unconfigured vehicles: {}; ignored.",
+                sorted(unknown),
+            )
+        result = ElectricDevices()
+        observation = grid.observation
+
+        # Batteries are numbered once their inverters are known: a battery without inverter is
+        # left out, which shifts the indices of the batteries after it.
+        resolved: list[
+            tuple[BatteriesCommonSettings, StorageParams, Optional[FullChargeTarget]]
+        ] = []
+        for device in batteries:
+            try:
+                (
+                    parameters,
+                    use_tables,
+                ) = await device.resolve_current_operating_parameters_or_defaults(observation)
+                due = await self._full_charge(device)
+                unit = storage_params(
+                    device, parameters, use_tables, initial_soc_percentage=await self._soc(device)
+                )
+            except SYSTEM_ERRORS:
+                raise
+            except Exception as exc:
+                logger.error(
+                    "OHMRAKEL42: Battery {} cannot be resolved, left out: {}", device.device_id, exc
+                )
+                continue
+            target: Optional[FullChargeTarget] = None
+            if due is not None:
+                # Due within the horizon: lift the upper limit so the battery can reach the
+                # target; the target is enforced only if grid charging is allowed for it. It
+                # lies within the technical SoC bounds.
+                unit = replace(unit, max_soc_pct=max(unit.max_soc_pct, due[0]))
+                target = due[1]
+            resolved.append((device, unit, target))
+
+        for device in vehicles:
+            try:
+                (
+                    parameters,
+                    use_tables,
+                ) = await device.resolve_current_operating_parameters_or_defaults(observation)
+                unit = storage_params(
+                    device,
+                    parameters,
+                    use_tables,
+                    initial_soc_percentage=await self._soc(device, is_vehicle=True),
+                    is_vehicle=True,
+                )
+            except SYSTEM_ERRORS:
+                raise
+            except Exception as exc:
+                logger.error(
+                    "OHMRAKEL42: Vehicle {} cannot be resolved, left out: {}", device.device_id, exc
+                )
+                continue
+            window = self.vehicle_available.get(device.device_id)
+            if window is not None:
+                if len(window) == grid.control_slots:
+                    unit = replace(unit, available=tuple(bool(v) for v in window))
+                else:
+                    logger.error(
+                        "OHMRAKEL42: Plug-in times of {} need {} values (one per slot), got {}; "
+                        "ignored, the vehicle counts as plugged in.",
+                        device.device_id,
+                        grid.control_slots,
+                        len(window),
+                    )
+            result.vehicles.append(unit)
+            result.vehicle_ids.append(device.device_id)
+            result.vehicle_settings.append(device)
+            result.vehicle_targets.append(
+                VehicleTarget(
+                    float(parameters.min_soc_percentage), self._vehicle_deadline_slot(device)
+                )
+            )
+
+        known = {device.device_id for device, _, _ in resolved}
+        attached: dict[str, str] = {}  # battery id -> inverter id
+        inverters: list[
+            tuple[InverterCommonSettings, InverterOperatingParameters, Optional[str]]
+        ] = []
+        for device in groups["inverters"]:
+            battery_id = device.battery_id
+            if battery_id is not None and battery_id not in known:
+                logger.error(
+                    "OHMRAKEL42: Inverter {} refers to battery {!r}, which is not configured in "
+                    "devices.batteries (or cannot be resolved); inverter without battery.",
+                    device.device_id,
+                    battery_id,
+                )
+                battery_id = None
+            if battery_id is not None and battery_id in attached:
+                logger.error(
+                    "OHMRAKEL42: Battery {} has more than one inverter; {} keeps it, {} runs "
+                    "without battery.",
+                    battery_id,
+                    attached[battery_id],
+                    device.device_id,
+                )
+                battery_id = None
+            try:
+                # The derating of the inverter profile applies at the measured ambient
+                # temperature, 45 degC without a measurement.
+                parameters = await device.resolve_current_operating_parameters_or_defaults(
+                    observation
+                )
+            except SYSTEM_ERRORS:
+                raise
+            except Exception as exc:
+                logger.error(
+                    "OHMRAKEL42: Inverter {} cannot be resolved, left out: {}",
+                    device.device_id,
+                    exc,
+                )
+                continue
+            if battery_id is not None:
+                attached[battery_id] = device.device_id
+            inverters.append((device, parameters, battery_id))
+        if not inverters:
+            logger.error(
+                "OHMRAKEL42: No inverter; planning grid energy only, without PV and batteries."
+            )
+            result.no_inverter = True
+
+        for device, unit, target in resolved:
+            if device.device_id not in attached:
+                logger.error(
+                    "OHMRAKEL42: Battery {} has no inverter (set battery_id of an inverter to "
+                    "it); left out.",
+                    device.device_id,
+                )
+                continue
+            result.batteries.append(unit)
+            result.battery_ids.append(device.device_id)
+            result.battery_settings.append(device)
+            result.full_charge_targets.append(target)
+        index_of = {device_id: index for index, device_id in enumerate(result.battery_ids)}
+        for device, parameters, battery_id in inverters:
+            result.inverters.append(
+                inverter_params(
+                    device, parameters, None if battery_id is None else index_of[battery_id]
+                )
+            )
+            result.inverter_ids.append(device.device_id)
+
+        slot0 = grid.start
+        for device in groups["home_appliances"]:
+            try:
+                times = await self._appliance(device)
+                planned = plan_appliance(times, slot0)
+            except SYSTEM_ERRORS:
+                raise
+            except Exception as exc:
+                logger.error(
+                    "OHMRAKEL42: Home appliance {} cannot be planned, left out: {}",
+                    device.device_id,
+                    exc,
+                )
+                continue
+            result.appliance_ids.append(device.device_id)
+            result.appliance_inputs.append(planned)
+            result.appliances.append(
+                ApplianceParams(
+                    run_energy_wh=tuple(float(v) for v in times.run_energy_wh),
+                    pinned_load_wh=(
+                        tuple(float(v) for v in times.pinned_load)
+                        if times.run_in_progress
+                        else None
+                    ),
+                )
+            )
+
+        rates: set[float] = set()
+        export: set[float] = set()
+        for unit, device in zip(result.batteries, result.battery_settings):
+            rates.update(r for r in unit.charge_rates if r > 0.0)
+            export.update(r for r in (device.grid_export_rates or []) if r > 0.0)
+        result.charge_rates = tuple(sorted(rates)) or (1.0,)
+        result.export_rates = tuple(sorted(export, reverse=True)) or (1.0,)
+        result.warnings = list(self.warnings)
+        return result
+
+    async def _run_started(
+        self, device: HomeApplianceCommonSettings, observation: DateTime
+    ) -> Optional[DateTime]:
+        """Return the start of the appliance's run in progress from its measurement, or None.
+
+        The latest report at or before the observation holds the run start as UNIX seconds, 0
+        when the device reported the run as finished. An invalid report is logged and treated
+        as no run in progress.
+        """
+        key = device.run_started_measurement_key or f"{device.device_id}.run_started_at"
+        try:
+            dates, values = await self.measurement.key_to_lists(
+                key=key,
+                start_datetime=observation.subtract(hours=RUN_STARTED_LOOKBACK_HOURS),
+                end_datetime=observation.add(seconds=1),
+                dropna=False,
+            )
+        except KeyError:
+            return None
+        latest = latest_value(dates, values, observation)
+        if latest is None:
+            return None
+        value = latest[1]
+        try:
+            seconds = float(value)
+        except (TypeError, ValueError):
+            seconds = math.nan
+        if seconds == 0:
+            return None
+        if not math.isfinite(seconds) or seconds < 0 or seconds > observation.timestamp():
+            logger.error(
+                "Invalid run start {!r} in '{}' for home appliance '{}'; planned as not running.",
+                value,
+                key,
+                device.device_id,
+            )
+            return None
+        started = to_datetime(seconds)
+        timezone = observation.timezone
+        return started.in_timezone(timezone) if timezone is not None else started
+
+    async def _completed_cycles(self, device: HomeApplianceCommonSettings, num_cycles: int) -> int:
+        """Return the cycles the appliance completed today from its measurement (0 if unknown)."""
+        observation = self.grid.observation
+        key = device.cycles_completed_measurement_key or f"{device.device_id}.cycles_completed"
+        try:
+            dates, counts = await self.measurement.key_to_lists(
+                key=key,
+                start_datetime=observation.start_of("day"),
+                end_datetime=observation.add(seconds=1),
+                dropna=False,
+            )
+        except KeyError:
+            return 0
+        latest = latest_value(dates, counts, observation)
+        if latest is None:
+            return 0
+        count = latest[1]
+        if not math.isfinite(count) or int(count) != count or not 0 <= count <= num_cycles:
+            logger.error(
+                "OHMRAKEL42: Invalid completed cycle count {!r} in {!r} for {}; ignored "
+                "(none completed).",
+                count,
+                key,
+                device.device_id,
+            )
+            return 0
+        return int(count)
+
+    async def _appliance(self, device: HomeApplianceCommonSettings) -> ApplianceTimes:
+        """Return an appliance with its state: completed cycles and run in progress."""
+        grid = self.grid
+        started = await self._run_started(device, grid.observation)
+        completed = await self._completed_cycles(device, device.effective_num_cycles)
+        times = ApplianceTimes(
+            device,
+            grid.slot_duration_h,
+            grid.control_slots,
+            completed_cycles=completed,
+            run_started=started,
+        )
+        times.pin_run_in_progress(grid.start, grid.observation)
+        return times

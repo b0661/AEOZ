@@ -4,7 +4,7 @@ import pandas as pd
 import pendulum
 import pytest
 
-from akkudoktoreos.core.pydantic import (
+from aeoz.core.pydantic import (
     BaseModel,
     Field,
     PydanticBaseModel,
@@ -16,7 +16,7 @@ from akkudoktoreos.core.pydantic import (
     computed_field,
     merge_models,
 )
-from akkudoktoreos.utils.datetimeutil import DateTime, compare_datetimes, to_datetime
+from aeoz.utils.datetimeutil import DateTime, compare_datetimes, to_datetime
 
 # Host timezones the index rendering must not depend on (#1592).
 HOST_TIMEZONES = ["UTC", "Europe/Berlin", "America/New_York"]

@@ -11,7 +11,7 @@ from typing import Optional, Union
 import pytest
 import yaml
 
-from akkudoktoreos.core.version import (
+from aeoz.core.version import (
     ALLOWED_SUFFIXES,
     DIR_PACKAGE_ROOT,
     EXCLUDED_DIR_PATTERNS,
@@ -24,7 +24,7 @@ from akkudoktoreos.core.version import (
     hash_files,
     version,
 )
-from akkudoktoreos.utils.datetimeutil import to_datetime
+from aeoz.utils.datetimeutil import to_datetime
 
 DIR_PROJECT_ROOT = Path(__file__).parent.parent
 GET_VERSION_SCRIPT = DIR_PROJECT_ROOT / "scripts" / "get_version.py"
@@ -241,13 +241,13 @@ def test_version_date_hash() -> None:
 )
 def test_version_parses_version_string(monkeypatch, version_string, expected):
     """version() splits __version__ into base, date and hash."""
-    monkeypatch.setattr("akkudoktoreos.core.version.__version__", version_string)
+    monkeypatch.setattr("aeoz.core.version.__version__", version_string)
 
     assert version() == {**expected, "version": version_string}
 
 
 def test_version_rejects_invalid_version_string(monkeypatch):
-    monkeypatch.setattr("akkudoktoreos.core.version.__version__", "0.4")
+    monkeypatch.setattr("aeoz.core.version.__version__", "0.4")
 
     with pytest.raises(ValueError, match="Invalid version format"):
         version()
@@ -255,7 +255,7 @@ def test_version_rejects_invalid_version_string(monkeypatch):
 
 def test_version_non_dev(monkeypatch):
     """If VERSION_BASE does not end with 'dev', no hash digits are appended."""
-    monkeypatch.setattr("akkudoktoreos.core.version.VERSION_BASE", "0.2.0")
+    monkeypatch.setattr("aeoz.core.version.VERSION_BASE", "0.2.0")
     result = _version_calculate()
     assert result == "0.2.0"
 
@@ -266,9 +266,9 @@ def test_version_dev_precision_8(monkeypatch):
     fake_date = "2025-02-22T09:28:22Z"
     fake_date_hash = (to_datetime(fake_date), fake_hash)  # deterministic fake digest
 
-    monkeypatch.setattr("akkudoktoreos.core.version._version_date_hash", lambda: fake_date_hash)
-    monkeypatch.setattr("akkudoktoreos.core.version.VERSION_BASE", "0.2.0.dev")
-    monkeypatch.setattr("akkudoktoreos.core.version.VERSION_DEV_HASH_PRECISION", 8)
+    monkeypatch.setattr("aeoz.core.version._version_date_hash", lambda: fake_date_hash)
+    monkeypatch.setattr("aeoz.core.version.VERSION_BASE", "0.2.0.dev")
+    monkeypatch.setattr("aeoz.core.version.VERSION_DEV_HASH_PRECISION", 8)
 
     result = _version_calculate()
 
@@ -292,9 +292,9 @@ def test_version_dev_precision_8_different_hash(monkeypatch):
     fake_date = "2025-02-22T09:28:22Z"
     fake_date_hash = (to_datetime(fake_date), fake_hash)  # deterministic fake digest
 
-    monkeypatch.setattr("akkudoktoreos.core.version._version_date_hash", lambda: fake_date_hash)
-    monkeypatch.setattr("akkudoktoreos.core.version.VERSION_BASE", "0.2.0.dev")
-    monkeypatch.setattr("akkudoktoreos.core.version.VERSION_DEV_HASH_PRECISION", 8)
+    monkeypatch.setattr("aeoz.core.version._version_date_hash", lambda: fake_date_hash)
+    monkeypatch.setattr("aeoz.core.version.VERSION_BASE", "0.2.0.dev")
+    monkeypatch.setattr("aeoz.core.version.VERSION_DEV_HASH_PRECISION", 8)
 
     result = _version_calculate()
 
@@ -449,7 +449,7 @@ class TestWriteVersionDate:
         self, update_version: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """The written file is understood by the fallback in newest_commit_or_dirty_datetime."""
-        import akkudoktoreos.core.version as version_module
+        import aeoz.core.version as version_module
 
         date_file = tmp_path / "_version_date.py"
         update_version.write_version_date(to_datetime("2026-11-12T15:30:00Z"), date_file)

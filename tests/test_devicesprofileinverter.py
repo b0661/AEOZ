@@ -5,12 +5,12 @@ from typing import Any, Iterator
 
 import pytest
 
-from akkudoktoreos.core.pydantic import ValidationError
-from akkudoktoreos.devices.profile.inverterprofile import (
+from aeoz.core.pydantic import ValidationError
+from aeoz.devices.profile.inverterprofile import (
     InverterProfile,
     InverterProfileSettings,
 )
-from akkudoktoreos.devices.profile.profilestore import (
+from aeoz.devices.profile.profilestore import (
     ProfileStore,
     get_profile_store,
     profile_type,

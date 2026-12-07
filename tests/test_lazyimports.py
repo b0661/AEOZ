@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from akkudoktoreos.config.config import GeneralSettings
+from aeoz.config.config import GeneralSettings
 
 LAZY_MODULES = [
     "matplotlib",
@@ -24,18 +24,18 @@ LAZY_MODULES = [
     "lxml",
     "scipy",
     "tzfpy",
-    "akkudoktoreos.optimization.genetic0.genetic0algorithm",
-    "akkudoktoreos.optimization.genetic0.genetic0simulation",
-    "akkudoktoreos.optimization.genetic0.genetic0visualize",
-    "akkudoktoreos.optimization.genetic.geneticvisualize",
+    "aeoz.optimization.genetic0.genetic0algorithm",
+    "aeoz.optimization.genetic0.genetic0simulation",
+    "aeoz.optimization.genetic0.genetic0visualize",
+    "aeoz.optimization.genetic.geneticvisualize",
 ]
 
 PROBE = """
 import json
 import sys
 
-import akkudoktoreos.server.eos  # noqa: F401
-from akkudoktoreos.core.coreabc import get_config, get_prediction, singletons_init
+import aeoz.server.eos  # noqa: F401
+from aeoz.core.coreabc import get_config, get_prediction, singletons_init
 
 config = get_config(init=True)
 singletons_init()

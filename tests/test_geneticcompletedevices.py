@@ -5,30 +5,30 @@ from typing import Any
 import numpy as np
 import pytest
 
-from akkudoktoreos.core.pydantic import ValidationError
-from akkudoktoreos.devices.devicesabc import (
+from aeoz.core.pydantic import ValidationError
+from aeoz.devices.devicesabc import (
     ConsumerDeadlinePolicy,
     ConsumerScheduleMode,
 )
-from akkudoktoreos.devices.settings.batterysettings import BatteriesCommonSettings
-from akkudoktoreos.devices.settings.homeappliancesettings import (
+from aeoz.devices.settings.batterysettings import BatteriesCommonSettings
+from aeoz.devices.settings.homeappliancesettings import (
     HomeApplianceCommonSettings,
 )
-from akkudoktoreos.optimization.genetic import geneticprepare
-from akkudoktoreos.optimization.genetic0 import genetic0prepare
-from akkudoktoreos.optimization.genetic.devices.geneticbattery import (
+from aeoz.optimization.genetic import geneticprepare
+from aeoz.optimization.genetic0 import genetic0prepare
+from aeoz.optimization.genetic.devices.geneticbattery import (
     GeneticBattery,
 )
-from akkudoktoreos.optimization.genetic.devices.genetichomeappliance import (
+from aeoz.optimization.genetic.devices.genetichomeappliance import (
     GeneticDeadlinePolicy,
     GeneticHomeAppliance,
     resample_power_to_slot_energy,
 )
-from akkudoktoreos.optimization.genetic.geneticrequest import (
+from aeoz.optimization.genetic.geneticrequest import (
     GeneticElectricVehicleRequest,
     GeneticHomeApplianceRequest,
 )
-from akkudoktoreos.utils.datetimeutil import to_datetime
+from aeoz.utils.datetimeutil import to_datetime
 
 
 def appliance(*, slots: int = 192, slot_h: float = 0.25, **kwargs: Any) -> GeneticHomeAppliance:

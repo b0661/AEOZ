@@ -15,10 +15,10 @@ import requests
 from conftest import cleanup_eos_eosdash, is_owned_pid
 from loguru import logger
 
-from akkudoktoreos.config.configabc import is_home_assistant_addon
-from akkudoktoreos.core.pydantic import ValidationError
-from akkudoktoreos.core.version import __version__
-from akkudoktoreos.server.server import (
+from aeoz.config.configabc import is_home_assistant_addon
+from aeoz.core.pydantic import ValidationError
+from aeoz.core.version import __version__
+from aeoz.server.server import (
     ServerCommonSettings,
     get_default_host,
     get_default_port,
@@ -74,13 +74,13 @@ class TestServerSettingsValidation:
 
     def test_ha_addon_default_ports_ok(self, config_eos, monkeypatch):
         """Default ports are accepted in HA addon mode."""
-        monkeypatch.setattr("akkudoktoreos.server.server.is_home_assistant_addon", lambda: True)
+        monkeypatch.setattr("aeoz.server.server.is_home_assistant_addon", lambda: True)
         assert config_eos.server.port == get_default_port()  # 8603
         assert config_eos.server.eosdash_port == get_default_port() + 1  # 8604
 
     def test_server_port_restriction_in_ha_addon(self, config_eos, monkeypatch):
         """Server port must be the default (8603) in HA addon mode."""
-        monkeypatch.setattr("akkudoktoreos.server.server.is_home_assistant_addon", lambda: True)
+        monkeypatch.setattr("aeoz.server.server.is_home_assistant_addon", lambda: True)
         with pytest.raises(ValidationError) as excinfo:
             config_eos.server.port = 9000
         assert "Server port number `8603` for Home Assistant add-on can not be changed" in str(
@@ -89,7 +89,7 @@ class TestServerSettingsValidation:
 
     def test_eosdash_port_restriction_in_ha_addon(self, config_eos, monkeypatch):
         """EOSdash port must be the default (8604) in HA addon mode."""
-        monkeypatch.setattr("akkudoktoreos.server.server.is_home_assistant_addon", lambda: True)
+        monkeypatch.setattr("aeoz.server.server.is_home_assistant_addon", lambda: True)
         with pytest.raises(ValidationError) as excinfo:
             config_eos.server.eosdash_port = 9001
         assert "EOSdash port number `8604` for Home Assistant add-on can not be changed" in str(
@@ -115,8 +115,8 @@ class TestServerStartStop:
         monkeypatch.setenv("AEOZ_CONFIG_DIR", str(eos_dir))
 
         # Import after env vars are set
-        from akkudoktoreos.server.rest import starteosdash
-        from akkudoktoreos.server.rest.starteosdash import (
+        from aeoz.server.rest import starteosdash
+        from aeoz.server.rest.starteosdash import (
             EOSDASH_LOG_MAX_LINE_BYTES,
             _eosdash_log_worker,
             forward_stream,
@@ -176,8 +176,8 @@ class TestServerStartStop:
         monkeypatch.setenv("AEOZ_CONFIG_DIR", str(eos_dir))
 
         # Import after env vars are set
-        from akkudoktoreos.server.rest import starteosdash
-        from akkudoktoreos.server.rest.starteosdash import forward_stream
+        from aeoz.server.rest import starteosdash
+        from aeoz.server.rest.starteosdash import forward_stream
 
         # A queue for one entry and no worker: the second and the third line find it full.
         log_queue: asyncio.Queue = asyncio.Queue(maxsize=1)
@@ -226,7 +226,7 @@ class TestServerStartStop:
         monkeypatch.setenv("AEOZ_CONFIG_DIR", str(eos_dir))
 
         # Import with environment vars set to prevent creation of EOS.config.json in wrong dir.
-        from akkudoktoreos.server.rest import starteosdash
+        from aeoz.server.rest import starteosdash
 
         # The supervisor creates the log queue in this test's event loop. monkeypatch
         # removes it again, so no later test of the process finds a queue of a closed loop.
@@ -506,7 +506,7 @@ class TestServerReload:
                 [
                     sys.executable,
                     "-m",
-                    "akkudoktoreos.server.eos",
+                    "aeoz.server.eos",
                     "--host",
                     host,
                     "--port",
@@ -557,7 +557,7 @@ class TestEosdashRedirect:
     def client(self, config_eos):
         from fastapi.testclient import TestClient
 
-        from akkudoktoreos.server.eos import app
+        from aeoz.server.eos import app
 
         config_eos.server.eosdash_host = "127.0.0.1"
         config_eos.server.eosdash_port = 8604
@@ -636,7 +636,7 @@ class TestEosdashRedirect:
     )
     def test_sanitizer_rejects_schemes_after_normalization(self, path):
         """Normalization must not turn an accepted path into a scheme-bearing URL."""
-        from akkudoktoreos.server.eos import _sanitize_redirect_path
+        from aeoz.server.eos import _sanitize_redirect_path
 
         assert _sanitize_redirect_path(path) is None
 

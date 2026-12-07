@@ -6,14 +6,14 @@ import pendulum
 import pytest
 import pytest_asyncio
 
-from akkudoktoreos.core.coreabc import get_ems, get_measurement
-from akkudoktoreos.measurement.measurement import MeasurementDataRecord
-from akkudoktoreos.prediction.loadakkudoktor import (
+from aeoz.core.coreabc import get_ems, get_measurement
+from aeoz.measurement.measurement import MeasurementDataRecord
+from aeoz.prediction.loadakkudoktor import (
     LoadAkkudoktor,
     LoadAkkudoktorAdjusted,
     LoadAkkudoktorCommonSettings,
 )
-from akkudoktoreos.utils.datetimeutil import compare_datetimes, to_datetime, to_duration
+from aeoz.utils.datetimeutil import compare_datetimes, to_datetime, to_duration
 
 
 @pytest.fixture
@@ -115,7 +115,7 @@ class TestLoadAkkudoktor:
         """Test the `provider_id` class method."""
         assert loadakkudoktor.provider_id() == "LoadAkkudoktor"
 
-    @patch("akkudoktoreos.prediction.loadakkudoktor.np.load")
+    @patch("aeoz.prediction.loadakkudoktor.np.load")
     async def test_load_data_from_mock(self, mock_np_load, mock_load_profiles_file, loadakkudoktor):
         """Test the `load_data` method."""
         # Mock numpy load to return data similar to what would be in the file
@@ -134,7 +134,7 @@ class TestLoadAkkudoktor:
         data_year_energy = loadakkudoktor.load_data()
         assert data_year_energy is not None
 
-    @patch("akkudoktoreos.prediction.loadakkudoktor.LoadAkkudoktor.load_data")
+    @patch("aeoz.prediction.loadakkudoktor.LoadAkkudoktor.load_data")
     async def test_update_data(self, mock_load_data, loadakkudoktor):
         """Test the `_update` method."""
         mock_load_data.return_value = np.random.rand(365, 2, 24)
@@ -254,7 +254,7 @@ class TestLoadAkkudoktorAdjusted:
     async def test_provider_adjustments_with_mock_data(self, loadakkudoktoradjusted):
         """Test full integration of adjustments with mock data."""
         with patch(
-            "akkudoktoreos.prediction.loadakkudoktor.LoadAkkudoktorAdjusted._calculate_adjustment"
+            "aeoz.prediction.loadakkudoktor.LoadAkkudoktorAdjusted._calculate_adjustment"
         ) as mock_adjust:
             mock_adjust.return_value = (np.zeros(24), np.zeros(24))
 

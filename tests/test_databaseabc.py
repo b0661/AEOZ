@@ -19,20 +19,20 @@ import pytest
 import pytest_asyncio
 from pendulum import UTC
 
-from akkudoktoreos.core.databaseabc import (
+from aeoz.core.databaseabc import (
     DATABASE_METADATA_KEY,
     DatabaseRecordProtocolLoadPhase,
     DatabaseRecordProtocolMixin,
     DatabaseTimestamp,
     _DatabaseTimestampUnbound,
 )
-from akkudoktoreos.core.pydantic import BaseModel, Field, NDArray, Shape
-from akkudoktoreos.core.types import (
+from aeoz.core.pydantic import BaseModel, Field, NDArray, Shape
+from aeoz.core.types import (
     BoundaryMode,
     FillMethod,
     ResampleMethod,
 )
-from akkudoktoreos.utils.datetimeutil import (
+from aeoz.utils.datetimeutil import (
     DateTime,
     Duration,
     to_datetime,

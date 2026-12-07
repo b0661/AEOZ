@@ -21,7 +21,7 @@ are intentionally not persisted in this configuration model.
 | solver_process_grace_seconds | `AEOZ_THERMAL__SOLVER_PROCESS_GRACE_SECONDS` | `float` | `rw` | `5.0` | Startup/transport allowance beyond the cooperative planning budget; then kill worker. |
 | solver_process_memory_limit_mb | `AEOZ_THERMAL__SOLVER_PROCESS_MEMORY_LIMIT_MB` | `int` | `rw` | `1024` | Isolated solver memory limit; Linux address-space cap plus sampled process-tree RSS. |
 | tracking | `AEOZ_THERMAL__TRACKING` | `ThermalTrackingSettings` | `rw` | `required` | Separate disabled-by-default room-target pilot; never executes the full plan. |
-| zones | `AEOZ_THERMAL__ZONES` | `dict[str, akkudoktoreos.thermal.thermalsettings.ThermalZoneSettings]` | `rw` | `required` | None |
+| zones | `AEOZ_THERMAL__ZONES` | `dict[str, aeoz.thermal.thermalsettings.ThermalZoneSettings]` | `rw` | `required` | None |
 :::
 <!-- pyml enable line-length -->
 

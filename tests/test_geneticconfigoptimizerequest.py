@@ -11,23 +11,23 @@ import pytest
 import pytest_asyncio
 from fastapi.testclient import TestClient
 
-from akkudoktoreos.config.configmigrate import migrate_config_data
-from akkudoktoreos.core.coreabc import get_measurement
-from akkudoktoreos.core.ems import EnergyManagement, EnergyManagementStage
-from akkudoktoreos.core.emsettings import EnergyManagementMode
-from akkudoktoreos.core.pydantic import ValidationError
-from akkudoktoreos.optimization.genetic import geneticprepare
-from akkudoktoreos.optimization.genetic.geneticrequest import (
+from aeoz.config.configmigrate import migrate_config_data
+from aeoz.core.coreabc import get_measurement
+from aeoz.core.ems import EnergyManagement, EnergyManagementStage
+from aeoz.core.emsettings import EnergyManagementMode
+from aeoz.core.pydantic import ValidationError
+from aeoz.optimization.genetic import geneticprepare
+from aeoz.optimization.genetic.geneticrequest import (
     GeneticHomeApplianceRequest,
     GeneticOptimizationParameters,
     GeneticRequest,
 )
-from akkudoktoreos.optimization.optimization import (
+from aeoz.optimization.optimization import (
     OptimizationAlgorithm,
     OptimizationCommonSettings,
 )
-from akkudoktoreos.prediction.pvforecastforecastsolar import PVForecastForecastSolar
-from akkudoktoreos.utils.datetimeutil import to_datetime
+from aeoz.prediction.pvforecastforecastsolar import PVForecastForecastSolar
+from aeoz.utils.datetimeutil import to_datetime
 
 # Run start and observation time of the run the tests prepare; the fixture sets them.
 RUN = SimpleNamespace(ems=None)
@@ -494,7 +494,7 @@ def test_old_feature_config_migrates_without_changing_explicit_nested_values(con
 
 
 def test_http_empty_body_is_configuration_request_and_failure_cannot_return_cache(monkeypatch):
-    from akkudoktoreos.server import eos
+    from aeoz.server import eos
 
     run = AsyncMock(return_value=None)
     monkeypatch.setattr(eos, "get_ems", lambda: SimpleNamespace(run=run))
@@ -510,7 +510,7 @@ def test_http_empty_body_is_configuration_request_and_failure_cannot_return_cach
 
 @pytest.mark.parametrize("query", ["start_hour=4", "ngen=1", "interval=3600", "unknown="])
 def test_http_configuration_request_rejects_query_overrides(monkeypatch, query):
-    from akkudoktoreos.server import eos
+    from aeoz.server import eos
 
     run = AsyncMock()
     monkeypatch.setattr(eos, "get_ems", lambda: SimpleNamespace(run=run))
@@ -599,7 +599,7 @@ async def test_automatic_run_reads_real_resolver_provider_units_and_measured_soc
 async def test_http_real_genetic_result_serializes_native_quarter_hour_contract(
     configured_request, monkeypatch, missing_soc
 ):
-    from akkudoktoreos.server import eos
+    from aeoz.server import eos
 
     _, fake, _, data = configured_request
     if missing_soc:
@@ -676,7 +676,7 @@ async def test_missing_ev_soc_does_not_replace_explicit_battery_soc(configured_r
 @pytest.mark.parametrize("soc", [70, 100])
 async def test_http_config_and_real_optimizer_allow_full_ev_target(configured_request,
                                                                   monkeypatch, soc):
-    from akkudoktoreos.server import eos
+    from aeoz.server import eos
 
     config, fake, _, data = configured_request
     config.merge_settings_from_dict({"devices": {"max_electric_vehicles": 1,
@@ -739,7 +739,7 @@ async def test_home_assistant_soc_read_mid_slot_is_fresh_for_resolver(
     configured_request, monkeypatch, isolated_measurement
 ):
     """Adapter measurements carry the run time, not the rounded slot start (#1447)."""
-    from akkudoktoreos.adapter.homeassistant import HomeAssistantAdapter
+    from aeoz.adapter.homeassistant import HomeAssistantAdapter
 
     config, _, _, data = configured_request
     data["soc"] = {}
@@ -777,7 +777,7 @@ async def test_meter_only_adapter_reading_does_not_mask_api_soc(
     configured_request, monkeypatch, isolated_measurement
 ):
     """A newer record without SoC (meter reading) must not hide a fresh SoC (#1447)."""
-    from akkudoktoreos.adapter.homeassistant import HomeAssistantAdapter
+    from aeoz.adapter.homeassistant import HomeAssistantAdapter
 
     config, _, _, data = configured_request
     data["soc"] = {}
@@ -811,7 +811,7 @@ async def test_home_assistant_meter_readings_stay_on_slot_start(
     configured_request, monkeypatch, isolated_measurement
 ):
     """Meter readings keep the slot start: energy is aggregated per slot (#1447)."""
-    from akkudoktoreos.adapter.homeassistant import HomeAssistantAdapter
+    from aeoz.adapter.homeassistant import HomeAssistantAdapter
 
     config, _, _, _ = configured_request
     config.merge_settings_from_dict(
@@ -897,7 +897,7 @@ async def test_inverter_is_derated_at_measured_temperature(
     configured_request, monkeypatch, temperature_degc, expected_max_power_w
 ):
     """The generic profile derates above 45 degC; without a measurement 45 degC applies."""
-    from akkudoktoreos.devices.settings import invertermeasurement
+    from aeoz.devices.settings import invertermeasurement
 
     _, _, _, data = configured_request
 
@@ -940,7 +940,7 @@ async def test_inverter_without_nominal_power_uses_the_fallback_power(configured
     """The run is not cancelled: the fallback nominal power applies, reported as error."""
     from loguru import logger
 
-    from akkudoktoreos.devices.settings.inverterresolution import (
+    from aeoz.devices.settings.inverterresolution import (
         INVERTER_FALLBACK_NOMINAL_POWER_W,
     )
 

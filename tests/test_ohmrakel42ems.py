@@ -24,23 +24,23 @@ from test_requestfixtures import (  # noqa: F401  (fake_measurement_fixture regi
     forecast_series,
 )
 
-from akkudoktoreos.config.config import ConfigEOS
-from akkudoktoreos.core import ems as ems_module
-from akkudoktoreos.core.emplan import EnergyManagementPlan
-from akkudoktoreos.core.ems import (
+from aeoz.config.config import ConfigEOS
+from aeoz.core import ems as ems_module
+from aeoz.core.emplan import EnergyManagementPlan
+from aeoz.core.ems import (
     EnergyManagement,
     EnergyManagementStage,
 )
-from akkudoktoreos.core.emsettings import EnergyManagementMode
-from akkudoktoreos.optimization.ohmrakel42 import ohmrakel42api
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42api import Ohmrakel42Solution
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42request import (
+from aeoz.core.emsettings import EnergyManagementMode
+from aeoz.optimization.ohmrakel42 import ohmrakel42api
+from aeoz.optimization.ohmrakel42.ohmrakel42api import Ohmrakel42Solution
+from aeoz.optimization.ohmrakel42.ohmrakel42request import (
     Ohmrakel42ForecastsRequest,
     Ohmrakel42Request,
 )
-from akkudoktoreos.optimization.optimization import OptimizationAlgorithm
-from akkudoktoreos.thermal.thermalmodels import ThermalPlan
-from akkudoktoreos.utils.datetimeutil import to_datetime
+from aeoz.optimization.optimization import OptimizationAlgorithm
+from aeoz.thermal.thermalmodels import ThermalPlan
+from aeoz.utils.datetimeutil import to_datetime
 
 START = to_datetime("2026-09-16T10:00:00+02:00", in_timezone="Europe/Berlin")
 SIMPLE_DEVICES: dict[str, Any] = {
@@ -272,8 +272,8 @@ class TestEnergyManagement:
         supports_limit: bool,
         expected: float,
     ) -> None:
-        from akkudoktoreos.adapter.homeassistant import HomeAssistantAdapter
-        from akkudoktoreos.adapter.nodered import NodeREDAdapter
+        from aeoz.adapter.homeassistant import HomeAssistantAdapter
+        from aeoz.adapter.nodered import NodeREDAdapter
 
         battery = {
             **BATTERY,
@@ -364,11 +364,11 @@ class TestOhmrakel42Api:
         self, ems_world: EnergyManagement, config_eos: ConfigEOS
     ) -> None:
         """A run with runtime values is published and reproducible from its parameters."""
-        from akkudoktoreos.optimization.ohmrakel42.ohmrakel42parameters import (
+        from aeoz.optimization.ohmrakel42.ohmrakel42parameters import (
             parameters_from_dict,
             parameters_to_dict,
         )
-        from akkudoktoreos.server import eos
+        from aeoz.server import eos
 
         configure(config_eos, SIMPLE_DEVICES)
         client = TestClient(eos.app)
@@ -399,7 +399,7 @@ class TestOhmrakel42Api:
         self, ems_world: EnergyManagement, config_eos: ConfigEOS
     ) -> None:
         """Settings belong in the configuration; a body that does not validate is rejected."""
-        from akkudoktoreos.server import eos
+        from aeoz.server import eos
 
         configure(config_eos, SIMPLE_DEVICES)
         client = TestClient(eos.app)
@@ -418,10 +418,10 @@ class TestOhmrakel42Api:
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         """A run that produces no solution answers 503; the cause is in the log."""
-        from akkudoktoreos.optimization.ohmrakel42.ohmrakel42optimizer import (
+        from aeoz.optimization.ohmrakel42.ohmrakel42optimizer import (
             Ohmrakel42Optimizer,
         )
-        from akkudoktoreos.server import eos
+        from aeoz.server import eos
 
         def broken(self: Any, parameters: Any) -> Any:
             raise RuntimeError("solver crashed")
@@ -436,7 +436,7 @@ class TestOhmrakel42Api:
     async def test_the_endpoints_deliver_the_types(
         self, ems_world: EnergyManagement, config_eos: ConfigEOS, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        from akkudoktoreos.server import eos
+        from aeoz.server import eos
 
         configure(config_eos, SIMPLE_DEVICES)
         client = TestClient(eos.app)
@@ -476,7 +476,7 @@ class TestOhmrakel42Api:
     async def test_the_thermal_plan_endpoint(
         self, ems_world: EnergyManagement, config_eos: ConfigEOS, thermal_world: dict[str, Any]
     ) -> None:
-        from akkudoktoreos.server import eos
+        from aeoz.server import eos
 
         devices = {k: THERMAL_DEVICES[k] for k in THERMAL_DEVICES}
         configure(config_eos, devices, extra=THERMAL)

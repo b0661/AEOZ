@@ -1,49 +1,49 @@
 import pytest
 
-from akkudoktoreos.core.coreabc import get_prediction
-from akkudoktoreos.core.pydantic import ValidationError
-from akkudoktoreos.prediction.elecfeefixed import ElecFeeFixed
-from akkudoktoreos.prediction.elecfeeimport import ElecFeeImport
-from akkudoktoreos.prediction.elecpriceakkudoktor import ElecPriceAkkudoktor
-from akkudoktoreos.prediction.elecpriceenergycharts import ElecPriceEnergyCharts
-from akkudoktoreos.prediction.elecpricefixed import ElecPriceFixed
-from akkudoktoreos.prediction.elecpriceimport import ElecPriceImport
-from akkudoktoreos.prediction.elecpriceresidualload import ElecPriceResidualLoad
-from akkudoktoreos.prediction.elecpricesmard import ElecPriceSMARD
-from akkudoktoreos.prediction.elecpricetibber import ElecPriceTibber
-from akkudoktoreos.prediction.feedintariffakkudoktor import FeedInTariffAkkudoktor
-from akkudoktoreos.prediction.feedintariffdvhubonline import FeedInTariffDvhubOnline
-from akkudoktoreos.prediction.feedintariffenergycharts import FeedInTariffEnergyCharts
-from akkudoktoreos.prediction.feedintarifffixed import FeedInTariffFixed
-from akkudoktoreos.prediction.feedintariffimport import FeedInTariffImport
-from akkudoktoreos.prediction.feedintariffsmard import FeedInTariffSMARD
-from akkudoktoreos.prediction.feedintarifftibber import FeedInTariffTibber
-from akkudoktoreos.prediction.loadakkudoktor import (
+from aeoz.core.coreabc import get_prediction
+from aeoz.core.pydantic import ValidationError
+from aeoz.prediction.elecfeefixed import ElecFeeFixed
+from aeoz.prediction.elecfeeimport import ElecFeeImport
+from aeoz.prediction.elecpriceakkudoktor import ElecPriceAkkudoktor
+from aeoz.prediction.elecpriceenergycharts import ElecPriceEnergyCharts
+from aeoz.prediction.elecpricefixed import ElecPriceFixed
+from aeoz.prediction.elecpriceimport import ElecPriceImport
+from aeoz.prediction.elecpriceresidualload import ElecPriceResidualLoad
+from aeoz.prediction.elecpricesmard import ElecPriceSMARD
+from aeoz.prediction.elecpricetibber import ElecPriceTibber
+from aeoz.prediction.feedintariffakkudoktor import FeedInTariffAkkudoktor
+from aeoz.prediction.feedintariffdvhubonline import FeedInTariffDvhubOnline
+from aeoz.prediction.feedintariffenergycharts import FeedInTariffEnergyCharts
+from aeoz.prediction.feedintarifffixed import FeedInTariffFixed
+from aeoz.prediction.feedintariffimport import FeedInTariffImport
+from aeoz.prediction.feedintariffsmard import FeedInTariffSMARD
+from aeoz.prediction.feedintarifftibber import FeedInTariffTibber
+from aeoz.prediction.loadakkudoktor import (
     LoadAkkudoktor,
     LoadAkkudoktorAdjusted,
 )
-from akkudoktoreos.prediction.loadimport import LoadImport
-from akkudoktoreos.prediction.loadvrm import LoadVrm
-from akkudoktoreos.prediction.prediction import (
+from aeoz.prediction.loadimport import LoadImport
+from aeoz.prediction.loadvrm import LoadVrm
+from aeoz.prediction.prediction import (
     Prediction,
     PredictionCommonSettings,
 )
-from akkudoktoreos.prediction.presence import PresenceHistory
-from akkudoktoreos.prediction.pvakkuadapt import (
+from aeoz.prediction.presence import PresenceHistory
+from aeoz.prediction.pvakkuadapt import (
     PVForecastAdaptiveAkkudoktor,
 )
-from akkudoktoreos.prediction.pvforecastakkudoktor import PVForecastAkkudoktor
-from akkudoktoreos.prediction.pvforecastforecastsolar import PVForecastForecastSolar
-from akkudoktoreos.prediction.pvforecasthomeassistant import PVForecastHomeAssistant
-from akkudoktoreos.prediction.pvforecastimport import PVForecastImport
-from akkudoktoreos.prediction.pvforecastpvlib import PVForecastPVLib
-from akkudoktoreos.prediction.pvforecastpvnode import PVForecastPVNode
-from akkudoktoreos.prediction.pvforecastsolcast import PVForecastSolcast
-from akkudoktoreos.prediction.pvforecastvrm import PVForecastVrm
-from akkudoktoreos.prediction.weatherbrightsky import WeatherBrightSky
-from akkudoktoreos.prediction.weatherclearoutside import WeatherClearOutside
-from akkudoktoreos.prediction.weatherimport import WeatherImport
-from akkudoktoreos.prediction.weatheropenmeteo import WeatherOpenMeteo
+from aeoz.prediction.pvforecastakkudoktor import PVForecastAkkudoktor
+from aeoz.prediction.pvforecastforecastsolar import PVForecastForecastSolar
+from aeoz.prediction.pvforecasthomeassistant import PVForecastHomeAssistant
+from aeoz.prediction.pvforecastimport import PVForecastImport
+from aeoz.prediction.pvforecastpvlib import PVForecastPVLib
+from aeoz.prediction.pvforecastpvnode import PVForecastPVNode
+from aeoz.prediction.pvforecastsolcast import PVForecastSolcast
+from aeoz.prediction.pvforecastvrm import PVForecastVrm
+from aeoz.prediction.weatherbrightsky import WeatherBrightSky
+from aeoz.prediction.weatherclearoutside import WeatherClearOutside
+from aeoz.prediction.weatherimport import WeatherImport
+from aeoz.prediction.weatheropenmeteo import WeatherOpenMeteo
 
 
 @pytest.fixture
@@ -232,7 +232,7 @@ def test_provider_ids_without_prediction_instance(prediction, provider_type):
     """The ids from the provider classes match the providers of the prediction."""
     import importlib
 
-    from akkudoktoreos.prediction.prediction import prediction_provider_ids
+    from aeoz.prediction.prediction import prediction_provider_ids
 
     module_name = {
         "WeatherProvider": "weatherabc",
@@ -242,7 +242,7 @@ def test_provider_ids_without_prediction_instance(prediction, provider_type):
         "FeedInTariffProvider": "feedintariffabc",
         "ElecFeeProvider": "elecfeeabc",
     }[provider_type]
-    base = getattr(importlib.import_module(f"akkudoktoreos.prediction.{module_name}"), provider_type)
+    base = getattr(importlib.import_module(f"aeoz.prediction.{module_name}"), provider_type)
     expected = {p.provider_id() for p in prediction.providers if isinstance(p, base)}
     assert expected
     assert set(prediction_provider_ids(base)) == expected

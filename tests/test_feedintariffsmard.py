@@ -2,11 +2,11 @@
 
 from unittest.mock import patch
 
-from akkudoktoreos.core.coreabc import get_ems
-from akkudoktoreos.prediction.elecpriceenergycharts import EnergyChartsElecPrice
-from akkudoktoreos.prediction.elecpricesmard import ElecPriceSMARD
-from akkudoktoreos.prediction.feedintariffsmard import FeedInTariffSMARD
-from akkudoktoreos.utils.datetimeutil import to_datetime
+from aeoz.core.coreabc import get_ems
+from aeoz.prediction.elecpriceenergycharts import EnergyChartsElecPrice
+from aeoz.prediction.elecpricesmard import ElecPriceSMARD
+from aeoz.prediction.feedintariffsmard import FeedInTariffSMARD
+from aeoz.utils.datetimeutil import to_datetime
 
 
 def test_feed_in_tariff_smard_reuses_raw_smard_market_prices(config_eos):

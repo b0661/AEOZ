@@ -9,14 +9,14 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from akkudoktoreos.core.pydantic import ValidationError
-from akkudoktoreos.measurement.batterycapacity import (
+from aeoz.core.pydantic import ValidationError
+from aeoz.measurement.batterycapacity import (
     BatteryCapacityEstimationSettings,
     BatteryCapacityRequest,
     estimate_capacity,
 )
-from akkudoktoreos.measurement.measurement import MeasurementChannelSettings
-from akkudoktoreos.measurement.quality import SampleQuality
+from aeoz.measurement.measurement import MeasurementChannelSettings
+from aeoz.measurement.quality import SampleQuality
 
 START = datetime(2026, 9, 10, tzinfo=timezone.utc)
 
@@ -160,8 +160,8 @@ def test_model_soc_is_not_an_accepted_reference():
 
 @pytest_asyncio.fixture
 async def database_case(config_eos):
-    from akkudoktoreos.core.coreabc import get_measurement
-    from akkudoktoreos.measurement.quality import MeasurementSample
+    from aeoz.core.coreabc import get_measurement
+    from aeoz.measurement.quality import MeasurementSample
 
     get_measurement()._db_reset_state()
     config_eos.merge_settings_from_dict(
@@ -207,7 +207,7 @@ async def database_case(config_eos):
 def test_http_reads_database_and_stores_only_explicit_estimate(database_case):
     from fastapi.testclient import TestClient
 
-    from akkudoktoreos.server.eos import app
+    from aeoz.server.eos import app
 
     client = TestClient(app)
     body = {

@@ -1,7 +1,7 @@
 
 import pytest
 
-from akkudoktoreos.core.emplan import (
+from aeoz.core.emplan import (
     CommodityQuantity,
     DDBCInstruction,
     EnergyManagementInstruction,
@@ -15,7 +15,7 @@ from akkudoktoreos.core.emplan import (
     PPBCScheduleInstruction,
     PPBCStartInterruptionInstruction,
 )
-from akkudoktoreos.utils.datetimeutil import Duration, to_datetime, to_duration
+from aeoz.utils.datetimeutil import Duration, to_datetime, to_duration
 
 
 @pytest.fixture

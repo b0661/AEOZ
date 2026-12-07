@@ -10,8 +10,8 @@ from unittest.mock import AsyncMock, MagicMock, call, patch
 import pytest
 from loguru import logger
 
-import akkudoktoreos.server.retentionmanager
-from akkudoktoreos.server.retentionmanager import JobState, RetentionManager
+import aeoz.server.retentionmanager
+from aeoz.server.retentionmanager import JobState, RetentionManager
 
 # ---------------------------------------------------------------------------
 # Shared helpers

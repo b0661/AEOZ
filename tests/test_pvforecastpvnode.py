@@ -4,7 +4,7 @@ import pendulum
 import pytest
 import requests
 
-from akkudoktoreos.prediction.pvforecastpvnode import PVForecastPVNode
+from aeoz.prediction.pvforecastpvnode import PVForecastPVNode
 
 
 @pytest.fixture

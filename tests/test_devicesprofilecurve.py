@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from akkudoktoreos.devices.profile.profilecurve import (
+from aeoz.devices.profile.profilecurve import (
     CurveInterpolation,
     OutOfRangeBehavior,
     PrecomputedCurve,

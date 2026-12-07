@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from akkudoktoreos.prediction.pvakkuadaptquality import (
+from aeoz.prediction.pvakkuadaptquality import (
     choose_correction,
     select_corrections,
 )

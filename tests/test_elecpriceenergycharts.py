@@ -8,14 +8,14 @@ import pandas as pd
 import pytest
 import requests
 
-from akkudoktoreos.core.cache import CacheFileStore
-from akkudoktoreos.core.coreabc import get_ems
-from akkudoktoreos.prediction.elecfeefixed import ElecFeeFixed
-from akkudoktoreos.prediction.elecpriceenergycharts import (
+from aeoz.core.cache import CacheFileStore
+from aeoz.core.coreabc import get_ems
+from aeoz.prediction.elecfeefixed import ElecFeeFixed
+from aeoz.prediction.elecpriceenergycharts import (
     ElecPriceEnergyCharts,
     EnergyChartsElecPrice,
 )
-from akkudoktoreos.utils.datetimeutil import to_datetime, to_duration
+from aeoz.utils.datetimeutil import to_datetime, to_duration
 
 DIR_TESTDATA = Path(__file__).absolute().parent.joinpath("testdata")
 
@@ -94,7 +94,7 @@ class TestElecPriceEnergyCharts:
     # EnergyCharts
     # ------------------------------------------------
 
-    @patch("akkudoktoreos.prediction.elecpriceenergycharts.logger.error")
+    @patch("aeoz.prediction.elecpriceenergycharts.logger.error")
     def test_validate_data_invalid_format(self, mock_logger, provider):
         """Test validation for invalid Energy-Charts data."""
         invalid_data = '{"invalid": "data"}'
@@ -297,7 +297,7 @@ class TestElecPriceEnergyCharts:
             return np.full(hours, 0.00005)
 
         with (
-            patch("akkudoktoreos.prediction.elecpriceenergycharts.pd", wraps=pd) as pandas,
+            patch("aeoz.prediction.elecpriceenergycharts.pd", wraps=pd) as pandas,
             patch.object(provider, "_request_forecast", return_value=response) as request,
             patch.object(provider, "_predict", side_effect=predict),
         ):
@@ -403,7 +403,7 @@ class TestElecPriceEnergyCharts:
         # Isolate source lookups from resampling and gross-price derivation, which
         # perform their own raw-series reads for different purposes.
         with (
-            patch("akkudoktoreos.prediction.elecpriceenergycharts.pd", wraps=pd) as pandas,
+            patch("aeoz.prediction.elecpriceenergycharts.pd", wraps=pd) as pandas,
             patch.object(
                 provider,
                 "_request_forecast",
@@ -778,7 +778,7 @@ class TestElecPriceEnergyCharts:
 
     @pytest.mark.asyncio
     @patch("requests.get")
-    @patch("akkudoktoreos.core.cache.CacheFileStore")
+    @patch("aeoz.core.cache.CacheFileStore")
     async def test_cache_integration(self, mock_cache, mock_get, provider, sample_energycharts_json):
         """Test caching of 8-day electricity price data."""
         # Mock response object

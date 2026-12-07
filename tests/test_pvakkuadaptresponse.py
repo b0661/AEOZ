@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from akkudoktoreos.prediction.pvakkuadaptresponse import (
+from aeoz.prediction.pvakkuadaptresponse import (
     RESPONSE_VERSION,
     fit_solar_response,
     fit_weather_response,

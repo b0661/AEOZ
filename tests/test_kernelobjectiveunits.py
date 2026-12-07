@@ -20,11 +20,11 @@ from test_kernelinvariants import (
     vehicle,
 )
 
-from akkudoktoreos.optimization.ohmrakel42.devices.ohmrakel42inverter import (
+from aeoz.optimization.ohmrakel42.devices.ohmrakel42inverter import (
     InverterParams,
     reference_dc_to_ac_efficiency,
 )
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42objective import (
+from aeoz.optimization.ohmrakel42.ohmrakel42objective import (
     DEFAULT_IMPORT_LIMIT_PENALTY_EUR_PER_KWH,
     FullChargeTarget,
     Objective,
@@ -32,13 +32,13 @@ from akkudoktoreos.optimization.ohmrakel42.ohmrakel42objective import (
     TerminalValueSettings,
     VehicleTarget,
 )
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42problem import (
+from aeoz.optimization.ohmrakel42.ohmrakel42problem import (
     GridConnection,
     Plan,
     PlanningProblem,
 )
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42simulate import simulate
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42terminalvalue import (
+from aeoz.optimization.ohmrakel42.ohmrakel42simulate import simulate
+from aeoz.optimization.ohmrakel42.ohmrakel42terminalvalue import (
     combine_batteries,
 )
 

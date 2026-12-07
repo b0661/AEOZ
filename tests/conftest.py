@@ -37,19 +37,19 @@ from _pytest.logging import LogCaptureFixture
 from loguru import logger
 from xprocess import ProcessStarter, XProcess
 
-from akkudoktoreos.config.config import ConfigEOS
-from akkudoktoreos.core.coreabc import get_config, get_prediction, singletons_init
-from akkudoktoreos.core.version import _version_date_hash, version
-from akkudoktoreos.measurement.quality import MeasurementSample
-from akkudoktoreos.server.server import get_default_host
-from akkudoktoreos.thermal.thermallearning import estimate_thermal_state
-from akkudoktoreos.thermal.thermalmodels import ThermalRC2Parameters
-from akkudoktoreos.utils.datetimeutil import Duration, to_datetime
+from aeoz.config.config import ConfigEOS
+from aeoz.core.coreabc import get_config, get_prediction, singletons_init
+from aeoz.core.version import _version_date_hash, version
+from aeoz.measurement.quality import MeasurementSample
+from aeoz.server.server import get_default_host
+from aeoz.thermal.thermallearning import estimate_thermal_state
+from aeoz.thermal.thermalmodels import ThermalRC2Parameters
+from aeoz.utils.datetimeutil import Duration, to_datetime
 
 if TYPE_CHECKING:
     from playwright.sync_api import Browser
 
-    from akkudoktoreos.optimization.genetic.geneticalgorithm import GeneticOptimization
+    from aeoz.optimization.genetic.geneticalgorithm import GeneticOptimization
 
 # -----------------------------------------------
 # Adapt pytest logging handling to Loguru logging
@@ -273,7 +273,7 @@ def is_finalize(request):
 @pytest.fixture(autouse=True)
 def config_mixin(config_eos):
     with patch(
-        "akkudoktoreos.core.coreabc.ConfigMixin.config", new_callable=PropertyMock
+        "aeoz.core.coreabc.ConfigMixin.config", new_callable=PropertyMock
     ) as config_mixin_patch:
         config_mixin_patch.return_value = config_eos
         yield config_mixin_patch
@@ -296,7 +296,7 @@ def prediction_eos():
 
 
 # Test if test has side effect of writing to system (user) config file
-# Before activating, make sure that no user config file exists (e.g. ~/.config/net.akkudoktoreos.eos/EOS.config.json)
+# Before activating, make sure that no user config file exists (e.g. ~/.config/AEOZ/EOS.config.json)
 @pytest.fixture(autouse=True)
 def cfg_non_existent(request):
     if not bool(request.config.getoption("--check-config-side-effect")):
@@ -383,19 +383,19 @@ def cec_databases(monkeypatch, cec_databases_data) -> tuple[pd.DataFrame, pd.Dat
         return modules
 
     monkeypatch.setattr(
-        "akkudoktoreos.prediction.pvforecastpvlib._update_cec_database",
+        "aeoz.prediction.pvforecastpvlib._update_cec_database",
         fake_update_cec_database,
     )
     monkeypatch.setattr(
-        "akkudoktoreos.prediction.pvforecastpvlib._load_cec_database",
+        "aeoz.prediction.pvforecastpvlib._load_cec_database",
         fake_load_cec_database,
     )
     monkeypatch.setattr(
-        "akkudoktoreos.prediction.pvforecastpvlib._cec_inverters",
+        "aeoz.prediction.pvforecastpvlib._cec_inverters",
         fake_cec_inverters,
     )
     monkeypatch.setattr(
-        "akkudoktoreos.prediction.pvforecastpvlib._cec_modules",
+        "aeoz.prediction.pvforecastpvlib._cec_modules",
         fake_cec_modules,
     )
 
@@ -415,7 +415,7 @@ def config_default_dirs(tmpdir):
     config_default_dir_cwd.mkdir()
 
     # Default config directory from default config file
-    config_default_dir_default = Path(__file__).parent.parent.joinpath("src/akkudoktoreos/data")
+    config_default_dir_default = Path(__file__).parent.parent.joinpath("src/aeoz/data")
 
     # Default data directory from platform user data directory
     data_default_dir_user = tmp_user_home_dir
@@ -442,7 +442,7 @@ def user_cwd(config_default_dirs):
 def user_config_dir(config_default_dirs):
     """Patch user_config_dir provided by module platformdirs."""
     with patch(
-        "akkudoktoreos.config.config.user_config_dir",
+        "aeoz.config.config.user_config_dir",
         return_value=str(config_default_dirs[0]),
     ) as user_dir_patch:
         yield user_dir_patch
@@ -452,7 +452,7 @@ def user_config_dir(config_default_dirs):
 def user_data_dir(config_default_dirs):
     """Patch user_data_dir provided by module platformdirs."""
     with patch(
-        "akkudoktoreos.config.config.user_data_dir",
+        "aeoz.config.config.user_data_dir",
         return_value=str(config_default_dirs[-1] / "data"),
     ) as user_dir_patch:
         yield user_dir_patch
@@ -571,7 +571,7 @@ def uncreated_config(config_eos: ConfigEOS, monkeypatch: pytest.MonkeyPatch) -> 
     Returns:
         Path of the config file the new configuration reads.
     """
-    from akkudoktoreos.core import coreabc
+    from aeoz.core import coreabc
 
     config_file_path = config_eos.general.config_file_path
     if config_file_path is None:
@@ -664,11 +664,11 @@ def cleanup_eos_eosdash(
     deadline = time.monotonic() + server_timeout
     processes = list(owned_processes)
     servers = (
-        (f"http://{host}:{port}/v1/health", port, "akkudoktoreos.server.eos"),
+        (f"http://{host}:{port}/v1/health", port, "aeoz.server.eos"),
         (
             f"http://{eosdash_host}:{eosdash_port}/eosdash/health",
             eosdash_port,
-            "akkudoktoreos.server.eosdash",
+            "aeoz.server.eosdash",
         ),
     )
 
@@ -800,10 +800,10 @@ def server_base(
 
         @staticmethod
         def _ensure_package(env: dict, project_dir: Path) -> None:
-            """Ensure 'akkudoktoreos' is importable in this Python environment."""
+            """Ensure 'aeoz' is importable in this Python environment."""
             try:
                 subprocess.run(
-                    [sys.executable, "-c", "import akkudoktoreos.server.eos"],
+                    [sys.executable, "-c", "import aeoz.server.eos"],
                     check=True,
                     env=env,
                     stdout=subprocess.PIPE,
@@ -826,7 +826,7 @@ def server_base(
                     )
                 else:
                     raise RuntimeError(
-                        "Cannot import 'akkudoktoreos.server.eos' in the system Python. "
+                        "Cannot import 'aeoz.server.eos' in the system Python. "
                         "Activate a virtual environment first."
                     )
 
@@ -836,7 +836,7 @@ def server_base(
         args = [
             sys.executable,
             "-m",
-            "akkudoktoreos.server.eos",
+            "aeoz.server.eos",
             "--host",
             host,
             "--port",
@@ -1007,9 +1007,9 @@ def genetic_optimization(seed: Optional[int] = None) -> "GeneticOptimization":
     """
     from dataclasses import replace
 
-    from akkudoktoreos.core.coreabc import get_ems
-    from akkudoktoreos.optimization.genetic.geneticalgorithm import GeneticOptimization
-    from akkudoktoreos.optimization.genetic.geneticprepare import run_settings
+    from aeoz.core.coreabc import get_ems
+    from aeoz.optimization.genetic.geneticalgorithm import GeneticOptimization
+    from aeoz.optimization.genetic.geneticprepare import run_settings
 
     ems = get_ems()
     settings = run_settings(ems.start_datetime, ems.observation_datetime)
@@ -1028,9 +1028,9 @@ def genetic_run_parameters(request: Any, optimization: Any = None) -> Any:
     Returns:
         A ``GeneticParameters``.
     """
-    from akkudoktoreos.core.coreabc import get_ems
-    from akkudoktoreos.optimization.genetic.geneticparameters import GeneticParameters
-    from akkudoktoreos.optimization.genetic.geneticprepare import run_settings
+    from aeoz.core.coreabc import get_ems
+    from aeoz.optimization.genetic.geneticparameters import GeneticParameters
+    from aeoz.optimization.genetic.geneticprepare import run_settings
 
     if optimization is not None:
         settings = optimization.settings
@@ -1056,8 +1056,8 @@ def genetic_result_of(solution: Any) -> Any:
     """
     import dataclasses
 
-    from akkudoktoreos.optimization.genetic import geneticterminalvalue
-    from akkudoktoreos.optimization.genetic.geneticresult import (
+    from aeoz.optimization.genetic import geneticterminalvalue
+    from aeoz.optimization.genetic.geneticresult import (
         GeneticElectricVehicleState,
         GeneticResult,
         GeneticSimulationOutput,
@@ -1164,9 +1164,9 @@ def ohmrakel42_resolver(**request: Any):
     Returns:
         The ``PlanningResolver``; ``await ....resolve()`` gives the planning task.
     """
-    from akkudoktoreos.core.coreabc import get_ems
-    from akkudoktoreos.optimization.ohmrakel42.ohmrakel42prepare import PlanningResolver
-    from akkudoktoreos.optimization.ohmrakel42.ohmrakel42request import (
+    from aeoz.core.coreabc import get_ems
+    from aeoz.optimization.ohmrakel42.ohmrakel42prepare import PlanningResolver
+    from aeoz.optimization.ohmrakel42.ohmrakel42request import (
         Ohmrakel42Request,
     )
 
@@ -1189,16 +1189,16 @@ def ohmrakel42_views(outcome: Any, plan_ttl_seconds: int = 1800) -> Any:
     """
     from types import SimpleNamespace
 
-    from akkudoktoreos.optimization.ohmrakel42 import ohmrakel42api
-    from akkudoktoreos.optimization.ohmrakel42.ohmrakel42algorithm import warm_start_of
-    from akkudoktoreos.optimization.ohmrakel42.ohmrakel42convert import (
+    from aeoz.optimization.ohmrakel42 import ohmrakel42api
+    from aeoz.optimization.ohmrakel42.ohmrakel42algorithm import warm_start_of
+    from aeoz.optimization.ohmrakel42.ohmrakel42convert import (
         energy_management_plan_of,
         optimization_solution_of,
     )
-    from akkudoktoreos.optimization.ohmrakel42.ohmrakel42parameters import (
+    from aeoz.optimization.ohmrakel42.ohmrakel42parameters import (
         Ohmrakel42Parameters,
     )
-    from akkudoktoreos.optimization.ohmrakel42.ohmrakel42result import Ohmrakel42Result
+    from aeoz.optimization.ohmrakel42.ohmrakel42result import Ohmrakel42Result
 
     parameters = Ohmrakel42Parameters(task=outcome.task, plan_ttl_seconds=plan_ttl_seconds)
     result = Ohmrakel42Result(outcome, warm_start_of(outcome.task, outcome.plan))

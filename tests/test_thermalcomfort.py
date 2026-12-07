@@ -2,10 +2,10 @@
 
 import pytest
 
-from akkudoktoreos.prediction.presence import PresenceEstimate
-from akkudoktoreos.thermal.thermalcomfort import comfort_bands_from_presence
-from akkudoktoreos.thermal.thermalmodels import ThermalComfortBand
-from akkudoktoreos.utils.datetimeutil import Duration, to_datetime
+from aeoz.prediction.presence import PresenceEstimate
+from aeoz.thermal.thermalcomfort import comfort_bands_from_presence
+from aeoz.thermal.thermalmodels import ThermalComfortBand
+from aeoz.utils.datetimeutil import Duration, to_datetime
 
 
 def requirements(values):
@@ -32,8 +32,8 @@ class TestThermalComfortBand:
     """Tests of ``ThermalComfortBand``."""
 
     def test_runtime_morning_windows_preserve_deadlines_and_uncovered_presence(self):
-        from akkudoktoreos.thermal.thermalcomfort import apply_comfort_windows
-        from akkudoktoreos.thermal.thermalmodels import TemperatureInterval
+        from aeoz.thermal.thermalcomfort import apply_comfort_windows
+        from aeoz.thermal.thermalmodels import TemperatureInterval
 
         start = to_datetime("2026-11-09T05:45:00Z", in_timezone="UTC")
         starts = [start + Duration(minutes=15 * i) for i in range(4)]

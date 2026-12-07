@@ -12,15 +12,15 @@ from conftest import genetic_result_of, genetic_run_parameters
 from matplotlib.testing.compare import compare_images
 from pypdf import PdfReader
 
-from akkudoktoreos.optimization.genetic import geneticvisualize as visualize
-from akkudoktoreos.optimization.genetic.geneticapi import GeneticSolution
-from akkudoktoreos.optimization.genetic.geneticterminalvalue import (
+from aeoz.optimization.genetic import geneticvisualize as visualize
+from aeoz.optimization.genetic.geneticapi import GeneticSolution
+from aeoz.optimization.genetic.geneticterminalvalue import (
     TailDiagnostics,
     TailPlanSlot,
     TerminalValueCurve,
     TerminalValueResult,
 )
-from akkudoktoreos.optimization.genetic.geneticvisualize import (
+from aeoz.optimization.genetic.geneticvisualize import (
     genetic_generate_example_report,
 )
 

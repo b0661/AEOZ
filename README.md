@@ -204,7 +204,7 @@ uv sync --extra dev
 #### Run the EOS
 
 ```bash
-uv run python -m akkudoktoreos.server.eos
+uv run python -m aeoz.server.eos
 ```
 
 ## Configuration

@@ -122,13 +122,13 @@ Recommended for developers or users wanting the latest updates.
 
      .. code-block:: powershell
 
-        uv run python -m akkudoktoreos.server.eos
+        uv run python -m aeoz.server.eos
 
   .. tab:: Linux
 
      .. code-block:: bash
 
-        uv run python -m akkudoktoreos.server.eos
+        uv run python -m aeoz.server.eos
 
 ```
 
@@ -148,13 +148,13 @@ stage of the installation provide appropriate IP addresses on startup.
 
      .. code-block:: powershell
 
-        uv run python -m akkudoktoreos.server.eos --host 0.0.0.0 --eosdash-host 0.0.0.0
+        uv run python -m aeoz.server.eos --host 0.0.0.0 --eosdash-host 0.0.0.0
 
   .. tab:: Linux
 
      .. code-block:: bash
 
-        uv run python -m akkudoktoreos.server.eos --host 0.0.0.0 --eosdash-host 0.0.0.0
+        uv run python -m aeoz.server.eos --host 0.0.0.0 --eosdash-host 0.0.0.0
 
 ```
 <!-- pyml enable line-length -->
@@ -235,7 +235,7 @@ docker run -d \
 
 ```bash
 docker ps
-docker logs akkudoktoreos
+docker logs aeoz
 ```
 
 The `EOS` should now be accessible at [http://localhost:8603/docs](http://localhost:8603/docs) and
@@ -252,7 +252,7 @@ Config
 
 ## Installation with Docker (docker-compose) (M4)
 
-### 1) Get the akkudoktoreos source code (M4)
+### 1) Get the aeoz source code (M4)
 
 You may use either method M1 or method M2 to get the source code.
 

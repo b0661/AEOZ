@@ -5,7 +5,7 @@ import pendulum
 import pytest
 import requests
 
-from akkudoktoreos.prediction.pvforecastvrm import (
+from aeoz.prediction.pvforecastvrm import (
     PVForecastVrm,
     VrmForecastRecords,
     VrmForecastResponse,

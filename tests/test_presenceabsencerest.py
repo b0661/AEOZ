@@ -3,10 +3,10 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from akkudoktoreos.core.coreabc import get_prediction
-from akkudoktoreos.prediction.presence import PresenceHistory
-from akkudoktoreos.server.eos import app
-from akkudoktoreos.utils.datetimeutil import Duration, to_datetime
+from aeoz.core.coreabc import get_prediction
+from aeoz.prediction.presence import PresenceHistory
+from aeoz.server.eos import app
+from aeoz.utils.datetimeutil import Duration, to_datetime
 
 
 @pytest.fixture
@@ -178,7 +178,7 @@ class TestAbsenceRestApi:
         assert response.json()["title"] == "Unknown absence"
 
     def test_without_the_presence_provider_the_absences_are_a_problem_503(self, monkeypatch):
-        from akkudoktoreos.server.rest import presence as rest
+        from aeoz.server.rest import presence as rest
 
         class NoProvider:
             def provider_by_id(self, provider_id):

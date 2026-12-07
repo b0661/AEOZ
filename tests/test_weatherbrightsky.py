@@ -5,10 +5,10 @@ from unittest.mock import Mock, patch
 import pandas as pd
 import pytest
 
-from akkudoktoreos.core.cache import CacheFileStore
-from akkudoktoreos.core.coreabc import get_ems
-from akkudoktoreos.prediction.weatherbrightsky import WeatherBrightSky
-from akkudoktoreos.utils.datetimeutil import to_datetime
+from aeoz.core.cache import CacheFileStore
+from aeoz.core.coreabc import get_ems
+from aeoz.prediction.weatherbrightsky import WeatherBrightSky
+from aeoz.utils.datetimeutil import to_datetime
 
 DIR_TESTDATA = Path(__file__).absolute().parent.joinpath("testdata")
 

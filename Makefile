@@ -113,19 +113,19 @@ clean: clean-docs
 
 run:
 	@echo "Starting EOS production server, please wait..."
-	$(PYTHON) -m akkudoktoreos.server.eos --startup_eosdash true
+	$(PYTHON) -m aeoz.server.eos --startup_eosdash true
 
 run-dev:
 	@echo "Starting EOS development server, please wait..."
-	$(PYTHON) -m akkudoktoreos.server.eos --host localhost --port 8603 --log_level DEBUG --startup_eosdash false --reload true
+	$(PYTHON) -m aeoz.server.eos --host localhost --port 8603 --log_level DEBUG --startup_eosdash false --reload true
 
 run-dash:
 	@echo "Starting EOSdash production server, please wait..."
-	$(PYTHON) -m akkudoktoreos.server.eosdash
+	$(PYTHON) -m aeoz.server.eosdash
 
 run-dash-dev:
 	@echo "Starting EOSdash development server, please wait..."
-	$(PYTHON) -m akkudoktoreos.server.eosdash --host localhost --port 8604 --eos-host localhost --eos-port 8603 --log_level DEBUG --reload true
+	$(PYTHON) -m aeoz.server.eosdash --host localhost --port 8604 --eos-host localhost --eos-port 8603 --log_level DEBUG --reload true
 
 # Target to setup tests.
 test-setup: install

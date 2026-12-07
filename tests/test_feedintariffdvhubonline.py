@@ -7,12 +7,12 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 import requests
 
-from akkudoktoreos.core.coreabc import get_ems
-from akkudoktoreos.prediction.feedintariffdvhubonline import (
+from aeoz.core.coreabc import get_ems
+from aeoz.prediction.feedintariffdvhubonline import (
     FeedInTariffDvhubOnline,
     FeedInTariffDvhubOnlineCommonSettings,
 )
-from akkudoktoreos.utils.datetimeutil import to_datetime
+from aeoz.utils.datetimeutil import to_datetime
 
 SAMPLE: dict[str, list[dict[str, Any]]] = {
     "data": [
@@ -59,7 +59,7 @@ class TestFeedInTariffDvhubOnline:
         response.raise_for_status.return_value = None
         response.json.return_value = {"unexpected": True}
         with patch(
-            "akkudoktoreos.prediction.feedintariffdvhubonline.requests.get",
+            "aeoz.prediction.feedintariffdvhubonline.requests.get",
             return_value=response,
         ):
             with pytest.raises(ValueError, match="response shape"):

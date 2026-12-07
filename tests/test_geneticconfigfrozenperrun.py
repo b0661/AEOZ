@@ -12,16 +12,16 @@ its settings from the optimization parameters, prepared before it starts.
 import pytest
 from conftest import genetic_optimization
 
-from akkudoktoreos.config.config import ConfigEOS
-from akkudoktoreos.core.cache import CacheEnergyManagementStore
-from akkudoktoreos.core.coreabc import get_ems
-from akkudoktoreos.optimization.genetic.geneticalgorithm import (
+from aeoz.config.config import ConfigEOS
+from aeoz.core.cache import CacheEnergyManagementStore
+from aeoz.core.coreabc import get_ems
+from aeoz.optimization.genetic.geneticalgorithm import (
     GeneticOptimization,
 )
-from akkudoktoreos.optimization.genetic.geneticrequest import (
+from aeoz.optimization.genetic.geneticrequest import (
     GeneticOptimizationParameters,
 )
-from akkudoktoreos.utils.datetimeutil import to_datetime
+from aeoz.utils.datetimeutil import to_datetime
 
 ems_eos = get_ems(init=True)  # init once
 

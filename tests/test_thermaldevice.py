@@ -7,45 +7,45 @@ import numpy as np
 import pytest
 import test_searchscenarios as sc
 
-from akkudoktoreos.devices.heatpump import (
+from aeoz.devices.heatpump import (
     HeatPumpProfile,
     evaluate_heat_pump,
     evaluate_heat_pump_electricity,
     get_heat_pump_operating_points,
 )
-from akkudoktoreos.optimization.ohmrakel42.devices import ohmrakel42thermal as thm
-from akkudoktoreos.optimization.ohmrakel42.devices.ohmrakel42inverter import (
+from aeoz.optimization.ohmrakel42.devices import ohmrakel42thermal as thm
+from aeoz.optimization.ohmrakel42.devices.ohmrakel42inverter import (
     InverterParams,
 )
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42objective import (
+from aeoz.optimization.ohmrakel42.ohmrakel42objective import (
     Objective,
     ObjectiveSettings,
 )
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42problem import (
+from aeoz.optimization.ohmrakel42.ohmrakel42problem import (
     Plan,
     PlanningProblem,
 )
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42searchchecks import (
+from aeoz.optimization.ohmrakel42.ohmrakel42searchchecks import (
     check_plan,
     repair_plan,
 )
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42simulate import (
+from aeoz.optimization.ohmrakel42.ohmrakel42simulate import (
     simulate,
     simulate_batch,
 )
-from akkudoktoreos.optimization.ohmrakel42.prepare.ohmrakel42preparethermalinput import (
+from aeoz.optimization.ohmrakel42.prepare.ohmrakel42preparethermalinput import (
     build_thermal_device,
     steady_reference,
 )
-from akkudoktoreos.prediction.weatherabc import WeatherDataRecord
-from akkudoktoreos.thermal.thermaldistribution import (
+from aeoz.prediction.weatherabc import WeatherDataRecord
+from aeoz.thermal.thermaldistribution import (
     DirectDistributionSettings,
     DistributionTemperatureBounds,
     WaterDistributionSettings,
     distribution_electric_power_w,
     step_distribution,
 )
-from akkudoktoreos.thermal.thermalmodels import ThermalComfortBand
+from aeoz.thermal.thermalmodels import ThermalComfortBand
 
 SLOTS = 48
 BAND = ThermalComfortBand(min_temperature_c=20.0, target_temperature_c=21.0, max_temperature_c=23.0)
@@ -624,7 +624,7 @@ class TestSimulate:
             protection * float(result.thermal.protection_kh[0]), rel=1e-12
         )
         # The compiled per-slot cost of the search is the same number.
-        from akkudoktoreos.optimization.ohmrakel42.ohmrakel42objective import (
+        from aeoz.optimization.ohmrakel42.ohmrakel42objective import (
             thermal_comfort_cost,
         )
 

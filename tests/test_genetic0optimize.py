@@ -13,33 +13,33 @@ import numpy as np
 import pytest
 from pypdf import PdfReader
 
-from akkudoktoreos.config.config import ConfigEOS
-from akkudoktoreos.core.cache import CacheEnergyManagementStore
-from akkudoktoreos.core.coreabc import get_ems
-from akkudoktoreos.core.pydantic import ValidationError
-from akkudoktoreos.optimization.genetic0 import genetic0convert
-from akkudoktoreos.optimization.genetic0.genetic0api import (
+from aeoz.config.config import ConfigEOS
+from aeoz.core.cache import CacheEnergyManagementStore
+from aeoz.core.coreabc import get_ems
+from aeoz.core.pydantic import ValidationError
+from aeoz.optimization.genetic0 import genetic0convert
+from aeoz.optimization.genetic0.genetic0api import (
     Genetic0Solution,
     solution_response,
 )
-from akkudoktoreos.optimization.genetic0.genetic0optimizer import Genetic0Optimizer
-from akkudoktoreos.optimization.genetic0.genetic0parameters import (
+from aeoz.optimization.genetic0.genetic0optimizer import Genetic0Optimizer
+from aeoz.optimization.genetic0.genetic0parameters import (
     parameters_from_dict,
     parameters_to_dict,
 )
-from akkudoktoreos.optimization.genetic0.genetic0request import (
+from aeoz.optimization.genetic0.genetic0request import (
     Genetic0Request,
 )
-from akkudoktoreos.optimization.genetic0.genetic0result import (
+from aeoz.optimization.genetic0.genetic0result import (
     Genetic0ElectricVehicleState,
     Genetic0Result,
     Genetic0SimulationOutput,
 )
-from akkudoktoreos.optimization.genetic0.genetic0visualize import (
+from aeoz.optimization.genetic0.genetic0visualize import (
     Genetic0VisualizationReport,
     genetic0_prepare_visualize,
 )
-from akkudoktoreos.utils.datetimeutil import DateTime, Duration, to_datetime
+from aeoz.utils.datetimeutil import DateTime, Duration, to_datetime
 
 ems_eos = get_ems(init=True) # init once
 
@@ -318,7 +318,7 @@ async def test_optimize(
     optimizer = Genetic0Optimizer()
     run_start = ems_eos.start_datetime
     with patch(
-        "akkudoktoreos.optimization.genetic0.genetic0prepare.get_prediction",
+        "aeoz.optimization.genetic0.genetic0prepare.get_prediction",
         return_value=FakePrediction(),
     ):
         parameters = await optimizer.prepare_from_request(
@@ -556,7 +556,7 @@ class TestGenetic0SolutionWithProfileInverter:
 
     def test_the_preparation_resolves_the_configured_inverter(self, solution, config_eos):
         """The inverter profile is resolved by the parameter preparation, not by the solution."""
-        from akkudoktoreos.optimization.genetic0 import genetic0prepare
+        from aeoz.optimization.genetic0 import genetic0prepare
 
         settings = list(config_eos.devices.inverters.values())[0]
         inverter = genetic0prepare.inverter_request(settings)

@@ -7,7 +7,7 @@ from unittest.mock import Mock
 import psutil
 import pytest
 
-from akkudoktoreos.server import server
+from aeoz.server import server
 
 
 @pytest.fixture
@@ -102,7 +102,7 @@ def test_diagnostic_process_errors_do_not_change_occupied_result(
     inaccessible = Mock()
     inaccessible.cmdline.side_effect = error
     accessible = Mock()
-    accessible.cmdline.return_value = ["python", "-m", "akkudoktoreos.server.eos"]
+    accessible.cmdline.return_value = ["python", "-m", "aeoz.server.eos"]
     process = Mock(side_effect=[inaccessible, accessible])
     monkeypatch.setattr(server.psutil, "Process", process)
 

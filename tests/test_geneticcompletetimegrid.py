@@ -6,16 +6,16 @@ import numpy as np
 import pytest
 from conftest import genetic_optimization, genetic_run_parameters
 
-from akkudoktoreos.core.coreabc import get_ems
-from akkudoktoreos.core.emplan import FRBCInstruction
-from akkudoktoreos.optimization.genetic import geneticconvert
-from akkudoktoreos.optimization.genetic.geneticalgorithm import (
+from aeoz.core.coreabc import get_ems
+from aeoz.core.emplan import FRBCInstruction
+from aeoz.optimization.genetic import geneticconvert
+from aeoz.optimization.genetic.geneticalgorithm import (
     GeneticOptimization,
 )
-from akkudoktoreos.optimization.genetic.geneticrequest import (
+from aeoz.optimization.genetic.geneticrequest import (
     GeneticOptimizationParameters,
 )
-from akkudoktoreos.utils.datetimeutil import to_datetime
+from aeoz.utils.datetimeutil import to_datetime
 
 
 @pytest.mark.asyncio
@@ -137,8 +137,8 @@ def test_snapshot_and_warm_start_preserve_aware_instants(
     import json
     from pathlib import Path
 
-    from akkudoktoreos.optimization.genetic.geneticapi import GeneticSolution
-    from akkudoktoreos.optimization.genetic.geneticrequest import (
+    from aeoz.optimization.genetic.geneticapi import GeneticSolution
+    from aeoz.optimization.genetic.geneticrequest import (
         GeneticRequest,
     )
 

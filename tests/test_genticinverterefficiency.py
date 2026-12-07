@@ -18,13 +18,13 @@ import numpy as np
 import pytest
 from conftest import genetic_optimization
 
-from akkudoktoreos.optimization.genetic.devices.geneticbattery import (
+from aeoz.optimization.genetic.devices.geneticbattery import (
     GeneticBattery,
 )
-from akkudoktoreos.optimization.genetic.devices.geneticinverter import (
+from aeoz.optimization.genetic.devices.geneticinverter import (
     GeneticInverter,
 )
-from akkudoktoreos.optimization.genetic.geneticrequest import (
+from aeoz.optimization.genetic.geneticrequest import (
     GeneticBatteryRequest,
     GeneticInverterRequest,
 )
@@ -54,7 +54,7 @@ def _make_inverter(
         max_ac_charge_power_w=max_ac_charge_power_w,
     )
     with patch(
-        "akkudoktoreos.optimization.genetic.devices.geneticinverter.get_genetic_load_interpolator",
+        "aeoz.optimization.genetic.devices.geneticinverter.get_genetic_load_interpolator",
         return_value=mock_self_consumption_predictor,
     ):
         return GeneticInverter(params.to_parameters(), battery=mock_battery)
@@ -221,10 +221,10 @@ class TestAcChargingInSimulation:
     @pytest.fixture
     def simulation_setup(self, config_eos):
         """Set up a minimal GeneticSimulation with battery and inverter."""
-        from akkudoktoreos.optimization.genetic.geneticrequest import (
+        from aeoz.optimization.genetic.geneticrequest import (
             GeneticEnergyManagementRequest,
         )
-        from akkudoktoreos.optimization.genetic.geneticsimulation import (
+        from aeoz.optimization.genetic.geneticsimulation import (
             GeneticSimulation,
         )
 
@@ -559,7 +559,7 @@ def _run_evaluate_with_mocked_sim(
     - self.simulation is replaced by mock_sim
     Then call evaluate() and return the fitness tuple.
     """
-    from akkudoktoreos.optimization.genetic.geneticalgorithm import (
+    from aeoz.optimization.genetic.geneticalgorithm import (
         GeneticOptimization,
     )
 

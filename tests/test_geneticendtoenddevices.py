@@ -8,20 +8,20 @@ import pytest
 import pytest_asyncio
 from conftest import genetic_optimization, genetic_run_parameters
 
-from akkudoktoreos.config.config import ConfigEOS
-from akkudoktoreos.core.coreabc import get_ems, get_measurement
-from akkudoktoreos.core.emplan import DDBCInstruction
-from akkudoktoreos.measurement.measurement import Measurement
-from akkudoktoreos.optimization.genetic import geneticconvert, geneticprepare
-from akkudoktoreos.optimization.genetic.geneticalgorithm import (
+from aeoz.config.config import ConfigEOS
+from aeoz.core.coreabc import get_ems, get_measurement
+from aeoz.core.emplan import DDBCInstruction
+from aeoz.measurement.measurement import Measurement
+from aeoz.optimization.genetic import geneticconvert, geneticprepare
+from aeoz.optimization.genetic.geneticalgorithm import (
     GeneticOptimization,
 )
-from akkudoktoreos.optimization.genetic.geneticrequest import (
+from aeoz.optimization.genetic.geneticrequest import (
     GeneticOptimizationParameters,
     GeneticRequest,
 )
-from akkudoktoreos.optimization.genetic.geneticresult import GeneticResult
-from akkudoktoreos.utils.datetimeutil import DateTime, to_datetime
+from aeoz.optimization.genetic.geneticresult import GeneticResult
+from aeoz.utils.datetimeutil import DateTime, to_datetime
 
 
 async def resolve(request: GeneticRequest) -> GeneticOptimizationParameters:

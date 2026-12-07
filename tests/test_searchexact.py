@@ -14,16 +14,16 @@ import numpy as np
 import pytest
 import test_searchscenarios as sc
 
-from akkudoktoreos.optimization.ohmrakel42.devices.ohmrakel42appliance import (
+from aeoz.optimization.ohmrakel42.devices.ohmrakel42appliance import (
     ApplianceParams,
 )
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42objective import Objective
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42problem import (
+from aeoz.optimization.ohmrakel42.ohmrakel42objective import Objective
+from aeoz.optimization.ohmrakel42.ohmrakel42problem import (
     Plan,
     PlanningProblem,
 )
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42search import DeviceSearch
-from akkudoktoreos.optimization.ohmrakel42.ohmrakel42searchspace import (
+from aeoz.optimization.ohmrakel42.ohmrakel42search import DeviceSearch
+from aeoz.optimization.ohmrakel42.ohmrakel42searchspace import (
     ApplianceSchedule,
     SearchSettings,
     SearchSpace,

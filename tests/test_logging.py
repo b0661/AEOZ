@@ -10,13 +10,13 @@ import pytest
 from fastapi.testclient import TestClient
 from loguru import logger
 
-from akkudoktoreos.core.logging import (
+from aeoz.core.logging import (
     _iter_lines_reverse,
     logging_track_config,
     read_file_log,
 )
-from akkudoktoreos.server import eos
-from akkudoktoreos.utils.datetimeutil import to_datetime
+from aeoz.server import eos
+from aeoz.utils.datetimeutil import to_datetime
 
 # -----------------------------
 # logsettings
@@ -35,7 +35,7 @@ class TestLoggingCommonSettings:
         assert any("console: INFO" in message for message in caplog.messages)
 
     def test_valid_console_level_calls_tracking_callback(self, config_eos):
-        with patch("akkudoktoreos.core.logging.logging_track_config") as mock_setup:
+        with patch("aeoz.core.logging.logging_track_config") as mock_setup:
             config_eos.track_nested_value("/logging", mock_setup)
             config_eos.set_nested_value("/logging/console_level", "INFO")
             assert config_eos.get_nested_value("/logging/console_level") == "INFO"

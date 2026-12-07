@@ -189,7 +189,7 @@ def format_endpoint(path: str, method: str, details: dict, devel: bool = False) 
         "[local](http://localhost:8603/docs#/default/" + link_summary + link_path + link_method
     )
     # [swagger](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_strompreis_strompreis_get)
-    akkudoktoreos_main_path = (
+    aeoz_main_path = (
         "[eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/"
         + link_summary
         + link_path
@@ -200,7 +200,7 @@ def format_endpoint(path: str, method: str, details: dict, devel: bool = False) 
 
     # -- links
     markdown += "<!-- pyml disable line-length -->\n"
-    markdown += f"**Links**: {local_path}, {akkudoktoreos_main_path}"
+    markdown += f"**Links**: {local_path}, {aeoz_main_path}"
     if devel:
         # Add link to eos branch the development has used
         aeoz_branch = aeoz_base_branch()

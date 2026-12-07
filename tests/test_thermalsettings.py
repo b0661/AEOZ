@@ -7,13 +7,13 @@ from typing import Any
 
 import pytest
 
-from akkudoktoreos.core.pydantic import ValidationError
-from akkudoktoreos.devices.settings.heatsourcesettings import (
+from aeoz.core.pydantic import ValidationError
+from aeoz.devices.settings.heatsourcesettings import (
     HeatPumpConfiguration,
     HeatSourceSettings,
 )
-from akkudoktoreos.thermal.thermalmodels import ThermalComfortBand
-from akkudoktoreos.thermal.thermalsettings import (
+from aeoz.thermal.thermalmodels import ThermalComfortBand
+from aeoz.thermal.thermalsettings import (
     ThermalCommonSettings,
     ThermalDistributionMeasurementBindings,
     ThermalDistributionObserverSettings,

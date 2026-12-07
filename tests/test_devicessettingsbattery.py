@@ -20,8 +20,8 @@ from typing import Any, Optional
 
 import pytest
 
-from akkudoktoreos.core.pydantic import ValidationError
-from akkudoktoreos.devices.profile.batteryprofile import (
+from aeoz.core.pydantic import ValidationError
+from aeoz.devices.profile.batteryprofile import (
     Axes,
     BatteryProfile,
     BatteryProfileSettings,
@@ -31,9 +31,9 @@ from akkudoktoreos.devices.profile.batteryprofile import (
     OutOfRangeBehavior,
     Units,
 )
-from akkudoktoreos.devices.profile.profilestore import get_profile_store
-from akkudoktoreos.devices.settings import batterymeasurement
-from akkudoktoreos.devices.settings.batterysettings import (
+from aeoz.devices.profile.profilestore import get_profile_store
+from aeoz.devices.settings import batterymeasurement
+from aeoz.devices.settings.batterysettings import (
     BATTERY_DEFAULT_DISCHARGE_RATES,
     BATTERY_DEFAULT_PROFILE,
     BATTERY_DEFAULT_SOC_FACTOR,
@@ -44,7 +44,7 @@ from akkudoktoreos.devices.settings.batterysettings import (
     BatteryProfileAdjustment,
     BatteryResolutionError,
 )
-from akkudoktoreos.optimization.genetic import geneticprepare
+from aeoz.optimization.genetic import geneticprepare
 
 # The real measurement accessor, captured before any fixture replaces it.
 REAL_GET_MEASURED_VALUE = batterymeasurement.get_measured_value
@@ -94,7 +94,7 @@ GENETIC0_CONVERSIONS = {
 def converter(settings, method):
     """The conversion function named ``method`` of GENETIC or GENETIC0, bound to the settings."""
     if method in GENETIC0_CONVERSIONS:
-        from akkudoktoreos.optimization.genetic0 import genetic0prepare
+        from aeoz.optimization.genetic0 import genetic0prepare
 
         function = getattr(genetic0prepare, GENETIC0_CONVERSIONS[method])
     else:
@@ -720,7 +720,7 @@ class TestOperatingPoint:
     @pytest.mark.asyncio
     async def test_failing_measurement_access_falls_back_to_defaults(self, monkeypatch):
         # Use the real accessor, but let the measurement subsystem fail.
-        import akkudoktoreos.core.coreabc as coreabc
+        import aeoz.core.coreabc as coreabc
 
         def broken():
             raise RuntimeError("measurement store not initialised")
@@ -871,7 +871,7 @@ class TestGetBatteryProfile:
 
     def test_dump_resolves_the_battery_once(self, install_profile, monkeypatch):
         """All effective_* fields of one dump share one resolution."""
-        from akkudoktoreos.devices.settings import batterysettings
+        from aeoz.devices.settings import batterysettings
 
         install_profile(make_profile())
         settings = make_settings(capacity_wh=10000)
@@ -1525,7 +1525,7 @@ class TestMeasurementAccess:
 
     @pytest.fixture(autouse=True)
     def _real_measurement_access(self, monkeypatch: pytest.MonkeyPatch, config_eos):
-        from akkudoktoreos.core.coreabc import get_measurement
+        from aeoz.core.coreabc import get_measurement
 
         monkeypatch.setattr(batterymeasurement, "get_measured_value", REAL_GET_MEASURED_VALUE)
         config_eos.merge_settings_from_dict(
@@ -1537,8 +1537,8 @@ class TestMeasurementAccess:
 
     @pytest.mark.asyncio
     async def test_measured_values_are_read(self):
-        from akkudoktoreos.core.coreabc import get_measurement
-        from akkudoktoreos.utils.datetimeutil import to_datetime
+        from aeoz.core.coreabc import get_measurement
+        from aeoz.utils.datetimeutil import to_datetime
 
         now = to_datetime()
         await get_measurement().update_value(
@@ -1558,8 +1558,8 @@ class TestMeasurementAccess:
     @pytest.mark.asyncio
     async def test_keys_written_seconds_apart_are_all_read(self) -> None:
         """Every key is read, even when a newer record only holds another key."""
-        from akkudoktoreos.core.coreabc import get_measurement
-        from akkudoktoreos.utils.datetimeutil import to_datetime
+        from aeoz.core.coreabc import get_measurement
+        from aeoz.utils.datetimeutil import to_datetime
 
         now = to_datetime()
         measurement = get_measurement()
@@ -1578,8 +1578,8 @@ class TestMeasurementAccess:
 
     @pytest.mark.asyncio
     async def test_measurement_outside_age_window_is_ignored(self):
-        from akkudoktoreos.core.coreabc import get_measurement
-        from akkudoktoreos.utils.datetimeutil import to_datetime
+        from aeoz.core.coreabc import get_measurement
+        from aeoz.utils.datetimeutil import to_datetime
 
         now = to_datetime()
         await get_measurement().update_value(
@@ -1590,8 +1590,8 @@ class TestMeasurementAccess:
 
     @pytest.mark.asyncio
     async def test_current_resolution_uses_real_measurements(self, make_profiled_settings):
-        from akkudoktoreos.core.coreabc import get_measurement
-        from akkudoktoreos.utils.datetimeutil import to_datetime
+        from aeoz.core.coreabc import get_measurement
+        from aeoz.utils.datetimeutil import to_datetime
 
         grid = make_grid(0.5)
         grid[ROW_0_DEGC] = [0.1] * 10

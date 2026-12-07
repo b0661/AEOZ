@@ -33,11 +33,8 @@ Did you know? The name `AEOZ` is inspired by one of the
 
 Here are some ways to get involved:
 
-- [GitHub Issue Tracker](https://github.com/b0661/AEOZ/issues): discuss ideas and features, and
-  report bugs.
-
-- [Akkudoktor Forum](https://www.akkudoktor.net/c/der-akkudoktor/eos): get direct suppport from the
-  community.
+- [GitHub Issue Tracker](https://github.com/b0661/AEOZ/issues): discuss ideas and features, ask
+  for support and report bugs.
 
 ## Why not use AEOZ?
 

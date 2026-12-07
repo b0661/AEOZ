@@ -137,12 +137,12 @@ work with any agent. The `AEOZ` project rules take precedence where they overlap
 
 The skills that work with issues and tickets (`to-spec`, `to-tickets`, `triage`, `wayfinder`,
 `implement-spec`, `code-review`) expect the issue tracker setup that `setup-matt-pocock-skills`
-writes. See the [upstream README](https://github.com/mattpocock/skills#readme) for an overview of
-all skills and flows.
+writes. See the [`mattpocock/skills` README](https://github.com/mattpocock/skills#readme) for an
+overview of all skills and flows.
 
-The copy is not edited in this repository; change requests go upstream. The test
-`tests/test_ai.py` warns when the copy differs from the upstream `main` branch. It keeps the
-upstream file hashes in the pytest cache and fetches them at most once a day; `pytest --cache-clear`
+The copy is not edited in this repository; change requests go to `mattpocock/skills`. The test
+`tests/test_ai.py` warns when the copy differs from the `main` branch of `mattpocock/skills`. It
+keeps their file hashes in the pytest cache and fetches them at most once a day; `pytest --cache-clear`
 forces a fresh check. To update the copy, run
 
 ```bash

@@ -1,13 +1,13 @@
 ---
 name: eos-fastapi
-description: EOS-specific FastAPI application architecture and runtime conventions. Use when changing the EOS FastAPI application, server startup, lifespan, middleware, routers, dependencies, application state, deployment or server tests. Complements the upstream FastAPI library skill.
+description: EOS-specific FastAPI application architecture and runtime conventions. Use when changing the EOS FastAPI application, server startup, lifespan, middleware, routers, dependencies, application state, deployment or server tests. Complements the FastAPI library skill.
 ---
 
 # EOS FastAPI Integration
 
 This skill defines how to use FastAPI within the EOS application.
 
-It complements `ai/skills/libraries/fastapi/SKILL.md`. The upstream skill describes general FastAPI
+It complements `ai/skills/libraries/fastapi/SKILL.md`. The library skill describes general FastAPI
 best practices; this skill defines the EOS-specific architecture and constraints.
 
 Project rules in `AGENTS.md` and the relevant project skills take precedence over generic library
@@ -183,7 +183,7 @@ If a required name is missing, add it to the central module's imports and `__all
 
 The architecture test `pydantic-import` enforces this requirement.
 
-When using examples from the upstream FastAPI skill, adapt their Pydantic imports accordingly.
+When using examples from the FastAPI library skill, adapt their Pydantic imports accordingly.
 
 ## 6. API contracts and response models
 
@@ -254,7 +254,7 @@ FastAPI background tasks may be appropriate for short-lived, request-associated 
 
 ## 9. Asynchronous operations
 
-Follow the upstream FastAPI guidance on synchronous and asynchronous path operations.
+Follow the FastAPI library skill's guidance on synchronous and asynchronous path operations.
 
 Additionally:
 
@@ -304,9 +304,9 @@ In particular:
 
 Do not introduce additional deployment platforms or infrastructure dependencies without an explicit architectural requirement.
 
-## 12. Applying upstream FastAPI guidance
+## 12. Applying the FastAPI library skill
 
-The upstream FastAPI skill remains the primary reference for framework functionality.
+The FastAPI library skill remains the primary reference for framework functionality.
 
 Use it for:
 
@@ -323,7 +323,7 @@ However, always adapt its examples to EOS conventions.
 
 Examples:
 
-| Upstream recommendation | EOS adaptation |
+| Library skill recommendation | EOS adaptation |
 |---|---|
 | Import `BaseModel` from `pydantic` | Import from `aeoz.core.pydantic` |
 | Start with `fastapi dev` | Use the EOS startup mechanism |

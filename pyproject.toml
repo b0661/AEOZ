@@ -178,7 +178,7 @@ markers = [
     "eos_server: marks tests that start an EOS or EOSdash server on the fixed ports (set for all tests using the xprocess fixture)",
 ]
 filterwarnings = [
-    # Treat pandas 4 deprecations in AEOZ code as errors; upstream callers remain visible.
+    # Treat pandas 4 deprecations in AEOZ code as errors; third-party callers remain visible.
     "error::pandas.errors.Pandas4Warning:aeoz\\.",
     # pvlib may exercise SciPy's root solver at night/zero irradiance; the resulting
     # PV output is explicitly verified as zero by integration tests.

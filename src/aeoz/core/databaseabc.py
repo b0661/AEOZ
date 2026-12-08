@@ -990,8 +990,8 @@ class DatabaseRecordProtocolMixin(
 
         This method establishes the first lazy-loading window when the load phase
         is ``NONE``. It queries the database for records within a symmetric time
-        interval around ``center_timestamp`` and transitions the load phase to
-        ``INITIAL``.
+        interval around ``center_timestamp`` when a window is configured and transitions
+        the load phase to ``INITIAL``. Otherwise, it loads the full range and marks it ``FULL``.
 
         The loaded interval is recorded in ``self._db_loaded_range`` and represents
         **database coverage**, not memory continuity. That is:
@@ -1016,12 +1016,11 @@ class DatabaseRecordProtocolMixin(
 
             * Loads records from persistent storage into memory.
             * Sets ``self._db_loaded_range`` by db_load_records().
-            * Sets ``self._db_load_phase`` to ``INITIAL``.
+            * Sets ``self._db_load_phase`` to ``INITIAL`` or ``FULL``.
 
         Notes:
             * The loaded range uses half-open interval semantics:
               [start_timestamp, end_timestamp).
-            * This method does not perform a full database load.
             * Empty query results still establish coverage for the interval,
               preventing redundant database queries.
         """
@@ -1036,11 +1035,11 @@ class DatabaseRecordProtocolMixin(
 
         window_h = self.config.database.initial_load_window_h
         if window_h is None:
-            start, end = self._search_window(center_timestamp, UNBOUND_WINDOW)
-        else:
-            window = to_duration(window_h * 3600)
-            start, end = self._search_window(center_timestamp, window)
+            await self._db_load_full()
+            return
 
+        window = to_duration(window_h * 3600)
+        start, end = self._search_window(center_timestamp, window)
         await self.db_load_records(start, end)
 
         self._db_load_phase = DatabaseRecordProtocolLoadPhase.INITIAL
@@ -1064,7 +1063,7 @@ class DatabaseRecordProtocolMixin(
         Raises:
             RuntimeError: If called from an invalid load phase.
         """
-        if not self.db_enabled:
+        if not self.db_enabled or self._db_load_phase is DatabaseRecordProtocolLoadPhase.FULL:
             return 0
 
         # Guard: must only run from NONE or INITIAL

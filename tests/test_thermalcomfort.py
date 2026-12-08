@@ -66,11 +66,21 @@ class TestThermalComfortBand:
 class TestComfortBandsFromPresence:
     """Tests of ``comfort_bands_from_presence``."""
 
-    def test_presence_sets_runtime_bands_and_preheat_keeps_physical_warmup_possible(self):
-        start = to_datetime("2026-11-09T12:00:00Z", in_timezone="UTC")
+    @pytest.mark.parametrize(
+        ("time", "zone"),
+        [
+            ("2026-11-09T12:00:00Z", "UTC"),
+            ("2026-10-25T02:30:00+02:00", "Europe/Berlin"),
+        ],
+    )
+    def test_presence_sets_runtime_bands_and_preheat_keeps_physical_warmup_possible(
+        self, time: str, zone: str
+    ) -> None:
+        """The heating lead counts elapsed time, also across the repeated hour."""
+        start = to_datetime(time, in_timezone=zone)
         estimates = [
             PresenceEstimate(
-                date_time=start + Duration(minutes=i * 15),
+                date_time=start.add(minutes=i * 15),
                 probability=1.0 if i == 3 else 0.0,
                 require_comfort=i == 3,
                 source="history",

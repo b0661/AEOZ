@@ -110,6 +110,19 @@ def disable_debug_logging(scope="session", autouse=True):
     logger.add(sys.stderr, level="INFO")  # Only show INFO and above
 
 
+@pytest.fixture(autouse=True)
+def disable_loguru_colors(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Disable colored Loguru output during tests.
+
+    This keeps pytest output and captured Loguru messages free of
+    ANSI color escape sequences without changing Loguru's global
+    configuration.
+
+    A special test can explicitly remove it using monkeypatch.delenv("NO_COLOR", raising=False).
+    """
+    monkeypatch.setenv("NO_COLOR", "1")
+
+
 # -----------------------------------------------
 # Provide pytest options for specific test setups
 # -----------------------------------------------

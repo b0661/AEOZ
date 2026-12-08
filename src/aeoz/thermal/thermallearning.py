@@ -14,6 +14,7 @@ import numpy as np
 
 from aeoz.core.pydantic import Field
 from aeoz.measurement.quality import MeasurementSample
+from aeoz.thermal.thermalmatrix import matrix_exponential, matrix_vector_product
 from aeoz.thermal.thermalmodels import (
     FiniteNumber,
     ThermalBuildingRC2Parameters,
@@ -129,10 +130,8 @@ def rc2_transition(model: RoomModel, seconds: float) -> np.ndarray:
         seconds: Length of the interval [s].
 
     Returns:
-        The transition matrix of the room and mass temperatures.
+        The transition matrix of the room and mass temperatures, the same on every CPU.
     """
-    from scipy.linalg import expm
-
     if isinstance(seconds, bool) or not math.isfinite(seconds) or seconds < 0:
         raise ValueError("Transition duration must be finite and nonnegative")
 
@@ -149,7 +148,7 @@ def rc2_transition(model: RoomModel, seconds: float) -> np.ndarray:
     )
     a[:2, :2] = [[-loss - exchange, exchange], [exchange / ratio, -exchange / ratio]]
     a[0, 2], a[0, 3] = gain / 1000, loss
-    return np.asarray(expm(a * seconds / 3600), dtype=float)
+    return matrix_exponential(a * seconds / 3600)
 
 
 def estimate_thermal_state(
@@ -397,7 +396,7 @@ def estimate_thermal_state(
             # the air distribution) while it defrosts. The model input is signed.
             model_watts = heat
         state = (
-            transition[:2, :2] @ state
+            matrix_vector_product(transition[:2, :2], state)
             + transition[:2, 2] * model_watts
             + transition[:2, 3] * outside_c
         )

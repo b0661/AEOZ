@@ -18,6 +18,7 @@ import numpy as np
 import numpy.typing as npt
 
 from aeoz.core.pydantic import Field, model_validator
+from aeoz.thermal.thermalmatrix import matrix_exponential, matrix_vector_product
 from aeoz.thermal.thermalmodels import (
     FiniteNumber,
     NonemptyText,
@@ -428,18 +429,17 @@ def build_distribution_dynamics(
         flow_or_fan: The flow or fan setting of the interval.
 
     Returns:
-        The matrices A, B and E of the interval.
+        The matrices A, B and E of the interval, the same on every CPU.
     """
-    from scipy.linalg import expm
-
     dt = _number(seconds, "Step duration", nonnegative=True)
     a, b, e, _, _ = _continuous_dynamics(building, distribution, flow_or_fan)
     n = len(b)
     augmented = np.zeros((n + 2, n + 2))
     augmented[:n, :n], augmented[:n, n], augmented[:n, n + 1] = a, b, e
-    transition = expm(augmented * dt)
-    if not np.isfinite(transition).all():
-        raise ValueError("Distribution transition is nonfinite")
+    try:
+        transition = matrix_exponential(augmented * dt)
+    except ValueError as error:
+        raise ValueError("Distribution transition is nonfinite") from error
     return transition[:n, :n], transition[:n, n], transition[:n, n + 1]
 
 
@@ -494,8 +494,6 @@ def step_distribution(
     Returns:
         Node temperatures at the end and the heat balances of the interval.
     """
-    from scipy.linalg import expm
-
     dt = _number(seconds, "Step duration", nonnegative=True)
     power = _number(thermal_power_w, "Delivered thermal power", nonnegative=True)
     outside = _number(outdoor_temperature_c, "Outdoor temperature")
@@ -509,7 +507,13 @@ def step_distribution(
     augmented = np.zeros((2 * n + 2, 2 * n + 2))
     augmented[:n, :n], augmented[:n, n], augmented[:n, n + 1] = a, b, e
     augmented[n + 2 :, :n] = np.eye(n)
-    value = expm(augmented * dt) @ np.r_[initial, power, outside, np.zeros(n)]
+    try:
+        transition = matrix_exponential(augmented * dt)
+    except ValueError as error:
+        raise ValueError(
+            "Distribution step produced nonfinite temperatures or integrals"
+        ) from error
+    value = matrix_vector_product(transition, np.r_[initial, power, outside, np.zeros(n)])
     if not np.isfinite(value).all():
         raise ValueError("Distribution step produced nonfinite temperatures or integrals")
     final, integral = value[:n], value[n + 2 :]

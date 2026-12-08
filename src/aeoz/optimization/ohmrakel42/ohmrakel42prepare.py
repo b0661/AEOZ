@@ -330,8 +330,9 @@ class PlanningResolver(ConfigMixin, MeasurementMixin, PredictionMixin):
         prices = await series(supplied.electricity_price_per_wh, "elecprice_marketprice_wh")
         tariffs = await series(supplied.feed_in_tariff_per_wh, "feed_in_tariff_wh")
         last = grid.first + grid.control_slots
-        # The series share the shortest length, at least the end of the control horizon.
-        length = max(min(len(pv), len(load), len(prices), len(tariffs)), last)
+        # The series share the longest length, at least the end of the control horizon; a
+        # shorter one ends in NaN, so the tail report can name the series that limit it.
+        length = max(len(pv), len(load), len(prices), len(tariffs), last)
         if no_inverter:
             pv = np.zeros(length)
         pv, _ = _fill(grid, "PV forecast", pv, length, constant=0.0)

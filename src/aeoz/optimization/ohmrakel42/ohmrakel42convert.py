@@ -275,9 +275,7 @@ def solution_frames(
         frame["genetic_discharge_allowed_factor"] = battery_column(
             (plan.battery_discharge_limit > 0).astype(float)
         )
-        frame["genetic_battery_grid_export_allowed_factor"] = battery_column(
-            (plan.battery_export > 0).astype(float)
-        )
+        frame["genetic_battery_grid_export_allowed_factor"] = battery_column(plan.battery_export)
     if len(task.vehicle_ids) <= 1:
         frame["genetic_ev_charge_factor"] = (
             plan.vehicle_charge[0].tolist() if task.vehicle_ids else [0.0] * slots

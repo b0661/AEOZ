@@ -56,7 +56,9 @@ error in the log. The search is deterministic: the same input gives the same pla
 The control horizon (`horizon_hours`) is the part of the plan that issues commands. After it, the
 tail horizon (`tail_horizon_hours`) values the energy left in the batteries (`terminal_value_mode:
 AUTO`); the tail issues no commands. `FIXED` credits every stored kWh with
-`terminal_value_euro_per_kwh` instead.
+`terminal_value_euro_per_kwh` instead. If the forecast duration (`prediction.hours`) or a forecast
+series ends earlier, the tail is shortened; the terminal value report of the native solution names
+the cause.
 
 ## Control values
 
@@ -188,7 +190,9 @@ like other invalid inputs. Query parameters and a body that does not validate ar
 answers 503.
 
 - Series per slot, forecasts and planned heat:
-  `GET /v1/energy-management/optimization/solution`
+  `GET /v1/energy-management/optimization/solution`. With a single battery it also has the
+  `genetic_*` columns of the former optimizers; `genetic_battery_grid_export_allowed_factor`
+  holds the planned export level (0 for no export).
 - Instructions (operation mode and factor): `GET /v1/energy-management/plan`
 - Native solution (plan, objective, warnings, search effort):
   `GET /v1/energy-management/optimization/solution/OHMRAKEL42`

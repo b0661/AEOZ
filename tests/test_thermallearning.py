@@ -6,6 +6,7 @@ from typing import Any
 
 import numpy as np
 import pytest
+import scipy.linalg
 from conftest import LEARNING_NOW as NOW
 from conftest import learning_history as history
 from conftest import learning_model as model
@@ -169,6 +170,10 @@ class TestSampleValues:
         assert sample_values(rows, [], 180) == []
 
 
+def _blas_forbidden(*args: object, **kwargs: object) -> None:
+    raise AssertionError("BLAS/LAPACK called; the result would depend on the CPU")
+
+
 class TestRc2Transition:
     """Tests of ``rc2_transition``."""
 
@@ -188,6 +193,11 @@ class TestRc2Transition:
         heated = transition @ np.array([20.0, 20.0, 1000.0, 20.0])
         assert 0.20 < heated[0] - steady[0] < 0.25
         assert rc2_transition(model(), 0.0) == pytest.approx(np.eye(4))
+
+    def test_runs_without_blas(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        expected = rc2_transition(model(), 900.0)
+        monkeypatch.setattr(scipy.linalg, "expm", _blas_forbidden)
+        assert np.array_equal(rc2_transition(model(), 900.0), expected)
 
     @pytest.mark.parametrize("seconds", [-1.0, math.nan, math.inf])
     def test_rc2_transition_rejects_nonphysical_or_nonfinite_duration(self, seconds):

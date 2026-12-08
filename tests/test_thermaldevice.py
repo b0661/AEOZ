@@ -455,6 +455,18 @@ class TestBuildThermalDevice:
         # Heat that holds 21 K at -4 degrees: about the loss of the room (0.12/h of 556 Wh/K).
         assert heat == pytest.approx(0.12 * 555.56 * 25.0, rel=0.05)
 
+    def test_steady_reference_runs_without_lapack(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        unit = device("air", outdoor=np.full(SLOTS, -4.0))
+        args = (unit.dynamics_a[0], unit.dynamics_b[0], unit.dynamics_e[0], -4.0, 21.0)
+        expected = steady_reference(*args)
+
+        def forbidden(*_: object, **__: object) -> None:
+            raise AssertionError("LAPACK called; the result would depend on the CPU")
+
+        monkeypatch.setattr(np.linalg, "solve", forbidden)
+        state, heat = steady_reference(*args)
+        assert np.array_equal(state, expected[0]) and heat == expected[1]
+
     def test_ratings_and_validation(self) -> None:
         """Parameter validation: states, shapes, ascending operating points."""
         unit = device("direct")

@@ -4,6 +4,7 @@ from typing import Any
 
 import numpy as np
 import pytest
+import scipy.linalg
 from numpy.testing import assert_allclose
 from scipy.linalg import expm
 
@@ -237,8 +238,18 @@ class TestDistributionCapacitiesJPerK:
             distribution_capacities_j_per_k(legacy, DirectDistributionSettings())
 
 
+def _blas_forbidden(*args: object, **kwargs: object) -> None:
+    raise AssertionError("BLAS/LAPACK called; the result would depend on the CPU")
+
+
 class TestBuildDistributionDynamics:
     """Tests of ``build_distribution_dynamics``."""
+
+    def test_runs_without_blas(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        expected = build_distribution_dynamics(building(), buffered(), seconds=900.0)
+        monkeypatch.setattr(scipy.linalg, "expm", _blas_forbidden)
+        result = build_distribution_dynamics(building(), buffered(), seconds=900.0)
+        assert all(np.array_equal(r, e) for r, e in zip(result, expected))
 
     def test_direct_exact_zoh_matches_independent_two_node_building(self) -> None:
         # Independent hourly equation transformed to seconds and thermal watts.
@@ -361,6 +372,18 @@ class TestStepDistribution:
         assert high.delivered_to_room_energy_j > low.delivered_to_room_energy_j > 0
         assert high.source_thermal_energy_j == low.source_thermal_energy_j == 0
         assert abs(high.total_energy_balance_error_j) < 1e-5
+
+    def test_runs_without_blas(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(scipy.linalg, "expm", _blas_forbidden)
+        result = step_distribution(
+            building(),
+            water(),
+            [20.0] * 4,
+            thermal_power_w=2000.0,
+            outdoor_temperature_c=5.0,
+            seconds=600.0,
+        )
+        assert abs(result.total_energy_balance_error_j) < 1e-5
 
     def test_cold_emitter_absorbs_room_heat_with_correct_signed_accounting(self) -> None:
         result = step_distribution(

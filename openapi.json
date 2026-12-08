@@ -8,7 +8,7 @@
       "name": "Apache 2.0",
       "url": "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
-    "version": "v0.3.2.dev2612081994312667"
+    "version": "v0.3.2.dev2612082366710325"
   },
   "paths": {
     "/v1/measurement/battery-capacity/{battery_id}": {
@@ -14767,8 +14767,9 @@
             },
             "type": "array",
             "maxItems": 2048,
-            "minItems": 1,
-            "title": "Cop Points"
+            "title": "Cop Points",
+            "description": "COP map used only without operating_points. Ignored for profiles with operating points.",
+            "default": []
           },
           "thermal_max_points": {
             "items": {
@@ -14848,7 +14849,6 @@
         "required": [
           "profile_id",
           "heat_pump_type",
-          "cop_points",
           "thermal_max_points",
           "provenance"
         ],

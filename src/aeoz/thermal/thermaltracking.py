@@ -20,7 +20,7 @@ from aeoz.thermal.thermalmodels import (
     ThermalPlan,
     UTCDatetime,
 )
-from aeoz.utils.datetimeutil import Duration
+from aeoz.utils.datetimeutil import to_datetime
 
 
 class ThermalTrackingSettings(ThermalModel):
@@ -440,8 +440,10 @@ class ThermalTrackingPolicy:
         if heating_allowed and continuous and self._active_power:
             index = active.intervals.index(band)
             heating_allowed = self._active_power[index] > 1.0 or request.room_temperature_c < lower
+        # Elapsed seconds: a local wall clock may repeat an hour within the lease.
+        lease_clock = to_datetime(now.timestamp(), in_timezone="UTC")
         until = min(
-            now + Duration(seconds=settings.lease_seconds),
+            lease_clock.add(seconds=settings.lease_seconds),
             request.pilot_expires_at
             if not continuous and request.pilot_expires_at is not None
             else active.valid_until,
@@ -453,7 +455,7 @@ class ThermalTrackingPolicy:
             and correction.issued_at <= now < correction.valid_until
             else active.valid_until,
         )
-        if until <= now:
+        if until <= lease_clock:
             return deny("no_current_execution_lease")
         return response(
             True,

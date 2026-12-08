@@ -95,6 +95,7 @@ from aeoz.core.pydantic import (
     field_validator,
     model_validator,
 )
+from aeoz.devices.devicesabc import validate_soc_value_steps
 from aeoz.devices.settings import batterymeasurement
 from aeoz.devices.settings.batterymeasurement import (
     BATTERY_MEASUREMENT_MAX_AGE as BATTERY_MEASUREMENT_MAX_AGE,
@@ -139,6 +140,23 @@ BATTERY_DEFAULT_GRID_EXPORT_RATES: list[float] = [0.25, 0.5, 0.75, 1.0]
 
 # Default discharge ceilings of a battery: factors of the maximum discharge power.
 BATTERY_DEFAULT_DISCHARGE_RATES: list[float] = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
+
+EV_SOC_VALUE_STEPS_DESCRIPTION = (
+    "Electric vehicles only; ignored for stationary batteries. Value of the energy stored in "
+    "the vehicle above 'min_soc_percentage', as steps [[soc_percentage, amount_per_kwh], ...] "
+    "with strictly ascending state of charge in ]0, 100] and finite amounts that are not "
+    "negative and do not rise with the state of charge. Every kWh stored (after the charging losses) "
+    "between the previous step (at first 'min_soc_percentage') and the state of charge of a "
+    "step, at most 'max_soc_percentage', is credited with the amount of the step [€/kWh] at "
+    "the moment the target is checked: the deadline, or else the end of the optimization "
+    "horizon. The optimizer then charges beyond the target where that costs less than it is "
+    "worth, e.g. in a cheap night or from PV surplus. Energy below the target earns nothing, "
+    "so the target keeps its penalty. High amounts can outweigh the penalty of the grid import "
+    "limit (10 per kWh by default), so the plan can exceed the limit: with 5 per kWh and a short "
+    "time until the departure, a plan took 8.46 kW with a limit of 8 kW. "
+    "None or an empty list: energy above the target is "
+    "worth nothing."
+)
 
 # Name of the battery profile used when the user selects none.
 BATTERY_DEFAULT_PROFILE: str = "generic-lfp"
@@ -1002,7 +1020,43 @@ class BatteriesCommonSettings(DevicesBaseSettings):
         },
     )
 
-    @field_validator("min_soc_deadline_datetime", mode="before")
+    charge_start_datetime: Optional[DateTime] = Field(
+        default=None,
+        json_schema_extra={
+            "x-scope": [str(ConfigScope.OHMRAKEL42)],
+            "description": (
+                "Earliest absolute moment from which the electric vehicle may charge "
+                "(electric vehicles only; ignored for stationary batteries), e.g. the "
+                "expected plug-in time of a vehicle that is not connected yet. A slot that "
+                "begins before this moment is not used for charging; a moment already "
+                "reached is no limit. 'min_soc_deadline_datetime' only sets when the target "
+                "has to be reached. If the deadline is not after this moment, the target "
+                "applies at the end of the optimization horizon, with a warning. A date time "
+                "without timezone is read as local time. None means the vehicle can charge "
+                "from the start of the optimization."
+            ),
+            "examples": [None, "2026-07-15T20:00:00+02:00"],
+        },
+    )
+
+    soc_value_steps: Optional[list[tuple[float, float]]] = Field(
+        default=None,
+        json_schema_extra={
+            "x-scope": [str(ConfigScope.OHMRAKEL42)],
+            "description": EV_SOC_VALUE_STEPS_DESCRIPTION,
+            "examples": [None, [[80, 0.25]], [[60, 0.3], [80, 0.22]]],
+        },
+    )
+
+    @field_validator("soc_value_steps", mode="after")
+    @classmethod
+    def _validate_soc_value_steps(
+        cls, value: Optional[list[tuple[float, float]]]
+    ) -> Optional[list[tuple[float, float]]]:
+        """Ascending SoC, non-increasing finite amounts; an empty list means no value."""
+        return validate_soc_value_steps(value)
+
+    @field_validator("min_soc_deadline_datetime", "charge_start_datetime", mode="before")
     @classmethod
     def transform_deadline_to_datetime(cls, value: Any) -> Optional[DateTime]:
         """Accept the usual date time representations, naive input is local time."""

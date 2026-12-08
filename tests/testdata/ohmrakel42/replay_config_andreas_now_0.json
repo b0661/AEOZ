@@ -690,7 +690,8 @@
     "vehicle_targets": [
      {
       "target_soc_pct": 0.0,
-      "deadline_slot": null
+      "deadline_slot": null,
+      "value_steps": []
      }
     ],
     "full_charge_targets": [],

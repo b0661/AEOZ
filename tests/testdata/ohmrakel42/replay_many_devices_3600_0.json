@@ -2014,11 +2014,13 @@
     "vehicle_targets": [
      {
       "target_soc_pct": 80.0,
-      "deadline_slot": 6
+      "deadline_slot": 6,
+      "value_steps": []
      },
      {
       "target_soc_pct": 60.0,
-      "deadline_slot": null
+      "deadline_slot": null,
+      "value_steps": []
      }
     ],
     "full_charge_targets": [

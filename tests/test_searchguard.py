@@ -19,6 +19,7 @@ from aeoz.optimization.ohmrakel42.devices.ohmrakel42storage import (
 from aeoz.optimization.ohmrakel42.ohmrakel42objective import (
     FullChargeTarget,
     Objective,
+    VehicleTarget,
 )
 from aeoz.optimization.ohmrakel42.ohmrakel42problem import (
     Plan,
@@ -383,6 +384,33 @@ class TestDeviceSearch:
         ).solve(empty_plan(problem))
         assert simulate(problem, result.plan).soc_pct[0].max() >= 100.0 - 1e-6
 
+    @pytest.mark.parametrize("plant", ["A", "B"])
+    def test_value_steps_keep_the_guard_and_the_plan_valid(self, plant: str) -> None:
+        """A whole plant with value steps: never rising, valid, repeatable and with a warm start."""
+        problem, objective = sc.build(sc.make_series("winter_clear"), plant, slots=96)
+        targets = tuple(
+            None if t is None else replace(t, value_steps=((90.0, 0.35), (100.0, 0.15)))
+            for t in objective.settings.vehicle_targets
+        )
+        valued = Objective(problem, replace(objective.settings, vehicle_targets=targets))
+        first = DeviceSearch(problem, valued).solve()
+        again = DeviceSearch(problem, valued).solve()
+        assert first.violations == []
+        assert all(b < a for a, b in zip(first.trace, first.trace[1:]))
+        assert np.array_equal(first.plan.vehicle_charge, again.plan.vehicle_charge)
+        assert np.array_equal(first.plan.battery_grid_charge, again.plan.battery_grid_charge)
+        # It is worth more than the plan that does not know the value.
+        plain = DeviceSearch(problem, objective).solve()
+        ignorant = valued.evaluate(plain.plan, simulate(problem, plain.plan))
+        assert first.objective.total_eur < ignorant.total_eur - 0.01
+        assert first.objective.vehicle_value_eur > ignorant.vehicle_value_eur
+        warm = DeviceSearch(problem, valued).solve(first.plan)
+        assert warm.objective.total_eur <= first.objective.total_eur + 1e-9
+        # No vehicle charges after its departure for a value it can no longer earn.
+        for index, target in enumerate(targets):
+            if target is not None and target.deadline_slot is not None:
+                assert not first.plan.vehicle_charge[index, target.deadline_slot :].any()
+
 
 class TestShiftPlan:
     """Tests of ``shift_plan``."""
@@ -443,6 +471,38 @@ class TestVehicleRulePlan:
         others = np.nonzero((charge == 0.0) & (available > 0.0))[0]
         assert price[chosen].max() <= price[others].min() + 1e-12 or others.size == 0
         assert check_plan(problem, rule) == []
+
+    @pytest.mark.parametrize("deadline", [None, 60])
+    def test_vehicle_rule_plan_takes_the_slots_cheaper_than_the_value(self, deadline: Any) -> None:
+        """After the target the rule start charges where the energy costs less than it is worth."""
+        problem, objective = sc.build(sc.make_series("price_spike"), "A", slots=96)
+        price = np.array(problem.import_price_per_wh)
+        if deadline is not None:
+            price[deadline] = 0.5 * price.min()  # the cheapest slot comes too late for the value
+        unit = replace(
+            problem.vehicles[0], initial_soc_pct=60.0, available=None, max_charge_power_w=2000.0
+        )
+        problem = replace(problem, vehicles=(unit,), import_price_per_wh=price)
+        worth = float(np.quantile(price[: deadline or 96], 0.3)) / unit.charging_efficiency * 1000.0
+        for target_pct in (50.0, 62.0):
+            target = VehicleTarget(target_pct, deadline, ((100.0, worth),))
+            settings = replace(objective.settings, vehicle_targets=(target,))
+            rule = vehicle_rule_plan(problem, Objective(problem, settings))
+            assert rule is not None
+            charge = rule.vehicle_charge[0]
+            cheap = price / unit.charging_efficiency < worth / 1000.0 - 1e-12
+            if deadline is not None:
+                assert not charge[deadline + 1 :].any()
+                cheap[deadline:] = False
+            chosen = charge > 0.0
+            assert chosen[cheap].all() and 0 < cheap.sum() < 96
+            if target_pct < unit.initial_soc_pct:
+                assert not chosen[~cheap].any()
+            assert check_plan(problem, rule) == []
+        # Worth less than every slot costs: there is nothing to start from.
+        target = VehicleTarget(50.0, deadline, ((100.0, 1e-6),))
+        settings = replace(objective.settings, vehicle_targets=(target,))
+        assert vehicle_rule_plan(problem, Objective(problem, settings)) is None
 
 
 class TestNormalizeDischarge:

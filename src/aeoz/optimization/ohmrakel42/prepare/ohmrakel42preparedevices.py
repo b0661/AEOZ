@@ -411,14 +411,54 @@ class DeviceResolver(ConfigMixin, MeasurementMixin):
         slot = self.grid.slot_of(enforced)
         return float(target), FullChargeTarget(float(target), min(max(slot, 0), grid.control_slots))
 
-    def _deadline_adjusted(self, device: BatteriesCommonSettings, cause: str) -> None:
-        """Log and report that a vehicle deadline is judged at the end of slot 0."""
-        message = f"The target of {device.device_id} is charged as early as possible: {cause}."
+    def _deadline_adjusted(
+        self,
+        device: BatteriesCommonSettings,
+        cause: str,
+        effect: str = "is charged as early as possible",
+    ) -> None:
+        """Log and report that a vehicle deadline is moved (default: to the end of slot 0)."""
+        message = f"The target of {device.device_id} {effect}: {cause}."
         logger.warning(message)
         self.warnings.append(
             PlanningWarning(
                 code=VEHICLE_DEADLINE_ADJUSTED, message=message, devices=(device.device_id,)
             )
+        )
+
+    def _charge_start(self, device: BatteriesCommonSettings) -> Optional[DateTime]:
+        """Return the earliest charge start of a vehicle, None where it can charge from now on."""
+        moment = device.charge_start_datetime
+        if moment is None or moment.timestamp() <= self.grid.observation.timestamp():
+            return None
+        return moment
+
+    def _vehicle_available(self, device: BatteriesCommonSettings) -> Optional[tuple[bool, ...]]:
+        """Return per slot whether a vehicle can charge, None where it always can.
+
+        It can charge while it is plugged in (``vehicle_available``, default: always) and from
+        its earliest charge start on. A slot that begins before the charge start is not used:
+        a plan for it would charge before the vehicle may. Plug-in times of the wrong length
+        are ignored with an error log: the vehicle counts as plugged in.
+        """
+        grid = self.grid
+        window = self.vehicle_available.get(device.device_id)
+        if window is not None and len(window) != grid.control_slots:
+            logger.error(
+                "OHMRAKEL42: Plug-in times of {} need {} values (one per slot), got {}; "
+                "ignored, the vehicle counts as plugged in.",
+                device.device_id,
+                grid.control_slots,
+                len(window),
+            )
+            window = None
+        charge_start = self._charge_start(device)
+        if charge_start is None:
+            return None if window is None else tuple(bool(v) for v in window)
+        first = grid.slot_of(charge_start, round_up=True)
+        return tuple(
+            slot >= first and (window is None or bool(window[slot]))
+            for slot in range(grid.control_slots)
         )
 
     def _vehicle_deadline_slot(self, device: BatteriesCommonSettings) -> Optional[int]:
@@ -432,8 +472,34 @@ class DeviceResolver(ConfigMixin, MeasurementMixin):
         a deadline in the past, or a duration shorter than a slot) is judged at the end of slot
         0: the vehicle charges as early as possible. A deadline already passed or shorter than
         a slot is logged and reported as a ``vehicle_deadline_adjusted`` warning.
+
+        No plan can meet a deadline at or before the earliest charge start. The target then
+        applies at the end of the horizon, with the same warning; otherwise the vehicle would
+        not be charged at all. A later deadline is kept, also where no whole slot is left
+        between the charge start and the deadline.
         """
         grid = self.grid
+        charge_start = self._charge_start(device)
+        if charge_start is not None:
+            # Seconds from now: a long maximum duration may lie beyond the last possible date.
+            now = grid.observation.timestamp()
+            deadlines: list[tuple[float, str]] = []
+            if device.min_soc_deadline_datetime is not None:
+                moment = device.min_soc_deadline_datetime
+                deadlines.append((moment.timestamp() - now, str(moment)))
+            if device.min_soc_max_duration_h is not None:
+                duration_h = device.min_soc_max_duration_h
+                deadlines.append((duration_h * 3600, f"{duration_h} h from now"))
+            if deadlines:
+                seconds, deadline = min(deadlines)
+                # Equal up to a millisecond: 1.1 h are 3960.0000000000005 s as a float.
+                if seconds <= charge_start.timestamp() - now + 1e-3:
+                    self._deadline_adjusted(
+                        device,
+                        f"its deadline ({deadline}) is not after its charge start ({charge_start})",
+                        "applies at the end of the horizon",
+                    )
+                    return None
         candidates: list[int] = []
         if device.min_soc_deadline_datetime is not None:
             moment = device.min_soc_deadline_datetime
@@ -539,26 +605,65 @@ class DeviceResolver(ConfigMixin, MeasurementMixin):
                     "OHMRAKEL42: Vehicle {} cannot be resolved, left out: {}", device.device_id, exc
                 )
                 continue
-            window = self.vehicle_available.get(device.device_id)
-            if window is not None:
-                if len(window) == grid.control_slots:
-                    unit = replace(unit, available=tuple(bool(v) for v in window))
-                else:
-                    logger.error(
-                        "OHMRAKEL42: Plug-in times of {} need {} values (one per slot), got {}; "
-                        "ignored, the vehicle counts as plugged in.",
-                        device.device_id,
-                        grid.control_slots,
-                        len(window),
-                    )
+            available = self._vehicle_available(device)
+            if available is not None:
+                unit = replace(unit, available=available)
+            # The plan never charges a vehicle above its configured maximum, also where the
+            # technical bounds of the profile replaced an empty SoC range.
+            target_pct = float(parameters.min_soc_percentage)
+            configured_max = float(device.max_soc_percentage)
+            if unit.max_soc_pct > configured_max:
+                logger.error(
+                    "OHMRAKEL42: Vehicle {} resolved to a maximum SoC of {} % above its "
+                    "max_soc_percentage {} %; planned up to {} %.",
+                    device.device_id,
+                    unit.max_soc_pct,
+                    configured_max,
+                    configured_max,
+                )
+                unit = replace(unit, max_soc_pct=configured_max)
+            if target_pct > unit.max_soc_pct:
+                logger.error(
+                    "OHMRAKEL42: Target SoC {} % of vehicle {} lies above its maximum {} %; "
+                    "the target is {} %.",
+                    target_pct,
+                    device.device_id,
+                    unit.max_soc_pct,
+                    unit.max_soc_pct,
+                )
+                target_pct = unit.max_soc_pct
             result.vehicles.append(unit)
             result.vehicle_ids.append(device.device_id)
             result.vehicle_settings.append(device)
             result.vehicle_targets.append(
                 VehicleTarget(
-                    float(parameters.min_soc_percentage), self._vehicle_deadline_slot(device)
+                    target_pct,
+                    self._vehicle_deadline_slot(device),
+                    tuple(device.soc_value_steps or ()),
                 )
             )
+
+        # The value of all full vehicles must stay a finite number in the objective.
+        valued = [
+            (index, unit.capacity_wh / 1000.0 * target.value_steps[0][1])
+            for index, (unit, target) in enumerate(zip(result.vehicles, result.vehicle_targets))
+            if target is not None and target.value_steps
+        ]
+        if not math.isfinite(sum(value for _, value in valued)):
+            names = ", ".join(
+                f"devices.electric_vehicles.{result.vehicle_ids[index]}.soc_value_steps"
+                for index, _ in valued
+            )
+            logger.error(
+                "OHMRAKEL42: {}: the amounts are too large for the capacity of the vehicles; "
+                "planned without a value of the energy above the targets. Check them and the "
+                "capacities (profile_adjustment.nominal_capacity_wh or the battery profile).",
+                names,
+            )
+            for index, _ in valued:
+                vehicle_target = result.vehicle_targets[index]
+                if vehicle_target is not None:
+                    result.vehicle_targets[index] = replace(vehicle_target, value_steps=())
 
         known = {device.device_id for device, _, _ in resolved}
         attached: dict[str, str] = {}  # battery id -> inverter id

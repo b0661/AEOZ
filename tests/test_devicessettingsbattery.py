@@ -45,6 +45,7 @@ from aeoz.devices.settings.batterysettings import (
     BatteryResolutionError,
 )
 from aeoz.optimization.genetic import geneticprepare
+from aeoz.utils.datetimeutil import to_datetime
 
 # The real measurement accessor, captured before any fixture replaces it.
 REAL_GET_MEASURED_VALUE = batterymeasurement.get_measured_value
@@ -459,6 +460,42 @@ class TestDischargeRates:
         settings = make_settings()
         assert settings.pv_charge_switchable is False
         assert settings.adapter_supports_discharge_limit is False
+
+
+class TestVehicleOptions:
+    """Earliest charge start and value steps of an electric vehicle (OHMRAKEL42)."""
+
+    def test_both_are_off_by_default(self):
+        settings = make_settings()
+        assert settings.charge_start_datetime is None
+        assert settings.soc_value_steps is None
+
+    def test_the_charge_start_accepts_the_usual_date_times(self):
+        settings = make_settings(charge_start_datetime="2026-07-15T20:00:00+02:00")
+        assert settings.charge_start_datetime == to_datetime("2026-07-15T18:00:00+00:00")
+
+    def test_value_steps_are_floats_and_an_empty_list_means_none(self):
+        assert make_settings(soc_value_steps=[[60, 0.3], [80, 0.22]]).soc_value_steps == [
+            (60.0, 0.3),
+            (80.0, 0.22),
+        ]
+        assert make_settings(soc_value_steps=[]).soc_value_steps is None
+
+    @pytest.mark.parametrize(
+        "steps",
+        [
+            [[0, 0.1]],  # state of charge not above 0
+            [[101, 0.1]],  # above 100
+            [[80, 0.2], [60, 0.1]],  # not ascending
+            [[60, 0.2], [60, 0.1]],  # duplicate
+            [[60, 0.1], [80, 0.2]],  # rising amount
+            [[60, -0.1]],  # negative amount
+            [[60, float("inf")]],  # not finite
+        ],
+    )
+    def test_invalid_value_steps_are_rejected(self, steps):
+        with pytest.raises(ValidationError):
+            make_settings(soc_value_steps=steps)
 
 
 class TestJsonSchema:

@@ -260,6 +260,7 @@ def build_outcome(
         "balance_eur": breakdown.balance_eur,
         "terminal_value_eur": breakdown.terminal_value_eur,
         "vehicle_target_penalty_eur": breakdown.vehicle_target_penalty_eur,
+        "vehicle_value_eur": breakdown.vehicle_value_eur,
         "full_charge_penalty_eur": breakdown.full_charge_penalty_eur,
         "ac_break_even_penalty_eur": breakdown.ac_break_even_penalty_eur,
         "import_limit_penalty_eur": breakdown.import_limit_penalty_eur,

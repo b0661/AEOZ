@@ -8,7 +8,7 @@
       "name": "Apache 2.0",
       "url": "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
-    "version": "v0.3.2.dev2612081649667910"
+    "version": "v0.3.2.dev2612081994312667"
   },
   "paths": {
     "/v1/measurement/battery-capacity/{battery_id}": {
@@ -18186,7 +18186,7 @@
               }
             ],
             "title": "Time Budget Seconds",
-            "description": "Time after which the search starts no further moves [s]. The result is never worse than the start plan; a move in progress is finished. None means no limit, the search then ends when no move improves the plan.",
+            "description": "Time after which the optimizer stops starting new search moves [s]. A move in progress finishes, and the planner may still try a bounded heat fallback for sources with no heat scheduled. The result is never worse than the start plan. None means no time limit.",
             "examples": [
               null,
               30.0

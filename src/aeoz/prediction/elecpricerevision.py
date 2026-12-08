@@ -5,7 +5,8 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from aeoz.utils.datetimeutil import Duration
+from aeoz.prediction.elecpriceresidualloadcore import local_day_hours
+from aeoz.utils.datetimeutil import Date, DateTime, Duration, to_datetime
 
 ZONE = "Europe/Berlin"
 DAMP = {2: 0.8, 3: 0.6, 4: 0.5, 5: 0.4}
@@ -38,12 +39,25 @@ CHANGES = [
 FEATURES = {"half": RAMPS + PROFILE, "revision": RAMPS + PROFILE + CHANGES}
 
 
+def _market_day(value: Any) -> Date:
+    """Read the calendar date as supplied, including in ISO timestamps with an offset.
+
+    The written day selects the Berlin market grid. Converting an offset timestamp to Berlin
+    time before taking its date could select a different grid.
+    """
+    if isinstance(value, DateTime):
+        return value.date()
+    if isinstance(value, Date):
+        return value
+    text = str(value)
+    if len(text) > 10 and text[4:5] == text[7:8] == "-" and text[10] in "T ":
+        return to_datetime(text[:10], in_timezone=ZONE).date()
+    return to_datetime(value, in_timezone=ZONE).date()
+
+
 def hours(day: Any) -> Any:
-    """Return the UTC hours of the local ``day``."""
-    left = pd.Timestamp(day, tz=ZONE)
-    return pd.date_range(left, left + pd.DateOffset(days=1), inclusive="left", freq="h").tz_convert(
-        "UTC"
-    )
+    """Return the UTC hours of the local market ``day`` (23, 24 or 25 hours)."""
+    return local_day_hours(_market_day(day))
 
 
 def feature_frame(frame: Any, d1: Any, previous: Any, issue_date: Any) -> Any:
@@ -58,7 +72,7 @@ def feature_frame(frame: Any, d1: Any, previous: Any, issue_date: Any) -> Any:
     Returns:
         The frame with the features, None if the hours do not match the issue day.
     """
-    day = pd.Timestamp(issue_date).date()
+    day = _market_day(issue_date)
     tomorrow = day + Duration(days=1)
     expected = hours(tomorrow)
     targets = hours(day + Duration(days=2)).append(
@@ -127,7 +141,7 @@ def apply_revision(frame: Any, d1: Any, previous: Any, weights: Any, issue_date:
     Returns:
         The corrected point forecast; unchanged without weights of the week or matching hours.
     """
-    day = pd.Timestamp(issue_date).date()
+    day = _market_day(issue_date)
     monday = day - Duration(days=day.weekday())
     output = frame.point.copy()
     if weights.get("week") != monday.isoformat():

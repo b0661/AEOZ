@@ -119,6 +119,14 @@ CURVE_TAIL_GROWTH_MAX = 0.15  # 1/GW
 TAIL_MIN_ROWS = 50
 # Fewer hours between the base and knee quantile give no reliable base price, the week does not count.
 TAIL_MIN_BASE_ROWS = 10
+# Anchor from normal hours: the level offset between the known D+1 price and the curve is measured only over hours whose
+# forecast residual load is below the ``ANCHOR_NORMAL_QUANTILE`` quantile of the residual load in the curve's learning window.
+# Scarcity hours of D+1 would otherwise carry their offset over to normal target hours. Target hours below that threshold get
+# the offset of the normal hours, target hours from it on the offset of all hours. ``None`` disables the rule (one offset of
+# all hours for every target hour, as before).
+ANCHOR_NORMAL_QUANTILE: Optional[float] = 0.95
+# Fewer normal D+1 hours give no reliable offset: the offset of the normal hours is 0.0.
+ANCHOR_NORMAL_MIN_HOURS = 6
 
 
 # Load correction: the error of the load forecast (measurement minus model) persists for days. The reference is the mean error
@@ -665,15 +673,19 @@ class PriceCurve:
     residual load in the learning window a curved upper branch continues the curve
     (``TailCurve``, its own line from base price, intercept and growth according to ``tail_line``
     with ``tail_base_quantile``); ``tail_knee_quantile=None`` gives the plain tree as before.
+    ``anchor_normal_quantile`` sets the threshold of ``anchor_threshold`` (None: no threshold).
     """
 
     def __init__(
         self,
         tail_knee_quantile: Optional[float] = CURVE_TAIL_KNEE_QUANTILE,
         tail_base_quantile: float = CURVE_TAIL_BASE_QUANTILE,
+        anchor_normal_quantile: Optional[float] = ANCHOR_NORMAL_QUANTILE,
     ) -> None:
         """Create the weekly curves; ``tail_knee_quantile=None`` disables the upper branch."""
         self.curves: dict[Date, object] = {}
+        self.thresholds: dict[Date, float] = {}
+        self.anchor_normal_quantile = anchor_normal_quantile
         self.tail_knee_quantile = tail_knee_quantile
         self.tail_base_quantile = tail_base_quantile
 
@@ -699,6 +711,10 @@ class PriceCurve:
         ids = meas.index[ok]
         mdl: Any = HistGradientBoostingRegressor(**CURVE_PARAMS, monotonic_cst=[1, 0, 0])
         mdl.fit(_curve_X(resid[ok].to_numpy(), ids), price[ok])
+        if self.anchor_normal_quantile is not None:
+            self.thresholds[w0] = float(
+                np.quantile(resid[ok].to_numpy(), self.anchor_normal_quantile)
+            )
         if self.tail_knee_quantile is not None:
             kb = _knee_base(
                 resid[ok].to_numpy(),
@@ -735,34 +751,71 @@ class PriceCurve:
             out[ok] = predict(_curve_X(resid.to_numpy()[ok], resid.index[ok]))
         return pd.Series(out, index=resid.index)
 
+    def anchor_threshold(self, inputs: Inputs, day: Date) -> Optional[float]:
+        """Return the residual load threshold (MW) between normal and scarcity hours of the anchor.
+
+        It is the ``anchor_normal_quantile`` quantile of the residual load in the learning window
+        of the curve (the rows the curve learns from). None if the quantile is None or the curve
+        of that week is missing.
+        """
+        if self.curve(inputs, day) is None:
+            return None
+        return self.thresholds.get(week_start(day))
+
     def drop_weeks_before(self, w0: Date) -> None:
         """Drop the curves of the weeks before ``w0``."""
         self.curves = {k: v for k, v in self.curves.items() if k >= w0}
+        self.thresholds = {k: v for k, v in self.thresholds.items() if k >= w0}
 
 
 @dataclass
 class DayForecast:
-    """Result of an issue day: prices (ct/kWh) and residual load forecast per target hour D+2..D+5."""
+    """Result of an issue day: prices (ct/kWh) and residual load forecast per target hour D+2..D+5.
+
+    ``offset`` is the undamped anchor over all known D+1 hours. The fields after ``anchor_hours``
+    describe the anchor from normal hours; ``anchor_forecast`` always sets them, they are only
+    None on a hand-built instance. The adjustment of each target hour is ``DAMPING[n] * offset``
+    for scarcity hours and ``DAMPING[n] * offset_normal`` for normal hours.
+    """
 
     day: Date
     point: pd.Series  # ct/kWh, index = all target hours
     resid_hat: pd.Series  # MW, index = all target hours
-    offset: float  # anchor (undamped), ct/kWh
+    offset: float  # anchor over all known D+1 hours (undamped), ct/kWh
     anchor_hours: int  # number of hours of D+1 the anchor was built from
+    # Undamped anchor over normal D+1 hours, ct/kWh (equals ``offset`` without threshold).
+    offset_normal: Optional[float] = None
+    # Number of normal D+1 hours (all of them without threshold).
+    anchor_hours_normal: Optional[int] = None
+    # Residual load between normal and scarcity hours, MW; None: rule off.
+    threshold_mw: Optional[float] = None
+    # ct/kWh actually added to the curve price, indexed by target hour.
+    adjustment: Optional[pd.Series] = None
 
 
 def anchor_forecast(
-    k: Knowledge, sa: pd.DataFrame, base_all: pd.Series, d1: pd.Series
+    k: Knowledge,
+    sa: pd.DataFrame,
+    base_all: pd.Series,
+    d1: pd.Series,
+    threshold_mw: Optional[float] = None,
 ) -> DayForecast:
     """Anchor the curve prices at the known price level of D+1, damped per lead day.
 
-    ``d1`` is the curve forecast for D+1 (the plain tree, without the upper branch).
+    ``d1`` is the curve forecast for D+1 (the plain tree, without the upper branch). Without
+    ``threshold_mw`` every target hour gets ``DAMPING[n] * offset`` with the offset over all
+    known D+1 hours. With ``threshold_mw`` (residual load in MW) a second offset is measured only
+    over the D+1 hours whose forecast residual load is below the threshold; it is 0.0 with fewer
+    than ``ANCHOR_NORMAL_MIN_HOURS`` such hours or when the anchor over all hours is off (fewer
+    than 20 hours). Target hours below the threshold get the damped normal offset, the others the
+    damped offset over all hours.
 
     Args:
         k: The knowledge of day D.
         sa: The stage A prediction.
         base_all: The curve prices of the target hours.
         d1: The curve prices of D+1.
+        threshold_mw: Residual load between normal and scarcity hours; None for one offset.
 
     Returns:
         The day forecast.
@@ -770,18 +823,37 @@ def anchor_forecast(
     base = base_all
     actual = k.price.reindex(d1.index)
     diff = (actual - d1).dropna()
-    offset = float(diff.mean()) if len(diff) >= 20 else 0.0
+    anchored = len(diff) >= 20
+    offset = float(diff.mean()) if anchored else 0.0
     targets = k.all_target_hours()
     vals = base.reindex(targets).to_numpy().copy()
     ns = np.concatenate([np.full(len(k.target_hours(n)), n) for n in TARGET_DAYS])
-    vals = vals + np.array([DAMPING[int(n)] for n in ns]) * offset
+    damping = np.array([DAMPING[int(n)] for n in ns])
     resid = sa.loc[sa["n"] >= 2, "resid_mw"].reindex(targets)
+    offset_normal, hours_normal = offset, len(diff)
+    if threshold_mw is None:
+        adjustment = damping * offset
+    else:
+        r1 = sa.loc[sa["n"] == 1, "resid_mw"].reindex(diff.index)
+        normal = (r1 < threshold_mw).to_numpy()
+        hours_normal = int(normal.sum())
+        offset_normal = (
+            float(diff[normal].mean())
+            if anchored and hours_normal >= ANCHOR_NORMAL_MIN_HOURS
+            else 0.0
+        )
+        adjustment = damping * np.where((resid < threshold_mw).to_numpy(), offset_normal, offset)
+    vals = vals + adjustment
     return DayForecast(
         day=k.day,
         point=pd.Series(vals, index=targets),
         resid_hat=resid,
         offset=offset,
         anchor_hours=int(len(diff)),
+        offset_normal=offset_normal,
+        anchor_hours_normal=hours_normal,
+        threshold_mw=threshold_mw,
+        adjustment=pd.Series(adjustment, index=targets),
     )
 
 
@@ -811,7 +883,10 @@ def forecast_day(
     # The offset is a pure level shift: it is formed against the tree without the upper branch
     # for D+1, while the target hours get the full curve (with the branch).
     d1 = curve.price_from_resid(inputs, k.day, sa.loc[sa["n"] == 1, "resid_mw"], tail=False)
-    return anchor_forecast(k, sa, p[sa["n"] >= 2], d1)
+    # The threshold between normal and scarcity hours, see ``anchor_forecast``.
+    return anchor_forecast(
+        k, sa, p[sa["n"] >= 2], d1, threshold_mw=curve.anchor_threshold(inputs, k.day)
+    )
 
 
 # ------------------------------ uncertainty U2 ----------------------------------------------

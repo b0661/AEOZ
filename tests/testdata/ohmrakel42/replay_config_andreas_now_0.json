@@ -683,9 +683,7 @@
      "tail_charge_rates": [
       1.0
      ],
-     "tail_export_rates": [
-      1.0
-     ],
+     "tail_export_rates": [],
      "appliance_estimate_window_wh": null,
      "appliance_estimate_tail_wh": null
     },

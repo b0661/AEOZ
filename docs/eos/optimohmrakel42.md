@@ -109,12 +109,15 @@ heating and can report a target and lower limit below protection.
 | `optimization.ohmrakel42.measurement_max_age_seconds` | Maximum age of a measured state of charge, default 300 s |
 | `optimization.ohmrakel42.penalties` | `ev_soc_miss`, `battery_full_charge_miss`, `ac_charge_break_even` |
 | `optimization.ohmrakel42.search.effort` | `LOW`, `NORMAL` (default) or `HIGH` |
-| `optimization.ohmrakel42.search.time_budget_seconds` | Stop new moves after this time, default none |
+| `optimization.ohmrakel42.search.time_budget_seconds` | Stop new search moves after this time, default none |
 | `devices.batteries.<id>.discharge_rates` | Discharge levels with a capable adapter, default 0.1 … 1.0 |
 | `devices.batteries.<id>.pv_charge_switchable` | PV charging may be switched off per slot, default off |
 | `devices.grid_connection.import_limit_w`, `export_limit_w` | Limits at the grid connection point |
 | `devices.grid_connection.import_limit_penalty_eur_per_kwh` | Price of exceeding the import limit, default 10 |
 | `devices.heat_sources.<id>.comfort_penalty_eur_per_kh`, `protection_penalty_eur_per_kh` | Default 100 and 1000 |
+
+After the time budget expires, the planner finishes a move in progress and may try a bounded
+heat fallback for heat sources with no heat scheduled.
 
 All settings are listed in the [configuration reference](../_generated/config.md); the fields
 OHMRAKEL42 reads carry the scope label `OHMRAKEL42`.

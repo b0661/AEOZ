@@ -69,6 +69,9 @@ def weather_columns() -> list[str]:
     return [f"{p[0]}__{v}" for p in WEATHER_POINTS for v in WEATHER_VARS]
 
 
+BASIS_VERSION = "pv_nonnegative_u3_tail_load_error_v2"
+
+
 # ------------------------------ fixed settings ------------------------------------------
 GBM_PARAMS = dict(
     max_iter=250,

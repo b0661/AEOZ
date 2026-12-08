@@ -5,17 +5,20 @@
 import json
 from pathlib import Path
 from typing import Any
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
+import joblib
 import numpy as np
 import pandas as pd
 import pytest
 
+from aeoz.config.config import ConfigEOS
 from aeoz.core.coreabc import get_ems
 from aeoz.prediction import elecpricecalibration as calibration
 from aeoz.prediction import elecpriceresidualloadcore as core
 from aeoz.prediction import elecpriceresidualloaddata as data
 from aeoz.prediction import elecpricerevision as revision
+from aeoz.prediction import elecpricerevisionlive as revision_live
 from aeoz.prediction.elecprice import (
     ElecPriceCommonSettings,
     elecprice_provider_ids,
@@ -651,3 +654,249 @@ class TestLoadCorrection:
     def test_weather_lead_rule(self) -> None:
         """D+1 uses the three-day-old run, every other target day n the run K = n + 1."""
         assert [core.weather_lead(n) for n in (1, 2, 3, 4, 5)] == [3, 3, 4, 5, 6]
+
+
+class TestPriceBasisMigration:
+    """Keep compatible fits and reject derived data from the earlier forecast basis."""
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("basis_matches", [False, True])
+    async def test_stale_sidecar_is_retired_before_an_ets_only_update(
+        self, provider: ElecPriceResidualLoad, tmp_path: Path, basis_matches: bool
+    ) -> None:
+        """Do not publish old-model data when the provider can only deliver ETS."""
+        provider.config.general.data_folder_path = tmp_path
+        folder = tmp_path / "elecprice_residualload"
+        folder.mkdir()
+        sidecar = folder / "uncertainty.json"
+        basis = core.BASIS_VERSION if basis_matches else "pv_nonnegative_u3_v1"
+        sidecar.write_text(json.dumps({"model_basis": basis}), encoding="utf-8")
+
+        with (
+            patch(
+                "aeoz.prediction.elecpriceresidualload.ElecPriceSMARD._update_data",
+                new_callable=AsyncMock,
+            ),
+            patch.object(type(provider), "_apply_model", new_callable=AsyncMock),
+        ):
+            await provider._update_data()
+
+        assert sidecar.exists() is basis_matches
+
+    def test_existing_installation_reuses_monthly_fit_and_rebuilds_history(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Rebuild errors once from the new model while retaining unmodified Stage A weights."""
+        local_day = to_datetime("2026-11-25", in_timezone="Europe/Berlin").date()
+        month = core.month_start(local_day)
+        month_file = tmp_path / f"stage_a_{month:%Y-%m}.joblib"
+        saved_model = {(month, core.WEATHER_LEADS[0], core.STAGE_A_TARGETS[0]): "known fit"}
+        joblib.dump(saved_model, month_file)
+        compatible_fit = month_file.read_bytes()
+
+        sentinel = {"2026-11-17": {"day": "2026-11-17", "n": {}, "old_errors": True}}
+        old_history = tmp_path / "error_records_pv_nonnegative_v1.json"
+        old_history.write_text(json.dumps(sentinel), encoding="utf-8")
+        history = tmp_path / f"error_records_{core.BASIS_VERSION}.json"
+        history.write_text(json.dumps(sentinel), encoding="utf-8")
+
+        hrs = core.local_day_hours(local_day)
+        base_prices = pd.Series(10.0, index=hrs)
+        actuals = pd.DataFrame(25_000.0, index=hrs, columns=core.STAGE_A_TARGETS)
+        inputs = core.Inputs(base_prices, actuals, {})
+        monkeypatch.setattr(core, "WINDOW_DAYS", 7)
+        monkeypatch.setattr(data.DataCache, "update_smard", lambda *args: actuals)
+        monkeypatch.setattr(data.DataCache, "update_weather", lambda *args: {})
+        monkeypatch.setattr(data, "to_inputs", lambda *args: inputs)
+        monkeypatch.setattr(
+            core,
+            "forecast_day",
+            lambda *args: core.DayForecast(args[1].day, base_prices, base_prices, 0.0, 24),
+        )
+        monkeypatch.setattr(
+            core,
+            "error_record",
+            lambda inputs, curve, fc: {"day": fc.day.isoformat(), "n": {}},
+        )
+        with patch.object(core.StageA, "train_month", side_effect=AssertionError("retrained")):
+            engine = ResidualLoadEngine(tmp_path)
+            engine.run_once(local_day)
+            assert engine.stage_a.export_month(month) == saved_model
+            assert engine.records == {
+                day: {"day": day, "n": {}} for day in ("2026-11-17", "2026-11-18")
+            }
+            assert json.loads(history.read_text(encoding="utf-8")) == {
+                "basis_version": core.BASIS_VERSION,
+                "records": engine.records,
+            }
+
+            warm = ResidualLoadEngine(tmp_path)
+            with patch.object(core, "error_record", side_effect=AssertionError("rebuilt again")):
+                warm.run_once(local_day)
+            assert warm.records == engine.records
+
+        assert month_file.read_bytes() == compatible_fit
+        assert json.loads(old_history.read_text(encoding="utf-8")) == sentinel
+
+    def test_stale_calibration_policy_and_samples_are_ignored(self, tmp_path: Path) -> None:
+        """Start a fresh raw archive even if old calibration is copied to the new path."""
+        basis = "pv_nonnegative_u3_v1"
+        prior_archive = {"schema_version": 1, "basis_version": basis, "entries": {"old": {}}}
+        archive = tmp_path / f"calibration_raw_{core.BASIS_VERSION}.json"
+        archive.write_text(json.dumps(prior_archive), encoding="utf-8")
+        policy = tmp_path / f"calibration_policy_{core.BASIS_VERSION}.json"
+        policy.write_text(
+            json.dumps({"basis_version": basis, "mode": "additive", "window_days": 60}),
+            encoding="utf-8",
+        )
+        raw_issue = to_datetime("2026-11-24T13:00:00+01:00", in_timezone="Europe/Berlin")
+        day = raw_issue.date()
+        quantile_days = [
+            core.local_day_hours(day + Duration(days=n)) for n in core.TARGET_DAYS
+        ]
+        hrs = quantile_days[0].append(quantile_days[1:])
+        price = pd.Series(10.0, index=hrs)
+        forecast = core.DayForecast(day, price, price, 0.0, 24)
+        inputs = core.Inputs(price, pd.DataFrame(index=hrs), {})
+        quantiles = np.full((len(core.QUANTILES), len(hrs)), 10.0)
+        engine = ResidualLoadEngine(tmp_path, clock=lambda: pd.Timestamp(raw_issue))
+        engine._load_disk()
+
+        output, diagnostic = engine._calibrate(quantiles, inputs, forecast, core.month_start(day))
+
+        np.testing.assert_array_equal(output, quantiles)
+        assert diagnostic == {"status": "unconfigured", "basis_version": core.BASIS_VERSION}
+        written = json.loads(archive.read_text(encoding="utf-8"))
+        assert written["basis_version"] == core.BASIS_VERSION
+        assert set(written["entries"]) == {"2026-11-24"}
+
+
+class TestRevisionBasisMigration:
+    """Verify initial observation and activation of a compatible weekly fit."""
+
+    @pytest.fixture
+    def model(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> ResidualLoadEngine:
+        """Provide scalar forecasts and a deterministic price curve for weekly correction."""
+        engine = ResidualLoadEngine(tmp_path)
+
+        def fake_stage(k: core.Knowledge, inputs: core.Inputs, month: Date) -> pd.DataFrame:
+            frames = [
+                pd.DataFrame(
+                    {
+                        "n": n,
+                        "resid_mw": 20_000.0,
+                        "load_mw": 30_000.0,
+                        "wind_on_mw": 5000.0,
+                        "wind_off_mw": 3000.0,
+                        "pv_mw": 2000.0,
+                    },
+                    index=k.target_hours(n),
+                )
+                for n in (1, *core.TARGET_DAYS)
+            ]
+            return pd.concat(frames)
+
+        monkeypatch.setattr(engine.stage_a, "predict", fake_stage)
+        monkeypatch.setattr(
+            engine.curve, "price_from_resid", lambda inputs, day, resid: resid / 2000.0
+        )
+        return engine
+
+    def issue(
+        self, model: ResidualLoadEngine, date: str
+    ) -> tuple[core.DayForecast, np.ndarray | None, dict[str, Any]]:
+        """Issue the stub baseline on a real Berlin market grid."""
+        clock = to_datetime(f"{date}T13:00:00+01:00", in_timezone="Europe/Berlin")
+        day = clock.date()
+        model.clock = lambda: pd.Timestamp(clock).tz_convert("UTC")
+        d1 = pd.Series(12.0, index=core.local_day_hours(day + Duration(days=1)))
+        inputs = core.Inputs(d1, pd.DataFrame(index=d1.index), {})
+        knowledge = core.build_knowledge(inputs, day)
+        hrs = knowledge.all_target_hours()
+        result = core.DayForecast(
+            day, pd.Series(10.0, index=hrs), pd.Series(20_000.0, index=hrs), 0.0, 24
+        )
+        return revision_live.correct(
+            model,
+            inputs,
+            knowledge,
+            core.month_start(day),
+            d1,
+            result,
+            np.full((5, len(hrs)), 10.0),
+        )
+
+    @pytest.mark.parametrize("include_mislabeled_weights", [False, True])
+    def test_records_first_issue_without_a_valid_fit_then_uses_new_weights_next_day(
+        self, model: ResidualLoadEngine, include_mislabeled_weights: bool
+    ) -> None:
+        """Keep old forecasts and coefficients out of the active revision path."""
+        old_folder = model.folder / "revision_v1"
+        old_folder.mkdir()
+        old_weights = {"week": "2026-11-23", "models": {}, "basis_version": "pv_nonnegative_u3_v1"}
+        filename = "weights-2026-11-23.json"
+        (old_folder / filename).write_text(json.dumps(old_weights), encoding="utf-8")
+        (old_folder / "issue-2026-11-24.json").write_text("{}", encoding="utf-8")
+        folder = model.folder / revision.REVISION_DIRECTORY
+        folder.mkdir()
+        fitfile = folder / filename
+        if include_mislabeled_weights:
+            fitfile.write_text(json.dumps(old_weights), encoding="utf-8")
+        baseline, _, meta = self.issue(model, "2026-11-24")
+        assert baseline.point.eq(10.0).all()
+        expected = "incompatible_weekly_fit" if include_mislabeled_weights else "missing_weekly_fit"
+        assert meta["status"] == expected
+
+        archive = folder / "issue-2026-11-24.json"
+        first_observed = archive.read_bytes()
+        issue = json.loads(first_observed)
+        assert issue["basis_version"] == core.BASIS_VERSION
+        assert issue["raw"]["point"] == issue["corrected"] == [10.0] * 96
+        assert issue["d1"]["actual"] == [12.0] * 24
+        fit = {
+            "week": "2026-11-23",
+            "basis_version": core.BASIS_VERSION,
+            "models": {
+                "2": {"half": {"intercept": 4.0, "coef": [0.0] * len(revision.FEATURES["half"])}}
+            },
+        }
+        fitfile.write_text(json.dumps(fit), encoding="utf-8")
+        same_day, _, _ = self.issue(model, "2026-11-24")
+        assert same_day.point.eq(10.0).all()
+        assert archive.read_bytes() == first_observed
+
+        corrected, quantiles, meta = self.issue(model, "2026-11-25")
+        assert meta["status"] == "revision"
+        assert meta["had_previous"] is True
+        assert corrected.point.iloc[:24].eq(12.0).all()
+        assert corrected.point.iloc[24:].eq(10.0).all()
+        assert quantiles is not None
+        np.testing.assert_array_equal(quantiles[0], corrected.point.to_numpy())
+        assert json.loads((old_folder / filename).read_text(encoding="utf-8")) == old_weights
+
+    def test_existing_issue_from_an_old_basis_is_never_served(
+        self, model: ResidualLoadEngine
+    ) -> None:
+        """Do not apply an older corrected price array copied into the active directory."""
+        folder = model.folder / revision.REVISION_DIRECTORY
+        folder.mkdir()
+        old_issue = {
+            "issue": "2026-11-24",
+            "basis_version": "pv_nonnegative_u3_v1",
+            "status": "revision",
+            "corrected": [99.0] * 96,
+        }
+        path = folder / "issue-2026-11-24.json"
+        path.write_text(json.dumps(old_issue), encoding="utf-8")
+
+        forecast, _, diagnostic = self.issue(model, "2026-11-24")
+
+        assert forecast.point.eq(10.0).all()
+        assert diagnostic["status"] == "incompatible_issue"
+        assert json.loads(path.read_text(encoding="utf-8")) == old_issue
+
+
+# --------------------------------------------------------------------------------------------
+# Upper branch of the price curve (scarcity)
+# --------------------------------------------------------------------------------------------
+MONDAY = to_datetime("2025-06-02", in_timezone=core.TZ_LOCAL).date()

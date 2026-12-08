@@ -15,6 +15,7 @@ from aeoz.core.coreabc import get_ems
 from aeoz.prediction import elecpricecalibration as calibration
 from aeoz.prediction import elecpriceresidualloadcore as core
 from aeoz.prediction import elecpriceresidualloaddata as data
+from aeoz.prediction import elecpricerevision as revision
 from aeoz.prediction.elecprice import (
     ElecPriceCommonSettings,
     elecprice_provider_ids,
@@ -58,16 +59,25 @@ def test_price_is_known_from_13_local_the_day_before() -> None:
 
 
 @pytest.mark.parametrize(
-    ("day", "expected_hours"),
+    ("day", "expected_hours", "first_utc", "issue_utc"),
     [
-        (Date(2026, 3, 29), 23),
-        (Date(2026, 10, 25), 25),
-        (Date(2026, 11, 23), 24),
+        (Date(2026, 3, 29), 23, "2026-03-28T23:00Z", "2026-03-29T11:00Z"),
+        (Date(2026, 10, 25), 25, "2026-10-24T22:00Z", "2026-10-25T12:00Z"),
+        (Date(2026, 11, 23), 24, "2026-11-22T23:00Z", "2026-11-23T12:00Z"),
     ],
 )
-def test_local_day_hours_follow_daylight_saving(day: Date, expected_hours: int) -> None:
-    """A local day has 23, 24 or 25 hours."""
-    assert len(core.local_day_hours(day)) == expected_hours
+def test_local_day_hours_follow_daylight_saving(
+    day: Date, expected_hours: int, first_utc: str, issue_utc: str
+) -> None:
+    """A local day has 23, 24 or 25 hours; restored snapshots keep the same slots."""
+    slots = core.local_day_hours(day)
+    assert len(slots) == expected_hours
+    assert slots[0] == pd.Timestamp(first_utc)
+    assert slots.is_unique
+    assert core.issue_time(day) == pd.Timestamp(issue_utc)
+    assert revision.hours(day.isoformat()).equals(slots)
+    persisted_slots = pd.to_datetime([slot.isoformat() for slot in slots], utc=True)
+    assert persisted_slots.equals(slots)
 
 
 def test_german_holidays_include_moveable_feasts() -> None:

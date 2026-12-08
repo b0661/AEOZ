@@ -8,17 +8,21 @@ the EOS series containing predictions. Returned quantiles are a new 5xH list.
 from __future__ import annotations
 
 import math
-import re
 from numbers import Real
 from typing import Any
 
-from aeoz.utils.datetimeutil import Duration, to_datetime
+from aeoz.utils.datetimeutil import (
+    Date,
+    DateTime,
+    Duration,
+    to_aware_iso_datetime,
+    to_datetime,
+    to_iso_date,
+)
 
 TZ = "Europe/Berlin"
 # An ISO 8601 date-time string with a time of day that names its offset.
-_AWARE_TIME = re.compile(r"T\d{2}:\d{2}.*(Z|[+-]\d{2}(:?\d{2})?)$")
 # An ISO 8601 calendar date in its extended form, the form the archive stores.
-_ISO_DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
 LEVELS = ("0.1", "0.25", "0.5", "0.75", "0.9")
 CALIBRATED_HORIZONS = (4, 5)
 MIN_DAYS = 40
@@ -32,23 +36,17 @@ def _number(value: Any) -> Any:
     return float(value)
 
 
-def _day(value: Any) -> Any:
-    if isinstance(value, str):
-        if not _ISO_DAY.fullmatch(value):
-            raise ValueError(f"model day must be an ISO date, not {value!r}")
-        return to_datetime(value, in_timezone=TZ).date()
-    if hasattr(value, "hour") or not hasattr(value, "toordinal"):
-        raise ValueError("model day must be a date")
-    return value
+def _day(value: Any) -> Date:
+    """Return the written ISO calendar date (any ISO 8601 date form), never an instant."""
+    try:
+        return to_iso_date(value)
+    except ValueError as exc:
+        raise ValueError(f"model day must be an ISO date: {exc}") from exc
 
 
-def _time(value: Any) -> Any:
-    if isinstance(value, str):
-        if not _AWARE_TIME.search(value):
-            raise ValueError("calibration hours require a timezone")
-    elif getattr(value, "tzinfo", None) is None:
-        raise ValueError("calibration hours require a timezone")
-    return to_datetime(value, in_timezone="UTC")
+def _time(value: Any) -> DateTime:
+    """Return an ISO instant with an explicit timezone in UTC."""
+    return to_aware_iso_datetime(value, in_timezone="UTC")
 
 
 def _local_midnight_utc(day: Any) -> Any:

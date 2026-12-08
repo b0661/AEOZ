@@ -471,8 +471,9 @@ class ConsumerDeadlinePolicy(StrEnum):
 
     - STRICT:
         Keep the deadline. A ONCE consumer without a feasible start is left out
-        of the optimization run (error logged); a DAILY consumer is simply not
-        scheduled on days without a feasible start.
+        of the optimization run (error logged; OHMRAKEL42 adds a warning); a
+        DAILY consumer is not scheduled on days without a feasible start
+        (OHMRAKEL42 warns if there is none at all).
     """
 
     BEST_EFFORT = "BEST_EFFORT"

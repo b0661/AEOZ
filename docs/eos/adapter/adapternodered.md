@@ -24,7 +24,9 @@ logic decoupled from other implementations**.
 The EOS **receives** e.g. measurements via HTTP-IN by Node-RED before each energy management run.
 (The HTTP-IN Node "eos_data_acquisition" is NOT yet functional)
 
-The EOS **provides control instructions** via HTTP-IN to Node-RED after each optimisation run.
+The EOS **provides control instructions** via HTTP-IN to Node-RED after each successful
+optimisation run. After a failed run it sends no new instructions and does not withdraw the last
+ones. Check `generated_at` of `GET /v1/energy-management/plan` before a flow relies on them.
 
 Typical use cases with Node-RED:
 

@@ -8,7 +8,7 @@
       "name": "Apache 2.0",
       "url": "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
-    "version": "v0.3.2.dev2612081460099287"
+    "version": "v0.3.2.dev2612081649667910"
   },
   "paths": {
     "/v1/measurement/battery-capacity/{battery_id}": {
@@ -6357,7 +6357,7 @@
           "STRICT"
         ],
         "title": "ConsumerDeadlinePolicy",
-        "description": "Behaviour when a flexible consumer's deadline cannot be met.\n\nA deadline (``deadline_datetime``) demands that a complete run has *finished*\nbefore that moment. Depending on \"now\", the run duration, the optimization\nhorizon and the allowed time windows, no such start may exist.\n\nPolicies\n--------\n- BEST_EFFORT:\n    Run as early as the remaining constraints allow, i.e. minimize the\n    delay instead of the cost (\"it should have been done by 03:00, so\n    start now\"). A warning is logged. This keeps an optimization request\n    answerable instead of failing it - the usual choice for home\n    automation.\n\n- STRICT:\n    Keep the deadline. A ONCE consumer without a feasible start is left out\n    of the optimization run (error logged); a DAILY consumer is simply not\n    scheduled on days without a feasible start."
+        "description": "Behaviour when a flexible consumer's deadline cannot be met.\n\nA deadline (``deadline_datetime``) demands that a complete run has *finished*\nbefore that moment. Depending on \"now\", the run duration, the optimization\nhorizon and the allowed time windows, no such start may exist.\n\nPolicies\n--------\n- BEST_EFFORT:\n    Run as early as the remaining constraints allow, i.e. minimize the\n    delay instead of the cost (\"it should have been done by 03:00, so\n    start now\"). A warning is logged. This keeps an optimization request\n    answerable instead of failing it - the usual choice for home\n    automation.\n\n- STRICT:\n    Keep the deadline. A ONCE consumer without a feasible start is left out\n    of the optimization run (error logged; OHMRAKEL42 adds a warning); a\n    DAILY consumer is not scheduled on days without a feasible start\n    (OHMRAKEL42 warns if there is none at all)."
       },
       "ConsumerScheduleMode": {
         "type": "string",

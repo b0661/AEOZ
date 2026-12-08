@@ -2,6 +2,7 @@
 
 from typing import Any
 
+import pandas as pd
 import pytest
 
 from aeoz.core.pydantic import ValidationError
@@ -80,6 +81,18 @@ def settings(**updates) -> ThermalTrackingSettings:
 
 class TestThermalTrackingPolicy:
     """Tests of ``ThermalTrackingPolicy``."""
+
+    def test_lease_counts_elapsed_seconds_through_the_repeated_hour(self) -> None:
+        now = to_datetime("2026-10-25T02:59:00+02:00", in_timezone="UTC")
+        # A standard library date-time in the local zone, as a client may send it.
+        local_now = pd.Timestamp(now.in_timezone("Europe/Berlin")).to_pydatetime()
+        start = now.subtract(minutes=4)
+        value = request(now=now, source_plan=plan(start=start, issued=start))
+
+        proposal = ThermalTrackingPolicy().propose(settings(), value, now=local_now)
+
+        assert proposal.pilot_tracking_allowed
+        assert proposal.valid_until == now.add(seconds=150)
 
     def test_continuous_absence_can_coast_off_but_arrival_and_cold_room_revoke_off(self):
         policy = ThermalTrackingPolicy()

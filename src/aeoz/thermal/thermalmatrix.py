@@ -7,9 +7,11 @@ at run time (OpenBLAS ``DYNAMIC_ARCH``, Accelerate). They sum in different order
 fused multiply-add, so the last bits of a result depend on the machine. The optimizers compare
 values exactly, so one bit can give a different plan for the same input.
 
-Here every operation is done with Python floats in a fixed order, and every sum is correctly
-rounded (``math.fsum``): the same result on every CPU. NumPy arrays appear only at the
-boundary. For matrices of this size the cost is well below a millisecond per call.
+Here every operation is an IEEE 754 addition, multiplication, division or scaling by a power
+of two (``math.ldexp``, exact while the values stay normal) on Python floats, in a fixed order, and every sum is correctly
+rounded (``math.fsum``); no function of the C math library (``exp``, ``log``, ``pow``) is
+used. The result is the same on every CPU. NumPy arrays appear only at the boundary. For
+matrices of this size the cost is well below a millisecond per call.
 """
 
 import math
@@ -43,6 +45,12 @@ _PADE13_COEFFICIENTS = (
     1.0,
 )
 _PADE13_NORM_BOUND = 5.371920351148152
+# Its 8th and 10th power, by multiplication only: the squaring count compares the norms of
+# A^8 and A^10 with them instead of taking roots and logarithms, which come from the C math
+# library and may round differently between platforms.
+_PADE13_BOUND_2 = _PADE13_NORM_BOUND * _PADE13_NORM_BOUND
+_PADE13_BOUND_8 = (_PADE13_BOUND_2 * _PADE13_BOUND_2) * (_PADE13_BOUND_2 * _PADE13_BOUND_2)
+_PADE13_BOUND_10 = _PADE13_BOUND_8 * _PADE13_BOUND_2
 
 
 def _rows(array: np.ndarray) -> Matrix:
@@ -138,10 +146,20 @@ def _exponential(matrix: Matrix) -> Matrix:
     a2 = _product(matrix, matrix)
     a4 = _product(a2, a2)
     a6 = _product(a2, a4)
-    eta = max(_norm(_product(a4, a4)) ** (1 / 8), _norm(_product(a4, a6)) ** (1 / 10))
+    # The fewest squarings s with eta_4 <= bound * 2**s, eta_4 = max(||A^8||^(1/8),
+    # ||A^10||^(1/10)): ||A^8|| <= (bound * 2**s)**8 and ||A^10|| <= (bound * 2**s)**10.
+    norm8 = _norm(_product(a4, a4))
+    norm10 = _norm(_product(a4, a6))
+    if not (math.isfinite(norm8) and math.isfinite(norm10)):
+        raise OverflowError("The powers of the matrix overflow.")
     squarings = 0
-    if eta > _PADE13_NORM_BOUND:
-        squarings = math.ceil(math.log2(eta / _PADE13_NORM_BOUND))
+    # Scaling the norms down never overflows (ldexp raises instead of returning inf).
+    while (
+        math.ldexp(norm8, -8 * squarings) > _PADE13_BOUND_8
+        or math.ldexp(norm10, -10 * squarings) > _PADE13_BOUND_10
+    ):
+        squarings += 1
+    if squarings:
         matrix = _scaled(matrix, -squarings)
         a2 = _scaled(a2, -2 * squarings)
         a4 = _scaled(a4, -4 * squarings)

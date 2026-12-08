@@ -7,6 +7,7 @@ import pytest
 import scipy.linalg
 from test_thermaldistribution import air, buffered, building, water
 
+from aeoz.thermal import thermalmatrix
 from aeoz.thermal.thermaldistribution import _continuous_dynamics
 from aeoz.thermal.thermalmatrix import (
     matrix_exponential,
@@ -92,22 +93,38 @@ class TestMatrixExponential:
                 expected = scipy.linalg.expm(generator)
                 assert relative_error(matrix_exponential(generator), expected) < 1e-12
 
+    def test_a_large_matrix_with_vanishing_powers(self) -> None:
+        """Many squarings: the norm is huge, but the matrix squares to zero."""
+        generator = np.array([[0.0, 1e40], [0.0, 0.0]])
+        np.testing.assert_allclose(
+            matrix_exponential(generator), [[1.0, 1e40], [0.0, 1.0]], rtol=1e-15, atol=0
+        )
+
     def test_a_zero_matrix_gives_the_identity_exactly(self) -> None:
         assert np.array_equal(matrix_exponential(np.zeros((4, 4))), np.eye(4))
 
-    def test_the_result_does_not_depend_on_numpy_linear_algebra(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        generator = distribution_generator(buffered(), 3600.0, True)
-        expected = matrix_exponential(generator)
+    def test_the_core_uses_python_floats_only(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """Exponential, product and solve run without NumPy: no ``@``, no BLAS/LAPACK."""
+        matrix = thermalmatrix._rows(distribution_generator(buffered(), 3600.0, True))
+        # The exponential is always invertible; the generator itself has zero rows.
+        transition = thermalmatrix._exponential(matrix)
+        expected = (
+            transition,
+            thermalmatrix._product(matrix, matrix),
+            thermalmatrix._solve(transition, matrix),
+        )
 
-        def forbidden(*_: object, **__: object) -> None:
-            raise AssertionError("NumPy linear algebra called")
+        class NoNumpy:
+            def __getattr__(self, name: str) -> Any:
+                raise AssertionError(f"numpy.{name} used by the CPU-independent core")
 
-        monkeypatch.setattr(np, "dot", forbidden)
-        monkeypatch.setattr(np, "matmul", forbidden)
-        monkeypatch.setattr(np.linalg, "solve", forbidden)
-        assert np.array_equal(matrix_exponential(generator), expected)
+        monkeypatch.setattr(thermalmatrix, "np", NoNumpy())
+        assert (
+            thermalmatrix._exponential(matrix),
+            thermalmatrix._product(matrix, matrix),
+            thermalmatrix._solve(transition, matrix),
+        ) == expected
+        assert all(type(value) is float for row in expected[0] for value in row)
 
     @pytest.mark.parametrize(
         ("matrix", "message"),

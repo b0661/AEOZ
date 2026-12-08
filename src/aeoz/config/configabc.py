@@ -25,6 +25,7 @@ from aeoz.utils.datetimeutil import (
     DateTime,
     Duration,
     Time,
+    start_of_day,
     to_duration,
 )
 
@@ -305,7 +306,7 @@ class TimeWindow(SettingsBaseModel):
         Returns:
             A tuple containing the start datetime and exclusive end datetime.
         """
-        start_day = reference_date.start_of("day")
+        start_day = start_of_day(reference_date)
 
         # Use Pendulum's default (second occurrence) for ambiguous boundaries,
         # independently of the fold carried by the reference datetime.
@@ -395,7 +396,7 @@ class TimeWindow(SettingsBaseModel):
             True if the datetime and optional duration fit within an applicable
             window; otherwise False.
         """
-        current_day = date_time.start_of("day")
+        current_day = start_of_day(date_time)
 
         # Include earlier starts for overnight and multi-day durations. One
         # extra calendar day covers shorter days at daylight saving transitions.

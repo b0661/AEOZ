@@ -43,7 +43,11 @@ from aeoz.optimization.ohmrakel42.ohmrakel42problem import (
     GridConnection,
     PlanningProblem,
 )
-from aeoz.optimization.ohmrakel42.ohmrakel42report import THERMAL_NOT_PLANNED
+from aeoz.optimization.ohmrakel42.ohmrakel42report import (
+    APPLIANCE_COUNT_INVALID,
+    APPLIANCE_NOT_PLANNED,
+    THERMAL_NOT_PLANNED,
+)
 from aeoz.optimization.ohmrakel42.ohmrakel42request import Ohmrakel42Request
 from aeoz.optimization.ohmrakel42.ohmrakel42result import Ohmrakel42Result
 from aeoz.optimization.ohmrakel42.ohmrakel42searchspace import (
@@ -516,8 +520,13 @@ async def prepare_from_request(
         *task.vehicle_ids,
         *task.appliance_ids,
         *(info.source_id for info in task.thermal),
-        # Heat sources left out of the planning: the run drops them itself.
-        *(name for w in task.warnings if w.code == THERMAL_NOT_PLANNED for name in w.devices),
+        # Heat sources and appliances left out of the planning: the run drops them itself.
+        *(
+            name
+            for w in task.warnings
+            if w.code in (THERMAL_NOT_PLANNED, APPLIANCE_NOT_PLANNED, APPLIANCE_COUNT_INVALID)
+            for name in w.devices
+        ),
     }
     changed = tuple(name for name in dict.fromkeys(request.changed_devices) if name in known)
     unknown = [name for name in request.changed_devices if name not in known]

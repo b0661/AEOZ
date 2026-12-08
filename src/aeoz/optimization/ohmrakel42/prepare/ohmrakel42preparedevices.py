@@ -6,6 +6,7 @@ state of charge comes from the request or from a fresh measurement; where neithe
 device starts at 0 % and a warning says so (as the former optimizer did).
 """
 
+import itertools
 import math
 from dataclasses import dataclass, field, replace
 from typing import Any, Optional
@@ -42,10 +43,24 @@ from aeoz.optimization.ohmrakel42.ohmrakel42objective import (
     FullChargeTarget,
     VehicleTarget,
 )
-from aeoz.optimization.ohmrakel42.ohmrakel42report import PlanningWarning
+from aeoz.optimization.ohmrakel42.ohmrakel42report import (
+    APPLIANCE_COUNT_INVALID,
+    APPLIANCE_CYCLES_REDUCED,
+    APPLIANCE_NOT_PLANNED,
+    APPLIANCE_RULE_STRICT,
+    PlanningWarning,
+)
+from aeoz.optimization.ohmrakel42.prepare.ohmrakel42prepareappliancehistory import (
+    MAX_EXACT_APPLIANCES,
+    MAX_EXACT_CYCLES,
+    OpenOrders,
+    count_of_day,
+    run_ends,
+)
 from aeoz.optimization.ohmrakel42.prepare.ohmrakel42prepareappliances import (
     AppliancePlanInput,
     ApplianceTimes,
+    daily_run_has_no_room,
     plan_appliance,
 )
 from aeoz.optimization.ohmrakel42.prepare.ohmrakel42preparefullcharge import (
@@ -57,6 +72,7 @@ from aeoz.optimization.ohmrakel42.prepare.ohmrakel42preparethermal import (
 )
 from aeoz.utils.datetimeutil import (
     DateTime,
+    start_of_day,
     to_datetime,
 )
 
@@ -272,6 +288,14 @@ def configured_devices(config: Any) -> dict[str, list[Any]]:
     return groups
 
 
+def _seconds(value: Any) -> float:
+    """Return a reported value as a number, NaN if it is none or too large."""
+    try:
+        return float(value)
+    except (OverflowError, TypeError, ValueError):
+        return math.nan
+
+
 def latest_value(
     dates: list[Any], values: list[Any], observation: DateTime
 ) -> Optional[tuple[Any, Any]]:
@@ -310,6 +334,7 @@ class DeviceResolver(ConfigMixin, MeasurementMixin):
         self.vehicle_available = vehicle_available
         self.max_age_seconds = max_age_seconds
         self.warnings: list[PlanningWarning] = []
+        self.many_appliances = False
 
     async def _soc(self, device: BatteriesCommonSettings, *, is_vehicle: bool = False) -> float:
         """Return the state of charge of a storage [%]: request, fresh measurement, else 0.
@@ -754,11 +779,10 @@ class DeviceResolver(ConfigMixin, MeasurementMixin):
             )
             result.inverter_ids.append(device.device_id)
 
-        slot0 = grid.start
+        self.many_appliances = len(groups["home_appliances"]) > MAX_EXACT_APPLIANCES
         for device in groups["home_appliances"]:
             try:
-                times = await self._appliance(device)
-                planned = plan_appliance(times, slot0)
+                appliance = await self._appliance(device)
             except SYSTEM_ERRORS:
                 raise
             except Exception as exc:
@@ -768,6 +792,10 @@ class DeviceResolver(ConfigMixin, MeasurementMixin):
                     exc,
                 )
                 continue
+            if appliance is None:
+                continue
+            planned = appliance
+            times = planned.model
             result.appliance_ids.append(device.device_id)
             result.appliance_inputs.append(planned)
             result.appliances.append(
@@ -797,8 +825,9 @@ class DeviceResolver(ConfigMixin, MeasurementMixin):
         """Return the start of the appliance's run in progress from its measurement, or None.
 
         The latest report at or before the observation holds the run start as UNIX seconds, 0
-        when the device reported the run as finished. An invalid report is logged and treated
-        as no run in progress.
+        when the device reported the run as finished. If several starts are reported since the
+        last 0, the newest is in progress, in whatever order they were reported. An invalid
+        latest report is logged and treated as no run in progress.
         """
         key = device.run_started_measurement_key or f"{device.device_id}.run_started_at"
         try:
@@ -810,16 +839,39 @@ class DeviceResolver(ConfigMixin, MeasurementMixin):
             )
         except KeyError:
             return None
-        latest = latest_value(dates, values, observation)
+        # Of reports at the same time the newest start counts, whatever their order.
+        reports = sorted(
+            zip(dates, values),
+            key=lambda report: (
+                -math.inf if math.isnan(_seconds(report[1])) else _seconds(report[1])
+            ),
+            reverse=True,
+        )
+        latest = latest_value(
+            [date for date, _ in reports], [value for _, value in reports], observation
+        )
         if latest is None:
             return None
         value = latest[1]
-        try:
-            seconds = float(value)
-        except (TypeError, ValueError):
-            seconds = math.nan
+        seconds = _seconds(value)
         if seconds == 0:
             return None
+        # A run is over when the next one starts, also if the older start is reported later.
+        stopped = max(
+            (
+                date.timestamp()
+                for date, zero in reports
+                if _seconds(zero) == 0 and date.timestamp() <= observation.timestamp()
+            ),
+            default=-math.inf,
+        )
+        if math.isfinite(seconds) and 0 < seconds <= observation.timestamp():
+            seconds = max(
+                _seconds(start)
+                for date, start in reports
+                if stopped <= date.timestamp() <= observation.timestamp()
+                and 0 < _seconds(start) <= observation.timestamp()
+            )
         if not math.isfinite(seconds) or seconds < 0 or seconds > observation.timestamp():
             logger.error(
                 "Invalid run start {!r} in '{}' for home appliance '{}'; planned as not running.",
@@ -832,45 +884,192 @@ class DeviceResolver(ConfigMixin, MeasurementMixin):
         timezone = observation.timezone
         return started.in_timezone(timezone) if timezone is not None else started
 
-    async def _completed_cycles(self, device: HomeApplianceCommonSettings, num_cycles: int) -> int:
-        """Return the cycles the appliance completed today from its measurement (0 if unknown)."""
+    async def _run_starts(
+        self, device: HomeApplianceCommonSettings, observation: DateTime
+    ) -> tuple[list[DateTime], dict[float, float], list[float]]:
+        """Return the reported runs of the appliance up to the observation.
+
+        Every report above 0 is a start. A later 0 or a newer start does not take it back.
+
+        Returns:
+            The starts, the time stamp of the last report of each by the one of its start, and
+            the time stamps of the reports as finished (0).
+        """
+        key = device.run_started_measurement_key or f"{device.device_id}.run_started_at"
+        try:
+            dates, values = await self.measurement.key_to_lists(
+                key=key,
+                start_datetime=observation.subtract(hours=RUN_STARTED_LOOKBACK_HOURS),
+                end_datetime=observation.add(seconds=1),
+                dropna=False,
+            )
+        except KeyError:
+            return [], {}, []
+        starts: dict[float, DateTime] = {}
+        reports: dict[float, float] = {}
+        finished: list[float] = []
+        for date, value in zip(dates, values):
+            report = date.timestamp()
+            if report > observation.timestamp() or value is None or value is pd.NA:
+                continue
+            seconds = _seconds(value)
+            if math.isfinite(seconds) and 0 < seconds <= observation.timestamp():
+                started, timezone = to_datetime(seconds), observation.timezone
+                started = started.in_timezone(timezone) if timezone is not None else started
+                start = started.timestamp()
+                starts[start] = started
+                reports[start] = max(report, reports.get(start, report))
+            elif seconds == 0:
+                finished.append(report)
+        return list(starts.values()), reports, finished
+
+    async def _completed_cycles(
+        self, device: HomeApplianceCommonSettings, num_cycles: int
+    ) -> tuple[Optional[int], Optional[str], Optional[float]]:
+        """Return the cycles the appliance completed today, and what the reports tell.
+
+        Without a report the count is 0. A count above the appliance's cycles means that all are
+        done. Any other invalid count is replaced by the last valid one of the day. Without one
+        the count is None: taking it as 0 could start a finished appliance again.
+
+        Returns:
+            The count, why a report was not used, and until when all reports of the day were 0
+            (time stamp, None if the first report is not 0).
+        """
         observation = self.grid.observation
         key = device.cycles_completed_measurement_key or f"{device.device_id}.cycles_completed"
         try:
             dates, counts = await self.measurement.key_to_lists(
                 key=key,
-                start_datetime=observation.start_of("day"),
+                start_datetime=start_of_day(observation),
                 end_datetime=observation.add(seconds=1),
                 dropna=False,
             )
         except KeyError:
-            return 0
-        latest = latest_value(dates, counts, observation)
-        if latest is None:
-            return 0
-        count = latest[1]
-        if not math.isfinite(count) or int(count) != count or not 0 <= count <= num_cycles:
-            logger.error(
-                "OHMRAKEL42: Invalid completed cycle count {!r} in {!r} for {}; ignored "
-                "(none completed).",
-                count,
-                key,
-                device.device_id,
-            )
-            return 0
-        return int(count)
+            return 0, None, None
+        reports = [
+            (date.timestamp(), count)
+            for date, count in zip(dates, counts)
+            if date.timestamp() <= observation.timestamp()
+            and count is not None
+            and count is not pd.NA
+        ]
+        reports.sort(key=lambda report: report[0])
+        none_until = None
+        for moment, _ in itertools.takewhile(lambda report: _seconds(report[1]) == 0, reports):
+            none_until = moment
+        return *count_of_day([count for _, count in reports], num_cycles), none_until
 
-    async def _appliance(self, device: HomeApplianceCommonSettings) -> ApplianceTimes:
-        """Return an appliance with its state: completed cycles and run in progress."""
+    async def _appliance(self, device: HomeApplianceCommonSettings) -> Optional[AppliancePlanInput]:
+        """Return the runs to plan of an appliance, None if it is left out.
+
+        If not all runs fit the windows, the deadline, the minimum gap and the horizon, as many
+        as fit together are planned; a STRICT deadline is never missed. Without any run the
+        appliance is left out, but not if it is running, has completed a cycle or is a daily
+        one. A run in progress is always kept, also if there is no valid count of the completed
+        cycles; then no further run is planned, and without a run in progress the appliance is
+        left out. A warning names what is not planned and the configuration path: the field if
+        it alone is the cause, else the appliance. The other devices are planned.
+        """
         grid = self.grid
         started = await self._run_started(device, grid.observation)
-        completed = await self._completed_cycles(device, device.effective_num_cycles)
-        times = ApplianceTimes(
-            device,
-            grid.slot_duration_h,
-            grid.control_slots,
-            completed_cycles=completed,
-            run_started=started,
-        )
-        times.pin_run_in_progress(grid.start, grid.observation)
-        return times
+        starts, reports, finished = await self._run_starts(device, grid.observation)
+        num_cycles = device.effective_num_cycles
+        count, invalid, none_until = await self._completed_cycles(device, num_cycles)
+        # Without any valid count nothing but a run in progress is planned.
+        completed = num_cycles if count is None else count
+
+        def plan(ignore_deadline: bool = False, ignore_gap: bool = False) -> AppliancePlanInput:
+            times = ApplianceTimes(
+                device,
+                grid.slot_duration_h,
+                grid.control_slots,
+                completed_cycles=completed,
+                run_started=started,
+                ignore_deadline=ignore_deadline,
+                ignore_gap=ignore_gap,
+            )
+            times.reported_starts = starts
+            times.reported_ends = run_ends(reports, finished, times.run_duration_seconds)
+            times.none_completed_until = none_until
+            times.planning_time = grid.observation
+            times.pin_run_in_progress(grid.start, grid.observation)
+            return plan_appliance(
+                times, grid.start, allow_missing=True, strict=self.many_appliances
+            )
+
+        def complete(planned: AppliancePlanInput) -> bool:
+            return not planned.missing_runs and not daily_run_has_no_room(planned, grid.start)
+
+        planned = plan()
+        name = device.device_id
+        if invalid is not None:
+            if count is not None:
+                used = f"{count} completed cycles are assumed"
+            elif planned.model.run_in_progress:
+                used = "only its run in progress is planned"
+            else:
+                used = "it is left out of the plan"
+            message = (
+                f"The count of completed cycles of home appliance {name} is {invalid}; {used}. "
+                f"See devices/home_appliances/{name}/cycles_completed_measurement_key."
+            )
+            logger.error(message)
+            self.warnings.append(
+                PlanningWarning(code=APPLIANCE_COUNT_INVALID, message=message, devices=(name,))
+            )
+        if count is None:
+            if not planned.model.run_in_progress:
+                return None
+            return replace(planned, runs=(), missing_runs=0, open_orders=OpenOrders(num_cycles, 0))
+        if planned.strict_rule:
+            message = (
+                f"Home appliance {name} is planned with the strict rule, as it has more than "
+                f"{MAX_EXACT_CYCLES} cycles per day or there are more than {MAX_EXACT_APPLIANCES} "
+                "appliances: an order that an earlier run may have served is left out. "
+                f"See devices/home_appliances/{name}."
+            )
+            logger.warning(message)
+            self.warnings.append(
+                PlanningWarning(code=APPLIANCE_RULE_STRICT, message=message, devices=(name,))
+            )
+        if complete(planned):
+            return planned
+
+        causes = []
+        if device.deadline_datetime is not None and complete(plan(ignore_deadline=True)):
+            causes.append("/deadline_datetime")
+        if device.min_cycle_gap_h > 0 and complete(plan(ignore_gap=True)):
+            causes.append("/min_cycle_gap_h")
+        path = f"devices/home_appliances/{name}{causes[0] if len(causes) == 1 else ''}"
+        limits = "its windows, the deadline, the horizon and the minimum gap"
+        runs = len(planned.runs)
+        code = APPLIANCE_CYCLES_REDUCED
+        keep = True
+        if runs:
+            message = (
+                f"Only {runs} of {runs + planned.missing_runs} cycles of home appliance {name} "
+                f"are planned: the others do not fit {limits}."
+            )
+        elif planned.model.run_in_progress:
+            message = (
+                f"Only the run in progress of home appliance {name} is planned: no further run "
+                f"fits {limits}."
+            )
+        elif completed and planned.missing_runs:
+            message = (
+                f"No further run of home appliance {name} is planned after its completed cycles: "
+                f"no run fits {limits}."
+            )
+        elif planned.missing_runs:
+            code, keep = APPLIANCE_NOT_PLANNED, False
+            message = (
+                f"Home appliance {name} is left out of the plan: no valid start within {limits}."
+            )
+        else:
+            code = APPLIANCE_NOT_PLANNED
+            message = f"No run of home appliance {name} is planned: no run fits {limits}."
+        message = f"{message} See {path}."
+        logger.error(message)
+        self.warnings.append(PlanningWarning(code=code, message=message, devices=(name,)))
+        return planned if keep else None

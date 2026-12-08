@@ -25,6 +25,8 @@ from aeoz.optimization.ohmrakel42.ohmrakel42parameters import (
 )
 from aeoz.optimization.ohmrakel42.ohmrakel42problem import Plan
 from aeoz.optimization.ohmrakel42.ohmrakel42report import (
+    APPLIANCE_COUNT_INVALID,
+    APPLIANCE_NOT_PLANNED,
     THERMAL_HEAT_PLAN_FAILED,
     THERMAL_NOT_PLANNED,
     THERMAL_PROTECTION_VIOLATED,
@@ -68,7 +70,9 @@ def warm_start_of(task: PlanningTask, plan: Plan) -> WarmStart:
 def devices_of(task: PlanningTask, ids: Sequence[str]) -> list[DeviceRef]:
     """Return the search references of device ids.
 
-    The id of a heat source this task left out (warning ``thermal_not_planned``) is dropped.
+    The id of a heat source or an appliance this task left out (warnings
+    ``thermal_not_planned``, ``appliance_not_planned`` and ``appliance_count_invalid``) is
+    dropped.
 
     Raises:
         ValueError: For an id that is no planned device.
@@ -82,8 +86,13 @@ def devices_of(task: PlanningTask, ids: Sequence[str]) -> list[DeviceRef]:
     ):
         for index, name in enumerate(names):
             known[name] = DeviceRef(kind, index)
-    left_out = {name for w in task.warnings if w.code == THERMAL_NOT_PLANNED for name in w.devices}
-    ids = [name for name in ids if name not in left_out]
+    left_out = {
+        name
+        for warning in task.warnings
+        if warning.code in (THERMAL_NOT_PLANNED, APPLIANCE_NOT_PLANNED, APPLIANCE_COUNT_INVALID)
+        for name in warning.devices
+    }
+    ids = [name for name in ids if name in known or name not in left_out]
     unknown = [name for name in ids if name not in known]
     if unknown:
         raise ValueError(

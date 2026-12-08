@@ -83,6 +83,7 @@ MANY_DEVICES: dict[str, Any] = {
     },
 }
 SOC = {"bat1": 40, "bat2": 70, "ev1": 20, "ev2": 30}
+SOC_BATTERIES = {"bat1": 40, "bat2": 70}
 
 
 def configuration_fallback(name: str) -> Any:
@@ -335,6 +336,153 @@ class TestDeviceResolver:
         adjusted = [w for w in task.warnings if w.code == "vehicle_deadline_adjusted"]
         assert [w.devices for w in adjusted] == ([("ev1",)] if warned else [])
         assert all("as early as possible" in w.message for w in adjusted)
+
+
+class TestApplianceThatDoesNotFit:
+    """Only the appliance is affected, the warnings name it and the other devices are planned."""
+
+    # The planning starts at 10:00 and has 24 hourly slots.
+    PAST_DEADLINE = {"deadline_datetime": "2020-01-01T00:00:00Z", "deadline_policy": "STRICT"}
+    WINDOWS = [
+        {"start_time": "06:00", "duration": "6 hours", "value": 0},
+        {"start_time": "16:00", "duration": "1 hour", "value": 1},
+    ]
+
+    @staticmethod
+    def devices(**washer: Any) -> dict[str, Any]:
+        """Return the battery devices with a dishwasher that fits and the given washer."""
+        return {
+            **{key: MANY_DEVICES[key] for key in ("batteries", "inverters")},
+            "home_appliances": {
+                "dishwasher": DISHWASHER,
+                "washer": {"consumption_wh": 900, "duration_h": 2, **washer},
+            },
+        }
+
+    @pytest.mark.asyncio
+    async def test_is_left_out(
+        self, config_eos: ConfigEOS, fake_measurement: Any, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        task = await resolve_task(config_eos, self.devices(**self.PAST_DEADLINE), SOC_BATTERIES)
+        assert task.appliance_ids == ("dishwasher",)
+        assert len(task.problem.appliances) == len(task.space.appliances) == 1
+        assert [(w.code, w.devices) for w in task.warnings] == [
+            ("appliance_not_planned", ("washer",))
+        ]
+        message = task.warnings[0].message
+        assert "no valid start" in message
+        assert message.endswith("See devices/home_appliances/washer/deadline_datetime.")
+        assert "2020" not in message  # no configuration values
+        assert "washer is left out" in caplog.text
+
+        outcome = run_planning(task)
+        views = ohmrakel42_views(outcome)
+        assert (task.warnings[0].code, task.warnings[0].message) in {
+            (warning.code, warning.message) for warning in views.solution.warnings
+        }
+        assert views.solution.appliance_ids == ["dishwasher"]
+        resources = {
+            getattr(instruction, "resource_id", "")
+            for instruction in views.energy_management_plan.instructions
+        }
+        assert any("dishwasher" in name for name in resources)
+        assert not any("washer" in name.replace("dishwasher", "") for name in resources)
+        # An event on the appliance does not cancel the run either.
+        run_planning(task, changed_devices=["washer"])
+        with pytest.raises(ValueError, match="Unknown devices"):
+            run_planning(task, changed_devices=["dryer"])
+
+    @pytest.mark.asyncio
+    async def test_runs_the_cycles_that_fit(
+        self, config_eos: ConfigEOS, fake_measurement: Any
+    ) -> None:
+        devices = self.devices(cycle_time_windows={"windows": self.WINDOWS})
+        task = await resolve_task(config_eos, devices, SOC_BATTERIES)
+        assert task.appliance_ids == ("dishwasher", "washer")
+        assert task.problem.appliance_cycles[1] == 1
+        assert [(w.code, w.devices) for w in task.warnings] == [
+            ("appliance_cycles_reduced", ("washer",))
+        ]
+        assert "1 of 2 cycles" in task.warnings[0].message
+        # The windows and the duration share the cause.
+        assert task.warnings[0].message.endswith("See devices/home_appliances/washer.")
+        start = int(run_planning(task).plan.appliance_starts[1, 0])
+        assert start in task.space.appliances[1].allowed_starts[0]
+
+    @pytest.mark.asyncio
+    async def test_gap_that_prevents_a_cycle_is_reported(
+        self, config_eos: ConfigEOS, fake_measurement: Any
+    ) -> None:
+        """The search leaves such a cycle out, which was not reported."""
+        devices = self.devices(num_cycles=2, min_cycle_gap_h=23)
+        task = await resolve_task(config_eos, devices, SOC_BATTERIES)
+        assert [(w.code, w.devices) for w in task.warnings] == [
+            ("appliance_cycles_reduced", ("washer",))
+        ]
+        assert task.warnings[0].message.endswith(
+            "minimum gap. See devices/home_appliances/washer/min_cycle_gap_h."
+        )
+        assert sum(run_planning(task).plan.appliance_starts[1] >= 0) == 1
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "extra",
+        [
+            {"num_cycles": 2, **PAST_DEADLINE},
+            # The window is too short for a run on any day.
+            {
+                "schedule_mode": "DAILY",
+                "time_windows": {"windows": [{"start_time": "00:00", "duration": "1 hour"}]},
+            },
+        ],
+        ids=["once", "daily"],
+    )
+    async def test_run_in_progress_is_kept(
+        self, config_eos: ConfigEOS, fake_measurement: Any, extra: dict[str, Any]
+    ) -> None:
+        await resolve_task(config_eos, self.devices(), SOC_BATTERIES)  # sets the run start
+        now = ems_eos.observation_datetime
+        fake_measurement.histories["washer.run_started_at"] = [
+            (now.subtract(seconds=60), now.subtract(minutes=30).timestamp())
+        ]
+        task = await resolve_task(config_eos, self.devices(**extra), SOC_BATTERIES)
+        assert task.appliance_ids == ("dishwasher", "washer")
+        assert task.appliance_pinned_end_slots[1] > 0
+        assert sum(task.problem.appliances[1].pinned_load_wh or ()) > 0.0
+        assert [w.devices for w in task.warnings] == [("washer",)]
+        assert ohmrakel42_views(run_planning(task)).solution.appliance_ids == [
+            "dishwasher",
+            "washer",
+        ]
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("extra", "path"),
+        [
+            (
+                {"time_windows": {"windows": [{"start_time": "12:00", "duration": "1 hour"}]}},
+                "devices/home_appliances/washer.",
+            ),
+            (PAST_DEADLINE, "devices/home_appliances/washer/deadline_datetime."),
+            ({"earliest_start_datetime": "2100-01-01T00:00:00Z"}, None),
+            ({}, None),
+        ],
+        ids=["short-window", "past-strict-deadline", "not-open-yet", "fits"],
+    )
+    async def test_daily_without_room_is_reported_but_not_a_closed_window(
+        self,
+        config_eos: ConfigEOS,
+        fake_measurement: Any,
+        extra: dict[str, Any],
+        path: str | None,
+    ) -> None:
+        devices = self.devices(schedule_mode="DAILY", **extra)
+        task = await resolve_task(config_eos, devices, SOC_BATTERIES)
+        assert task.appliance_ids == ("dishwasher", "washer")
+        assert [w.code for w in task.warnings] == (
+            [] if path is None else ["appliance_not_planned"]
+        )
+        assert all(w.message.endswith(f"See {path}") for w in task.warnings)
 
 
 class TestCheckPlan:
@@ -614,14 +762,19 @@ class TestPlanningResolver:
         assert any("max_home_appliances 1" in m for m in logged_errors(caplog))
 
     @pytest.mark.asyncio
-    async def test_an_invalid_completed_cycle_count_counts_as_none_completed(
+    async def test_an_invalid_completed_cycle_count_leaves_the_appliance_out(
         self, config_eos: ConfigEOS, fake_measurement: Any, caplog: Any
     ) -> None:
+        """Without a valid count of the day, taking it as 0 could start a finished run again."""
         moment = to_datetime("2026-09-16T08:00:00+02:00", in_timezone="Europe/Berlin")
         fake_measurement.histories["dishwasher.cycles_completed"] = [(moment, 7.5)]
         task = await resolve_task(config_eos, MANY_DEVICES, SOC)
-        assert "dishwasher" in task.appliance_ids
-        assert any("completed cycle count" in m for m in logged_errors(caplog))
+        assert "dishwasher" not in task.appliance_ids
+        assert "washer" in task.appliance_ids
+        assert [(w.code, w.devices) for w in task.warnings] == [
+            ("appliance_count_invalid", ("dishwasher",))
+        ]
+        assert any("count of completed cycles" in m for m in logged_errors(caplog))
 
     @pytest.mark.asyncio
     async def test_an_appliance_that_cannot_be_planned_is_left_out(

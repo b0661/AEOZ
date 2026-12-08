@@ -152,7 +152,8 @@ def import_headroom(
 ) -> np.ndarray:
     """Return per slot the energy a device can draw within the grid import limit [Wh].
 
-    Grid charging of the batteries that shave peaks is cut for every other device.
+    Grid charging of the batteries that shave peaks is cut for every other device. Without a
+    grid import limit the headroom is unlimited.
     """
     limit_w = problem.grid.import_limit_w
     if limit_w is None:

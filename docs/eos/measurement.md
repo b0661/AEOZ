@@ -202,5 +202,6 @@ presence of people, for the heat planning of OHMRAKEL42 (thermal zones and the p
 - `GET /v1/measurement/samples` returns the stored samples of any channel with their quality, for
   at most 90 days.
 
-Measurements keep their recorded resolution for 8 days and are compacted to 15 minutes afterwards
-(1 hour after 14 days), so the thermal state estimation finds the room history of up to a week.
+Measurements are never compacted: they keep their recorded resolution, so meter outages stay
+unknown and the thermal state estimation finds the room history of up to a week.
+`database.keep_duration_h` limits their history.

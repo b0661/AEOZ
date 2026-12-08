@@ -7012,7 +7012,8 @@
        0.0,
        0.0
       ]
-     }
+     },
+     "tail_pv_charge_switchable": false
     },
     "vehicle_targets": [
      {

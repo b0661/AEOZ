@@ -53,8 +53,9 @@ With direct marketing enabled, each battery can sell stored energy at the power 
 its `grid_export_rates`. An empty list disables sales from that battery. PV surplus can still
 feed into the grid within the connection limit. Beyond the control horizon, EOS pools the
 stored energy of all house batteries to estimate its future value. This preview uses only
-export levels shared by all of them. If they share none, the preview assigns no sale value
-to stored energy. Within the control horizon, each battery keeps its own export levels.
+export levels shared by all of them and limits each level to the combined output of the
+individual battery and inverter pairs. If they share no level, the preview assigns no sale
+value to stored energy. Within the control horizon, each battery keeps its own export levels.
 
 plan then charges beyond the target where the energy costs less than it is worth. A vehicle whose
 value steps are too large for its capacity (not a finite number) is planned without them, with an

@@ -2,9 +2,11 @@
 
 import functools
 from collections.abc import Callable
+from datetime import datetime
 from typing import Any
 
 import numpy as np
+import pandas as pd
 import pytest
 
 from aeoz.core.pydantic import ValidationError
@@ -349,6 +351,55 @@ class TestPresenceCalendar:
         start_epoch, end_epoch = absence.resolve("Europe/Berlin")
         assert end_epoch is not None
         assert end_epoch - start_epoch == 600
+
+    def test_aware_gap_absence_uses_the_supplied_offset_for_validation(self) -> None:
+        after_gap = _berlin_stdlib_datetime("2026-03-29T01:05:00Z")
+        # A caller-supplied wall time in the gap carries an explicit ZoneInfo offset.
+        in_gap = after_gap.replace(hour=2, minute=55, fold=0)
+        with pytest.raises(ValidationError, match="Absence end must be after its start"):
+            PresenceAbsence(start=in_gap, end=after_gap)
+
+
+def _berlin_stdlib_datetime(instant: str) -> datetime:
+    """Return a standard library date-time in Europe/Berlin, as a client may send it."""
+    utc = to_datetime(instant, in_timezone="UTC")
+    return pd.Timestamp(utc).tz_convert("Europe/Berlin").to_pydatetime()
+
+
+class TestPresenceCorrection:
+    """Validate manual leases using elapsed time and preserve caller offsets."""
+
+    @pytest.mark.parametrize(
+        ("issued_utc", "valid_utc"),
+        [
+            pytest.param("2026-10-25T00:59:00Z", "2026-10-25T01:01:00Z", id="repeated-hour"),
+            pytest.param("2026-03-26T11:00:00Z", "2026-04-02T11:00:00Z", id="spring-seven-days"),
+            pytest.param("2026-10-22T11:00:00Z", "2026-10-29T11:00:00Z", id="fall-seven-days"),
+        ],
+    )
+    def test_accepts_elapsed_lease_across_clock_changes(
+        self, issued_utc: str, valid_utc: str
+    ) -> None:
+        issued_at = _berlin_stdlib_datetime(issued_utc)
+        valid_until = _berlin_stdlib_datetime(valid_utc)
+        assert issued_at.tzinfo is valid_until.tzinfo
+
+        correction = PresenceCorrection(
+            zone_id="area1", kind="away", issued_at=issued_at, valid_until=valid_until
+        )
+
+        serialized = correction.model_dump(mode="json")
+        assert serialized["issued_at"] == issued_at.isoformat()
+        assert serialized["valid_until"] == valid_until.isoformat()
+
+    def test_rejects_elapsed_lease_over_seven_days_after_fall_change(self) -> None:
+        issued_at = _berlin_stdlib_datetime("2026-10-22T11:00:00Z")
+        valid_until = _berlin_stdlib_datetime("2026-10-29T12:00:00Z")
+
+        with pytest.raises(ValidationError, match="at most seven days"):
+            PresenceCorrection(
+                zone_id="area1", kind="away", issued_at=issued_at, valid_until=valid_until
+            )
 
 
 class TestPresenceDataRecord:

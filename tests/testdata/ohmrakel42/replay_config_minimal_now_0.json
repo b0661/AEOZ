@@ -868,6 +868,7 @@
    "inverter_ids": [],
    "appliance_ids": [],
    "appliance_pinned_end_slots": [],
+   "appliance_run_seconds": [],
    "thermal": [],
    "warnings": []
   },

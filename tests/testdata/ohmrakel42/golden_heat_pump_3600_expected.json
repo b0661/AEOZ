@@ -4,7 +4,7 @@
   "optimization_solution": {
    "comment": "OHMRAKEL42 optimization solution.",
    "fitness_score": [
-    1.716715017018141
+    1.680695346550421
    ],
    "generated_at": "<masked>",
    "id": "optimization-ohmrakel42@<now>",
@@ -16,6 +16,8 @@
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
       "hp1_planned_electric_w": 810.001557152098,
       "hp1_planned_heat_w": 2810.305574604511,
+      "hp1_presence_comfort_weight": 0.95,
+      "hp1_presence_probability": 0.95,
       "hp1_room_temperature_c": 20.8,
       "loadforecast_energy_wh": 1053.07,
       "pvforecast_ac_energy_wh": 930.28,
@@ -27,6 +29,8 @@
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
       "hp1_planned_electric_w": 552.5414558947102,
       "hp1_planned_heat_w": 1888.5984121030626,
+      "hp1_presence_comfort_weight": 0.95,
+      "hp1_presence_probability": 0.95,
       "hp1_room_temperature_c": 23.0,
       "loadforecast_energy_wh": 1063.91,
       "pvforecast_ac_energy_wh": 1043.25,
@@ -38,6 +42,8 @@
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
       "hp1_planned_electric_w": 528.5080324228248,
       "hp1_planned_heat_w": 1802.5587560737129,
+      "hp1_presence_comfort_weight": 0.02,
+      "hp1_presence_probability": 0.02,
       "hp1_room_temperature_c": 23.0,
       "loadforecast_energy_wh": 1320.56,
       "pvforecast_ac_energy_wh": 1106.74,
@@ -49,6 +55,8 @@
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
       "hp1_planned_electric_w": 507.79945529284447,
       "hp1_planned_heat_w": 1728.4220499483831,
+      "hp1_presence_comfort_weight": 0.02,
+      "hp1_presence_probability": 0.02,
       "hp1_room_temperature_c": 23.0,
       "loadforecast_energy_wh": 1132.03,
       "pvforecast_ac_energy_wh": 1161.69,
@@ -60,6 +68,8 @@
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
       "hp1_planned_electric_w": 489.9557566100484,
       "hp1_planned_heat_w": 1664.5416086639732,
+      "hp1_presence_comfort_weight": 0.02,
+      "hp1_presence_probability": 0.02,
       "hp1_room_temperature_c": 23.0,
       "loadforecast_energy_wh": 1163.67,
       "pvforecast_ac_energy_wh": 6018.82,
@@ -71,6 +81,8 @@
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
       "hp1_planned_electric_w": 474.5806016351831,
       "hp1_planned_heat_w": 1609.4985538539554,
+      "hp1_presence_comfort_weight": 0.02,
+      "hp1_presence_probability": 0.02,
       "hp1_room_temperature_c": 23.0,
       "loadforecast_energy_wh": 1176.82,
       "pvforecast_ac_energy_wh": 5519.07,
@@ -82,6 +94,8 @@
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
       "hp1_planned_electric_w": 461.33248560814843,
       "hp1_planned_heat_w": 1562.0702984771713,
+      "hp1_presence_comfort_weight": 0.02,
+      "hp1_presence_probability": 0.02,
       "hp1_room_temperature_c": 23.0,
       "loadforecast_energy_wh": 1216.22,
       "pvforecast_ac_energy_wh": 3969.88,
@@ -93,6 +107,8 @@
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
       "hp1_planned_electric_w": 449.91714842600584,
       "hp1_planned_heat_w": 1521.2033913651007,
+      "hp1_presence_comfort_weight": 0.95,
+      "hp1_presence_probability": 0.95,
       "hp1_room_temperature_c": 23.0,
       "loadforecast_energy_wh": 1103.78,
       "pvforecast_ac_energy_wh": 3017.96,
@@ -104,6 +120,8 @@
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
       "hp1_planned_electric_w": 440.0810386941708,
       "hp1_planned_heat_w": 1485.9901185251313,
+      "hp1_presence_comfort_weight": 0.95,
+      "hp1_presence_probability": 0.95,
       "hp1_room_temperature_c": 23.0,
       "loadforecast_energy_wh": 1129.12,
       "pvforecast_ac_energy_wh": 1943.07,
@@ -115,6 +133,8 @@
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
       "hp1_planned_electric_w": 5.0,
       "hp1_planned_heat_w": 0.0,
+      "hp1_presence_comfort_weight": 0.95,
+      "hp1_presence_probability": 0.95,
       "hp1_room_temperature_c": 23.0,
       "loadforecast_energy_wh": 1178.71,
       "pvforecast_ac_energy_wh": 1007.17,
@@ -126,6 +146,8 @@
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
       "hp1_planned_electric_w": 5.0,
       "hp1_planned_heat_w": 0.0,
+      "hp1_presence_comfort_weight": 0.95,
+      "hp1_presence_probability": 0.95,
       "hp1_room_temperature_c": 21.10541573111349,
       "loadforecast_energy_wh": 1050.98,
       "pvforecast_ac_energy_wh": 319.67,
@@ -137,6 +159,8 @@
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
       "hp1_planned_electric_w": 129.6842865952645,
       "hp1_planned_heat_w": 388.42907557161436,
+      "hp1_presence_comfort_weight": 0.95,
+      "hp1_presence_probability": 0.95,
       "hp1_room_temperature_c": 20.106345125580454,
       "loadforecast_energy_wh": 988.56,
       "pvforecast_ac_energy_wh": 7.88,
@@ -148,6 +172,8 @@
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
       "hp1_planned_electric_w": 161.0805018965045,
       "hp1_planned_heat_w": 516.4895713297858,
+      "hp1_presence_comfort_weight": 0.95,
+      "hp1_presence_probability": 0.95,
       "hp1_room_temperature_c": 20.0,
       "loadforecast_energy_wh": 912.38,
       "pvforecast_ac_energy_wh": 0.0,
@@ -159,6 +185,8 @@
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
       "hp1_planned_electric_w": 182.31095688457373,
       "hp1_planned_heat_w": 592.6025023473152,
+      "hp1_presence_comfort_weight": 0.95,
+      "hp1_presence_probability": 0.95,
       "hp1_room_temperature_c": 19.999999999999996,
       "loadforecast_energy_wh": 704.61,
       "pvforecast_ac_energy_wh": 0.0,
@@ -170,6 +198,8 @@
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
       "hp1_planned_electric_w": 201.46011904765132,
       "hp1_planned_heat_w": 658.1857724298851,
+      "hp1_presence_comfort_weight": 0.95,
+      "hp1_presence_probability": 0.95,
       "hp1_room_temperature_c": 19.999999999999996,
       "loadforecast_energy_wh": 516.37,
       "pvforecast_ac_energy_wh": 0.0,
@@ -181,6 +211,8 @@
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
       "hp1_planned_electric_w": 217.9601362879118,
       "hp1_planned_heat_w": 714.6960822710942,
+      "hp1_presence_comfort_weight": 0.95,
+      "hp1_presence_probability": 0.95,
       "hp1_room_temperature_c": 20.0,
       "loadforecast_energy_wh": 868.05,
       "pvforecast_ac_energy_wh": 0.0,
@@ -192,6 +224,8 @@
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
       "hp1_planned_electric_w": 232.1774982074756,
       "hp1_planned_heat_w": 763.3886088000222,
+      "hp1_presence_comfort_weight": 0.95,
+      "hp1_presence_probability": 0.95,
       "hp1_room_temperature_c": 20.0,
       "loadforecast_energy_wh": 694.34,
       "pvforecast_ac_energy_wh": 0.0,
@@ -203,6 +237,8 @@
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
       "hp1_planned_electric_w": 244.42799328324213,
       "hp1_planned_heat_w": 805.3448845032128,
+      "hp1_presence_comfort_weight": 0.95,
+      "hp1_presence_probability": 0.95,
       "hp1_room_temperature_c": 20.0,
       "loadforecast_energy_wh": 608.79,
       "pvforecast_ac_energy_wh": 0.0,
@@ -214,6 +250,8 @@
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
       "hp1_planned_electric_w": 254.98372299248322,
       "hp1_planned_heat_w": 841.4968198486968,
+      "hp1_presence_comfort_weight": 0.95,
+      "hp1_presence_probability": 0.95,
       "hp1_room_temperature_c": 20.0,
       "loadforecast_energy_wh": 556.31,
       "pvforecast_ac_energy_wh": 0.0,
@@ -225,6 +263,8 @@
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
       "hp1_planned_electric_w": 264.0791455860542,
       "hp1_planned_heat_w": 872.6474023853798,
+      "hp1_presence_comfort_weight": 0.95,
+      "hp1_presence_probability": 0.95,
       "hp1_room_temperature_c": 20.0,
       "loadforecast_energy_wh": 488.89,
       "pvforecast_ac_energy_wh": 0.0,
@@ -236,6 +276,8 @@
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
       "hp1_planned_electric_w": 271.9162837502889,
       "hp1_planned_heat_w": 899.4885322751495,
+      "hp1_presence_comfort_weight": 0.95,
+      "hp1_presence_probability": 0.95,
       "hp1_room_temperature_c": 20.0,
       "loadforecast_energy_wh": 506.91,
       "pvforecast_ac_energy_wh": 0.0,
@@ -247,6 +289,8 @@
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
       "hp1_planned_electric_w": 278.6692118273991,
       "hp1_planned_heat_w": 922.6163904110643,
+      "hp1_presence_comfort_weight": 0.95,
+      "hp1_presence_probability": 0.95,
       "hp1_room_temperature_c": 20.0,
       "loadforecast_energy_wh": 804.89,
       "pvforecast_ac_energy_wh": 5.04,
@@ -258,6 +302,8 @@
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
       "hp1_planned_electric_w": 284.4879222621255,
       "hp1_planned_heat_w": 942.5446804700792,
+      "hp1_presence_comfort_weight": 0.95,
+      "hp1_presence_probability": 0.95,
       "hp1_room_temperature_c": 20.0,
       "loadforecast_energy_wh": 1141.98,
       "pvforecast_ac_energy_wh": 335.59,
@@ -267,8 +313,10 @@
       "date_time": "2026-09-17T09:00:00+02:00",
       "elec_price_amt_kwh": 0.243,
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
-      "hp1_planned_electric_w": 514.1282139254157,
-      "hp1_planned_heat_w": 1728.0367547550602,
+      "hp1_planned_electric_w": 476.5706370392057,
+      "hp1_planned_heat_w": 1593.5806295024283,
+      "hp1_presence_comfort_weight": 0.95,
+      "hp1_presence_probability": 0.95,
       "hp1_room_temperature_c": 20.0,
       "loadforecast_energy_wh": 1056.97,
       "pvforecast_ac_energy_wh": 705.32,
@@ -284,6 +332,8 @@
      "feed_in_tariff_amt_kwh": "float64",
      "hp1_planned_electric_w": "float64",
      "hp1_planned_heat_w": "float64",
+     "hp1_presence_comfort_weight": "float64",
+     "hp1_presence_probability": "object",
      "hp1_room_temperature_c": "float64",
      "loadforecast_energy_wh": "float64",
      "pvforecast_ac_energy_wh": "float64",
@@ -1264,17 +1314,17 @@
       "bat1_self_consumption_op_factor": 1.0,
       "bat1_self_consumption_op_mode": 1.0,
       "bat1_soc_factor": 0.10249283842794092,
-      "costs_amt": 0.23579519846677832,
+      "costs_amt": 0.22756638330525317,
       "date_time": "2026-09-17T09:00:00+02:00",
       "genetic_ac_charge_factor": 0.0,
       "genetic_battery_grid_export_allowed_factor": 0.0,
       "genetic_dc_charge_factor": 1.0,
       "genetic_discharge_allowed_factor": 1.0,
       "genetic_ev_charge_factor": 0.0,
-      "grid_consumption_energy_wh": 970.3506109743964,
+      "grid_consumption_energy_wh": 936.487174095692,
       "grid_feedin_energy_wh": 0.0,
-      "load_energy_wh": 1571.0982139254156,
-      "losses_energy_wh": 5.873945454600083,
+      "load_energy_wh": 1533.5406370392056,
+      "losses_energy_wh": 5.96629895478771,
       "revenue_amt": 0.0
      }
     },
@@ -1324,8 +1374,8 @@
     },
     "tz": "Europe/Berlin"
    },
-   "total_costs_amt": 1.9641248572726677,
-   "total_losses_energy_wh": 1509.18386880025,
+   "total_costs_amt": 1.9558960421111427,
+   "total_losses_energy_wh": 1509.2762223004377,
    "total_revenues_amt": 0.35444668101496907,
    "valid_from": "2026-09-16T10:00:00+02:00",
    "valid_until": "<masked>"
@@ -1550,7 +1600,7 @@
      899.4885322751495,
      922.6163904110643,
      942.5446804700792,
-     1728.0367547550602
+     1593.5806295024283
     ]
    },
    "energy_management_plan_id": "plan-ohmrakel42@<now>",
@@ -1560,21 +1610,21 @@
    "interval_seconds": 3600,
    "objective": {
     "ac_break_even_penalty_eur": 0.0,
-    "balance_eur": 1.6096781762576986,
+    "balance_eur": 1.6014493610961735,
     "comfort_penalty_eur": 3.3750779948604757e-15,
     "full_charge_penalty_eur": 0.0,
-    "heat_terminal_eur": 0.10703684076043918,
+    "heat_terminal_eur": 0.07924598545424419,
     "import_limit_penalty_eur": 0.0,
     "protection_penalty_eur": 0.0,
     "terminal_value_eur": 0.0,
-    "total_eur": 1.716715017018141,
+    "total_eur": 1.680695346550421,
     "vehicle_target_penalty_eur": 0.0,
     "vehicle_value_eur": 0.0
    },
    "observation_datetime": "2026-09-16T10:00:00+02:00",
    "optimization_solution_id": "optimization-ohmrakel42@<now>",
    "start_datetime": "2026-09-16T10:00:00+02:00",
-   "start_objective_eur": 10219.390739589207,
+   "start_objective_eur": 10219.353017887495,
    "statistics": {
     "accepted": {
      "battery": 2,
@@ -1582,26 +1632,23 @@
     },
     "clipped_slots": 0,
     "excess_eur": {
-     "thermal": 0.130435
+     "thermal": 0.131274
     },
     "excess_max_eur": {
-     "thermal": 0.032609
+     "thermal": 0.032819
     },
     "full_simulations": 12,
-    "partial_simulations": 8,
+    "partial_simulations": 4,
     "passes": 6,
-    "pruned": {
-     "battery": 2
-    },
+    "pruned": {},
     "rejected": {
-     "battery": 2,
      "thermal": 4
     },
     "seconds": "<masked>",
     "starts": 4,
     "stop": "converged",
     "unchanged": {
-     "battery": 2
+     "battery": 4
     },
     "winner": "cold"
    },
@@ -1617,7 +1664,7 @@
     }
    },
    "terminal_value": {
-    "battery_energy_wh": 101.36700626490067,
+    "battery_energy_wh": 104.44437265675319,
     "continuation_curve": null,
     "continuation_mode": "FIXED",
     "continuation_value_euro": 0.0,
@@ -1648,7 +1695,7 @@
       "end_datetime": "2026-09-16T09:00:00Z",
       "heating_allowed": true,
       "max_temperature_c": 23.0,
-      "min_temperature_c": 20.0,
+      "min_temperature_c": 14.0,
       "start_datetime": "2026-09-16T08:00:00Z",
       "target_temperature_c": 23.0
      },
@@ -1656,7 +1703,7 @@
       "end_datetime": "2026-09-16T10:00:00Z",
       "heating_allowed": true,
       "max_temperature_c": 23.0,
-      "min_temperature_c": 20.0,
+      "min_temperature_c": 14.0,
       "start_datetime": "2026-09-16T09:00:00Z",
       "target_temperature_c": 23.0
      },
@@ -1664,7 +1711,7 @@
       "end_datetime": "2026-09-16T11:00:00Z",
       "heating_allowed": true,
       "max_temperature_c": 23.0,
-      "min_temperature_c": 17.0,
+      "min_temperature_c": 14.0,
       "start_datetime": "2026-09-16T10:00:00Z",
       "target_temperature_c": 23.0
      },
@@ -1672,7 +1719,7 @@
       "end_datetime": "2026-09-16T12:00:00Z",
       "heating_allowed": true,
       "max_temperature_c": 23.0,
-      "min_temperature_c": 17.0,
+      "min_temperature_c": 14.0,
       "start_datetime": "2026-09-16T11:00:00Z",
       "target_temperature_c": 23.0
      },
@@ -1680,7 +1727,7 @@
       "end_datetime": "2026-09-16T13:00:00Z",
       "heating_allowed": true,
       "max_temperature_c": 23.0,
-      "min_temperature_c": 17.0,
+      "min_temperature_c": 14.0,
       "start_datetime": "2026-09-16T12:00:00Z",
       "target_temperature_c": 23.0
      },
@@ -1688,7 +1735,7 @@
       "end_datetime": "2026-09-16T14:00:00Z",
       "heating_allowed": true,
       "max_temperature_c": 23.0,
-      "min_temperature_c": 17.0,
+      "min_temperature_c": 14.0,
       "start_datetime": "2026-09-16T13:00:00Z",
       "target_temperature_c": 23.0
      },
@@ -1696,7 +1743,7 @@
       "end_datetime": "2026-09-16T15:00:00Z",
       "heating_allowed": true,
       "max_temperature_c": 23.0,
-      "min_temperature_c": 17.0,
+      "min_temperature_c": 14.0,
       "start_datetime": "2026-09-16T14:00:00Z",
       "target_temperature_c": 23.0
      },
@@ -1704,7 +1751,7 @@
       "end_datetime": "2026-09-16T16:00:00Z",
       "heating_allowed": true,
       "max_temperature_c": 23.0,
-      "min_temperature_c": 20.0,
+      "min_temperature_c": 14.0,
       "start_datetime": "2026-09-16T15:00:00Z",
       "target_temperature_c": 23.0
      },
@@ -1712,7 +1759,7 @@
       "end_datetime": "2026-09-16T17:00:00Z",
       "heating_allowed": true,
       "max_temperature_c": 23.0,
-      "min_temperature_c": 20.0,
+      "min_temperature_c": 14.0,
       "start_datetime": "2026-09-16T16:00:00Z",
       "target_temperature_c": 23.0
      },
@@ -1720,7 +1767,7 @@
       "end_datetime": "2026-09-16T18:00:00Z",
       "heating_allowed": true,
       "max_temperature_c": 23.0,
-      "min_temperature_c": 20.0,
+      "min_temperature_c": 14.0,
       "start_datetime": "2026-09-16T17:00:00Z",
       "target_temperature_c": 21.10541573111349
      },
@@ -1728,7 +1775,7 @@
       "end_datetime": "2026-09-16T19:00:00Z",
       "heating_allowed": true,
       "max_temperature_c": 23.0,
-      "min_temperature_c": 19.906345125580454,
+      "min_temperature_c": 14.0,
       "start_datetime": "2026-09-16T18:00:00Z",
       "target_temperature_c": 20.106345125580454
      },
@@ -1736,7 +1783,7 @@
       "end_datetime": "2026-09-16T20:00:00Z",
       "heating_allowed": true,
       "max_temperature_c": 23.0,
-      "min_temperature_c": 19.8,
+      "min_temperature_c": 14.0,
       "start_datetime": "2026-09-16T19:00:00Z",
       "target_temperature_c": 20.0
      },
@@ -1744,7 +1791,7 @@
       "end_datetime": "2026-09-16T21:00:00Z",
       "heating_allowed": true,
       "max_temperature_c": 23.0,
-      "min_temperature_c": 19.799999999999997,
+      "min_temperature_c": 14.0,
       "start_datetime": "2026-09-16T20:00:00Z",
       "target_temperature_c": 19.999999999999996
      },
@@ -1752,7 +1799,7 @@
       "end_datetime": "2026-09-16T22:00:00Z",
       "heating_allowed": true,
       "max_temperature_c": 23.0,
-      "min_temperature_c": 19.799999999999997,
+      "min_temperature_c": 14.0,
       "start_datetime": "2026-09-16T21:00:00Z",
       "target_temperature_c": 19.999999999999996
      },
@@ -1760,7 +1807,7 @@
       "end_datetime": "2026-09-16T23:00:00Z",
       "heating_allowed": true,
       "max_temperature_c": 23.0,
-      "min_temperature_c": 19.799999999999997,
+      "min_temperature_c": 14.0,
       "start_datetime": "2026-09-16T22:00:00Z",
       "target_temperature_c": 20.0
      },
@@ -1768,7 +1815,7 @@
       "end_datetime": "2026-09-17T00:00:00Z",
       "heating_allowed": true,
       "max_temperature_c": 23.0,
-      "min_temperature_c": 19.8,
+      "min_temperature_c": 14.0,
       "start_datetime": "2026-09-16T23:00:00Z",
       "target_temperature_c": 20.0
      },
@@ -1776,7 +1823,7 @@
       "end_datetime": "2026-09-17T01:00:00Z",
       "heating_allowed": true,
       "max_temperature_c": 23.0,
-      "min_temperature_c": 19.8,
+      "min_temperature_c": 14.0,
       "start_datetime": "2026-09-17T00:00:00Z",
       "target_temperature_c": 20.0
      },
@@ -1784,7 +1831,7 @@
       "end_datetime": "2026-09-17T02:00:00Z",
       "heating_allowed": true,
       "max_temperature_c": 23.0,
-      "min_temperature_c": 19.8,
+      "min_temperature_c": 14.0,
       "start_datetime": "2026-09-17T01:00:00Z",
       "target_temperature_c": 20.0
      },
@@ -1792,7 +1839,7 @@
       "end_datetime": "2026-09-17T03:00:00Z",
       "heating_allowed": true,
       "max_temperature_c": 23.0,
-      "min_temperature_c": 19.8,
+      "min_temperature_c": 14.0,
       "start_datetime": "2026-09-17T02:00:00Z",
       "target_temperature_c": 20.0
      },
@@ -1800,7 +1847,7 @@
       "end_datetime": "2026-09-17T04:00:00Z",
       "heating_allowed": true,
       "max_temperature_c": 23.0,
-      "min_temperature_c": 19.8,
+      "min_temperature_c": 14.0,
       "start_datetime": "2026-09-17T03:00:00Z",
       "target_temperature_c": 20.0
      },
@@ -1808,7 +1855,7 @@
       "end_datetime": "2026-09-17T05:00:00Z",
       "heating_allowed": true,
       "max_temperature_c": 23.0,
-      "min_temperature_c": 19.8,
+      "min_temperature_c": 14.0,
       "start_datetime": "2026-09-17T04:00:00Z",
       "target_temperature_c": 20.0
      },
@@ -1816,7 +1863,7 @@
       "end_datetime": "2026-09-17T06:00:00Z",
       "heating_allowed": true,
       "max_temperature_c": 23.0,
-      "min_temperature_c": 19.8,
+      "min_temperature_c": 14.0,
       "start_datetime": "2026-09-17T05:00:00Z",
       "target_temperature_c": 20.0
      },
@@ -1824,7 +1871,7 @@
       "end_datetime": "2026-09-17T07:00:00Z",
       "heating_allowed": true,
       "max_temperature_c": 23.0,
-      "min_temperature_c": 19.8,
+      "min_temperature_c": 14.0,
       "start_datetime": "2026-09-17T06:00:00Z",
       "target_temperature_c": 20.0
      },
@@ -1832,9 +1879,9 @@
       "end_datetime": "2026-09-17T08:00:00Z",
       "heating_allowed": true,
       "max_temperature_c": 23.0,
-      "min_temperature_c": 19.8,
+      "min_temperature_c": 14.0,
       "start_datetime": "2026-09-17T07:00:00Z",
-      "target_temperature_c": 21.0
+      "target_temperature_c": 20.825000000000003
      }
     ],
     "issued_at": "<masked>",

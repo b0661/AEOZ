@@ -328,20 +328,20 @@ def thermal_plans_of(
     """Return one ``ThermalPlan`` per heat source: temperature targets and limits per slot.
 
     The target of a slot is the planned room temperature at its END, held within the comfort
-    band the model holds it against: that of the FOLLOWING slot (the plan preheats for it, and lets
-    the room fall towards a lower one). The limits are the band of the slot, widened where the
-    target lies outside of it. In a barred slot the heat pump does not run, so there is no lower
-    bound for the target (the room temperature without heat) and ``heating_allowed`` is False.
+    operating band of the FOLLOWING slot (the plan preheats for it, and lets the room fall
+    towards a lower one). When heating is available the target also respects the protection
+    minimum of the current slot. The limits are the band of the slot, widened where the target
+    lies outside of it. In a barred slot the heat pump cannot raise the end temperature. Its target
+    and lower limit may then fall below protection and ``heating_allowed`` is False.
     The device regulates towards the target during the slot, so the planned temperature at the
     start (which the room has already) would never ask it to heat or to lower the temperature. The
     heat and electric power are forecast columns of the solution, not set points.
 
-    With a weighted device (``ThermalParams.tiered``: a shortfall below the comfort minimum is
-    priced by presence probability) the plan lets the room fall below the minimum on purpose; the
-    executor heats when the room is below ``min_temperature_c`` and would fight the plan if that
-    stayed at the comfort minimum. The target then follows the planned room temperature (not
-    lifted to the minimum, never below the protection minimum) and the lower limit lies
-    ``PLAN_MARGIN_K`` below the lowest planned temperature of the slot, never below protection.
+    The current operating band's minimum caps the executor's lower limit. With tiered shortfall
+    prices, the planned room temperature may fall below this band. The lower limit then allows
+    ``PLAN_MARGIN_K`` below the lowest planned temperature, down to the current protection
+    minimum when heating is available. The occupied comfort minimum prices the shortfall in
+    the optimization. With a presence forecast the operating band uses the protection minimum.
     """
     thermal = result.thermal
     plans: list[ThermalPlan] = []
@@ -350,21 +350,27 @@ def thermal_plans_of(
     now = task.grid.observation  # the run moment: the plan is issued for it
     slots = task.problem.slots
     for number, info in enumerate(task.thermal):
-        room = thermal.temperature_c[number][1 : slots + 1, 0]  # at the end of each slot
+        room = thermal.temperature_c[number][: slots + 1, 0]  # at slot boundaries
+        tiered = info.params.tiered
+        protection = info.params.protection_min_c
+        if protection is None:
+            protection = np.full(slots, -np.inf)
         intervals = []
         for slot in range(slots):
             band = info.bands[slot]
-            following = info.bands[min(slot + 1, slots - 1)]  # holds the room at the slot end
+            next_slot = min(slot + 1, slots - 1)
+            following = info.bands[next_slot]
             barred = info.params.heat_range_w(slot) is None  # the heat pump must not run
-            lowest = -np.inf if barred else following.min_temperature_c
-            protection = float(info.params.protection_min_c[min(slot + 1, slots - 1)])  # type: ignore[index]
-            if info.params.tiered and not barred:
-                lowest = protection
-            target = float(min(max(room[slot], lowest), following.max_temperature_c))
-            floor = min(band.min_temperature_c, target)
-            if info.params.tiered:
-                planned = min(thermal.temperature_c[number][slot, 0], room[slot])
-                floor = max(min(floor, planned - PLAN_MARGIN_K), protection)
+            current_protection = float(protection[slot])
+            target_min = following.min_temperature_c
+            floor = band.min_temperature_c
+            if tiered:
+                target_min = float(protection[next_slot])
+                planned_low = min(room[slot], room[slot + 1])
+                floor = max(current_protection, min(floor, planned_low - PLAN_MARGIN_K))
+            target = float(min(room[slot + 1], following.max_temperature_c))
+            if not barred:
+                target = max(target, target_min, current_protection)
             intervals.append(
                 TemperatureInterval(
                     min_temperature_c=min(floor, target),

@@ -18,7 +18,15 @@ router = APIRouter(prefix="/v1/thermal/absences", tags=["presence"])
 
 
 def _store() -> AbsenceStore:
-    provider = get_prediction().provider_by_id("PresenceHistory")
+    try:
+        provider = get_prediction().provider_by_id("PresenceHistory")
+    except ValueError as exc:
+        raise EOSProblem(
+            status=503,
+            title="Presence provider not available",
+            detail="The PresenceHistory prediction provider is not available.",
+            cause=exc,
+        ) from exc
     if not isinstance(provider, PresenceHistory):
         raise EOSProblem(
             status=503,

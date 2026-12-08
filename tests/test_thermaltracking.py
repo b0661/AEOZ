@@ -475,6 +475,31 @@ class TestThermalTrackingPolicy:
         assert decision.heating_allowed
         assert decision.electric_power_w == 2000
 
+    @pytest.mark.parametrize(
+        ("operation", "power_w", "room_c"),
+        [
+            ("pilot", None, 21.0),
+            ("continuous", None, 21.0),
+            ("continuous", 1200.0, 21.5),
+            ("continuous", 0.0, 19.0),
+        ],
+    )
+    def test_barred_current_interval_keeps_heating_disabled(
+        self, operation: str, power_w: float | None, room_c: float
+    ) -> None:
+        """A valid lease preserves a heating block regardless of load or measured cold."""
+        native = plan()
+        native["intervals"][0]["heating_allowed"] = False
+        raw = request(source_plan=native, room_temperature_c=room_c).model_dump()
+        if power_w is not None:
+            raw["source"]["electric_power_w"] = (power_w, power_w)
+        proposal = ThermalTrackingPolicy().propose(
+            settings(operation=operation), ThermalTrackingRequest.model_validate(raw), now=NOW
+        )
+        assert proposal.pilot_tracking_allowed
+        assert proposal.proposal_kind == "tracking"
+        assert proposal.heating_allowed is False
+
 
 class TestThermalTrackingRequest:
     """Tests of ``ThermalTrackingRequest``."""

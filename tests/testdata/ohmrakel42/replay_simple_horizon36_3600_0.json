@@ -1700,6 +1700,9 @@
    "appliance_pinned_end_slots": [
     0
    ],
+   "appliance_run_seconds": [
+    7200.0
+   ],
    "thermal": [],
    "warnings": []
   },

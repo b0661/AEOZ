@@ -297,6 +297,14 @@ def solution_frames(
     for number, info in enumerate(task.thermal):
         hours = info.params.slot_hours
         prediction[f"{info.source_id}_planned_heat_w"] = plan.thermal_heat_w[number].tolist()
+        if info.presence_probability is not None:
+            prediction[f"{info.source_id}_presence_probability"] = pd.Series(
+                info.presence_probability, index=index, dtype=object
+            )
+        if info.presence_comfort_weight is not None:
+            prediction[f"{info.source_id}_presence_comfort_weight"] = (
+                info.presence_comfort_weight.tolist()
+            )
         if thermal is not None:
             prediction[f"{info.source_id}_planned_electric_w"] = (
                 thermal.electric_wh[number] / hours
@@ -367,22 +375,35 @@ def energy_management_plan_of(
         comment="OHMRAKEL42 energy management plan.",
     )
 
-    def add(resource: str, modes: list[tuple[str, float]], kind: type, **fields: Any) -> None:
-        last: Optional[tuple[str, float]] = None
-        for slot, (mode, factor) in enumerate(modes):
-            if (mode, factor) == last:
-                continue
-            last = (mode, factor)
+    def add(
+        resource: str,
+        modes: list[tuple[str, float]],
+        kind: type,
+        first_execution: Optional[DateTime] = None,
+        stops: Optional[dict[int, DateTime]] = None,
+        **fields: Any,
+    ) -> None:
+        def emit(moment: DateTime, mode: str, factor: float) -> None:
             result.add_instruction(
                 kind(
                     resource_id=resource,
-                    execution_time=start.add(seconds=interval * slot),
+                    execution_time=moment,
                     actuator_id=resource,
                     operation_mode_id=mode,
                     operation_mode_factor=factor,
                     **fields,
                 )
             )
+
+        last: Optional[tuple[str, float]] = None
+        for slot, (mode, factor) in enumerate(modes):
+            if (mode, factor) != last:
+                last = (mode, factor)
+                moment = first_execution if slot == 0 else None
+                emit(moment or start.add(seconds=interval * slot), mode, factor)
+            if stops and slot in stops:
+                last = (ApplianceOperationMode.OFF, 1.0)
+                emit(stops[slot], *last)
 
     for number, device in enumerate(task.battery_ids):
         # A battery that shaves peaks carries the grid import limit for its controller.
@@ -402,9 +423,12 @@ def energy_management_plan_of(
             (ApplianceOperationMode.RUN if run else ApplianceOperationMode.OFF, 1.0)
             for run in running
         ]
-        add(device, modes, DDBCInstruction)
+        first, stops = _appliance_moments(task, plan, number)
+        add(device, modes, DDBCInstruction, first_execution=first, stops=stops)
     if not result.instructions:
         result.valid_from = start
+    # Mode instructions last until superseded, within the horizon of this plan.
+    result.valid_until = task.grid.slot_start(task.problem.slots)
     return result
 
 
@@ -475,6 +499,43 @@ def plan_from_frames(
     )
 
 
+def _appliance_moments(
+    task: PlanningTask, plan: Plan, index: int
+) -> tuple[Optional[DateTime], dict[int, DateTime]]:
+    """Return when the first instruction of an appliance applies and where its runs stop.
+
+    A run that starts in the slot of the run time starts at the run time. A run that ends
+    within its last slot gets an OFF instruction at its end.
+
+    Returns:
+        The moment of the first instruction (None: the start of slot 0) and the end of each run
+        that ends within a slot, by that slot.
+    """
+    grid = task.grid
+    start = grid.start
+    first: Optional[DateTime] = None
+    stops: dict[int, DateTime] = {}
+    if index >= len(task.appliance_run_seconds):
+        return first, stops
+    duration = task.appliance_run_seconds[index]
+    run_slots = len(task.problem.appliances[index].run_energy_wh)
+    started_late = grid.observation.timestamp() > start.timestamp()
+    for planned in plan.appliance_starts[index]:
+        if planned < 0:
+            continue
+        slot = int(planned)
+        if slot == 0 and grid.first_slot_fraction < 1:
+            first = grid.observation
+        if slot == 0 and run_slots == 1 and started_late:
+            end = grid.observation.add(seconds=duration)
+        else:
+            end = start.add(seconds=slot * grid.interval_seconds + duration)
+        last_slot = slot + run_slots - 1
+        if end.timestamp() < grid.slot_start(last_slot + 1).timestamp():
+            stops[last_slot] = end
+    return first, stops
+
+
 def plan_from_instructions(
     task: PlanningTask,
     instructions: EnergyManagementPlan,
@@ -483,6 +544,8 @@ def plan_from_instructions(
     """Read the plan back from the instructions: the last one at or before a slot holds."""
     slots = task.problem.slots
     starts = [task.grid.slot_start(slot).timestamp() for slot in range(slots)]
+    if starts and task.grid.first_slot_fraction < 1.0:
+        starts[0] = task.grid.observation.timestamp()
 
     def per_slot(device: str) -> list[tuple[str, float]]:
         own = sorted(

@@ -295,6 +295,9 @@ class PlanningResolver(ConfigMixin, MeasurementMixin, PredictionMixin):
             appliance_pinned_end_slots=tuple(
                 item.model.pinned_end_slot for item in devices.appliance_inputs
             ),
+            appliance_run_seconds=tuple(
+                float(item.model.run_duration_seconds) for item in devices.appliance_inputs
+            ),
             thermal=tuple(thermal),
             warnings=tuple(devices.warnings) + tuple(warnings),
         )

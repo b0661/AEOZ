@@ -9002,7 +9002,7 @@
               }
             ],
             "title": "Valid Until",
-            "description": "Latest end time across all instructions with finite duration; None if all instructions have infinite duration."
+            "description": "Exclusive end of the plan. Open-ended instructions also expire at this time. None means the plan has no end time."
           },
           "instructions": {
             "items": {
@@ -9066,7 +9066,7 @@
           "instructions"
         ],
         "title": "EnergyManagementPlan",
-        "description": "A coordinated energy management plan composed of device control instructions.\n\nAttributes:\n    plan_id (ID): Unique identifier for this energy management plan.\n    generated_at (DateTime): Timestamp when the plan was generated.\n    valid_from (Optional[DateTime]): Earliest start time of any instruction.\n    valid_until (Optional[DateTime]): Latest end time across all instructions\n        with finite duration; None if all instructions have infinite duration.\n    instructions (list[BaseInstruction]): List of control instructions for the plan.\n    comment (Optional[str]): Optional comment or annotation for the plan."
+        "description": "A coordinated energy management plan composed of device control instructions.\n\nAttributes:\n    plan_id (ID): Unique identifier for this energy management plan.\n    generated_at (DateTime): Timestamp when the plan was generated.\n    valid_from (Optional[DateTime]): Earliest start time of any instruction.\n    valid_until (Optional[DateTime]): Exclusive end of the plan, if bounded.\n    instructions (list[BaseInstruction]): List of control instructions for the plan.\n    comment (Optional[str]): Optional comment or annotation for the plan."
       },
       "EnergyMeasurement": {
         "properties": {

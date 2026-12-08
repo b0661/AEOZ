@@ -38,6 +38,7 @@ from aeoz.optimization.ohmrakel42.ohmrakel42problem import (
 )
 from aeoz.optimization.ohmrakel42.ohmrakel42searchactions import (
     ac_charge_possible,
+    export_possible,
     normalize_discharge,
     positive_levels,
 )
@@ -76,7 +77,9 @@ def _allowed_levels(
     can_discharge = unit.max_discharge_power_w > 0.0
     discharge = settings.discharge_levels_of(battery) if can_discharge else ()
     export = (
-        settings.export_levels_of(battery) if problem.direct_marketing and can_discharge else ()
+        settings.export_levels_of(battery)
+        if can_discharge and export_possible(problem, battery)
+        else ()
     )
     return (
         np.array((0.0,) + grid),

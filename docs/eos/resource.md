@@ -391,7 +391,15 @@ describes how the curves were taken from the document.
 The optimization always gets valid inverter parameters. If they cannot be resolved, the `EOS` logs
 an error and uses defaults: the profile `generic-hybrid` for an unusable profile, a nominal power of
 10000 W if none is set, and the parameters at 45 °C if the inverter is derated to zero power at
-the measured temperature.
+the measured temperature (GENETIC and GENETIC0).
+
+OHMRAKEL42 plans an inverter that its profile derates to zero power at the measured temperature
+with 0 W AC power instead: its own battery is planned without discharging, without grid charging
+and without export. The batteries of other inverters are planned as usual. The plan does not lock
+the battery, so an inverter that does not protect itself from heat can still discharge it. Without
+another inverter, PV neither covers the load nor is fed in. The solution carries the warning
+`inverter_no_power`. The measured temperature applies to all slots, as for every derating. PV
+surplus can still charge the battery, because derating limits only the AC side.
 
 ## Home Appliance
 

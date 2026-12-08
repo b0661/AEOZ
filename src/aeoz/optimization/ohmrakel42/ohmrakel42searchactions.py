@@ -82,6 +82,14 @@ def ac_charge_possible(problem: PlanningProblem, battery: int) -> bool:
     return False
 
 
+def export_possible(problem: PlanningProblem, battery: int) -> bool:
+    """Return whether the battery can be exported to the grid through its inverter."""
+    return problem.direct_marketing and any(
+        inverter.battery_index == battery and inverter.max_power_w > 0.0
+        for inverter in problem.inverters
+    )
+
+
 def slot_scale(problem: PlanningProblem) -> np.ndarray:
     """Return the part of each slot that is simulated (below 1 only for slot 0)."""
     scale = np.ones(problem.slots)
@@ -189,7 +197,9 @@ def battery_actions(
     can_discharge = unit.max_discharge_power_w > 0.0 and unit.capacity_wh > 0.0
     discharge_levels = settings.discharge_levels_of(battery) if can_discharge else ()
     export_levels = (
-        settings.export_levels_of(battery) if problem.direct_marketing and can_discharge else ()
+        settings.export_levels_of(battery)
+        if can_discharge and export_possible(problem, battery)
+        else ()
     )
     all_grid_levels = grid_levels
     if levels_count is not None:

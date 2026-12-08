@@ -156,6 +156,7 @@ def resolve_inverter_parameters(
     settings: "InverterCommonSettings",
     profile: "InverterProfile",
     operating_point: InverterOperatingPoint,
+    allow_zero_power: bool = False,
 ) -> InverterOperatingParameters:
     """Resolve the effective inverter parameters at an operating point.
 
@@ -163,13 +164,17 @@ def resolve_inverter_parameters(
         settings: Inverter device settings.
         profile: Compiled inverter profile.
         operating_point: Conditions to evaluate the profile at.
+        allow_zero_power: Return an inverter derated to zero power with a maximum
+            power and AC charge power of 0 W. Its curves are then over the load
+            fraction of the nominal power.
 
     Returns:
         The effective parameters.
 
     Raises:
-        InverterResolutionError: If the nominal power cannot be resolved or the
-            inverter is derated to zero power at the operating point.
+        InverterResolutionError: If the nominal power cannot be resolved, or the
+            inverter is derated to zero power at the operating point without
+            ``allow_zero_power``.
     """
     adjustment = settings.profile_adjustment
     nominal_power_w = resolve_nominal_power_w(settings, profile)
@@ -178,6 +183,8 @@ def resolve_inverter_parameters(
     if adjustment.max_power_w is not None:
         max_power_w = min(max_power_w, adjustment.max_power_w)
     if max_power_w <= 0.0:
+        max_power_w = 0.0
+    if max_power_w == 0.0 and not allow_zero_power:
         raise _resolution_error(
             settings,
             f"inverter profile '{settings.inverter_profile}' allows no power at "
@@ -194,7 +201,7 @@ def resolve_inverter_parameters(
 
     # The profile curves are over the load fraction of the nominal power, the
     # optimizers read them over the load fraction of the maximum power.
-    scale = nominal_power_w / max_power_w
+    scale = nominal_power_w / max_power_w if max_power_w > 0.0 else 1.0
     dc_to_ac_curve = _curve_over_max_power(profile.dc_to_ac_efficiency, scale)
     ac_to_dc_curve = _curve_over_max_power(profile.ac_to_dc_efficiency, scale)
     reference_power_w = settings.dc_to_ac_efficiency_reference_load_fraction * max_power_w

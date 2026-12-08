@@ -28,6 +28,7 @@ from aeoz.optimization.ohmrakel42.ohmrakel42grid import (
     build_time_grid,
     slice_forecasts,
 )
+from aeoz.optimization.ohmrakel42.ohmrakel42jit import set_cache_folder
 from aeoz.optimization.ohmrakel42.ohmrakel42objective import (
     ObjectiveSettings,
     TerminalValueSettings,
@@ -505,6 +506,10 @@ async def prepare_from_request(
     """
     for key in overrides or {}:
         logger.error("OHMRAKEL42 has no run-time override {!r}; ignored.", key)
+    # Keep the compiled functions in the cache folder: the user that runs EOS may not be
+    # allowed to write next to the source and may have no home.
+    cache_path = get_config().cache.path()
+    set_cache_folder(None if cache_path is None else cache_path / "numba")
     task = await PlanningResolver(request, start_datetime, observation_datetime).resolve()
     known = {
         *task.battery_ids,

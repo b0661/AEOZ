@@ -82,6 +82,45 @@ def settings(**updates) -> ThermalTrackingSettings:
 class TestThermalTrackingPolicy:
     """Tests of ``ThermalTrackingPolicy``."""
 
+    @pytest.mark.parametrize(
+        ("initial_time", "observations"),
+        [
+            pytest.param(
+                "2026-03-29T00:59:15Z",
+                [(0, False), (60, False), (120, True)],
+                id="spring-contiguous",
+            ),
+            pytest.param(
+                "2026-10-25T00:59:15Z",
+                [(0, False), (120, False), (180, False), (240, True)],
+                id="fall-oversize-gap",
+            ),
+        ],
+    )
+    def test_remembered_absence_uses_elapsed_time_across_clock_changes(
+        self, initial_time: str, observations: list[tuple[int, bool]]
+    ) -> None:
+        policy = ThermalTrackingPolicy()
+        config = settings(operation="continuous", absence_delay_seconds=120)
+        first = to_datetime(initial_time, in_timezone="UTC")
+        start = first.subtract(minutes=4)
+        native = plan(start=start, issued=start, minimum=18, target=18.5)
+
+        for elapsed, absence_ready in observations:
+            now = first.add(seconds=elapsed)
+            local_clock = pd.Timestamp(now).tz_convert("Europe/Berlin").to_pydatetime()
+            value = request(
+                now=now,
+                source_plan=native,
+                pilot_expires_at=None,
+                presence=dict(valid=True, present=False, verified_at=now),
+            )
+            result = policy.propose(config, value, now=local_clock)
+
+            assert result.pilot_tracking_allowed
+            assert result.absence_delay_satisfied is absence_ready
+            assert result.require_comfort is not absence_ready
+
     def test_lease_counts_elapsed_seconds_through_the_repeated_hour(self) -> None:
         now = to_datetime("2026-10-25T02:59:00+02:00", in_timezone="UTC")
         # A standard library date-time in the local zone, as a client may send it.

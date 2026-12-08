@@ -131,6 +131,8 @@ def storage_params(
         max_discharge_power_w=max_charge if max_discharge is None else float(max_discharge),
         lcos_per_kwh=0.0 if is_vehicle else float(device.levelized_cost_of_storage_amt_kwh),
         charge_rates=rates,
+        peak_shaving=device.adapter_supports_peak_shaving and not is_vehicle,
+        charge_power_step_w=device.charge_power_step_w,
         charge_power_limit_w_by_soc=table(power.get("charge_power_limit_w_by_soc")),
         discharge_power_limit_w_by_soc=table(power.get("discharge_power_limit_w_by_soc")),
         charging_efficiency_curve=curve(power.get("charging_efficiency_curve")),

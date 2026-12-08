@@ -22,6 +22,7 @@ from aeoz.optimization.ohmrakel42.ohmrakel42objective import (
     VehicleTarget,
 )
 from aeoz.optimization.ohmrakel42.ohmrakel42problem import (
+    GridConnection,
     Plan,
     PlanningProblem,
 )
@@ -194,6 +195,69 @@ class TestDeviceSearch:
         assert not full.valid[
             :, full.values.shape[1] - 1
         ].any()  # all levels listed: nothing to add
+
+    @pytest.mark.parametrize("ac_limit_w", [24000.0, 12000.0, None])
+    @pytest.mark.parametrize("ac_efficiency", [1.0, 0.95])
+    def test_fill_the_grid_limit_uses_the_grid_energy_of_the_simulation(
+        self,
+        ac_limit_w: Any, ac_efficiency: float
+    ) -> None:
+        """The level fits below the import limit, and the next larger one would not.
+
+        The simulation caps the power of a level at the AC charge limit of the inverter, not the
+        rated power before the level: level 0.9 of 27 kW with a limit of 24 kW draws 24 kW.
+        """
+        slots = 40
+        load_w = np.linspace(500.0, 30000.0, slots)
+        rates = tuple(round(0.1 * step, 1) for step in range(11))
+        problem = PlanningProblem(
+            slot_duration_h=0.25,
+            pv_wh=np.zeros(slots),
+            load_wh=load_w * 0.25,
+            import_price_per_wh=np.full(slots, 1e-4),
+            feed_in_tariff_per_wh=np.full(slots, 5e-5),
+            batteries=(
+                StorageParams(
+                    capacity_wh=1e6,
+                    initial_soc_pct=50.0,
+                    max_charge_power_w=27000.0,
+                    max_discharge_power_w=27000.0,
+                    charge_rates=rates,
+                ),
+            ),
+            inverters=(
+                InverterParams(
+                    max_power_w=24000.0,
+                    ac_to_dc_efficiency=ac_efficiency,
+                    max_ac_charge_power_w=ac_limit_w,
+                ),
+            ),
+            grid=GridConnection(import_limit_w=28000.0),
+            first_slot_fraction=0.4,
+        )
+        plan = empty_plan(problem)
+        table = battery_actions(
+            problem, Objective(problem), SearchSettings(), plan, 0, levels_count=2
+        )
+        fill = table.values.shape[1] - 1
+        filled = np.nonzero(table.valid[:, fill] == 1)[0]
+        assert filled.size > 0
+
+        def excess_wh(slot: int, level: float) -> float:
+            trial = empty_plan(problem)
+            trial.battery_discharge_limit[0] = 0.0
+            trial.battery_grid_charge[0, slot] = level
+            return float(simulate(problem, trial).import_excess_wh[slot])
+
+        for slot in filled.tolist():
+            level = float(table.values[slot, fill, 0])
+            assert excess_wh(slot, level) <= 1e-6
+            assert excess_wh(slot, rates[rates.index(level) + 1]) > 1.0
+        # Where no level is added, none of the list fits that the thinned raster lacks.
+        listed = {float(level) for level in table.values[0, :fill, 0]}
+        for slot in set(range(slots)) - set(filled.tolist()):
+            largest = max(level for level in rates if excess_wh(slot, level) <= 1e-6 or level == 0.0)
+            assert largest in listed
 
     def test_battery_failure_keeps_plan_valid(self) -> None:
         """A battery that fails (capacity 0) is skipped by the search."""

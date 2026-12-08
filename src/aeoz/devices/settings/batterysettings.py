@@ -315,6 +315,23 @@ class BatteriesCommonSettings(DevicesBaseSettings):
             "examples": [[0.0, 0.25, 0.5, 0.75, 1.0], None],
         },
     )
+    charge_power_step_w: Optional[float] = Field(
+        default=None,
+        ge=10.0,
+        allow_inf_nan=False,
+        json_schema_extra={
+            "x-scope": [str(ConfigScope.OHMRAKEL42)],
+            "description": (
+                "Finest step in which the charge power of the device can be set [W]. With a "
+                "grid import limit, the optimizer can then use every multiple of it between "
+                "the smallest and the largest positive charge rate to fill the limit. Without "
+                "a limit it changes nothing. Set it only if the adapter or flow applies the "
+                "operation_mode_factor of grid charging in these steps. null means only the "
+                "charge rates."
+            ),
+            "examples": [None, 100],
+        },
+    )
     adapter_supports_discharge_limit: bool = Field(
         default=False,
         json_schema_extra={
@@ -324,6 +341,21 @@ class BatteriesCommonSettings(DevicesBaseSettings):
                 "applies SELF_CONSUMPTION's operation_mode_factor as a discharge power ceiling. "
                 "When false, the planner uses only on/off discharge."
             ),
+        },
+    )
+    adapter_supports_peak_shaving: bool = Field(
+        default=False,
+        json_schema_extra={
+            "x-scope": [str(ConfigScope.OHMRAKEL42)],
+            "description": (
+                "Enable only if the adapter or flow controlling this battery applies "
+                "peak_shaving_threshold_w of its instructions. With a grid import limit, the "
+                "plan then expects that the battery, where the operation mode holds it, still "
+                "covers the import above the limit, and that its grid charging is reduced to "
+                "stay within the limit. Without a limit it changes nothing. Stationary "
+                "batteries only."
+            ),
+            "examples": [False, True],
         },
     )
     discharge_rates: Optional[list[float]] = Field(

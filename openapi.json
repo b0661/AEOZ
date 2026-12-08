@@ -8,7 +8,7 @@
       "name": "Apache 2.0",
       "url": "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
-    "version": "v0.3.2.dev2612081065911998"
+    "version": "v0.3.2.dev2612081276537525"
   },
   "paths": {
     "/v1/measurement/battery-capacity/{battery_id}": {
@@ -4516,11 +4516,44 @@
               null
             ]
           },
+          "charge_power_step_w": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 10.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Charge Power Step W",
+            "description": "Finest step in which the charge power of the device can be set [W]. With a grid import limit, the optimizer can then use every multiple of it between the smallest and the largest positive charge rate to fill the limit. Without a limit it changes nothing. Set it only if the adapter or flow applies the operation_mode_factor of grid charging in these steps. null means only the charge rates.",
+            "examples": [
+              null,
+              100
+            ],
+            "x-scope": [
+              "OHMRAKEL42"
+            ]
+          },
           "adapter_supports_discharge_limit": {
             "type": "boolean",
             "title": "Adapter Supports Discharge Limit",
             "description": "Enable staged discharge only if the adapter or flow controlling this battery applies SELF_CONSUMPTION's operation_mode_factor as a discharge power ceiling. When false, the planner uses only on/off discharge.",
             "default": false,
+            "x-scope": [
+              "OHMRAKEL42"
+            ]
+          },
+          "adapter_supports_peak_shaving": {
+            "type": "boolean",
+            "title": "Adapter Supports Peak Shaving",
+            "description": "Enable only if the adapter or flow controlling this battery applies peak_shaving_threshold_w of its instructions. With a grid import limit, the plan then expects that the battery, where the operation mode holds it, still covers the import above the limit, and that its grid charging is reduced to stay within the limit. Without a limit it changes nothing. Stationary batteries only.",
+            "default": false,
+            "examples": [
+              false,
+              true
+            ],
             "x-scope": [
               "OHMRAKEL42"
             ]
@@ -5006,11 +5039,44 @@
               null
             ]
           },
+          "charge_power_step_w": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 10.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Charge Power Step W",
+            "description": "Finest step in which the charge power of the device can be set [W]. With a grid import limit, the optimizer can then use every multiple of it between the smallest and the largest positive charge rate to fill the limit. Without a limit it changes nothing. Set it only if the adapter or flow applies the operation_mode_factor of grid charging in these steps. null means only the charge rates.",
+            "examples": [
+              null,
+              100
+            ],
+            "x-scope": [
+              "OHMRAKEL42"
+            ]
+          },
           "adapter_supports_discharge_limit": {
             "type": "boolean",
             "title": "Adapter Supports Discharge Limit",
             "description": "Enable staged discharge only if the adapter or flow controlling this battery applies SELF_CONSUMPTION's operation_mode_factor as a discharge power ceiling. When false, the planner uses only on/off discharge.",
             "default": false,
+            "x-scope": [
+              "OHMRAKEL42"
+            ]
+          },
+          "adapter_supports_peak_shaving": {
+            "type": "boolean",
+            "title": "Adapter Supports Peak Shaving",
+            "description": "Enable only if the adapter or flow controlling this battery applies peak_shaving_threshold_w of its instructions. With a grid import limit, the plan then expects that the battery, where the operation mode holds it, still covers the import above the limit, and that its grid charging is reduced to stay within the limit. Without a limit it changes nothing. Stationary batteries only.",
+            "default": false,
+            "examples": [
+              false,
+              true
+            ],
             "x-scope": [
               "OHMRAKEL42"
             ]
@@ -9183,6 +9249,23 @@
             "minimum": 0.0,
             "title": "Operation Mode Factor",
             "description": "Factor for the operation mode configuration (0 to 1)."
+          },
+          "peak_shaving_threshold_w": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Peak Shaving Threshold W",
+            "description": "Grid import power [W] the site should not exceed while this instruction is active. Charging from the grid is reduced to stay within it, and where the operation mode holds the battery, the battery still discharges to cover the import above it (threshold peak shaving). Where the mode already discharges for the local load, it changes nothing. None means no threshold.",
+            "examples": [
+              null,
+              8000
+            ]
           },
           "resource_id": {
             "type": "string",

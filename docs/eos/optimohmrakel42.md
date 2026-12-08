@@ -79,6 +79,14 @@ and with `discharge_rates: []` or `[1.0]`, the battery discharges on or off. Cha
 surplus is always on unless `pv_charge_switchable` is set for the battery. `grid_export_rates: []`
 means that the battery never exports to the grid.
 
+With a grid import limit (`devices.grid_connection.import_limit_w`) two battery settings help to use
+it. `charge_power_step_w` lets batteries and vehicles fill the limit in steps of that power between
+their smallest and largest charge rate, not only at their charge rates. With
+`adapter_supports_peak_shaving`, a held battery still covers the import above the limit, and its grid
+charging is cut to what is left of the limit after the vehicles and the other batteries; its
+instructions carry the limit as `peak_shaving_threshold_w`, and the plan relies on a controller that
+applies it. Both are off by default. The import limit stays a penalty, so a plan can still exceed it.
+
 For the heat pump the `EOS` sets temperature targets and limits, not a power set point. The planned
 electric power is a forecast of consumption. The target of a slot is the planned room
 temperature at the end of the slot, held within the comfort band of the slot.

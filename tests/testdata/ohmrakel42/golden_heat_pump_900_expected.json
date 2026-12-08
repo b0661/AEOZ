@@ -5086,6 +5086,7 @@
      "id": "bat1@<uuid>",
      "operation_mode_factor": 1.0,
      "operation_mode_id": "SELF_CONSUMPTION",
+     "peak_shaving_threshold_w": null,
      "resource_id": "bat1",
      "type": "FRBCInstruction"
     },
@@ -5096,6 +5097,7 @@
      "id": "bat1@<uuid>",
      "operation_mode_factor": 1.0,
      "operation_mode_id": "NON_EXPORT",
+     "peak_shaving_threshold_w": null,
      "resource_id": "bat1",
      "type": "FRBCInstruction"
     },
@@ -5106,6 +5108,7 @@
      "id": "bat1@<uuid>",
      "operation_mode_factor": 1.0,
      "operation_mode_id": "SELF_CONSUMPTION",
+     "peak_shaving_threshold_w": null,
      "resource_id": "bat1",
      "type": "FRBCInstruction"
     },
@@ -5116,6 +5119,7 @@
      "id": "bat1@<uuid>",
      "operation_mode_factor": 1.0,
      "operation_mode_id": "NON_EXPORT",
+     "peak_shaving_threshold_w": null,
      "resource_id": "bat1",
      "type": "FRBCInstruction"
     },
@@ -5126,6 +5130,7 @@
      "id": "bat1@<uuid>",
      "operation_mode_factor": 1.0,
      "operation_mode_id": "SELF_CONSUMPTION",
+     "peak_shaving_threshold_w": null,
      "resource_id": "bat1",
      "type": "FRBCInstruction"
     },
@@ -5136,6 +5141,7 @@
      "id": "bat1@<uuid>",
      "operation_mode_factor": 1.0,
      "operation_mode_id": "NON_EXPORT",
+     "peak_shaving_threshold_w": null,
      "resource_id": "bat1",
      "type": "FRBCInstruction"
     },
@@ -5146,6 +5152,7 @@
      "id": "bat1@<uuid>",
      "operation_mode_factor": 1.0,
      "operation_mode_id": "SELF_CONSUMPTION",
+     "peak_shaving_threshold_w": null,
      "resource_id": "bat1",
      "type": "FRBCInstruction"
     },
@@ -5156,6 +5163,7 @@
      "id": "bat1@<uuid>",
      "operation_mode_factor": 1.0,
      "operation_mode_id": "NON_EXPORT",
+     "peak_shaving_threshold_w": null,
      "resource_id": "bat1",
      "type": "FRBCInstruction"
     },
@@ -5166,6 +5174,7 @@
      "id": "bat1@<uuid>",
      "operation_mode_factor": 1.0,
      "operation_mode_id": "SELF_CONSUMPTION",
+     "peak_shaving_threshold_w": null,
      "resource_id": "bat1",
      "type": "FRBCInstruction"
     },
@@ -5176,6 +5185,7 @@
      "id": "bat1@<uuid>",
      "operation_mode_factor": 1.0,
      "operation_mode_id": "NON_EXPORT",
+     "peak_shaving_threshold_w": null,
      "resource_id": "bat1",
      "type": "FRBCInstruction"
     },
@@ -5186,6 +5196,7 @@
      "id": "bat1@<uuid>",
      "operation_mode_factor": 1.0,
      "operation_mode_id": "SELF_CONSUMPTION",
+     "peak_shaving_threshold_w": null,
      "resource_id": "bat1",
      "type": "FRBCInstruction"
     },
@@ -5196,6 +5207,7 @@
      "id": "bat1@<uuid>",
      "operation_mode_factor": 1.0,
      "operation_mode_id": "NON_EXPORT",
+     "peak_shaving_threshold_w": null,
      "resource_id": "bat1",
      "type": "FRBCInstruction"
     },
@@ -5206,6 +5218,7 @@
      "id": "bat1@<uuid>",
      "operation_mode_factor": 1.0,
      "operation_mode_id": "SELF_CONSUMPTION",
+     "peak_shaving_threshold_w": null,
      "resource_id": "bat1",
      "type": "FRBCInstruction"
     },
@@ -5216,6 +5229,7 @@
      "id": "bat1@<uuid>",
      "operation_mode_factor": 1.0,
      "operation_mode_id": "NON_EXPORT",
+     "peak_shaving_threshold_w": null,
      "resource_id": "bat1",
      "type": "FRBCInstruction"
     },
@@ -5226,6 +5240,7 @@
      "id": "bat1@<uuid>",
      "operation_mode_factor": 1.0,
      "operation_mode_id": "SELF_CONSUMPTION",
+     "peak_shaving_threshold_w": null,
      "resource_id": "bat1",
      "type": "FRBCInstruction"
     }

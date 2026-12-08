@@ -3,7 +3,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from aeoz.core.coreabc import get_prediction
+from aeoz.core.coreabc import get_measurement, get_prediction
 from aeoz.prediction.presence import PresenceHistory
 from aeoz.server.eos import app
 from aeoz.utils.datetimeutil import Duration, to_datetime
@@ -23,6 +23,7 @@ def presence_provider(config_eos, tmp_path):
     )
     provider = next(row for row in get_prediction().providers if isinstance(row, PresenceHistory))
     provider._absence_store = None
+    get_measurement()._db_reset_state() # ensure empty database
     return provider
 
 

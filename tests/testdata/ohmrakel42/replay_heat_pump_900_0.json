@@ -6105,7 +6105,8 @@
     "first": 40,
     "control_slots": 96,
     "requested_tail_slots": 0,
-    "prediction_hours": 48
+    "prediction_hours": 48,
+    "configured_tail_slots": 0
    },
    "forecasts": {
     "pv_wh": {
@@ -7326,7 +7327,8 @@
        7e-05
       ]
      }
-    ]
+    ],
+    "tail_limited_by": []
    },
    "battery_ids": [
     "bat1"

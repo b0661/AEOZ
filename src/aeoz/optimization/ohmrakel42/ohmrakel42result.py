@@ -140,7 +140,7 @@ def terminal_value_of(
     mode = task.objective.terminal_value.mode
     slot_h = task.grid.slot_duration_h
     control_hours = task.problem.slots * slot_h
-    requested = task.grid.requested_tail_slots * slot_h
+    requested = task.grid.configured_tail_slots * slot_h
     effective = task.forecasts.tail_slots * slot_h
     value_curve: Optional[TerminalValueCurveReport] = None
     operating: Optional[float] = None
@@ -168,17 +168,18 @@ def terminal_value_of(
         plan = tuple(tail_plan(curve, terminal_energy_wh, control_hours))
         diagnostics = tail_diagnostics(curve)
     reasons: list[str] = []
+    cause = ", ".join(task.forecasts.tail_limited_by) or "prediction.hours"
     if requested <= 0:
         reasons.append("No tail requested (tail_horizon_hours is 0).")
     elif effective <= 0:
         reasons.append(
-            f"No tail: the forecasts end with the control horizon (requested {requested:g} h); "
-            "the continuation value starts there."
+            f"No tail: the forecasts end with the control horizon (requested {requested:g} h, "
+            f"limited by {cause}); the continuation value starts there."
         )
     elif effective < requested:
         reasons.append(
             f"Tail shortened: requested {requested:g} h, effective {effective:g} h "
-            "(forecasts end earlier); the continuation value starts at the tail end."
+            f"(limited by {cause}); the continuation value starts at the tail end."
         )
     return TerminalValueReport(
         control_horizon_hours=control_hours,

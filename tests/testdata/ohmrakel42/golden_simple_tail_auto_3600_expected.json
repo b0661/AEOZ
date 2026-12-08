@@ -2962,7 +2962,7 @@
     },
     "effective_tail_hours": 14.0,
     "mode": "TAIL",
-    "reason": "Tail shortened: requested 24 h, effective 14 h (forecasts end earlier); the continuation value starts at the tail end.",
+    "reason": "Tail shortened: requested 24 h, effective 14 h (limited by load, pv, import price, feed-in tariff); the continuation value starts at the tail end.",
     "requested_tail_hours": 24.0,
     "tail_diagnostics": {
      "max_feed_in_tariff_euro_per_kwh": 0.06999999999999999,

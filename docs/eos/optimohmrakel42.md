@@ -49,17 +49,19 @@ value of the energy left in the batteries, minus the value of the energy stored 
 its target (`soc_value_steps`), plus penalties: missed vehicle charge target, missed periodic full
 charge, import above the grid connection limit, and leaving the comfort band of a heat pump zone.
 The value of a vehicle counts at its deadline (or at the end of the horizon), like its target; the
+plan then charges beyond the target where the energy costs less than it is worth. A vehicle whose
+value steps are too large for its capacity (not a finite number) is planned without them, with an
+error in the log. The search is deterministic: the same input gives the same plan.
+
 With direct marketing enabled, each battery can sell stored energy at the power levels in
 its `grid_export_rates`. An empty list disables sales from that battery. PV surplus can still
 feed into the grid within the connection limit. Beyond the control horizon, EOS pools the
 stored energy of all house batteries to estimate its future value. This preview uses only
 export levels shared by all of them and limits each level to the combined output of the
 individual battery and inverter pairs. If they share no level, the preview assigns no sale
-value to stored energy. Within the control horizon, each battery keeps its own export levels.
-
-plan then charges beyond the target where the energy costs less than it is worth. A vehicle whose
-value steps are too large for its capacity (not a finite number) is planned without them, with an
-error in the log. The search is deterministic: the same input gives the same plan.
+value to stored energy. When PV and batteries feed in together, the pooled estimate can
+differ from a per-inverter simulation. Within the control horizon, EOS simulates each pair
+and uses each battery's own export levels.
 
 The control horizon (`horizon_hours`) is the part of the plan that issues commands. After it, the
 tail horizon (`tail_horizon_hours`) values the energy left in the batteries (`terminal_value_mode:

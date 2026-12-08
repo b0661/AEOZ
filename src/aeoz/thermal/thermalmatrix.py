@@ -7,9 +7,9 @@ at run time (OpenBLAS ``DYNAMIC_ARCH``, Accelerate). They sum in different order
 fused multiply-add, so the last bits of a result depend on the machine. The optimizers compare
 values exactly, so one bit can give a different plan for the same input.
 
-Here every operation is done with Python floats in a fixed order: each product and sum is
-rounded on its own, in the same order on every CPU. NumPy arrays appear only at the boundary.
-For matrices of this size the cost is well below a millisecond per call.
+Here every operation is done with Python floats in a fixed order, and every sum is correctly
+rounded (``math.fsum``): the same result on every CPU. NumPy arrays appear only at the
+boundary. For matrices of this size the cost is well below a millisecond per call.
 """
 
 import math
@@ -20,10 +20,12 @@ import numpy.typing as npt
 
 Matrix = list[list[float]]
 
-# Padé 13 approximant of exp with scaling and squaring. The number of squarings follows the norms
-# of powers of the matrix, which can be far smaller than its norm (Al-Mohy and Higham, "A new
-# scaling and squaring algorithm for the matrix exponential", 2009, as scipy.linalg.expm does):
-# every squaring needlessly taken amplifies the rounding errors.
+# Padé 13 approximant of exp with scaling and squaring (Higham 2005). The number of squarings
+# follows the norms of powers of the matrix, which can be far smaller than its norm: the
+# estimate eta_4 = max(||A^8||^(1/8), ||A^10||^(1/10)) of Al-Mohy and Higham, "A new scaling and
+# squaring algorithm for the matrix exponential", 2009, with exact norms. Every squaring
+# needlessly taken amplifies the rounding errors. scipy.linalg.expm takes the smaller of eta_3
+# and eta_4 plus a correction, so it may square fewer times; this choice is conservative.
 _PADE13_COEFFICIENTS = (
     64764752532480000.0,
     32382376266240000.0,
@@ -43,14 +45,23 @@ _PADE13_COEFFICIENTS = (
 _PADE13_NORM_BOUND = 5.371920351148152
 
 
-def _square(values: npt.ArrayLike, name: str) -> Matrix:
-    """Return a square matrix of finite values as nested lists of Python floats."""
+def _rows(array: np.ndarray) -> Matrix:
+    """Return a two-dimensional array as nested lists of Python floats."""
+    return [[float(value) for value in row] for row in array]
+
+
+def _square_matrix(values: npt.ArrayLike, name: str) -> Matrix:
+    """Return a square matrix of finite values as nested lists of Python floats.
+
+    Raises:
+        ValueError: The values are not a square matrix or not all finite.
+    """
     array = np.asarray(values, dtype=float)
     if array.ndim != 2 or array.shape[0] != array.shape[1]:
         raise ValueError(f"{name} must be a square matrix, got shape {array.shape}.")
     if not np.isfinite(array).all():
         raise ValueError(f"{name} must hold finite values.")
-    return [[float(value) for value in row] for row in array]
+    return _rows(array)
 
 
 def _norm(matrix: Matrix) -> float:
@@ -63,17 +74,16 @@ def _identity(size: int) -> Matrix:
     return [[1.0 if row == column else 0.0 for column in range(size)] for row in range(size)]
 
 
+def _scaled(matrix: Matrix, exponent: int) -> Matrix:
+    """Return ``matrix * 2**exponent``, exact for every element that stays normal."""
+    return [[math.ldexp(value, exponent) for value in row] for row in matrix]
+
+
 def _product(a: Matrix, b: Matrix) -> Matrix:
     """Return ``a @ b``; each element is the correctly rounded sum of its products."""
     columns = range(len(b[0]))
     inner = range(len(b))
-    result = []
-    for row in a:
-        result_row = []
-        for column in columns:
-            result_row.append(math.fsum(row[k] * b[k][column] for k in inner))
-        result.append(result_row)
-    return result
+    return [[math.fsum(row[k] * b[k][column] for k in inner) for column in columns] for row in a]
 
 
 def _combine(terms: Sequence[tuple[float, Matrix]]) -> Matrix:
@@ -122,41 +132,20 @@ def _solve(a: Matrix, b: Matrix) -> Matrix:
     return solution
 
 
-def matrix_exponential(a: npt.ArrayLike) -> np.ndarray:
-    """Return the matrix exponential ``exp(a)``, the same on every CPU.
-
-    Scaling and squaring with the Padé 13 approximant; the squarings follow the norms of the
-    powers of the matrix, as ``scipy.linalg.expm`` does for matrices of larger norm, and the
-    result agrees with scipy to rounding. A zero matrix gives the identity exactly.
-
-    Args:
-        a: A square matrix of finite values.
-
-    Returns:
-        The matrix exponential.
-
-    Raises:
-        ValueError: The matrix is not square, holds non-finite values or its exponential
-            overflows.
-    """
-    matrix = _square(a, "The matrix")
+def _exponential(matrix: Matrix) -> Matrix:
+    """Return ``exp(matrix)`` by scaling and squaring with the Padé 13 approximant."""
     size = len(matrix)
-    if size == 0:
-        return np.zeros((0, 0))
     a2 = _product(matrix, matrix)
     a4 = _product(a2, a2)
     a6 = _product(a2, a4)
-    # The smallest of the power norm estimates bounds the series well; exact norms here, as
-    # the matrices are small (scipy estimates them).
     eta = max(_norm(_product(a4, a4)) ** (1 / 8), _norm(_product(a4, a6)) ** (1 / 10))
     squarings = 0
     if eta > _PADE13_NORM_BOUND:
         squarings = math.ceil(math.log2(eta / _PADE13_NORM_BOUND))
-        scale = 2.0**-squarings
-        matrix = [[value * scale for value in row] for row in matrix]
-        a2 = [[value * scale**2 for value in row] for row in a2]
-        a4 = [[value * scale**4 for value in row] for row in a4]
-        a6 = [[value * scale**6 for value in row] for row in a6]
+        matrix = _scaled(matrix, -squarings)
+        a2 = _scaled(a2, -2 * squarings)
+        a4 = _scaled(a4, -4 * squarings)
+        a6 = _scaled(a6, -6 * squarings)
     b = _PADE13_COEFFICIENTS
     identity = _identity(size)
     u = _product(
@@ -183,7 +172,33 @@ def matrix_exponential(a: npt.ArrayLike) -> np.ndarray:
     result = _solve(_combine([(1.0, v), (-1.0, u)]), _combine([(1.0, v), (1.0, u)]))
     for _ in range(squarings):
         result = _product(result, result)
-    array = np.array(result, dtype=float)
+    return result
+
+
+def matrix_exponential(a: npt.ArrayLike) -> np.ndarray:
+    """Return the matrix exponential ``exp(a)``, the same on every CPU.
+
+    Scaling and squaring with the Padé 13 approximant; the number of squarings follows the
+    norms of the powers of the matrix. The result agrees with ``scipy.linalg.expm`` to
+    rounding for the matrices of the thermal models. A zero matrix gives the identity exactly.
+
+    Args:
+        a: A square matrix of finite values.
+
+    Returns:
+        The matrix exponential.
+
+    Raises:
+        ValueError: The matrix is not square, holds non-finite values or its exponential
+            overflows.
+    """
+    matrix = _square_matrix(a, "The matrix")
+    if not matrix:
+        return np.zeros((0, 0))
+    try:
+        array = np.array(_exponential(matrix), dtype=float)
+    except OverflowError as error:
+        raise ValueError("The matrix exponential overflows.") from error
     if not np.isfinite(array).all():
         raise ValueError("The matrix exponential overflows.")
     return array
@@ -200,15 +215,22 @@ def matrix_vector_product(a: npt.ArrayLike, x: npt.ArrayLike) -> np.ndarray:
         The product, one element per row of ``a``.
 
     Raises:
-        ValueError: The shapes do not fit.
+        ValueError: The shapes do not fit or the product overflows.
     """
     matrix = np.asarray(a, dtype=float)
     vector = np.asarray(x, dtype=float)
     if matrix.ndim != 2 or vector.ndim != 1 or matrix.shape[1] != vector.shape[0]:
         raise ValueError(f"Shapes {matrix.shape} and {vector.shape} do not fit.")
-    column = [[float(value)] for value in vector]
-    rows = [[float(value) for value in row] for row in matrix]
-    return np.array([row[0] for row in _product(rows, column)], dtype=float)
+    if vector.shape[0] == 0:
+        return np.zeros(matrix.shape[0])
+    try:
+        product = _product(_rows(matrix), _rows(vector.reshape(-1, 1)))
+    except OverflowError as error:
+        raise ValueError("The matrix-vector product overflows.") from error
+    result = np.array([row[0] for row in product], dtype=float)
+    if not np.isfinite(result).all():
+        raise ValueError("The matrix-vector product overflows.")
+    return result
 
 
 def solve_linear_system(a: npt.ArrayLike, b: npt.ArrayLike) -> np.ndarray:
@@ -225,14 +247,21 @@ def solve_linear_system(a: npt.ArrayLike, b: npt.ArrayLike) -> np.ndarray:
         The solution, shaped like ``b``.
 
     Raises:
-        ValueError: The shapes do not fit, a value is not finite or the matrix is singular.
+        ValueError: The shapes do not fit, a value is not finite, the matrix is singular or
+            the solution overflows.
     """
-    matrix = _square(a, "The system matrix")
+    matrix = _square_matrix(a, "The system matrix")
     right = np.asarray(b, dtype=float)
     if right.ndim not in (1, 2) or right.shape[0] != len(matrix):
         raise ValueError(f"Shapes {np.shape(a)} and {right.shape} do not fit.")
     if not np.isfinite(right).all():
         raise ValueError("The right-hand side must hold finite values.")
-    columns = right.reshape(len(matrix), -1)
-    solution = _solve(matrix, [[float(value) for value in row] for row in columns])
-    return np.array(solution, dtype=float).reshape(right.shape)
+    if not matrix:
+        return np.zeros(right.shape)
+    try:
+        solution = np.array(_solve(matrix, _rows(right.reshape(len(matrix), -1))), dtype=float)
+    except OverflowError as error:
+        raise ValueError("The solution overflows.") from error
+    if not np.isfinite(solution).all():
+        raise ValueError("The solution overflows.")
+    return solution.reshape(right.shape)

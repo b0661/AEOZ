@@ -507,15 +507,14 @@ def step_distribution(
     augmented = np.zeros((2 * n + 2, 2 * n + 2))
     augmented[:n, :n], augmented[:n, n], augmented[:n, n + 1] = a, b, e
     augmented[n + 2 :, :n] = np.eye(n)
+    nonfinite = "Distribution step produced nonfinite temperatures or integrals"
     try:
         transition = matrix_exponential(augmented * dt)
+        value = matrix_vector_product(transition, np.r_[initial, power, outside, np.zeros(n)])
     except ValueError as error:
-        raise ValueError(
-            "Distribution step produced nonfinite temperatures or integrals"
-        ) from error
-    value = matrix_vector_product(transition, np.r_[initial, power, outside, np.zeros(n)])
+        raise ValueError(nonfinite) from error
     if not np.isfinite(value).all():
-        raise ValueError("Distribution step produced nonfinite temperatures or integrals")
+        raise ValueError(nonfinite)
     final, integral = value[:n], value[n + 2 :]
     source_energy = power * dt
     delivered = source_energy

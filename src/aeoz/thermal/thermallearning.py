@@ -131,6 +131,9 @@ def rc2_transition(model: RoomModel, seconds: float) -> np.ndarray:
 
     Returns:
         The transition matrix of the room and mass temperatures, the same on every CPU.
+
+    Raises:
+        ValueError: The duration is negative or not finite, or the transition overflows.
     """
     if isinstance(seconds, bool) or not math.isfinite(seconds) or seconds < 0:
         raise ValueError("Transition duration must be finite and nonnegative")

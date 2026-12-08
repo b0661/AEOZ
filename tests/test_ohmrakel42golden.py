@@ -25,6 +25,7 @@ from typing import Any, Callable, Optional
 import numpy as np
 import pandas as pd
 import pytest
+import scipy.linalg
 import test_searchscenarios as sc
 from test_planningrequestdevices import MANY_DEVICES
 from test_requestfixtures import (  # noqa: F401  (registers the fixture)
@@ -920,6 +921,31 @@ class TestOhmrakel42Optimizer:
             f"Accept it with: mv {new_path} {expected_path}"
             + "".join(f"\n  {line}" for line in differences)
         )
+
+    @pytest.mark.asyncio
+    async def test_a_thermal_case_runs_without_blas_or_lapack(
+        self,
+        ems_world: EnergyManagement,
+        config_eos: ConfigEOS,
+        monkeypatch: pytest.MonkeyPatch,
+        set_other_timezone: Callable[[str], str],
+    ) -> None:
+        """The thermal preparation and the search give the golden output without scipy's expm
+        and numpy's solve, whose BLAS/LAPACK results depend on the CPU."""
+
+        def forbidden(*_: object, **__: object) -> None:
+            raise AssertionError("BLAS/LAPACK called; the plan would depend on the CPU")
+
+        monkeypatch.setattr(scipy.linalg, "expm", forbidden)
+        monkeypatch.setattr(np.linalg, "solve", forbidden)
+        name = "heat_pump_3600"
+        case = load_case(name)
+        set_other_timezone(case["settings"].get("general", {}).get("timezone", TIMEZONE))
+        outputs = await run_case(case, ems_world, config_eos, monkeypatch, [])
+        expected = json.loads(
+            (DIR_GOLDEN / f"golden_{name}_expected.json").read_text(encoding="utf-8")
+        )
+        assert not golden_differences(expected, outputs)
 
     @pytest.mark.asyncio
     async def test_a_capture_replays_to_the_outputs_of_the_captured_run(

@@ -7,15 +7,7 @@ import pytest
 import scipy.linalg
 from test_thermaldistribution import air, buffered, building, water
 
-from aeoz.optimization.ohmrakel42.prepare.ohmrakel42preparethermalinput import (
-    steady_reference,
-)
-from aeoz.thermal.thermaldistribution import (
-    _continuous_dynamics,
-    build_distribution_dynamics,
-    step_distribution,
-)
-from aeoz.thermal.thermallearning import rc2_transition
+from aeoz.thermal.thermaldistribution import _continuous_dynamics
 from aeoz.thermal.thermalmatrix import (
     matrix_exponential,
     matrix_vector_product,
@@ -108,9 +100,13 @@ class TestMatrixExponential:
     ) -> None:
         generator = distribution_generator(buffered(), 3600.0, True)
         expected = matrix_exponential(generator)
-        monkeypatch.setattr(np, "dot", _forbidden)
-        monkeypatch.setattr(np, "matmul", _forbidden)
-        monkeypatch.setattr(np.linalg, "solve", _forbidden)
+
+        def forbidden(*_: object, **__: object) -> None:
+            raise AssertionError("NumPy linear algebra called")
+
+        monkeypatch.setattr(np, "dot", forbidden)
+        monkeypatch.setattr(np, "matmul", forbidden)
+        monkeypatch.setattr(np.linalg, "solve", forbidden)
         assert np.array_equal(matrix_exponential(generator), expected)
 
     @pytest.mark.parametrize(
@@ -119,6 +115,7 @@ class TestMatrixExponential:
             (np.zeros((2, 3)), "square matrix"),
             (np.array([[np.nan, 0.0], [0.0, 1.0]]), "finite values"),
             (np.array([[1000.0]]), "overflows"),
+            (np.full((2, 2), 1.2e154), "overflows"),
         ],
     )
     def test_rejects_invalid_matrices(self, matrix: np.ndarray, message: str) -> None:
@@ -140,6 +137,22 @@ class TestMatrixVectorProduct:
         with pytest.raises(ValueError, match="do not fit"):
             matrix_vector_product(np.zeros((2, 3)), np.zeros(2))
 
+    def test_an_empty_vector_gives_zeros(self) -> None:
+        assert matrix_vector_product(np.zeros((2, 0)), np.zeros(0)).tolist() == [0.0, 0.0]
+
+    @pytest.mark.parametrize(
+        ("matrix", "vector"),
+        [
+            ([[1e308, 1e308]], [1.5, 1.5]),  # the sum overflows
+            ([[1e200]], [1e200]),  # a single product overflows
+        ],
+    )
+    def test_rejects_an_overflowing_product(
+        self, matrix: list[list[float]], vector: list[float]
+    ) -> None:
+        with pytest.raises(ValueError, match="overflows"):
+            matrix_vector_product(matrix, vector)
+
 
 class TestSolveLinearSystem:
     """Tests of ``solve_linear_system``."""
@@ -157,6 +170,9 @@ class TestSolveLinearSystem:
         solution = solve_linear_system([[0.0, 1.0], [1.0, 0.0]], [2.0, 3.0])
         assert solution.tolist() == [3.0, 2.0]
 
+    def test_an_empty_system_has_an_empty_solution(self) -> None:
+        assert solve_linear_system(np.zeros((0, 0)), np.zeros(0)).shape == (0,)
+
     def test_rejects_a_singular_matrix(self) -> None:
         with pytest.raises(ValueError, match="singular"):
             solve_linear_system([[1.0, 2.0], [2.0, 4.0]], [1.0, 1.0])
@@ -164,37 +180,3 @@ class TestSolveLinearSystem:
     def test_rejects_shapes_that_do_not_fit(self) -> None:
         with pytest.raises(ValueError, match="do not fit"):
             solve_linear_system(np.eye(2), np.zeros(3))
-
-
-def _forbidden(*args: Any, **kwargs: Any) -> Any:
-    raise AssertionError("BLAS/LAPACK called on the thermal parameter path")
-
-
-class TestThermalPathWithoutBlas:
-    """The thermal models compute their matrices without BLAS/LAPACK."""
-
-    @pytest.fixture(autouse=True)
-    def forbid_blas(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        monkeypatch.setattr(scipy.linalg, "expm", _forbidden)
-        monkeypatch.setattr(np.linalg, "solve", _forbidden)
-
-    def test_room_transition(self) -> None:
-        transition = rc2_transition(room_model(), 900.0)
-        assert np.array_equal(transition, matrix_exponential(room_generator(900.0)))
-
-    def test_distribution_dynamics_and_steady_reference(self) -> None:
-        a, b, e = build_distribution_dynamics(building(), water(), seconds=900.0)
-        temperatures, heat_w = steady_reference(a, b, e, outdoor_c=0.0, room_c=21.0)
-        assert temperatures[0] == pytest.approx(21.0)
-        assert heat_w > 0
-
-    def test_distribution_step(self) -> None:
-        result = step_distribution(
-            building(),
-            water(),
-            [20.0] * 4,
-            thermal_power_w=2000.0,
-            outdoor_temperature_c=5.0,
-            seconds=600.0,
-        )
-        assert abs(result.total_energy_balance_error_j) < 1e-5

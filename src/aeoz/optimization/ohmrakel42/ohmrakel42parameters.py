@@ -49,6 +49,9 @@ class ThermalDeviceInfo:
         bands: Comfort band per slot (minimum, target, maximum room temperature).
         comfort_eur_per_kh: Price of a Kelvin hour outside the comfort band.
         protection_eur_per_kh: Additional price of a Kelvin hour below the protection minimum.
+        presence_probability: Forecast probability per slot, possibly missing.
+        presence_comfort_weight: Presence probability used to price comfort, including safety
+            overrides.
     """
 
     source_id: str
@@ -57,6 +60,8 @@ class ThermalDeviceInfo:
     bands: tuple[ThermalComfortBand, ...]
     comfort_eur_per_kh: float
     protection_eur_per_kh: float
+    presence_probability: Optional[tuple[Optional[float], ...]] = None
+    presence_comfort_weight: Optional[np.ndarray] = None
 
 
 @dataclass(frozen=True, slots=True, eq=False)
@@ -75,6 +80,8 @@ class PlanningTask:
         inverter_ids: Device ids of the inverters.
         appliance_ids: Device ids of the appliances.
         appliance_pinned_end_slots: First slot after the run in progress of each appliance (0 none).
+        appliance_run_seconds: Duration of one run of each appliance [s]; a run can end within
+            its last slot.
         thermal: The thermal devices with the comfort bands they were built from.
         warnings: Parts the request left out or adjusted (heat pumps that could not be set up,
             a vehicle deadline moved to the first slot), copied into the solution.
@@ -91,6 +98,7 @@ class PlanningTask:
     inverter_ids: tuple[str, ...] = ()
     appliance_ids: tuple[str, ...] = ()
     appliance_pinned_end_slots: tuple[int, ...] = ()
+    appliance_run_seconds: tuple[float, ...] = ()
     thermal: tuple[ThermalDeviceInfo, ...] = field(default_factory=tuple)
     warnings: tuple[PlanningWarning, ...] = ()
 

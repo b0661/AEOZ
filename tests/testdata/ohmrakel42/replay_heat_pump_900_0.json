@@ -5332,8 +5332,8 @@
         2
        ],
        "data": [
-        21.0,
-        20.99999999999997
+        20.825,
+        20.824999999999974
        ]
       },
       "protection_min_c": {
@@ -5653,7 +5653,7 @@
       "startup_energy_wh": 30.0,
       "startup_warmup_s": 0.0,
       "max_electric_power_w": 3000.0,
-      "reference_heat_w": 1133.3333333333483,
+      "reference_heat_w": 1121.6666666666797,
       "under_weight": {
        "dtype": "<f8",
        "shape": [
@@ -7339,6 +7339,7 @@
    ],
    "appliance_ids": [],
    "appliance_pinned_end_slots": [],
+   "appliance_run_seconds": [],
    "thermal": [
     {
      "source_id": "hp1",
@@ -11776,8 +11777,8 @@
         2
        ],
        "data": [
-        21.0,
-        20.99999999999997
+        20.825,
+        20.824999999999974
        ]
       },
       "protection_min_c": {
@@ -12097,7 +12098,7 @@
       "startup_energy_wh": 30.0,
       "startup_warmup_s": 0.0,
       "max_electric_power_w": 3000.0,
-      "reference_heat_w": 1133.3333333333483,
+      "reference_heat_w": 1121.6666666666797,
       "under_weight": {
        "dtype": "<f8",
        "shape": [
@@ -12399,488 +12400,690 @@
      },
      "bands": [
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 17.0,
-       "target_temperature_c": 17.5,
+       "min_temperature_c": 14.0,
+       "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 17.0,
-       "target_temperature_c": 17.5,
+       "min_temperature_c": 14.0,
+       "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 17.0,
-       "target_temperature_c": 17.5,
+       "min_temperature_c": 14.0,
+       "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 17.0,
-       "target_temperature_c": 17.5,
+       "min_temperature_c": 14.0,
+       "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 17.0,
-       "target_temperature_c": 17.5,
+       "min_temperature_c": 14.0,
+       "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 17.0,
-       "target_temperature_c": 17.5,
+       "min_temperature_c": 14.0,
+       "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 17.0,
-       "target_temperature_c": 17.5,
+       "min_temperature_c": 14.0,
+       "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 17.0,
-       "target_temperature_c": 17.5,
+       "min_temperature_c": 14.0,
+       "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 17.0,
-       "target_temperature_c": 17.5,
+       "min_temperature_c": 14.0,
+       "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 17.0,
-       "target_temperature_c": 17.5,
+       "min_temperature_c": 14.0,
+       "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 17.0,
-       "target_temperature_c": 17.5,
+       "min_temperature_c": 14.0,
+       "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 17.0,
-       "target_temperature_c": 17.5,
+       "min_temperature_c": 14.0,
+       "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 17.0,
-       "target_temperature_c": 17.5,
+       "min_temperature_c": 14.0,
+       "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 17.0,
-       "target_temperature_c": 17.5,
+       "min_temperature_c": 14.0,
+       "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 17.0,
-       "target_temperature_c": 17.5,
+       "min_temperature_c": 14.0,
+       "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 17.0,
-       "target_temperature_c": 17.5,
+       "min_temperature_c": 14.0,
+       "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 17.0,
-       "target_temperature_c": 17.5,
+       "min_temperature_c": 14.0,
+       "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 17.0,
-       "target_temperature_c": 17.5,
+       "min_temperature_c": 14.0,
+       "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 17.0,
-       "target_temperature_c": 17.5,
+       "min_temperature_c": 14.0,
+       "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 17.0,
-       "target_temperature_c": 17.5,
+       "min_temperature_c": 14.0,
+       "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       },
       {
-       "min_temperature_c": 20.0,
+       "min_temperature_c": 14.0,
        "target_temperature_c": 21.0,
        "max_temperature_c": 23.0
       }
      ],
      "comfort_eur_per_kh": 100.0,
-     "protection_eur_per_kh": 1000.0
+     "protection_eur_per_kh": 1000.0,
+     "presence_probability": [
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.02,
+      0.02,
+      0.02,
+      0.02,
+      0.02,
+      0.02,
+      0.02,
+      0.02,
+      0.02,
+      0.02,
+      0.02,
+      0.02,
+      0.02,
+      0.02,
+      0.02,
+      0.02,
+      0.02,
+      0.02,
+      0.02,
+      0.02,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95,
+      0.95
+     ],
+     "presence_comfort_weight": {
+      "dtype": "<f8",
+      "shape": [
+       96
+      ],
+      "data": [
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.02,
+       0.02,
+       0.02,
+       0.02,
+       0.02,
+       0.02,
+       0.02,
+       0.02,
+       0.02,
+       0.02,
+       0.02,
+       0.02,
+       0.02,
+       0.02,
+       0.02,
+       0.02,
+       0.02,
+       0.02,
+       0.02,
+       0.02,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95,
+       0.95
+      ]
+     }
     }
    ],
    "warnings": []

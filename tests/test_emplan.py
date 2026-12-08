@@ -111,6 +111,20 @@ class TestEnergyManagementPlan:
         assert plan.valid_until is None
         assert plan.valid_from is not None
 
+    def test_no_active_instruction_after_valid_until(self, fixed_now):
+        instr = OMBCInstruction(
+            resource_id="dev-1",
+            execution_time=fixed_now.subtract(minutes=1),
+            operation_mode_id="mymode1",
+            operation_mode_factor=1.0,
+        )
+        plan = EnergyManagementPlan(id="plan-123", generated_at=fixed_now, instructions=[])
+        plan.add_instruction(instr)
+        plan.valid_until = fixed_now.add(minutes=10)
+        assert plan.get_active_instructions(fixed_now) == [instr]
+        assert plan.get_active_instructions(fixed_now.add(minutes=10)) == []
+        assert plan.get_active_instructions(fixed_now.add(days=1)) == []
+
     def test_get_next_instruction(self, fixed_now):
         instr1 = OMBCInstruction(
             resource_id="dev-1",

@@ -90,8 +90,13 @@ instructions carry the limit as `peak_shaving_threshold_w`, and the plan relies 
 applies it. Both are off by default. The import limit stays a penalty, so a plan can still exceed it.
 
 For the heat pump the `EOS` sets temperature targets and limits, not a power set point. The planned
-electric power is a forecast of consumption. The target of a slot is the planned room
-temperature at the end of the slot, held within the comfort band of the slot.
+electric power is a forecast of consumption. The end-of-slot target uses the following slot's
+temperature band. With a presence forecast, the current slot's protection minimum sets the lower
+control limit, and the optimizer uses the occupied comfort minimum to price a colder room. For
+example, with 14 °C protection and a 20 °C occupied minimum, a planned room temperature of 19 °C
+can be sent as the target with a lower limit of 14 °C. When heating is available the target
+respects the protection minima of the current and following slots. A blocked slot disables
+heating and can report a target and lower limit below protection.
 
 ## Settings
 
@@ -148,10 +153,19 @@ map, and bound to exactly one enabled zone in `thermal.zones`. The zone needs bu
 temperature; the heat source needs `electric_power_measurement_key`. The start state is
 estimated from the measured histories, see [thermal measurements](measurement.md).
 
-The comfort band is lowered while the presence forecast of the zone's presence area
-(`thermal.zones.<id>.presence_area_id`) or a reported absence says nobody is home; the protection
-minimum (`thermal.zones.<id>.absence_minimum_temperature_c`, default 14 °C) always holds. A
-detection counts as presence for `presence.occupancy_hold_seconds` (default 600 s). The presence
+With a presence area (`thermal.zones.<id>.presence_area_id`), the planner weights the cost of
+falling below the occupied comfort minimum by the chance of someone being home. The same
+probability interpolates the upper temperature limit and the final temperature used to value
+stored heat. A reported absence uses its configured temperature band. Its minimum comes from
+`thermal.zones.<id>.absence_minimum_temperature_c`, then from `unoccupied_comfort`, and otherwise
+defaults to 14 °C. Protection is priced independently of occupancy. A detection counts as presence
+for `presence.occupancy_hold_seconds` (default 600 s); `ignore_windows` are local clock times.
+For a partially elapsed quarter hour the forecast starts at the observation time. An hourly slot
+uses the highest effective comfort weight of its quarters. The prediction frame includes
+`<source_id>_presence_probability` (may be empty) and `<source_id>_presence_comfort_weight` for
+sources with a presence forecast. Unknown presence, a reported return and manual comfort use full
+weight; manual away and a reported absence use zero weight. Provisional history uses full weight
+unless `presence.allow_provisional_setback` is enabled. The presence
 forecast learns from the presence channel of the zone, see [presence](prediction.md); absences are
 reported in `presence.absences` or through `/v1/thermal/absences`. The shortfall below the
 occupied comfort minimum is priced by expected cost: three tiers (0 to 0.5 K, 0.5 to 1.5 K,
@@ -246,6 +260,12 @@ charging on; export comes with PV charging off and the full discharge ceiling. T
 active mode's factor, so the Home Assistant and Node-RED adapters need no change. With
 `GRID_SUPPORT_EXPORT` the PV surplus and the battery feed in side by side.
 
+The electrical instruction plan expires at `valid_until`, the end of its control horizon. An
+adapter that schedules instructions locally must also expire them at this time. The built-in
+adapters stop publishing commands from an expired plan, and the SMA controller ends its last
+battery command at this time. A controller that holds its last setpoint needs a local fallback if
+communication fails.
+
 ### Discharge control
 
 By default a battery plans either no discharge or full discharge permission. An adapter that
@@ -263,5 +283,16 @@ enabling the setting.
 - The heat pump is planned in the slots of the grid; the comfort band is checked at the start of
   a slot.
 - Households with several heat sources plan each source with its own zone.
-- The first slot may be shortened to the part still ahead.
+- The first slot may be shortened to the part still ahead. When planning begins inside it, a new
+  appliance cycle can start at once if its full profile fits in the rest of the slot and its
+  windows, subject to the deadline policy; its `RUN` begins at the observation time. Otherwise a
+  new cycle starts on a later slot boundary. A cycle already running keeps its measured start and
+  remaining load.
+- Windows and deadlines use the duration of the load profile. A cycle of 20 minutes on a
+  15-minute grid puts its last five minutes of energy into the second slot, and its `OFF`
+  instruction is due exactly 20 minutes after the start. If one cycle ends exactly when the next
+  starts, the mode stays `RUN`. Controllers that need each start can read `<device-id>_starts` in
+  the native controls.
+- For two cycles with overlapping windows the planner tries both orders; for more cycles it tries
+  the earliest openings and the earliest closings. Some feasible orders may be missed.
 - A run with `search.time_budget_seconds` depends on the speed of the host.

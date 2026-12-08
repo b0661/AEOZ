@@ -49,6 +49,7 @@ from aeoz.thermal.thermaldistribution import (
     distribution_capacities_j_per_k,
     distribution_electric_power_w,
 )
+from aeoz.thermal.thermalmatrix import solve_linear_system
 from aeoz.thermal.thermalmodels import (
     ThermalBuildingRC2Parameters,
     ThermalComfortBand,
@@ -75,7 +76,8 @@ def steady_reference(
 ) -> tuple[np.ndarray, float]:
     """Return the steady state that holds a room temperature, and the heat that does it.
 
-    Solves ``T = A T + B Q + E T_out`` with ``T[0] = room_c`` for ``(T, Q)``.
+    Solves ``T = A T + B Q + E T_out`` with ``T[0] = room_c`` for ``(T, Q)``, with the same
+    result on every CPU.
 
     Args:
         a: Transition matrix of one slot.
@@ -96,7 +98,7 @@ def steady_reference(
     rhs = np.zeros(states + 1)
     rhs[:states] = e * outdoor_c
     rhs[states] = room_c
-    solution = np.linalg.solve(system, rhs)
+    solution = solve_linear_system(system, rhs)
     return solution[:states], float(solution[states])
 
 

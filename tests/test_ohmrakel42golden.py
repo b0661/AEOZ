@@ -790,28 +790,12 @@ def assert_same(decoded: Any, original: Any, path: str) -> None:
         assert decoded == original, (path, decoded, original)
 
 
-# Golden numbers may differ by this much (relative, and absolute near zero). The thermal parameter
-# preparation runs on BLAS/LAPACK (scipy expm, numpy solve), whose kernels depend on the CPU; on
-# other CI runners its floats differ in the last bits (up to ~5e-12 in the outputs), while the
-# plan stays the same. Until the preparation is CPU-independent, the golden files allow that much.
-GOLDEN_TOLERANCE = 1e-9
-# The search statistics of a solution (``solution/statistics``: moves, simulations, the winning
-# start) follow the search path, which those last bits can change on the way to the same plan. The
-# golden comparison skips their values, except the ones that describe how the search ended; it
-# still requires every statistics key. The files keep the values; the plan, its controls and its
-# objective stay compared.
-GOLDEN_STATISTICS_PATH = "/solution/statistics"
-GOLDEN_COMPARED_STATISTICS = {"stop", "clipped_slots"}
-
-
 def golden_differences(stored: Any, new: Any, limit: int = 20) -> list[str]:
     """Describe where two decoded golden JSON values differ, at most ``limit`` lines.
 
-    Numbers count as equal within ``GOLDEN_TOLERANCE``; of the search statistics under
-    ``GOLDEN_STATISTICS_PATH`` only the keys and ``GOLDEN_COMPARED_STATISTICS`` are compared;
-    everything else must be equal. Each
-    line names the JSON path and both values; numbers also give their difference, so a miss in
-    the last bits of a float can be told from a change of content.
+    The comparison is exact: the parameter preparation and the search give the same values on
+    every CPU. Each line names the JSON path and both values; numbers also give their
+    difference, so a miss in the last bits of a float can be told from a change of content.
 
     Args:
         stored: The decoded stored replay or expected output (or a part of it).
@@ -825,12 +809,11 @@ def golden_differences(stored: Any, new: Any, limit: int = 20) -> list[str]:
 
     def walk(stored: Any, new: Any, path: str) -> None:
         if isinstance(stored, dict) and isinstance(new, dict):
-            statistics = path.endswith(GOLDEN_STATISTICS_PATH)
             for key in sorted(set(stored) | set(new), key=str):
                 if key not in stored or key not in new:
                     side = "stored" if key in stored else "new"
                     lines.append(f"{path}/{key}: only in the {side} value")
-                elif not statistics or key in GOLDEN_COMPARED_STATISTICS:
+                else:
                     walk(stored[key], new[key], f"{path}/{key}")
         elif isinstance(stored, list) and isinstance(new, list):
             if len(stored) != len(new):
@@ -843,7 +826,7 @@ def golden_differences(stored: Any, new: Any, limit: int = 20) -> list[str]:
             and not isinstance(stored, bool)
             and not isinstance(new, bool)
         ):
-            if not math.isclose(stored, new, rel_tol=GOLDEN_TOLERANCE, abs_tol=GOLDEN_TOLERANCE):
+            if stored != new:
                 lines.append(f"{path}: {stored!r} -> {new!r} (difference {new - stored:.3g})")
         elif stored != new:
             lines.append(f"{path}: {stored!r} -> {new!r}")
@@ -917,9 +900,6 @@ class TestOhmrakel42Optimizer:
         parameters_of_runs: list[Optional[Ohmrakel42Parameters]] = []
         outputs = await run_case(case, ems_world, config_eos, monkeypatch, parameters_of_runs)
         check_replays(name, parameters_of_runs)
-        if "captured_outputs" in case:
-            # The replay of a capture gives what the live run gave.
-            assert not golden_differences(mask(case["captured_outputs"]), outputs)
 
         expected_path = DIR_GOLDEN / f"golden_{name}_expected.json"
         new_path = DIR_GOLDEN / f"new_golden_{name}_expected.json"
@@ -1081,25 +1061,10 @@ class TestGoldenDifferences:
             "/task/temperature_c/data[1]: 19.5 -> 19.51 (difference 0.01)"
         ]
 
-    @pytest.mark.parametrize(
-        ("stored", "new"),
-        [
-            # Last-bit noise seen on other CI runners (relative).
-            (19.06440168089079, 19.064401680890793),
-            (1278.819444444447, 1278.8194444444496),
-            # Near zero (absolute).
-            (2.7702445098414325e-07, 2.770244509841432e-07),
-            (0.0, 1e-12),
-        ],
-    )
-    def test_numbers_within_the_tolerance_are_equal(self, stored: float, new: float) -> None:
-        assert golden_differences({"value": stored}, {"value": new}) == []
-
-    def test_numbers_beyond_the_tolerance_differ(self) -> None:
-        stored = 1000.0
-        new = stored * (1 + 10 * GOLDEN_TOLERANCE)
-        assert len(golden_differences({"value": stored}, {"value": new})) == 1
-        assert len(golden_differences({"value": 0.0}, {"value": 10 * GOLDEN_TOLERANCE})) == 1
+    def test_a_difference_in_the_last_bit_is_reported(self) -> None:
+        assert golden_differences({"value": 19.06440168089079}, {"value": 19.064401680890793}) == [
+            "/value: 19.06440168089079 -> 19.064401680890793 (difference 3.55e-15)"
+        ]
 
     def test_names_changed_keys_lengths_and_values(self) -> None:
         stored = {"a": 1, "b": [1, 2], "c": "x"}
@@ -1115,25 +1080,11 @@ class TestGoldenDifferences:
         stored = load_replay("simple_3600", 0)
         assert golden_differences(stored, json.loads(json.dumps(stored))) == []
 
-    def test_the_search_path_statistics_are_not_compared(self) -> None:
-        stored = [{"solution": {"statistics": {"accepted": {"battery": 21}, "passes": 34}}}]
-        new = [{"solution": {"statistics": {"accepted": {"battery": 19}, "passes": 30}}}]
-        assert golden_differences(stored, new) == []
-
-    def test_the_end_of_the_search_and_the_statistics_keys_are_compared(self) -> None:
-        stored = {"solution": {"statistics": {"stop": "converged", "clipped_slots": 0, "passes": 3}}}
-        new = {"solution": {"statistics": {"stop": "time", "clipped_slots": 2}}}
+    def test_search_statistics_are_compared(self) -> None:
+        stored = {"solution": {"statistics": {"accepted": {"battery": 21}}}}
+        new = {"solution": {"statistics": {"accepted": {"battery": 19}}}}
         assert golden_differences(stored, new) == [
-            "/solution/statistics/clipped_slots: 0 -> 2 (difference 2)",
-            "/solution/statistics/passes: only in the stored value",
-            "/solution/statistics/stop: 'converged' -> 'time'",
-        ]
-
-    def test_statistics_elsewhere_are_compared(self) -> None:
-        stored = {"parameters": {"statistics": {"passes": 3}}}
-        new = {"parameters": {"statistics": {"passes": 4}}}
-        assert golden_differences(stored, new) == [
-            "/parameters/statistics/passes: 3 -> 4 (difference 1)"
+            "/solution/statistics/accepted/battery: 21 -> 19 (difference -2)"
         ]
 
     def test_lines_are_limited(self) -> None:

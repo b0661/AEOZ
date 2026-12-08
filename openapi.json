@@ -8,7 +8,7 @@
       "name": "Apache 2.0",
       "url": "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
-    "version": "v0.3.2.dev2612081276537525"
+    "version": "v0.3.2.dev2612081460099287"
   },
   "paths": {
     "/v1/measurement/battery-capacity/{battery_id}": {
@@ -15368,7 +15368,7 @@
           },
           "deadline_policy": {
             "$ref": "#/components/schemas/ConsumerDeadlinePolicy",
-            "description": "What to do when 'deadline_datetime' cannot be met: BEST_EFFORT runs as early as possible instead (warning logged), STRICT keeps the deadline (an appliance that cannot meet it is left out of the run, error logged).",
+            "description": "What to do when 'deadline_datetime' cannot be met: BEST_EFFORT runs as early as possible instead (warning logged), STRICT keeps the deadline (GENETIC leaves an appliance that cannot meet it out of the run, error logged; OHMRAKEL42 plans the runs that fit, or none, with a warning).",
             "default": "BEST_EFFORT",
             "examples": [
               "BEST_EFFORT",
@@ -15674,7 +15674,7 @@
           },
           "deadline_policy": {
             "$ref": "#/components/schemas/ConsumerDeadlinePolicy",
-            "description": "What to do when 'deadline_datetime' cannot be met: BEST_EFFORT runs as early as possible instead (warning logged), STRICT keeps the deadline (an appliance that cannot meet it is left out of the run, error logged).",
+            "description": "What to do when 'deadline_datetime' cannot be met: BEST_EFFORT runs as early as possible instead (warning logged), STRICT keeps the deadline (GENETIC leaves an appliance that cannot meet it out of the run, error logged; OHMRAKEL42 plans the runs that fit, or none, with a warning).",
             "default": "BEST_EFFORT",
             "examples": [
               "BEST_EFFORT",
@@ -19067,7 +19067,7 @@
           "message"
         ],
         "title": "Ohmrakel42Warning",
-        "description": "A machine readable note that part of the planning was left out or degraded.\n\nCodes: ``thermal_not_planned`` (the heat pumps listed in ``devices`` are not planned; the\nelectrical planning ran without them, ``message`` names the cause);\n``thermal_heat_plan_failed`` (the solver could not compute the heat plan of the heat pumps\nlisted in ``devices`` during the search, the heat plan of the other results was kept,\n``message`` gives how often; or the heat plan violated the allowed values and was replaced\nby the last valid heat plan or by no heat, ``message`` names the device);\n``thermal_protection_violated`` (the planned room temperature of the zone of the heat pump\nlisted in ``devices`` falls below its protection minimum, for example during a long heating\nblock; ``message`` names the zone, the first slot and the lowest temperature);\n``vehicle_target_unreachable`` (the plan charges the vehicle as much as it can but does not\nreach its target, ``message`` gives the state reached and the shortfall);\n``vehicle_deadline_adjusted`` (the deadline of the vehicle has passed or is shorter than a\nslot and is judged at the end of the first slot);\n``battery_soc_missing`` and ``vehicle_soc_missing`` (neither the request nor a fresh\nmeasurement gave the state of charge; the device is planned as 0 %)."
+        "description": "A machine readable note that part of the planning was left out or degraded.\n\nCodes: ``thermal_not_planned`` (the heat pumps listed in ``devices`` are not planned; the\nelectrical planning ran without them, ``message`` names the cause);\n``thermal_heat_plan_failed`` (the solver could not compute the heat plan of the heat pumps\nlisted in ``devices`` during the search, the heat plan of the other results was kept,\n``message`` gives how often; or the heat plan violated the allowed values and was replaced\nby the last valid heat plan or by no heat, ``message`` names the device);\n``thermal_protection_violated`` (the planned room temperature of the zone of the heat pump\nlisted in ``devices`` falls below its protection minimum, for example during a long heating\nblock; ``message`` names the zone, the first slot and the lowest temperature);\n``vehicle_target_unreachable`` (the plan charges the vehicle as much as it can but does not\nreach its target, ``message`` gives the state reached and the shortfall);\n``vehicle_deadline_adjusted`` (the deadline of the vehicle has passed or is shorter than a\nslot and is judged at the end of the first slot);\n``battery_soc_missing`` and ``vehicle_soc_missing`` (neither the request nor a fresh\nmeasurement gave the state of charge; the device is planned as 0 %);\n``appliance_not_planned`` and ``appliance_cycles_reduced`` (no run or not all cycles of the\nhome appliance fit its windows, deadline, minimum gap and the horizon);\n``appliance_count_invalid`` (the reported count of completed cycles is invalid);\n``appliance_rule_strict`` (an order that an earlier run may have served is left out)."
       },
       "OptimizationAlgorithm": {
         "type": "string",

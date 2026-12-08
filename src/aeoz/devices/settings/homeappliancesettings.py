@@ -326,8 +326,9 @@ class HomeApplianceCommonSettings(DevicesBaseSettings):
             "description": (
                 "What to do when 'deadline_datetime' cannot be met: BEST_EFFORT "
                 "runs as early as possible instead (warning logged), STRICT keeps "
-                "the deadline (an appliance that cannot meet it is left out of the "
-                "run, error logged)."
+                "the deadline (GENETIC leaves an appliance that cannot meet it out of "
+                "the run, error logged; OHMRAKEL42 plans the runs that fit, or none, "
+                "with a warning)."
             ),
             "examples": ["BEST_EFFORT", "STRICT"],
         },

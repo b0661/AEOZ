@@ -1639,6 +1639,24 @@ class DatetimesComparisonResult:
         )
 
 
+def start_of_day(moment: DateTime) -> DateTime:
+    """Return the first moment of the local calendar day, also if midnight is skipped or repeated.
+
+    ``DateTime.start_of("day")`` can return 23:00 of the day before if the clock skips midnight,
+    as in America/Santiago, and the second midnight if there are two. Otherwise both are the same.
+
+    Args:
+        moment: Any moment of the day, in the time zone of the day.
+
+    Returns:
+        The first moment with the same local date.
+    """
+    first = moment.replace(hour=0, minute=0, second=0, microsecond=0, fold=0)
+    if first.date() == moment.date():
+        return first
+    return moment.replace(hour=0, minute=0, second=0, microsecond=0, fold=1)
+
+
 def compare_datetimes(
     dt1: DateTime,
     dt2: DateTime,

@@ -16,6 +16,12 @@ THERMAL_HEAT_PLAN_FAILED = "thermal_heat_plan_failed"
 # Code of the warning for a room that falls below its protection minimum in the plan.
 THERMAL_PROTECTION_VIOLATED = "thermal_protection_violated"
 
+# Codes of the warnings for an appliance of which no run or not all cycles are planned.
+APPLIANCE_NOT_PLANNED = "appliance_not_planned"
+APPLIANCE_CYCLES_REDUCED = "appliance_cycles_reduced"
+APPLIANCE_RULE_STRICT = "appliance_rule_strict"
+APPLIANCE_COUNT_INVALID = "appliance_count_invalid"
+
 # Code of the warning for a vehicle whose target the plan cannot reach.
 VEHICLE_TARGET_UNREACHABLE = "vehicle_target_unreachable"
 

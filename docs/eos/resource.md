@@ -541,6 +541,58 @@ the measurement store, under the key configured in `cycles_completed_measurement
 to `{device_id}.cycles_completed`). This lets the optimizer skip cycles the appliance has already
 completed earlier the same day.
 
+OHMRAKEL42 reads the count as follows. Without a report on the day, no cycle is completed. A count
+above the number of cycles means that all are completed. Any other invalid count (text, NaN,
+infinite, negative or not a whole number) is replaced by the last valid count of the same day.
+Without one, only a run in progress is kept; if there is none, this appliance is left out of the
+plan. The warning `appliance_count_invalid` names the appliance. The other devices are planned.
+
+The count alone does not say which cycles a run has served. OHMRAKEL42 only plans a cycle if, as
+far as the reports and the configured windows tell, it would not repeat one that the completed
+runs may already have served. Reported starts make this more precise. Above 8 cycles per
+appliance or 10 home appliances, a stricter rule leaves out every cycle that may already have been
+served. The warning `appliance_rule_strict` names the appliance.
+
+If not all runs fit the windows, the deadline, the minimum gap and the horizon, OHMRAKEL42 plans
+as many as fit together; a STRICT deadline is never missed. The warning `appliance_cycles_reduced`
+says how many are planned, `appliance_not_planned` that none is. Without any run the appliance is
+left out, but not if it is running, has completed a cycle or is a daily one. The warning names the
+configuration path: the field if it alone is the cause, else the appliance.
+
+Known limits:
+
+- Repeated runs are still possible, for example after the windows change during the day or after
+  manual runs that are not reported.
+- If the end of a run is reported late or not at all, the finished run stays in the plan as RUN
+  with 0 Wh for up to twice its duration, even if the count is already higher. Only the energy can
+  tell this RUN from a new start.
+- An old start report with a new time stamp can show a finished run as running again.
+- `min_cycle_gap_h` does not apply after an end that is already reported.
+- A run that ends early without a higher count seems to count as served and is not repeated.
+- A run can count as missing although it is not, for example if it can only start after the
+  horizon or if an earlier run fits several cycles; the plan then carries a warning. Example at
+  3:00 with a horizon of 6 hours and one completed cycle: cycle 1 may run from 22:00 to 4:00, so
+  the completed run was cycle 1. Cycle 0 may run from 11:00 to 17:00 and counts as missing.
+- Runs are placed in a fixed order: by their earliest start, their latest start and their cycle.
+  Another order that would fit more runs is not tried.
+- If a completed run of a ONCE appliance has no reported start, it may have begun on the day
+  before, up to its duration before midnight. At most one run of the day can be such a run. The
+  cycles it may have served are not planned, so a cycle can be left out. A count of `0` rules this
+  out if it is reported at least twice the duration after midnight, and all earlier reports of the
+  day are `0` as well. Example: an appliance with a run of 2 hours has completed its cycle at noon,
+  and its other cycle may run from 22:00 to 24:00. That cycle is planned if the count was still `0`
+  at 4:00 or later, and is left out if it never was. A reported run that reaches midnight does
+  not rule this out either: it may have ended early, and its report as finished may belong to
+  another run. This does not cover a run that took longer than its duration and began earlier, or
+  a count that is reported late.
+- A completed run without a reported start may also have been shorter than its duration. Example:
+  cycle 0 may run from 23:00 to 1:00 or from 12:00 to 14:00, cycle 1 from 0:00 to 4:00. If the
+  count is `1` at 1:00, the run may have been either cycle, so no cycle of a ONCE appliance is
+  planned.
+- Overlapping starts of a ONCE appliance without a report as finished between them are ambiguous.
+  All of them count as long as any of them may have run, so a run can be left out. A report as
+  finished only ends runs whose start was reported before it.
+
 A run that has started is kept until the device reports it as finished. The executor writes the
 start of the run as UNIX time in seconds to the key configured in `run_started_measurement_key`
 (defaults to `{device_id}.run_started_at`) when it switches the appliance on for a planned run.
@@ -551,7 +603,13 @@ reached the temperature, a dishwasher may run longer than its profile. Until the
 - places the remaining energy of the run from now on, independent of time windows and deadline,
 - sends RUN for the appliance and does not move or stop the run,
 - counts the run as a cycle of its start day and plans further cycles after its end and
-  `min_cycle_gap_h`.
+  `min_cycle_gap_h`. With OHMRAKEL42, a run of a ONCE appliance that ends at midnight or later
+  also counts for the new day, even after it has ended. The reported end or the next start
+  decides, or the configured duration if there is neither. A run of a DAILY appliance only counts
+  for the day of its start.
+
+With OHMRAKEL42, if several starts are reported since the last `0`, the newest start is the run in
+progress. The order of these reports does not matter. This also applies to DAILY appliances.
 
 A run past its configured duration keeps the current slot without extra energy. A start more than
 two run durations ago is taken as a stale report and ignored, as are invalid values; both are

@@ -77,7 +77,11 @@ class Ohmrakel42Warning(PydanticBaseModel):
     ``vehicle_deadline_adjusted`` (the deadline of the vehicle has passed or is shorter than a
     slot and is judged at the end of the first slot);
     ``battery_soc_missing`` and ``vehicle_soc_missing`` (neither the request nor a fresh
-    measurement gave the state of charge; the device is planned as 0 %).
+    measurement gave the state of charge; the device is planned as 0 %);
+    ``appliance_not_planned`` and ``appliance_cycles_reduced`` (no run or not all cycles of the
+    home appliance fit its windows, deadline, minimum gap and the horizon);
+    ``appliance_count_invalid`` (the reported count of completed cycles is invalid);
+    ``appliance_rule_strict`` (an order that an earlier run may have served is left out).
     """
 
     code: str = Field(json_schema_extra={"description": "Stable identifier of the kind of note."})

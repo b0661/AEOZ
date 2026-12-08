@@ -685,7 +685,8 @@
      ],
      "tail_export_rates": [],
      "appliance_estimate_window_wh": null,
-     "appliance_estimate_tail_wh": null
+     "appliance_estimate_tail_wh": null,
+     "tail_pv_charge_switchable": true
     },
     "vehicle_targets": [
      {

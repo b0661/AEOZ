@@ -510,7 +510,10 @@ class InverterCommonSettings(DevicesBaseSettings):
         return self.resolve_operating_parameters(operating_point)
 
     def resolve_operating_parameters_or_defaults(
-        self, operating_point: Optional[InverterOperatingPoint] = None, report: bool = True
+        self,
+        operating_point: Optional[InverterOperatingPoint] = None,
+        report: bool = True,
+        allow_zero_power: bool = False,
     ) -> InverterOperatingParameters:
         """Resolve for the optimizations; never raises.
 
@@ -522,13 +525,16 @@ class InverterCommonSettings(DevicesBaseSettings):
         - a missing nominal power, or no usable profile at all, gives the
           fallback values (``INVERTER_FALLBACK_*``),
         - an inverter derated to zero power at the operating point is resolved
-          at the reference temperature instead.
+          at the reference temperature instead, unless ``allow_zero_power``.
 
         Args:
             operating_point: Operating point to evaluate the profile at, the
                 reference operating point if None.
             report: Whether to log an error naming the inverter, the problem
                 and the defaults used.
+            allow_zero_power: Resolve an inverter derated to zero power at the
+                operating point with a maximum power of 0 W (and a warning log)
+                instead of the parameters at the reference temperature.
 
         Returns:
             The parameters.
@@ -574,7 +580,16 @@ class InverterCommonSettings(DevicesBaseSettings):
                     }
                 )
             try:
-                parameters = resolve_inverter_parameters(settings, profile, operating_point)
+                parameters = resolve_inverter_parameters(
+                    settings, profile, operating_point, allow_zero_power=allow_zero_power
+                )
+                if parameters.max_power_w == 0.0 and report:
+                    logger.warning(
+                        "Inverter '{}': its profile allows no power at {} degC. It is planned "
+                        "with 0 W.",
+                        self.device_id,
+                        operating_point.temperature_degC,
+                    )
             except InverterResolutionError as exc:
                 # Derated to zero power at the operating point.
                 problems.append(str(exc))
@@ -598,19 +613,25 @@ class InverterCommonSettings(DevicesBaseSettings):
         return parameters
 
     async def resolve_current_operating_parameters_or_defaults(
-        self, target_datetime: Optional[DateTime] = None, report: bool = True
+        self,
+        target_datetime: Optional[DateTime] = None,
+        report: bool = True,
+        allow_zero_power: bool = False,
     ) -> InverterOperatingParameters:
         """Resolve like ``resolve_operating_parameters_or_defaults`` at the measured temperature.
 
         Args:
             target_datetime: Datetime the measurement is looked up for, now if None.
             report: Whether to log the configuration error and the defaults used.
+            allow_zero_power: See ``resolve_operating_parameters_or_defaults``.
 
         Returns:
             The parameters.
         """
         operating_point = await self.measure_operating_point(target_datetime)
-        parameters = self.resolve_operating_parameters_or_defaults(operating_point, report)
+        parameters = self.resolve_operating_parameters_or_defaults(
+            operating_point, report, allow_zero_power
+        )
         logger.debug(
             f"Inverter '{self.device_id}' at {parameters.temperature_degC} degC: "
             f"maximum power {parameters.max_power_w} W."

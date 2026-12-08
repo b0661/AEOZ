@@ -342,6 +342,8 @@ def run_plan(
         for inverter in range(inverters):
             if inverters == 1:
                 spare[inverter] = capacity_left
+            elif capacity_total == 0.0:  # every inverter is derated to zero power
+                spare[inverter] = 0.0
             else:
                 share = i_fields[inverter, inv.F_MAX_POWER_W] * slot_h * scale / capacity_total
                 spare[inverter] = capacity_left * share

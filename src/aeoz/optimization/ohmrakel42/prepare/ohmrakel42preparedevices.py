@@ -67,6 +67,9 @@ VEHICLE_SOC_MISSING = "vehicle_soc_missing"
 # Code of the warning for a vehicle deadline that was moved to the first slot.
 VEHICLE_DEADLINE_ADJUSTED = "vehicle_deadline_adjusted"
 
+# Code of the warning for an inverter whose profile allows no power, e.g. because it is too hot.
+INVERTER_NO_POWER = "inverter_no_power"
+
 # How far back the latest "run started" report of a home appliance is looked up.
 RUN_STARTED_LOOKBACK_HOURS = 48
 
@@ -691,9 +694,10 @@ class DeviceResolver(ConfigMixin, MeasurementMixin):
                 battery_id = None
             try:
                 # The derating of the inverter profile applies at the measured ambient
-                # temperature, 45 degC without a measurement.
+                # temperature, 45 degC without a measurement. An inverter derated to zero
+                # power is planned with 0 W.
                 parameters = await device.resolve_current_operating_parameters_or_defaults(
-                    observation
+                    observation, allow_zero_power=True
                 )
             except SYSTEM_ERRORS:
                 raise
@@ -704,6 +708,20 @@ class DeviceResolver(ConfigMixin, MeasurementMixin):
                     exc,
                 )
                 continue
+            if parameters.max_power_w == 0.0:
+                self.warnings.append(
+                    PlanningWarning(
+                        code=INVERTER_NO_POWER,
+                        message=(
+                            f"The profile of inverter {device.device_id} allows no power at its "
+                            "ambient temperature. It is planned with 0 W AC power: its own "
+                            "battery is planned without discharging and without grid charging. "
+                            "The plan does not lock the battery. Other inverters and their "
+                            "batteries are planned as usual."
+                        ),
+                        devices=(device.device_id,),
+                    )
+                )
             if battery_id is not None:
                 attached[battery_id] = device.device_id
             inverters.append((device, parameters, battery_id))

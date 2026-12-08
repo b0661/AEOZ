@@ -203,6 +203,8 @@ out or adjusted:
   `charge_start_datetime`; the target then applies at the end of the horizon.
 - `battery_soc_missing`, `vehicle_soc_missing`: no fresh state of charge was measured; the
   device is planned as 0 %.
+- `inverter_no_power`: the profile of the listed inverter allows no power at its ambient
+  temperature; it is planned with 0 W, its battery without discharging, grid charging and export.
 
 ### Operation modes
 

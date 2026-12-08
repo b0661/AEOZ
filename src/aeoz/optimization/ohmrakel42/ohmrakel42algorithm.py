@@ -8,6 +8,7 @@ the cause, never replaced by another plan; the exception is the heat plan of a t
 which never cancels a run (see ``_hold_valid_heat``).
 """
 
+import math
 from dataclasses import replace
 from typing import Any, Optional, Sequence
 
@@ -127,7 +128,8 @@ def run_planning(
 
     Raises:
         ValueError: For an unknown device id, an electrical plan that violates the allowed
-            control values, or a control no operation mode carries.
+            control values, an objective that is not finite, or a control no operation mode
+            carries.
     """
     affected = devices_of(task, changed_devices)
     return _plan(task, previous, affected)
@@ -234,6 +236,12 @@ def _plan(
         raise ValueError(
             f"The plan violates the allowed values ({len(found.violations)} times), first: "
             f"{first.device} {first.index}, slot {first.slot}: {first.reason}."
+        )
+    if not math.isfinite(found.objective.total_eur):
+        # The preparation keeps the values finite; a non-finite objective is a bug.
+        raise ValueError(
+            "The objective of the plan is not finite. Check for very large prices, penalties and "
+            "values of vehicle energy (soc_value_steps)."
         )
     result = simulate(problem, found.plan)
     stats = found.stats

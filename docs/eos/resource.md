@@ -172,6 +172,9 @@ default values used:
   charge and discharge power and efficiencies of 0.88, without SoC dependent power limits.
 - **Generic profile without capacity in the adjustment**: the profile with a capacity of 8000 Wh.
 - **SoC range outside the technical SoC bounds of the profile**: the technical SoC range.
+  OHMRAKEL42 never plans an electric vehicle above its `max_soc_percentage`: where the technical
+  range would raise it, the vehicle is planned up to `max_soc_percentage`, and a target above it
+  is lowered to it.
 
 A profile that inhibits charging at the measured battery temperature is not a configuration
 error; the optimization reports it as error.

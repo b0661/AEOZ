@@ -3483,7 +3483,8 @@
     "protection_penalty_eur": 0.0,
     "terminal_value_eur": 0.0,
     "total_eur": 5.43764763417939,
-    "vehicle_target_penalty_eur": 0.0
+    "vehicle_target_penalty_eur": 0.0,
+    "vehicle_value_eur": 0.0
    },
    "observation_datetime": "2026-09-16T10:00:00+02:00",
    "optimization_solution_id": "optimization-ohmrakel42@<now>",

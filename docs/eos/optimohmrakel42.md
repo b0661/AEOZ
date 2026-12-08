@@ -45,9 +45,13 @@ device by device:
    never worse than the start plan.
 
 The objective is the cost balance (import cost, storage cost, minus feed-in revenue) minus the
-value of the energy left in the batteries, plus penalties: missed vehicle charge target, missed
-periodic full charge, import above the grid connection limit, and leaving the comfort band of a
-heat pump zone. The search is deterministic: the same input gives the same plan.
+value of the energy left in the batteries, minus the value of the energy stored in a vehicle above
+its target (`soc_value_steps`), plus penalties: missed vehicle charge target, missed periodic full
+charge, import above the grid connection limit, and leaving the comfort band of a heat pump zone.
+The value of a vehicle counts at its deadline (or at the end of the horizon), like its target; the
+plan then charges beyond the target where the energy costs less than it is worth. A vehicle whose
+value steps are too large for its capacity (not a finite number) is planned without them, with an
+error in the log. The search is deterministic: the same input gives the same plan.
 
 The control horizon (`horizon_hours`) is the part of the plan that issues commands. After it, the
 tail horizon (`tail_horizon_hours`) values the energy left in the batteries (`terminal_value_mode:
@@ -60,7 +64,9 @@ Per device and time slot the plan decides:
 
 - **Battery**: a discharge ceiling on levels (`discharge_rates`), a grid charge level
   (`charge_rates`), PV charging on or off, and an export level (direct marketing only).
-- **Electric vehicle**: a charge level (`charge_rates`).
+- **Electric vehicle**: a charge level (`charge_rates`). A vehicle charges only while it is
+  plugged in (`vehicle_available` of a run request) and not before `charge_start_datetime`; a
+  slot that begins before that moment is not used.
 - **Household appliance**: the start slot of every cycle, out of the slots its windows, deadline,
   cycles per day and gap allow.
 - **Heat pump**: the heat power, continuous from 0 to the maximum of the slot (below the first
@@ -193,7 +199,8 @@ out or adjusted:
 - `vehicle_target_unreachable`: the plan charges the vehicle as much as it can but does not
   reach its target by the deadline (or the end of the horizon).
 - `vehicle_deadline_adjusted`: the deadline of the vehicle has passed or is shorter than one
-  slot; the target is charged as early as possible.
+  slot; the target is charged as early as possible. Or the deadline is not after
+  `charge_start_datetime`; the target then applies at the end of the horizon.
 - `battery_soc_missing`, `vehicle_soc_missing`: no fresh state of charge was measured; the
   device is planned as 0 %.
 

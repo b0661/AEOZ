@@ -1,13 +1,16 @@
 """Reported absences enter the presence forecast through one REST entry point, never as a command."""
 
+from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
 from fastapi.testclient import TestClient
 
 from aeoz.core.coreabc import get_measurement, get_prediction
+from aeoz.core.pydantic import ValidationError
 from aeoz.prediction.presence import PresenceHistory
 from aeoz.server.eos import app
+from aeoz.thermal.thermalabsences import AbsenceInput, AbsenceStore
 from aeoz.utils.datetimeutil import Duration, to_datetime
 
 
@@ -83,6 +86,48 @@ class TestAbsenceErrors:
         response = TestClient(app).get(url)
         assert response.status_code == 503
         assert response.json()["title"] == "Presence provider not available"
+
+
+class TestAbsenceStore:
+    """Stored absence times retain their meaning through a daylight-saving transition."""
+
+    def test_repeated_hour_uses_instants_for_bounds_order_and_revocation(
+        self, tmp_path: Path
+    ) -> None:
+        zone = "Europe/Berlin"
+        store = AbsenceStore(tmp_path / "absences.json", zone)
+        first_fold = to_datetime("2026-10-25T02:55:00+02:00", in_timezone=zone)
+        second_fold = to_datetime("2026-10-25T02:05:00+01:00", in_timezone=zone)
+
+        upcoming = store.add(AbsenceInput(start=second_fold), now=first_fold)
+        crossing = store.add(
+            AbsenceInput(start=first_fold.naive(), end=second_fold), now=first_fold
+        )
+        assert crossing.active_at(first_fold.add(minutes=1))
+        assert not crossing.active_at(second_fold)
+        assert [row.id for row in store.entries()] == [crossing.id, upcoming.id]
+        assert store.summary(now=first_fold)["next"]["id"] == upcoming.id
+
+        with pytest.raises(ValidationError, match="Absence end must be after its start"):
+            store.add(AbsenceInput(start=second_fold, end=first_fold), now=first_fold)
+
+        returned = first_fold.add(minutes=7)
+        ended = store.revoke(crossing.id, now=returned)
+        assert ended is not None
+        assert ended.end == returned
+        assert store.summary(now=returned)["absences"][0]["end"] == "2026-10-25T02:02:00+01:00"
+
+    def test_retention_uses_local_calendar_days(self, tmp_path: Path) -> None:
+        zone = "Europe/Berlin"
+        store = AbsenceStore(tmp_path / "absences.json", zone, history_days=0)
+        now = to_datetime("2026-10-26T07:00:00Z", in_timezone="UTC")
+        # Two days earlier, 08:00 in Berlin was 06:00 UTC.
+        cutoff = to_datetime("2026-10-24T06:00:00Z", in_timezone="UTC")
+        store.add(AbsenceInput(start=cutoff.subtract(hours=1), end=cutoff), now=now)
+        assert store.entries() == []
+        retained = store.add(AbsenceInput(start=cutoff, end=cutoff.add(minutes=30)), now=now)
+
+        assert [row.id for row in store.entries()] == [retained.id]
 
 
 class TestAbsenceRestApi:

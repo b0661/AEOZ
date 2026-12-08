@@ -8,12 +8,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
-- OHMRAKEL42 heat planning gives the same plan for the same input on every CPU. The thermal
+- OHMRAKEL42 heat planning no longer depends on the BLAS/LAPACK kernels of the CPU. The thermal
   transition matrices, the initial room temperature and the steady reference heat were computed
   with BLAS/LAPACK (`scipy.linalg.expm`, `np.linalg.solve`), whose results differ in the last bits
   between CPUs; such a bit could change the search and the plan. They are now computed with plain
   floats in a fixed order. Values change only in the last bits; a tie between plans of equal cost
-  can be broken differently than before
+  can be broken differently than before. With `optimization.ohmrakel42.search.time_budget_seconds`
+  set, the plan still depends on the speed of the CPU
   ([#28](https://github.com/b0661/AEOZ/issues/28)).
 
 ## 0.3.2 (2026-12-07)

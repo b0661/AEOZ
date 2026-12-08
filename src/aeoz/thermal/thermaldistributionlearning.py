@@ -164,7 +164,10 @@ def estimate_emitter_temperature(
         remaining_initial_uncertainty_c=width,
         history_start=to_datetime(known_since, in_timezone="UTC"),
         estimated_at=now,
-        based_on_observed_at=min(last_room.date_time, last_water.date_time),
+        # By elapsed time: two times of the repeated hour share their wall clock.
+        based_on_observed_at=min(
+            last_room.date_time, last_water.date_time, key=lambda dt: dt.timestamp()
+        ),
         continuous_history_seconds=end - known_since,
         used_segments=used,
         discarded_gap_segments=gaps,

@@ -18,9 +18,18 @@ from loguru import logger
 
 from aeoz.core.pydantic import BaseModel, ConfigDict, Field, model_validator
 from aeoz.prediction.presence import PresenceAbsence
-from aeoz.utils.datetimeutil import Duration, to_datetime
+from aeoz.utils.datetimeutil import DateTime, Duration, to_datetime
 
 MAX_ENTRIES = 64
+
+
+def _instant(value: datetime) -> DateTime:
+    """Return an aware moment as UTC, so that comparisons use elapsed time.
+
+    Two aware times in the repeated autumn hour share their wall clock and their zone; Python
+    compares them by wall clock. Their timestamps tell them apart (the fold is kept).
+    """
+    return to_datetime(value.timestamp(), in_timezone="UTC")
 
 
 class AbsenceInput(BaseModel):
@@ -48,7 +57,7 @@ class AbsenceRecord(BaseModel):
         """Aware bounds and a positive period."""
         if self.start.tzinfo is None or (self.end is not None and self.end.tzinfo is None):
             raise ValueError("Stored absence bounds must be timezone aware")
-        if self.end is not None and self.end <= self.start:
+        if self.end is not None and _instant(self.end) <= _instant(self.start):
             raise ValueError("Absence end must be after its start")
         return self
 
@@ -60,7 +69,10 @@ class AbsenceRecord(BaseModel):
 
     def active_at(self, now: datetime) -> bool:
         """True while the absence is running."""
-        return self.start <= now and (self.end is None or now < self.end)
+        instant = _instant(now)
+        return _instant(self.start) <= instant and (
+            self.end is None or instant < _instant(self.end)
+        )
 
 
 class AbsenceStore:
@@ -69,7 +81,7 @@ class AbsenceStore:
     def __init__(self, path: Path, timezone_name: str, history_days: int = 89) -> None:
         self.path = Path(path)
         self.timezone_name = timezone_name
-        self.keep = Duration(days=history_days + 2)
+        self._retention_days = history_days + 2
         self._lock = threading.Lock()
 
     # -- helpers -------------------------------------------------------------------------
@@ -103,7 +115,10 @@ class AbsenceStore:
             return []
 
     def _write(self, rows: list[AbsenceRecord], now: datetime) -> None:
-        rows = [r for r in rows if r.end is None or r.end > now - self.keep]
+        # Whole local calendar days, also across a daylight saving change.
+        local_now = to_datetime(_instant(now), in_timezone=self.timezone_name)
+        cutoff = _instant(local_now.subtract(days=self._retention_days))
+        rows = [r for r in rows if r.end is None or _instant(r.end) > cutoff]
         if len(rows) > MAX_ENTRIES:
             raise ValueError(f"At most {MAX_ENTRIES} stored absences")
         payload = {"version": 1, "absences": [json.loads(r.model_dump_json()) for r in rows]}
@@ -122,7 +137,7 @@ class AbsenceStore:
     def entries(self) -> list[AbsenceRecord]:
         """All stored entries, oldest first."""
         with self._lock:
-            return sorted(self._read(), key=lambda r: r.start)
+            return sorted(self._read(), key=lambda r: _instant(r.start))
 
     def planning_absences(self) -> tuple[PresenceAbsence, ...]:
         """Entries as presence absences for the planner."""
@@ -182,19 +197,19 @@ class AbsenceStore:
             The ended record, None if no absence has this id.
         """
         now = now or to_datetime(in_timezone="UTC")
+        instant = _instant(now)
         with self._lock:
             rows = self._read()
             target = next((r for r in rows if r.id == ident), None)
             if target is None:
                 return None
-            if target.start > now - Duration(
+            if _instant(target.start) > instant - Duration(
                 seconds=60
             ):  # not yet running (or only just reported): nothing to keep
                 rows.remove(target)
-            elif target.end is None or target.end > now:
-                target = target.model_copy(
-                    update={"end": max(now, target.start + Duration(seconds=1))}
-                )
+            elif target.end is None or _instant(target.end) > instant:
+                # Started at least a minute ago, so the new end lies after the start.
+                target = target.model_copy(update={"end": now})
                 rows = [target if r.id == ident else r for r in rows]
             self._write(rows, now)
             return target
@@ -215,7 +230,7 @@ class AbsenceStore:
         now = now or to_datetime(in_timezone="UTC")
         rows = self.entries()
         active = next((r for r in rows if r.active_at(now)), None)
-        upcoming = next((r for r in rows if r.start > now), None)
+        upcoming = next((r for r in rows if _instant(r.start) > _instant(now)), None)
 
         def local(record: AbsenceRecord | None) -> dict[str, Any] | None:
             if record is None:

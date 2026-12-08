@@ -42,6 +42,7 @@ from aeoz.optimization.ohmrakel42.ohmrakel42search import DeviceSearch
 from aeoz.optimization.ohmrakel42.ohmrakel42searchactions import (
     battery_actions,
     drop_cut_charge,
+    import_headroom,
     vehicle_actions,
 )
 from aeoz.optimization.ohmrakel42.ohmrakel42searchchecks import check_plan
@@ -106,6 +107,12 @@ CAR = vehicle(20.0, max_charge_power_w=6000.0, charge_rates=(0.0, 0.25, 0.5, 0.7
 
 class TestPeakShaving:
     """A held battery with adapter_supports_peak_shaving keeps the import within the limit."""
+
+    def test_import_headroom_without_a_grid_import_limit_is_unlimited(self) -> None:
+        """Without a limit no device is cut (upstream raises; preparation never fails here)."""
+        problem = site([1000.0], (unit(),), limit_w=None)
+        baseline = simulate(problem, held(problem))
+        assert np.isposinf(import_headroom(problem, baseline)).all()
 
     def test_a_held_battery_covers_only_the_load_above_the_limit(self) -> None:
         """With 15 kW load and a limit of 8 kW it delivers 7 kW. It was held before."""

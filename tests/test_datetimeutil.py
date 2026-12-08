@@ -27,8 +27,10 @@ from aeoz.utils.datetimeutil import (
     _parse_time_string,
     compare_datetimes,
     hours_in_day,
+    to_aware_iso_datetime,
     to_datetime,
     to_duration,
+    to_iso_date,
     to_time,
     to_timezone,
 )
@@ -1877,3 +1879,54 @@ def test_compare_datetimes_gt(dt1, dt2):
     assert compare_datetimes(dt1, dt2).gt
     assert compare_datetimes(dt1, dt2).le == False
     assert compare_datetimes(dt1, dt2).lt == False
+
+
+# ----------------------------------
+# to_iso_date / to_aware_iso_datetime
+# ----------------------------------
+
+
+class TestToIsoDate:
+    """Tests for to_iso_date."""
+
+    def test_text_is_taken_as_written(self) -> None:
+        assert to_iso_date("2026-03-29") == pendulum.date(2026, 3, 29)
+
+    def test_date_is_kept(self) -> None:
+        assert to_iso_date(datetime.date(2026, 10, 25)) == pendulum.date(2026, 10, 25)
+
+    @pytest.mark.parametrize(
+        "value",
+        [datetime.datetime(2026, 3, 29, 12, 0), 20260329, "29.03.2026"],
+    )
+    def test_invalid_value_raises(self, value: Any) -> None:
+        with pytest.raises(ValueError):
+            to_iso_date(value)
+
+
+class TestToAwareIsoDatetime:
+    """Tests for to_aware_iso_datetime."""
+
+    def test_utc_text_converted_to_zone(self) -> None:
+        result = to_aware_iso_datetime("2026-03-29T01:00:00Z", in_timezone="Europe/Berlin")
+        assert result.timezone_name == "Europe/Berlin"
+        assert result.hour == 3  # clock skipped 02:00 that night
+        assert result.int_timestamp == pendulum.datetime(2026, 3, 29, 1, tz="UTC").int_timestamp
+
+    def test_offset_text(self) -> None:
+        result = to_aware_iso_datetime("2026-10-25T02:30:00+01:00", in_timezone="UTC")
+        assert result == pendulum.datetime(2026, 10, 25, 1, 30, tz="UTC")
+
+    def test_aware_datetime(self) -> None:
+        value = datetime.datetime(2026, 1, 1, 12, 0, tzinfo=datetime.timezone.utc)
+        result = to_aware_iso_datetime(value, in_timezone="Europe/Berlin")
+        assert result.hour == 13
+
+    @pytest.mark.parametrize("value", ["2026-01-01T12:00:00", datetime.datetime(2026, 1, 1, 12)])
+    def test_naive_value_raises(self, value: Any) -> None:
+        with pytest.raises(ValueError, match="requires a timezone"):
+            to_aware_iso_datetime(value, in_timezone="UTC")
+
+    def test_not_iso_raises(self) -> None:
+        with pytest.raises(ValueError):
+            to_aware_iso_datetime("not a date", in_timezone="UTC")

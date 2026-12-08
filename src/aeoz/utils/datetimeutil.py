@@ -1126,6 +1126,51 @@ def to_datetime(
     return dt
 
 
+def to_iso_date(value: datetime.date | str) -> Date:
+    """Return a written ISO calendar date without interpreting it as an instant.
+
+    The date is taken as written: no time zone is applied, so the calendar day never shifts.
+
+    Args:
+        value: A calendar date, or its ISO 8601 text (``YYYY-MM-DD``).
+
+    Returns:
+        The calendar date.
+
+    Raises:
+        ValueError: If ``value`` is a date-time, neither a date nor text, or not an ISO date.
+    """
+    if isinstance(value, datetime.datetime):
+        raise ValueError("An ISO calendar date must not include a time")
+    if not isinstance(value, (datetime.date, str)):
+        raise ValueError(f"An ISO calendar date must be a date or text, not {type(value).__name__}")
+    parsed = value if isinstance(value, datetime.date) else datetime.date.fromisoformat(value)
+    return pendulum.date(parsed.year, parsed.month, parsed.day)
+
+
+def to_aware_iso_datetime(value: datetime.datetime | str, *, in_timezone: str) -> DateTime:
+    """Parse an ISO instant with an explicit timezone and convert it to the requested zone.
+
+    Args:
+        value: An aware date-time, or its ISO 8601 text with an offset or ``Z``.
+        in_timezone: The time zone of the returned date-time.
+
+    Returns:
+        The same instant in ``in_timezone``.
+
+    Raises:
+        ValueError: If ``value`` has no time zone or is not an ISO date-time.
+    """
+    parsed = (
+        value
+        if isinstance(value, datetime.datetime)
+        else datetime.datetime.fromisoformat(value.replace("Z", "+00:00"))
+    )
+    if parsed.tzinfo is None:
+        raise ValueError("An ISO date-time requires a timezone")
+    return to_datetime(parsed.astimezone(datetime.timezone.utc), in_timezone=in_timezone)
+
+
 # to duration helper
 def duration_to_iso8601(duration: pendulum.Duration) -> str:
     """Convert pendulum.Duration to ISO-8601 duration string."""

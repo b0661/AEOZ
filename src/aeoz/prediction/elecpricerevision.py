@@ -5,10 +5,11 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from aeoz.prediction.elecpriceresidualloadcore import local_day_hours
+from aeoz.prediction.elecpriceresidualloadcore import BASIS_VERSION, local_day_hours
 from aeoz.utils.datetimeutil import Date, DateTime, Duration, to_datetime
 
 ZONE = "Europe/Berlin"
+REVISION_DIRECTORY = f"revision_{BASIS_VERSION}"
 DAMP = {2: 0.8, 3: 0.6, 4: 0.5, 5: 0.4}
 COMPONENTS = ["point", "rl_gw", "load_gw", "wind_on_gw", "wind_off_gw", "pv_gw"]
 RAMPS = [

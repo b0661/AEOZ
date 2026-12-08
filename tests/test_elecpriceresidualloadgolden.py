@@ -30,7 +30,7 @@ from aeoz.prediction.elecpriceresidualloadengine import (
     ForecastOutcome,
     ResidualLoadEngine,
 )
-from aeoz.prediction.elecpricerevision import FEATURES
+from aeoz.prediction.elecpricerevision import FEATURES, REVISION_DIRECTORY
 from aeoz.utils.datetimeutil import to_datetime, to_duration
 
 DIR_TESTDATA = Path(__file__).absolute().parent / "testdata"
@@ -157,7 +157,7 @@ def revision_weights(monday: Any) -> dict[str, Any]:
         for name, columns in FEATURES.items():
             coef = [0.002 * ((i % 7) - 3) / horizon for i in range(len(columns))]
             models[str(horizon)][name] = {"intercept": 0.05 * horizon, "coef": coef}
-    return {"week": monday.isoformat(), "models": models}
+    return {"week": monday.isoformat(), "basis_version": BASIS_VERSION, "models": models}
 
 
 def prepare_engine(
@@ -207,7 +207,7 @@ def prepare_engine(
         "outward_only": False,
     }
 
-    revision = folder / "revision_v1"
+    revision = folder / REVISION_DIRECTORY
     revision.mkdir(parents=True, exist_ok=True)
     for day in (PREVIOUS_DAY, MODEL_DAY):
         monday = day - to_duration(f"{day.weekday()} days")

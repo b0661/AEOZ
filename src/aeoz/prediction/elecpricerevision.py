@@ -40,19 +40,17 @@ FEATURES = {"half": RAMPS + PROFILE, "revision": RAMPS + PROFILE + CHANGES}
 
 
 def _market_day(value: Any) -> Date:
-    """Read the calendar date as supplied, including in ISO timestamps with an offset.
+    """Preserve the written calendar day when parsing pandas-compatible inputs.
 
     The written day selects the Berlin market grid. Converting an offset timestamp to Berlin
-    time before taking its date could select a different grid.
+    time before taking its date could select a different grid. The model takes the input forms
+    pandas reads (e.g. ``10/25/2026`` or ``20261025T233000-0500``), so pandas reads it here, at
+    this boundary; the date of a timestamp is its written date, whatever its offset.
     """
-    if isinstance(value, DateTime):
-        return value.date()
-    if isinstance(value, Date):
+    if isinstance(value, Date) and not isinstance(value, DateTime):
         return value
-    text = str(value)
-    if len(text) > 10 and text[4:5] == text[7:8] == "-" and text[10] in "T ":
-        return to_datetime(text[:10], in_timezone=ZONE).date()
-    return to_datetime(value, in_timezone=ZONE).date()
+    written = pd.Timestamp(value)
+    return to_datetime(f"{written.year:04d}-{written.month:02d}-{written.day:02d}").date()
 
 
 def hours(day: Any) -> Any:

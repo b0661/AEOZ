@@ -80,6 +80,8 @@ E.g.:
 * **Entity attributes** provide additional parameters for the operation mode, such as:
 
   * `operation_mode_factor`
+  * `<resource>_peak_shaving_threshold_w` (battery with `adapter_supports_peak_shaving` and a grid
+    import limit only)
   * Power or rate limits
   * Mode-specific control parameters
 

@@ -26,6 +26,7 @@ from aeoz.optimization.ohmrakel42.ohmrakel42problem import (
     PlanningProblem,
 )
 from aeoz.optimization.ohmrakel42.ohmrakel42searchactions import (
+    drop_cut_charge,
     normalize_discharge,
 )
 from aeoz.optimization.ohmrakel42.ohmrakel42searchchecks import (
@@ -342,6 +343,7 @@ class DeviceSearch:
                 stats.excess_max_eur[key] = max(stats.excess_max_eur.get(key, 0.0), value)
         # Emit the largest equivalent discharge ceilings for the winning plan.
         final = normalize_discharge(self.problem, best.plan, settings, best.sim)
+        final = drop_cut_charge(self.problem, final)
         if final is not best.plan:
             sim = simulate(self.problem, final)
             best = _Outcome(

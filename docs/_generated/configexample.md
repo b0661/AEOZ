@@ -72,7 +72,9 @@
                        0.9,
                        1.0
                    ],
+                   "charge_power_step_w": null,
                    "adapter_supports_discharge_limit": false,
+                   "adapter_supports_peak_shaving": false,
                    "discharge_rates": [
                        0.1,
                        0.2,
@@ -137,7 +139,9 @@
                        0.9,
                        1.0
                    ],
+                   "charge_power_step_w": null,
                    "adapter_supports_discharge_limit": false,
+                   "adapter_supports_peak_shaving": false,
                    "discharge_rates": [
                        0.1,
                        0.2,

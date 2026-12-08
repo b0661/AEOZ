@@ -12,6 +12,7 @@
             "actuator_id": "battery1",
             "operation_mode_id": "NON_EXPORT",
             "operation_mode_factor": 1.0,
+            "peak_shaving_threshold_w": null,
             "resource_id": "battery1"
         },
         {
@@ -22,6 +23,7 @@
             "actuator_id": "ev1",
             "operation_mode_id": "IDLE",
             "operation_mode_factor": 1.0,
+            "peak_shaving_threshold_w": null,
             "resource_id": "ev1"
         },
         {
@@ -32,6 +34,7 @@
             "actuator_id": "battery1",
             "operation_mode_id": "SELF_CONSUMPTION",
             "operation_mode_factor": 1.0,
+            "peak_shaving_threshold_w": null,
             "resource_id": "battery1"
         },
         {
@@ -42,6 +45,7 @@
             "actuator_id": "battery1",
             "operation_mode_id": "NON_EXPORT",
             "operation_mode_factor": 1.0,
+            "peak_shaving_threshold_w": null,
             "resource_id": "battery1"
         },
         {
@@ -52,6 +56,7 @@
             "actuator_id": "battery1",
             "operation_mode_id": "SELF_CONSUMPTION",
             "operation_mode_factor": 1.0,
+            "peak_shaving_threshold_w": null,
             "resource_id": "battery1"
         },
         {
@@ -62,6 +67,7 @@
             "actuator_id": "battery1",
             "operation_mode_id": "NON_EXPORT",
             "operation_mode_factor": 1.0,
+            "peak_shaving_threshold_w": null,
             "resource_id": "battery1"
         },
         {
@@ -72,6 +78,7 @@
             "actuator_id": "battery1",
             "operation_mode_id": "IDLE",
             "operation_mode_factor": 1.0,
+            "peak_shaving_threshold_w": null,
             "resource_id": "battery1"
         },
         {
@@ -82,6 +89,7 @@
             "actuator_id": "battery1",
             "operation_mode_id": "SELF_CONSUMPTION",
             "operation_mode_factor": 1.0,
+            "peak_shaving_threshold_w": null,
             "resource_id": "battery1"
         },
         {
@@ -92,6 +100,7 @@
             "actuator_id": "battery1",
             "operation_mode_id": "NON_EXPORT",
             "operation_mode_factor": 1.0,
+            "peak_shaving_threshold_w": null,
             "resource_id": "battery1"
         }
     ],

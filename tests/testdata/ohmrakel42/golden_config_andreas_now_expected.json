@@ -2443,6 +2443,7 @@
      "id": "ev0@<uuid>",
      "operation_mode_factor": 1.0,
      "operation_mode_id": "IDLE",
+     "peak_shaving_threshold_w": null,
      "resource_id": "ev0",
      "type": "FRBCInstruction"
     }

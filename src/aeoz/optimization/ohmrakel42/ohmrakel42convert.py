@@ -369,7 +369,7 @@ def energy_management_plan_of(
         comment="OHMRAKEL42 energy management plan.",
     )
 
-    def add(resource: str, modes: list[tuple[str, float]], kind: type) -> None:
+    def add(resource: str, modes: list[tuple[str, float]], kind: type, **fields: Any) -> None:
         last: Optional[tuple[str, float]] = None
         for slot, (mode, factor) in enumerate(modes):
             if (mode, factor) == last:
@@ -382,11 +382,20 @@ def energy_management_plan_of(
                     actuator_id=resource,
                     operation_mode_id=mode,
                     operation_mode_factor=factor,
+                    **fields,
                 )
             )
 
     for number, device in enumerate(task.battery_ids):
-        add(device, battery_modes(task, plan, number), FRBCInstruction)
+        # A battery that shaves peaks carries the grid import limit for its controller.
+        shaves = task.problem.batteries[number].peak_shaving
+        threshold = task.problem.grid.import_limit_w if shaves else None
+        add(
+            device,
+            battery_modes(task, plan, number),
+            FRBCInstruction,
+            peak_shaving_threshold_w=threshold,
+        )
     for number, device in enumerate(task.vehicle_ids):
         add(device, vehicle_modes(plan, number), FRBCInstruction)
     for number, device in enumerate(task.appliance_ids):

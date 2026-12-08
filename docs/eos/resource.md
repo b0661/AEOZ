@@ -97,6 +97,13 @@ battery's nominal maximum charge or discharge power. A value of 1.0 corresponds 
 charging or discharging, while 0.0 indicates no power transfer. Intermediate values scale the power
 proportionally.
 
+The optional **peak shaving threshold** (`peak_shaving_threshold_w`, W) is the grid import limit
+(`devices.grid_connection.import_limit_w`). Only the instructions of batteries with
+`adapter_supports_peak_shaving` carry it. While the instruction is active, the site should keep its
+grid import at or below the threshold: charging from the grid is reduced, and where the operation
+mode holds the battery, the battery still discharges to cover the import above the threshold.
+Otherwise it is `null`.
+
 The **fill level** (0.0–1.0) specifies the normalized fill level relative to the
 battery's nominal maximum charge. A value of 1.0 corresponds to full while 0.0 indicates empty.
 Intermediate values scale the fill level proportionally.

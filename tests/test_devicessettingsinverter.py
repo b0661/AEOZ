@@ -282,6 +282,36 @@ class TestOptimizationDefaults:
         # The conversion gets valid parameters.
         assert geneticprepare.inverter_request(settings, parameters).max_power_wh == pytest.approx(10000)
 
+    def test_derated_to_almost_zero_keeps_its_limit(self, generic, logged_errors):
+        settings = make_settings(nominal_power_w=10000)
+        point = InverterOperatingPoint(64.9)
+        for allow_zero_power in (False, True):
+            parameters = settings.resolve_operating_parameters_or_defaults(
+                point, allow_zero_power=allow_zero_power
+            )
+            assert 0.0 < parameters.max_power_w < 200.0
+            assert parameters == settings.resolve_operating_parameters(point)
+        assert logged_errors == []
+
+    def test_a_profile_without_power_at_the_reference_gets_no_power_either(
+        self, generic, monkeypatch, logged_errors
+    ):
+        """OHMRAKEL42: without any temperature that allows power, no fallback value applies."""
+        never = dataclasses.replace(
+            generic,
+            power_derating=dataclasses.replace(
+                generic.power_derating,
+                y=tuple(0.0 for _ in generic.power_derating.y),
+                slopes=tuple(0.0 for _ in generic.power_derating.slopes),
+                intercepts=tuple(0.0 for _ in generic.power_derating.intercepts),
+            ),
+        )
+        monkeypatch.setattr(InverterCommonSettings, "get_inverter_profile", lambda self: never)
+        settings = make_settings(nominal_power_w=10000)
+        parameters = settings.resolve_operating_parameters_or_defaults(allow_zero_power=True)
+        assert parameters.max_power_w == 0.0
+        assert logged_errors == []
+
     def test_missing_nominal_power_gives_the_fallback(self, generic, logged_errors):
         parameters = make_settings().resolve_operating_parameters_or_defaults()
         assert parameters.nominal_power_w == pytest.approx(10000)

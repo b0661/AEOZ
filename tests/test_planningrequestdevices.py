@@ -1230,3 +1230,41 @@ class TestVehicleSocRange:
         assert any("max_soc_percentage 60.0 %" in m for m in logged_errors(caplog))
         outcome = run_planning(task)
         assert outcome.result.vehicle_soc_pct[0].max() <= 60.0 + 1e-9
+
+
+class TestBatterySocRange:
+    """The SoC range of a battery reaches the planner as configured, within the profile."""
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("limits", [(0, 0), (5, 5), (0, 5), (10, 90), (0, 100), (100, 100)])
+    async def test_every_valid_soc_range_reaches_the_planner_unchanged(
+        self, limits: tuple[int, int], config_eos: ConfigEOS, fake_measurement: Any
+    ) -> None:
+        low, high = limits
+        battery = {**BATTERY, "min_soc_percentage": low, "max_soc_percentage": high}
+        task = await resolve_task(
+            config_eos, {**ONE_BATTERY, "batteries": {"bat1": battery}}, {"bat1": 50}
+        )
+        unit = task.problem.batteries[0]
+        assert (unit.min_soc_pct, unit.max_soc_pct) == (low, high)
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("limits", "expected"),
+        [((0, 100), (10, 95)), ((5, 50), (10, 50)), ((0, 10), (10, 10)), ((95, 100), (95, 95))],
+    )
+    async def test_a_range_partly_outside_the_profile_is_narrowed(
+        self,
+        limits: tuple[int, int],
+        expected: tuple[int, int],
+        config_eos: ConfigEOS,
+        fake_measurement: Any,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        narrow_profile(monkeypatch)
+        battery = {**BATTERY, "min_soc_percentage": limits[0], "max_soc_percentage": limits[1]}
+        task = await resolve_task(
+            config_eos, {**ONE_BATTERY, "batteries": {"bat1": battery}}, {"bat1": 50}
+        )
+        unit = task.problem.batteries[0]
+        assert (unit.min_soc_pct, unit.max_soc_pct) == expected

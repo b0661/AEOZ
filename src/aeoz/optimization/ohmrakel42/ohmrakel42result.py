@@ -148,14 +148,16 @@ def terminal_value_of(
     plan: tuple[TailPlanSlot, ...] = ()
     diagnostics: Optional[TailDiagnostics] = None
     if curve is not None and not curve.empty:
+        widths = np.diff(curve.energy_wh)
+        steps = 1000 * np.diff(curve.value_eur)
+        # A segment without width (minimum and maximum SoC equal) adds no energy to value.
+        marginal = np.divide(steps, widths, out=np.zeros_like(steps), where=widths > 0)
         value_curve = TerminalValueCurveReport(
             energy_wh=tuple(curve.energy_wh.tolist()),
             value_euro=tuple(curve.value_eur.tolist()),
             operating_value_euro=tuple(curve.operating_eur.tolist()),
             continuation_value_euro=tuple(curve.continuation_eur.tolist()),
-            marginal_euro_per_kwh=tuple(
-                (1000 * np.diff(curve.value_eur) / np.diff(curve.energy_wh)).tolist()
-            ),
+            marginal_euro_per_kwh=tuple(marginal.tolist()),
             residual_energy_wh=curve.residual_energy_wh,
             window_slots=task.objective.terminal_value.window_slots,
         )

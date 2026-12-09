@@ -592,6 +592,23 @@ class TestTailReport:
         assert (report.requested_tail_hours, report.effective_tail_hours) == (48.0, 28.0)
         assert f"limited by {cause}" in report.reason
 
+    @pytest.mark.asyncio
+    async def test_a_battery_without_usable_energy_reports_numeric_marginal_values(
+        self, config_eos: ConfigEOS, fake_measurement: Any
+    ) -> None:
+        """With equal minimum and maximum state of charge every breakpoint lies at 0 Wh."""
+        task = await task_with_tail(config_eos, forecasts=self.forecasts())
+        fixed = replace(battery(), min_soc_pct=50.0, max_soc_pct=50.0)
+        task = replace(task, problem=replace(task.problem, batteries=(fixed,)))
+        assert task.objective.terminal_value.lookahead
+        report = run_planning(task).terminal_value
+        assert report is not None
+        assert report.curve is not None
+        assert set(report.curve.energy_wh) == {0.0}
+        marginal = report.curve.marginal_euro_per_kwh
+        assert len(marginal) == len(report.curve.energy_wh) - 1
+        assert np.isfinite(marginal).all()
+
 
 def run_dates(task: PlanningTask) -> list[str]:
     """Return the local date of the first allowed start of each planned run of appliance 0.

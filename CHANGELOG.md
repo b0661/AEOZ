@@ -35,6 +35,21 @@ Ported from the parent project's `ohmrakel42` branch, see the sync record below
 
 ### Changed / compatibility
 
+- Ported from the parent project's `main` branch, see the sync record below
+  ([#38](https://github.com/b0661/AEOZ/issues/38)):
+  - Configuration responses of the REST API (`GET /v1/config`, the responses of the other
+    configuration endpoints) mask access tokens, API keys and DSN passwords as `***`. Writing a
+    masked value back keeps the stored secret.
+  - The configuration file no longer receives values that come only from the command line, the
+    environment, a dotenv file or secret files, e.g. a token set by an `AEOZ_` variable; values
+    set at runtime are saved as before (part of [#31](https://github.com/b0661/AEOZ/issues/31)).
+  - `ElecPriceTibber`, `FeedInTariffAkkudoktor`, `FeedInTariffDvhubOnline` and
+    `FeedInTariffTibber` store the raw price and apply the ElecFee fees like the other providers.
+    With fees configured their prices change; keep the consumption fees at zero with Tibber, whose
+    price already includes taxes and grid charges.
+    Their forecasts of the slots after the published prices read the history from the raw price
+    only: prices stored before the upgrade are not used, so these forecasts start from the newly
+    fetched prices and improve as the history grows again (up to five weeks for Tibber).
 - An OHMRAKEL42 instruction plan expires at `valid_until`, the end of its horizon. The Node-RED and
   Home Assistant adapters send nothing from an expired plan, and the SMA controller ends its last
   battery command then; before, it refused OHMRAKEL42 plans without an end. GENETIC and GENETIC0
@@ -55,6 +70,9 @@ Ported from the parent project's `ohmrakel42` branch, see the sync record below
 
 ### Fixed
 
+- From the sync of the parent project's `main` branch:
+  - The EOSdash redirect resolves dot segments and appends the encoded path to the dashboard URL.
+  - The adaptive PV model reads stored ISO stamps with and without fractional seconds.
 - From the same sync:
   - Thermal tracking, absences, presence correction leases and the heating lead time count elapsed
     time across clock changes.
@@ -75,6 +93,8 @@ Ported from the parent project's `ohmrakel42` branch, see the sync record below
   can be broken differently than before. With `optimization.ohmrakel42.search.time_budget_seconds`
   set, the plan still depends on the speed of the CPU
   ([#28](https://github.com/b0661/AEOZ/issues/28)).
+- Request validation errors are logged without the rejected input, so a credential of a refused
+  request no longer reaches the log ([#38](https://github.com/b0661/AEOZ/issues/38)).
 
 ### Parent project sync
 

@@ -43,6 +43,8 @@ zone to use and how to keep results independent of the host.
 - Render with `to_datetime(..., as_string=True, in_timezone=zone)`. The same
   instant renders as `...Z` in `UTC` and `...+00:00` in `Etc/UTC`, so
   compare parsed instants (`compare_datetimes`), not strings.
+- Optimizers compare aware instants on hot paths through `.timestamp()`, see
+  "Date-times on hot paths" in the `optimizer-architecture` skill.
 - In Pydantic models, a validator cannot read a field declared after the one it
   validates (`info.data` only holds earlier fields). Apply a zone held in a
   later field in a `model_validator(mode="after")`.

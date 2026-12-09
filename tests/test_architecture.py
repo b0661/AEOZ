@@ -175,7 +175,13 @@ CONTRACT_NAMES: dict[str, frozenset[str]] = {
         }
     ),
     "aeoz.config.configabc": frozenset(
-        {"TimeWindow", "TimeWindowSequence", "ValueTimeWindow", "CycleTimeWindowSequence"}
+        {
+            "TimeWindow",
+            "TimeWindowSequence",
+            "ValueTimeWindow",
+            "ValueTimeWindowSequence",
+            "CycleTimeWindowSequence",
+        }
     ),
 }
 # The roles that build the output or define the public schema, the only ones

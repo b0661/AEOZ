@@ -214,7 +214,7 @@ A battery profile is a JSON document with:
 - optionally the cell chemistry and the periodic full charge the battery management system needs
   to recalibrate its SoC: `full_charge_interval_days` (none by default) and
   `full_charge_detect_percentage` (default 99), see the periodic full charge of the GENETIC
-  optimization.
+  and OHMRAKEL42 optimizations.
 
 All of these are required, except the optional ones. Unknown keys are rejected, so a misspelled
 key fails validation instead of being ignored.

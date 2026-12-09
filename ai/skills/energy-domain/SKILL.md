@@ -38,7 +38,10 @@ optimization run. This is a hard rule.
      inhibited). For a missing prediction: PV = 0, the last known price
      carried forward, the load default.
 - Every fallback:
-  - logs at error level, naming the input and the substitute value,
+  - is reported with `report_preparation_issue()` of
+    `aeoz.optimization.preparationlog` at `ERROR`, naming the input (`component`,
+    `parameter`) and the substitute value (`consequence`); it writes the EOS log too and
+    feeds the parameter preparation log of the Plan page,
   - never changes the user's configuration (no write-back),
   - never invents devices: a device that cannot be resolved is left out or
     neutralised, never replaced by a demo device,

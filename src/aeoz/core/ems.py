@@ -26,6 +26,7 @@ from aeoz.optimization.optimization import (
 )
 from aeoz.optimization.optimizer import OptimizerRun, RunClock
 from aeoz.optimization.optimizerregistry import get_optimizer
+from aeoz.optimization.preparationlog import PreparationLog, collect_preparation_issues
 from aeoz.utils.datetimeutil import DateTime, to_datetime
 
 # The executor to execute the CPU heavy energy management run
@@ -113,6 +114,10 @@ class EnergyManagement(
 
     # opimization solution of the latest energy management run
     _optimization_solution: ClassVar[Optional[OptimizationSolution]] = None
+
+    # Problems the parameter preparation of the latest optimization run met; published when the
+    # preparation is done, also if the run fails afterwards.
+    _preparation_log: ClassVar[Optional[PreparationLog]] = None
 
     # Parameters and result of the latest run per optimizer of the registry, by optimizer name.
     # The result is the warm start of the optimizer's next run.
@@ -209,6 +214,16 @@ class EnergyManagement(
         return cls._optimization_solution
 
     @classmethod
+    def preparation_log(cls) -> Optional[PreparationLog]:
+        """Get the problems the parameter preparation of the latest optimization run met.
+
+        Returns:
+            The preparation log of the latest optimization run, or None before the first run and
+            while a run prepares its parameters.
+        """
+        return cls._preparation_log
+
+    @classmethod
     def optimizer_run(cls, name: str) -> Optional[OptimizerRun[Any, Any]]:
         """Get the parameters and result of the latest successful run of an optimizer.
 
@@ -291,6 +306,9 @@ class EnergyManagement(
                 return None
 
             logger.info("Starting energy management run.")
+            if mode == EnergyManagementMode.OPTIMIZATION:
+                # The preparation log belongs to the latest optimization run only.
+                EnergyManagement._preparation_log = None
 
             # --- Data Aquisition ---
             EnergyManagement._stage = EnergyManagementStage.DATA_ACQUISITION
@@ -361,17 +379,23 @@ class EnergyManagement(
                 observation = EnergyManagement._observation_datetime or start
                 previous = EnergyManagement._optimizer_runs.get(optimizer.name)
                 warm_start = None if previous is None else previous.result
+                preparation_log = PreparationLog(algorithm=str(algorithm), start_datetime=start)
                 try:
                     # The preparation never fails: invalid inputs get fallbacks (ADR 0006). An
                     # exception here is a bug, handled like one in the run or the conversion.
-                    if request is None:
-                        parameters = await optimizer.prepare(
-                            start, observation, warm_start, overrides
-                        )
-                    else:
-                        parameters = await optimizer.prepare_from_request(
-                            request, start, observation, warm_start, overrides
-                        )
+                    try:
+                        with collect_preparation_issues(preparation_log):
+                            if request is None:
+                                parameters = await optimizer.prepare(
+                                    start, observation, warm_start, overrides
+                                )
+                            else:
+                                parameters = await optimizer.prepare_from_request(
+                                    request, start, observation, warm_start, overrides
+                                )
+                    finally:
+                        # Published before the run, so it also explains a failing run.
+                        EnergyManagement._preparation_log = preparation_log
 
                     # --- Optimization (CPU-bound → MUST offload) ---
                     loop = get_running_loop()

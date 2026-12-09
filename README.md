@@ -3,33 +3,34 @@
 
 **Build optimized energy management plans for your home automation**
 
-[AEOZ](https://github.com/b0661/AEOZ) provides an adaptable Energy Optimization System (`EOS`). It
+[AEOZ](https://github.com/b0661/AEOZ) provides an adaptable Energy Optimization System (**EOS**). It
 is a comprehensive solution for simulating and optimizing home energy systems powered by renewables.
 Fine-tune your photovoltaic systems, battery storage, load management, and electric vehicles, all
 while factoring in real-time electricity pricing.
 
-`AEOZ` builds upon and extends the principles of Akkudoktor-EOS. If you're uncertain which to
-choose, we recommend starting with the original [Akkudoktor-EOS](https://github.com/Akkudoktor-EOS).
+**AEOZ** builds upon and extends the principles of
+[Akkudoktor-EOS](https://github.com/Akkudoktor-EOS).
 
-You can install and use `AEOZ` alongside Akkudoktor-EOS without any interference.
+You can install and use **AEOZ** alongside Akkudoktor-EOS without any interference.
 
 ## Why choose AEOZ?
 
-`AEOZ` empowers you to create optimized energy management plans tailored to your unique setup,
+**AEOZ** empowers you to create optimized energy management plans tailored to your unique setup,
 including PV systems, batteries, electric vehicles, household loads, and electricity pricing.
-Seamlessly integrate `AEOZ` with popular home automation systems like NodeRED, Home Assistant,
+Seamlessly integrate **AEOZ** with popular home automation systems like NodeRED, Home Assistant,
 and EVCC.
 
-While largely feature-equivalent to Akkudoktor-EOS, `AEOZ` offers enhancements.
+While largely feature-equivalent to Akkudoktor-EOS, **AEOZ** offers enhancements.
 
-- The GENETIC0 and GENETIC optimizers are still at your disposal (to be removed from
-  Akkudoktor-EOS).
-- The Control adapter drives a few local devices directly, without a home automation system:
-  SMA Sunny Tripower Smart Energy inverters with battery, SMA Energy Meters and BYD Battery-Box
-  Premium batteries.
+- The GENETIC0 and GENETIC optimizers are still at your disposal besides OHMRAKEL42.
+- Easy integration of more optimizers (AI skills and ADRs, pluggable optimizer interface).
+- An adapter controls local devices directly, without a home automation system:
+  - controls SMA Sunny Tripower Smart Energy inverters with battery,
+  - monitors SMA Energy Meters and
+  - monitors BYD Battery-Box Premium batteries.
 
-Did you know? The name `AEOZ` is inspired by one of the
-[mythical horses](https://en.wikipedia.org/wiki/The_Horses_of_Helios) that, alongside the Greek god
+Did you know? The name **AEOZ** is inspired by one of the
+[mythical horses](https://theequinest.com/horses-of-helios) that, alongside the Greek god
 [Helios](https://en.wikipedia.org/wiki/Helios), pulled the Sun Chariot across the sky.
 
 ## Contributions

@@ -20,6 +20,7 @@ floor in the simulation and as a fitness penalty.
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import Optional, Union
 
 from aeoz.optimization.genetic.devices.genetictimewindow import (
     GeneticTimeWindow,
@@ -101,6 +102,47 @@ def reserve_window_mask(
     return mask
 
 
+def reserve_window_percent(
+    windows: Sequence[GeneticTimeWindow],
+    reserve_percent: Optional[float],
+    slot0_datetime: DateTime,
+    start_slot: int,
+    end_slot: int,
+    slot_seconds: float,
+) -> list[Optional[float]]:
+    """Return the reserve of each slot.
+
+    A slot that starts inside a window takes the ``value`` of the first window
+    that contains it, otherwise ``reserve_percent``. Outside the windows, or
+    inside a window without a value when ``reserve_percent`` is None, the slot
+    has no reserve. Same rule as the reserve of OHMRAKEL42.
+
+    Args:
+        windows: Reserve windows in local wall-clock time; a window may carry
+            its own reserve as ``value`` [%].
+        reserve_percent: Reserve of windows without a value [%], None for none.
+        slot0_datetime: Start of slot 0, in the local time zone the windows
+            are read in.
+        start_slot: First slot (the current one).
+        end_slot: Exclusive end slot.
+        slot_seconds: Slot duration [s].
+
+    Returns:
+        One reserve per slot ``start_slot ... end_slot - 1``; None where there
+        is none.
+    """
+    percent: list[Optional[float]] = []
+    for slot in range(start_slot, end_slot):
+        moment = slot0_datetime.add(seconds=slot * slot_seconds)
+        value: Optional[float] = None
+        for window in windows:
+            if _window_contains(window, moment):
+                value = float(window.value) if window.value is not None else reserve_percent
+                break
+        percent.append(value)
+    return percent
+
+
 @dataclass(frozen=True)
 class ReserveTargets:
     """Reserve of one run, indexed from the current slot.
@@ -121,14 +163,16 @@ class ReserveTargets:
 
 
 def reserve_targets(
-    reserve_percent: float,
+    reserve_percent: Union[float, Sequence[float]],
     in_window: Sequence[bool],
     start_soc_percent: float,
 ) -> ReserveTargets:
     """Return the discharge floor and the required SoC of one run.
 
     Args:
-        reserve_percent: Reserve [%].
+        reserve_percent: Reserve [%], one value for all slots or one per slot
+            (see ``reserve_window_percent``; only window slots are read; a
+            missing slot counts as without reserve).
         in_window: Window flag per slot from the current slot on, see
             ``reserve_window_mask``.
         start_soc_percent: State of charge at the start of the current slot [%].
@@ -138,15 +182,20 @@ def reserve_targets(
         it is never required.
     """
     slots = len(in_window)
-    floor = [reserve_percent if inside else 0.0 for inside in in_window]
+    if isinstance(reserve_percent, (int, float)):
+        percent = [float(reserve_percent)] * slots
+    else:
+        percent = [float(value) for value in reserve_percent[:slots]]
+        percent += [0.0] * (slots - len(percent))
+    floor = [percent[slot] if inside else 0.0 for slot, inside in enumerate(in_window)]
 
     # Started inside a window below the reserve: hold, refill for the next window.
     relaxed = 0
-    if slots and in_window[0] and start_soc_percent < reserve_percent:
+    if slots and in_window[0] and start_soc_percent < percent[0]:
         while relaxed < slots and in_window[relaxed]:
             relaxed += 1
         held = max(start_soc_percent, 0.0)
-        floor[:relaxed] = [held] * relaxed
+        floor[:relaxed] = [min(held, percent[slot]) for slot in range(relaxed)]
 
     # A boundary is required when a window slot starts or ends there: the
     # reserve has to be there when the window opens and still when it closes.

@@ -40,7 +40,7 @@ from aeoz.optimization.genetic.geneticreserve import (
     default_reserve_time_windows,
     reserve_shortfall,
     reserve_targets,
-    reserve_window_mask,
+    reserve_window_percent,
 )
 from aeoz.optimization.genetic.geneticresult import (
     GeneticElectricVehicleState,
@@ -697,24 +697,32 @@ class GeneticOptimization:
             Discharge floor and required SoC from the current slot on, or None
             without a reserve or without a window in the control horizon.
         """
-        if battery is None or battery.parameters.reserve_soc_percentage is None:
+        if battery is None:
+            return None
+        reserve = battery.parameters.reserve_soc_percentage
+        configured = battery.parameters.reserve_soc_time_windows
+        if reserve is None and (
+            configured is None or all(window.value is None for window in configured)
+        ):
             return None
         if self._slot0_datetime is None:
             # Not reachable from a run: the run start is set before.
             logger.error("GENETIC: Battery reserve without run start timestamp; no reserve.")
             return None
-        windows = battery.parameters.reserve_soc_time_windows or default_reserve_time_windows()
-        in_window = reserve_window_mask(
-            windows,
+        # A window may carry its own reserve (e.g. by season), like with OHMRAKEL42.
+        per_slot = reserve_window_percent(
+            configured or default_reserve_time_windows(),
+            None if reserve is None else float(reserve),
             self._slot0_datetime,
             self._control_start_slot(),
             self.control_end_slot,
             self.slot_duration_h * 3600,
         )
+        in_window = [value is not None for value in per_slot]
         if not any(in_window):
             return None
         return reserve_targets(
-            float(battery.parameters.reserve_soc_percentage),
+            [0.0 if value is None else value for value in per_slot],
             in_window,
             float(battery.parameters.initial_soc_percentage),
         )
@@ -3802,8 +3810,8 @@ class GeneticOptimization:
         if akku is not None and self._battery_reserve is not None:
             akku.set_discharge_floor(self._battery_reserve.floor_percent, start_slot)
             logger.debug(
-                "Battery reserve {}% in {} of {} slots; {} slots hold the start SoC.",
-                akku.parameters.reserve_soc_percentage,
+                "Battery reserve up to {}% in {} of {} slots; {} slots hold the start SoC.",
+                max(self._battery_reserve.floor_percent),
                 sum(1 for value in self._battery_reserve.floor_percent if value > 0.0),
                 len(self._battery_reserve.floor_percent),
                 self._battery_reserve.relaxed_slots,

@@ -16,6 +16,7 @@ from typing_extensions import Self
 from aeoz.config.configabc import (
     CycleTimeWindowSequence,
     TimeWindowSequence,
+    ValueTimeWindowSequence,
 )
 from aeoz.core.pydantic import (
     AliasChoices,
@@ -385,21 +386,30 @@ class GeneticBatteryRequest(GeneticBaseBatteryRequest):
                 "charge for the planned consumption and reaches it by each window "
                 "start, from the grid if needed. The battery may still discharge "
                 "into the reserve for unplanned consumption. Between "
-                "'min_soc_percentage' and 'max_soc_percentage'. None means no reserve."
+                "'min_soc_percentage' and 'max_soc_percentage'. A window of "
+                "'reserve_soc_time_windows' with a 'value' uses that value instead. "
+                "None disables the reserve in windows without a value."
             ),
             "examples": [None, 40],
         },
     )
-    reserve_soc_time_windows: Optional[TimeWindowSequence] = Field(
+    reserve_soc_time_windows: Optional[ValueTimeWindowSequence] = Field(
         default=None,
         json_schema_extra={
             "description": (
                 "Time windows in local time in which the reserve has to be "
-                "available. None means 06:00-22:00 every day."
+                "available. A window may set its own reserve [%] as 'value'; the "
+                "first window that contains a slot applies. None means 06:00-22:00 "
+                "every day."
             ),
             "examples": [
                 None,
                 {"windows": [{"start_time": "06:00", "duration": "16 hours"}]},
+                {
+                    "windows": [
+                        {"start_time": "06:00", "duration": "16 hours", "month": 12, "value": 40},
+                    ]
+                },
             ],
         },
     )
@@ -437,6 +447,15 @@ class GeneticBatteryRequest(GeneticBaseBatteryRequest):
             raise ValueError(
                 "reserve_soc_percentage must be between min_soc_percentage and max_soc_percentage"
             )
+        if self.reserve_soc_time_windows is not None:
+            for window in self.reserve_soc_time_windows.windows:
+                if window.value is not None and not (
+                    self.min_soc_percentage <= window.value <= self.max_soc_percentage
+                ):
+                    raise ValueError(
+                        "reserve_soc_time_windows values must be between min_soc_percentage "
+                        "and max_soc_percentage"
+                    )
         return self
 
     def to_parameters(self) -> GeneticBatteryParameters:

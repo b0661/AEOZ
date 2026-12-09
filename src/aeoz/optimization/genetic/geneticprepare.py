@@ -1063,10 +1063,28 @@ def battery_request(
         BatteryResolutionError: See ``resolve_operating_parameters``.
     """
     p, profile = settings.snapshot_with_profile(operating_parameters, use_profile_tables)
+    # The profile may narrow the SoC range the reserve was set for.
     reserve = settings.reserve_soc_percentage
     if reserve is not None:
-        # The profile may narrow the SoC range the reserve was set for.
         reserve = min(max(reserve, p.min_soc_percentage), p.max_soc_percentage)
+    windows = settings.reserve_soc_time_windows
+    if windows is not None:
+        windows = windows.model_copy(
+            update={
+                "windows": [
+                    window
+                    if window.value is None
+                    else window.model_copy(
+                        update={
+                            "value": min(
+                                max(window.value, p.min_soc_percentage), p.max_soc_percentage
+                            )
+                        }
+                    )
+                    for window in windows.windows
+                ]
+            }
+        )
     return GeneticBatteryRequest(
         device_id=settings.device_id,
         capacity_wh=p.capacity_wh,
@@ -1079,7 +1097,7 @@ def battery_request(
         **settings.power_and_efficiency_fields(p, profile),
         levelized_cost_of_storage_kwh=settings.levelized_cost_of_storage_amt_kwh,
         reserve_soc_percentage=reserve,
-        reserve_soc_time_windows=settings.reserve_soc_time_windows,
+        reserve_soc_time_windows=windows,
     )
 
 

@@ -7,9 +7,10 @@ import pytest
 from conftest import genetic_optimization
 
 from aeoz.config.config import ConfigEOS
-from aeoz.config.configabc import TimeWindowSequence
+from aeoz.config.configabc import TimeWindowSequence, ValueTimeWindowSequence
 from aeoz.core.cache import CacheEnergyManagementStore
 from aeoz.core.coreabc import get_ems
+from aeoz.core.pydantic import ValidationError
 from aeoz.optimization.genetic import geneticprepare
 from aeoz.optimization.genetic.devices.geneticbattery import GeneticBattery
 from aeoz.optimization.genetic.devices.genetictimewindow import (
@@ -25,6 +26,7 @@ from aeoz.optimization.genetic.geneticreserve import (
     reserve_shortfall,
     reserve_targets,
     reserve_window_mask,
+    reserve_window_percent,
 )
 from aeoz.optimization.genetic.geneticresult import GeneticResult
 from aeoz.utils.datetimeutil import DateTime, to_datetime
@@ -39,7 +41,7 @@ TIMEZONE = "Europe/Berlin"
 
 def _windows(*windows: dict[str, Any]) -> tuple[GeneticTimeWindow, ...]:
     """Request windows as the simulation gets them (``GeneticBatteryRequest.to_parameters``)."""
-    sequence: TimeWindowSequence = TimeWindowSequence.model_validate({"windows": list(windows)})
+    sequence = ValueTimeWindowSequence.model_validate({"windows": list(windows)})
     parameters = GeneticOptimizationParameters.model_validate(
         _parameter_data([0.0] * 24, reserve_soc_percentage=40, reserve_soc_time_windows=sequence)
     )
@@ -119,6 +121,47 @@ def test_targets_in_an_active_window_at_the_reserve_are_not_relaxed():
     targets = reserve_targets(40.0, [True, True], start_soc_percent=40.0)
     assert targets.relaxed_slots == 0
     assert targets.floor_percent == [40.0, 40.0]
+
+
+def test_window_values_set_the_reserve_per_slot():
+    """A window with a value uses it, the others the reserve of the battery."""
+    slot0 = to_datetime(f"{DAY}T00:00:00", in_timezone=TIMEZONE)
+    windows = _windows(
+        {"start_time": "06:00", "duration": "2 hours", "value": 60},
+        {"start_time": "07:00", "duration": "2 hours"},
+    )
+    # The first window that contains a slot applies: 07:00 belongs to the first one.
+    assert reserve_window_percent(windows, 40.0, slot0, 5, 10, 3600) == [
+        None,
+        60.0,
+        60.0,
+        40.0,
+        None,
+    ]
+    # Without a reserve of the battery only the windows with a value count.
+    assert reserve_window_percent(windows, None, slot0, 5, 10, 3600) == [
+        None,
+        60.0,
+        60.0,
+        None,
+        None,
+    ]
+
+
+def test_targets_with_a_reserve_per_slot():
+    targets = reserve_targets([0.0, 60.0, 40.0, 0.0], [False, True, True, False], 10.0)
+    assert targets.floor_percent == [0.0, 60.0, 40.0, 0.0]
+    assert targets.required_percent == [0.0, 60.0, 60.0, 40.0, 0.0]
+    # Started inside a window below its reserve: each slot holds at most its own reserve.
+    targets = reserve_targets([60.0, 20.0, 60.0], [True, True, True], 30.0)
+    assert targets.relaxed_slots == 3
+    assert targets.floor_percent == [30.0, 20.0, 30.0]
+
+
+def test_request_rejects_a_window_value_outside_the_soc_range():
+    windows = {"windows": [{"start_time": "06:00", "duration": "16 hours", "value": 5}]}
+    with pytest.raises(ValidationError):
+        _parameters([0.0003] * 24, reserve_soc_time_windows=windows)
 
 
 def test_shortfall_counts_only_required_boundaries_below_the_reserve():
@@ -256,6 +299,29 @@ def test_reserve_targets_of_a_run(config_eos: ConfigEOS):
     assert optimization._battery_reserve_targets(battery) is None
 
 
+def test_window_values_alone_enable_the_reserve_of_a_run(config_eos: ConfigEOS):
+    """Values in the windows enable the reserve without ``reserve_soc_percentage``."""
+    _optimizer_config(config_eos)
+    ems_eos.set_start_datetime(to_datetime(f"{DAY}T00:00:00", in_timezone=TIMEZONE))
+    optimization = genetic_optimization(seed=1)
+    optimization._slot0_datetime = optimization.settings.start_datetime
+    windows = {
+        "windows": [
+            {"start_time": "06:00", "duration": "4 hours", "value": 60},
+            {"start_time": "17:00", "duration": "2 hours"},
+        ]
+    }
+    battery = _battery(
+        optimization, _parameters(WINTER_PRICES, reserve_soc_time_windows=windows)
+    )
+    targets = optimization._battery_reserve_targets(battery)
+    assert targets is not None
+    # Only the window with a value has a reserve.
+    assert {slot: floor for slot, floor in enumerate(targets.floor_percent) if floor} == {
+        slot: 60.0 for slot in range(6, 10)
+    }
+
+
 def test_reserve_targets_without_run_start_log_and_give_no_reserve(config_eos: ConfigEOS):
     """Always valid: a missing run start disables the reserve instead of failing the run."""
     _optimizer_config(config_eos)
@@ -375,3 +441,4 @@ async def test_configured_reserve_reaches_the_optimization_parameters(
     # The simulation gets GENETIC's own windows (ADR 0004).
     windows = battery.to_parameters().reserve_soc_time_windows
     assert windows is not None and windows[0].start_time.hour == 17
+    assert windows[0].value is None

@@ -4,7 +4,8 @@
 with one. ``repair_plan`` maps any plan onto the allowed values (used for start plans).
 
 Allowed values
-    Battery: grid charge level 0 or one of its ``planned_levels`` (only where the inverter can
+    Battery: in the slots of a held full charge only ``held_action``; else grid charge level 0
+    or one of its ``planned_levels`` (only where the inverter can
     charge from the grid); discharge ceiling 0 or one of ``discharge_levels``; PV charging 0 or
     1 (always 1 if it is not switchable, except with export); export 0 or one of
     ``export_levels`` (direct marketing, positive tariff only), always with PV charging off and
@@ -39,6 +40,8 @@ from aeoz.optimization.ohmrakel42.ohmrakel42problem import (
 from aeoz.optimization.ohmrakel42.ohmrakel42searchactions import (
     ac_charge_possible,
     export_possible,
+    held_action,
+    held_slots,
     normalize_discharge,
     planned_levels,
 )
@@ -94,6 +97,28 @@ def _snap(values: np.ndarray, levels: np.ndarray) -> np.ndarray:
     return levels[np.argmin(np.abs(values[:, None] - levels[None, :]), axis=1)]
 
 
+def _hold_broken(
+    problem: PlanningProblem,
+    battery: int,
+    grid: np.ndarray,
+    discharge: np.ndarray,
+    pv: np.ndarray,
+    export: np.ndarray,
+) -> np.ndarray:
+    """Return where a slot of a held full charge does not carry the held action."""
+    broken = np.zeros(len(grid), dtype=bool)
+    hold = held_slots(problem, battery)
+    if hold:
+        wanted = held_action(problem, battery)
+        broken[:hold] = ~(
+            (np.abs(grid[:hold] - wanted[0]) <= TOLERANCE)
+            & (np.abs(discharge[:hold] - wanted[1]) <= TOLERANCE)
+            & (np.abs(pv[:hold] - wanted[2]) <= TOLERANCE)
+            & (np.abs(export[:hold] - wanted[3]) <= TOLERANCE)
+        )
+    return broken
+
+
 def check_plan(
     problem: PlanningProblem,
     plan: Plan,
@@ -141,6 +166,10 @@ def check_plan(
             (
                 "export with a discharge ceiling below 1",
                 (export > 0.0) & (np.abs(discharge - 1.0) > TOLERANCE),
+            ),
+            (
+                "full charge hold not kept",
+                _hold_broken(problem, battery, grid, discharge, pv, export),
             ),
         )
         for reason, bad in checks:
@@ -266,6 +295,13 @@ def repair_plan(
         repaired.battery_discharge_limit[battery] = np.where(charging, 0.0, discharge)
         repaired.battery_export[battery] = np.where(charging, 0.0, export)
         repaired.battery_pv_charge[battery] = np.where(charging, 1.0, pv)
+        hold = held_slots(problem, battery)
+        if hold:
+            action = held_action(problem, battery)
+            repaired.battery_grid_charge[battery, :hold] = action[0]
+            repaired.battery_discharge_limit[battery, :hold] = action[1]
+            repaired.battery_pv_charge[battery, :hold] = action[2]
+            repaired.battery_export[battery, :hold] = action[3]
     available = np.asarray(problem.kernel_arrays()["storage_available"])
     batteries = len(problem.batteries)
     for vehicle, unit in enumerate(problem.vehicles):

@@ -821,7 +821,8 @@
        ]
       ],
       "is_vehicle": false,
-      "available": null
+      "available": null,
+      "full_charge_hold_slots": 0
      }
     ],
     "vehicles": [
@@ -1221,7 +1222,8 @@
        ]
       ],
       "is_vehicle": true,
-      "available": null
+      "available": null,
+      "full_charge_hold_slots": 0
      }
     ],
     "inverters": [

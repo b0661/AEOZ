@@ -533,7 +533,8 @@
        ]
       ],
       "is_vehicle": false,
-      "available": null
+      "available": null,
+      "full_charge_hold_slots": 0
      },
      {
       "capacity_wh": 5000.0,
@@ -931,7 +932,8 @@
        ]
       ],
       "is_vehicle": false,
-      "available": null
+      "available": null,
+      "full_charge_hold_slots": 0
      }
     ],
     "vehicles": [
@@ -1333,7 +1335,8 @@
        ]
       ],
       "is_vehicle": true,
-      "available": null
+      "available": null,
+      "full_charge_hold_slots": 0
      },
      {
       "capacity_wh": 40000.0,
@@ -1731,7 +1734,8 @@
        ]
       ],
       "is_vehicle": true,
-      "available": null
+      "available": null,
+      "full_charge_hold_slots": 0
      }
     ],
     "inverters": [

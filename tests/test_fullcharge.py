@@ -20,8 +20,10 @@ from aeoz.devices.settings.batterysettings import (
 )
 from aeoz.optimization.ohmrakel42.prepare.ohmrakel42preparefullcharge import (
     FULL_CHARGE_MIN_LEAD_HOURS,
+    completion_counter_deadline,
     enforced_full_charge_deadline,
     full_charge_deadline,
+    full_charge_hold_start,
 )
 from aeoz.utils.datetimeutil import DateTime, to_datetime, to_duration
 
@@ -165,3 +167,37 @@ class TestFullCharge:
         assert resolve_full_charge(settings, profile) == BatteryFullCharge(
             interval_days=21.0, soc_percentage=95, detect_percentage=95
         )
+
+    @pytest.mark.parametrize(
+        ("counter", "reference_days_ago"),
+        [
+            ([0, 0, 1, 1, 1], 3),  # last increase
+            ([0, 1, 1, 2, 2], 2),  # the latest of several increases
+            ([3, 3, 3, 3, 3], 5),  # no increase: oldest reading
+            ([2, 3, 0, 0, 0], 4),  # a reset is no full charge
+            ([np.nan, 1, None, 1, 1], 4),  # invalid readings are ignored
+            ([0, True, 1, 1, 1], 3),  # a boolean is no counter reading
+        ],
+    )
+    def test_completion_counter_deadline(
+        self, counter: list[Any], reference_days_ago: int
+    ) -> None:
+        samples = [(NOW.subtract(days=5 - index), value) for index, value in enumerate(counter)]
+        samples.append((NOW.add(hours=1), 99))  # in the future
+        deadline = completion_counter_deadline(samples, now=NOW, interval_days=21)
+        assert deadline == NOW.subtract(days=reference_days_ago).add(days=21)
+        assert completion_counter_deadline([], now=NOW, interval_days=21) is None
+
+    @pytest.mark.parametrize(
+        ("soc", "start_hours_ago"),
+        [
+            ([0.5, 0.99, 1.0, 0.99], 3),  # full since the second sample
+            ([0.99, 0.5, 1.0, 1.0], 2),  # an interruption restarts the hold
+            ([1.0, 1.0, 1.0, 0.5], None),  # not full now
+        ],
+    )
+    def test_full_charge_hold_start(self, soc: list[float], start_hours_ago: Any) -> None:
+        samples = [(NOW.subtract(hours=4 - index), value) for index, value in enumerate(soc)]
+        start = full_charge_hold_start(samples, now=NOW, detect_percentage=99)
+        expected = None if start_hours_ago is None else NOW.subtract(hours=start_hours_ago)
+        assert start == expected

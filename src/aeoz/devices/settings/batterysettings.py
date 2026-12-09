@@ -1134,7 +1134,7 @@ class BatteriesCommonSettings(DevicesBaseSettings):
     full_charge_completion: Literal["soc", "measurement"] = Field(
         default="soc",
         json_schema_extra={
-            "x-scope": [str(ConfigScope.GENETIC)],
+            "x-scope": [str(ConfigScope.GENETIC), str(ConfigScope.OHMRAKEL42)],
             "description": (
                 "When a periodic full charge counts as done. 'soc': as soon as the "
                 "measured state of charge reaches the detection threshold once. "
@@ -1153,7 +1153,7 @@ class BatteriesCommonSettings(DevicesBaseSettings):
     full_charge_completed_measurement_key: Optional[str] = Field(
         default=None,
         json_schema_extra={
-            "x-scope": [str(ConfigScope.GENETIC)],
+            "x-scope": [str(ConfigScope.GENETIC), str(ConfigScope.OHMRAKEL42)],
             "description": (
                 "Measurement key of the full charge completion counter. Defaults to "
                 "'<device_id>-full-charge-completed' when null. Only read if "
@@ -1167,7 +1167,7 @@ class BatteriesCommonSettings(DevicesBaseSettings):
         gt=0,
         allow_inf_nan=False,
         json_schema_extra={
-            "x-scope": [str(ConfigScope.GENETIC)],
+            "x-scope": [str(ConfigScope.GENETIC), str(ConfigScope.OHMRAKEL42)],
             "description": (
                 "Expected time the battery has to stay at 'full_charge_soc_percentage' "
                 "until your script reports the full charge as done [h]. Only a planning "
@@ -1184,7 +1184,7 @@ class BatteriesCommonSettings(DevicesBaseSettings):
         gt=0,
         allow_inf_nan=False,
         json_schema_extra={
-            "x-scope": [str(ConfigScope.GENETIC)],
+            "x-scope": [str(ConfigScope.GENETIC), str(ConfigScope.OHMRAKEL42)],
             "description": (
                 "Safety limit for 'full_charge_completion' 'measurement' [h]. If the "
                 "battery has been at or above the detection threshold this long and "

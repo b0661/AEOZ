@@ -500,9 +500,19 @@ def held_full_charge_soc(
     """Return the highest state of charge held for ``window`` slots [%].
 
     The values are ``earlier``, the first ``last`` values of ``current`` and, if
-    ``final_pct`` is finite, ``final_pct``, in this order. Without a window this is their
-    maximum; with a window of n slots, the highest minimum over n + 1 consecutive values. A
-    window that does not fit counts the minimum of all values. ``-inf`` without values.
+    ``final_pct`` is finite, ``final_pct``, in this order.
+
+    Args:
+        earlier: Start-of-slot states of charge before the simulated slots [%], may be empty.
+        current: Start-of-slot states of charge of the simulated slots [%].
+        last: Number of values of ``current`` that count (those up to the deadline).
+        final_pct: State of charge after the last slot [%] if it counts, else NaN.
+        window: Consecutive slots the state of charge has to be held (0: reaching it once).
+
+    Returns:
+        Without a window the maximum of the values; with a window of n slots the highest
+        minimum over n + 1 consecutive values. A window that does not fit counts the minimum of
+        all values. ``-inf`` without values.
     """
     head = earlier.shape[0]
     count = head + last + (0 if np.isnan(final_pct) else 1)

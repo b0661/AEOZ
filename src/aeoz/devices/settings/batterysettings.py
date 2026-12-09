@@ -1189,7 +1189,10 @@ class BatteriesCommonSettings(DevicesBaseSettings):
                 "Safety limit for 'full_charge_completion' 'measurement' [h]. If the "
                 "battery has been at or above the detection threshold this long and "
                 "the completion counter has still not gone up, the battery is no longer "
-                "held full and an error is logged."
+                "held full and an error is logged. The time is measured with the state of "
+                "charge samples of the last 'full_charge_max_hold_hours' plus one hour; "
+                "what they do not show counts as full. Without any sample there the "
+                "battery is not held."
             ),
             "examples": [12.0],
         },

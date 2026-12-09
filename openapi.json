@@ -8,7 +8,7 @@
       "name": "Apache 2.0",
       "url": "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
-    "version": "v0.3.2.dev2612082366710325"
+    "version": "v0.3.2.dev2612090051305313"
   },
   "paths": {
     "/v1/measurement/battery-capacity/{battery_id}": {
@@ -14612,21 +14612,65 @@
             "type": "string",
             "enum": [
               "off",
-              "html_heuristic"
+              "html_heuristic",
+              "frost_physics"
             ],
             "title": "Mode",
+            "description": "off: no defrost correction. html_heuristic: static COP penalty of an HTML sizing tool (fixed-COP path only). frost_physics: expected defrosts per run hour from frost physics, lambda = k * max(0, (RH - d)/100 * e_w(T) - e_i(T_reg)) with T_reg = T - (a + c * load share) where T_reg < 0 C; adds lambda * E as electricity on both planning paths (operating points and fixed COP).",
             "default": "off"
           },
           "allow_unknown_cop_basis": {
             "type": "boolean",
             "title": "Allow Unknown Cop Basis",
             "default": false
+          },
+          "frost_rate_per_hour_hpa": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Frost Rate Per Hour Hpa",
+            "description": "frost_physics k: defrosts per run hour and hPa of vapour-pressure excess over ice. Default fitted on 452 defrosts of one split air conditioner over 3.5 winters.",
+            "default": 0.226
+          },
+          "frost_offset_k": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Frost Offset K",
+            "description": "frost_physics a: evaporator temperature below outdoor air at zero load [K]. Default from a split air conditioner.",
+            "default": 3.0
+          },
+          "frost_load_offset_k": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Frost Load Offset K",
+            "description": "frost_physics c: additional evaporator depression at full load share [K]. The load share is electric power over the largest electric power of the operating points (fixed-COP path: heat over maximum heat). Default from a split air conditioner: 2 K per kW times its 2.63 kW maximum.",
+            "default": 5.26
+          },
+          "frost_humidity_offset_percent": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Frost Humidity Offset Percent",
+            "description": "frost_physics d: humidity points subtracted from the forecast relative humidity (forecast bias near saturation). Default from a split air conditioner.",
+            "default": 3.0
+          },
+          "frost_energy_per_defrost_kwh": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frost Energy Per Defrost Kwh",
+            "description": "frost_physics E: extra electricity per defrost [kWh]; the heat output stays unchanged. None: 0.08 kWh per kW of the largest heat of the profile. A split air conditioner measured 0.29 kWh."
           }
         },
         "additionalProperties": false,
         "type": "object",
         "title": "HeatPumpDefrostSettings",
-        "description": "Opt-in HTML frost heuristic; unknown COP test basis requires explicit consent.\n\nIf COP already includes defrost, it is never penalized a second time. No\ncycling penalty, minimum-power estimate or capacity derating is invented."
+        "description": "Opt-in defrost correction; unknown COP test basis requires explicit consent.\n\nIf COP already includes defrost, it is never penalized a second time. No\ncycling penalty, minimum-power estimate or capacity derating is invented.\n``frost_physics`` needs the relative humidity forecast; without it nothing is added."
       },
       "HeatPumpElectricalSettings": {
         "properties": {
@@ -23139,6 +23183,43 @@
             "type": "boolean",
             "title": "Heating Allowed",
             "default": true
+          },
+          "defrost_rate_per_run_hour": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Defrost Rate Per Run Hour"
+          },
+          "defrost_extra_electric_w": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Defrost Extra Electric W"
+          },
+          "defrost_probability": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Defrost Probability"
           }
         },
         "additionalProperties": false,
@@ -23618,6 +23699,14 @@
             "maxItems": 384,
             "minItems": 1,
             "title": "Intervals"
+          },
+          "defrost_flags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Defrost Flags",
+            "default": []
           }
         },
         "additionalProperties": false,

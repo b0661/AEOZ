@@ -6366,7 +6366,10 @@
         1.0
        ]
       },
-      "name": "hp1"
+      "name": "hp1",
+      "defrost_rate_per_hour": null,
+      "defrost_electric_w": null,
+      "defrost_flags": []
      }
     ],
     "grid": {
@@ -13979,7 +13982,10 @@
         1.0
        ]
       },
-      "name": "hp1"
+      "name": "hp1",
+      "defrost_rate_per_hour": null,
+      "defrost_electric_w": null,
+      "defrost_flags": []
      },
      "bands": [
       {

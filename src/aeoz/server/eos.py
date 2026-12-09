@@ -18,6 +18,7 @@ import uvicorn
 from fastapi import Body, FastAPI
 from fastapi import Path as FastapiPath
 from fastapi import Query, Request
+from fastapi.encoders import jsonable_encoder
 from fastapi.responses import (
     HTMLResponse,
     JSONResponse,
@@ -49,6 +50,7 @@ from aeoz.core.pydantic import (
     PydanticDateTimeData,
     PydanticDateTimeDataFrame,
     PydanticDateTimeSeries,
+    ValidationError,
 )
 from aeoz.core.types import (
     BoundaryMode,
@@ -71,6 +73,13 @@ from aeoz.prediction.pvforecast import PVForecastCommonSettings
 from aeoz.prediction.pvforecastpvlib import _cec_inverters, _cec_modules
 from aeoz.server.containerhealthcheck import publish_port
 from aeoz.server.rest.control import router as control_router
+from aeoz.server.rest.eossecrets import (
+    is_masked,
+    is_secret_key,
+    mask_value,
+    redact,
+    strip_masked,
+)
 from aeoz.server.rest.error import (
     EOSProblem,
     create_error_page,
@@ -555,15 +564,46 @@ def fastapi_health_get():  # type: ignore
     )
 
 
-@app.post("/v1/config/reset", tags=["config"])
-def fastapi_config_reset_post() -> ConfigEOS:
+def _config_response() -> JSONResponse:
+    """Current configuration with all secrets masked."""
+    return JSONResponse(redact(jsonable_encoder(get_config())))
+
+
+def _config_value_response(path: str, value: Any) -> JSONResponse:
+    """Value of a configuration path with all secrets masked."""
+    encoded = jsonable_encoder(value)
+    key = path.strip("/").rsplit("/", 1)[-1]
+    if is_secret_key(key) and not isinstance(encoded, (dict, list)):
+        return JSONResponse(mask_value(key, encoded))
+    return JSONResponse(redact(encoded))
+
+
+def _config_update_error(exc: Exception, path: str = "") -> EOSProblem:
+    """Report validation failures without including rejected configuration input."""
+    validation = exc if isinstance(exc, ValidationError) else exc.__cause__
+    if isinstance(validation, ValidationError):
+        detail = "\n".join(
+            f"{'.'.join(map(str, error['loc']))}: {error['msg']}"
+            for error in validation.errors(include_input=False, include_context=False)
+        )
+    else:
+        detail = str(exc)
+    return EOSProblem(
+        status=400,
+        title="Error on update of configuration",
+        detail=f"{path}: {detail}" if path else detail,
+    )
+
+
+@app.post("/v1/config/reset", tags=["config"], response_model=ConfigEOS)
+def fastapi_config_reset_post() -> JSONResponse:
     """Reset the configuration to the EOS configuration file.
 
     Returns:
         configuration (ConfigEOS): The current configuration after update.
     """
     get_config().reset_settings()
-    return get_config()
+    return _config_response()
 
 
 @app.get("/v1/config/backup", tags=["config"])
@@ -576,47 +616,47 @@ def fastapi_config_backup_get() -> dict[str, dict[str, Any]]:
     return get_config().list_backups()
 
 
-@app.put("/v1/config/revert", tags=["config"])
+@app.put("/v1/config/revert", tags=["config"], response_model=ConfigEOS)
 def fastapi_config_revert_put(
     backup_id: str = Query(..., description="EOS configuration backup ID."),
-) -> ConfigEOS:
+) -> JSONResponse:
     """Revert the configuration to a EOS configuration backup.
 
     Returns:
         configuration (ConfigEOS): The current configuration after revert.
     """
     get_config().revert_settings(backup_id)
-    return get_config()
+    return _config_response()
 
 
-@app.put("/v1/config/file", tags=["config"])
-def fastapi_config_file_put() -> ConfigEOS:
+@app.put("/v1/config/file", tags=["config"], response_model=ConfigEOS)
+def fastapi_config_file_put() -> JSONResponse:
     """Save the current configuration to the EOS configuration file.
 
     Returns:
         configuration (ConfigEOS): The current configuration that was saved.
     """
     get_config().to_config_file()
-    return get_config()
+    return _config_response()
 
 
-@app.get("/v1/config", tags=["config"])
-def fastapi_config_get() -> ConfigEOS:
-    """Get the current configuration.
+@app.get("/v1/config", tags=["config"], response_model=ConfigEOS)
+def fastapi_config_get() -> JSONResponse:
+    """Get the current configuration with credentials masked as ``***``.
 
     Returns:
         configuration (ConfigEOS): The current configuration.
     """
-    return get_config()
+    return _config_response()
 
 
-@app.put("/v1/config", tags=["config"])
-def fastapi_config_put(settings: SettingsEOS) -> ConfigEOS:
+@app.put("/v1/config", tags=["config"], response_model=ConfigEOS)
+def fastapi_config_put(settings: SettingsEOS) -> JSONResponse:
     """Update the current config with the provided settings.
 
     Note that for any setting value that is None or unset, the configuration will fall back to
     values from other sources such as environment variables, the EOS configuration file, or default
-    values.
+    values. Writing back a masked credential preserves its current value and source.
 
     Args:
         settings (SettingsEOS): The settings to write into the current settings.
@@ -625,18 +665,16 @@ def fastapi_config_put(settings: SettingsEOS) -> ConfigEOS:
         configuration (ConfigEOS): The current configuration after the write.
     """
     try:
-        get_config().merge_settings(settings)
-        return get_config()
+        update = settings.model_dump(
+            exclude_none=True, exclude_unset=True, exclude_computed_fields=True
+        )
+        get_config().merge_settings_from_dict(strip_masked(update))
     except Exception as e:
-        raise EOSProblem(
-            status=400,
-            title="Error on update of configuration",
-            detail=f"{str(e)}, {str(settings)}",
-            cause=e,
-        ) from e
+        raise _config_update_error(e) from e
+    return _config_response()
 
 
-@app.put("/v1/config/{path:path}", tags=["config"])
+@app.put("/v1/config/{path:path}", tags=["config"], response_model=ConfigEOS)
 def fastapi_config_put_key(
     path: str = FastapiPath(
         ..., description="The nested path to the configuration key (e.g., general/latitude)."
@@ -644,7 +682,7 @@ def fastapi_config_put_key(
     value: Optional[Any] = Body(
         None, description="The value to assign to the specified configuration path (can be None)."
     ),
-) -> ConfigEOS:
+) -> JSONResponse:
     """Update a nested key or index in the config model.
 
     Args:
@@ -655,15 +693,21 @@ def fastapi_config_put_key(
         configuration (ConfigEOS): The current configuration after the update.
     """
     try:
-        get_config().set_nested_value(path, value)
-        return get_config()
+        config = get_config()
+        keys = path.strip("/").split("/")
+        if is_secret_key(keys[-1]) and is_masked(keys[-1], value):
+            # The masked value keeps the stored secret; only check that the path exists.
+            config.get_nested_value(path)
+        elif isinstance(value, dict) and (update := strip_masked(value)) != value:
+            # Merge only the submitted changes so the masked values keep their original sources.
+            for key in reversed(keys):
+                update = {key: update}
+            config.merge_settings_from_dict(update)
+        else:
+            config.set_nested_value(path, value)
     except Exception as e:
-        raise EOSProblem(
-            status=400,
-            title="Error on update of configuration",
-            detail=f"{str(e)},'{path}','{value}'",
-            cause=e,
-        ) from e
+        raise _config_update_error(e, path) from e
+    return _config_response()
 
 
 @app.get("/v1/config/{path:path}", tags=["config"])
@@ -672,7 +716,7 @@ def fastapi_config_get_key(
         ..., description="The nested path to the configuration key (e.g., general/latitude)."
     ),
 ) -> Response:
-    """Get the value of a nested key or index in the config model.
+    """Get the value of a nested key or index with credentials masked as ``***``.
 
     Args:
         path (str): The nested path to the key (e.g., "general/latitude" or "optimize/nested_list/0").
@@ -681,7 +725,7 @@ def fastapi_config_get_key(
         value (Any): The value of the selected nested key.
     """
     try:
-        return get_config().get_nested_value(path)
+        return _config_value_response(path, get_config().get_nested_value(path))
     except KeyError as e:
         raise EOSProblem(
             status=404,

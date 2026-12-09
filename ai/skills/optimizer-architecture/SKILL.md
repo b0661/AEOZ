@@ -212,6 +212,16 @@ belongs only to the optimizer goes with it: its tests, its test data and, while 
 test's `BASELINE` lists violations of the optimizer, those entries. The remaining optimizers'
 tests pass unchanged.
 
+## Date-times on hot paths
+
+Parameter preparation, the run and the simulation run on every optimization, often per slot or
+per measurement sample. There, compare aware `DateTime` instants and compute their distance
+through `.timestamp()` (`a.timestamp() <= b.timestamp()`,
+`(b.timestamp() - a.timestamp()) / 3600`) instead of `compare_datetimes` and `to_duration`:
+`compare_datetimes` parses both arguments on every call and costs about six times as much.
+Shift instants with `DateTime.add` / `subtract`. Create, parse and convert date-times through
+`datetimeutil` as everywhere else.
+
 ## Enforcement
 
 `tests/test_architecture.py` (ADR 0007) checks the import rules above

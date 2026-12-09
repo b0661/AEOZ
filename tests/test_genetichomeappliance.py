@@ -314,3 +314,22 @@ class TestRunInProgress:
         assert appliance.deadline_missed([], to_datetime(self.SLOT0))
         appliance.deadline_datetime = to_datetime("2026-11-14T03:00:00+01:00")
         assert not appliance.deadline_missed([], to_datetime(self.SLOT0))
+
+    @pytest.mark.parametrize(
+        ("slot0", "start", "deadline", "missed"),
+        [
+            # The run ends at the first 02:45 (00:45 UTC), 45 minutes before the second 02:30.
+            ("2026-10-25T01:45:00+02:00", 0, "2026-10-25T02:30:00+01:00", False),
+            # The run ends at the second 02:15 (01:15 UTC), 45 minutes after the first 02:30.
+            ("2026-10-25T00:15:00+02:00", 2, "2026-10-25T02:30:00+02:00", True),
+        ],
+    )
+    def test_a_deadline_in_the_repeated_hour_compares_the_instants(
+        self, slot0: str, start: int, deadline: str, missed: bool
+    ) -> None:
+        """In the hour the clocks go back, the same wall time occurs twice."""
+        appliance = make_appliance(
+            consumption_wh=1000, duration_h=1, deadline_datetime=deadline
+        )
+        first = to_datetime(slot0, in_timezone="Europe/Berlin")
+        assert appliance.deadline_missed([start], first) is missed

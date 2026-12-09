@@ -32,6 +32,7 @@ from aeoz.optimization.genetic.devices.genetictimewindow import (
 from aeoz.utils.datetimeutil import (
     DateTime,
     Duration,
+    compare_datetimes,
     to_duration,
 )
 
@@ -628,7 +629,8 @@ class GeneticHomeAppliance:
         if not ends:
             return True
         deadline = self.deadline_datetime.in_timezone(timezone)
-        return any(end > deadline for end in ends)
+        # Compare instants: in the hour the clocks go back, the same wall time occurs twice.
+        return any(compare_datetimes(end, deadline).gt for end in ends)
 
     def build_load_curve(self, starts: list[int]) -> None:
         """Place the resampled run energy at each decoded start slot.

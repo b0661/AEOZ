@@ -17,6 +17,46 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   set, the plan still depends on the speed of the CPU
   ([#28](https://github.com/b0661/AEOZ/issues/28)).
 
+### Parent project sync
+
+- Synced Akkudoktor-EOS/EOS `ohmrakel42` to `7806d5328858a43e41392f1805e0a3dfae46d3d3` from `e9f39ad5c91e80d01464dbb7806f0027a5f3ad29`
+  ([#21](https://github.com/b0661/AEOZ/issues/21)). Includes the stacked Akkudoktor-EOS/EOS#1615
+  (head of the parent branch: `097d796a8286bbad73b9b468b5b096f1e24985b8`).
+  Not ported:
+  - 36 parent-`main` commits: already on `main`.
+  - `adfda23e` merge: make main an ancestor of ohmrakel42 and keep its tree: nothing of its own.
+  - `e3d2c5e0` style: fix the findings of pre-commit: AEOZ's hooks already produce the result.
+  - `45e09799` test: ignore the colors of the log in the compile cache tests: `main` already
+    disables colored log output in tests.
+  - `91174764` test(release): verify distributable builds in the packaging job: release tooling
+    for the parent's release-candidate versions.
+  - `a81cf728` fix(api): select the historical plan slot across clock changes: legacy solutions,
+    not in AEOZ.
+  - `d70da4e9` fix(config): handle malformed general settings during migration: former-settings
+    migration, not in AEOZ.
+  - `9b603f30` test(config): type the unversioned configuration fixture: former-settings tests.
+  - `1039f1d2` fix(api): distinguish invalid plan responses from server errors: compatibility
+    endpoint `POST /v1/optimize`, not in AEOZ.
+  - `1105ed7b` test(thermal): move the standalone stress helper to scripts: already in `scripts/`.
+  - `e5dac607` test(thermal): make presence and comfort fixtures timezone independent: the
+    fixtures already are.
+  - `8a71971f` style: apply project import sorting and Markdown checks: AEOZ's hooks already
+    produce the result.
+  - `7806d532` style(thermal): sort imports in frost plan tests: AEOZ's hooks already produce the
+    result.
+  Ported in part:
+  - `d4c618e0` feat(optimization)!: extend OHMRAKEL42 with EV options and fixes: without the
+    former settings and their migration to OHMRAKEL42, the compatibility endpoints, GENETIC and
+    GENETIC0 solution URLs returning OHMRAKEL42, naive keys read as host-local time, ending a run
+    on an empty SoC range, and the configuration partial update
+    ([#31](https://github.com/b0661/AEOZ/issues/31)).
+  - `bad52a24` feat(optimization): restore compatibility and integrate heat planning: without the
+    compatibility endpoints, legacy solutions, release-candidate versions, the ADR "OHMRAKEL42 for
+    all planning", GENETIC docs, the deletion of `genetic0_load_interpolator.pkl` and the switch of
+    the test configurations to synthetic ones (AEOZ keeps its own).
+  - `d0c0ee31` fix(optimization): report missing simulation inputs explicitly: without the tests
+    of the compatibility endpoints.
+
 ## 0.3.2 (2026-12-07)
 
 ### Read before upgrading

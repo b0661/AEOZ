@@ -38,6 +38,7 @@ from aeoz.optimization.genetic.geneticfullcharge import (
     completion_counter_deadline,
     enforced_full_charge_deadline,
     full_charge_deadline,
+    full_charge_held_since,
     full_charge_hold_start,
 )
 from aeoz.optimization.genetic.geneticrequest import (
@@ -324,6 +325,25 @@ def test_full_charge_hold_start(soc, start_hours_ago):
     start = full_charge_hold_start(samples, now=NOW, detect_percentage=99)
     expected = None if start_hours_ago is None else NOW.subtract(hours=start_hours_ago)
     assert start == expected
+
+
+@pytest.mark.parametrize(
+    ("soc", "held_hours"),
+    [
+        ([], None),  # no sample: the safety limit cannot be checked
+        ([0.5, 0.99, 1.0, 0.99], 3),  # full since the second sample
+        ([1.0, 1.0, 1.0, 1.0], 5),  # full at every sample: may have been full before
+        ([0.99, 0.5, 0.4, 0.5], 1),  # the latest sample is not full: full after it
+    ],
+)
+def test_full_charge_held_since(soc, held_hours):
+    """Hourly samples from 4 h ago up to 1 h ago, the window starts 5 h ago."""
+    samples = [(NOW.subtract(hours=4 - index), value) for index, value in enumerate(soc)]
+    samples.append((NOW.subtract(hours=6), 0.4))  # before the window
+    since = full_charge_held_since(
+        samples, now=NOW, detect_percentage=99, window_start=NOW.subtract(hours=5)
+    )
+    assert since == (None if held_hours is None else NOW.subtract(hours=held_hours))
 
 
 # ---------------------------------------------------------------------------
@@ -640,6 +660,63 @@ async def test_completion_counter_without_readings_counts_from_the_oldest_soc(
     assert parameters.pv_battery is not None
     assert parameters.pv_battery.full_charge_soc_percentage == 100
     assert "No readings of the full charge completion counter" in caplog.text
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("case", "hold_hours", "remaining_hours", "logged"),
+    [
+        # No SoC sample to check the safety limit against: not held.
+        ("none", None, None, "cannot check full_charge_max_hold_hours"),
+        # Full at every sample, one every 2 h, the oldest in the window 11.5 h ago: the
+        # battery may have been full before, so the 12 h limit counts as reached.
+        ("sparse", None, None, "no longer holding"),
+        # The latest sample, 1 h ago, is not full: the battery has been full for at most
+        # 1 h, not since now (3 h of the 4 h estimate remain).
+        ("stale", 3, 3.0, "Holding the full charge"),
+    ],
+)
+async def test_the_safety_limit_counts_unknown_states_as_full(
+    full_charge_request, caplog, case, hold_hours, remaining_hours, logged
+):
+    config, start, measurement, data = full_charge_request
+    device = config.devices.batteries["storage"]
+    device.full_charge_allow_grid = True
+    device.full_charge_completion = "measurement"
+    device.full_charge_hold_hours = 4
+    data["soc"]["storage"] = 100
+    counter = _counter_history(start, None)
+    if case == "sparse":
+        soc = [start.subtract(minutes=90 + 120 * step) for step in range(360, -1, -1)], [1.0] * 361
+    else:
+        dates = [start.subtract(minutes=60 + 15 * step) for step in range(2880, -1, -1)]
+        soc = dates, [0.4] * len(dates)
+
+    async def key_to_lists(key, start_datetime, end_datetime, dropna):
+        if key == "storage-full-charge-completed":
+            dates, values = counter
+        elif case == "none":
+            raise KeyError(key)
+        else:
+            dates, values = soc
+        pairs = [
+            (date, value)
+            for date, value in zip(dates, values)
+            if date.timestamp() >= start_datetime.timestamp()
+        ]
+        return [date for date, _ in pairs], [value for _, value in pairs]
+
+    measurement.key_to_lists.side_effect = key_to_lists
+    parameters = await resolve(GeneticRequest.model_validate(data))
+    battery = parameters.pv_battery
+    assert battery is not None
+    assert battery.full_charge_soc_percentage == 100
+    assert battery.full_charge_hold_hours == remaining_hours
+    if hold_hours is None:
+        assert battery.full_charge_hold_until_datetime is None
+    else:
+        assert battery.full_charge_hold_until_datetime == start.add(hours=hold_hours)
+    assert logged in caplog.text
 
 
 @pytest.mark.asyncio

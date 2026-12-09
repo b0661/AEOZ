@@ -42,7 +42,7 @@ from aeoz.optimization.genetic.geneticfullcharge import (
     completion_counter_deadline,
     enforced_full_charge_deadline,
     full_charge_deadline,
-    full_charge_hold_start,
+    full_charge_held_since,
 )
 from aeoz.optimization.genetic.geneticparameters import (
     GeneticParameters,
@@ -601,17 +601,22 @@ async def resolve_request(
         max_hold_hours = device.full_charge_max_hold_hours
         # One hour more than the limit, so that a run of full samples longer
         # than the limit is not cut at the window start.
-        dates, values = await history(
-            device.measurement_key_soc_factor,
-            observation_time.subtract(seconds=round((max_hold_hours + 1) * 3600)),
-        )
-        started = full_charge_hold_start(
+        window_start = observation_time.subtract(seconds=round((max_hold_hours + 1) * 3600))
+        dates, values = await history(device.measurement_key_soc_factor, window_start)
+        started = full_charge_held_since(
             zip(dates, values),
             now=observation_time,
             detect_percentage=policy.detect_percentage,
+            window_start=window_start,
         )
         if started is None:
-            started = observation_time
+            logger.error(
+                "No state of charge measurement of {} since {}; cannot check "
+                "full_charge_max_hold_hours, so its full charge is not held.",
+                device.device_id,
+                window_start,
+            )
+            return None, None
         held_hours = (observation_time.timestamp() - started.timestamp()) / 3600
         if held_hours >= max_hold_hours:
             logger.error(

@@ -139,7 +139,7 @@ requires-dist = [
     { name = "pytest-cov", marker = "extra == 'dev'", specifier = "==7.1.0" },
     { name = "pytest-xdist", marker = "extra == 'dev'", specifier = "==3.8.0" },
     { name = "pytest-xprocess", marker = "extra == 'dev'", specifier = "==1.0.2" },
-    { name = "python-fasthtml", specifier = "==0.15.1" },
+    { name = "python-fasthtml", specifier = "==0.15.2" },
     { name = "requests", specifier = "==2.34.2" },
     { name = "rich-toolkit", specifier = "==0.20.6" },
     { name = "scikit-learn", specifier = "==1.5.2" },
@@ -3543,7 +3543,7 @@ wheels = [
 
 [[package]]
 name = "python-fasthtml"
-version = "0.15.1"
+version = "0.15.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "beautifulsoup4" },
@@ -3557,9 +3557,9 @@ dependencies = [
     { name = "uvicorn", extra = ["standard"] },
     { name = "websockets" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/58/86/88a617c1f04ce59567b7ec1ed52b1de3eaead75e7b766ffe937e1b0e25c6/python_fasthtml-0.15.1.tar.gz", hash = "sha256:fd1e79bcf2fd2ea0ebb672d2dfe455b44e5258df9a1a21e9efdc6931bbf09206", size = 97629, upload-time = "2026-11-30T00:40:56.149Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/e3/42/16083fab926fdcc86f6f62ff41a531c95f9a07ff803dcaaa4eb066960c64/python_fasthtml-0.15.2.tar.gz", hash = "sha256:e762d66f5f8985c5cdba874f3e535ead5b12f76812a76462a8e7aac63d4b3821", size = 97385, upload-time = "2026-12-04T20:53:24.674Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/29/ac/908947c4e86c123d40f3ed80f26406376afce2c7e7853ffdfd0a0154fa80/python_fasthtml-0.15.1-py3-none-any.whl", hash = "sha256:a6b355a58cbc92d0c2b340453f103de37aceabbef11ce526b60ca2189c15c21e", size = 100702, upload-time = "2026-11-30T00:40:54.608Z" },
+    { url = "https://files.pythonhosted.org/packages/b3/f7/0fe41bf3b232d524fbe2753a90c64419ee8443786536db65ec7dcf6e2be3/python_fasthtml-0.15.2-py3-none-any.whl", hash = "sha256:5405680bdef0ccad2b0939955c2841fa6cf600a2b5905c804038924644ce8fc3", size = 100568, upload-time = "2026-12-04T20:53:23.254Z" },
 ]
 
 [[package]]

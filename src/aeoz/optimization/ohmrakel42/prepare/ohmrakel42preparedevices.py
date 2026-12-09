@@ -67,7 +67,7 @@ from aeoz.optimization.ohmrakel42.prepare.ohmrakel42preparefullcharge import (
     completion_counter_deadline,
     enforced_full_charge_deadline,
     full_charge_deadline,
-    full_charge_hold_start,
+    full_charge_held_since,
 )
 from aeoz.optimization.ohmrakel42.prepare.ohmrakel42preparethermal import (
     SYSTEM_ERRORS,
@@ -540,15 +540,22 @@ class DeviceResolver(ConfigMixin, MeasurementMixin):
         max_hold_hours = device.full_charge_max_hold_hours
         # One hour more than the limit, so that a run of full samples longer than the limit is
         # not cut at the window start.
-        dates, values = await self._history(
-            device.measurement_key_soc_factor,
-            observation.subtract(seconds=round((max_hold_hours + 1) * 3600)),
-        )
-        started = full_charge_hold_start(
-            zip(dates, values), now=observation, detect_percentage=detect_percentage
+        window_start = observation.subtract(seconds=round((max_hold_hours + 1) * 3600))
+        dates, values = await self._history(device.measurement_key_soc_factor, window_start)
+        started = full_charge_held_since(
+            zip(dates, values),
+            now=observation,
+            detect_percentage=detect_percentage,
+            window_start=window_start,
         )
         if started is None:
-            started = observation
+            logger.error(
+                "No state of charge measurement of {} since {}; cannot check "
+                "full_charge_max_hold_hours, so its full charge is not held.",
+                device.device_id,
+                window_start,
+            )
+            return None, None
         held_hours = (observation.timestamp() - started.timestamp()) / 3600
         if held_hours >= max_hold_hours:
             logger.error(

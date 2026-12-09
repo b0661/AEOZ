@@ -433,6 +433,45 @@ class TestCompletionCounter:
             assert logged in caplog.text
 
     @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("soc_samples", "held_slots", "logged"),
+        [
+            # No SoC sample to check the safety limit against: not held.
+            ([], 0, "cannot check full_charge_max_hold_hours"),
+            # Full at every sample, one every 2 h, the oldest in the window 11.5 h ago: the
+            # battery may have been full before, so the 12 h limit counts as reached.
+            (
+                [(NOW.subtract(minutes=90 + 120 * step), 1.0) for step in range(360, -1, -1)],
+                0,
+                "no longer holding",
+            ),
+            # The latest sample, 1 h ago, is not full: the battery has been full for at most
+            # 1 h, not since now (3 h of the 4 h estimate remain: 12 slots).
+            (
+                [(NOW.subtract(minutes=60 + 15 * step), 0.4) for step in range(2880, -1, -1)],
+                12,
+                "Holding the full charge",
+            ),
+        ],
+    )
+    async def test_the_safety_limit_counts_unknown_states_as_full(
+        self,
+        config_eos: ConfigEOS,
+        measurement: RecordingMeasurement,
+        caplog: pytest.LogCaptureFixture,
+        soc_samples: list[tuple[DateTime, float]],
+        held_slots: int,
+        logged: str,
+    ) -> None:
+        measurement.histories[COUNTER_KEY] = counter_history(None)
+        if soc_samples:
+            measurement.histories[KEY] = soc_samples
+        task = await self.resolve_counter(config_eos, soc=100)
+        assert task.objective.full_charge_targets[0] is not None
+        assert task.problem.batteries[0].full_charge_hold_slots == held_slots
+        assert logged in caplog.text
+
+    @pytest.mark.asyncio
     async def test_a_full_soc_does_not_count_in_measurement_mode(
         self, config_eos: ConfigEOS, measurement: RecordingMeasurement
     ) -> None:

@@ -23,6 +23,7 @@ from aeoz.optimization.ohmrakel42.prepare.ohmrakel42preparefullcharge import (
     completion_counter_deadline,
     enforced_full_charge_deadline,
     full_charge_deadline,
+    full_charge_held_since,
     full_charge_hold_start,
 )
 from aeoz.utils.datetimeutil import DateTime, to_datetime, to_duration
@@ -201,3 +202,21 @@ class TestFullCharge:
         start = full_charge_hold_start(samples, now=NOW, detect_percentage=99)
         expected = None if start_hours_ago is None else NOW.subtract(hours=start_hours_ago)
         assert start == expected
+
+    @pytest.mark.parametrize(
+        ("soc", "held_hours"),
+        [
+            ([], None),  # no sample: the safety limit cannot be checked
+            ([0.5, 0.99, 1.0, 0.99], 3),  # full since the second sample
+            ([1.0, 1.0, 1.0, 1.0], 5),  # full at every sample: may have been full before
+            ([0.99, 0.5, 0.4, 0.5], 1),  # the latest sample is not full: full after it
+        ],
+    )
+    def test_full_charge_held_since(self, soc: list[float], held_hours: Any) -> None:
+        """Hourly samples from 4 h ago up to 1 h ago, the window starts 5 h ago."""
+        samples = [(NOW.subtract(hours=4 - index), value) for index, value in enumerate(soc)]
+        samples.append((NOW.subtract(hours=6), 0.4))  # before the window
+        since = full_charge_held_since(
+            samples, now=NOW, detect_percentage=99, window_start=NOW.subtract(hours=5)
+        )
+        assert since == (None if held_hours is None else NOW.subtract(hours=held_hours))

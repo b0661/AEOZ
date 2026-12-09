@@ -1,6 +1,6 @@
 import html
 from dataclasses import dataclass
-from typing import Optional, cast
+from typing import Any, Optional, cast
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import HTTPException, RequestValidationError
@@ -88,15 +88,37 @@ async def unexpected_exception_handler(request: Request, exc: Exception) -> JSON
     )
 
 
+def _validation_errors_without_input(exc: RequestValidationError) -> list[dict[str, Any]]:
+    """Return the errors of a request validation without the rejected input.
+
+    The rejected input may hold credentials, e.g. a token of a configuration update; the
+    log, which the REST API serves, must not get it.
+
+    Args:
+        exc (RequestValidationError): The request validation error.
+
+    Returns:
+        list[dict[str, Any]]: Location, message and type of each error.
+    """
+    return [
+        {key: error[key] for key in ("loc", "msg", "type") if key in error}
+        for error in exc.errors()
+    ]
+
+
 async def validation_handler(request: Request, exc: Exception) -> JSONResponse:
     # Starlette dispatches this handler by the registered exception class.
     exc = cast(RequestValidationError, exc)
+    logger.error(
+        "Request validation failed for {path}: {errors}",
+        path=request.url.path,
+        errors=_validation_errors_without_input(exc),
+    )
     return _problem_response(
         request=request,
         status=422,
         title="Validation Error",
         detail="Request validation failed.",
-        cause=exc,
         type="/problems/validation",
     )
 

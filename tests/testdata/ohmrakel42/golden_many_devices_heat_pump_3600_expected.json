@@ -4388,8 +4388,12 @@
   "thermal_plans": [
    {
     "basis_control_revision": 0,
+    "defrost_flags": [],
     "intervals": [
      {
+      "defrost_extra_electric_w": null,
+      "defrost_probability": null,
+      "defrost_rate_per_run_hour": null,
       "end_datetime": "2026-09-16T09:00:00Z",
       "heating_allowed": true,
       "max_temperature_c": 23.0,
@@ -4398,6 +4402,9 @@
       "target_temperature_c": 20.28229790748196
      },
      {
+      "defrost_extra_electric_w": null,
+      "defrost_probability": null,
+      "defrost_rate_per_run_hour": null,
       "end_datetime": "2026-09-16T10:00:00Z",
       "heating_allowed": true,
       "max_temperature_c": 23.0,
@@ -4406,6 +4413,9 @@
       "target_temperature_c": 20.00000000000005
      },
      {
+      "defrost_extra_electric_w": null,
+      "defrost_probability": null,
+      "defrost_rate_per_run_hour": null,
       "end_datetime": "2026-09-16T11:00:00Z",
       "heating_allowed": true,
       "max_temperature_c": 23.0,
@@ -4414,6 +4424,9 @@
       "target_temperature_c": 20.00000000000002
      },
      {
+      "defrost_extra_electric_w": null,
+      "defrost_probability": null,
+      "defrost_rate_per_run_hour": null,
       "end_datetime": "2026-09-16T12:00:00Z",
       "heating_allowed": true,
       "max_temperature_c": 23.0,
@@ -4422,6 +4435,9 @@
       "target_temperature_c": 23.0
      },
      {
+      "defrost_extra_electric_w": null,
+      "defrost_probability": null,
+      "defrost_rate_per_run_hour": null,
       "end_datetime": "2026-09-16T13:00:00Z",
       "heating_allowed": true,
       "max_temperature_c": 23.0,
@@ -4430,6 +4446,9 @@
       "target_temperature_c": 22.008387205451562
      },
      {
+      "defrost_extra_electric_w": null,
+      "defrost_probability": null,
+      "defrost_rate_per_run_hour": null,
       "end_datetime": "2026-09-16T14:00:00Z",
       "heating_allowed": true,
       "max_temperature_c": 23.0,
@@ -4438,6 +4457,9 @@
       "target_temperature_c": 21.592848809799627
      },
      {
+      "defrost_extra_electric_w": null,
+      "defrost_probability": null,
+      "defrost_rate_per_run_hour": null,
       "end_datetime": "2026-09-16T15:00:00Z",
       "heating_allowed": true,
       "max_temperature_c": 23.0,
@@ -4446,6 +4468,9 @@
       "target_temperature_c": 22.48514447577699
      },
      {
+      "defrost_extra_electric_w": null,
+      "defrost_probability": null,
+      "defrost_rate_per_run_hour": null,
       "end_datetime": "2026-09-16T16:00:00Z",
       "heating_allowed": true,
       "max_temperature_c": 23.0,
@@ -4454,6 +4479,9 @@
       "target_temperature_c": 23.0
      },
      {
+      "defrost_extra_electric_w": null,
+      "defrost_probability": null,
+      "defrost_rate_per_run_hour": null,
       "end_datetime": "2026-09-16T17:00:00Z",
       "heating_allowed": true,
       "max_temperature_c": 23.0,
@@ -4462,6 +4490,9 @@
       "target_temperature_c": 21.002736946333627
      },
      {
+      "defrost_extra_electric_w": null,
+      "defrost_probability": null,
+      "defrost_rate_per_run_hour": null,
       "end_datetime": "2026-09-16T18:00:00Z",
       "heating_allowed": true,
       "max_temperature_c": 23.0,
@@ -4470,6 +4501,9 @@
       "target_temperature_c": 20.000000000000007
      },
      {
+      "defrost_extra_electric_w": null,
+      "defrost_probability": null,
+      "defrost_rate_per_run_hour": null,
       "end_datetime": "2026-09-16T19:00:00Z",
       "heating_allowed": true,
       "max_temperature_c": 23.0,
@@ -4478,6 +4512,9 @@
       "target_temperature_c": 20.000000000000007
      },
      {
+      "defrost_extra_electric_w": null,
+      "defrost_probability": null,
+      "defrost_rate_per_run_hour": null,
       "end_datetime": "2026-09-16T20:00:00Z",
       "heating_allowed": true,
       "max_temperature_c": 23.0,
@@ -4486,6 +4523,9 @@
       "target_temperature_c": 20.000000000000007
      },
      {
+      "defrost_extra_electric_w": null,
+      "defrost_probability": null,
+      "defrost_rate_per_run_hour": null,
       "end_datetime": "2026-09-16T21:00:00Z",
       "heating_allowed": true,
       "max_temperature_c": 23.0,
@@ -4494,6 +4534,9 @@
       "target_temperature_c": 20.000000000000007
      },
      {
+      "defrost_extra_electric_w": null,
+      "defrost_probability": null,
+      "defrost_rate_per_run_hour": null,
       "end_datetime": "2026-09-16T22:00:00Z",
       "heating_allowed": true,
       "max_temperature_c": 23.0,
@@ -4502,6 +4545,9 @@
       "target_temperature_c": 20.000000000000007
      },
      {
+      "defrost_extra_electric_w": null,
+      "defrost_probability": null,
+      "defrost_rate_per_run_hour": null,
       "end_datetime": "2026-09-16T23:00:00Z",
       "heating_allowed": true,
       "max_temperature_c": 23.0,
@@ -4510,6 +4556,9 @@
       "target_temperature_c": 20.000000000000007
      },
      {
+      "defrost_extra_electric_w": null,
+      "defrost_probability": null,
+      "defrost_rate_per_run_hour": null,
       "end_datetime": "2026-09-17T00:00:00Z",
       "heating_allowed": true,
       "max_temperature_c": 23.0,
@@ -4518,6 +4567,9 @@
       "target_temperature_c": 20.000000000000007
      },
      {
+      "defrost_extra_electric_w": null,
+      "defrost_probability": null,
+      "defrost_rate_per_run_hour": null,
       "end_datetime": "2026-09-17T01:00:00Z",
       "heating_allowed": true,
       "max_temperature_c": 23.0,
@@ -4526,6 +4578,9 @@
       "target_temperature_c": 20.000000000000007
      },
      {
+      "defrost_extra_electric_w": null,
+      "defrost_probability": null,
+      "defrost_rate_per_run_hour": null,
       "end_datetime": "2026-09-17T02:00:00Z",
       "heating_allowed": true,
       "max_temperature_c": 23.0,
@@ -4534,6 +4589,9 @@
       "target_temperature_c": 20.000000000000007
      },
      {
+      "defrost_extra_electric_w": null,
+      "defrost_probability": null,
+      "defrost_rate_per_run_hour": null,
       "end_datetime": "2026-09-17T03:00:00Z",
       "heating_allowed": true,
       "max_temperature_c": 23.0,
@@ -4542,6 +4600,9 @@
       "target_temperature_c": 20.000000000000007
      },
      {
+      "defrost_extra_electric_w": null,
+      "defrost_probability": null,
+      "defrost_rate_per_run_hour": null,
       "end_datetime": "2026-09-17T04:00:00Z",
       "heating_allowed": true,
       "max_temperature_c": 23.0,
@@ -4550,6 +4611,9 @@
       "target_temperature_c": 20.000000000000007
      },
      {
+      "defrost_extra_electric_w": null,
+      "defrost_probability": null,
+      "defrost_rate_per_run_hour": null,
       "end_datetime": "2026-09-17T05:00:00Z",
       "heating_allowed": true,
       "max_temperature_c": 23.0,
@@ -4558,6 +4622,9 @@
       "target_temperature_c": 20.000000000000007
      },
      {
+      "defrost_extra_electric_w": null,
+      "defrost_probability": null,
+      "defrost_rate_per_run_hour": null,
       "end_datetime": "2026-09-17T06:00:00Z",
       "heating_allowed": true,
       "max_temperature_c": 23.0,
@@ -4566,6 +4633,9 @@
       "target_temperature_c": 20.000000000000007
      },
      {
+      "defrost_extra_electric_w": null,
+      "defrost_probability": null,
+      "defrost_rate_per_run_hour": null,
       "end_datetime": "2026-09-17T07:00:00Z",
       "heating_allowed": true,
       "max_temperature_c": 23.0,
@@ -4574,6 +4644,9 @@
       "target_temperature_c": 20.000000000000007
      },
      {
+      "defrost_extra_electric_w": null,
+      "defrost_probability": null,
+      "defrost_rate_per_run_hour": null,
       "end_datetime": "2026-09-17T08:00:00Z",
       "heating_allowed": true,
       "max_temperature_c": 23.0,

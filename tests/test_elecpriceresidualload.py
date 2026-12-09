@@ -665,6 +665,9 @@ class TestLoadCorrection:
         assert [core.weather_lead(n) for n in (1, 2, 3, 4, 5)] == [3, 3, 4, 5, 6]
 
 
+PREVIOUS_BASIS = "pv_nonnegative_u3_tail_load_error_v2"
+
+
 class TestPriceBasisMigration:
     """Keep compatible fits and reject derived data from the earlier forecast basis."""
 
@@ -678,7 +681,7 @@ class TestPriceBasisMigration:
         folder = tmp_path / "elecprice_residualload"
         folder.mkdir()
         sidecar = folder / "uncertainty.json"
-        basis = core.BASIS_VERSION if basis_matches else "pv_nonnegative_u3_v1"
+        basis = core.BASIS_VERSION if basis_matches else PREVIOUS_BASIS
         sidecar.write_text(json.dumps({"model_basis": basis}), encoding="utf-8")
 
         with (
@@ -704,8 +707,9 @@ class TestPriceBasisMigration:
         compatible_fit = month_file.read_bytes()
 
         sentinel = {"2026-11-17": {"day": "2026-11-17", "n": {}, "old_errors": True}}
-        old_history = tmp_path / "error_records_pv_nonnegative_v1.json"
-        old_history.write_text(json.dumps(sentinel), encoding="utf-8")
+        previous_history = {"basis_version": PREVIOUS_BASIS, "records": sentinel}
+        old_history = tmp_path / f"error_records_{PREVIOUS_BASIS}.json"
+        old_history.write_text(json.dumps(previous_history), encoding="utf-8")
         history = tmp_path / f"error_records_{core.BASIS_VERSION}.json"
         history.write_text(json.dumps(sentinel), encoding="utf-8")
 
@@ -745,11 +749,11 @@ class TestPriceBasisMigration:
             assert warm.records == engine.records
 
         assert month_file.read_bytes() == compatible_fit
-        assert json.loads(old_history.read_text(encoding="utf-8")) == sentinel
+        assert json.loads(old_history.read_text(encoding="utf-8")) == previous_history
 
     def test_stale_calibration_policy_and_samples_are_ignored(self, tmp_path: Path) -> None:
         """Start a fresh raw archive even if old calibration is copied to the new path."""
-        basis = "pv_nonnegative_u3_v1"
+        basis = PREVIOUS_BASIS
         prior_archive = {"schema_version": 1, "basis_version": basis, "entries": {"old": {}}}
         archive = tmp_path / f"calibration_raw_{core.BASIS_VERSION}.json"
         archive.write_text(json.dumps(prior_archive), encoding="utf-8")
@@ -812,7 +816,7 @@ class TestRevisionBasisMigration:
         return engine
 
     def issue(
-        self, model: ResidualLoadEngine, date: str
+        self, model: ResidualLoadEngine, date: str, adjustment_ct: list[float] | None = None
     ) -> tuple[core.DayForecast, np.ndarray | None, dict[str, Any]]:
         """Issue the stub baseline on a real Berlin market grid."""
         clock = to_datetime(f"{date}T13:00:00+01:00", in_timezone="Europe/Berlin")
@@ -822,8 +826,14 @@ class TestRevisionBasisMigration:
         inputs = core.Inputs(d1, pd.DataFrame(index=d1.index), {})
         knowledge = core.build_knowledge(inputs, day)
         hrs = knowledge.all_target_hours()
+        adjustment = pd.Series(adjustment_ct, index=hrs) if adjustment_ct is not None else None
         result = core.DayForecast(
-            day, pd.Series(10.0, index=hrs), pd.Series(20_000.0, index=hrs), 0.0, 24
+            day,
+            pd.Series(10.0, index=hrs),
+            pd.Series(20_000.0, index=hrs),
+            0.0,
+            24,
+            adjustment=adjustment,
         )
         return revision_live.correct(
             model,
@@ -839,7 +849,7 @@ class TestRevisionBasisMigration:
         ("basis", "expected"),
         [
             (None, "missing_weekly_fit"),
-            ("pv_nonnegative_u3_v1", "incompatible_weekly_fit"),
+            (PREVIOUS_BASIS, "incompatible_weekly_fit"),
             (core.BASIS_VERSION, "invalid_weekly_fit"),
         ],
     )
@@ -847,9 +857,9 @@ class TestRevisionBasisMigration:
         self, model: ResidualLoadEngine, basis: str | None, expected: str
     ) -> None:
         """Keep old forecasts and coefficients out of the active revision path."""
-        old_folder = model.folder / "revision_v1"
+        old_folder = model.folder / f"revision_{PREVIOUS_BASIS}"
         old_folder.mkdir()
-        old_weights = {"week": "2026-11-23", "models": {}, "basis_version": "pv_nonnegative_u3_v1"}
+        old_weights = {"week": "2026-11-23", "models": {}, "basis_version": PREVIOUS_BASIS}
         filename = "weights-2026-11-23.json"
         (old_folder / filename).write_text(json.dumps(old_weights), encoding="utf-8")
         (old_folder / "issue-2026-11-24.json").write_text("{}", encoding="utf-8")
@@ -869,6 +879,7 @@ class TestRevisionBasisMigration:
         issue = json.loads(first_observed)
         assert issue["basis_version"] == core.BASIS_VERSION
         assert issue["raw"]["point"] == issue["corrected"] == [10.0] * 96
+        assert issue["anchor_adjustment_ct"] == [0.0] * 96
         assert issue["d1"]["actual"] == [12.0] * 24
         fit = {
             "week": "2026-11-23",
@@ -882,13 +893,18 @@ class TestRevisionBasisMigration:
         assert same_day.point.eq(10.0).all()
         assert archive.read_bytes() == first_observed
 
-        corrected, quantiles, meta = self.issue(model, "2026-11-25")
+        adjustment_ct = [0.24, 1.37] * 48
+        corrected, quantiles, meta = self.issue(model, "2026-11-25", adjustment_ct)
         assert meta["status"] == "revision"
         assert meta["had_previous"] is True
         assert corrected.point.iloc[:24].eq(12.0).all()
         assert corrected.point.iloc[24:].eq(10.0).all()
         assert quantiles is not None
         np.testing.assert_array_equal(quantiles[0], corrected.point.to_numpy())
+        corrected_archive = json.loads(
+            (folder / "issue-2026-11-25.json").read_text(encoding="utf-8")
+        )
+        assert corrected_archive["anchor_adjustment_ct"] == adjustment_ct
         assert json.loads((old_folder / filename).read_text(encoding="utf-8")) == old_weights
 
     def test_existing_issue_from_an_old_basis_is_never_served(
@@ -899,7 +915,7 @@ class TestRevisionBasisMigration:
         folder.mkdir()
         old_issue = {
             "issue": "2026-11-24",
-            "basis_version": "pv_nonnegative_u3_v1",
+            "basis_version": PREVIOUS_BASIS,
             "status": "revision",
             "corrected": [99.0] * 96,
         }

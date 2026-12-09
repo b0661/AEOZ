@@ -396,8 +396,9 @@ class TestCompletionCounter:
     @pytest.mark.parametrize(
         ("increase_days_ago", "full_hours", "held_slots", "window_slots", "logged"),
         [
-            # Counter went up recently: not due, no hold.
-            (5, 3, None, None, None),
+            # Counter went up recently: not due, no hold, although the SoC never reached full
+            # (due by the SoC alone).
+            (5, None, None, None, None),
             # Pending and full for 1 h of an estimated 4 h: hold the remaining 3 h (12 slots).
             (None, 1, 12, 12, "Holding the full charge"),
             # Pending but not full yet: no hold, the estimate (16 slots) is the planning window.
@@ -585,3 +586,19 @@ class TestFullChargeHold:
         assert check_plan(problem, repaired) == []
         assert repaired.battery_grid_charge[0, :3] == pytest.approx([1.0, 1.0, 0.0])
         assert repaired.battery_discharge_limit[0, :3] == pytest.approx([0.0, 0.0, 1.0])
+
+    def test_repair_turns_pv_charging_on_in_the_held_slots(self) -> None:
+        """Without grid charging, only the hold keeps PV charging on: nothing else forces it."""
+        problem = dataclasses.replace(
+            held_problem(2),
+            inverters=(InverterParams(10_000.0, 0, max_ac_charge_power_w=0.0),),
+        )
+        plan = Plan.idle(problem)
+        plan.battery_discharge_limit[0, :] = 0.0
+        plan.battery_pv_charge[0, :] = 0.0
+        reasons = {(v.slot, v.reason) for v in check_plan(problem, plan)}
+        assert reasons == {(0, "full charge hold not kept"), (1, "full charge hold not kept")}
+        repaired = repair_plan(problem, plan)
+        assert check_plan(problem, repaired) == []
+        assert repaired.battery_pv_charge[0, :3] == pytest.approx([1.0, 1.0, 0.0])
+        assert repaired.battery_export[0, :2] == pytest.approx([0.0, 0.0])

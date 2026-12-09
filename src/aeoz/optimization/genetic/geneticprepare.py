@@ -13,6 +13,7 @@ value, logged at error level with the input and the substitute.
 import math
 import numbers
 from collections.abc import Mapping
+from functools import partial
 from typing import Any, NamedTuple, Optional
 
 import pandas as pd
@@ -60,8 +61,12 @@ from aeoz.optimization.genetic.geneticrequest import (
 from aeoz.optimization.genetic.geneticresult import GeneticResult
 from aeoz.optimization.genetic.geneticsettings import TerminalValueMode
 from aeoz.optimization.optimizer import RunClock
+from aeoz.optimization.preparationlog import report_preparation_issue
 from aeoz.utils.datetimeutil import DateTime, to_datetime, to_duration
 from aeoz.utils.gridinterpolator import GridInterpolatorBackend
+
+# Problems the preparation meets go to the preparation log and to the application log.
+_report = partial(report_preparation_issue, log_prefix="GENETIC: ")
 
 # Settings that a run can override.
 OVERRIDE_KEYS = ("generations", "individuals", "seed")
@@ -163,18 +168,32 @@ def run_settings(
     }
     for key, value in (overrides or {}).items():
         if key not in OVERRIDE_KEYS:
-            logger.error("GENETIC: Unknown override '{}' ignored.", key)
+            _report(
+                "ERROR",
+                "optimization.genetic",
+                f"Unknown override '{key}'.",
+                parameter=key,
+                consequence="Ignored.",
+            )
         elif value is not None:
             chosen[key] = value
     if chosen["generations"] is None:
         chosen["generations"] = FALLBACK_GENERATIONS
-        logger.error(
-            "GENETIC: optimization.genetic.generations not set, using {}.", chosen["generations"]
+        _report(
+            "ERROR",
+            "optimization.genetic",
+            "optimization.genetic.generations not set.",
+            parameter="generations",
+            consequence=f"Using {chosen['generations']}.",
         )
     if chosen["individuals"] is None:
         chosen["individuals"] = FALLBACK_INDIVIDUALS
-        logger.error(
-            "GENETIC: optimization.genetic.individuals not set, using {}.", chosen["individuals"]
+        _report(
+            "ERROR",
+            "optimization.genetic",
+            "optimization.genetic.individuals not set.",
+            parameter="individuals",
+            consequence=f"Using {chosen['individuals']}.",
         )
     battery = next(iter((config.devices.batteries or {}).values()), None)
     ev = next(iter((config.devices.electric_vehicles or {}).values()), None)
@@ -214,10 +233,12 @@ def _horizon_hours() -> int:
     """
     hours = get_config().optimization.genetic.horizon_hours
     if hours <= 0:
-        logger.error(
-            "GENETIC: optimization.genetic.horizon_hours {} is not positive, using {}.",
-            hours,
-            FALLBACK_HORIZON_HOURS,
+        _report(
+            "ERROR",
+            "optimization.genetic",
+            f"optimization.genetic.horizon_hours {hours} is not positive.",
+            parameter="horizon_hours",
+            consequence=f"Using {FALLBACK_HORIZON_HOURS}.",
         )
         hours = FALLBACK_HORIZON_HOURS
     return hours
@@ -233,13 +254,21 @@ def _prediction_hours() -> int:
     hours = config.prediction.hours
     if hours is None:
         hours = FALLBACK_PREDICTION_HOURS
-        logger.error("GENETIC: prediction.hours not set, using {}.", hours)
+        _report(
+            "ERROR",
+            "prediction",
+            "prediction.hours not set.",
+            parameter="hours",
+            consequence=f"Using {hours}.",
+        )
     horizon_hours = _horizon_hours()
     if hours < horizon_hours:
-        logger.error(
-            "GENETIC: prediction.hours {} is shorter than the control horizon, using {}.",
-            hours,
-            horizon_hours,
+        _report(
+            "ERROR",
+            "prediction",
+            f"prediction.hours {hours} is shorter than the control horizon.",
+            parameter="hours",
+            consequence=f"Using {horizon_hours}.",
         )
         hours = horizon_hours
     return hours
@@ -303,20 +332,23 @@ def _schedulable_appliances(
             None,
         )
         if cycles is None:
-            logger.error(
-                "GENETIC: Home appliance '{}' cannot be scheduled within its windows, deadline "
-                "and the control horizon, left out.",
-                appliance.device_id,
+            _report(
+                "ERROR",
+                f"devices.home_appliances.{appliance.device_id}",
+                f"Home appliance '{appliance.device_id}' cannot be scheduled within its windows, "
+                "deadline and the control horizon.",
+                consequence="Left out.",
             )
             continue
         if cycles < appliance.num_cycles:
-            logger.error(
-                "GENETIC: Home appliance '{}' fits {} of its {} cycles within its windows, "
-                "deadline and the control horizon; planning {}.",
-                appliance.device_id,
-                cycles,
-                appliance.num_cycles,
-                cycles,
+            _report(
+                "ERROR",
+                f"devices.home_appliances.{appliance.device_id}",
+                f"Home appliance '{appliance.device_id}' fits {cycles} of its "
+                f"{appliance.num_cycles} cycles within its windows, deadline and the control "
+                "horizon.",
+                parameter="num_cycles",
+                consequence=f"Planning {cycles}.",
             )
             appliance = appliance.model_copy(update={"num_cycles": cycles})
         kept.append(appliance)
@@ -385,12 +417,12 @@ async def _run_started(device: Any, observation_time: DateTime) -> Optional[Date
     except KeyError:
         return None
     except Exception as error:
-        logger.error(
-            "GENETIC: Run start '{}' of home appliance '{}' not readable; planned as not "
-            "running: {}",
-            key,
-            device.device_id,
-            error,
+        _report(
+            "ERROR",
+            f"devices.home_appliances.{device.device_id}",
+            f"Run start '{key}' of home appliance '{device.device_id}' not readable: {error}",
+            parameter="run_started_measurement_key",
+            consequence="Planned as not running.",
         )
         return None
     # Skip records without a value (e.g. an adapter's meter reading, #1447).
@@ -411,11 +443,12 @@ async def _run_started(device: Any, observation_time: DateTime) -> Optional[Date
     if seconds == 0:
         return None
     if not math.isfinite(seconds) or seconds < 0 or seconds > observation_time.timestamp():
-        logger.error(
-            "Invalid run start {!r} in '{}' for home appliance '{}'; planned as not running.",
-            value,
-            key,
-            device.device_id,
+        _report(
+            "ERROR",
+            f"devices.home_appliances.{device.device_id}",
+            f"Invalid run start {value!r} in '{key}' for home appliance '{device.device_id}'.",
+            parameter="run_started_measurement_key",
+            consequence="Planned as not running.",
         )
         return None
     started = to_datetime(seconds)
@@ -457,10 +490,12 @@ async def resolve_request(
     storage = groups["batteries"] + groups["electric_vehicles"]
     supplied_soc = dict(request.soc)
     for device_id in sorted(set(supplied_soc) - {device.device_id for device in storage}):
-        logger.error(
-            "GENETIC: SoC {}% supplied for unconfigured device '{}', ignored.",
-            supplied_soc.pop(device_id),
-            device_id,
+        _report(
+            "ERROR",
+            "request",
+            f"SoC {supplied_soc.pop(device_id)}% supplied for unconfigured device '{device_id}'.",
+            parameter="soc",
+            consequence="Ignored.",
         )
 
     async def state(device: BatteriesCommonSettings) -> int:
@@ -505,11 +540,12 @@ async def resolve_request(
                     return int(value * 100)
         except Exception as exc:
             reason = f"measurement not readable: {exc}"
-        logger.error(
-            "No usable fresh SoC for {} ({}); assuming 0% initial SoC for this "
-            "optimization (not a measurement).",
-            device.device_id,
-            reason,
+        _report(
+            "ERROR",
+            _device_component(groups, device.device_id),
+            f"No usable fresh SoC for {device.device_id} ({reason}).",
+            parameter="measurement_key_soc_factor",
+            consequence="Assuming 0% initial SoC for this optimization (not a measurement).",
         )
         return 0
 
@@ -550,11 +586,13 @@ async def resolve_request(
                     interval_days=interval_days,
                 )
                 if deadline is None:
-                    logger.warning(
-                        "No readings of the full charge completion counter {} of {}; "
-                        "counting the interval from the oldest state of charge sample.",
-                        device.measurement_key_full_charge_completed,
-                        device.device_id,
+                    _report(
+                        "WARNING",
+                        f"devices.batteries.{device.device_id}",
+                        "No readings of the full charge completion counter "
+                        f"{device.measurement_key_full_charge_completed} of {device.device_id}.",
+                        parameter="measurement_key_full_charge_completed",
+                        consequence="Counting the interval from the oldest state of charge sample.",
                     )
                     # A threshold above 100 % never counts a sample as full.
                     deadline = full_charge_deadline(
@@ -571,17 +609,21 @@ async def resolve_request(
                     detect_percentage=policy.detect_percentage,
                 )
         except Exception as error:
-            logger.error(
-                "GENETIC: State of charge history of {} not usable; no periodic full charge "
-                "scheduled: {}",
-                device.device_id,
-                error,
+            _report(
+                "ERROR",
+                f"devices.batteries.{device.device_id}",
+                f"State of charge history of {device.device_id} not usable: {error}",
+                parameter="measurement_key_soc_factor",
+                consequence="No periodic full charge scheduled.",
             )
             return None
         if deadline is None:
-            logger.error(
-                "No state of charge history for {}; cannot schedule its periodic full charge.",
-                device.device_id,
+            _report(
+                "ERROR",
+                f"devices.batteries.{device.device_id}",
+                f"No state of charge history for {device.device_id}.",
+                parameter="measurement_key_soc_factor",
+                consequence="Cannot schedule its periodic full charge.",
             )
         return deadline
 
@@ -610,22 +652,25 @@ async def resolve_request(
             window_start=window_start,
         )
         if started is None:
-            logger.error(
-                "No state of charge measurement of {} since {}; cannot check "
-                "full_charge_max_hold_hours, so its full charge is not held.",
-                device.device_id,
-                window_start,
+            _report(
+                "ERROR",
+                f"devices.batteries.{device.device_id}",
+                f"No state of charge measurement of {device.device_id} since {window_start}; "
+                "cannot check full_charge_max_hold_hours.",
+                parameter="measurement_key_soc_factor",
+                consequence="Its full charge is not held.",
             )
             return None, None
         held_hours = (observation_time.timestamp() - started.timestamp()) / 3600
         if held_hours >= max_hold_hours:
-            logger.error(
-                "Full charge of {} held for {:.1f} h without an increase of {}; "
-                "no longer holding it (full_charge_max_hold_hours = {} h).",
-                device.device_id,
-                held_hours,
-                device.measurement_key_full_charge_completed,
-                max_hold_hours,
+            _report(
+                "ERROR",
+                f"devices.batteries.{device.device_id}",
+                f"Full charge of {device.device_id} held for {held_hours:.1f} h without an "
+                f"increase of {device.measurement_key_full_charge_completed}.",
+                parameter="full_charge_max_hold_hours",
+                consequence=f"No longer holding it (full_charge_max_hold_hours = "
+                f"{max_hold_hours} h).",
             )
             return None, None
         limit = started.add(seconds=round(max_hold_hours * 3600))
@@ -651,8 +696,11 @@ async def resolve_request(
             ) = await device.resolve_current_operating_parameters_or_defaults(observation_time)
             battery = battery_request(device, operating_parameters, use_profile_tables)
         except Exception as error:
-            logger.error(
-                "GENETIC: Battery '{}' cannot be resolved, left out: {}", device.device_id, error
+            _report(
+                "ERROR",
+                f"devices.batteries.{device.device_id}",
+                f"Battery '{device.device_id}' cannot be resolved: {error}",
+                consequence="Left out.",
             )
     if battery is not None:
         device = groups["batteries"][0]
@@ -661,10 +709,11 @@ async def resolve_request(
             policy = device.resolve_full_charge()
             deadline = await full_charge(device, policy)
         except Exception as error:
-            logger.error(
-                "GENETIC: Periodic full charge of {} not resolvable; none scheduled: {}",
-                device.device_id,
-                error,
+            _report(
+                "ERROR",
+                f"devices.batteries.{device.device_id}",
+                f"Periodic full charge of {device.device_id} not resolvable: {error}",
+                consequence="None scheduled.",
             )
             deadline = None
         horizon_end = start.add(seconds=horizon_slots * settings.interval_sec)
@@ -691,10 +740,11 @@ async def resolve_request(
                             device, policy, battery.initial_soc_percentage
                         )
                     except Exception as error:
-                        logger.error(
-                            "GENETIC: Full charge hold of {} not resolvable; not held: {}",
-                            device.device_id,
-                            error,
+                        _report(
+                            "ERROR",
+                            f"devices.batteries.{device.device_id}",
+                            f"Full charge hold of {device.device_id} not resolvable: {error}",
+                            consequence="Not held.",
                         )
                         hold_until, hold_hours = None, None
                     battery.full_charge_hold_hours = hold_hours
@@ -724,10 +774,11 @@ async def resolve_request(
             ) = await device.resolve_current_operating_parameters_or_defaults(observation_time)
             ev = electric_vehicle_request(device, operating_parameters, use_profile_tables)
         except Exception as error:
-            logger.error(
-                "GENETIC: Electric vehicle '{}' cannot be resolved, left out: {}",
-                device.device_id,
-                error,
+            _report(
+                "ERROR",
+                f"devices.electric_vehicles.{device.device_id}",
+                f"Electric vehicle '{device.device_id}' cannot be resolved: {error}",
+                consequence="Left out.",
             )
         if ev is not None:
             ev.initial_soc_percentage = await state(device)
@@ -742,36 +793,47 @@ async def resolve_request(
                 await device.resolve_current_operating_parameters_or_defaults(observation_time),
             )
         except Exception as error:
-            logger.error(
-                "GENETIC: Inverter '{}' cannot be resolved, left out: {}", device.device_id, error
+            _report(
+                "ERROR",
+                f"devices.inverters.{device.device_id}",
+                f"Inverter '{device.device_id}' cannot be resolved: {error}",
+                consequence="Left out.",
             )
     if inverter is None:
-        logger.error(
-            "GENETIC: No usable inverter; planning grid energy only, without PV and battery."
+        _report(
+            "ERROR",
+            "devices.inverters",
+            "No usable inverter.",
+            consequence="Planning grid energy only, without PV and battery.",
         )
     if battery is not None and (inverter is None or inverter.battery_id != battery.device_id):
         # The battery is only reachable through its inverter.
-        logger.error(
-            "GENETIC: Battery '{}' is not connected to the inverter (battery_id {}), left out.",
-            battery.device_id,
-            None if inverter is None else inverter.battery_id,
+        _report(
+            "ERROR",
+            f"devices.batteries.{battery.device_id}",
+            f"Battery '{battery.device_id}' is not connected to the inverter (battery_id "
+            f"{None if inverter is None else inverter.battery_id}).",
+            consequence="Left out.",
         )
         battery = None
     elif battery is None and inverter is not None and inverter.battery_id is not None:
-        logger.error(
-            "GENETIC: Battery '{}' of inverter '{}' is not available; inverter without battery.",
-            inverter.battery_id,
-            inverter.device_id,
+        _report(
+            "ERROR",
+            f"devices.inverters.{inverter.device_id}",
+            f"Battery '{inverter.battery_id}' of inverter '{inverter.device_id}' is not available.",
+            parameter="battery_id",
+            consequence="Inverter without battery.",
         )
     resolved: list[tuple[Any, Any]] = []
     for device in groups["home_appliances"]:
         try:
             resolved.append((device, home_appliance_request(device)))
         except Exception as error:
-            logger.error(
-                "GENETIC: Home appliance '{}' cannot be resolved, left out: {}",
-                device.device_id,
-                error,
+            _report(
+                "ERROR",
+                f"devices.home_appliances.{device.device_id}",
+                f"Home appliance '{device.device_id}' cannot be resolved: {error}",
+                consequence="Left out.",
             )
     groups["home_appliances"] = [device for device, _ in resolved]
     appliances = [appliance for _, appliance in resolved]
@@ -787,11 +849,13 @@ async def resolve_request(
         except KeyError:
             continue
         except Exception as error:
-            logger.error(
-                "GENETIC: Completed cycles '{}' of home appliance '{}' not readable, ignored: {}",
-                key,
-                device.device_id,
-                error,
+            _report(
+                "ERROR",
+                f"devices.home_appliances.{device.device_id}",
+                f"Completed cycles '{key}' of home appliance '{device.device_id}' not "
+                f"readable: {error}",
+                parameter="cycles_completed_measurement_key",
+                consequence="Ignored.",
             )
             continue
         # Skip records without a count (e.g. an adapter's meter reading, #1447).
@@ -814,12 +878,13 @@ async def resolve_request(
             or int(count) != count
             or not 0 <= count <= appliance.num_cycles
         ):
-            logger.error(
-                "GENETIC: Invalid completed cycle count {!r} in '{}' for home appliance '{}', "
-                "ignored.",
-                reported,
-                key,
-                device.device_id,
+            _report(
+                "ERROR",
+                f"devices.home_appliances.{device.device_id}",
+                f"Invalid completed cycle count {reported!r} in '{key}' for home appliance "
+                f"'{device.device_id}'.",
+                parameter="cycles_completed_measurement_key",
+                consequence="Ignored.",
             )
             continue
         appliance.completed_cycles = int(count)
@@ -842,14 +907,23 @@ async def resolve_request(
             try:
                 await prediction.update_data()
             except Exception as error:
-                logger.error("GENETIC: Prediction update failed, using stored data: {}", error)
+                _report(
+                    "ERROR",
+                    "prediction",
+                    f"Prediction update failed: {error}",
+                    consequence="Using stored data.",
+                )
         try:
             values = await bounded_forecast_array(
                 prediction, key=key, start_datetime=origin, end_datetime=end, interval=interval
             )
         except Exception as error:
-            logger.error(
-                "GENETIC: Prediction '{}' not readable, treated as missing: {}", key, error
+            _report(
+                "ERROR",
+                "prediction",
+                f"Prediction '{key}' not readable: {error}",
+                parameter=key,
+                consequence="Treated as missing.",
             )
             return []
         if energy:
@@ -878,10 +952,12 @@ async def resolve_request(
     prices = _fill(span, "electricity price", prices[:length], length)
     if price_unknown and inverter is not None and inverter.max_ac_charge_power_w != 0:
         # With the fallback price of 0 charging from the grid would look free.
-        logger.error(
-            "GENETIC: No electricity price known; no charging from the grid in this run "
-            "(inverter '{}' max_ac_charge_power_w 0).",
-            inverter.device_id,
+        _report(
+            "ERROR",
+            "elecprice",
+            "No electricity price known.",
+            consequence=f"No charging from the grid in this run (inverter "
+            f"'{inverter.device_id}' max_ac_charge_power_w 0).",
         )
         inverter = inverter.model_copy(update={"max_ac_charge_power_w": 0.0})
     tariffs = _fill(span, "feed-in tariff", tariffs[:length], length)
@@ -914,6 +990,22 @@ async def resolve_request(
     )
 
 
+def _device_component(groups: Mapping[str, list[Any]], device_id: str) -> str:
+    """The configuration section of a device, e.g. ``devices.batteries.battery1``.
+
+    Args:
+        groups: The devices by group name, as ``_device_groups()`` gives them.
+        device_id: ID of the device.
+
+    Returns:
+        The section of the group the device is in, ``devices`` if it is in none.
+    """
+    for name, devices in groups.items():
+        if any(device.device_id == device_id for device in devices):
+            return f"devices.{name}.{device_id}"
+    return "devices"
+
+
 def _device_groups(devices: Any) -> dict[str, list[Any]]:
     """The configured devices of each group that GENETIC simulates.
 
@@ -937,17 +1029,20 @@ def _device_groups(devices: Any) -> dict[str, list[Any]]:
         kept: list[Any] = []
         for device in entries:
             if device.device_id in seen:
-                logger.error(
-                    "GENETIC: Device ID '{}' in devices.{} is not unique, device left out.",
-                    device.device_id,
-                    name,
+                _report(
+                    "ERROR",
+                    f"devices.{name}.{device.device_id}",
+                    f"Device ID '{device.device_id}' in devices.{name} is not unique.",
+                    parameter="device_id",
+                    consequence="Device left out.",
                 )
             elif maximum is not None and len(kept) >= maximum:
-                logger.error(
-                    "GENETIC: devices.{} holds more than {} device(s), '{}' left out.",
-                    name,
-                    maximum,
-                    device.device_id,
+                _report(
+                    "ERROR",
+                    f"devices.{name}",
+                    f"devices.{name} holds more than {maximum} device(s).",
+                    parameter=f"max_{name}",
+                    consequence=f"'{device.device_id}' left out.",
                 )
             else:
                 kept.append(device)
@@ -1010,14 +1105,13 @@ def _fill(
     if replaced:
         index, value, substitute = replaced[0]
         left = span.origin.add(seconds=index * span.interval_sec)
-        logger.error(
-            "GENETIC: {} missing or invalid in {} slot(s) of the control horizon, first at {} "
-            "({}), replaced by {}.",
-            name,
-            len(replaced),
-            left.isoformat(),
-            value,
-            substitute,
+        _report(
+            "ERROR",
+            "prediction",
+            f"{name} missing or invalid in {len(replaced)} slot(s) of the control horizon, "
+            f"first at {left.isoformat()} ({value}).",
+            parameter=name,
+            consequence=f"Replaced by {substitute}.",
         )
     return filled
 
@@ -1033,7 +1127,13 @@ def _genome(genome: Optional[list[float]], name: str) -> Optional[list[float]]:
         The genome, or ``None``.
     """
     if genome is not None and len(genome) < 2:
-        logger.error("GENETIC: {} {} has fewer than two genes, no warm start genome.", name, genome)
+        _report(
+            "ERROR",
+            "request",
+            f"{name} {genome} has fewer than two genes.",
+            parameter="start_solution",
+            consequence="No warm start genome.",
+        )
         return None
     return genome
 

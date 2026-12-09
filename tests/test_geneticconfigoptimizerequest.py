@@ -26,6 +26,7 @@ from aeoz.optimization.optimization import (
     OptimizationAlgorithm,
     OptimizationCommonSettings,
 )
+from aeoz.optimization.preparationlog import PreparationLog, collect_preparation_issues
 from aeoz.prediction.pvforecastforecastsolar import PVForecastForecastSolar
 from aeoz.utils.datetimeutil import to_datetime
 
@@ -378,7 +379,7 @@ async def test_unknown_soc_and_mismatched_device_link_fall_back(configured_reque
     parameters = await resolve(request)
     assert parameters.pv_battery is not None
     assert parameters.pv_battery.initial_soc_percentage == 42
-    assert "SoC 20% supplied for unconfigured device 'unknown', ignored" in caplog.text
+    assert "SoC 20% supplied for unconfigured device 'unknown'. Ignored" in caplog.text
     assert config.devices.inverters is not None
     config.devices.inverters["inverter"].battery_id = "missing"
     parameters = await resolve(GeneticRequest.model_validate(data))
@@ -416,7 +417,7 @@ async def test_control_gaps_are_filled_and_shorter_tail_is_accepted(configured_r
     assert np.isnan(parameters.ems.electricity_price_per_wh[48])
     assert (
         "electricity price missing or invalid in 1 slot(s) of the control horizon, first at "
-        "2026-09-12T10:30:00+00:00 (nan), replaced by 0.0004" in caplog.text
+        "2026-09-12T10:30:00+00:00 (nan). Replaced by 0.0004" in caplog.text
     )
 
 
@@ -642,7 +643,7 @@ async def test_missing_soc_defaults_to_zero_without_mutating_inputs(
     assert parameters.pv_battery is not None
     assert parameters.pv_battery.initial_soc_percentage == 0
     assert config.model_dump_json() == before
-    assert "assuming 0% initial SoC" in caplog.text
+    assert "Assuming 0% initial SoC" in caplog.text
     assert "not a measurement" in caplog.text
     measurement.update_value.assert_not_called()
 
@@ -984,7 +985,7 @@ async def test_surplus_and_duplicate_devices_are_left_out(configured_request, ca
     assert parameters.pv_battery is not None
     assert parameters.pv_battery.device_id == "storage"
     assert parameters.ev is None
-    assert "devices.batteries holds more than 1 device(s), 'second' left out" in caplog.text
+    assert "devices.batteries holds more than 1 device(s). 'second' left out" in caplog.text
     assert "Device ID 'storage' in devices.electric_vehicles is not unique" in caplog.text
     assert list(config.devices.batteries) == ["storage", "second"]
 
@@ -1019,7 +1020,7 @@ async def test_unresolvable_device_is_left_out(
     monkeypatch.setattr(geneticprepare, method, fail)
     parameters = await resolve(GeneticRequest.model_validate(data))
     assert getattr(parameters, field) is None
-    assert f"{message} cannot be resolved, left out: no profile" in caplog.text
+    assert f"{message} cannot be resolved: no profile. Left out" in caplog.text
 
 
 @pytest.mark.asyncio
@@ -1031,7 +1032,7 @@ async def test_without_inverter_the_run_plans_grid_energy_only(
     parameters = await resolve(GeneticRequest.model_validate(data))
     assert parameters.inverter is None
     assert parameters.pv_battery is None
-    assert "No usable inverter; planning grid energy only" in caplog.text
+    assert "No usable inverter. Planning grid energy only" in caplog.text
     assert "Battery 'storage' is not connected to the inverter (battery_id None)" in caplog.text
 
 
@@ -1053,13 +1054,13 @@ async def test_unreadable_predictions_use_fallback_values(configured_request, mo
     assert ems.electricity_price_per_wh[first:last] == [0.0] * 4
     assert isinstance(ems.feed_in_tariff_per_wh, list)
     assert ems.feed_in_tariff_per_wh[first:last] == [0.0] * 4
-    assert "Prediction update failed, using stored data: offline" in caplog.text
-    assert "Prediction 'pvforecast_ac_power' not readable, treated as missing" in caplog.text
+    assert "Prediction update failed: offline. Using stored data" in caplog.text
+    assert "Prediction 'pvforecast_ac_power' not readable:" in caplog.text
     assert "load forecast missing or invalid in 4 slot(s)" in caplog.text
     # The fallback price 0 would make charging from the grid look free.
     assert parameters.inverter is not None
     assert parameters.inverter.max_ac_charge_power_w == 0.0
-    assert "No electricity price known; no charging from the grid" in caplog.text
+    assert "No electricity price known. No charging from the grid" in caplog.text
 
 
 @pytest.mark.asyncio
@@ -1082,15 +1083,24 @@ def test_unset_settings_use_their_defaults(configured_request, monkeypatch, capl
     monkeypatch.setattr(config.optimization.genetic, "horizon_hours", 0)
     monkeypatch.setattr(config.optimization.genetic, "generations", None)
     monkeypatch.setattr(config.optimization.genetic, "individuals", None)
-    settings = geneticprepare.run_settings(ems.start_datetime, ems.observation_datetime)
+    log = PreparationLog(algorithm="GENETIC", start_datetime=ems.start_datetime)
+    with collect_preparation_issues(log):
+        settings = geneticprepare.run_settings(ems.start_datetime, ems.observation_datetime)
+    # The preparation log names each setting and the default used, once.
+    assert [(i.component, i.parameter, i.consequence) for i in log.issues] == [
+        ("optimization.genetic", "generations", "Using 400."),
+        ("optimization.genetic", "individuals", "Using 300."),
+        ("optimization.genetic", "horizon_hours", "Using 24."),
+        ("prediction", "hours", "Using 48."),
+    ]
     assert settings.prediction_hours == geneticprepare.FALLBACK_PREDICTION_HOURS
     assert settings.horizon_hours == geneticprepare.FALLBACK_HORIZON_HOURS
     assert settings.generations == geneticprepare.FALLBACK_GENERATIONS
     assert settings.individuals == geneticprepare.FALLBACK_INDIVIDUALS
-    assert "prediction.hours not set, using 48" in caplog.text
-    assert "horizon_hours 0 is not positive, using 24" in caplog.text
-    assert "optimization.genetic.generations not set, using 400" in caplog.text
-    assert "optimization.genetic.individuals not set, using 300" in caplog.text
+    assert "prediction.hours not set. Using 48" in caplog.text
+    assert "horizon_hours 0 is not positive. Using 24" in caplog.text
+    assert "optimization.genetic.generations not set. Using 400" in caplog.text
+    assert "optimization.genetic.individuals not set. Using 300" in caplog.text
 
 
 def test_prediction_hours_shorter_than_the_control_horizon(configured_request, monkeypatch, caplog):
@@ -1099,7 +1109,7 @@ def test_prediction_hours_shorter_than_the_control_horizon(configured_request, m
     monkeypatch.setattr(config.optimization.genetic, "horizon_hours", 6)
     settings = geneticprepare.run_settings(ems.start_datetime, ems.observation_datetime)
     assert settings.prediction_hours == 6
-    assert "prediction.hours 2 is shorter than the control horizon, using 6" in caplog.text
+    assert "prediction.hours 2 is shorter than the control horizon. Using 6" in caplog.text
 
 
 @pytest.mark.asyncio
@@ -1112,6 +1122,7 @@ async def test_automatic_run_without_inverter_or_predictions_is_not_cancelled(
     ems = EnergyManagement()
     monkeypatch.setattr(EnergyManagement, "_optimizer_runs", {})
     monkeypatch.setattr(EnergyManagement, "_plan", None)
+    monkeypatch.setattr(EnergyManagement, "_preparation_log", None)
     prediction = Mock(
         update_data=AsyncMock(), key_to_raw_series=AsyncMock(side_effect=KeyError("none"))
     )
@@ -1127,6 +1138,13 @@ async def test_automatic_run_without_inverter_or_predictions_is_not_cancelled(
     assert ems.plan() is not None
     assert "Energy management run canceled" not in caplog.text
     assert "No usable inverter" in caplog.text
+    log = EnergyManagement.preparation_log()
+    assert log is not None and log.algorithm == "GENETIC"
+    assert (
+        "ERROR",
+        "devices.inverters",
+        "Planning grid energy only, without PV and battery.",
+    ) in [(i.severity, i.component, i.consequence) for i in log.issues]
 
 
 @pytest.mark.asyncio
@@ -1183,7 +1201,7 @@ async def test_soc_fallback_names_the_reason(
     parameters = await resolve(GeneticRequest.model_validate(data))
     assert parameters.pv_battery is not None
     assert parameters.pv_battery.initial_soc_percentage == 0
-    assert f"No usable fresh SoC for storage {reason}; assuming 0% initial SoC" in caplog.text
+    assert f"No usable fresh SoC for storage {reason}. Assuming 0% initial SoC" in caplog.text
     assert "iterable argument is empty" not in caplog.text
 
 

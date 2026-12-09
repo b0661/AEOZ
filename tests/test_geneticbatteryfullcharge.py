@@ -598,7 +598,7 @@ def _soc_history(start: DateTime, full_hours: Optional[float]):
         # Pending but not full yet: no hold, the estimate is the planning window.
         (None, None, None, 4.0, None),
         # Full for longer than the safety limit: stop holding, log an error.
-        (None, 13, None, None, "no longer holding"),
+        (None, 13, None, None, "No longer holding"),
     ],
 )
 async def test_completion_counter_decides_due_and_hold(
@@ -670,7 +670,7 @@ async def test_completion_counter_without_readings_counts_from_the_oldest_soc(
         ("none", None, None, "cannot check full_charge_max_hold_hours"),
         # Full at every sample, one every 2 h, the oldest in the window 11.5 h ago: the
         # battery may have been full before, so the 12 h limit counts as reached.
-        ("sparse", None, None, "no longer holding"),
+        ("sparse", None, None, "No longer holding"),
         # The latest sample, 1 h ago, is not full: the battery has been full for at most
         # 1 h, not since now (3 h of the 4 h estimate remain).
         ("stale", 3, 3.0, "Holding the full charge"),

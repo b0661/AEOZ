@@ -9,7 +9,7 @@ device starts at 0 % and a warning says so (as the former optimizer did).
 import itertools
 import math
 from dataclasses import dataclass, field, replace
-from typing import Any, Optional
+from typing import Any, NamedTuple, Optional
 
 import numpy as np
 import pandas as pd
@@ -199,6 +199,22 @@ def inverter_params(
             device.dc_to_ac_efficiency_reference_load_fraction
         ),
     )
+
+
+class FullChargeDue(NamedTuple):
+    """A periodic full charge of a battery that is due within the horizon.
+
+    Attributes:
+        target_pct: State of charge to lift the upper limit to [%].
+        enforced: The enforced target with its deadline slot and hold window, None where grid
+            charging is not allowed for it and PV surplus only may fill the battery.
+        hold_slots: Slots from slot 0 in which a full charge that waits for its completion
+            counter is held (0: none).
+    """
+
+    target_pct: float
+    enforced: Optional[FullChargeTarget]
+    hold_slots: int
 
 
 @dataclass
@@ -395,7 +411,7 @@ class DeviceResolver(ConfigMixin, MeasurementMixin):
 
     async def _full_charge(
         self, device: BatteriesCommonSettings, soc_percentage: float
-    ) -> Optional[tuple[float, Optional[FullChargeTarget], int]]:
+    ) -> Optional[FullChargeDue]:
         """Return the periodic full charge of a battery if one is due within the horizon.
 
         Args:
@@ -403,11 +419,7 @@ class DeviceResolver(ConfigMixin, MeasurementMixin):
             soc_percentage: Its state of charge at the start of the horizon [%].
 
         Returns:
-            None if none is due, else ``(target_pct, enforced, hold_slots)``: the state of
-            charge to lift the upper limit to, the enforced target with its deadline slot and
-            hold window (None where grid charging is not allowed for it and PV surplus only may
-            fill the battery), and the slots from slot 0 in which a full charge that waits for
-            its completion counter is held (0: none).
+            None if none is due, else the due full charge.
         """
         policy = device.resolve_full_charge()
         interval_days = policy.interval_days
@@ -470,7 +482,7 @@ class DeviceResolver(ConfigMixin, MeasurementMixin):
                 target,
                 deadline,
             )
-            return float(target), None, 0
+            return FullChargeDue(target_pct=float(target), enforced=None, hold_slots=0)
         enforced = enforced_full_charge_deadline(deadline, observation)
         logger.info(
             "Periodic full charge of {} to {}% due by {}; enforced by {}.",
@@ -505,7 +517,11 @@ class DeviceResolver(ConfigMixin, MeasurementMixin):
             held = min(
                 max(1, math.ceil(seconds / grid.interval_seconds - 1e-9)), grid.control_slots
             )
-        return float(target), FullChargeTarget(float(target), slot, window), held
+        return FullChargeDue(
+            target_pct=float(target),
+            enforced=FullChargeTarget(float(target), slot, window),
+            hold_slots=held,
+        )
 
     async def _full_charge_hold(
         self, device: BatteriesCommonSettings, detect_percentage: int, soc_percentage: float
@@ -726,10 +742,10 @@ class DeviceResolver(ConfigMixin, MeasurementMixin):
                 # completion counter is held in the first slots.
                 unit = replace(
                     unit,
-                    max_soc_pct=max(unit.max_soc_pct, due[0]),
-                    full_charge_hold_slots=due[2],
+                    max_soc_pct=max(unit.max_soc_pct, due.target_pct),
+                    full_charge_hold_slots=due.hold_slots,
                 )
-                target = due[1]
+                target = due.enforced
             resolved.append((device, unit, target))
 
         for device in vehicles:

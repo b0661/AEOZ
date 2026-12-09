@@ -414,10 +414,10 @@ manufacturers expect a full charge every few weeks, and some batteries start one
 at an arbitrary time. A periodic full charge lets the `EOS` plan it instead, preferably from PV
 surplus or at a cheap price.
 
-The feature is off by default (GENETIC only). The interval and the detection threshold are
-properties of the battery model and come from the battery profile; the `profile_adjustment` of a
-stationary battery replaces them for this unit. The target and the use of the grid are battery
-settings:
+The feature is off by default. GENETIC and OHMRAKEL42 support it. The interval and the detection
+threshold are properties of the battery model and come from the battery profile; the
+`profile_adjustment` of a stationary battery replaces them for this unit. The target and the use
+of the grid are battery settings:
 
 - `full_charge_interval_days` (battery profile or `profile_adjustment`): maximum number of days
   between two full charges. `null` disables the feature; the bundled `generic-lfp` profile sets
@@ -491,13 +491,15 @@ or the balancing state; the `EOS` can't. So the `EOS` can leave the decision to 
 - `full_charge_max_hold_hours` (default `12`): a safety limit, see below.
 
 While a full charge is due and enforced (`full_charge_allow_grid: true`), the counter has not
-gone up yet, and the measured state of charge is at or above `full_charge_detect_percentage`,
-The `EOS` holds the battery full: the first slot of the plan, and with `full_charge_hold_hours` the
-remaining estimated hold time, stays in a charging state without discharge (`FORCED_CHARGE`, or
-`GRID_SUPPORT_IMPORT` with direct marketing). The simulation assumes the same, so the planned
-state of charge and cost match what happens. The `EOS` checks this again in every run until the
-counter goes up. Note that `FORCED_CHARGE` may mean that the house runs from the grid on some
-inverters while the battery is held.
+gone up yet, and the measured state of charge is at or above the detection threshold
+(`effective_full_charge_detect_percentage`), the `EOS` holds the battery full: the first slot of
+the plan, and with `full_charge_hold_hours` the remaining estimated hold time, stays in a
+charging state without discharge. GENETIC plans `FORCED_CHARGE`, or `GRID_SUPPORT_IMPORT` with
+direct marketing. OHMRAKEL42 plans `FORCED_CHARGE` at the highest charge level, or PV charging
+only (`NON_EXPORT`) where the inverter cannot charge from the grid. The simulation assumes the
+same, so the planned state of charge and cost match what happens. The `EOS` checks this again in
+every run until the counter goes up. Note that `FORCED_CHARGE` may mean that the house runs from
+the grid on some inverters while the battery is held.
 
 Once the battery has been at or above the detection threshold for `full_charge_max_hold_hours`
 without an increase of the counter, the `EOS` stops holding it and logs an ERROR in every run, so

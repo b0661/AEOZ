@@ -8,7 +8,7 @@
       "name": "Apache 2.0",
       "url": "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
-    "version": "v0.3.2.dev2612090074471864"
+    "version": "v0.3.2.dev2612091270757823"
   },
   "paths": {
     "/v1/measurement/battery-capacity/{battery_id}": {
@@ -4815,7 +4815,8 @@
               "measurement"
             ],
             "x-scope": [
-              "GENETIC"
+              "GENETIC",
+              "OHMRAKEL42"
             ]
           },
           "full_charge_completed_measurement_key": {
@@ -4834,7 +4835,8 @@
               "battery1-full-charge-completed"
             ],
             "x-scope": [
-              "GENETIC"
+              "GENETIC",
+              "OHMRAKEL42"
             ]
           },
           "full_charge_hold_hours": {
@@ -4854,7 +4856,8 @@
               4
             ],
             "x-scope": [
-              "GENETIC"
+              "GENETIC",
+              "OHMRAKEL42"
             ]
           },
           "full_charge_max_hold_hours": {
@@ -4867,7 +4870,8 @@
               12.0
             ],
             "x-scope": [
-              "GENETIC"
+              "GENETIC",
+              "OHMRAKEL42"
             ]
           },
           "reserve_soc_percentage": {
@@ -5338,7 +5342,8 @@
               "measurement"
             ],
             "x-scope": [
-              "GENETIC"
+              "GENETIC",
+              "OHMRAKEL42"
             ]
           },
           "full_charge_completed_measurement_key": {
@@ -5357,7 +5362,8 @@
               "battery1-full-charge-completed"
             ],
             "x-scope": [
-              "GENETIC"
+              "GENETIC",
+              "OHMRAKEL42"
             ]
           },
           "full_charge_hold_hours": {
@@ -5377,7 +5383,8 @@
               4
             ],
             "x-scope": [
-              "GENETIC"
+              "GENETIC",
+              "OHMRAKEL42"
             ]
           },
           "full_charge_max_hold_hours": {
@@ -5390,7 +5397,8 @@
               12.0
             ],
             "x-scope": [
-              "GENETIC"
+              "GENETIC",
+              "OHMRAKEL42"
             ]
           },
           "reserve_soc_percentage": {

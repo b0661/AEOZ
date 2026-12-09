@@ -78,6 +78,35 @@ Ported from the parent project's `ohmrakel42` branch, see the sync record below
 
 ### Parent project sync
 
+- Synced Akkudoktor-EOS/EOS `main` to `22b2109bfe678535172d283aa5fab847dd3f119a` from `25a0a374bc8b4207379374d65c2a8c97df0d52b8`
+  ([#38](https://github.com/b0661/AEOZ/issues/38)). Includes `097d796a` fix(server): constrain
+  EOSdash redirect destinations, which reached `main` in the squash merge `25a0a374` of
+  Akkudoktor-EOS/EOS#1608 after the `ohmrakel42` sync had stopped at `7806d532`, and the part of
+  `d4c618e0` that keeps values of the environment out of the configuration file (#31).
+  Not ported:
+  - `f2b2d1c8` feat(thermal): frost_physics defrost mode from frost physics: already in AEOZ.
+  - `8e336c9f` refactor(thermal): frost_physics as frost zone x humidity gate, no load term:
+    already in AEOZ.
+  - `1da3204f` test(thermal): use typed task in frost plan tests: already in AEOZ.
+  - `d2cd6d15` style(thermal): sort imports in frost plan tests: AEOZ's hooks already produce the
+    result.
+  - `8e55a368` build(deps): bump cachebox from 6.2.10 to 6.2.11: already in AEOZ.
+  - `f4f5797d` build(deps): bump types-psutil from 7.2.2.20261111 to 7.2.2.20261122: already in
+    AEOZ.
+  - `2f224274` build(deps): bump filelock from 4.2.1 to 4.3.0: already in AEOZ (4.3.2).
+  - `81a34c3b` chore: prepare release v0.4.0rc4: release of the parent project.
+  - `de4491ef` chore: bump dev version to 0.4.0rc4.dev: release of the parent project.
+  - `76488016` fix: Read ClearOutside forecasts in the location's time zone: already in AEOZ.
+  - `627cd2d0` build(deps): bump babel from 2.18.0 to 2.19.0: already in AEOZ.
+  - `b6bc7407` build(deps): bump mdit-py-plugins from 0.6.1 to 0.7.0: already in AEOZ.
+  - `9455531a` build(deps): bump platformdirs from 4.14.5 to 4.14.9: already in AEOZ.
+  Ported in part:
+  - `22b2109b` fix(server): mask secrets in configuration responses: without the conversion of
+    former device and optimization settings in `PUT /v1/config`.
+  - `d4c618e0` feat(optimization)!: extend OHMRAKEL42 with EV options and fixes: of the parts the
+    `ohmrakel42` sync left out, only keeping the values of unsaved sources out of the configuration
+    file; without the refused reset, revert and update and the other bugs of #31.
+
 - Synced Akkudoktor-EOS/EOS `ohmrakel42` to `7806d5328858a43e41392f1805e0a3dfae46d3d3` from `e9f39ad5c91e80d01464dbb7806f0027a5f3ad29`
   ([#21](https://github.com/b0661/AEOZ/issues/21)). Includes the stacked Akkudoktor-EOS/EOS#1615
   (head of the parent branch: `097d796a8286bbad73b9b468b5b096f1e24985b8`).

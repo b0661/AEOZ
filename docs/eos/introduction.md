@@ -18,18 +18,22 @@ The `EOS` addresses the challenge of cost-effectively managing energy by simulat
 flows over a 48-hour period, considering target values, forecasts, and operating data. It explores
 numerous scenarios to generate a cost-optimized plan for controlling consumers.
 
-`AEOZ` builds upon and extends the principles of Akkudoktor-EOS. If you're uncertain which to
-choose, we recommend starting with the original [Akkudoktor-EOS](https://github.com/Akkudoktor-EOS).
+`AEOZ` builds upon and extends the principles of
+[Akkudoktor-EOS](https://github.com/Akkudoktor-EOS).
 
 You can install and use `AEOZ` alongside Akkudoktor-EOS without any interference.
 
 While largely feature-equivalent to Akkudoktor-EOS, `AEOZ` offers enhancements.
 
-- The GENETIC0 and GENETIC optimizers are still at your disposal (to be removed from
-  Akkudoktor-EOS).
+- The GENETIC0 and GENETIC optimizers are still at your disposal besides OHMRAKEL42.
+- Easy integration of more optimizers (AI skills and ADRs, pluggable optimizer interface).
+- An adapter controls local devices directly, without a home automation system:
+  - controls SMA Sunny Tripower Smart Energy inverters with battery,
+  - monitors SMA Energy Meters and
+  - monitors BYD Battery-Box Premium batteries.
 
 Did you know? The name `AEOZ` is inspired by one of the
-[mythical horses](https://en.wikipedia.org/wiki/The_Horses_of_Helios) that, alongside the Greek god
+[mythical horses](https://theequinest.com/horses-of-helios) that, alongside the Greek god
 [Helios](https://en.wikipedia.org/wiki/Helios), pulled the Sun Chariot across the sky.
 
 ## Prerequisites

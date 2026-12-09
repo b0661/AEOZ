@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from aeoz.config.config import ConfigEOS
 from aeoz.measurement.quality import MeasurementSample
 from aeoz.prediction.pvakkuadapt import (
     PVForecastAdaptiveAkkudoktor,
@@ -1140,3 +1141,18 @@ class TestPVLearningStoreThinning:
         reopened = PVLearningStore(tmp_path / "no-legacy.sqlite3")
         assert reopened.counts()["forecasts"] == 2
         assert backend_count(reopened, "forecasts") == 2
+
+
+def test_candidate_version_is_preserved_in_immutable_archive(
+    config_eos: ConfigEOS, tmp_path: Path
+) -> None:
+    store = PVLearningStore(tmp_path / "unused.sqlite3")
+    issue = pd.Timestamp("2026-09-01T12:01Z")
+    target = issue + pd.Timedelta(hours=4)
+    store.remember_long("a", issue, [(target, dict(response_version=2, planes={}))])
+    store.remember_long(
+        "a", issue + pd.Timedelta(minutes=1), [(target, dict(response_version=1, planes={}))]
+    )
+    rows = store.long_rows("a", issue, target + pd.Timedelta(hours=1))
+    assert len(rows) == 1
+    assert rows[0]["response_version"] == 2

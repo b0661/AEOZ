@@ -1,7 +1,7 @@
 """Tests for the dvhub.online feed-in tariff provider."""
 
 import os
-from typing import Any
+from typing import Any, Awaitable, Callable
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -77,6 +77,60 @@ class TestFeedInTariffDvhubOnline:
         assert len(stored) == 2
         assert stored.tolist() == pytest.approx([42.5 / 1_000_000, -5.69 / 1_000_000])
         assert provider.highest_orig_datetime == to_datetime(SAMPLE["data"][1]["ts"])
+
+    @pytest.mark.asyncio
+    async def test_update_deducts_feedin_fees_only_on_published_slots(
+        self,
+        provider: FeedInTariffDvhubOnline,
+        monkeypatch: pytest.MonkeyPatch,
+        fixed_elecfee: Callable[..., Awaitable[None]],
+    ) -> None:
+        """Feed-in fees act on the raw price and add no slots (Akkudoktor-EOS/EOS#1254)."""
+        await fixed_elecfee(feedin_amt_kwh=0.01, feedin_percent_amt=10.0)
+        monkeypatch.setattr(provider, "_request_forecast", lambda **_: SAMPLE)
+
+        await provider._update_data(force_update=True)
+
+        raw = await provider.key_to_raw_series(key="feed_in_tariff_raw_wh")
+        gross = await provider.key_to_raw_series(key="feed_in_tariff_wh")
+        assert raw.tolist() == pytest.approx([42.5 / 1_000_000, -5.69 / 1_000_000])
+        assert gross.index.equals(raw.index)
+        assert gross.to_numpy() == pytest.approx(raw.to_numpy() * 0.9 - 0.01 / 1000)
+
+    @pytest.mark.asyncio
+    async def test_a_gap_between_published_slots_stays_a_gap(
+        self, provider: FeedInTariffDvhubOnline, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """The fee-inclusive tariff holds no generated value for an unpublished slot."""
+        gap = {
+            "data": [
+                {"ts": "2026-07-19T12:00:00.000Z", "price": 42.5},
+                {"ts": "2026-07-19T12:15:00.000Z", "price": 40.0},
+                {"ts": "2026-07-19T12:45:00.000Z", "price": 38.0},  # 12:30 not published
+            ]
+        }
+        monkeypatch.setattr(provider, "_request_forecast", lambda **_: gap)
+
+        await provider._update_data(force_update=True)
+
+        raw = await provider.key_to_raw_series(key="feed_in_tariff_raw_wh")
+        gross = await provider.key_to_raw_series(key="feed_in_tariff_wh")
+        assert len(raw) == 3
+        assert gross.index.equals(raw.index)
+        assert gross.to_numpy() == pytest.approx(raw.to_numpy())
+
+    @pytest.mark.asyncio
+    async def test_a_single_published_slot_gets_its_tariff(
+        self, provider: FeedInTariffDvhubOnline, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """A window with one published slot still gets its fee-inclusive tariff."""
+        single = {"data": [{"ts": "2026-07-19T12:00:00.000Z", "price": 42.5}]}
+        monkeypatch.setattr(provider, "_request_forecast", lambda **_: single)
+
+        await provider._update_data(force_update=True)
+
+        gross = await provider.key_to_raw_series(key="feed_in_tariff_wh")
+        assert gross.tolist() == pytest.approx([42.5 / 1_000_000])
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize(

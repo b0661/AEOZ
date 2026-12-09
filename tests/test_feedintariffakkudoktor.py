@@ -1,10 +1,12 @@
 import asyncio
 import json
+from typing import Any, Awaitable, Callable
 from unittest.mock import Mock, patch
 
 import pytest
 import pytest_asyncio
 
+from aeoz.config.config import ConfigEOS
 from aeoz.core.coreabc import get_ems
 from aeoz.prediction.elecpriceakkudoktor import AkkudoktorElecPrice
 from aeoz.prediction.feedintariffakkudoktor import FeedInTariffAkkudoktor
@@ -97,3 +99,29 @@ class TestFeedInTariffAkkudokor:
         assert url.startswith("https://api.akkudoktor.net/prices?")
         assert "tz=Europe/Berlin" in url
         assert mock_get.call_args.kwargs["timeout"] == (5, 20)
+
+    @pytest.mark.asyncio
+    async def test_update_deducts_feedin_fees_from_raw_prices(
+        self,
+        provider: FeedInTariffAkkudoktor,
+        response_data: dict[str, Any],
+        config_eos: ConfigEOS,
+        fixed_elecfee: Callable[..., Awaitable[None]],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """Raw market prices stay fee-free; feed-in fees give ``feed_in_tariff_wh`` (Akkudoktor-EOS/EOS#1254)."""
+        config_eos.merge_settings_from_dict({"prediction": {"hours": 2}})
+        start = to_datetime("2024-12-11 00:00:00", in_timezone="Europe/Berlin")
+        get_ems().set_start_datetime(start)
+        await fixed_elecfee(feedin_amt_kwh=0.01, feedin_percent_amt=10.0)
+        data = AkkudoktorElecPrice.model_validate(response_data)
+        monkeypatch.setattr(provider, "_request_forecast", lambda **_: data)
+
+        await provider._update_data(force_update=True)
+
+        window: dict[str, Any] = {"start_datetime": start, "end_datetime": start + to_duration("2 hours")}
+        raw = await provider.key_to_raw_series("feed_in_tariff_raw_wh", **window)
+        gross = await provider.key_to_raw_series("feed_in_tariff_wh", **window)
+        assert raw.tolist() == pytest.approx([0.0001, 0.0002])
+        assert gross.index.equals(raw.index)
+        assert gross.to_numpy() == pytest.approx(raw.to_numpy() * 0.9 - 0.01 / 1000)

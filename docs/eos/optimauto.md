@@ -506,6 +506,13 @@ without an increase of the counter, the `EOS` stops holding it and logs an ERROR
 that a script that never reports does not keep the battery full forever. Check the script in that
 case.
 
+The `EOS` measures that time with the state of charge samples (`<device_id>-soc-factor`) of the
+last `full_charge_max_hold_hours` plus one hour. What the samples do not show counts as full, so
+the limit rather ends the hold early: a battery whose samples are all full counts as full since
+the start of that window, and one whose latest sample is below the threshold counts as full since
+that sample. Without any sample in that window the limit cannot be checked: the `EOS` does not
+hold the battery and logs an ERROR. The full charge itself stays due.
+
 Rules for the script, depending on what it can see:
 
 - With cell voltages: e.g. count the full charge as done once the difference between the

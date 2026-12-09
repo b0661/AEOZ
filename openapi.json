@@ -8,7 +8,7 @@
       "name": "Apache 2.0",
       "url": "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
-    "version": "v0.3.2.dev2612091270757823"
+    "version": "v0.3.2.dev2612091483494762"
   },
   "paths": {
     "/v1/measurement/battery-capacity/{battery_id}": {
@@ -4864,7 +4864,7 @@
             "type": "number",
             "exclusiveMinimum": 0.0,
             "title": "Full Charge Max Hold Hours",
-            "description": "Safety limit for 'full_charge_completion' 'measurement' [h]. If the battery has been at or above the detection threshold this long and the completion counter has still not gone up, the battery is no longer held full and an error is logged.",
+            "description": "Safety limit for 'full_charge_completion' 'measurement' [h]. If the battery has been at or above the detection threshold this long and the completion counter has still not gone up, the battery is no longer held full and an error is logged. The time is measured with the state of charge samples of the last 'full_charge_max_hold_hours' plus one hour; what they do not show counts as full. Without any sample there the battery is not held.",
             "default": 12.0,
             "examples": [
               12.0
@@ -5391,7 +5391,7 @@
             "type": "number",
             "exclusiveMinimum": 0.0,
             "title": "Full Charge Max Hold Hours",
-            "description": "Safety limit for 'full_charge_completion' 'measurement' [h]. If the battery has been at or above the detection threshold this long and the completion counter has still not gone up, the battery is no longer held full and an error is logged.",
+            "description": "Safety limit for 'full_charge_completion' 'measurement' [h]. If the battery has been at or above the detection threshold this long and the completion counter has still not gone up, the battery is no longer held full and an error is logged. The time is measured with the state of charge samples of the last 'full_charge_max_hold_hours' plus one hour; what they do not show counts as full. Without any sample there the battery is not held.",
             "default": 12.0,
             "examples": [
               12.0

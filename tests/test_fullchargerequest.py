@@ -39,6 +39,7 @@ from aeoz.optimization.ohmrakel42.prepare.ohmrakel42preparedevices import (
 from aeoz.optimization.ohmrakel42.prepare.ohmrakel42preparefullcharge import (
     FULL_CHARGE_MIN_LEAD_HOURS,
 )
+from aeoz.optimization.preparationlog import PreparationLog, collect_preparation_issues
 from aeoz.utils.datetimeutil import DateTime, to_datetime
 
 NOW = to_datetime(START, in_timezone="Europe/Berlin")
@@ -265,10 +266,17 @@ class TestOperatingPoint:
             return InverterOperatingPoint(temperature_degC=70.0)
 
         monkeypatch.setattr(InverterCommonSettings, "measure_operating_point", hot)
-        task = await resolve_task(config_eos, devices(interval_days=None), {"storage": 40})
+        log = PreparationLog(algorithm="OHMRAKEL42", start_datetime=to_datetime())
+        with collect_preparation_issues(log):
+            task = await resolve_task(config_eos, devices(interval_days=None), {"storage": 40})
         inverter = task.problem.inverters[0]
         assert (inverter.max_power_w, inverter.max_ac_charge_power_w) == (0.0, 0.0)
-        assert INVERTER_NO_POWER in {warning.code for warning in task.warnings}
+        (warning,) = [w for w in task.warnings if w.code == INVERTER_NO_POWER]
+        # The preparation log carries the planning warning too.
+        assert any(
+            issue.severity == "WARNING" and issue.message == warning.message
+            for issue in log.issues
+        )
 
 
 def expensive_problem(
@@ -404,7 +412,7 @@ class TestCompletionCounter:
             # Pending but not full yet: no hold, the estimate (16 slots) is the planning window.
             (None, None, 0, 16, None),
             # Full for longer than the safety limit: stop holding, log an error.
-            (None, 13, 0, 0, "no longer holding"),
+            (None, 13, 0, 0, "No longer holding"),
         ],
     )
     async def test_counter_decides_due_and_hold(
@@ -444,7 +452,7 @@ class TestCompletionCounter:
             (
                 [(NOW.subtract(minutes=90 + 120 * step), 1.0) for step in range(360, -1, -1)],
                 0,
-                "no longer holding",
+                "No longer holding",
             ),
             # The latest sample, 1 h ago, is not full: the battery has been full for at most
             # 1 h, not since now (3 h of the 4 h estimate remain: 12 slots).

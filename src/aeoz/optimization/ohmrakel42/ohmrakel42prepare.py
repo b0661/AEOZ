@@ -11,6 +11,7 @@ forecast series) may replace what would be read; everything else comes from the 
 import math
 from collections.abc import Mapping
 from dataclasses import replace
+from functools import partial
 from typing import Any, Optional
 
 import numpy as np
@@ -74,8 +75,12 @@ from aeoz.optimization.ohmrakel42.prepare.ohmrakel42prepareforecast import (
 from aeoz.optimization.ohmrakel42.prepare.ohmrakel42preparethermal import (
     ThermalResolver,
 )
+from aeoz.optimization.preparationlog import report_preparation_issue
 from aeoz.prediction.presence import PresenceAbsence
 from aeoz.utils.datetimeutil import DateTime
+
+# Problems the preparation meets go to the preparation log and to the application log.
+_report = partial(report_preparation_issue, log_prefix="OHMRAKEL42: ")
 
 # Effort levels of the search: transitions per single device planning and passes over the devices.
 EFFORT_DP_TRANSITIONS = {
@@ -111,24 +116,30 @@ def _horizons(
         The control horizon and the forecast budget [h].
     """
     if horizon_hours <= 0:
-        logger.error(
-            "OHMRAKEL42: optimization.ohmrakel42.horizon_hours {} is not positive, using {}.",
-            horizon_hours,
-            FALLBACK_HORIZON_HOURS,
+        _report(
+            "ERROR",
+            "optimization.ohmrakel42",
+            f"optimization.ohmrakel42.horizon_hours {horizon_hours} is not positive.",
+            parameter="horizon_hours",
+            consequence=f"Using {FALLBACK_HORIZON_HOURS}.",
         )
         horizon_hours = FALLBACK_HORIZON_HOURS
     if prediction_hours is None or prediction_hours <= 0:
-        logger.error(
-            "OHMRAKEL42: prediction.hours {} is not set or not positive, using {}.",
-            prediction_hours,
-            FALLBACK_PREDICTION_HOURS,
+        _report(
+            "ERROR",
+            "prediction",
+            f"prediction.hours {prediction_hours} is not set or not positive.",
+            parameter="hours",
+            consequence=f"Using {FALLBACK_PREDICTION_HOURS}.",
         )
         prediction_hours = FALLBACK_PREDICTION_HOURS
     if prediction_hours < horizon_hours:
-        logger.error(
-            "OHMRAKEL42: prediction.hours {} is shorter than the control horizon, using {}.",
-            prediction_hours,
-            horizon_hours,
+        _report(
+            "ERROR",
+            "prediction",
+            f"prediction.hours {prediction_hours} is shorter than the control horizon.",
+            parameter="hours",
+            consequence=f"Using {horizon_hours}.",
         )
         prediction_hours = horizon_hours
     elif prediction_hours < horizon_hours + tail_hours:
@@ -189,15 +200,15 @@ def _fill(
         replaced.append((index, float(value), substitute))
     if replaced:
         index, value, substitute = replaced[0]
-        logger.error(
-            "OHMRAKEL42: {} missing or invalid in {} interval(s) of the control horizon, the "
-            "first from {} ({!r}); using {} there{}.",
-            name,
-            len(replaced),
-            grid.origin.add(seconds=index * grid.interval_seconds).isoformat(),
-            value,
-            substitute,
-            "" if constant is None else " and in the others",
+        first_from = grid.origin.add(seconds=index * grid.interval_seconds).isoformat()
+        _report(
+            "ERROR",
+            "prediction",
+            f"{name} missing or invalid in {len(replaced)} interval(s) of the control horizon, "
+            f"the first from {first_from} ({value!r}).",
+            parameter=name,
+            consequence=f"Using {substitute} there"
+            + ("." if constant is None else " and in the others."),
         )
     filled[~np.isfinite(filled)] = np.nan
     return filled, known
@@ -260,9 +271,12 @@ class PlanningResolver(ConfigMixin, MeasurementMixin, PredictionMixin):
             inverter.max_ac_charge_power_w != 0.0 for inverter in devices.inverters
         ):
             # With the fallback price of 0 charging from the grid would look free.
-            logger.error(
-                "OHMRAKEL42: No electricity price known; no charging from the grid in this run "
-                "(AC charge power of the inverters 0)."
+            _report(
+                "ERROR",
+                "elecprice",
+                "No electricity price known.",
+                consequence="No charging from the grid in this run (AC charge power of the "
+                "inverters 0).",
             )
             devices.inverters = [
                 replace(inverter, max_ac_charge_power_w=0.0) for inverter in devices.inverters
@@ -328,8 +342,12 @@ class PlanningResolver(ConfigMixin, MeasurementMixin, PredictionMixin):
                     self.prediction, grid, key, energy=energy, supplied=given, updated=updated
                 )
             except Exception as exc:
-                logger.error(
-                    "OHMRAKEL42: Prediction {!r} not readable, treated as missing: {}", key, exc
+                _report(
+                    "ERROR",
+                    "prediction",
+                    f"Prediction {key!r} not readable: {exc}",
+                    parameter=key,
+                    consequence="Treated as missing.",
                 )
                 return np.zeros(0)
 
@@ -531,7 +549,13 @@ async def prepare_from_request(
         The optimization parameters.
     """
     for key in overrides or {}:
-        logger.error("OHMRAKEL42 has no run-time override {!r}; ignored.", key)
+        _report(
+            "ERROR",
+            "optimization.ohmrakel42",
+            f"No run-time override {key!r}.",
+            parameter=key,
+            consequence="Ignored.",
+        )
     # Keep the compiled functions in the cache folder: the user that runs EOS may not be
     # allowed to write next to the source and may have no home.
     cache_path = get_config().cache.path()
@@ -553,10 +577,12 @@ async def prepare_from_request(
     changed = tuple(name for name in dict.fromkeys(request.changed_devices) if name in known)
     unknown = [name for name in request.changed_devices if name not in known]
     if unknown:
-        logger.error(
-            "OHMRAKEL42: Unknown devices in changed_devices: {}; ignored. Planned devices are {}.",
-            sorted(unknown),
-            sorted(known),
+        _report(
+            "ERROR",
+            "request",
+            f"Unknown devices in changed_devices: {sorted(unknown)}.",
+            parameter="changed_devices",
+            consequence=f"Ignored. Planned devices are {sorted(known)}.",
         )
     return Ohmrakel42Parameters(
         task=task,

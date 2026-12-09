@@ -9,6 +9,7 @@ device starts at 0 % and a warning says so (as the former optimizer did).
 import itertools
 import math
 from dataclasses import dataclass, field, replace
+from functools import partial
 from typing import Any, Iterable, NamedTuple, Optional
 
 import numpy as np
@@ -78,11 +79,15 @@ from aeoz.optimization.ohmrakel42.prepare.ohmrakel42preparereserve import (
 from aeoz.optimization.ohmrakel42.prepare.ohmrakel42preparethermal import (
     SYSTEM_ERRORS,
 )
+from aeoz.optimization.preparationlog import report_preparation_issue
 from aeoz.utils.datetimeutil import (
     DateTime,
     start_of_day,
     to_datetime,
 )
+
+# Problems the preparation meets go to the preparation log and to the application log.
+_report = partial(report_preparation_issue, log_prefix="OHMRAKEL42: ")
 
 # Codes of the warnings for a storage whose state of charge is unknown and assumed to be 0 %.
 BATTERY_SOC_MISSING = "battery_soc_missing"
@@ -286,13 +291,12 @@ def configured_devices(config: Any) -> dict[str, list[Any]]:
         entries = list((getattr(devices, name) or {}).values())
         maximum = getattr(devices, "max_" + name)
         if maximum is not None and len(entries) > maximum:
-            logger.error(
-                "OHMRAKEL42: devices.{} holds {} devices, max_{} {}; left out: {}.",
-                name,
-                len(entries),
-                name,
-                maximum,
-                [device.device_id for device in entries[maximum:]],
+            _report(
+                "ERROR",
+                f"devices.{name}",
+                f"devices.{name} holds {len(entries)} devices, max_{name} {maximum}.",
+                parameter=f"max_{name}",
+                consequence=f"Left out: {[device.device_id for device in entries[maximum:]]}.",
             )
             entries = entries[:maximum]
         groups[name] = entries
@@ -302,10 +306,12 @@ def configured_devices(config: Any) -> dict[str, list[Any]]:
         unique = []
         for device in entries:
             if device.device_id in seen:
-                logger.error(
-                    "OHMRAKEL42: Device id {!r} is used more than once; the {} entry is left out.",
-                    device.device_id,
-                    name,
+                _report(
+                    "ERROR",
+                    f"devices.{name}.{device.device_id}",
+                    f"Device id {device.device_id!r} is used more than once.",
+                    parameter="device_id",
+                    consequence=f"The {name} entry is left out.",
                 )
                 continue
             seen.add(device.device_id)
@@ -419,10 +425,12 @@ def apply_battery_reserves(
         except SYSTEM_ERRORS:
             raise
         except Exception as exc:
-            logger.error(
-                "OHMRAKEL42: Reserve of battery {} cannot be computed, planned without: {}",
-                device.device_id,
-                exc,
+            _report(
+                "ERROR",
+                f"devices.batteries.{device.device_id}",
+                f"Reserve of battery {device.device_id} cannot be computed: {exc}",
+                parameter="reserve_soc_percentage",
+                consequence="Planned without.",
             )
             reserve = None
         if reserve is not None:
@@ -491,7 +499,12 @@ class DeviceResolver(ConfigMixin, MeasurementMixin):
                 f"No usable fresh state of charge for {device.device_id}; it is planned as "
                 f"0 % (not a measurement): {cause}."
             )
-            logger.warning(message)
+            _report(
+                "ERROR",
+                f"devices.{'electric_vehicles' if is_vehicle else 'batteries'}.{device.device_id}",
+                message,
+                parameter="measurement_key_soc_factor",
+            )
             self.warnings.append(
                 PlanningWarning(
                     code=VEHICLE_SOC_MISSING if is_vehicle else BATTERY_SOC_MISSING,
@@ -549,11 +562,13 @@ class DeviceResolver(ConfigMixin, MeasurementMixin):
                 interval_days=interval_days,
             )
             if deadline is None:
-                logger.warning(
-                    "No readings of the full charge completion counter {} of {}; counting the "
-                    "interval from the oldest state of charge sample.",
-                    device.measurement_key_full_charge_completed,
-                    device.device_id,
+                _report(
+                    "WARNING",
+                    f"devices.batteries.{device.device_id}",
+                    "No readings of the full charge completion counter "
+                    f"{device.measurement_key_full_charge_completed} of {device.device_id}.",
+                    parameter="measurement_key_full_charge_completed",
+                    consequence="Counting the interval from the oldest state of charge sample.",
                 )
                 # A threshold above 100 % never counts a sample as full.
                 deadline = full_charge_deadline(
@@ -570,9 +585,12 @@ class DeviceResolver(ConfigMixin, MeasurementMixin):
                 detect_percentage=policy.detect_percentage,
             )
         if deadline is None:
-            logger.warning(
-                "No state of charge history for {}; cannot schedule its periodic full charge.",
-                device.device_id,
+            _report(
+                "WARNING",
+                f"devices.batteries.{device.device_id}",
+                f"No state of charge history for {device.device_id}.",
+                parameter="measurement_key_soc_factor",
+                consequence="Cannot schedule its periodic full charge.",
             )
             return None
         horizon_end = grid.start.add(seconds=grid.control_slots * grid.interval_seconds)
@@ -653,22 +671,25 @@ class DeviceResolver(ConfigMixin, MeasurementMixin):
             window_start=window_start,
         )
         if started is None:
-            logger.error(
-                "No state of charge measurement of {} since {}; cannot check "
-                "full_charge_max_hold_hours, so its full charge is not held.",
-                device.device_id,
-                window_start,
+            _report(
+                "ERROR",
+                f"devices.batteries.{device.device_id}",
+                f"No state of charge measurement of {device.device_id} since {window_start}; "
+                "cannot check full_charge_max_hold_hours.",
+                parameter="measurement_key_soc_factor",
+                consequence="Its full charge is not held.",
             )
             return None, None
         held_hours = (observation.timestamp() - started.timestamp()) / 3600
         if held_hours >= max_hold_hours:
-            logger.error(
-                "Full charge of {} held for {:.1f} h without an increase of {}; no longer holding "
-                "it (full_charge_max_hold_hours = {} h).",
-                device.device_id,
-                held_hours,
-                device.measurement_key_full_charge_completed,
-                max_hold_hours,
+            _report(
+                "ERROR",
+                f"devices.batteries.{device.device_id}",
+                f"Full charge of {device.device_id} held for {held_hours:.1f} h without an "
+                f"increase of {device.measurement_key_full_charge_completed}.",
+                parameter="full_charge_max_hold_hours",
+                consequence=f"No longer holding it (full_charge_max_hold_hours = "
+                f"{max_hold_hours} h).",
             )
             return None, None
         limit = started.add(seconds=round(max_hold_hours * 3600))
@@ -689,7 +710,7 @@ class DeviceResolver(ConfigMixin, MeasurementMixin):
     ) -> None:
         """Log and report that a vehicle deadline is moved (default: to the end of slot 0)."""
         message = f"The target of {device.device_id} {effect}: {cause}."
-        logger.warning(message)
+        _report("WARNING", f"devices.electric_vehicles.{device.device_id}", message)
         self.warnings.append(
             PlanningWarning(
                 code=VEHICLE_DEADLINE_ADJUSTED, message=message, devices=(device.device_id,)
@@ -714,12 +735,13 @@ class DeviceResolver(ConfigMixin, MeasurementMixin):
         grid = self.grid
         window = self.vehicle_available.get(device.device_id)
         if window is not None and len(window) != grid.control_slots:
-            logger.error(
-                "OHMRAKEL42: Plug-in times of {} need {} values (one per slot), got {}; "
-                "ignored, the vehicle counts as plugged in.",
-                device.device_id,
-                grid.control_slots,
-                len(window),
+            _report(
+                "ERROR",
+                "request",
+                f"Plug-in times of {device.device_id} need {grid.control_slots} values (one per "
+                f"slot), got {len(window)}.",
+                parameter="vehicle_available",
+                consequence="Ignored, the vehicle counts as plugged in.",
             )
             window = None
         charge_start = self._charge_start(device)
@@ -812,14 +834,21 @@ class DeviceResolver(ConfigMixin, MeasurementMixin):
         batteries, vehicles = groups["batteries"], groups["electric_vehicles"]
         unknown = set(self.soc) - {device.device_id for device in batteries + vehicles}
         if unknown:
-            logger.error(
-                "OHMRAKEL42: SoC supplied for unconfigured devices: {}; ignored.", sorted(unknown)
+            _report(
+                "ERROR",
+                "request",
+                f"SoC supplied for unconfigured devices: {sorted(unknown)}.",
+                parameter="soc",
+                consequence="Ignored.",
             )
         unknown = set(self.vehicle_available) - {device.device_id for device in vehicles}
         if unknown:
-            logger.error(
-                "OHMRAKEL42: Plug-in times supplied for unconfigured vehicles: {}; ignored.",
-                sorted(unknown),
+            _report(
+                "ERROR",
+                "request",
+                f"Plug-in times supplied for unconfigured vehicles: {sorted(unknown)}.",
+                parameter="vehicle_available",
+                consequence="Ignored.",
             )
         result = ElectricDevices()
         observation = grid.observation
@@ -841,8 +870,11 @@ class DeviceResolver(ConfigMixin, MeasurementMixin):
             except SYSTEM_ERRORS:
                 raise
             except Exception as exc:
-                logger.error(
-                    "OHMRAKEL42: Battery {} cannot be resolved, left out: {}", device.device_id, exc
+                _report(
+                    "ERROR",
+                    f"devices.batteries.{device.device_id}",
+                    f"Battery {device.device_id} cannot be resolved: {exc}",
+                    consequence="Left out.",
                 )
                 continue
             target: Optional[FullChargeTarget] = None
@@ -875,8 +907,11 @@ class DeviceResolver(ConfigMixin, MeasurementMixin):
             except SYSTEM_ERRORS:
                 raise
             except Exception as exc:
-                logger.error(
-                    "OHMRAKEL42: Vehicle {} cannot be resolved, left out: {}", device.device_id, exc
+                _report(
+                    "ERROR",
+                    f"devices.electric_vehicles.{device.device_id}",
+                    f"Vehicle {device.device_id} cannot be resolved: {exc}",
+                    consequence="Left out.",
                 )
                 continue
             available = self._vehicle_available(device)
@@ -887,23 +922,23 @@ class DeviceResolver(ConfigMixin, MeasurementMixin):
             target_pct = float(parameters.min_soc_percentage)
             configured_max = float(device.max_soc_percentage)
             if unit.max_soc_pct > configured_max:
-                logger.error(
-                    "OHMRAKEL42: Vehicle {} resolved to a maximum SoC of {} % above its "
-                    "max_soc_percentage {} %; planned up to {} %.",
-                    device.device_id,
-                    unit.max_soc_pct,
-                    configured_max,
-                    configured_max,
+                _report(
+                    "ERROR",
+                    f"devices.electric_vehicles.{device.device_id}",
+                    f"Vehicle {device.device_id} resolved to a maximum SoC of "
+                    f"{unit.max_soc_pct} % above its max_soc_percentage {configured_max} %.",
+                    parameter="max_soc_percentage",
+                    consequence=f"Planned up to {configured_max} %.",
                 )
                 unit = replace(unit, max_soc_pct=configured_max)
             if target_pct > unit.max_soc_pct:
-                logger.error(
-                    "OHMRAKEL42: Target SoC {} % of vehicle {} lies above its maximum {} %; "
-                    "the target is {} %.",
-                    target_pct,
-                    device.device_id,
-                    unit.max_soc_pct,
-                    unit.max_soc_pct,
+                _report(
+                    "ERROR",
+                    f"devices.electric_vehicles.{device.device_id}",
+                    f"Target SoC {target_pct} % of vehicle {device.device_id} lies above its "
+                    f"maximum {unit.max_soc_pct} %.",
+                    parameter="target_soc_percentage",
+                    consequence=f"The target is {unit.max_soc_pct} %.",
                 )
                 target_pct = unit.max_soc_pct
             result.vehicles.append(unit)
@@ -928,11 +963,14 @@ class DeviceResolver(ConfigMixin, MeasurementMixin):
                 f"devices.electric_vehicles.{result.vehicle_ids[index]}.soc_value_steps"
                 for index, _ in valued
             )
-            logger.error(
-                "OHMRAKEL42: {}: the amounts are too large for the capacity of the vehicles; "
-                "planned without a value of the energy above the targets. Check them and the "
-                "capacities (profile_adjustment.nominal_capacity_wh or the battery profile).",
-                names,
+            _report(
+                "ERROR",
+                "devices.electric_vehicles",
+                f"{names}: the amounts are too large for the capacity of the vehicles. Check "
+                "them and the capacities (profile_adjustment.nominal_capacity_wh or the battery "
+                "profile).",
+                parameter="soc_value_steps",
+                consequence="Planned without a value of the energy above the targets.",
             )
             for index, _ in valued:
                 vehicle_target = result.vehicle_targets[index]
@@ -947,20 +985,23 @@ class DeviceResolver(ConfigMixin, MeasurementMixin):
         for device in groups["inverters"]:
             battery_id = device.battery_id
             if battery_id is not None and battery_id not in known:
-                logger.error(
-                    "OHMRAKEL42: Inverter {} refers to battery {!r}, which is not configured in "
-                    "devices.batteries (or cannot be resolved); inverter without battery.",
-                    device.device_id,
-                    battery_id,
+                _report(
+                    "ERROR",
+                    f"devices.inverters.{device.device_id}",
+                    f"Inverter {device.device_id} refers to battery {battery_id!r}, which is not "
+                    "configured in devices.batteries (or cannot be resolved).",
+                    parameter="battery_id",
+                    consequence="Inverter without battery.",
                 )
                 battery_id = None
             if battery_id is not None and battery_id in attached:
-                logger.error(
-                    "OHMRAKEL42: Battery {} has more than one inverter; {} keeps it, {} runs "
+                _report(
+                    "ERROR",
+                    f"devices.inverters.{device.device_id}",
+                    f"Battery {battery_id} has more than one inverter.",
+                    parameter="battery_id",
+                    consequence=f"{attached[battery_id]} keeps it, {device.device_id} runs "
                     "without battery.",
-                    battery_id,
-                    attached[battery_id],
-                    device.device_id,
                 )
                 battery_id = None
             try:
@@ -973,23 +1014,25 @@ class DeviceResolver(ConfigMixin, MeasurementMixin):
             except SYSTEM_ERRORS:
                 raise
             except Exception as exc:
-                logger.error(
-                    "OHMRAKEL42: Inverter {} cannot be resolved, left out: {}",
-                    device.device_id,
-                    exc,
+                _report(
+                    "ERROR",
+                    f"devices.inverters.{device.device_id}",
+                    f"Inverter {device.device_id} cannot be resolved: {exc}",
+                    consequence="Left out.",
                 )
                 continue
             if parameters.max_power_w == 0.0:
+                message = (
+                    f"The profile of inverter {device.device_id} allows no power at its "
+                    "ambient temperature. It is planned with 0 W AC power: its own battery is "
+                    "planned without discharging and without grid charging. The plan does not "
+                    "lock the battery. Other inverters and their batteries are planned as usual."
+                )
+                _report("WARNING", f"devices.inverters.{device.device_id}", message)
                 self.warnings.append(
                     PlanningWarning(
                         code=INVERTER_NO_POWER,
-                        message=(
-                            f"The profile of inverter {device.device_id} allows no power at its "
-                            "ambient temperature. It is planned with 0 W AC power: its own "
-                            "battery is planned without discharging and without grid charging. "
-                            "The plan does not lock the battery. Other inverters and their "
-                            "batteries are planned as usual."
-                        ),
+                        message=message,
                         devices=(device.device_id,),
                     )
                 )
@@ -997,17 +1040,22 @@ class DeviceResolver(ConfigMixin, MeasurementMixin):
                 attached[battery_id] = device.device_id
             inverters.append((device, parameters, battery_id))
         if not inverters:
-            logger.error(
-                "OHMRAKEL42: No inverter; planning grid energy only, without PV and batteries."
+            _report(
+                "ERROR",
+                "devices.inverters",
+                "No inverter.",
+                consequence="Planning grid energy only, without PV and batteries.",
             )
             result.no_inverter = True
 
         for device, unit, target in resolved:
             if device.device_id not in attached:
-                logger.error(
-                    "OHMRAKEL42: Battery {} has no inverter (set battery_id of an inverter to "
-                    "it); left out.",
-                    device.device_id,
+                _report(
+                    "ERROR",
+                    f"devices.batteries.{device.device_id}",
+                    f"Battery {device.device_id} has no inverter (set battery_id of an inverter "
+                    "to it).",
+                    consequence="Left out.",
                 )
                 continue
             result.batteries.append(unit)
@@ -1032,10 +1080,11 @@ class DeviceResolver(ConfigMixin, MeasurementMixin):
             except SYSTEM_ERRORS:
                 raise
             except Exception as exc:
-                logger.error(
-                    "OHMRAKEL42: Home appliance {} cannot be planned, left out: {}",
-                    device.device_id,
-                    exc,
+                _report(
+                    "ERROR",
+                    f"devices.home_appliances.{device.device_id}",
+                    f"Home appliance {device.device_id} cannot be planned: {exc}",
+                    consequence="Left out.",
                 )
                 continue
             if appliance is None:
@@ -1116,11 +1165,12 @@ class DeviceResolver(ConfigMixin, MeasurementMixin):
                 and 0 < _seconds(start) <= observation.timestamp()
             )
         if not math.isfinite(seconds) or seconds < 0 or seconds > observation.timestamp():
-            logger.error(
-                "Invalid run start {!r} in '{}' for home appliance '{}'; planned as not running.",
-                value,
-                key,
-                device.device_id,
+            _report(
+                "ERROR",
+                f"devices.home_appliances.{device.device_id}",
+                f"Invalid run start {value!r} in '{key}' for home appliance '{device.device_id}'.",
+                parameter="run_started_measurement_key",
+                consequence="Planned as not running.",
             )
             return None
         started = to_datetime(seconds)
@@ -1256,7 +1306,12 @@ class DeviceResolver(ConfigMixin, MeasurementMixin):
                 f"The count of completed cycles of home appliance {name} is {invalid}; {used}. "
                 f"See devices/home_appliances/{name}/cycles_completed_measurement_key."
             )
-            logger.error(message)
+            _report(
+                "ERROR",
+                f"devices.home_appliances.{name}",
+                message,
+                parameter="cycles_completed_measurement_key",
+            )
             self.warnings.append(
                 PlanningWarning(code=APPLIANCE_COUNT_INVALID, message=message, devices=(name,))
             )
@@ -1271,7 +1326,7 @@ class DeviceResolver(ConfigMixin, MeasurementMixin):
                 "appliances: an order that an earlier run may have served is left out. "
                 f"See devices/home_appliances/{name}."
             )
-            logger.warning(message)
+            _report("WARNING", f"devices.home_appliances.{name}", message)
             self.warnings.append(
                 PlanningWarning(code=APPLIANCE_RULE_STRICT, message=message, devices=(name,))
             )
@@ -1312,6 +1367,6 @@ class DeviceResolver(ConfigMixin, MeasurementMixin):
             code = APPLIANCE_NOT_PLANNED
             message = f"No run of home appliance {name} is planned: no run fits {limits}."
         message = f"{message} See {path}."
-        logger.error(message)
+        _report("ERROR", f"devices.home_appliances.{name}", message, parameter="num_cycles")
         self.warnings.append(PlanningWarning(code=code, message=message, devices=(name,)))
         return planned if keep else None

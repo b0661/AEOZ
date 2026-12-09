@@ -18,6 +18,7 @@ import math
 from bisect import bisect_left
 from collections.abc import Sequence
 from dataclasses import dataclass
+from functools import partial
 from typing import Any, Optional
 
 import numpy as np
@@ -35,6 +36,7 @@ from aeoz.optimization.ohmrakel42.prepare.ohmrakel42prepareappliancehistory impo
 from aeoz.optimization.ohmrakel42.prepare.ohmrakel42prepareappliancemasks import (
     OrderMasks,
 )
+from aeoz.optimization.preparationlog import report_preparation_issue
 from aeoz.utils.datetimeutil import (
     DateTime,
     Duration,
@@ -42,6 +44,9 @@ from aeoz.utils.datetimeutil import (
     start_of_day,
     to_duration,
 )
+
+# Problems the preparation meets go to the preparation log and to the application log.
+_report = partial(report_preparation_issue, log_prefix="OHMRAKEL42: ")
 
 # A run in progress whose start is more than this many run durations ago is taken as a stale
 # report (the executor stopped updating it).
@@ -357,13 +362,13 @@ class ApplianceTimes:
         now = observation.in_timezone(timezone)
         elapsed = (now - started).total_seconds()
         if elapsed < 0 or elapsed > STALE_RUN_FACTOR * self.run_duration_seconds:
-            logger.error(
-                "Home appliance '{}': run start {} is not plausible at {} "
-                "(run duration {} s); planned as not running.",
-                self.device_id,
-                started,
-                now,
-                self.run_duration_seconds,
+            _report(
+                "ERROR",
+                f"devices.home_appliances.{self.device_id}",
+                f"Home appliance '{self.device_id}': run start {started} is not plausible at "
+                f"{now} (run duration {self.run_duration_seconds} s).",
+                parameter="run_started_measurement_key",
+                consequence="Planned as not running.",
             )
             return
         slot_seconds = self.slot_seconds
@@ -471,12 +476,13 @@ class ApplianceTimes:
             return relaxed
         self.deadline_relaxed = True
         earliest = relaxed[:1] if self.num_cycles == 1 else relaxed
-        logger.warning(
-            "Home appliance '{}': deadline {} can not be met - running as early as "
-            "possible instead (BEST_EFFORT). Run ends {}.",
-            self.device_id,
-            self.deadline_datetime,
-            self.run_end_datetime(earliest[0], slot0),
+        _report(
+            "WARNING",
+            f"devices.home_appliances.{self.device_id}",
+            f"Home appliance '{self.device_id}': deadline {self.deadline_datetime} can not be met.",
+            parameter="deadline_datetime",
+            consequence="Running as early as possible instead (BEST_EFFORT). Run ends "
+            f"{self.run_end_datetime(earliest[0], slot0)}.",
         )
         return earliest
 

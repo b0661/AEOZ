@@ -19,6 +19,7 @@ Whatever is missing is an error that names it; nothing is assumed.
 
 import math
 from datetime import datetime  # the type of MeasurementSample.date_time
+from functools import partial
 from typing import Any, Optional
 
 import numpy as np
@@ -53,6 +54,7 @@ from aeoz.optimization.ohmrakel42.prepare.ohmrakel42prepareforecast import (
 from aeoz.optimization.ohmrakel42.prepare.ohmrakel42preparethermalinput import (
     build_thermal_device,
 )
+from aeoz.optimization.preparationlog import report_preparation_issue
 from aeoz.prediction.presence import (
     PresenceCommonSettings,
     PresenceEstimate,
@@ -78,6 +80,9 @@ from aeoz.thermal.thermalmodels import (
 )
 from aeoz.thermal.thermalsettings import ThermalZoneSettings
 from aeoz.utils.datetimeutil import DateTime, to_datetime
+
+# Problems the preparation meets go to the preparation log and to the application log.
+_report = partial(report_preparation_issue, log_prefix="OHMRAKEL42: ")
 
 # Rated power above which a heat source counts as running: its standby power plus the larger of
 # half its configured minimum electric power and this floor [W].
@@ -139,9 +144,12 @@ class ThermalResolver(ConfigMixin, MeasurementMixin, PredictionMixin):
         enabled = {s.device_id for s in self.config.devices.heat_sources.values() if s.enabled}
         unknown = set(blocks or {}) - enabled
         if unknown:
-            logger.error(
-                "OHMRAKEL42: Blocks supplied for unknown or disabled heat sources: {}; ignored.",
-                sorted(unknown),
+            _report(
+                "ERROR",
+                "request",
+                f"Blocks supplied for unknown or disabled heat sources: {sorted(unknown)}.",
+                parameter="blocks",
+                consequence="Ignored.",
             )
         self.blocks = {key: value for key, value in (blocks or {}).items() if key in enabled}
 
@@ -201,11 +209,11 @@ class ThermalResolver(ConfigMixin, MeasurementMixin, PredictionMixin):
                 raise
             except Exception as exc:
                 message = str(exc) or type(exc).__name__
-                logger.error(
-                    "OHMRAKEL42: Heat source {} cannot be planned, left out (the other devices "
-                    "are planned): {}",
-                    source.device_id,
-                    message,
+                _report(
+                    "ERROR",
+                    f"devices.heat_sources.{source.device_id}",
+                    f"Heat source {source.device_id} cannot be planned: {message}",
+                    consequence="Left out (the other devices are planned).",
                 )
                 warnings.append(
                     PlanningWarning(

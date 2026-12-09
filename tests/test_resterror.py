@@ -1,7 +1,7 @@
 """Problem responses keep server diagnostics private and preserve public errors."""
 
 import pytest
-from fastapi import FastAPI, HTTPException
+from fastapi import Body, FastAPI, HTTPException
 from fastapi.testclient import TestClient
 from loguru import logger
 
@@ -93,3 +93,27 @@ def test_http_and_validation_errors_preserve_public_details():
         "instance": "/validate",
     }
     assert "private-invalid-input" not in validation_response.text
+
+
+def test_validation_errors_are_logged_without_the_rejected_input() -> None:
+    """A rejected credential reaches neither the response nor the log."""
+    app = FastAPI()
+    register_problem_handlers(app)
+
+    @app.put("/settings")
+    def settings(value: int = Body(..., embed=True)) -> dict[str, int]:
+        return {"value": value}
+
+    logs: list[str] = []
+    sink_id = logger.add(logs.append, level="TRACE", backtrace=False, diagnose=False)
+    try:
+        with TestClient(app) as client:
+            response = client.put("/settings", json={"value": "private-rejected-token"})
+    finally:
+        logger.remove(sink_id)
+
+    assert response.status_code == 422
+    assert "private-rejected-token" not in response.text
+    assert not any("private-rejected-token" in message for message in logs)
+    assert any("Request validation failed for /settings" in message for message in logs)
+    assert any("int_parsing" in message and "value" in message for message in logs)

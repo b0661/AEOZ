@@ -139,6 +139,46 @@ def full_charge_hold_start(
     return start
 
 
+def full_charge_held_since(
+    samples: Iterable[tuple[DateTime, Any]],
+    now: DateTime,
+    detect_percentage: float,
+    window_start: DateTime,
+) -> Optional[DateTime]:
+    """Return since when a held full charge counts as full, for its safety limit.
+
+    A state the samples do not show counts as full, so that the safety limit rather ends
+    the hold too early than too late.
+
+    Args:
+        samples: Measured state of charge as (time, factor 0.0 ... 1.0) pairs.
+            Readings before ``window_start``, after ``now`` and invalid values are ignored.
+        now: Current time.
+        detect_percentage: State of charge from which a sample counts as full [%].
+        window_start: Start of the sampled window.
+
+    Returns:
+        None without a valid sample in the window: the safety limit cannot be checked.
+        Otherwise the time of the latest sample if it is not full (the battery became full
+        after it), ``window_start`` if every sample in the window is full (it may have been
+        full before), else the oldest sample of the uninterrupted run of full samples that
+        ends with the latest sample.
+    """
+    valid = [
+        sample
+        for sample in _valid_samples(samples, now)
+        if sample[0].timestamp() >= window_start.timestamp()
+    ]
+    if not valid:
+        return None
+    start = full_charge_hold_start(valid, now=now, detect_percentage=detect_percentage)
+    if start is None:
+        return valid[-1][0]
+    if start.timestamp() <= valid[0][0].timestamp():
+        return window_start
+    return start
+
+
 def enforced_full_charge_deadline(deadline: DateTime, now: DateTime) -> DateTime:
     """Deadline handed to the optimizer, at least the minimum lead time from now.
 

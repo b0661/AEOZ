@@ -2,13 +2,14 @@ import json
 import tempfile
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, Optional
 from unittest.mock import Mock, patch
 
 import numpy as np
 import pytest
 
 from aeoz.config.config import ConfigEOS, GeneralSettings
+from aeoz.core.coreabc import get_config
 from aeoz.core.pydantic import ValidationError
 from aeoz.core.version import __version__
 from aeoz.devices.devices import DevicesCommonSettings
@@ -1246,3 +1247,80 @@ class TestThermalReferences:
         sources = {"hp": thermal_heat_pump(), "rod": thermal_heat_pump(enabled=False)}
         config_eos.merge_settings_from_dict(self.settings(devices={"heat_sources": sources}))
         assert set(config_eos.devices.heat_sources) == {"hp", "rod"}
+
+
+class TestUnsavedSources:
+    """Values of the command line, environment, dotenv or secret files are not saved.
+
+    Ported from ``TestRefusedUpdate`` of the parent project's ``tests/test_formersettings.py``
+    (Akkudoktor-EOS/EOS d4c618e0); the refused reset, revert and update are AEOZ issue #31.
+    """
+
+    HOST = "AEOZ_ADAPTER__NODERED__HOST"
+
+    @pytest.fixture
+    def file(self, uncreated_config: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+        """The configuration file with the version only; no automatic save."""
+        monkeypatch.setattr(ConfigEOS, "_config_autosave", "")
+        uncreated_config.write_text(json.dumps({"general": {"version": __version__}}), "utf-8")
+        return uncreated_config
+
+    @staticmethod
+    def load(path: Path) -> dict[str, Any]:
+        """Content of a JSON file."""
+        return json.loads(path.read_text(encoding="utf-8"))
+
+    @staticmethod
+    def refuse(config: ConfigEOS) -> None:
+        """Refuse an update of the configuration."""
+        with pytest.raises(ValueError):
+            config.merge_settings_from_dict({"prediction": {"hours": -1}})
+
+    @pytest.mark.parametrize("now", [None, "192.0.2.11"])
+    @pytest.mark.parametrize("autosave", [True, False])
+    def test_a_value_of_the_environment_is_not_saved(
+        self, autosave: bool, now: Optional[str], file: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Also if the variable was removed or changed in between."""
+        monkeypatch.setenv(self.HOST, "192.0.2.12")
+        config = get_config(init=True)
+        assert config.adapter.nodered.host == "192.0.2.12"
+        if now is None:
+            monkeypatch.delenv(self.HOST)
+        else:
+            monkeypatch.setenv(self.HOST, now)
+        self.refuse(config)
+        assert config.adapter.nodered.host == "192.0.2.12"
+        if autosave:
+            config.set_nested_value("prediction/hours", 36)
+            config.autosave()
+            assert self.load(file)["prediction"]["hours"] == 36
+        else:
+            config.to_config_file()
+        assert "192.0.2.1" not in file.read_text(encoding="utf-8")
+
+    @pytest.mark.parametrize("value", ["192.0.2.13", "192.0.2.12"])
+    def test_a_value_set_on_purpose_is_saved(
+        self, value: str, file: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Also if the environment has the same value."""
+        monkeypatch.setenv(self.HOST, "192.0.2.12")
+        config = get_config(init=True)
+        config.merge_settings_from_dict({"adapter": {"nodered": {"host": value}}})
+        self.refuse(config)
+        config.to_config_file()
+        assert self.load(file)["adapter"]["nodered"]["host"] == value
+
+    def test_the_file_keeps_its_own_value(
+        self, file: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        data = {**self.load(file), "adapter": {"nodered": {"host": "192.0.2.14"}}}
+        file.write_text(json.dumps(data), encoding="utf-8")
+        monkeypatch.setenv(self.HOST, "192.0.2.12")
+        config = get_config(init=True)
+        monkeypatch.delenv(self.HOST)
+        self.refuse(config)
+        config.to_config_file()
+        assert self.load(file)["adapter"]["nodered"]["host"] == "192.0.2.14"
+        config.reset_settings()
+        assert config.adapter.nodered.host == "192.0.2.14"

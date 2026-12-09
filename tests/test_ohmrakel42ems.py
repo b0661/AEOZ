@@ -66,6 +66,7 @@ def ems_world(config_eos: ConfigEOS, monkeypatch: pytest.MonkeyPatch, fake_measu
         "_last_run_datetime",
         "_plan",
         "_optimization_solution",
+        "_preparation_log",
     ):
         monkeypatch.setattr(cls, name, None)
     monkeypatch.setattr(cls, "_optimizer_runs", {})
@@ -261,6 +262,16 @@ class TestEnergyManagement:
         assert plan is not None
         assert {i.resource_id for i in plan.instructions} == {"ev1", "dishwasher"}
         assert EnergyManagement.stage() == EnergyManagementStage.IDLE
+        # The preparation log tells why the battery and PV are missing from the plan.
+        log = ems_world.preparation_log()
+        assert log is not None and log.algorithm == "OHMRAKEL42"
+        entries = [(i.severity, i.component, i.consequence) for i in log.issues]
+        assert (
+            "ERROR",
+            "devices.inverters",
+            "Planning grid energy only, without PV and batteries.",
+        ) in entries
+        assert ("ERROR", "devices.batteries.bat1", "Left out.") in entries
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize("supports_limit, expected", [(False, 1.0), (True, 0.4)])

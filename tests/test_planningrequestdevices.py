@@ -648,8 +648,8 @@ class TestPlanningResolver:
     @pytest.mark.parametrize(
         ("horizon", "prediction_hours", "slots", "logged"),
         [
-            (0, 12, 24, "prediction.hours 12 is shorter than the control horizon, using 24"),
-            (24, None, 24, "prediction.hours None is not set or not positive, using 48"),
+            (0, 12, 24, "prediction.hours 12 is shorter than the control horizon. Using 24"),
+            (24, None, 24, "prediction.hours None is not set or not positive. Using 48"),
         ],
     )
     async def test_a_nonpositive_horizon_and_a_missing_prediction_horizon_get_defaults(
@@ -674,7 +674,7 @@ class TestPlanningResolver:
         errors = logged_errors(caplog)
         assert any(logged in m for m in errors), errors
         if horizon == 0:
-            assert any("horizon_hours 0 is not positive, using 24" in m for m in errors), errors
+            assert any("horizon_hours 0 is not positive. Using 24" in m for m in errors), errors
 
     @pytest.mark.asyncio
     async def test_an_unreadable_prediction_counts_as_missing(
@@ -697,7 +697,7 @@ class TestPlanningResolver:
         assert problem.load_wh[1:] == pytest.approx([FALLBACK_LOAD_W] * 23)
         assert not problem.feed_in_tariff_per_wh.any()
         errors = logged_errors(caplog)
-        assert any("Prediction update failed, using stored data: provider down" in m for m in errors)
+        assert any("Prediction update failed: provider down. Using stored data" in m for m in errors)
         for key in ("pvforecast_ac_power", "loadforecast_power_w", "elecprice_marketprice_wh"):
             assert any(f"Prediction '{key}' not readable" in m for m in errors), (key, errors)
         assert any("feed-in tariff missing or invalid" in m for m in errors), errors

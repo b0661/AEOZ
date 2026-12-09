@@ -1,17 +1,21 @@
 """Read forecast series for the preparation, without filling gaps or extrapolating the tail."""
 
+from functools import partial
 from typing import Any, Optional
 
 import numpy as np
 import pandas as pd
-from loguru import logger
 
 from aeoz.optimization.ohmrakel42.ohmrakel42grid import TimeGrid
+from aeoz.optimization.preparationlog import report_preparation_issue
 from aeoz.utils.datetimeutil import (
     DateTime,
     Duration,
     to_duration,
 )
+
+# Problems the preparation meets go to the preparation log and to the application log.
+_report = partial(report_preparation_issue, log_prefix="OHMRAKEL42: ")
 
 
 async def bounded_forecast_array(
@@ -96,7 +100,12 @@ async def read_series(
         try:
             await prediction.update_data()
         except Exception as exc:
-            logger.error("OHMRAKEL42: Prediction update failed, using stored data: {}", exc)
+            _report(
+                "ERROR",
+                "prediction",
+                f"Prediction update failed: {exc}",
+                consequence="Using stored data.",
+            )
     end = grid.start.add(hours=grid.prediction_hours)
     values = await bounded_forecast_array(
         prediction,

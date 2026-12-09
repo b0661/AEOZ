@@ -1,6 +1,6 @@
 ---
 name: parent-project-port
-description: Use when porting a pull request from the parent project (Akkudoktor-EOS) onto AEOZ main, or following up on changes to an already ported one.
+description: Use when porting a pull request from the parent project (Akkudoktor-EOS) onto AEOZ main, syncing a parent branch commit by commit, or following up on changes to an already ported one.
 ---
 
 # Parent-project port
@@ -18,6 +18,8 @@ It is a rework, not a merge. Every file of the pull request is read and placed b
 
 AEOZ renamed the parent project's package, paths, environment variables and defaults; the [AEOZ layout](#aeoz-layout) maps them.
 
+A **branch sync** ports the commits of a parent branch since an earlier port commit by commit. Read [BRANCH-SYNC.md](BRANCH-SYNC.md) before writing its task plan; the steps below apply per commit.
+
 ## Steps
 
 1. **Fetch and pin.** `git fetch eos pull/<n>/head:refs/remotes/eos/pr/<n>`. Note the full head SHA (the **pinned commit**), the base (`git merge-base eos/main eos/pr/<n>`) and the linked parent-project issue. Done when all three are in the task plan.
@@ -34,9 +36,15 @@ AEOZ renamed the parent project's package, paths, environment variables and defa
 
 6. **Port.** Implement following the task plan. Port the pull request's tests too, renamed to the module they test; keep its end-to-end scenarios as acceptance tests. Regenerate generated files (`make gen-docs`: `docs/_generated/`, `openapi.json`) instead of copying them.
 
-7. **Prove nothing else changed.** Goldens and replay files under `tests/testdata/` keep every value while the new feature is off (ADR 0008). Goldens that echo the request or the settings gain the new keys (a `null` request field, a penalty default): show with a comparison that tolerates only those keys that nothing else changed, then insert exactly those keys with a script. Regenerating goldens is a decision for the user, never part of a port. Run the GENETIC goldens with `--finalize`.
+   - **Map each parent test file by the module it tests**, never by its file name: an AEOZ test file of the same name can test another module (`test_terminalvalue.py` tests GENETIC here, OHMRAKEL42 in the parent project). Done when every parent test file of the change has a row: ported to `<file>`, already covered by `<file>`, or excluded with the user's decision.
+   - **Run the parent's tests against the port**, imports adapted, also those the mapping excludes. They are parent-project code: read each one before running it, as any ported code, and run them in an environment without credentials and without network; without one, ask the user before running them. A failure points at a missed hunk or a real bug; port the hunk, or file the bug as its own issue after asking the user.
+   - **An exclusion found while porting goes back to the user** before its commit, like the ones grilled in step 5. Code that GENETIC and GENETIC0 also run (`core/`, adapters, controllers) is no reason to exclude: port the change when they behave as before, and show that they do.
 
-8. **Commit** as in [Credit and trailers](#credit-and-trailers), then run the self-review: its spec is the parent-project issue plus the task plan.
+7. **Prove nothing else changed.** Goldens and replay files under `tests/testdata/` keep every value while the new feature is off (ADR 0008). Goldens that echo the request or the settings gain the new keys (a `null` request field, a penalty default): show with a comparison that tolerates only those keys that nothing else changed, then insert exactly those keys with a script. Run the GENETIC goldens with `--finalize`.
+
+   A parent change that changes results on purpose regenerates the affected goldens only after the user decided so (in step 5 or when the change shows up), in the commit of that change, whose message names each changed golden and why. A recorded *input* (a recorded provider answer, a request) changed or derived by hand needs its own confirmation by the user. A change of results that no golden reaches is named in the pull request body.
+
+8. **Commit** as in [Credit and trailers](#credit-and-trailers), each commit after `tests/test_aeozlayout.py` passed (3 s; a full run finds a parent-project name only at the end), then run the self-review: its spec is the parent-project issue plus the task plan.
 
 9. **Hand over.** Push to `origin` only on the user's go-ahead; the user opens the pull request against AEOZ `main`. Pushing to the AEOZ repository and offering the port back to the parent project are the user's decisions.
 
@@ -48,7 +56,7 @@ Never re-port the whole pull request.
 
 ## Deviation checklist
 
-- **AEOZ layout:** package, docs paths, environment variables, default directories and project references follow the [AEOZ layout](#aeoz-layout) table. The layout test `tests/test_aeozlayout.py` fails on the parent project's names; grep the ported diff for `akkudoktor|EOS_` as well and check each hit the test cannot know, such as prose.
+- **AEOZ layout:** package, docs paths, environment variables, default directories and project references follow the [AEOZ layout](#aeoz-layout) table. Every `EOS_` name becomes `AEOZ_`, also Node-RED flow variables, test constants and test environment variables (`EOS_BASE_URL` → `AEOZ_BASE_URL`); a renamed variable a user sets is a **Breaking:** line in the pull request body. The layout test `tests/test_aeozlayout.py` fails on the parent project's names; grep the ported diff for `akkudoktor|EOS_` as well and check each hit the test cannot know, such as prose.
 
 - **Optimizer layout:** code lands in `optimization/<name>/` with `<name><role>.py` names (ADR 0010, `optimizer-architecture` skill). A new module of the pull request gets the `<name>` prefix (`reserve.py` → `geneticreserve.py`).
 
@@ -124,5 +132,7 @@ Co-authored-by: <user who ports> <email>
 Co-Authored-By: <agent co-author line>
 Assisted-by: <tool> (<model id>)
 ```
+
+A branch sync names the parent commit itself: `Ported-from: Akkudoktor-EOS/EOS#<n> (<full SHA of the parent commit>)`, where `#<n>` is the pull request of the parent branch. A local commit that carries several parent commits has one `Ported-from:` line per parent commit, in parent order. `Refs:` names the AEOZ issue of the sync.
 
 Parent-project references are always written cross-repository (`Akkudoktor-EOS/EOS#<n>`); a plain `#<n>` points at AEOZ. The pull request body credits the parent pull request the same way.

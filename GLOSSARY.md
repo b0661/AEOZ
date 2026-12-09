@@ -48,9 +48,15 @@ as ports.
 _Avoid_: upstream
 
 **Port**:
-A change from a parent-project pull request, reworked onto this repository's `main` under its
-rules and crediting the original author.
+A change from a parent-project pull request or commit, reworked onto this repository's `main`
+under its rules and crediting the original author.
 _Avoid_: backport, cherry-pick (for this)
+
+**Branch sync**:
+The ports of the commits of a parent-project branch since its baseline, the parent commit of the
+last sync or port of that branch. Its sync record in `CHANGELOG.md` names the parent commit it
+synced to.
+_Avoid_: merge, rebase (for this)
 
 ## Optimization
 

@@ -1,0 +1,85 @@
+# Branch sync
+
+A branch sync ports the commits of a parent branch since an earlier port, each parent commit in its own local commit unless [split](#mega-commits) or [folded](#folding), so every local change traces back to its parent commits. The steps of `SKILL.md` apply per commit; this file adds what only a sync needs.
+
+## Pin
+
+The task plan names the **baseline** (the parent commit the earlier sync or port took), the parent branch head and each stacked parent pull request with its head. The last of them is the **pinned HEAD**: the sync covers `git log <baseline>..<pinned HEAD>`.
+
+Fetch `origin` and `eos` first: a stale `origin/main` misclassifies commits as not yet ported. Find the baseline in this order, and write down which source gave it:
+
+1. The newest [sync record](#changelog-record) of the branch in `CHANGELOG.md`; the baseline is its `to` commit. The branch name comes from the parent project: put it into the command only after it matched `^[A-Za-z0-9._/-]+$` (no quote can then end the single quotes; otherwise ask the user), and search for it as a fixed string:
+
+   ```bash
+   branch='<branch>'  # checked against ^[A-Za-z0-9._/-]+$
+   grep -nF -- "Synced Akkudoktor-EOS/EOS \`${branch}\`" CHANGELOG.md | head -1
+   ```
+
+2. Without a record: the parent commits named in `Ported-from:` trailers on `main` (`git log origin/main --grep='Ported-from: Akkudoktor-EOS/EOS#<n>'`). Order them by parent history, not by local commit order: the candidate is the first of them in `git rev-list --topo-order <pinned HEAD>`. A split or folded commit names a parent commit before all its parts are ported, so the user confirms this baseline.
+3. Otherwise ask the user.
+
+Check that the baseline is an ancestor of the pinned HEAD (`git merge-base --is-ancestor`). If the parent rewrote the branch (rebase, squash merge of a stacked pull request), it is not: tell the user and agree on the range.
+
+## Commit table
+
+The task plan holds one row per commit of that range, in parent order: number, parent SHA, title, class, notes.
+
+| Class | Meaning |
+|---|---|
+| Present | already on AEOZ `main` (`git merge-base --is-ancestor <sha> origin/main`) |
+| Merge | a merge commit. Nothing of its own when its tree equals its first parent's (`git rev-parse <merge>^{tree} <merge>^1^{tree}`: it only makes the other side an ancestor) or `git show --remerge-diff <merge>` shows no diff. Otherwise that diff, its conflict resolution, is a Port row of its own |
+| Port | its own local commit |
+| Part | its own local commit with only the listed parts; the rest is named and excluded |
+| Folded | carried by the local commit of row `#<n>` (see [Folding](#folding)) |
+| Done | its change is already here; the notes say where |
+| Excl | excluded; the notes give the reason and the user's decision |
+
+Done when every row has a class and the user confirmed every Excl and every excluded part. The table is the **single source of truth** for the sync: change a row in the same step as the change it records, right after the local commit exists, and keep a progress log below it (one line per commit: parent SHA → local SHA, goldens changed or not, next commit). When a sync resumes, first reconcile every row with the `Ported-from:` trailers of the branch (`git log origin/main.. --format='%h %(trailers:key=Ported-from,valueonly,separator=%x2C%x20)'`). The [changelog record](#changelog-record) lists the commits not ported with their reasons; the pull request body repeats it. Before the self-review, no Port or Part row is left without its local commit.
+
+## Order
+
+Port in parent order. A commit moves only when a dependency forces it (two commits on the same file pair, a type the earlier commit needs); the progress log and the commit message say why.
+
+## Mega-commits
+
+A parent commit that squashes parent-`main` commits and its own work: its own diff is `git diff $(git merge-tree --write-tree <its parent> <the squashed main commit>) <commit>`. This needs a clean merge: on a conflict `git merge-tree` exits 1 and prints the conflicts after the tree ID. Split that diff by feature into parts a, b, ... in the task plan; each part is its own local commit with the same `Ported-from:` line and the parent author. Parts found later (a fix the parent's tests reveal) get the next letter.
+
+## Folding
+
+A parent commit whose change the previous local commit needs to pass its checks (a type, a test fixture) is folded into it: the carrying commit gets one `Ported-from:` line per parent commit and its message says what it carries; the folded row says "Folded into #<n>".
+
+## No-op commits
+
+A style commit (formatting, import order) whose result AEOZ's hooks already produce is Excl (no-op). Its hunks in files the sync ports are applied only where the hooks leave a difference.
+
+## Checks
+
+- Per commit: `tests/test_aeozlayout.py` and the tests of the touched modules.
+- Before the self-review: the full test run, mypy and `make gen-docs` without a diff (see the `python-environment` skill for a small machine).
+
+## Changelog record
+
+The last commit of the sync, `docs(changelog): record the sync of <branch> to <short SHA>`, adds the **sync record** under `## Unreleased`, `### Parent project sync`, newest first. Its first line has a fixed form, so the next sync finds it with the `grep` in [Pin](#pin):
+
+```markdown
+- Synced Akkudoktor-EOS/EOS `<branch>` to `<full pinned HEAD SHA>` from `<full baseline SHA>`
+  ([#<sync issue>](https://github.com/b0661/AEOZ/issues/<sync issue>)). <Stacked pull requests
+  included, e.g. "Includes the stacked Akkudoktor-EOS/EOS#1615 (head of the parent branch: `<SHA>`).">
+  Not ported:
+  - <n> parent-`main` commits: already on `main`.
+  - `<short SHA>` <parent title>: <reason>.
+  Ported in part:
+  - `<short SHA>` <parent title>: without <excluded parts>.
+```
+
+The first line stays one line, also past 100 characters, so the `grep` finds branch and SHAs together. "Not ported" counts the Present rows and lists every Excl and Done row (reason "already in AEOZ"); "Ported in part" lists the excluded parts of Part and Port rows. Done when every row of those classes and every excluded part of the commit table has its line, and the `to` and `from` SHAs are the pinned HEAD and the baseline of the task plan.
+
+## Rewriting an earlier commit
+
+A review finding in an early commit is fixed in that commit, not on top:
+
+1. Commit the fix with `git commit --fixup=<commit>` and run `GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash origin/main`. To reword the commit too, add `exec git commit --amend -F <message file>` after its fixup line with a `sed` sequence editor.
+2. A conflict in a later commit: take that commit's own version of the file, apply the fix to it, and check that the commit still changes what it changed before: `diff <(git show <old commit> -- <file> | grep '^[-+][^-+]') <(git diff HEAD -- <file> | grep '^[-+][^-+]')` shows only the fix.
+3. While a long test run uses the worktree, rebase in a temporary one (`git worktree add --detach <dir> HEAD`) and move the branch with `git reset --keep <new head>` once the run ended.
+
+Keep a backup branch of the old head until the sync is pushed.

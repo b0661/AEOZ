@@ -465,7 +465,7 @@ async def test_unresolvable_home_appliance_is_left_out(
         }
     ))
     assert not prepared.home_appliances
-    assert "Home appliance 'washer' cannot be resolved, left out: no profile" in caplog.text
+    assert "Home appliance 'washer' cannot be resolved: no profile. Left out" in caplog.text
 
 
 @pytest.mark.asyncio

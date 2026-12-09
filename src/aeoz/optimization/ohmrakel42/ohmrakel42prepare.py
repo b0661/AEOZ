@@ -66,6 +66,7 @@ from aeoz.optimization.ohmrakel42.prepare.ohmrakel42prepareappliances import (
 from aeoz.optimization.ohmrakel42.prepare.ohmrakel42preparedevices import (
     DeviceResolver,
     ElectricDevices,
+    apply_battery_reserves,
 )
 from aeoz.optimization.ohmrakel42.prepare.ohmrakel42prepareforecast import (
     read_series,
@@ -266,6 +267,8 @@ class PlanningResolver(ConfigMixin, MeasurementMixin, PredictionMixin):
             devices.inverters = [
                 replace(inverter, max_ac_charge_power_w=0.0) for inverter in devices.inverters
             ]
+        # After the prices: a reserve that was used refills at the cheapest price.
+        apply_battery_reserves(devices, grid, forecasts.price_per_wh)
         thermal, warnings = await ThermalResolver(
             grid,
             self.request.heat_source_blocks,
@@ -450,8 +453,10 @@ class PlanningResolver(ConfigMixin, MeasurementMixin, PredictionMixin):
             terminal_value=terminal,
             vehicle_targets=tuple(devices.vehicle_targets),
             full_charge_targets=tuple(devices.full_charge_targets),
+            reserve_targets=tuple(devices.reserve_targets),
             vehicle_miss_eur_per_pct=float(penalties.get("ev_soc_miss", 10)),
             full_charge_miss_eur_per_pct=float(penalties.get("battery_full_charge_miss", 10)),
+            reserve_miss_eur_per_pct_h=float(penalties.get("battery_reserve_miss", 10)),
             ac_break_even_factor=float(penalties.get("ac_charge_break_even", 1.0)),
             import_limit_eur_per_kwh=limits.import_limit_penalty_eur_per_kwh,
             thermal=thermal_prices,

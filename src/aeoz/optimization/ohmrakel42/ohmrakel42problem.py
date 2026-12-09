@@ -21,6 +21,7 @@ from aeoz.optimization.ohmrakel42.devices.ohmrakel42inverter import (
 from aeoz.optimization.ohmrakel42.devices.ohmrakel42storage import (
     StorageParams,
     levels_with_steps,
+    pack_discharge_floors,
     pack_storages,
 )
 from aeoz.optimization.ohmrakel42.devices.ohmrakel42thermal import (
@@ -205,6 +206,7 @@ class PlanningProblem:
             "storage_tables": tables,
             "storage_rates": rates,
             "storage_available": np.ascontiguousarray(available),
+            "storage_floor": pack_discharge_floors(storages, self.slots),
             "inverter_fields": inverter_fields,
             "curve_x": curve_x,
             "curve_y": curve_y,

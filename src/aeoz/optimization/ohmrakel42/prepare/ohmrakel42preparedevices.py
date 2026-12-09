@@ -9,7 +9,7 @@ device starts at 0 % and a warning says so (as the former optimizer did).
 import itertools
 import math
 from dataclasses import dataclass, field, replace
-from typing import Any, NamedTuple, Optional
+from typing import Any, Iterable, NamedTuple, Optional
 
 import numpy as np
 import pandas as pd
@@ -41,6 +41,7 @@ from aeoz.optimization.ohmrakel42.devices.ohmrakel42storage import (
 from aeoz.optimization.ohmrakel42.ohmrakel42grid import TimeGrid
 from aeoz.optimization.ohmrakel42.ohmrakel42objective import (
     FullChargeTarget,
+    ReserveTargets,
     VehicleTarget,
 )
 from aeoz.optimization.ohmrakel42.ohmrakel42report import (
@@ -68,6 +69,11 @@ from aeoz.optimization.ohmrakel42.prepare.ohmrakel42preparefullcharge import (
     enforced_full_charge_deadline,
     full_charge_deadline,
     full_charge_held_since,
+)
+from aeoz.optimization.ohmrakel42.prepare.ohmrakel42preparereserve import (
+    default_reserve_time_windows,
+    reserve_targets,
+    reserve_window_percent,
 )
 from aeoz.optimization.ohmrakel42.prepare.ohmrakel42preparethermal import (
     SYSTEM_ERRORS,
@@ -233,6 +239,9 @@ class ElectricDevices:
         appliance_ids: Their device ids.
         vehicle_targets: Charge target per vehicle (None where none is active).
         full_charge_targets: Periodic full charge per battery (None where not due).
+        reserve_targets: Reserve for unplanned consumption per battery (None where it has none
+            or no reserve window lies in the control horizon); set by
+            ``apply_battery_reserves``.
         battery_settings: Settings behind the batteries (for the search levels).
         vehicle_settings: Settings behind the vehicles.
         charge_rates: Positive grid charge levels of all batteries, ascending.
@@ -251,6 +260,7 @@ class ElectricDevices:
     appliance_ids: list[str] = field(default_factory=list)
     vehicle_targets: list[Optional[VehicleTarget]] = field(default_factory=list)
     full_charge_targets: list[Optional[FullChargeTarget]] = field(default_factory=list)
+    reserve_targets: list[Optional[ReserveTargets]] = field(default_factory=list)
     battery_settings: list[BatteriesCommonSettings] = field(default_factory=list)
     vehicle_settings: list[BatteriesCommonSettings] = field(default_factory=list)
     charge_rates: tuple[float, ...] = (1.0,)
@@ -324,6 +334,100 @@ def latest_value(
     if not samples:
         return None
     return max(samples, key=lambda sample: sample[0].timestamp())
+
+
+def battery_reserve(
+    device: BatteriesCommonSettings,
+    unit: StorageParams,
+    grid: TimeGrid,
+    import_price_per_wh: Optional[Iterable[float]],
+) -> Optional[ReserveTargets]:
+    """Return the reserve for unplanned consumption of a battery in this run.
+
+    The reserve is kept within the state of charge range of the resolved battery (the profile
+    may narrow the configured one).
+
+    Args:
+        device: The battery settings.
+        unit: The resolved battery.
+        grid: Time grid of the planning.
+        import_price_per_wh: Import price per slot from slot 0 [EUR/Wh]; lets a reserve that was
+            used inside its window refill at the cheapest price (``reserve_targets``).
+
+    Returns:
+        The reserve, None without a reserve or without a reserve window in the control horizon.
+    """
+    windows = device.reserve_soc_time_windows
+    reserve = device.reserve_soc_percentage
+    if reserve is None and (
+        windows is None or all(window.value is None for window in windows.windows)
+    ):
+        return None
+    per_slot = reserve_window_percent(
+        windows or default_reserve_time_windows(),
+        None if reserve is None else float(reserve),
+        grid.start,
+        0,
+        grid.control_slots,
+        grid.interval_seconds,
+    )
+    in_window = [value is not None for value in per_slot]
+    if not any(in_window):
+        return None
+    percent = [
+        min(max(value, unit.min_soc_pct), unit.max_soc_pct) if value is not None else 0.0
+        for value in per_slot
+    ]
+    targets = reserve_targets(
+        percent,
+        in_window,
+        unit.initial_soc_pct,
+        import_price_per_wh=import_price_per_wh,
+        round_trip_efficiency=unit.charging_efficiency * unit.discharging_efficiency,
+    )
+    logger.debug(
+        "Battery reserve of {}: {}-{}% in {} of {} slots; {} slots hold the start SoC.",
+        device.device_id,
+        min(value for value, inside in zip(percent, in_window) if inside),
+        max(value for value, inside in zip(percent, in_window) if inside),
+        sum(in_window),
+        len(in_window),
+        targets.relaxed_slots,
+    )
+    return targets
+
+
+def apply_battery_reserves(
+    devices: ElectricDevices,
+    grid: TimeGrid,
+    import_price_per_wh: Optional[Iterable[float]],
+) -> None:
+    """Set the reserve for unplanned consumption of every battery; never fails.
+
+    Planned discharge stops at the reserve (``StorageParams.discharge_floor_pct``), the battery
+    itself does not. Runs once the import prices are known, which the resolution of the devices
+    precedes. A reserve that cannot be computed is left out, with an error log.
+
+    Args:
+        devices: The resolved devices; their batteries and ``reserve_targets`` are updated.
+        grid: Time grid of the planning.
+        import_price_per_wh: Import price per slot from slot 0 [EUR/Wh].
+    """
+    for index, (device, unit) in enumerate(zip(devices.battery_settings, devices.batteries)):
+        try:
+            reserve = battery_reserve(device, unit, grid, import_price_per_wh)
+        except SYSTEM_ERRORS:
+            raise
+        except Exception as exc:
+            logger.error(
+                "OHMRAKEL42: Reserve of battery {} cannot be computed, planned without: {}",
+                device.device_id,
+                exc,
+            )
+            reserve = None
+        if reserve is not None:
+            devices.batteries[index] = replace(unit, discharge_floor_pct=reserve.floor_percent)
+        devices.reserve_targets[index] = reserve
 
 
 class DeviceResolver(ConfigMixin, MeasurementMixin):
@@ -910,6 +1014,8 @@ class DeviceResolver(ConfigMixin, MeasurementMixin):
             result.battery_ids.append(device.device_id)
             result.battery_settings.append(device)
             result.full_charge_targets.append(target)
+            # Set once the prices are known, see apply_battery_reserves.
+            result.reserve_targets.append(None)
         index_of = {device_id: index for index, device_id in enumerate(result.battery_ids)}
         for device, parameters, battery_id in inverters:
             result.inverters.append(

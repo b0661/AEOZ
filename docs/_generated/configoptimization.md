@@ -64,7 +64,8 @@
                "penalties": {
                    "ev_soc_miss": 10,
                    "ac_charge_break_even": 1.0,
-                   "battery_full_charge_miss": 10
+                   "battery_full_charge_miss": 10,
+                   "battery_reserve_miss": 10
                },
                "search": {
                    "time_budget_seconds": null,
@@ -127,7 +128,8 @@
                "penalties": {
                    "ev_soc_miss": 10,
                    "ac_charge_break_even": 1.0,
-                   "battery_full_charge_miss": 10
+                   "battery_full_charge_miss": 10,
+                   "battery_reserve_miss": 10
                },
                "search": {
                    "time_budget_seconds": null,

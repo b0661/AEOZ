@@ -115,8 +115,11 @@ def discharge_to_ac(
     limit_factor: float,
     slot_h: float,
     scale: float,
+    floor_wh: float = 0.0,
 ) -> tuple[float, float]:
     """Discharge a battery through its inverter to deliver ``requested_ac_wh`` at the AC side.
+
+    ``floor_wh`` is the discharge floor of the battery in this slot (see ``sto.discharge``).
 
     Returns:
         ``(delivered_ac_wh, losses_wh)`` including the discharge and the inverter losses.
@@ -142,6 +145,7 @@ def discharge_to_ac(
         slot_h,
         scale,
         limit_factor,
+        floor_wh,
     )
     # A limited discharge is converted with the efficiency at the AC energy actually delivered.
     if points > 0 and delivered_dc < dc_request * (1.0 - 1e-12):
@@ -177,10 +181,12 @@ def shave_peak(
     import_cap: float,
     slot_h: float,
     scale: float,
+    floor_wh: np.ndarray,
 ) -> tuple[float, float]:
     """Discharge the held batteries that shave peaks to cover the import above the limit.
 
-    Without a limit ``import_cap`` is NaN, and every comparison with it is false.
+    Without a limit ``import_cap`` is NaN, and every comparison with it is false. ``floor_wh``
+    is the discharge floor per storage in this slot.
 
     Returns:
         ``(import_wh, losses_wh)``: the import that is left and the losses.
@@ -212,6 +218,7 @@ def shave_peak(
             1.0,
             slot_h,
             scale,
+            floor_wh[battery],
         )
         discharged_ac[battery] += delivered
         if delivered >= excess * (1.0 - 1e-12):
@@ -239,6 +246,7 @@ def run_plan(
     s_tables: np.ndarray,
     s_rates: np.ndarray,
     s_available: np.ndarray,
+    s_floor: np.ndarray,
     batteries: int,
     i_fields: np.ndarray,
     curve_x: np.ndarray,
@@ -276,6 +284,8 @@ def run_plan(
         s_tables: Storage curves.
         s_rates: Charge levels per storage.
         s_available: Per storage and slot 1.0 where charging is possible.
+        s_floor: Per storage and slot the stored energy every discharge stops at [Wh] where it
+            is above the minimum state of charge (a reserve); 0 for none.
         batteries: Number of batteries; the other storages are vehicles.
         i_fields: Inverter scalars.
         curve_x: Inverter curve fractions.
@@ -327,6 +337,7 @@ def run_plan(
     spare = np.zeros(inverters)
     discharged_ac = np.zeros(storages)
     soc_before = np.zeros(storages)
+    floor_wh = np.zeros(storages)
 
     total_cost = 0.0
     total_revenue = 0.0
@@ -349,6 +360,7 @@ def run_plan(
             grid_charged_ac[storage] = 0.0
             discharged_ac[storage] = 0.0
             soc_before[storage] = soc[storage]
+            floor_wh[storage] = s_floor[storage, slot]
             capacity = s_fields[storage, sto.F_CAPACITY_WH]
             device[storage, DV_SOC_WH, index] = soc[storage]
             device[storage, DV_SOC_PCT, index] = (
@@ -462,6 +474,7 @@ def run_plan(
                 plan_discharge_limit[battery, slot],
                 slot_h,
                 scale,
+                floor_wh[battery],
             )
             discharged_ac[battery] += delivered
             remaining_load = max(remaining_load - delivered, 0.0)
@@ -488,6 +501,7 @@ def run_plan(
             import_cap,
             slot_h,
             scale,
+            floor_wh,
         )
         losses_inverter += losses
         grid_import = remaining_load
@@ -544,7 +558,14 @@ def run_plan(
                 continue
             export_factor = min(export_factor, 1.0)
             remaining_dc = sto.remaining_discharge_energy_dc_wh(
-                s_fields, s_tables, soc[battery], discharged_raw[battery], battery, slot_h, scale
+                s_fields,
+                s_tables,
+                soc[battery],
+                discharged_raw[battery],
+                battery,
+                slot_h,
+                scale,
+                floor_wh[battery],
             )
             remaining_ac = remaining_dc * inv.dc_to_ac_efficiency_at(
                 i_fields, curve_x, curve_y, inverter, remaining_dc, slot_h, scale
@@ -580,6 +601,7 @@ def run_plan(
                 1.0,
                 slot_h,
                 scale,
+                floor_wh[battery],
             )
             discharged_ac[battery] += delivered
             spare[inverter] = max(spare[inverter] - delivered, 0.0)
@@ -749,6 +771,7 @@ def run_batch(
     s_tables: np.ndarray,
     s_rates: np.ndarray,
     s_available: np.ndarray,
+    s_floor: np.ndarray,
     batteries: int,
     i_fields: np.ndarray,
     curve_x: np.ndarray,
@@ -789,6 +812,7 @@ def run_batch(
             s_tables,
             s_rates,
             s_available,
+            s_floor,
             batteries,
             i_fields,
             curve_x,

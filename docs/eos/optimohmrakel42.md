@@ -47,11 +47,12 @@ device by device:
 The objective is the cost balance (import cost, storage cost, minus feed-in revenue) minus the
 value of the energy left in the batteries, minus the value of the energy stored in a vehicle above
 its target (`soc_value_steps`), plus penalties: missed vehicle charge target, missed periodic full
-charge, import above the grid connection limit, and leaving the comfort band of a heat pump zone.
-The value of a vehicle counts at its deadline (or at the end of the horizon), like its target; the
-plan then charges beyond the target where the energy costs less than it is worth. A vehicle whose
-value steps are too large for its capacity (not a finite number) is planned without them, with an
-error in the log. The search is deterministic: the same input gives the same plan.
+charge, a battery below its reserve for unplanned consumption, import above the grid connection
+limit, and leaving the comfort band of a heat pump zone. The value of a vehicle counts at its
+deadline (or at the end of the horizon), like its target; the plan then charges beyond the target
+where the energy costs less than it is worth. A vehicle whose value steps are too large for its
+capacity (not a finite number) is planned without them, with an error in the log. The search is
+deterministic: the same input gives the same plan.
 
 ```mermaid
 flowchart TD
@@ -177,6 +178,9 @@ heating and can report a target and lower limit below protection.
 | `optimization.ohmrakel42.search.time_budget_seconds` | Stop new search moves after this time, default none |
 | `devices.batteries.<id>.discharge_rates` | Discharge levels with a capable adapter, default 0.1 … 1.0 |
 | `devices.batteries.<id>.pv_charge_switchable` | PV charging may be switched off per slot, default off |
+| `devices.batteries.<id>.reserve_soc_percentage` | Reserve for unplanned consumption, default off |
+| `devices.batteries.<id>.reserve_soc_time_windows` | Active windows, see [Automatic Optimization](optimauto.md) |
+| `optimization.ohmrakel42.penalties.battery_reserve_miss` | Per percent point below the reserve and hour, default 10 |
 | `devices.grid_connection.import_limit_w`, `export_limit_w` | Limits at the grid connection point |
 | `devices.grid_connection.import_limit_penalty_eur_per_kwh` | Price of exceeding the import limit, default 10 |
 | `devices.heat_sources.<id>.comfort_penalty_eur_per_kh`, `protection_penalty_eur_per_kh` | Default 100 and 1000 |

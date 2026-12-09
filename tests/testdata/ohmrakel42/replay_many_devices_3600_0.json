@@ -534,6 +534,7 @@
       ],
       "is_vehicle": false,
       "available": null,
+      "discharge_floor_pct": null,
       "full_charge_hold_slots": 0
      },
      {
@@ -933,6 +934,7 @@
       ],
       "is_vehicle": false,
       "available": null,
+      "discharge_floor_pct": null,
       "full_charge_hold_slots": 0
      }
     ],
@@ -1336,6 +1338,7 @@
       ],
       "is_vehicle": true,
       "available": null,
+      "discharge_floor_pct": null,
       "full_charge_hold_slots": 0
      },
      {
@@ -1735,6 +1738,7 @@
       ],
       "is_vehicle": true,
       "available": null,
+      "discharge_floor_pct": null,
       "full_charge_hold_slots": 0
      }
     ],
@@ -2035,8 +2039,13 @@
      null,
      null
     ],
+    "reserve_targets": [
+     null,
+     null
+    ],
     "vehicle_miss_eur_per_pct": 10.0,
     "full_charge_miss_eur_per_pct": 10.0,
+    "reserve_miss_eur_per_pct_h": 10.0,
     "ac_break_even_factor": 1.0,
     "import_limit_eur_per_kwh": 20.0,
     "thermal": {

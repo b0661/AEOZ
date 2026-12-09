@@ -99,6 +99,7 @@ class TestOhmrakel42Settings:
             "ev_soc_miss": 10,
             "ac_charge_break_even": 1.0,
             "battery_full_charge_miss": 10,
+            "battery_reserve_miss": 10,
         }
         assert Ohmrakel42Settings(interval_sec=900, horizon_hours=24).horizon == 96
         assert OptimizationCommonSettings().ohmrakel42.model_dump() == settings.model_dump()

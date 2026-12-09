@@ -1,6 +1,7 @@
 """Tests for the Tibber electricity price provider."""
 
 import json
+from typing import Any, Awaitable, Callable
 from unittest.mock import Mock, patch
 
 import numpy as np
@@ -317,7 +318,7 @@ class TestElecPriceTibber:
             data=np.linspace(0.0002, 0.0004, 169),
             index=pd.date_range("2026-07-01T23:00:00+00:00", periods=169, freq="1h"),
         )
-        await tibber_provider.key_from_series("elecprice_marketprice_wh", history)
+        await tibber_provider.key_from_series("elecprice_marketprice_raw_wh", history)
 
         await tibber_provider._update_data(force_update=True)
 
@@ -359,7 +360,7 @@ class TestElecPriceTibber:
             data=np.linspace(0.0002, 0.0004, 900),
             index=pd.date_range("2026-06-01T00:00:00+00:00", periods=900, freq="1h"),
         )
-        await tibber_provider.key_from_series("elecprice_marketprice_wh", stored_history)
+        await tibber_provider.key_from_series("elecprice_marketprice_raw_wh", stored_history)
 
         await tibber_provider._update_data(force_update=True)
 
@@ -402,7 +403,7 @@ class TestElecPriceTibber:
             data=np.linspace(0.0002, 0.0004, 800),
             index=pd.date_range("2026-07-01T00:00:00+00:00", periods=800, freq="15min"),
         )
-        await tibber_provider.key_from_series("elecprice_marketprice_wh", stored_history)
+        await tibber_provider.key_from_series("elecprice_marketprice_raw_wh", stored_history)
 
         await tibber_provider._update_data(force_update=True)
 
@@ -422,3 +423,41 @@ class TestElecPriceTibber:
         assert steps == [900.0]
         # 00:00..06:00 inclusive at 15-min steps = 25 points (3 API + 22 forecast).
         assert len(stored) == 25
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("consumption_amt_kwh", [0.0, 0.05])
+    async def test_tibber_total_takes_consumption_fees_once_and_no_feedin_fees(
+        self,
+        tibber_provider: ElecPriceTibber,
+        monkeypatch: pytest.MonkeyPatch,
+        fixed_elecfee: Callable[..., Awaitable[None]],
+        consumption_amt_kwh: float,
+    ) -> None:
+        """``total`` already holds taxes: feed-in fees leave it alone, consumption fees act once (Akkudoktor-EOS/EOS#1254)."""
+        await fixed_elecfee(
+            consumption_amt_kwh=consumption_amt_kwh, feedin_amt_kwh=0.01, feedin_percent_amt=10.0
+        )
+        data = TibberGraphQLResponse.model_validate(
+            _tibber_payload(
+                [
+                    _price("2026-07-09T00:00:00+00:00", 0.30),
+                    _price("2026-07-09T01:00:00+00:00", 0.42),
+                    _price("2026-07-09T02:00:00+00:00", 0.36),
+                ]
+            )
+        )
+        monkeypatch.setattr(tibber_provider, "_request_forecast", lambda **_: data)
+
+        for _ in range(2):
+            await tibber_provider._update_data(force_update=True)
+
+        window: dict[str, Any] = {
+            "start_datetime": to_datetime("2026-07-09T00:00:00+00:00"),
+            "end_datetime": to_datetime("2026-07-09T06:00:00+00:00"),
+        }
+        raw = await tibber_provider.key_to_raw_series("elecprice_marketprice_raw_wh", **window)
+        gross = await tibber_provider.key_to_raw_series("elecprice_marketprice_wh", **window)
+        assert len(raw) == 6
+        assert raw.iloc[:3].tolist() == pytest.approx([0.0003, 0.00042, 0.00036])
+        assert gross.index.equals(raw.index)
+        assert gross.to_numpy() == pytest.approx(raw.to_numpy() + consumption_amt_kwh / 1000)

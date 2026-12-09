@@ -10,7 +10,7 @@ from loguru import logger
 from aeoz.core.coreabc import PredictionMixin
 from aeoz.core.dataabc import DataRecordT
 from aeoz.prediction.predictionabc import PredictionProvider
-from aeoz.utils.datetimeutil import DateTime, to_datetime, to_duration
+from aeoz.utils.datetimeutil import DateTime, Duration, to_datetime, to_duration
 
 
 class PricePredictionProviderBase(
@@ -177,7 +177,9 @@ class PricePredictionProviderBase(
 
     # --- fee application (shared plumbing, subclass supplies formula) ----
 
-    async def _apply_fees(self, raw_price_amt_wh: pd.Series) -> pd.Series:
+    async def _apply_fees(
+        self, raw_price_amt_wh: pd.Series, interval: Duration | None = None
+    ) -> pd.Series:
         """Apply fees to a raw price-like time series to produce the gross series.
 
         The raw series is first normalized to a strictly uniform, sorted,
@@ -191,6 +193,8 @@ class PricePredictionProviderBase(
         Args:
             raw_price_amt_wh: Raw price-like series (amount/Wh), indexed by a
                 timezone-aware DatetimeIndex. Excludes fees.
+            interval: Length of a slot of the series. Used only for a series with a
+                single entry, from which no interval can be derived.
 
         Returns:
             pd.Series: Raw series with fees applied (amount/Wh), named the same
@@ -199,14 +203,14 @@ class PricePredictionProviderBase(
             15-minute, forward-filled resampling of the input index.
 
         Raises:
-            ValueError: If `raw_price_amt_wh` is empty, or has fewer than two
-                entries (so no interval can be derived).
+            ValueError: If `raw_price_amt_wh` is empty, or has a single entry and
+                no `interval` is given (so no interval can be derived).
             TypeError: If `raw_price_amt_wh` is not indexed by a DatetimeIndex,
                 or if the derived interval is not a `pd.Timedelta`.
         """
         if raw_price_amt_wh.empty:
             raise ValueError("raw_price_amt_wh must not be empty.")
-        if len(raw_price_amt_wh.index) < 2:
+        if len(raw_price_amt_wh.index) < 2 and interval is None:
             raise ValueError(
                 "raw_price_amt_wh must have at least two entries to derive the interval."
             )
@@ -224,7 +228,10 @@ class PricePredictionProviderBase(
 
         # Determine whether the (deduplicated) index has a single, uniform spacing.
         diffs = index.to_series().diff().dropna().unique()
-        if len(diffs) != 1:
+        if len(index) == 1 and interval is not None:
+            # A single slot: its length is given, it cannot be derived.
+            diff0 = pd.Timedelta(seconds=interval.total_seconds())
+        elif len(diffs) != 1:
             # Spacing is irregular (e.g. gaps or mixed resolutions): fall back to a
             # fixed 15-minute grid spanning the same range, forward-filling gaps so
             # every slot has a value before fees are fetched/applied.
@@ -287,6 +294,8 @@ class PricePredictionProviderBase(
         self,
         start_datetime: DateTime | None = None,
         end_datetime: DateTime | None = None,
+        interval: Duration | None = None,
+        published_only: bool = False,
     ) -> None:
         """Derive the fee-inclusive series from the fee-free (raw) series.
 
@@ -306,12 +315,19 @@ class PricePredictionProviderBase(
         Args:
             start_datetime: Inclusive lower bound of the raw series to recompute.
             end_datetime: Exclusive upper bound of the raw series to recompute.
+            interval: Length of a slot of the raw series, for a window with a single slot.
+            published_only: Keep only the timestamps of the raw series in the fee-inclusive
+                series, so a gap between published slots is not filled with generated values.
         """
         # Read back only the fee-free slice that needs recomputing...
         full_raw_series = await self.key_to_raw_series(
             key=self._raw_key, start_datetime=start_datetime, end_datetime=end_datetime
         )
         # ...apply fees to it...
-        full_series_with_fees = await self._apply_fees(full_raw_series)
+        full_series_with_fees = await self._apply_fees(full_raw_series, interval=interval)
+        if published_only:
+            full_series_with_fees = full_series_with_fees[
+                full_series_with_fees.index.isin(full_raw_series.index)
+            ]
         # ...and persist the result under the gross key.
         await self.key_from_series(self._gross_key, full_series_with_fees)

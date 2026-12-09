@@ -16,7 +16,7 @@ from aeoz.prediction.elecpriceakkudoktor import (
 )
 from aeoz.prediction.feedintariffabc import FeedInTariffProvider
 from aeoz.prediction.predictionabc import cache_request
-from aeoz.utils.datetimeutil import to_datetime, to_duration
+from aeoz.utils.datetimeutil import compare_datetimes, to_datetime, to_duration
 
 
 class FeedInTariffAkkudoktorCommonSettings(SettingsBaseModel):
@@ -35,9 +35,8 @@ class FeedInTariffAkkudoktor(FeedInTariffProvider):
     those source values unchanged; consumers requesting a shorter interval can
     forward-fill them onto the optimization grid.
 
-    Electricity export charges and VAT are intentionally not added. Prices
-    returned in EUR/MWh are converted to EUR/Wh and stored under
-    ``feed_in_tariff_wh``.
+    Prices returned in EUR/MWh are converted to EUR/Wh and stored as
+    ``feed_in_tariff_raw_wh``; ElecFee feed-in fees then give ``feed_in_tariff_wh``.
     """
 
     highest_orig_datetime: Optional[datetime] = None
@@ -100,6 +99,7 @@ class FeedInTariffAkkudoktor(FeedInTariffProvider):
         if not self.ems_start_datetime:
             raise ValueError(f"Start DateTime not set: {self.ems_start_datetime}")
 
+        gross_start_datetime = self.ems_start_datetime
         try:
             data = self._request_forecast(force_update=force_update)  # type: ignore[call-arg]
             series = self._parse_data(data)
@@ -108,7 +108,10 @@ class FeedInTariffAkkudoktor(FeedInTariffProvider):
             self.highest_orig_datetime = to_datetime(
                 series.index.max(), in_timezone=self.config.general.timezone
             )
-            await self.key_from_series("feed_in_tariff_wh", series)
+            await self.key_from_series("feed_in_tariff_raw_wh", series)
+            series_start_datetime = to_datetime(series.index.min())
+            if compare_datetimes(series_start_datetime, gross_start_datetime).lt:
+                gross_start_datetime = series_start_datetime
         except Exception as exc:
             if self.highest_orig_datetime is None:
                 raise
@@ -122,7 +125,7 @@ class FeedInTariffAkkudoktor(FeedInTariffProvider):
 
         history = np.asarray(
             await self.key_to_array(
-                key="feed_in_tariff_wh",
+                key="feed_in_tariff_raw_wh",
                 end_datetime=to_datetime(self.highest_orig_datetime),
                 fill_method="linear",
             ),
@@ -133,6 +136,11 @@ class FeedInTariffAkkudoktor(FeedInTariffProvider):
         )
         needed_hours = self.config.prediction.hours - max(covered_hours, 0)
         if needed_hours <= 0:
+            await self._store_gross_series(
+                start_datetime=gross_start_datetime,
+                end_datetime=to_datetime(self.highest_orig_datetime) + to_duration("1 second"),
+                interval=to_duration("1 hour"),
+            )
             return
 
         prediction = self._predict(history, needed_hours)
@@ -144,4 +152,9 @@ class FeedInTariffAkkudoktor(FeedInTariffProvider):
                 for i in range(len(prediction))
             ],
         )
-        await self.key_from_series("feed_in_tariff_wh", prediction_series)
+        await self.key_from_series("feed_in_tariff_raw_wh", prediction_series)
+        await self._store_gross_series(
+            start_datetime=gross_start_datetime,
+            end_datetime=to_datetime(prediction_series.index.max()) + to_duration("1 second"),
+            interval=to_duration("1 hour"),
+        )

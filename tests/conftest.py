@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import (
     TYPE_CHECKING,
     Any,
+    Awaitable,
     Callable,
     Generator,
     Iterator,
@@ -306,6 +307,32 @@ def is_ci() -> bool:
 @pytest.fixture
 def prediction_eos():
     return get_prediction()
+
+
+@pytest.fixture
+def fixed_elecfee(config_eos: ConfigEOS) -> Callable[..., Awaitable[None]]:
+    """Return a coroutine that sets whole-day ElecFeeFixed fees for the EMS window."""
+    from aeoz.prediction.elecfeefixed import ElecFeeFixed
+
+    async def configure(**fees: float) -> None:
+        config_eos.merge_settings_from_dict(
+            {
+                "elecfee": {
+                    "provider": "ElecFeeFixed",
+                    "elecfeefixed": {
+                        name: {
+                            "windows": [
+                                {"start_time": "00:00", "duration": "24 hours", "value": value}
+                            ]
+                        }
+                        for name, value in fees.items()
+                    },
+                }
+            }
+        )
+        await ElecFeeFixed()._update_data(force_update=True)
+
+    return configure
 
 
 # Test if test has side effect of writing to system (user) config file

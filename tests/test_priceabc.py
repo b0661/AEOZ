@@ -20,7 +20,7 @@ import pytest
 from aeoz.core.pydantic import Field
 from aeoz.prediction.predictionabc import PredictionRecord
 from aeoz.prediction.priceabc import PricePredictionProviderBase
-from aeoz.utils.datetimeutil import to_datetime
+from aeoz.utils.datetimeutil import to_datetime, to_duration
 
 
 class _PriceProviderForTest(PricePredictionProviderBase[PredictionRecord]):
@@ -130,6 +130,17 @@ class TestPricePredictionProviderBaseApplyFeesValidation:
         series = pd.Series([0.0003], index=pd.DatetimeIndex([start_dt]))
         with pytest.raises(ValueError, match="at least two entries"):
             await provider._apply_fees(series)
+
+    @pytest.mark.asyncio
+    async def test_apply_fees_single_entry_series_with_interval(
+        self, provider: PricePredictionProviderBase
+    ) -> None:
+        """A single entry with a given slot length gets its fees."""
+        start_dt = to_datetime("2024-01-01 00:00:00", in_timezone="Europe/Berlin")
+        series = pd.Series([0.0003], index=pd.DatetimeIndex([start_dt]))
+        result = await provider._apply_fees(series, interval=to_duration("15 minutes"))
+        assert result.index.equals(series.index)
+        assert len(result) == 1
 
     @pytest.mark.asyncio
     async def test_apply_fees_non_uniform_interval_warns(self, caplog, provider):

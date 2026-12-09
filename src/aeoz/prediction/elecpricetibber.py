@@ -11,7 +11,7 @@ from aeoz.config.configabc import SettingsBaseModel
 from aeoz.core.pydantic import Field, PydanticBaseModel, ValidationError
 from aeoz.prediction.elecpriceabc import ElecPriceProvider
 from aeoz.prediction.predictionabc import cache_request
-from aeoz.utils.datetimeutil import to_datetime, to_duration
+from aeoz.utils.datetimeutil import compare_datetimes, to_datetime, to_duration
 
 TIBBER_GRAPHQL_URL = "https://api.tibber.com/v1-beta/gql"
 TIBBER_DAILY_SEASONAL_HOURS = 24 * 7
@@ -167,7 +167,12 @@ class TibberGraphQLResponse(PydanticBaseModel):
 
 
 class ElecPriceTibber(ElecPriceProvider):
-    """Fetch and process electricity price forecast data from Tibber."""
+    """Fetch and process electricity price forecast data from Tibber.
+
+    Tibber's ``total`` already contains taxes and grid charges. It is stored as
+    ``elecprice_marketprice_raw_wh``; ElecFee consumption fees are added on top like
+    for every provider, so they should stay zero with this provider.
+    """
 
     @classmethod
     def provider_id(cls) -> str:
@@ -385,10 +390,15 @@ class ElecPriceTibber(ElecPriceProvider):
         slots_per_hour = round(3600 / resolution_seconds)
 
         highest_orig_datetime = to_datetime(series_data.index.max())
-        await self.key_from_series("elecprice_marketprice_wh", series_data)
+        # ``total`` is the end-customer price. It is the raw series all the same, so the
+        # shared fee path stays the only writer of the price the optimizer reads.
+        await self.key_from_series("elecprice_marketprice_raw_wh", series_data)
+        gross_start_datetime = to_datetime(series_data.index.min())
+        if compare_datetimes(self.ems_start_datetime, gross_start_datetime).lt:
+            gross_start_datetime = self.ems_start_datetime
 
         history = await self.key_to_array(
-            key="elecprice_marketprice_wh",
+            key="elecprice_marketprice_raw_wh",
             end_datetime=highest_orig_datetime,
             interval=to_duration(f"{resolution_seconds} seconds"),
             fill_method="linear",
@@ -412,6 +422,10 @@ class ElecPriceTibber(ElecPriceProvider):
                 f"slots_per_hour={slots_per_hour}, "
                 f"highest_orig_datetime={highest_orig_datetime}, "
                 f"start_datetime={self.ems_start_datetime}"
+            )
+            await self._store_gross_series(
+                start_datetime=gross_start_datetime,
+                end_datetime=highest_orig_datetime + to_duration("1 second"),
             )
             return
 
@@ -437,4 +451,8 @@ class ElecPriceTibber(ElecPriceProvider):
                 for i in range(len(prediction))
             ],
         )
-        await self.key_from_series("elecprice_marketprice_wh", prediction_series)
+        await self.key_from_series("elecprice_marketprice_raw_wh", prediction_series)
+        await self._store_gross_series(
+            start_datetime=gross_start_datetime,
+            end_datetime=to_datetime(prediction_series.index.max()) + to_duration("1 second"),
+        )

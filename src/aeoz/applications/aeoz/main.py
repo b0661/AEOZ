@@ -84,6 +84,7 @@ from aeoz.optimization.optimization import (
 )
 from aeoz.optimization.optimizer import OptimizerRun, RunTrigger
 from aeoz.optimization.optimizerregistry import get_optimizer, optimizer_names
+from aeoz.optimization.preparationlog import NO_PREPARATION_LOG_TITLE, PreparationLog
 from aeoz.prediction.elecprice import ElecPriceCommonSettings
 from aeoz.prediction.load import LoadCommonSettings
 from aeoz.prediction.loadakkudoktor import LoadAkkudoktorCommonSettings
@@ -1994,6 +1995,28 @@ def fastapi_energy_management_optimization_solution_unknown_get(algorithm: str) 
             f"known algorithms: {', '.join(optimizer_names())}."
         ),
     )
+
+
+@app.get("/v1/energy-management/optimization/preparation-log", tags=["energy-management"])
+def fastapi_energy_management_optimization_preparation_log_get() -> PreparationLog:
+    """Get the problems the parameter preparation of the latest optimization run met.
+
+    The parameter preparation never fails: an invalid or missing input gets a fallback. The log
+    lists these problems with the fallback applied or the part left out. It is empty when the
+    preparation met no problems, and it is kept even if the optimization run failed afterwards.
+    """
+    log = get_ems().preparation_log()
+    if log is None:
+        raise EOSProblem(
+            status=404,
+            title=NO_PREPARATION_LOG_TITLE,
+            detail=(
+                "No optimization run has prepared its parameters yet, the latest run stopped "
+                "before its preparation, or a run is preparing them now."
+            ),
+        )
+
+    return log
 
 
 @app.get("/v1/energy-management/plan", tags=["energy-management"])

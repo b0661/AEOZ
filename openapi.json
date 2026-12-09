@@ -8,7 +8,7 @@
       "name": "Apache 2.0",
       "url": "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
-    "version": "v0.3.2.dev2612090051305313"
+    "version": "v0.3.2.dev2612090074471864"
   },
   "paths": {
     "/v1/measurement/battery-capacity/{battery_id}": {
@@ -14616,7 +14616,7 @@
               "frost_physics"
             ],
             "title": "Mode",
-            "description": "off: no defrost correction. html_heuristic: static COP penalty of an HTML sizing tool (fixed-COP path only). frost_physics: expected defrosts per run hour from frost physics, lambda = k * max(0, (RH - d)/100 * e_w(T) - e_i(T_reg)) with T_reg = T - (a + c * load share) where T_reg < 0 C; adds lambda * E as electricity on both planning paths (operating points and fixed COP).",
+            "description": "off: no defrost correction. html_heuristic: static COP penalty of an HTML sizing tool (fixed-COP path only). frost_physics: expected defrosts per run hour lambda = lambda0 * frost zone(T) * humidity gate(RH); adds lambda * E as electricity on both planning paths (operating points and fixed COP).",
             "default": "off"
           },
           "allow_unknown_cop_basis": {
@@ -14624,34 +14624,40 @@
             "title": "Allow Unknown Cop Basis",
             "default": false
           },
-          "frost_rate_per_hour_hpa": {
+          "frost_rate_per_run_hour": {
             "type": "number",
             "minimum": 0.0,
-            "title": "Frost Rate Per Hour Hpa",
-            "description": "frost_physics k: defrosts per run hour and hPa of vapour-pressure excess over ice. Default fitted on 452 defrosts of one split air conditioner over 3.5 winters.",
-            "default": 0.226
+            "title": "Frost Rate Per Run Hour",
+            "description": "frost_physics lambda0: defrosts per run hour inside the frost zone at saturated air. Default from one split air conditioner (452 defrosts, 3.5 winters).",
+            "default": 0.58
           },
-          "frost_offset_k": {
+          "frost_zone_full_below_c": {
             "type": "number",
-            "minimum": 0.0,
-            "title": "Frost Offset K",
-            "description": "frost_physics a: evaporator temperature below outdoor air at zero load [K]. Default from a split air conditioner.",
-            "default": 3.0
+            "title": "Frost Zone Full Below C",
+            "description": "Outdoor temperature below which the frost zone is complete [\u00b0C].",
+            "default": 1.0
           },
-          "frost_load_offset_k": {
+          "frost_zone_end_c": {
             "type": "number",
-            "minimum": 0.0,
-            "title": "Frost Load Offset K",
-            "description": "frost_physics c: additional evaporator depression at full load share [K]. The load share is electric power over the largest electric power of the operating points (fixed-COP path: heat over maximum heat). Default from a split air conditioner: 2 K per kW times its 2.63 kW maximum.",
-            "default": 5.26
+            "title": "Frost Zone End C",
+            "description": "Outdoor temperature from which no frost forms [\u00b0C]; the zone falls linearly between frost_zone_full_below_c and this value.",
+            "default": 5.0
           },
-          "frost_humidity_offset_percent": {
+          "frost_humidity_gate_start_percent": {
             "type": "number",
             "maximum": 100.0,
             "minimum": 0.0,
-            "title": "Frost Humidity Offset Percent",
-            "description": "frost_physics d: humidity points subtracted from the forecast relative humidity (forecast bias near saturation). Default from a split air conditioner.",
-            "default": 3.0
+            "title": "Frost Humidity Gate Start Percent",
+            "description": "Relative humidity below which no frost forms [%].",
+            "default": 80.0
+          },
+          "frost_humidity_gate_full_percent": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Frost Humidity Gate Full Percent",
+            "description": "Relative humidity at which the full rate applies [%]; linear from frost_humidity_gate_start_percent.",
+            "default": 100.0
           },
           "frost_energy_per_defrost_kwh": {
             "anyOf": [

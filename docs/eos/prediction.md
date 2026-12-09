@@ -352,8 +352,9 @@ revenue.
 
 #### Updating to the new residual-load model basis
 
-The scarcity branch of the price curve and the recent load-error adjustment change the point
-forecast and its error distribution. The new basis is `pv_nonnegative_u3_tail_load_error_v2`.
+The scarcity branch of the price curve, the recent load-error adjustment and the anchor from
+normal hours change the point forecast and its error distribution. The new basis is
+`pv_nonnegative_u3_tail_load_error_normal_anchor_v3`.
 The provider keeps the existing SMARD and weather files and can reuse the existing
 `stage_a_YYYY-MM.joblib` monthly fits. The Stage A training and its inputs are unchanged.
 The worker rebuilds the error history in `error_records_<basis>.json` using completed

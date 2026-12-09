@@ -8,6 +8,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
+Ported from the parent project's `main` branch, see the sync record below
+([#41](https://github.com/b0661/AEOZ/issues/41)):
+
+- OHMRAKEL42 keeps a battery reserve for unplanned consumption with the settings of the GENETIC
+  reserve, `reserve_soc_percentage` and `reserve_soc_time_windows`, now shared by both
+  optimizers. A run that starts inside a window below the reserve refills it at the cheapest
+  earlier slot of the window where that beats the later price; GENETIC still waits for the next
+  window. `optimization.ohmrakel42.penalties.battery_reserve_miss` prices a missed reserve,
+  reported as `reserve_penalty_eur`.
+- A reserve time window may carry its own reserve as `value`, for example more in winter than in
+  summer, with GENETIC and OHMRAKEL42.
+
 Ported from the parent project's `ohmrakel42` branch, see the sync record below
 ([#21](https://github.com/b0661/AEOZ/issues/21)):
 
@@ -35,6 +47,12 @@ Ported from the parent project's `ohmrakel42` branch, see the sync record below
 
 ### Changed / compatibility
 
+- Ported from the parent project's `main` branch ([#41](https://github.com/b0661/AEOZ/issues/41)):
+  - scikit-learn 1.9.1 for the electricity price forecast of the residual-load model. Its prices
+    change slightly (up to 1.3 % in the test data). Monthly models saved with the previous
+    version cannot be read; they are trained once again after the upgrade, with a warning in the
+    log.
+  - python-fasthtml 0.15.2; EOSdash keeps htmx 2.
 - Ported from the parent project's `main` branch, see the sync record below
   ([#38](https://github.com/b0661/AEOZ/issues/38)):
   - Configuration responses of the REST API (`GET /v1/config`, the responses of the other
@@ -70,6 +88,16 @@ Ported from the parent project's `ohmrakel42` branch, see the sync record below
 
 ### Fixed
 
+- From the sync of the parent project's `main` branch
+  ([#41](https://github.com/b0661/AEOZ/issues/41)):
+  - A battery that shaves peaks stays within the grid import limit when its inverter has no
+    rated power and an efficiency curve, and a cut grid charge level that changes the stored
+    energy is kept, so OHMRAKEL42 returns the plan its objective was computed for.
+  - Appliance deadlines compare instants in the hour the clocks go back, with OHMRAKEL42 and
+    GENETIC.
+  - The lookahead value curve of a battery without usable energy reports a marginal value of 0
+    instead of `null`.
+  - The description of `import_limit_w` says that the limit is priced, not hard.
 - From the sync of the parent project's `main` branch:
   - The EOSdash redirect resolves dot segments and appends the encoded path to the dashboard URL.
   - The adaptive PV model reads stored ISO stamps with and without fractional seconds.
@@ -97,6 +125,24 @@ Ported from the parent project's `ohmrakel42` branch, see the sync record below
   request no longer reaches the log ([#38](https://github.com/b0661/AEOZ/issues/38)).
 
 ### Parent project sync
+
+- Synced Akkudoktor-EOS/EOS `main` to `0974b4ccdbd59ef8b507b37d582a0b774d3e4afa` from `22b2109bfe678535172d283aa5fab847dd3f119a`
+  ([#41](https://github.com/b0661/AEOZ/issues/41)). The OHMRAKEL42 reserve of
+  Akkudoktor-EOS/EOS#1630 shares its settings with the GENETIC reserve of AEOZ; GENETIC also reads
+  the reserve of each window, and its copy of the appliance deadline check got the fix of
+  Akkudoktor-EOS/EOS#1631.
+  Not ported:
+  - `5c493291` feat(optimization): let an external counter complete the periodic full charge:
+    already in AEOZ (#40).
+  - `057c0b26` build(deps): bump pandas, pydantic, pydantic-settings, commitizen and pytest:
+    already in AEOZ.
+  - `84beaf5e` chore: prepare release v0.4.0rc5: release of the parent project.
+  - `0974b4cc` chore: bump dev version to 0.4.0rc5.dev: release of the parent project.
+  Ported in part:
+  - `379d67f3` fix: findings from testing main with DVhub (OHMRAKEL42, appliances, docs): without
+    the rcN suffix in the OpenAPI snapshot comparison; AEOZ versions have none.
+  - `83fb749c` build(deps): bump python-fasthtml to 0.15.2 and keep htmx 2: without loading htmx 2
+    explicitly, already in AEOZ.
 
 - Synced Akkudoktor-EOS/EOS `main` to `22b2109bfe678535172d283aa5fab847dd3f119a` from `25a0a374bc8b4207379374d65c2a8c97df0d52b8`
   ([#38](https://github.com/b0661/AEOZ/issues/38)). Includes `097d796a` fix(server): constrain

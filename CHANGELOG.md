@@ -6,8 +6,67 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## Unreleased
 
+### Added
+
+Ported from the parent project's `ohmrakel42` branch, see the sync record below
+([#21](https://github.com/b0661/AEOZ/issues/21)):
+
+- OHMRAKEL42 plans electric vehicles from `charge_start_datetime` (the expected plug-in time) and
+  credits the energy above the target with `soc_value_steps`, so it charges beyond the target where
+  that costs less than it is worth (objective field `vehicle_value_eur`). The plan never raises the
+  vehicle's maximum SoC; a deadline it has to move is reported with `vehicle_deadline_adjusted`.
+- With a grid import limit, `charge_power_step_w` lets batteries and vehicles fill the limit in
+  power steps, and `adapter_supports_peak_shaving` lets a held battery cover the import above the
+  limit. Battery instructions carry the limit as `peak_shaving_threshold_w`, which the Home
+  Assistant and Node-RED adapters pass on. Both settings are off by default.
+- Home appliances: OHMRAKEL42 plans only the cycles of the day that are still open after the
+  reported runs, and a short cycle can start within the current slot. Cycles that do not fit are
+  reported with the warnings `appliance_cycles_reduced`, `appliance_not_planned`,
+  `appliance_count_invalid` and `appliance_rule_strict`.
+- Presence-priced heat planning: with a presence forecast a colder room is priced by the presence
+  probability of each slot, and the protection minimum holds when nobody is home. The thermal plan
+  and the prediction carry the presence probability and comfort weight per heat source.
+- `heat_pump.defrost.mode` = `frost_physics` adds the expected defrost electricity from the outdoor
+  temperature and the relative humidity forecast; the thermal plan reports the expected defrosts.
+- Electricity price forecast: peak prices above the residual-load knee and a correction of recent
+  load errors.
+- The Node-RED example checks the raw prices before it triggers an optimization (flow variable
+  `AEOZ_BASE_URL`) and, after a cold start, waits until the forecast inputs are reloaded.
+
+### Changed / compatibility
+
+- An OHMRAKEL42 instruction plan expires at `valid_until`, the end of its horizon. The Node-RED and
+  Home Assistant adapters send nothing from an expired plan, and the SMA controller ends its last
+  battery command then; before, it refused OHMRAKEL42 plans without an end. GENETIC and GENETIC0
+  plans behave as before.
+- OHMRAKEL42 plans an inverter derated to 0 W with 0 W and the warning `inverter_no_power`;
+  GENETIC and GENETIC0 are unchanged.
+- The OHMRAKEL42 solution column `genetic_battery_grid_export_allowed_factor` holds the planned
+  export level of the battery instead of 1 for any export. The tail report names what shortened
+  the tail.
+- A heat pump profile with operating points no longer needs `cop_points`.
+- A missing presence provider answers HTTP 503 with problem details.
+- The electricity price forecast has a new basis: its error history, calibration and revision data
+  of the old basis are ignored and rebuilt after the upgrade.
+- Measurements are no longer compacted; only `database.keep_duration_h` limits their history, so
+  the database grows faster than before.
+- A compile cache folder of OHMRAKEL42 that cannot be written is logged and the plan is still
+  computed; the cache is keyed on all sources and on the versions of Python, numba and numpy.
+
 ### Fixed
 
+- From the same sync:
+  - Thermal tracking, absences, presence correction leases and the heating lead time count elapsed
+    time across clock changes.
+  - OHMRAKEL42 respects battery export limits and the inverter efficiency at each export level in
+    the sale preview and lookahead, seeds full charges beyond twelve intervals and schedules heat
+    when the search budget expires.
+  - Upgrades keep the complete thermal settings.
+  - Measurements keep their raw readings instead of interpolated buckets.
+  - Forecast imports no longer reload the meter history.
+  - Price revisions use the written market day.
+  - Cache files are closed before their entries are removed.
+  - `/gesamtlast` books the hourly load at the end of its hour.
 - OHMRAKEL42 heat planning no longer depends on the BLAS/LAPACK kernels of the CPU. The thermal
   transition matrices, the initial room temperature and the steady reference heat were computed
   with BLAS/LAPACK (`scipy.linalg.expm`, `np.linalg.solve`), whose results differ in the last bits

@@ -1,5 +1,5 @@
-![AEOZ](./docs/_static/logo.png#gh-light-mode-only)
-![AEOZ](./docs/_static/logo_dark.png#gh-dark-mode-only)
+![AEOZ](./docs/_static/logo-tight.png#gh-light-mode-only)
+![AEOZ](./docs/_static/logo-dark-tight.png#gh-dark-mode-only)
 
 **Build optimized energy management plans for your home automation**
 

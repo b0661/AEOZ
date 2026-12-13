@@ -23,6 +23,8 @@ OLD_NAMES_ALLOWED = {
     "CHANGELOG.md",
     "ai/skills/backport-to-parent/SKILL.md",
     "ai/skills/parent-project-port/SKILL.md",
+    # EOSdash is the dashboard of the parent project and links to its documentation.
+    "src/aeoz/server/dash/about.py",
     "tests/test_aeozlayout.py",
 }
 

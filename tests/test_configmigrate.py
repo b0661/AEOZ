@@ -988,3 +988,38 @@ class TestControllerMigration:
         )
         assert config.measurement.grid_import_emr_keys is None
         assert config.adapter.control.grid_import_emr_data_keys == ["meter1:grid_import_kwh"]
+
+
+class TestApplicationsMigration:
+    """Migration of the settings the AEOZ applications share with EOSdash (ADR 0017)."""
+
+    def test_migration_copies_eosdash_plan_to_aeozdash(self):
+        """AEOZdash starts with the plan page settings of EOSdash, EOSdash keeps them."""
+        plan = {"alias": {"battery1_soc_factor": "Battery"}, "plan_table_open": True}
+        migrated = migrate_config_data({"eosdash": {"plan": plan}})
+
+        assert migrated.applications.aeozdash.plan.alias == {"battery1_soc_factor": "Battery"}
+        assert migrated.applications.aeozdash.plan.plan_table_open is True
+        assert migrated.eosdash.plan.alias == {"battery1_soc_factor": "Battery"}
+        assert migrated.eosdash.plan.plan_table_open is True
+
+    def test_migration_keeps_aeozdash_plan_if_set(self):
+        """Plan page settings of AEOZdash are not overwritten by those of EOSdash."""
+        migrated = migrate_config_data(
+            {
+                "eosdash": {"plan": {"alias": {"battery1_soc_factor": "EOSdash"}}},
+                "applications": {
+                    "aeozdash": {"plan": {"alias": {"battery1_soc_factor": "AEOZdash"}}}
+                },
+            }
+        )
+
+        assert migrated.applications.aeozdash.plan.alias == {"battery1_soc_factor": "AEOZdash"}
+        assert migrated.eosdash.plan.alias == {"battery1_soc_factor": "EOSdash"}
+
+    def test_migration_without_eosdash_plan_uses_defaults(self):
+        """Without EOSdash plan page settings AEOZdash gets the defaults."""
+        migrated = migrate_config_data({})
+
+        assert migrated.applications.aeozdash.plan.alias == {}
+        assert migrated.applications.aeozdash.plan.plan_table_open is False

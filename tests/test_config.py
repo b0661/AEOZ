@@ -1324,3 +1324,78 @@ class TestUnsavedSources:
         assert self.load(file)["adapter"]["nodered"]["host"] == "192.0.2.14"
         config.reset_settings()
         assert config.adapter.nodered.host == "192.0.2.14"
+
+
+class TestCliServerSettingsPaths:
+    """Command line options set the server settings of the running application (ADR 0017)."""
+
+    @pytest.mark.parametrize(
+        ("program", "host", "port", "run_as_user"),
+        [
+            ("/x/src/aeoz/server/eos.py", "server.host", "server.port", "server.run_as_user"),
+            (
+                "/x/src/aeoz/server/eosdash.py",
+                "server.eosdash_host",
+                "server.eosdash_port",
+                "server.run_as_user",
+            ),
+            (
+                "/x/src/aeoz/applications/aeoz/main.py",
+                "server.aeoz.host",
+                "server.aeoz.port",
+                "server.aeoz.run_as_user",
+            ),
+            (
+                "/x/src/aeoz/applications/aeozdash/main.py",
+                "server.aeozdash.host",
+                "server.aeozdash.port",
+                None,
+            ),
+            ("", "server.host", "server.port", "server.run_as_user"),
+        ],
+    )
+    def test_paths_per_program(self, program, host, port, run_as_user):
+        """Each program gets the settings of its own server."""
+        from aeoz.config.config import cli_server_settings_paths
+
+        paths = cli_server_settings_paths(program)
+
+        assert paths["host"] == host
+        assert paths["port"] == port
+        assert paths["run_as_user"] == run_as_user
+
+    def test_aeoz_application_command_line(self, config_eos, config_default_dirs, monkeypatch):
+        """The AEOZ application's options reach server.aeoz, not the EOS server settings."""
+        config_eos.reset_instance()
+        monkeypatch.setenv("AEOZ_CONFIG_DIR", str(config_default_dirs[0]))
+        monkeypatch.setattr(
+            "sys.argv",
+            [
+                "/x/src/aeoz/applications/aeoz/main.py",
+                "--host",
+                "0.0.0.0",  # noqa: S104
+                "--port",
+                "8653",
+                "--startup_eosdash",
+                "false",
+            ],
+        )
+
+        config = ConfigEOS()
+
+        assert config.server.aeoz.host == "0.0.0.0"  # noqa: S104
+        assert config.server.aeoz.port == 8653
+        assert config.server.aeoz.startup_eosdash is False
+        assert config.server.port != 8653
+
+    def test_aeoz_server_settings_from_env(self, config_eos, config_default_dirs, monkeypatch):
+        """The environment variables of the AEOZ application servers reach their settings."""
+        config_eos.reset_instance()
+        monkeypatch.setenv("AEOZ_CONFIG_DIR", str(config_default_dirs[0]))
+        monkeypatch.setenv("AEOZ_SERVER__AEOZ__PORT", "8653")
+        monkeypatch.setenv("AEOZ_SERVER__AEOZDASH__PORT", "8654")
+
+        config = ConfigEOS()
+
+        assert config.server.aeoz.port == 8653
+        assert config.server.aeozdash.port == 8654

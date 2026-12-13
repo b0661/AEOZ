@@ -221,10 +221,10 @@ docker run -d \
   -e OPENBLAS_NUM_THREADS=1 \
   -e OMP_NUM_THREADS=1 \
   -e MKL_NUM_THREADS=1 \
-  -e AEOZ_SERVER__HOST=0.0.0.0 \
-  -e AEOZ_SERVER__PORT=8603 \
-  -e AEOZ_SERVER__EOSDASH_HOST=0.0.0.0 \
-  -e AEOZ_SERVER__EOSDASH_PORT=8604 \
+  -e AEOZ_SERVER__AEOZ__HOST=0.0.0.0 \
+  -e AEOZ_SERVER__AEOZ__PORT=8603 \
+  -e AEOZ_SERVER__AEOZDASH__HOST=0.0.0.0 \
+  -e AEOZ_SERVER__AEOZDASH__PORT=8604 \
   --ulimit nproc=65535:65535 \
   --ulimit nofile=65535:65535 \
   --security-opt seccomp=unconfined \

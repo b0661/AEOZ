@@ -13,6 +13,8 @@ except ModuleNotFoundError:
     pwd = None  # type: ignore[assignment]
 
 
+from aeoz.applications.aeoz.aeozsettings import AEOZServerSettings
+from aeoz.applications.aeozdash.aeozdashsettings import AEOZdashServerSettings
 from aeoz.config.configabc import SettingsBaseModel, is_home_assistant_addon
 from aeoz.core.pydantic import Field, field_validator
 from aeoz.server.server import (
@@ -24,6 +26,16 @@ from aeoz.server.server import (
 
 class ServerCommonSettings(SettingsBaseModel):
     """Server Configuration."""
+
+    aeoz: AEOZServerSettings = Field(
+        default_factory=AEOZServerSettings,
+        json_schema_extra={"description": "AEOZ energy optimization system (EOS) server settings."},
+    )
+
+    aeozdash: AEOZdashServerSettings = Field(
+        default_factory=AEOZdashServerSettings,
+        json_schema_extra={"description": "AEOZdash settings."},
+    )
 
     host: str = Field(
         default=get_default_host(),

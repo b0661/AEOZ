@@ -113,20 +113,28 @@ clean: clean-docs
 	@echo "Deletion complete."
 
 run:
-	@echo "Starting EOS production server, please wait..."
-	$(PYTHON) -m aeoz.server.eos --startup_eosdash true
+	@echo "Starting AEOZ production server, please wait..."
+	$(PYTHON) -m aeoz.applications.aeoz.main --startup_eosdash true
 
 run-dev:
-	@echo "Starting EOS development server, please wait..."
-	$(PYTHON) -m aeoz.server.eos --host localhost --port 8603 --log_level DEBUG --startup_eosdash false --reload true
+	@echo "Starting AEOZ development server, please wait..."
+	$(PYTHON) -m aeoz.applications.aeoz.main --host localhost --port 8603 --log_level DEBUG --startup_eosdash false --reload true
 
 run-dash:
-	@echo "Starting EOSdash production server, please wait..."
-	$(PYTHON) -m aeoz.server.eosdash
+	@echo "Starting AEOZdash production server, please wait..."
+	$(PYTHON) -m aeoz.applications.aeozdash.main
 
 run-dash-dev:
+	@echo "Starting AEOZdash development server, please wait..."
+	$(PYTHON) -m aeoz.applications.aeozdash.main --host localhost --port 8604 --eos-host localhost --eos-port 8603 --log_level DEBUG --reload true
+
+run-eosdash:
+	@echo "Starting EOSdash production server, please wait..."
+	$(PYTHON) -m aeoz.server.eosdash --host localhost --port 8504 --eos-host localhost --eos-port 8603
+
+run-eosdash-dev:
 	@echo "Starting EOSdash development server, please wait..."
-	$(PYTHON) -m aeoz.server.eosdash --host localhost --port 8604 --eos-host localhost --eos-port 8603 --log_level DEBUG --reload true
+	$(PYTHON) -m aeoz.server.eosdash --host localhost --port 8504 --eos-host localhost --eos-port 8603 --log_level DEBUG --reload true
 
 # Target to setup tests.
 test-setup: install

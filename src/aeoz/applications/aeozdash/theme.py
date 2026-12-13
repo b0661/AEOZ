@@ -1,0 +1,509 @@
+"""AEOZdash shell styling, color theme and small interaction helpers for MonsterUI.
+
+The color theme ``uk-theme-aeoz`` is derived from the AEOZ logo: its yellow (``#f4e338``), its
+gray (``#aaaaaa``) and the green-tinted near-white of its dark variant (``#eaf3ed``). The primary
+color is a yellow-green between the logo yellow and that green tint. Light mode uses gray
+neutrals and the primary green as focus ring; dark mode uses neutrals tinted to the green hue and
+the logo yellow as focus ring.
+"""
+
+import colorsys
+from pathlib import Path
+from typing import Any
+from urllib.parse import quote
+
+from fasthtml.common import NotStr, Script, Style
+from monsterui.core import scrollspy_style
+
+#: Name of the Franken UI theme class that carries the AEOZdash palette.
+AEOZDASH_THEME_CLASS = "uk-theme-aeoz"
+
+#: Browser local storage key of the color mode chosen by the user: ``auto``, ``light`` or ``dark``.
+AEOZDASH_MODE_STORAGE_KEY = "aeozdash.mode"
+
+#: Directory of the vendored frontend libraries (htmx, fasthtml-js, Franken UI, Tailwind CSS,
+#: highlight.js).
+VENDOR_DIR = Path(__file__).parent / "assets" / "vendor"
+
+#: Color variables of the AEOZdash palette per mode, as Franken UI ``"<hue> <saturation>% <lightness>%"``.
+AEOZDASH_PALETTE: dict[str, dict[str, str]] = {
+    "light": {
+        "background": "0 0% 100%",
+        "foreground": "0 0% 9%",
+        "muted": "0 0% 96%",
+        "muted-foreground": "0 0% 40%",
+        "popover": "0 0% 100%",
+        "popover-foreground": "0 0% 9%",
+        "card": "0 0% 100%",
+        "card-foreground": "0 0% 9%",
+        "border": "0 0% 88%",
+        "input": "0 0% 88%",
+        "primary": "90 65% 30%",
+        "primary-foreground": "0 0% 100%",
+        "secondary": "0 0% 96%",
+        "secondary-foreground": "0 0% 9%",
+        "accent": "55 89% 92%",
+        "accent-foreground": "90 65% 20%",
+        "destructive": "0 72% 45%",
+        "destructive-foreground": "0 0% 98%",
+        "ring": "90 65% 30%",
+    },
+    "dark": {
+        "background": "140 12% 8%",
+        "foreground": "140 30% 94%",
+        "muted": "140 8% 16%",
+        "muted-foreground": "140 6% 67%",
+        "popover": "140 10% 11%",
+        "popover-foreground": "140 30% 94%",
+        "card": "140 10% 11%",
+        "card-foreground": "140 30% 94%",
+        "border": "140 8% 20%",
+        "input": "140 8% 20%",
+        "primary": "80 75% 55%",
+        "primary-foreground": "90 60% 10%",
+        "secondary": "140 8% 16%",
+        "secondary-foreground": "140 30% 94%",
+        "accent": "140 8% 18%",
+        "accent-foreground": "54.6 89.4% 58.8%",
+        "destructive": "0 62.8% 45%",
+        "destructive-foreground": "0 0% 98%",
+        "ring": "54.6 89.4% 58.8%",
+    },
+}
+
+
+def hsl_to_hex(hsl: str) -> str:
+    """Convert a Franken UI color value to a hex color.
+
+    Args:
+        hsl (str): Color as ``"<hue> <saturation>% <lightness>%"``, e.g. ``"90 65% 30%"``.
+
+    Returns:
+        str: The color as ``"#rrggbb"``.
+
+    Raises:
+        ValueError: If ``hsl`` is not of the expected form.
+    """
+    parts = hsl.replace("%", "").split()
+    if len(parts) != 3:
+        raise ValueError(f"Invalid HSL color value: '{hsl}'")
+    hue, saturation, lightness = (float(part) for part in parts)
+    red, green, blue = colorsys.hls_to_rgb(hue / 360, lightness / 100, saturation / 100)
+    return "#" + "".join(f"{round(channel * 255):02x}" for channel in (red, green, blue))
+
+
+def _checkmark_image(fill: str, mark: str) -> str:
+    """Return a CSS ``url()`` with a checked box in the given colors.
+
+    Franken UI draws checked checkboxes and radio buttons with an SVG image whose colors are
+    fixed per theme, so the AEOZdash theme has to provide its own.
+
+    Args:
+        fill (str): Hex color of the box.
+        mark (str): Hex color of the check mark.
+
+    Returns:
+        str: The CSS ``url("data:image/svg+xml,...")`` value.
+    """
+    svg = (
+        "<svg width='15' height='15' viewBox='0 0 15 15' xmlns='http://www.w3.org/2000/svg'>"
+        f"<rect width='100%' height='100%' fill='{fill}'/>"
+        "<path d='M11.47 3.73L6.95 11.37 3.7 8.71 4.55 7.79 6.75 9.79 10.6 3.91Z' "
+        f"fill='{mark}'/></svg>"
+    )
+    encoded = quote(svg, safe="")
+    return f'url("data:image/svg+xml,{encoded}")'
+
+
+def _theme_css() -> str:
+    """Return the CSS that defines the ``uk-theme-aeoz`` palette for light and dark mode.
+
+    Returns:
+        str: CSS rules for ``.uk-theme-aeoz`` and ``.dark.uk-theme-aeoz``.
+    """
+    rules: list[str] = []
+    for mode, selector in (
+        ("light", f".{AEOZDASH_THEME_CLASS}"),
+        ("dark", f".dark.{AEOZDASH_THEME_CLASS}"),
+    ):
+        palette = AEOZDASH_PALETTE[mode]
+        checkmark = _checkmark_image(
+            hsl_to_hex(palette["primary"]), hsl_to_hex(palette["primary-foreground"])
+        )
+        declarations = [f"--{name}: {value};" for name, value in palette.items()]
+        declarations.append(f"--uk-form-checkbox-image: {checkmark};")
+        declarations.append(f"--uk-form-radio-image: {checkmark};")
+        rules.append(f"{selector} {{ {' '.join(declarations)} }}")
+    return "\n".join(rules)
+
+
+AEOZDASH_THEME_STYLES = Style(_theme_css(), id="aeozdash-theme")
+
+AEOZDASH_STYLES = Style(
+    """
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { min-height: 100%; }
+    body { margin: 0; overflow-x: hidden; }
+    .aeozdash-shell { min-height: 100vh; background: hsl(var(--background)); color: hsl(var(--foreground)); }
+    .aeozdash-header {
+        position: sticky; top: 0; z-index: 50; background: hsl(var(--card) / .97);
+        border-bottom: 1px solid hsl(var(--border)); backdrop-filter: blur(8px);
+    }
+    .aeozdash-header-row {
+        width: 100%; max-width: 100rem; min-height: 4.25rem; margin: 0 auto; padding: .5rem 1.25rem;
+        display: flex; align-items: center; gap: 1.25rem;
+    }
+    .aeozdash-brand {
+        flex: 0 0 auto; display: flex; align-items: center; gap: .65rem;
+    }
+    .aeozdash-brand img { height: 2.25rem; width: auto; object-fit: contain; }
+    .aeozdash-logo-dark { display: none !important; }
+    .dark .aeozdash-logo-dark { display: block !important; }
+    .dark .aeozdash-logo-light { display: none !important; }
+    .aeozdash-brand-name { font-size: 1.05rem; font-weight: 700; }
+    .aeozdash-brand-subtitle { color: hsl(var(--muted-foreground)); font-size: .75rem; }
+    .aeozdash-nav-panel { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+    .aeozdash-nav { display: flex !important; align-items: center; gap: .25rem; padding: 0; }
+    .aeozdash-nav li { margin: 0; }
+    .aeozdash-nav-link {
+        display: flex !important; align-items: center; gap: .5rem; white-space: nowrap;
+        border-radius: .375rem; padding: .55rem .7rem !important;
+    }
+    .aeozdash-nav-link:hover, .aeozdash-nav-link.uk-active {
+        color: hsl(var(--primary)); background: hsl(var(--primary) / .10);
+    }
+    .aeozdash-nav-link { border-bottom: 2px solid transparent; }
+    .aeozdash-nav-link.uk-active { border-bottom-color: hsl(var(--ring)); }
+    .aeozdash-header-tools { flex: 0 0 auto; min-width: 9.5rem; }
+    .aeozdash-header-tools > select { display: block; width: 100%; min-width: 0; }
+    .aeozdash-main { min-height: calc(100vh - 4.25rem); }
+    .aeozdash-topbar {
+        width: 100%; max-width: 100rem; min-height: 3.5rem; margin: 0 auto; display: flex;
+        align-items: center; justify-content: space-between; padding: .55rem 1.25rem;
+        background: hsl(var(--background));
+        border-bottom: 1px solid hsl(var(--border));
+    }
+    .aeozdash-content {
+        width: 100%; max-width: 100rem; min-width: 0; margin: 0 auto; padding: 1.25rem;
+        overflow-wrap: anywhere;
+    }
+    .aeozdash-content > * { min-width: 0; }
+    .aeozdash-content img { max-width: 100%; height: auto; }
+    .aeozdash-loading-overlay {
+        position: fixed; inset: 0; z-index: 45; display: grid; place-items: center;
+        background: hsl(var(--background) / .58); backdrop-filter: blur(1px);
+        opacity: 0; visibility: hidden; pointer-events: none;
+        transition: opacity .14s ease, visibility 0s linear .14s;
+    }
+    .aeozdash-loading-overlay.htmx-request {
+        opacity: 1; visibility: visible; pointer-events: auto;
+        transition-delay: .08s, 0s;
+    }
+    .aeozdash-loading-spinner { color: hsl(var(--ring)); }
+    .aeozdash-loading-spinner.uk-spinner > * > * { stroke-width: 2; }
+    @media (prefers-reduced-motion: reduce) {
+        .aeozdash-loading-spinner.uk-spinner > *,
+        .aeozdash-loading-spinner.uk-spinner > * > * { animation-duration: 2.4s; }
+    }
+    .aeozdash-footer {
+        width: 100%; max-width: 100rem; margin: 0 auto; padding: 0 1.25rem 1.25rem;
+        color: hsl(var(--muted-foreground)); font-size: .8125rem;
+    }
+    .aeozdash-footer-links {
+        display: grid !important; grid-template-columns: repeat(4, max-content);
+        justify-content: start; align-items: center; gap: .75rem 1.5rem;
+    }
+    .aeozdash-footer-links > * { margin: 0; min-width: 0; }
+    .aeozdash-footer-status { display: flex; align-items: center; gap: .45rem; min-height: 1.5rem; }
+    .aeozdash-footer-status-dot { width: .5rem; height: .5rem; border-radius: 50%; flex: 0 0 auto; }
+    .aeozdash-footer-status-dot.is-online { background: hsl(var(--primary)); }
+    .aeozdash-footer-status-dot.is-offline { background: hsl(var(--destructive)); }
+    .aeozdash-footer-status-link { color: inherit; overflow-wrap: anywhere; }
+    .aeozdash-page-heading { font-size: 1.25rem; font-weight: 650; margin: 0; }
+    .aeozdash-status-dot { width: .55rem; height: .55rem; border-radius: 999px; background: hsl(var(--primary)); display: inline-block; }
+    .aeozdash-section { border: 1px solid hsl(var(--border)); border-radius: .4rem; background: hsl(var(--card)); }
+    .aeozdash-section > summary { padding: .9rem 1rem; }
+    .aeozdash-section[open] > summary { border-bottom: 1px solid hsl(var(--border)); }
+    .aeozdash-section > div { padding: 1rem; }
+    .aeozdash-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
+    .aeozdash-config-readonly-toggle { display: flex; align-items: center; gap: .625rem; }
+    .aeozdash-config-readonly-toggle > input { flex: 0 0 auto; margin: 0; }
+    .aeozdash-config-settings { display: grid; gap: .625rem; }
+    .aeozdash-config-section > summary { padding: .55rem .75rem; }
+    .aeozdash-config-section > summary h3 {
+        margin: 0; font-size: 1rem; line-height: 1.5rem; font-weight: 600;
+    }
+    .aeozdash-config-section > div { margin-top: 0; }
+    .aeozdash-admin-action-summary { display: grid; gap: .75rem; min-width: 0; }
+    .aeozdash-admin-action-row {
+        display: grid; grid-template-columns: 1.25rem 11rem minmax(0, 36rem);
+        align-items: center; gap: .75rem; min-width: 0;
+    }
+    .aeozdash-admin-action-row > uk-icon { display: inline-flex; justify-content: center; }
+    .aeozdash-admin-action-button { width: 11rem; min-width: 11rem; justify-content: center; white-space: nowrap; }
+    .aeozdash-admin-action-control { width: 100%; min-width: 0; margin: 0; }
+    .aeozdash-admin-action-copy { color: hsl(var(--muted-foreground)); overflow-wrap: anywhere; }
+    .aeozdash-admin-filename { display: grid; grid-template-columns: auto minmax(9rem, 1fr) auto; align-items: center; gap: .4rem; }
+    .aeozdash-admin-file-tag { width: 100%; min-width: 0; }
+    .aeozdash-admin-action-status:empty { display: none; }
+    .aeozdash-admin-action-description { margin-top: .75rem; color: hsl(var(--muted-foreground)); }
+    .aeozdash-json-editor { min-height: 32rem; resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; line-height: 1.55; tab-size: 2; }
+    .aeozdash-card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: .75rem; }
+    summary { cursor: pointer; }
+    details > summary { list-style: none; }
+    details > summary::-webkit-details-marker { display: none; }
+    @media (max-width: 1199px) {
+        .aeozdash-header-row { padding: .5rem .875rem; justify-content: space-between; position: relative; }
+        .aeozdash-nav-panel {
+            display: none; position: absolute; top: 100%; left: 0; right: 0; align-items: stretch;
+            padding: .75rem .875rem; background: hsl(var(--card)); border-bottom: 1px solid hsl(var(--border));
+            box-shadow: 0 12px 28px rgb(0 0 0 / .14);
+        }
+        .aeozdash-nav-panel.aeozdash-open { display: block; }
+        .aeozdash-nav { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .25rem; }
+        .aeozdash-nav-link { width: 100%; }
+        .aeozdash-header-tools { width: 100%; margin-top: .75rem; padding-top: .75rem; border-top: 1px solid hsl(var(--border)); }
+        .aeozdash-topbar { padding: .55rem .875rem; }
+        .aeozdash-content { padding: .875rem; }
+        .aeozdash-footer { padding: 0 .875rem .875rem; }
+        .aeozdash-footer-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .aeozdash-admin-action-row { grid-template-columns: 1.25rem minmax(0, 1fr); align-items: start; }
+        .aeozdash-admin-action-button { width: 100%; min-width: 0; }
+        .aeozdash-admin-action-control { grid-column: 2; }
+        .aeozdash-admin-filename { grid-template-columns: auto minmax(0, 1fr) auto; }
+    }
+    @media (min-width: 1200px) { .aeozdash-mobile-only { display: none !important; } }
+    """
+)
+
+
+AEOZDASH_SCRIPT = Script(
+    """
+    (() => {
+      const root = document.documentElement;
+      const isDark = () => root.classList.contains('dark');
+      window.aeozdashTheme = { isDark };
+
+      // Color mode: auto (follow the system), light or dark; the palette itself is fixed.
+      const modeKey = '__AEOZDASH_MODE_STORAGE_KEY__';
+      const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
+      const storedMode = () => {
+        try { return localStorage.getItem(modeKey) || 'auto'; } catch (error) { return 'auto'; }
+      };
+      const applyMode = (mode) => {
+        root.classList.toggle('dark', mode === 'dark' || (mode !== 'light' && systemDark.matches));
+        root.dataset.aeozdashMode = mode;
+        document.querySelectorAll('[data-aeozdash-mode-select]').forEach((select) => { select.value = mode; });
+      };
+      document.addEventListener('change', (event) => {
+        if (!event.target.matches?.('[data-aeozdash-mode-select]')) return;
+        try { localStorage.setItem(modeKey, event.target.value); } catch (error) { /* private mode */ }
+        applyMode(event.target.value);
+      });
+      systemDark.addEventListener('change', () => applyMode(storedMode()));
+      document.addEventListener('DOMContentLoaded', () => applyMode(storedMode()));
+
+      const closeMenu = () => document.querySelector('.aeozdash-nav-panel')?.classList.remove('aeozdash-open');
+
+      document.addEventListener('click', (event) => {
+        if (event.target.closest('[data-aeozdash-menu-toggle]')) {
+          document.querySelector('.aeozdash-nav-panel')?.classList.toggle('aeozdash-open');
+        }
+        const nav = event.target.closest('.aeozdash-nav-link');
+        if (nav) {
+          document.querySelectorAll('.aeozdash-nav-link').forEach((item) => item.classList.remove('uk-active'));
+          nav.classList.add('uk-active');
+          const heading = document.querySelector('[data-aeozdash-page-title]');
+          if (heading) heading.textContent = nav.dataset.pageTitle || nav.textContent.trim();
+          closeMenu();
+        }
+      });
+
+      const validateJson = (editor) => {
+        const message = document.querySelector('[data-json-error]');
+        try {
+          JSON.parse(editor.value);
+          editor.setCustomValidity('');
+          editor.removeAttribute('aria-invalid');
+          if (message) {
+            message.textContent = '';
+            message.hidden = true;
+          }
+          return true;
+        } catch (error) {
+          editor.setCustomValidity(error.message);
+          editor.setAttribute('aria-invalid', 'true');
+          if (message) {
+            message.textContent = `Invalid JSON: ${error.message}`;
+            message.hidden = false;
+          }
+          return false;
+        }
+      };
+
+      document.addEventListener('input', (event) => {
+        if (event.target.matches('[data-json-editor]')) validateJson(event.target);
+      });
+      document.addEventListener('keydown', (event) => {
+        const editor = event.target.closest?.('[data-json-editor]');
+        if (!editor) return;
+        if (event.key === 'Tab') {
+          event.preventDefault();
+          const start = editor.selectionStart;
+          editor.setRangeText('  ', start, editor.selectionEnd, 'end');
+          editor.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+          event.preventDefault();
+          if (validateJson(editor)) editor.form?.requestSubmit();
+          else editor.reportValidity();
+        }
+      });
+      document.addEventListener('submit', (event) => {
+        const editor = event.target.querySelector?.('[data-json-editor]');
+        if (editor && !validateJson(editor)) {
+          event.preventDefault();
+          editor.reportValidity();
+        }
+      });
+
+      document.addEventListener('htmx:beforeSwap', (event) => {
+        const form = event.detail.requestConfig?.elt?.closest?.('[data-aeozdash-upload-form]');
+        if (!form || !event.detail.shouldSwap) return;
+
+        const modal = form.closest('[data-uk-modal]');
+        form.reset();
+        if (modal && window.UIkit?.modal) window.UIkit.modal(modal).hide();
+      });
+
+      let dark = isDark();
+      new MutationObserver(() => {
+        const next = isDark();
+        if (next === dark) return;
+        dark = next;
+        const active = document.querySelector('.aeozdash-nav-link.uk-active');
+        if (active && window.htmx) window.htmx.trigger(active, 'click');
+      }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    })();
+    """.replace("__AEOZDASH_MODE_STORAGE_KEY__", AEOZDASH_MODE_STORAGE_KEY)
+)
+
+# Set the color mode and the theme classes before the page is rendered, to prevent a flash of the
+# wrong theme. Theme classes of other Franken UI themes are removed: the palette is fixed.
+AEOZDASH_INIT_SCRIPT = Script(
+    NotStr(
+        """
+    (() => {
+      const root = document.documentElement;
+      let mode = 'auto';
+      try { mode = localStorage.getItem('__AEOZDASH_MODE_STORAGE_KEY__') || 'auto'; } catch (error) { /* private mode */ }
+      const dark = mode === 'dark'
+        || (mode !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      root.classList.toggle('dark', dark);
+      root.dataset.aeozdashMode = mode;
+      [...root.classList].filter((cls) => cls.startsWith('uk-theme-')).forEach((cls) => root.classList.remove(cls));
+      root.classList.add('__AEOZDASH_THEME_CLASS__', 'uk-radii-sm', 'uk-shadows-sm', 'uk-font-sm');
+    })();
+    """.replace("__AEOZDASH_MODE_STORAGE_KEY__", AEOZDASH_MODE_STORAGE_KEY).replace(
+            "__AEOZDASH_THEME_CLASS__", AEOZDASH_THEME_CLASS
+        )
+    ),
+    id="aeozdash-init",
+)
+
+# highlight.js setup: copy button, Python, light or dark style following the color mode.
+AEOZDASH_HIGHLIGHT_SCRIPT = Script(
+    NotStr(
+        """
+    hljs.addPlugin(new CopyButtonPlugin());
+    hljs.configure({ cssSelector: 'pre code', languages: ['python'], ignoreUnescapedHTML: true });
+    const updateHighlightStyle = () => {
+      const dark = document.documentElement.classList.contains('dark');
+      document.getElementById('hljs-dark').disabled = !dark;
+      document.getElementById('hljs-light').disabled = dark;
+    };
+    new MutationObserver(updateHighlightStyle)
+      .observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    updateHighlightStyle();
+    htmx.onLoad(hljs.highlightAll);
+    """
+    ),
+    type="module",
+    id="aeozdash-highlight",
+)
+
+
+def vendor_text(name: str) -> str:
+    """Read a vendored frontend asset.
+
+    Args:
+        name (str): File name in ``assets/vendor``.
+
+    Returns:
+        str: The content of the file.
+    """
+    return (VENDOR_DIR / name).read_text(encoding="utf-8")
+
+
+def inline_script(name: str, *, module: bool = False) -> Script:
+    """Create an inline script element from a vendored JavaScript file.
+
+    The assets are inlined instead of linked so that they load behind proxies that change the
+    MIME type of static files, such as some Home Assistant ingress versions.
+
+    Args:
+        name (str): File name in ``assets/vendor``.
+        module (bool): Whether the script is an ES module.
+
+    Returns:
+        Script: The script element with the file content.
+    """
+    source = vendor_text(name).replace("</script", r"<\/script")
+    return Script(NotStr(source), type="module" if module else None, id=f"aeozdash-vendor-{name}")
+
+
+def inline_style(name: str, *, element_id: str | None = None) -> Style:
+    """Create an inline style element from a vendored CSS file.
+
+    Args:
+        name (str): File name in ``assets/vendor``.
+        element_id (str | None): Id of the element; defaults to one derived from ``name``.
+
+    Returns:
+        Style: The style element with the file content.
+    """
+    source = vendor_text(name).replace("</style", r"<\/style")
+    return Style(NotStr(source), id=element_id or f"aeozdash-vendor-{name}")
+
+
+def aeozdash_headers() -> tuple[Any, ...]:
+    """Create the ``<head>`` elements for the AEOZdash theme with all frontend libraries inlined.
+
+    Replaces MonsterUI's ``Theme.<color>.headers()``, which loads the libraries from CDNs and lets
+    the user pick another color theme, and FastHTML's default htmx and fasthtml-js headers (create
+    the app with ``htmx=False, surreal=False``). AEOZdash makes no request to a CDN.
+
+    Returns:
+        tuple[Any, ...]: The FastHTML elements to add to ``<head>``.
+    """
+    return (
+        AEOZDASH_INIT_SCRIPT,
+        inline_script("htmx-2.0.7.min.js"),
+        inline_script("fasthtml-1.0.13.js"),
+        inline_style("franken-core-2.0.0.min.css"),
+        inline_style("highlight-atom-one-light-11.9.0.min.css", element_id="hljs-light"),
+        inline_style("highlight-atom-one-dark-11.9.0.min.css", element_id="hljs-dark"),
+        inline_style("highlightjs-copy-1.0.6.min.css"),
+        AEOZDASH_THEME_STYLES,
+        scrollspy_style,
+        AEOZDASH_STYLES,
+        inline_script("franken-core-2.0.0.iife.js", module=True),
+        inline_script("tailwind-3.4.17.js"),
+        Script("tailwind.config = { darkMode: 'selector' };", id="aeozdash-tailwind-config"),
+        inline_script("franken-icon-2.0.0.iife.js", module=True),
+        inline_script("highlight-11.9.0.min.js"),
+        inline_script("highlight-python-11.9.0.min.js"),
+        inline_script("highlightjs-copy-1.0.6.min.js"),
+        AEOZDASH_HIGHLIGHT_SCRIPT,
+        AEOZDASH_SCRIPT,
+    )

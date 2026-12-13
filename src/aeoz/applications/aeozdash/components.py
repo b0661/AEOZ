@@ -1,8 +1,10 @@
+import base64
 import json
 import re
+from pathlib import Path
 from typing import Any, Callable, Optional, Union
 
-from fasthtml.common import H1, Button, Datalist, Div, Li, Select
+from fasthtml.common import H1, A, Button, Datalist, Div, Img, Li, Select, Span
 from monsterui.foundations import stringify
 from monsterui.franken import (  # Select: Does not work - using Select from FastHTML instead;; Button: Does not pass hx_vals - using Button from FastHTML instead
     FT,
@@ -11,8 +13,6 @@ from monsterui.franken import (  # Select: Does not work - using Select from Fas
     ButtonT,
     Card,
     Code,
-    Container,
-    ContainerT,
     Details,
     DivHStacked,
     DivLAligned,
@@ -21,11 +21,12 @@ from monsterui.franken import (  # Select: Does not work - using Select from Fas
     Grid,
     Input,
     Kbd,
+    NavContainer,
+    NavT,
     Option,
     P,
     Pre,
     Summary,
-    TabContainer,
     UkIcon,
 )
 
@@ -155,8 +156,7 @@ def TextView(*c: Any, cls: Optional[Union[str, tuple]] = None, **kwargs: Any) ->
 
 
 # Colors of the status messages from the theme of AEOZdash, readable in light and
-# dark mode: (box, icon). daisyUI's alert colors come from its own color theme and
-# give dark text on a green or gray background in dark mode.
+# dark mode: (box, icon).
 STATUS_TONES: dict[str, tuple[str, str]] = {
     "success": ("bg-primary/10 border-primary/40", "text-primary"),
     "info": ("bg-muted border-border", "text-muted-foreground"),
@@ -1367,22 +1367,43 @@ def ConfigSection(
     )
 
 
-def DashboardHeader(title: Optional[str]) -> Div:
-    """Creates a styled header with a title.
+def _png_data_uri(name: str) -> str:
+    """Return a packaged PNG asset as a data URI.
+
+    The logo is inlined so that it loads behind proxies that change the MIME type of static
+    files, such as some Home Assistant ingress versions.
 
     Args:
-        title (Optional[str]): The title text for the header.
+        name (str): File name in ``assets``.
 
     Returns:
-        Div: A styled `Div` element containing the header.
+        str: The ``data:image/png;base64,...`` URI.
     """
-    if title is None:
-        return Div("", cls="header")
-    return Div(H1(title, cls="text-2xl font-bold mb-4"), cls="header")
+    data = (Path(__file__).parent / "assets" / name).read_bytes()
+    return "data:image/png;base64," + base64.b64encode(data).decode("ascii")
 
 
-def DashboardFooter(*c: Any, path: str) -> Card:
-    """Creates a styled footer with the provided information.
+AEOZDASH_LOGO_DATA_URI = _png_data_uri("logo-tight.png")
+AEOZDASH_LOGO_DARK_DATA_URI = _png_data_uri("logo-dark-tight.png")
+
+
+def DashboardHeader(title: Optional[str]) -> Div:
+    """Creates the top bar of the content area with the page title.
+
+    Args:
+        title (Optional[str]): The page title, updated on navigation by the AEOZdash script.
+
+    Returns:
+        Div: A styled `Div` element containing the page title.
+    """
+    return Div(
+        H1(title or "", cls="aeozdash-page-heading", data_aeozdash_page_title=True),
+        cls="aeozdash-topbar",
+    )
+
+
+def DashboardFooter(*c: Any, path: str) -> Div:
+    """Creates a footer with the provided information.
 
     The footer content is reloaded every 5 seconds from path.
 
@@ -1390,74 +1411,111 @@ def DashboardFooter(*c: Any, path: str) -> Card:
         path (str): Path to reload footer content from
 
     Returns:
-        Card: A styled `Card` element containing the footer.
+        Div: A styled `Div` element containing the footer.
     """
-    return Card(
-        Container(*c, id="footer-content"),
+    return Div(
+        Div(*c, id="footer-content"),
         hx_get=request_url_for(path),
         hx_trigger="every 5s",
         hx_target="#footer-content",
         hx_swap="innerHTML",
         hx_include=HTMX_INCLUDE,
+        cls="aeozdash-footer",
     )
 
 
-def DashboardTrigger(*c: Any, cls: Optional[Union[str, tuple]] = None, **kwargs: Any) -> Button:
-    """Creates a styled button for the dashboard trigger.
+def DashboardTrigger(*c: Any, cls: Optional[Union[str, tuple]] = None, **kwargs: Any) -> A:
+    """Creates a navigation link of the dashboard.
 
     Args:
-        *c: Positional arguments to pass to the button.
+        *c: Positional arguments to pass to the link.
         cls (Optional[str]): Additional CSS classes for styling. Defaults to None.
-        **kwargs: Additional keyword arguments for the button.
+        **kwargs: Additional keyword arguments for the link.
 
     Returns:
-        Button: A styled `Button` component.
+        A: A navigation link component.
     """
-    #   new_cls = f"{ButtonT.primary} uk-border-rounded uk-padding-small"
-    new_cls = "uk-btn uk-btn-primary uk-border-rounded uk-padding-medium"
+    new_cls = "aeozdash-nav-link"
     if cls:
         new_cls += f" {stringify(cls)}"
     kwargs["cls"] = new_cls
-    return Button(*c, submit=False, **kwargs)
+    return A(*c, href="#", **kwargs)
 
 
-def DashboardTabs(dashboard_items: dict[str, str]) -> Card:
-    """Creates a dashboard tab with dynamic dashboard items.
+def DashboardTabs(dashboard_items: dict[str, str], active: Optional[str] = None) -> FT:
+    """Creates the dashboard navigation with dynamic dashboard items.
 
     Args:
         dashboard_items (dict[str, str]): A dictionary of dashboard items where keys are item names
             and values are paths for navigation.
+        active (Optional[str]): Name of the item to mark as active. Defaults to None.
 
     Returns:
-        Card: A styled `Card` component containing the dashboard tabs.
+        FT: MonsterUI navigation containing the dashboard links.
     """
     dash_items = [
         Li(
             DashboardTrigger(
-                H3(menu),
+                Span(menu),
                 hx_get=request_url_for(path),
                 hx_target="#page-content",
                 hx_swap="innerHTML",
-                hx_vals='js:{ "dark": window.matchMedia("(prefers-color-scheme: dark)").matches }',
+                hx_indicator="#aeozdash-page-loading",
+                hx_vals='js:{ "dark": document.documentElement.classList.contains("dark") }',
                 hx_include=HTMX_INCLUDE,
-            ),
+                data_page_title=menu,
+                cls="uk-active" if menu == active else None,
+            )
         )
         for menu, path in dashboard_items.items()
     ]
-    return Card(TabContainer(*dash_items, cls="gap-4"), alt=True)
+    return NavContainer(*dash_items, cls=(NavT.secondary, "aeozdash-nav"))
 
 
-def DashboardContent(content: Any) -> Card:
-    """Creates a content section within a styled card.
+def DashboardContent(content: Any) -> Div:
+    """Creates the unframed dashboard content region.
 
     Args:
         content (Any): The content to display.
 
     Returns:
-        Card: A styled `Card` element containing the content.
+        Div: The dashboard content region.
     """
-    return Card(
-        ScrollArea(Container(content, id="page-content"), cls="h-[75vh] w-full rounded-md"),
+    return Div(content, id="page-content", cls="aeozdash-content")
+
+
+def DashboardLoadingOverlay() -> Div:
+    """Creates the loading indicator shown during dashboard navigation requests.
+
+    Returns:
+        Div: The overlay with a Franken UI spinner.
+    """
+    return Div(
+        Div(data_uk_spinner="ratio: 1.25", cls="aeozdash-loading-spinner"),
+        id="aeozdash-page-loading",
+        cls="aeozdash-loading-overlay",
+        role="status",
+        aria_label="Loading page",
+    )
+
+
+def ColorModeSelect() -> Select:
+    """Creates the color mode selector: auto (follow the system), light or dark.
+
+    The color palette itself is fixed to the AEOZdash theme; the AEOZdash script applies and
+    stores the chosen mode.
+
+    Returns:
+        Select: The selector element.
+    """
+    return Select(
+        Option("Auto", value="auto"),
+        Option("Light", value="light"),
+        Option("Dark", value="dark"),
+        cls="uk-select",
+        title="Color mode",
+        aria_label="Color mode",
+        data_aeozdash_mode_select=True,
     )
 
 
@@ -1471,7 +1529,7 @@ def Page(
     """Generates a full-page layout with a header, dashboard items, content, and footer.
 
     Args:
-        title (Optional[str]): The page title.
+        title (Optional[str]): The page title; the dashboard item of the same name is active.
         dashboard_items (dict[str, str]): A dictionary of dashboard items.
         content (Any): The main content for the page.
         footer_content (Any): Footer content.
@@ -1480,10 +1538,37 @@ def Page(
     Returns:
         Div: A `Div` element representing the entire page layout.
     """
-    return Container(
-        DashboardHeader(title),
-        DashboardTabs(dashboard_items),
-        DashboardContent(content),
-        DashboardFooter(footer_content, path=footer_path),
-        cls=("bg-background text-foreground p-4 space-y-4", ContainerT.xl),
+    return Div(
+        Div(
+            Div(
+                Div(
+                    Img(src=AEOZDASH_LOGO_DATA_URI, alt="AEOZ", cls="aeozdash-logo-light"),
+                    Img(src=AEOZDASH_LOGO_DARK_DATA_URI, alt="AEOZ", cls="aeozdash-logo-dark"),
+                    cls="aeozdash-brand",
+                ),
+                Button(
+                    UkIcon("menu"),
+                    type="button",
+                    cls=f"uk-btn {ButtonT.ghost} {ButtonT.icon} aeozdash-mobile-only",
+                    data_aeozdash_menu_toggle=True,
+                    title="Open navigation",
+                    aria_label="Open navigation",
+                ),
+                Div(
+                    DashboardTabs(dashboard_items, active=title),
+                    Div(ColorModeSelect(), cls="aeozdash-header-tools"),
+                    cls="aeozdash-nav-panel",
+                ),
+                cls="aeozdash-header-row",
+            ),
+            cls="aeozdash-header",
+        ),
+        Div(
+            DashboardHeader(title),
+            DashboardContent(content),
+            DashboardLoadingOverlay(),
+            DashboardFooter(footer_content, path=footer_path),
+            cls="aeozdash-main",
+        ),
+        cls="aeozdash-shell",
     )

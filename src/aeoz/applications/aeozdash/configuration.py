@@ -703,7 +703,7 @@ def Configuration(
             hx_trigger="keyup changed delay:250ms",
             hx_target="#page-content",
             hx_swap="innerHTML",
-            hx_vals='js:{ "dark": window.matchMedia("(prefers-color-scheme: dark)").matches }',
+            hx_vals='js:{ "dark": document.documentElement.classList.contains("dark") }',
             cls="w-full border rounded px-3 py-2",
         )
     )
@@ -725,7 +725,7 @@ def Configuration(
                     + '"'
                     + f"{renderer}"
                     + '", '
-                    + '"dark": window.matchMedia("(prefers-color-scheme: dark)").matches '
+                    + '"dark": document.documentElement.classList.contains("dark") '
                     + "}",
                     hx_include=HTMX_INCLUDE,
                     # lbl_cls=f"text-{solution_color[renderer]}",

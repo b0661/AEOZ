@@ -894,7 +894,7 @@ def _hx_vals(action: str, kind: Optional[str] = None) -> str:
     kind_value = f'"kind": "{kind}", ' if kind is not None else ""
     return (
         f'js:{{ "action": "{action}", {kind_value}'
-        '"dark": window.matchMedia("(prefers-color-scheme: dark)").matches, '
+        '"dark": document.documentElement.classList.contains("dark"), '
         '"open_sections": Array.from(document.querySelectorAll('
         '"#page-content [data-profile-section]"))'
         '.filter(d => d.tagName !== "DETAILS" || d.open)'

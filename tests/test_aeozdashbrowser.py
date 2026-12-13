@@ -1,0 +1,238 @@
+"""AEOZdash in a real (headless) browser.
+
+These tests run only with ``pytest --browser-test`` (marker ``browser``) and need the browser:
+``uv run --extra dev playwright install chromium``. They start the AEOZ application (which starts
+AEOZdash) with temporary directories and check what unit tests cannot see: that the pages render
+in a browser, in light and dark mode, without JavaScript errors and without requests to other
+hosts, and that the navigation menu and the color mode work.
+
+Keep these tests few and coarse; test the logic of the pages in unit tests.
+"""
+
+from __future__ import annotations
+
+import time
+from typing import TYPE_CHECKING, Any, Iterator, Literal
+from urllib.parse import urlsplit
+
+import pytest
+import requests
+
+if TYPE_CHECKING:
+    from playwright.sync_api import Browser, ConsoleMessage, Page, Request
+
+pytestmark = pytest.mark.browser
+
+# Console messages that are known and not caused by the page under test.
+KNOWN_CONSOLE_NOISE = (
+    # Tailwind's browser build warns about itself.
+    "cdn.tailwindcss.com should not be used in production",
+    # The navigation includes the search box of the Config page in its requests;
+    # on the other pages htmx reports that it is missing.
+    'The selector "#config-search" on hx-include returned no matches',
+)
+
+# Time to wait for AEOZdash (started by the AEOZ application after it is up) [s].
+AEOZDASH_STARTUP_S = 60
+# Time to wait for page actions [ms].
+PAGE_TIMEOUT_MS = 30000
+
+# Element the navigation swaps the page content into.
+PAGE_CONTENT_SELECTOR = "#page-content"
+# Navigation links.
+NAV_LINK_SELECTOR = "a.aeozdash-nav-link"
+
+
+class DashPage:
+    """A browser page on AEOZdash that records JavaScript errors and foreign requests."""
+
+    def __init__(self, page: Page, base_url: str) -> None:
+        """Wrap a browser page and start recording.
+
+        Args:
+            page: Browser page to use.
+            base_url: Base URL of AEOZdash, e.g. ``http://127.0.0.1:8604``.
+        """
+        self.page = page
+        self.base_url = base_url
+        self.errors: list[str] = []
+        self.foreign_requests: list[str] = []
+        page.set_default_timeout(PAGE_TIMEOUT_MS)
+        page.on("pageerror", lambda exc: self.errors.append(f"pageerror: {exc}"))
+        page.on("console", self._console)
+        page.on("request", self._request)
+
+    def _console(self, message: ConsoleMessage) -> None:
+        """Record console errors that are not known noise."""
+        if message.type != "error":
+            return
+        if any(noise in message.text for noise in KNOWN_CONSOLE_NOISE):
+            return
+        self.errors.append(f"console: {message.text}")
+
+    def _request(self, request: Request) -> None:
+        """Record requests to other hosts than AEOZdash (e.g. a CDN)."""
+        url = urlsplit(request.url)
+        if url.scheme in ("data", "blob"):
+            return
+        if url.netloc != urlsplit(self.base_url).netloc:
+            self.foreign_requests.append(request.url)
+
+    def open(self) -> None:
+        """Open the AEOZdash start page and wait until it is loaded."""
+        self.page.goto(f"{self.base_url}/", wait_until="networkidle")
+
+    def nav_paths(self) -> list[str]:
+        """Return the paths of the navigation links."""
+        paths: list[str] = self.page.eval_on_selector_all(
+            NAV_LINK_SELECTOR, "links => links.map(link => link.getAttribute('hx-get'))"
+        )
+        return paths
+
+    def page_content(self) -> str:
+        """Return the HTML of the page content area."""
+        return self.page.inner_html(PAGE_CONTENT_SELECTOR)
+
+    def open_page(self, path: str) -> int:
+        """Click a navigation link and wait until its content is swapped in.
+
+        The content area is emptied before the click, so content left over from the previous
+        page cannot be mistaken for the new page.
+
+        Args:
+            path: Path of the page, as in the ``hx-get`` attribute of its link.
+
+        Returns:
+            HTTP status of the page request.
+        """
+        from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
+
+        self.page.eval_on_selector(PAGE_CONTENT_SELECTOR, "element => element.replaceChildren()")
+        # The links add query values (e.g. dark=true): compare the path only.
+        with self.page.expect_response(
+            lambda response: urlsplit(response.url).path == path
+        ) as response_info:
+            self.page.click(f"{NAV_LINK_SELECTOR}[hx-get='{path}']")
+        response = response_info.value
+        if response.ok:
+            try:
+                self.page.wait_for_function(
+                    "selector => document.querySelector(selector)?.innerHTML.trim() !== ''",
+                    arg=PAGE_CONTENT_SELECTOR,
+                )
+            except PlaywrightTimeoutError:
+                # Nothing was swapped in; the caller's content check reports it.
+                pass
+        return response.status
+
+    def is_dark(self) -> bool:
+        """Return whether the page is shown in dark mode."""
+        dark: bool = self.page.evaluate("document.documentElement.classList.contains('dark')")
+        return dark
+
+
+def wait_for_aeozdash(base_url: str) -> None:
+    """Wait until AEOZdash answers; the AEOZ application starts it after its own startup."""
+    deadline = time.monotonic() + AEOZDASH_STARTUP_S
+    while time.monotonic() < deadline:
+        try:
+            if requests.get(f"{base_url}/aeozdash/health", timeout=2).status_code == 200:
+                return
+        except requests.RequestException:
+            pass
+        time.sleep(1)
+    pytest.fail(f"AEOZdash at {base_url} did not start within {AEOZDASH_STARTUP_S} s")
+
+
+@pytest.fixture(scope="class")
+def servers(server_setup_for_class: dict[str, Any]) -> dict[str, Any]:
+    """AEOZ application and AEOZdash, started with temporary directories for the test class."""
+    wait_for_aeozdash(str(server_setup_for_class["eosdash_server"]))
+    return server_setup_for_class
+
+
+class TestAEOZdashInBrowser:
+    """AEOZdash pages rendered in headless Chromium."""
+
+    eos_application = "aeoz"
+
+    @pytest.fixture
+    def dash(
+        self, chromium: Browser, servers: dict[str, Any], request: pytest.FixtureRequest
+    ) -> Iterator[DashPage]:
+        """A fresh page; parametrize ``dash`` indirectly with "light" or "dark" for the system.
+
+        ``chromium`` comes before ``servers`` so that a missing browser fails before the servers
+        are started. Each page gets a new browser context: no color mode is stored yet.
+        """
+        color_scheme: Literal["light", "dark"] = (
+            "dark" if getattr(request, "param", "light") == "dark" else "light"
+        )
+        context = chromium.new_context(
+            viewport={"width": 1400, "height": 1000}, color_scheme=color_scheme
+        )
+        try:
+            page = DashPage(context.new_page(), str(servers["eosdash_server"]))
+            page.open()
+            yield page
+        finally:
+            context.close()
+
+    @pytest.mark.parametrize("dash", ["light", "dark"], indirect=True)
+    def test_every_page_renders_without_errors(self, dash: DashPage) -> None:
+        """Every page loads and renders without JavaScript errors and without CDN requests."""
+        paths = dash.nav_paths()
+        assert len(paths) == 8
+        for path in paths:
+            status = dash.open_page(path)
+            assert status == 200, f"{path}: HTTP {status}"
+            assert dash.page_content().strip(), f"{path}: no content rendered"
+        assert dash.errors == []
+        assert dash.foreign_requests == []
+
+    @pytest.mark.parametrize("dash", ["light", "dark"], indirect=True)
+    def test_auto_mode_follows_the_system(self, dash: DashPage, request) -> None:
+        """Without a chosen mode the page follows the system's color scheme."""
+        assert dash.is_dark() == (request.node.callspec.params["dash"] == "dark")
+        assert dash.page.eval_on_selector("[data-aeozdash-mode-select]", "s => s.value") == "auto"
+
+    def test_chosen_mode_is_applied_and_kept(self, dash: DashPage) -> None:
+        """A chosen color mode applies at once and is kept after a reload."""
+        dash.page.select_option("[data-aeozdash-mode-select]", "dark")
+        assert dash.is_dark()
+        dash.open()
+        assert dash.is_dark()
+        assert dash.page.eval_on_selector("[data-aeozdash-mode-select]", "s => s.value") == "dark"
+        dash.page.select_option("[data-aeozdash-mode-select]", "light")
+        assert not dash.is_dark()
+        assert dash.errors == []
+
+    def test_palette_is_fixed(self, dash: DashPage) -> None:
+        """The AEOZ theme is applied and no other Franken UI theme is active."""
+        themes = dash.page.evaluate(
+            "[...document.documentElement.classList].filter(c => c.startsWith('uk-theme-'))"
+        )
+        assert themes == ["uk-theme-aeoz"]
+
+    def test_navigation_menu_on_small_screens(self, dash: DashPage) -> None:
+        """Below 1200 px the navigation is behind the menu button, and the menu opens."""
+        dash.page.set_viewport_size({"width": 900, "height": 900})
+        assert not dash.page.is_visible(NAV_LINK_SELECTOR)
+        dash.page.click("[data-aeozdash-menu-toggle]")
+        assert dash.page.is_visible(NAV_LINK_SELECTOR)
+        paths = dash.nav_paths()
+        assert dash.open_page(paths[0]) == 200
+        # Choosing a page closes the menu again.
+        assert not dash.page.is_visible(NAV_LINK_SELECTOR)
+        assert dash.errors == []
+
+    def test_navigation_updates_title_and_active_link(self, dash: DashPage) -> None:
+        """The page title and the active link follow the navigation."""
+        assert dash.open_page("/aeozdash/plan") == 200
+        assert dash.page.inner_text("[data-aeozdash-page-title]") == "Plan"
+        active = dash.page.eval_on_selector_all(
+            f"{NAV_LINK_SELECTOR}.uk-active", "links => links.map(l => l.dataset.pageTitle)"
+        )
+        assert active == ["Plan"]
+        # The loading overlay is hidden again once the page is there.
+        assert not dash.page.is_visible("#aeozdash-page-loading")

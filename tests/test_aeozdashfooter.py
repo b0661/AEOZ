@@ -27,3 +27,17 @@ def test_footer_docs_link_uses_reachable_host(bind_host, request_host, expected_
     assert link.get_text(strip=True) == f"EOS {expected_host}:8603"
     health.assert_called_once_with(bind_host, 8603)
 
+
+@pytest.mark.parametrize(
+    ("alive", "state"),
+    [("alive", "is-online"), ("Connection refused", "is-offline")],
+)
+def test_footer_status_dot(alive, state):
+    """The status dot shows whether the EOS server answers."""
+    with patch("aeoz.applications.aeozdash.footer.get_alive", return_value=alive):
+        footer = BeautifulSoup(to_xml(Footer("127.0.0.1", 8603, "localhost")), "html.parser")
+
+    dot = footer.find("span", class_="aeozdash-footer-status-dot")
+    assert dot is not None
+    assert state in dot["class"]
+    assert dot["aria-hidden"] == "true"

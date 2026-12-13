@@ -30,6 +30,24 @@
                "port": 1880
            }
        },
+       "applications": {
+           "aeoz": {},
+           "aeozdash": {
+               "plan": {
+                   "visible": {},
+                   "alias": {},
+                   "color": {},
+                   "style": {},
+                   "width": {},
+                   "line_dash": {},
+                   "device_alias": {},
+                   "plan_table_open": false,
+                   "energy_kwh": true,
+                   "factor_percent": true,
+                   "price_minor_unit": true
+               }
+           }
+       },
        "cache": {
            "subpath": "cache",
            "cleanup_interval": 300.0
@@ -606,6 +624,20 @@
            "max_planes": 1
        },
        "server": {
+           "aeoz": {
+               "host": "127.0.0.1",
+               "port": 8603,
+               "verbose": false,
+               "startup_eosdash": true,
+               "eosdash_supervise_interval_sec": 10,
+               "run_as_user": null,
+               "reload": false
+           },
+           "aeozdash": {
+               "host": "127.0.0.1",
+               "port": 8604,
+               "public_url": null
+           },
            "host": "127.0.0.1",
            "port": 8603,
            "verbose": false,

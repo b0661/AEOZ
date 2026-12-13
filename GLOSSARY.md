@@ -19,6 +19,15 @@ the application and server that provides the energy optimization functionality.
 Dashboard for EOS. Also more specifically the application and server that provides the dashboard
 functionality.
 
+**AEOZ application**:
+The independent EOS server of AEOZ, evolved on its own and free of the parent project's code
+structure.
+_Avoid_: AEOZ (alone, for the application), EOS server (for this one)
+
+**AEOZdash**:
+The independent dashboard server of AEOZ that works with the AEOZ application and replaces EOSdash.
+_Avoid_: EOSdash (for this one), dash
+
 **Akkudoktor-EOS**:
 The parent project that AEOZ is a fork of (https://github.com/Akkudoktor-EOS/EOS).
 

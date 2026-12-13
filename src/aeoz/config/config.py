@@ -25,6 +25,7 @@ from platformdirs import user_config_dir, user_data_dir
 
 # settings
 from aeoz.adapter.adapter import AdapterCommonSettings
+from aeoz.applications.applicationsettings import ApplicationsCommonSettings
 from aeoz.config.configabc import (
     ConfigSaveMode,
     SettingsBaseModel,
@@ -350,6 +351,55 @@ class GeneralSettings(SettingsBaseModel):
         return value
 
 
+def cli_server_settings_paths(program: str) -> dict[str, Optional[str]]:
+    """Return the settings the server command line options of a program set.
+
+    The EOS server and EOSdash use the ``server`` settings, the independent AEOZ applications
+    their own ``server.aeoz`` and ``server.aeozdash`` settings (ADR 0017). An option without
+    a setting (``None``) is handled by the program itself.
+
+    Args:
+        program (str): Path of the running program, ``sys.argv[0]``.
+
+    Returns:
+        dict[str, Optional[str]]: Dotted settings path per option name (``host``, ``port``,
+        ``startup_eosdash``, ``run_as_user``, ``reload``).
+    """
+    path = Path(program).as_posix() if program else ""
+    if "/applications/aeozdash/" in path:
+        return {
+            "host": "server.aeozdash.host",
+            "port": "server.aeozdash.port",
+            "startup_eosdash": None,
+            "run_as_user": None,
+            "reload": None,
+        }
+    if "/applications/aeoz/" in path:
+        return {
+            "host": "server.aeoz.host",
+            "port": "server.aeoz.port",
+            "startup_eosdash": "server.aeoz.startup_eosdash",
+            "run_as_user": "server.aeoz.run_as_user",
+            "reload": "server.aeoz.reload",
+        }
+    if "dash" in path:
+        # Config is read from EOSdash
+        return {
+            "host": "server.eosdash_host",
+            "port": "server.eosdash_port",
+            "startup_eosdash": "server.startup_eosdash",
+            "run_as_user": "server.run_as_user",
+            "reload": "server.reload",
+        }
+    return {
+        "host": "server.host",
+        "port": "server.port",
+        "startup_eosdash": "server.startup_eosdash",
+        "run_as_user": "server.run_as_user",
+        "reload": "server.reload",
+    }
+
+
 class SettingsEOS(BaseSettings, PydanticModelNestedValueMixin):
     """Settings for all the EOS.
 
@@ -423,6 +473,9 @@ class SettingsEOS(BaseSettings, PydanticModelNestedValueMixin):
     eosdash: Optional[EOSdashCommonSettings] = Field(
         default=None, json_schema_extra={"description": "EOS-Dash Settings"}
     )
+    applications: Optional[ApplicationsCommonSettings] = Field(
+        default=None, json_schema_extra={"description": "AEOZ Applications Settings"}
+    )
 
     model_config = SettingsConfigDict(
         env_nested_delimiter="__",
@@ -459,6 +512,7 @@ class SettingsEOSDefaults(SettingsEOS):
     utils: UtilsCommonSettings = Field(default_factory=UtilsCommonSettings)
     adapter: AdapterCommonSettings = Field(default_factory=AdapterCommonSettings)
     eosdash: EOSdashCommonSettings = Field(default_factory=EOSdashCommonSettings)
+    applications: ApplicationsCommonSettings = Field(default_factory=ApplicationsCommonSettings)
 
     @model_validator(mode="after")
     def validate_thermal_references(self) -> "SettingsEOSDefaults":
@@ -728,30 +782,14 @@ class ConfigEOS(SingletonMixin, SettingsEOSDefaults):
                     current = current[part]
                 current[parts[-1]] = value
 
-            # Server host
-            if args.host is not None:
-                if "dash" in sys.argv[0]:
-                    # Config is read from EOSdash
-                    set_nested(settings, "server.eosdash_host", args.host)
-                    logger.debug(f"CLI arg: server.eosdash_host set to {args.host}")
-                else:
-                    set_nested(settings, "server.host", args.host)
-                    logger.debug(f"CLI arg: server.host set to {args.host}")
-
-            # Server port
-            if args.port is not None:
-                if "dash" in sys.argv[0]:
-                    # Config is read from EOSdash
-                    set_nested(settings, "server.eosdash_port", args.port)
-                    logger.debug(f"CLI arg: server.eosdash_port set to {args.port}")
-                else:
-                    set_nested(settings, "server.port", args.port)
-                    logger.debug(f"CLI arg: server.port set to {args.port}")
-
-            # Server startup_eosdash
-            if args.startup_eosdash is not None:
-                set_nested(settings, "server.startup_eosdash", args.startup_eosdash)
-                logger.debug(f"CLI arg: server.startup_eosdash set to {args.startup_eosdash}")
+            # Server settings of the running application
+            paths = cli_server_settings_paths(sys.argv[0] if sys.argv else "")
+            for option in ("host", "port", "startup_eosdash"):
+                value = getattr(args, option)
+                path = paths[option]
+                if value is not None and path is not None:
+                    set_nested(settings, path, value)
+                    logger.debug(f"CLI arg: {path} set to {value}")
 
             # Logging level (skip if "none" as that means don't change)
             if args.log_level is not None and args.log_level.lower() != "none":
@@ -762,13 +800,12 @@ class ConfigEOS(SingletonMixin, SettingsEOSDefaults):
                 else:
                     logger.warning(f"Invalid log level '{args.log_level}' ignored")
 
-            if args.run_as_user is not None:
-                set_nested(settings, "server.run_as_user", args.run_as_user)
-                logger.debug(f"CLI arg: server.run_as_user set to {args.run_as_user}")
-
-            if args.reload is not None:
-                set_nested(settings, "server.reload", args.reload)
-                logger.debug(f"CLI arg: server.reload set to {args.reload}")
+            for option in ("run_as_user", "reload"):
+                value = getattr(args, option)
+                path = paths[option]
+                if value is not None and path is not None:
+                    set_nested(settings, path, value)
+                    logger.debug(f"CLI arg: {path} set to {value}")
 
             return settings
 

@@ -1,26 +1,26 @@
 ---
 name: rest-api
-description: Use when adding or changing EOS REST endpoints (FastAPI, `src/aeoz/server/eos.py` and `src/aeoz/server/rest/`). Enforces RFC 7807 problem details via EOSProblem for all errors.
+description: Use when adding or changing EOS REST endpoints (FastAPI, `src/aeoz/applications/aeoz/main.py` and `src/aeoz/applications/aeoz/api/`). Enforces RFC 7807 problem details via EOSProblem for all errors.
 ---
 
 # REST API
 
 ## When to use
 
-- Adding or changing an endpoint in `server/eos.py` or a router in
-  `server/rest/`.
+- Adding or changing an endpoint in `applications/aeoz/main.py` or a router in
+  `applications/aeoz/api/`.
 - Changing how an endpoint reports errors.
 
 ## Errors
 
 EOS answers errors as RFC 7807 problem details (`application/problem+json`
 with `type`, `title`, `status`, `detail`, `instance`), see
-`src/aeoz/server/rest/error.py`.
+`src/aeoz/applications/aeoz/api/error.py`.
 
 - Raise `EOSProblem`, **never** FastAPI's `HTTPException`:
 
   ```python
-  from aeoz.server.rest.error import EOSProblem
+  from aeoz.applications.aeoz.api.error import EOSProblem
 
   try:
       value = get_config().get_nested_value(path)

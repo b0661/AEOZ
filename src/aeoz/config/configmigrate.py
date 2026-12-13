@@ -492,6 +492,18 @@ def _migrate_config_entity_device_positions(config_data: Dict[str, Any]) -> Dict
 
 
 # -----------------------------
+# Global migration copy map constant
+# -----------------------------
+# key: JSON path of an existing setting, value: model path the setting is copied to.
+# Unlike the migration map, the setting also stays at its own path. It is copied (after its own
+# migration) only if the configuration data has no value at the new path yet.
+MIGRATION_COPY_MAP: Dict[str, str] = {
+    # AEOZdash starts with the plan page settings of EOSdash, EOSdash keeps them (ADR 0017).
+    "eosdash/plan": "applications/aeozdash/plan",
+}
+
+
+# -----------------------------
 # Global migration map constant
 # -----------------------------
 # key: old JSON path, value: either
@@ -792,6 +804,25 @@ def migrate_config_data(config_data: Dict[str, Any]) -> "SettingsEOSDefaults":
     auto_count += _migrate_matching_fields(
         config_data, new_config, migrated_source_paths, skipped_paths
     )
+
+    # 3) Copy settings that are also used at a new path
+    for old_path, new_path in MIGRATION_COPY_MAP.items():
+        if _get_json_nested_value(config_data, old_path) is None:
+            continue
+        if _get_json_nested_value(config_data, new_path) is not None:
+            logger.debug(f"Migration copy: '{new_path}' is already set, not copying '{old_path}'")
+            continue
+        try:
+            value = new_config.get_nested_value(old_path)
+            if isinstance(value, BaseModel):
+                value = value.model_dump()
+            new_config.set_nested_value(new_path, value)
+            mapped_count += 1
+            logger.debug(f"✅ Migrated copy '{old_path}' → '{new_path}' = {value!r}")
+        except Exception as e:
+            logger.opt(exception=True).warning(
+                f"Failed copy migration '{old_path}' -> '{new_path}': {e}"
+            )
     SettingsEOSDefaults.model_validate(new_config)
 
     # The controllers' former measurement_sources need the migrated devices and measurement lists
@@ -800,13 +831,13 @@ def migrate_config_data(config_data: Dict[str, Any]) -> "SettingsEOSDefaults":
     except Exception as e:
         logger.opt(exception=True).error(f"Failed to migrate measurement_sources: {e}")
 
-    # 3) Ensure version
+    # 4) Ensure version
     try:
         new_config.set_nested_value("general/version", __version__)
     except Exception as e:
         logger.warning(f"Could not set version on new configuration model: {e}")
 
-    # 4) Log final migration summary
+    # 5) Log final migration summary
     logger.info(
         f"Migration summary: "
         f"mapped fields: {mapped_count}, automatically migrated: {auto_count}, skipped: {len(skipped_paths)}"

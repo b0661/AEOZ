@@ -64,8 +64,8 @@ AEOZ_SETTINGS: list[tuple[str, str]] = [
     ("src/aeoz/config/config.py", r'APP_ENV_DATA_DIR: ClassVar\[str\] = "AEOZ_DATA_DIR"'),
     ("src/aeoz/config/config.py", r'APP_ENV_CONFIG_DIR: ClassVar\[str\] = "AEOZ_CONFIG_DIR"'),
     ("README.md", r"https://aeoz\.readthedocs\.io/"),
-    ("Makefile", r"-m aeoz\.server\.eos\b"),
-    ("Dockerfile", r'"-m", "aeoz\.server\.eos"'),
+    ("Makefile", r"-m aeoz\.applications\.aeoz\.main\b"),
+    ("Dockerfile", r'"-m", "aeoz\.applications\.aeoz\.main"'),
 ]
 
 COMPOSE_IMAGE = re.compile(r"(?m)^\s*image:\s*[\"']?([^\"'\s:]+)")

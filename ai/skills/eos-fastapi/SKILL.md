@@ -17,15 +17,15 @@ ecommendations.
 
 The EOS REST server is implemented in:
 
-- `src/aeoz/server/eos.py`: Main FastAPI application and server lifecycle.
-- `src/aeoz/server/rest/`: REST routers and API-specific functionality.
+- `src/aeoz/applications/aeoz/main.py`: Main FastAPI application and server lifecycle.
+- `src/aeoz/applications/aeoz/api/`: REST routers and API-specific functionality.
+- `src/aeoz/applications/aeoz/api/error.py`: EOS problem details and exception handlers.
 - `src/aeoz/server/server.py`: Server-related operating system functionality.
 - `src/aeoz/server/retentionmanager.py`: Periodic background tasks.
-- `src/aeoz/server/rest/error.py`: EOS problem details and exception handlers.
 
 Follow the existing architecture.
 
-- Keep endpoint implementations in dedicated routers under `server/rest/` when appropriate.
+- Keep endpoint implementations in dedicated routers under `aeoz/api/` when appropriate.
 - Avoid adding unrelated business logic to the main server module.
 - Keep HTTP-specific concerns in the REST layer.
 - Keep domain logic in the appropriate EOS domain modules.

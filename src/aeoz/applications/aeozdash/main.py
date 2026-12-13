@@ -1,0 +1,747 @@
+import argparse
+import os
+import sys
+import traceback
+from pathlib import Path
+
+import psutil
+import uvicorn
+from fasthtml.common import Base, FileResponse, JSONResponse, Script
+from loguru import logger
+from monsterui.core import FastHTML, Theme
+from starlette.middleware import Middleware
+from starlette.requests import Request
+
+# Pages
+from aeoz.applications.aeozdash.about import About
+from aeoz.applications.aeozdash.admin import Admin
+
+# helpers
+from aeoz.applications.aeozdash.bokeh import BokehJS
+from aeoz.applications.aeozdash.components import Page
+from aeoz.applications.aeozdash.configuration import Configuration, config_options
+from aeoz.applications.aeozdash.context import (
+    IngressMiddleware,
+    safe_asset_path,
+)
+from aeoz.applications.aeozdash.control import (
+    Control,
+    DiagnosticsPartial,
+    EventsPartial,
+    StatusPartial,
+)
+from aeoz.applications.aeozdash.footer import Footer
+from aeoz.applications.aeozdash.plan import Plan
+from aeoz.applications.aeozdash.prediction import Prediction
+from aeoz.applications.aeozdash.profile import Profile
+from aeoz.applications.aeozdash.wizard import Wizard
+from aeoz.core.coreabc import get_config
+from aeoz.core.logabc import LOGGING_LEVELS
+from aeoz.core.logging import logging_track_config
+from aeoz.core.version import __version__
+from aeoz.server.server import (
+    drop_root_privileges,
+    get_default_host,
+    wait_for_port_free,
+)
+from aeoz.utils.stringutil import str2bool
+
+# Config is the EOS configuration
+# Config uses sysv args for initialisation
+# sysv host and port is set for AEOZdash but expected to be set for the EOS
+config_eos = get_config(init=True)
+
+
+# ------------------------------------
+# Logging configuration at import time
+# ------------------------------------
+
+logger.remove()
+logging_track_config(config_eos, "logging", None, None)
+config_eos.track_nested_value("/logging", logging_track_config)
+
+
+# ----------------------------
+# Safe argparse at import time
+# ----------------------------
+
+parser = argparse.ArgumentParser(description="Start AEOZdash server.")
+
+parser.add_argument(
+    "--host",
+    type=str,
+    help="Host for the AEOZdash server (default: value from config)",
+)
+parser.add_argument(
+    "--port",
+    type=int,
+    help="Port for the AEOZdash server (default: value from config)",
+)
+parser.add_argument(
+    "--eos-host",
+    type=str,
+    help="Host of the EOS server (default: value from config)",
+)
+parser.add_argument(
+    "--eos-port",
+    type=int,
+    help="Port of the EOS server (default: value from config)",
+)
+parser.add_argument(
+    "--log_level",
+    type=str,
+    default="INFO",
+    help='Log level for the server. Options: "critical", "error", "warning", "info", "debug", "trace" (default: "INFO")',
+)
+parser.add_argument(
+    "--access_log",
+    type=str2bool,
+    default=False,
+    help="Enable or disable access logging. Options: True or False (default: False)",
+)
+parser.add_argument(
+    "--reload",
+    type=str2bool,
+    default=False,
+    help="Enable or disable auto-reload. Useful for development. Options: True or False (default: False)",
+)
+parser.add_argument(
+    "--run_as_user",
+    type=str,
+    help="The unprivileged user account the AEOZdash server shall run if started in root-level.",
+)
+
+
+# Command line arguments
+args: argparse.Namespace
+args_unknown: list[str]
+args, args_unknown = parser.parse_known_args()
+
+
+# -----------------------------
+# Prepare config at import time
+# -----------------------------
+
+# Set EOS config to actual environment variable & config file content
+config_eos.reset_settings()
+
+# Setup parameters from args, config_eos and default
+# Remember parameters in config
+config_aeozdash = {}
+
+# Setup AEOZdash logging level - first to have the other logging messages logged
+# - log level
+if args and args.log_level is not None:
+    config_aeozdash["log_level"] = args.log_level.upper()
+else:
+    config_aeozdash["log_level"] = "info"
+# Ensure log_level from command line is in config settings
+if config_aeozdash["log_level"] in LOGGING_LEVELS:
+    # Setup console logging level using nested value
+    # - triggers logging configuration by logging_track_config
+    config_eos.set_nested_value("logging/console_level", config_aeozdash["log_level"])
+    logger.debug(
+        f"logging/console_level configuration set by argument to {config_aeozdash['log_level']}"
+    )
+
+# Setup EOS server host
+if args and args.eos_host:
+    config_aeozdash["eos_host"] = args.eos_host
+elif config_eos.server.aeoz.host:
+    config_aeozdash["eos_host"] = str(config_eos.server.aeoz.host)
+else:
+    config_aeozdash["eos_host"] = get_default_host()
+
+# Setup EOS server port
+if args and args.eos_port:
+    config_aeozdash["eos_port"] = args.eos_port
+elif config_eos.server.aeoz.port:
+    config_aeozdash["eos_port"] = config_eos.server.aeoz.port
+else:
+    config_aeozdash["eos_port"] = 8603
+
+# - AEOZdash host
+if args and args.host:
+    config_aeozdash["aeozdash_host"] = args.host
+elif config_eos.server.aeozdash.host:
+    config_aeozdash["aeozdash_host"] = str(config_eos.server.aeozdash.host)
+else:
+    config_aeozdash["aeozdash_host"] = get_default_host()
+
+# - EOS port
+if args and args.port:
+    config_aeozdash["aeozdash_port"] = args.port
+elif config_eos.server.aeozdash.port:
+    config_aeozdash["aeozdash_port"] = config_eos.server.aeozdash.port
+else:
+    config_aeozdash["aeozdash_port"] = 8604
+
+# - access log
+if args and args.access_log:
+    config_aeozdash["access_log"] = args.access_log
+else:
+    config_aeozdash["access_log"] = False
+
+# - reload
+if args is None and args.reload is None:
+    config_aeozdash["reload"] = False
+else:
+    config_aeozdash["reload"] = args.reload
+
+
+# ---------------------
+# Prepare FastHTML app
+# ---------------------
+
+# The favicon for AEOZdash
+favicon_filepath = Path(__file__).parent.joinpath("assets/favicon/favicon.ico")
+if not favicon_filepath.exists():
+    raise ValueError(f"Does not exist {favicon_filepath}")
+
+
+# Add Bokeh headers
+# Get frankenui and tailwind headers via CDN using Theme.green.headers()
+hdrs = (
+    *BokehJS,
+    Theme.green.headers(highlightjs=True),
+    # Keep the scroll position when a control on the page replaces the page content.
+    # Without this the content is shorter for a moment (plots not yet rendered,
+    # sections closed) and the browser clamps the scroll position to the bottom.
+    Script("""
+    (function () {
+        let saved = null;
+        function scroller(el) {
+            for (let e = el.parentElement; e; e = e.parentElement) {
+                const overflowY = getComputedStyle(e).overflowY;
+                if (overflowY === "auto" || overflowY === "scroll") return e;
+            }
+            return document.scrollingElement;
+        }
+        document.addEventListener("htmx:beforeSwap", (evt) => {
+            const target = evt.detail.target;
+            const elt = (evt.detail.requestConfig && evt.detail.requestConfig.elt) || evt.detail.elt;
+            saved = null;
+            // Only for controls inside the page content, navigation still starts at the top
+            if (!target || target.id !== "page-content" || !elt || !target.contains(elt)) return;
+            const s = scroller(target);
+            saved = { target: target, s: s, top: s.scrollTop };
+            target.style.minHeight = target.offsetHeight + "px";
+        });
+        document.addEventListener("htmx:afterSettle", () => {
+            if (!saved) return;
+            const { target, s, top } = saved;
+            saved = null;
+            s.scrollTop = top;
+            // Give the plots time to render before the content may shrink again
+            setTimeout(() => { target.style.minHeight = ""; }, 1500);
+        });
+    })();
+    """),
+)
+
+# The AEOZdash application
+app: FastHTML = FastHTML(
+    title="AEOZdash",  # Default page title
+    hdrs=hdrs,  # Additional FT elements to add to <HEAD>
+    # htmx=True,  # Include HTMX header?
+    htmx4=False,  # Stay at HTMX2. @TODO convert AEOZdash to HTMX4
+    middleware=[Middleware(IngressMiddleware)],
+    secret_key=os.getenv("AEOZ_SERVER__AEOZDASH_SESSKEY"),  # Signing key for sessions
+)
+
+
+logger.info(
+    "FastHTML application: id={}, middleware={}",
+    id(app),
+    [
+        f"{m.cls.__module__}.{m.cls.__qualname__}"
+        for m in app.user_middleware
+    ],
+)
+
+
+def eos_server() -> tuple[str, int]:
+    """Retrieves the EOS server host and port configuration.
+
+    Takes values from `config_eos.server` or default.
+
+    Returns:
+        tuple[str, int]: A tuple containing:
+            - `eos_host` (str): The EOS server hostname or IP.
+            - `eos_port` (int): The EOS server port.
+    """
+    return config_aeozdash["eos_host"], config_aeozdash["eos_port"]
+
+
+# -------------------------------------------------------------------
+# Routes
+# -------------------------------------------------------------------
+
+
+@app.get("/favicon.ico")
+def get_aeozdash_favicon(request: Request):  # type: ignore
+    """Get the AEOZdash favicon.
+
+    Args:
+        request (Request): The incoming FastHTML request.
+
+    Returns:
+        FileResponse: The favicon file.
+    """
+    return FileResponse(path=favicon_filepath)
+
+
+@app.get("/")
+def get_aeozdash(request: Request):  # type: ignore
+    """Serve the main AEOZdash page with navigation links.
+
+    Args:
+        request (Request): The incoming FastHTML request.
+
+    Returns:
+        Page: The main dashboard page with navigation links and footer.
+    """
+    root_path: str = request.scope.get("root_path", "")
+
+    return (
+        Base(href=f"{root_path}/") if root_path else None,
+        Page(
+            None,
+            {
+                "Plan": "/aeozdash/plan",
+                "Prediction": "/aeozdash/prediction",
+                "Config": "/aeozdash/configuration",
+                "Profiles": "/aeozdash/profile",
+                "Control": "/aeozdash/control",
+                "Setup": "/aeozdash/wizard",
+                "Admin": "/aeozdash/admin",
+                "About": "/aeozdash/about",
+            },
+            About(*eos_server()),
+            Footer(*eos_server(), request.url.hostname or "localhost"),
+            "/aeozdash/footer",
+        ),
+    )
+
+
+@app.get("/aeozdash/footer")
+def get_aeozdash_footer(request: Request):  # type: ignore
+    """Serve the AEOZdash Footer information.
+
+    Args:
+        request (Request): The incoming FastHTML request.
+
+    Returns:
+        Footer: The Footer component.
+    """
+    return Footer(*eos_server(), request.url.hostname or "localhost")
+
+
+@app.get("/aeozdash/about")
+def get_aeozdash_about(request: Request):  # type: ignore
+    """Serve the AEOZdash About page.
+
+    Args:
+        request (Request): The incoming FastHTML request.
+
+    Returns:
+        About: The About page component.
+    """
+    return About(*eos_server())
+
+
+@app.get("/aeozdash/admin")
+def get_aeozdash_admin(request: Request):  # type: ignore
+    """Serve the AEOZdash Admin page.
+
+    Args:
+        request (Request): The incoming FastHTML request.
+
+    Returns:
+        Admin: The Admin page component.
+    """
+    return Admin(*eos_server())
+
+
+@app.post("/aeozdash/admin")
+def post_aeozdash_admin(request: Request, data: dict):  # type: ignore
+    """Provide control data to the Admin page.
+
+    Args:
+        request (Request): The incoming FastHTML request.
+        data (dict): User-submitted data from the Admin page.
+
+    Returns:
+        Admin: The Admin page component.
+    """
+    return Admin(*eos_server(), data)
+
+
+@app.get("/aeozdash/configuration/options/{options_source:path}")
+def get_aeozdash_configuration_options(  # type: ignore
+    request: Request,
+    options_source: str,
+    search: str = "",
+    select_id: str = "",
+    name: str = "",
+    current: str = "",
+):
+    """Serve a filtered <select> fragment for a select_lazy config field."""
+    return config_options(options_source, search, select_id, name, current)
+
+
+@app.get("/aeozdash/configuration")
+def get_aeozdash_configuration(request: Request):  # type: ignore
+    """Serve the AEOZdash Configuration page.
+
+    Only the search term and the value to show expanded are taken from the query (e.g.
+    ``?search=latitude`` as sent by the search box, or
+    ``?open=adapter.control.controllers.inverter1`` from a link), so a GET never triggers a
+    configuration action.
+
+    Args:
+        request (Request): The incoming FastHTML request.
+
+    Returns:
+        Configuration: The Configuration page component.
+    """
+    return Configuration(
+        *eos_server(),
+        {
+            "search": request.query_params.get("search", ""),
+            "open": request.query_params.get("open", ""),
+        },
+    )
+
+
+@app.put("/aeozdash/configuration")
+def put_aeozdash_configuration(request: Request, data: dict):  # type: ignore
+    """Update a configuration key/value pair.
+
+    Args:
+        request (Request): The incoming FastHTML request.
+        data (dict): Dictionary containing 'key' and 'value' to trigger configuration update.
+
+    Returns:
+        Configuration: The Configuration page component with updated configuration, or the
+            setup wizard if the update was sent from the wizard.
+    """
+    if data.get("wizard_step"):
+        return Wizard(*eos_server(), data)
+    return Configuration(*eos_server(), data)
+
+
+@app.post("/aeozdash/configuration")
+def post_aeozdash_configuration(request: Request, data: dict):  # type: ignore
+    """Provide control data to the configuration page.
+
+    Args:
+        request (Request): The incoming FastHTML request.
+        data (dict): User-submitted data from the configuration page.
+
+    Returns:
+        Configuration: The Configuration page component with updated configuration.
+    """
+    return Configuration(*eos_server(), data)
+
+
+@app.get("/aeozdash/profile")
+def get_aeozdash_profile(request: Request, data: dict):  # type: ignore
+    """Serve the AEOZdash battery profile page.
+
+    Args:
+        request (Request): The incoming FastHTML request.
+        data (dict): Optional query data (e.g. dark mode).
+
+    Returns:
+        Profile: The battery profile page component.
+    """
+    return Profile(*eos_server(), data)
+
+
+@app.post("/aeozdash/profile")
+def post_aeozdash_profile(request: Request, data: dict):  # type: ignore
+    """Run an action of the battery profile page (select, save, save as, delete).
+
+    Args:
+        request (Request): The incoming FastHTML request.
+        data (dict): User-submitted data from the battery profile page.
+
+    Returns:
+        Profile: The battery profile page component.
+    """
+    return Profile(*eos_server(), data)
+
+
+@app.get("/aeozdash/wizard")
+def get_aeozdash_wizard(request: Request, data: dict):  # type: ignore
+    """Serve the AEOZdash setup wizard.
+
+    Args:
+        request (Request): The incoming FastHTML request.
+        data (dict): Optional query data, the step to show in 'wizard_step'.
+
+    Returns:
+        Wizard: The setup wizard page component.
+    """
+    return Wizard(*eos_server(), data)
+
+
+@app.post("/aeozdash/wizard")
+def post_aeozdash_wizard(request: Request, data: dict):  # type: ignore
+    """Provide control data to the setup wizard.
+
+    Args:
+        request (Request): The incoming FastHTML request.
+        data (dict): User-submitted data from the setup wizard.
+
+    Returns:
+        Wizard: The setup wizard page component.
+    """
+    return Wizard(*eos_server(), data)
+
+
+@app.get("/aeozdash/plan")
+def get_aeozdash_plan(request: Request, data: dict):  # type: ignore
+    """Serve the AEOZdash Plan page.
+
+    Args:
+        request (Request): The incoming FastHTML request.
+        data (dict): Optional query data.
+
+    Returns:
+        Plan: The Plan page component.
+    """
+    return Plan(*eos_server(), data)
+
+
+@app.post("/aeozdash/plan")
+def post_aeozdash_plan(request: Request, data: dict):  # type: ignore
+    """Provide control data to the Plan page.
+
+    Args:
+        request (Request): The incoming FastHTML request.
+        data (dict): User-submitted data from the Plan page.
+
+    Returns:
+        Plan: The Plan page component.
+    """
+    return Plan(*eos_server(), data)
+
+
+@app.get("/aeozdash/control")
+def get_aeozdash_control(request: Request, data: dict):  # type: ignore
+    """Serve the AEOZdash Control page.
+
+    Args:
+        request (Request): The incoming FastHTML request.
+        data (dict): Optional query data (selected ``device_id``, dark mode).
+
+    Returns:
+        Control: The Control page component.
+    """
+    return Control(*eos_server(), data)
+
+
+@app.post("/aeozdash/control")
+def post_aeozdash_control(request: Request, data: dict):  # type: ignore
+    """Serve the AEOZdash Control page for the selected device controller.
+
+    Args:
+        request (Request): The incoming FastHTML request.
+        data (dict): User-submitted data (selected ``device_id``, dark mode).
+
+    Returns:
+        Control: The Control page component.
+    """
+    return Control(*eos_server(), data)
+
+
+@app.get("/aeozdash/control/status")
+def get_aeozdash_control_status(request: Request, data: dict):  # type: ignore
+    """Serve the status of one device controller (polled by the Control page).
+
+    Args:
+        request (Request): The incoming FastHTML request.
+        data (dict): Query data with the ``device_id``.
+
+    Returns:
+        StatusPartial: The status content.
+    """
+    return StatusPartial(*eos_server(), data)
+
+
+@app.get("/aeozdash/control/diagnostics")
+def get_aeozdash_control_diagnostics(request: Request, data: dict):  # type: ignore
+    """Serve the diagnostic graphs of one device controller (polled by the Control page).
+
+    Args:
+        request (Request): The incoming FastHTML request.
+        data (dict): Query data with the ``device_id`` and dark mode.
+
+    Returns:
+        DiagnosticsPartial: The diagnostic graphs.
+    """
+    return DiagnosticsPartial(*eos_server(), data)
+
+
+@app.get("/aeozdash/control/events")
+def get_aeozdash_control_events(request: Request, data: dict):  # type: ignore
+    """Serve the raw diagnostic events of one device controller (polled by the Control page).
+
+    Args:
+        request (Request): The incoming FastHTML request.
+        data (dict): Query data with the ``device_id``.
+
+    Returns:
+        EventsPartial: The events table.
+    """
+    return EventsPartial(*eos_server(), data)
+
+
+@app.get("/aeozdash/prediction")
+def get_aeozdash_prediction(request: Request, data: dict):  # type: ignore
+    """Serve the AEOZdash Prediction page.
+
+    Args:
+        request (Request): The incoming FastHTML request.
+        data (dict): Optional query data.
+
+    Returns:
+        Prediction: The Prediction page component.
+    """
+    return Prediction(*eos_server(), data)
+
+
+@app.get("/aeozdash/health")
+def get_aeozdash_health(request: Request):  # type: ignore
+    """Health check endpoint to verify the AEOZdash server is alive.
+
+    Args:
+        request (Request): The incoming FastHTML request.
+
+    Returns:
+        JSONResponse: Server status including PID and version.
+    """
+    return JSONResponse(
+        {
+            "status": "alive",
+            "pid": psutil.Process().pid,
+            "version": __version__,
+        }
+    )
+
+
+@app.get("/aeozdash/assets/{filepath:path}")
+def get_aeozdash_assets(request: Request, filepath: str):  # type: ignore
+    """Serve static assets for AEOZdash safely.
+
+    Args:
+        request (Request): The incoming FastHTML request.
+        filepath (str): Relative path of the asset under dash/assets/.
+
+    Returns:
+        FileResponse: The requested asset file if it exists.
+
+    Raises:
+        404: If the file does not exist.
+        403: If the file path is forbidden (directory traversal attempt).
+    """
+    try:
+        asset_filepath = safe_asset_path(filepath)
+    except ValueError:
+        return JSONResponse({"error": "Forbidden"}, status_code=403)
+
+    if not asset_filepath.exists() or not asset_filepath.is_file():
+        return JSONResponse({"error": "File not found"}, status_code=404)
+
+    return FileResponse(path=asset_filepath)
+
+
+# ----------------------
+# Run the AEOZdash server
+# ----------------------
+
+
+def run_aeozdash() -> None:
+    """Run the AEOZdash server with the specified configurations.
+
+    This function starts the AEOZdash server using the Uvicorn ASGI server. It accepts
+    arguments for the host, port, log level, access log, and reload options. The
+    log level is converted to lowercase to ensure compatibility with Uvicorn's
+    expected log level format. If an error occurs while attempting to bind the
+    server to the specified host and port, an error message is logged and the
+    application exits.
+
+    Returns:
+        None
+    """
+    if args:
+        run_as_user = args.run_as_user
+    else:
+        run_as_user = None
+
+    # Drop root privileges if running as root
+    drop_root_privileges(run_as_user=run_as_user)
+
+    # Wait for AEOZdash port to be free - e.g. in case of restart
+    wait_for_port_free(config_aeozdash["aeozdash_port"], timeout=120, waiting_app_name="AEOZdash")
+
+    # Normalize log_level to uvicorn log level
+    VALID_UVICORN_LEVELS = {"critical", "error", "warning", "info", "debug", "trace"}
+    uv_log_level = config_aeozdash["log_level"].lower()
+    if uv_log_level == "none":
+        uv_log_level = "critical"  # effectively disables logging
+    elif uv_log_level not in VALID_UVICORN_LEVELS:
+        uv_log_level = "info"  # fallback
+
+    logger.info(
+        f"Starting AEOZdash server on {config_aeozdash['aeozdash_host']}:{config_aeozdash['aeozdash_port']}"
+    )
+
+    try:
+        uvicorn.run(
+            "aeoz.applications.aeozdash.main:app", # for reload do not use app here
+            host=config_aeozdash["aeozdash_host"],
+            port=config_aeozdash["aeozdash_port"],
+            log_level=uv_log_level,
+            access_log=config_aeozdash["access_log"],
+            reload=config_aeozdash["reload"],
+            proxy_headers=True,
+            forwarded_allow_ips="*",
+        )
+    except Exception as e:
+        logger.error(
+            f"Could not bind to host {config_aeozdash['aeozdash_host']}:{config_aeozdash['aeozdash_port']}. Error: {e}"
+        )
+        raise e
+
+
+def main() -> None:
+    """Parse command-line arguments and start the AEOZdash server with the specified options.
+
+    This function sets up the argument parser to accept command-line arguments for
+    host, port, log_level, access_log, and reload. It uses default values from the
+    config module if arguments are not provided. After parsing the arguments,
+    it starts the AEOZdash server with the specified configurations.
+
+    Command-line Arguments:
+    --host (str): Host for the AEOZdash server (default: value from config).
+    --port (int): Port for the AEOZdash server (default: value from config).
+    --eos-host (str): Host for the EOS server (default: value from config).
+    --eos-port (int): Port for the EOS server (default: value from config).
+    --log_level (str): Log level for the server. Options: "critical", "error", "warning", "info", "debug", "trace" (default: "info").
+    --access_log (bool): Enable or disable access log. Options: True or False (default: False).
+    --reload (bool): Enable or disable auto-reload. Useful for development. Options: True or False (default: False).
+    """
+    try:
+        run_aeozdash()
+    except Exception as ex:
+        error_msg = f"Failed to run AEOZdash: {ex}"
+        logger.error(error_msg)
+        traceback.print_exc()
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

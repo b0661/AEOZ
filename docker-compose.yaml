@@ -21,11 +21,11 @@ services:
       - MKL_NUM_THREADS=1
       - PIP_PROGRESS_BAR=off
       - PIP_NO_COLOR=1
-      - AEOZ_SERVER__EOSDASH_SESSKEY=s3cr3t
-      - AEOZ_SERVER__HOST=0.0.0.0
-      - AEOZ_SERVER__PORT=8603
-      - AEOZ_SERVER__EOSDASH_HOST=0.0.0.0
-      - AEOZ_SERVER__EOSDASH_PORT=8604
+      - AEOZ_SERVER__AEOZDASH_SESSKEY=s3cr3t
+      - AEOZ_SERVER__AEOZ__HOST=0.0.0.0
+      - AEOZ_SERVER__AEOZ__PORT=8603
+      - AEOZ_SERVER__AEOZDASH__HOST=0.0.0.0
+      - AEOZ_SERVER__AEOZDASH__PORT=8604
       - DOCKER_COMPOSE_DATA_DIR=${HOME}/.local/share/AEOZ
     ulimits:
       nproc: 65535
@@ -35,8 +35,8 @@ services:
     restart: unless-stopped
     ports:
       # Configure what ports to expose on host
-      - "${AEOZ_SERVER__PORT}:8603"
-      - "${AEOZ_SERVER__EOSDASH_PORT}:8604"
+      - "${AEOZ_SERVER__AEOZ__PORT}:8603"
+      - "${AEOZ_SERVER__AEOZDASH__PORT}:8604"
 
     # Volume mount configuration
     volumes:

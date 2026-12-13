@@ -28,6 +28,7 @@ develop/getting_started.md
 
 develop/CONTRIBUTING.md
 develop/install.md
+develop/applications.md
 eos/setup.md
 eos/configuration.md
 develop/update.md

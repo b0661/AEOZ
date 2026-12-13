@@ -8,7 +8,7 @@
       "name": "Apache 2.0",
       "url": "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
-    "version": "v0.3.2.dev2612091874181317"
+    "version": "v0.3.2.dev2612140484755113"
   },
   "paths": {
     "/v1/measurement/battery-capacity/{battery_id}": {
@@ -4147,6 +4147,295 @@
   },
   "components": {
     "schemas": {
+      "AEOZCommonSettings": {
+        "properties": {},
+        "type": "object",
+        "title": "AEOZCommonSettings",
+        "description": "AEOZ application settings.\n\nSettings of the AEOZ application that are not server settings. Server settings are in\n``server/aeoz``. There are none yet."
+      },
+      "AEOZServerSettings": {
+        "properties": {
+          "host": {
+            "type": "string",
+            "title": "Host",
+            "description": "AEOZ application IP address. Defaults to 127.0.0.1.",
+            "default": "127.0.0.1",
+            "examples": [
+              "127.0.0.1",
+              "localhost"
+            ]
+          },
+          "port": {
+            "type": "integer",
+            "title": "Port",
+            "description": "AEOZ application IP port number. Defaults to 8603.",
+            "default": 8603,
+            "examples": [
+              8603
+            ]
+          },
+          "verbose": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verbose",
+            "description": "Enable debug output",
+            "default": false
+          },
+          "startup_eosdash": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Startup Eosdash",
+            "description": "AEOZ application starts AEOZdash. Defaults to True.",
+            "default": true
+          },
+          "eosdash_supervise_interval_sec": {
+            "type": "integer",
+            "title": "Eosdash Supervise Interval Sec",
+            "description": "Supervision interval of the AEOZ application to supervise AEOZdash [seconds].",
+            "default": 10,
+            "examples": [
+              10
+            ]
+          },
+          "run_as_user": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run As User",
+            "description": "The name of the target user to switch to. If ``None`` (default), the current effective user is used and no privilege change is attempted.",
+            "examples": [
+              null,
+              "user"
+            ]
+          },
+          "reload": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reload",
+            "description": "Enable server auto-reload for debugging or development. Default is False. Monitors the package directory for changes and reloads the server.",
+            "default": false,
+            "examples": [
+              true
+            ]
+          }
+        },
+        "type": "object",
+        "title": "AEOZServerSettings",
+        "description": "Server settings of the AEOZ application (``server/aeoz``)."
+      },
+      "AEOZdashCommonSettings": {
+        "properties": {
+          "plan": {
+            "$ref": "#/components/schemas/AEOZdashPlanSettings",
+            "description": "Plan page settings."
+          }
+        },
+        "type": "object",
+        "title": "AEOZdashCommonSettings",
+        "description": "AEOZdash application settings.\n\nSettings of AEOZdash that are not server settings. Server settings are in\n``server/aeozdash``."
+      },
+      "AEOZdashPlanSettings": {
+        "properties": {
+          "visible": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "type": "object",
+            "title": "Visible",
+            "description": "Visibility of solution chart columns and commands.",
+            "examples": [
+              {
+                "grid_feedin_energy_wh": false
+              }
+            ]
+          },
+          "alias": {
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 32,
+              "minLength": 1
+            },
+            "type": "object",
+            "title": "Alias",
+            "description": "Display names of solution chart columns and commands.",
+            "examples": [
+              {
+                "mode_SELF_CONSUMPTION": "Self consumption"
+              }
+            ]
+          },
+          "color": {
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "^#[0-9A-Fa-f]{6}$"
+            },
+            "type": "object",
+            "title": "Color",
+            "description": "Colors of solution chart columns and commands (#RRGGBB).",
+            "examples": [
+              {
+                "battery1_soc_factor": "#DAA520"
+              }
+            ]
+          },
+          "style": {
+            "additionalProperties": {
+              "type": "string",
+              "enum": [
+                "line",
+                "bar"
+              ]
+            },
+            "type": "object",
+            "title": "Style",
+            "description": "Chart type of solution chart columns and commands.",
+            "examples": [
+              {
+                "pvforecast_ac_energy_wh": "bar"
+              }
+            ]
+          },
+          "width": {
+            "additionalProperties": {
+              "type": "integer",
+              "maximum": 5.0,
+              "minimum": 1.0
+            },
+            "type": "object",
+            "title": "Width",
+            "description": "Line width (1..5) of solution chart columns and commands.",
+            "examples": [
+              {
+                "loadforecast_energy_wh": 3
+              }
+            ]
+          },
+          "line_dash": {
+            "additionalProperties": {
+              "type": "string",
+              "enum": [
+                "solid",
+                "dashed",
+                "dotted"
+              ]
+            },
+            "type": "object",
+            "title": "Line Dash",
+            "description": "Line dash of solution chart columns and commands.",
+            "examples": [
+              {
+                "elec_price_amt_kwh": "dotted"
+              }
+            ]
+          },
+          "device_alias": {
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 32,
+              "minLength": 1
+            },
+            "type": "object",
+            "title": "Device Alias",
+            "description": "Display names of devices (device id -> name) on the plan page.",
+            "examples": [
+              {
+                "battery1": "House battery"
+              }
+            ]
+          },
+          "plan_table_open": {
+            "type": "boolean",
+            "title": "Plan Table Open",
+            "description": "Energy management plan table open on page load. Defaults to False.",
+            "default": false
+          },
+          "energy_kwh": {
+            "type": "boolean",
+            "title": "Energy Kwh",
+            "description": "Energy in kWh instead of Wh in the solution chart. Defaults to True.",
+            "default": true
+          },
+          "factor_percent": {
+            "type": "boolean",
+            "title": "Factor Percent",
+            "description": "Factors in % instead of 0.0..1.0 in the solution chart. Defaults to True.",
+            "default": true
+          },
+          "price_minor_unit": {
+            "type": "boolean",
+            "title": "Price Minor Unit",
+            "description": "Electricity price in the minor unit of the currency per kWh (e.g. ct/kWh for EUR, Rp./kWh for CHF) instead of currency/kWh in the solution chart. Has no effect for currencies without a minor unit. Defaults to True.",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "AEOZdashPlanSettings",
+        "description": "AEOZdash plan page settings.\n\nKeys are the columns of the optimization solution chart (e.g. ``battery1_soc_factor``)\nor EMS plan commands (operation modes) with the prefix ``mode_``\n(e.g. ``mode_SELF_CONSUMPTION``). A command applies to the plan timeline and to the\noperation mode factor columns of all devices. Only choices of the user are stored,\neverything else uses the defaults of AEOZdash."
+      },
+      "AEOZdashServerSettings": {
+        "properties": {
+          "host": {
+            "type": "string",
+            "title": "Host",
+            "description": "AEOZdash IP address. Defaults to EOS server IP address.",
+            "default": "127.0.0.1",
+            "examples": [
+              "127.0.0.1",
+              "localhost"
+            ]
+          },
+          "port": {
+            "type": "integer",
+            "title": "Port",
+            "description": "AEOZdash IP port number. Defaults to 8604.",
+            "default": 8604,
+            "examples": [
+              8604
+            ]
+          },
+          "public_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Public Url",
+            "description": "Public AEOZdash base URL for redirects and error-page links, including an optional proxy path prefix. Set this for reverse proxies or mapped ports; it does not change the bind address. Without it, direct access uses the request host and AEOZdash port. Raw forwarded headers are not used.",
+            "examples": [
+              "https://energy.example.com/dashboard"
+            ]
+          }
+        },
+        "type": "object",
+        "title": "AEOZdashServerSettings",
+        "description": "AEOZ Dasboard Server Settings."
+      },
       "AbsenceInput": {
         "properties": {
           "start": {
@@ -4397,6 +4686,21 @@
         ],
         "title": "AirFanLevel",
         "description": "Declared mixing conductance and optional continuous fan electricity.\n\nConductance is calibrated or measured effective heat exchange. It is not\nautomatically inferred from an appliance's nominal airflow or a fan command."
+      },
+      "ApplicationsCommonSettings": {
+        "properties": {
+          "aeoz": {
+            "$ref": "#/components/schemas/AEOZCommonSettings",
+            "description": "AEOZ application settings."
+          },
+          "aeozdash": {
+            "$ref": "#/components/schemas/AEOZdashCommonSettings",
+            "description": "AEOZdash settings."
+          }
+        },
+        "type": "object",
+        "title": "ApplicationsCommonSettings",
+        "description": "AEOZ applications configuration."
       },
       "BatteriesCommonSettings-Input": {
         "properties": {
@@ -6378,6 +6682,9 @@
           },
           "eosdash": {
             "$ref": "#/components/schemas/EOSdashCommonSettings"
+          },
+          "applications": {
+            "$ref": "#/components/schemas/ApplicationsCommonSettings"
           }
         },
         "additionalProperties": false,
@@ -22217,6 +22524,14 @@
       },
       "ServerCommonSettings": {
         "properties": {
+          "aeoz": {
+            "$ref": "#/components/schemas/AEOZServerSettings",
+            "description": "AEOZ energy optimization system (EOS) server settings."
+          },
+          "aeozdash": {
+            "$ref": "#/components/schemas/AEOZdashServerSettings",
+            "description": "AEOZdash settings."
+          },
           "host": {
             "type": "string",
             "title": "Host",
@@ -22574,6 +22889,17 @@
               }
             ],
             "description": "EOS-Dash Settings"
+          },
+          "applications": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApplicationsCommonSettings"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "AEOZ Applications Settings"
           }
         },
         "additionalProperties": false,

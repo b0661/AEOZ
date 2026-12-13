@@ -61,9 +61,9 @@ docker run -d \
   -e OPENBLAS_NUM_THREADS=1 \
   -e OMP_NUM_THREADS=1 \
   -e MKL_NUM_THREADS=1 \
-  -e AEOZ_SERVER__HOST=0.0.0.0 \
-  -e AEOZ_SERVER__EOSDASH_HOST=0.0.0.0 \
-  -e AEOZ_SERVER__EOSDASH_PORT=8604 \
+  -e AEOZ_SERVER__AEOZ__HOST=0.0.0.0 \
+  -e AEOZ_SERVER__AEOZDASH__HOST=0.0.0.0 \
+  -e AEOZ_SERVER__AEOZDASH__PORT=8604 \
   --ulimit nproc=65535:65535 \
   --ulimit nofile=65535:65535 \
   --security-opt seccomp=unconfined \
@@ -136,12 +136,12 @@ services:
       - OPENBLAS_NUM_THREADS=1
       - OMP_NUM_THREADS=1
       - MKL_NUM_THREADS=1
-      - AEOZ_SERVER__HOST=0.0.0.0
-      - AEOZ_SERVER__PORT=8603
-      - AEOZ_SERVER__EOSDASH_HOST=0.0.0.0
-      - AEOZ_SERVER__EOSDASH_PORT=8604
+      - AEOZ_SERVER__AEOZ__HOST=0.0.0.0
+      - AEOZ_SERVER__AEOZ__PORT=8603
+      - AEOZ_SERVER__AEOZDASH__HOST=0.0.0.0
+      - AEOZ_SERVER__AEOZDASH__PORT=8604
       # Change this to a random secret, e.g. output of: openssl rand -hex 32
-      - AEOZ_SERVER__EOSDASH_SESSKEY=change-me
+      - AEOZ_SERVER__AEOZDASH_SESSKEY=change-me
     ports:
       - "8603:8603"   # EOS API
       - "8604:8604"   # EOSdash

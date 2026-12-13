@@ -67,11 +67,11 @@ ENV AEOZ_CONFIG_DIR="${AEOZ_DATA_DIR}/config"
 ENV MPLCONFIGDIR="${AEOZ_DATA_DIR}/mplconfigdir"
 
 # Overwrite when starting the container in a production environment
-ENV AEOZ_SERVER__EOSDASH_SESSKEY=s3cr3t
-# EOSdash must listen on all interfaces so HA ingress can reach it.
-# server.eosdash_host defaults to 127.0.0.1 (not None), so it does not
+ENV AEOZ_SERVER__AEOZDASH_SESSKEY=s3cr3t
+# AEOZdash must listen on all interfaces so HA ingress can reach it.
+# server.aeozdash.host defaults to 127.0.0.1 (not None), so it does not
 # inherit --host 0.0.0.0 from the CLI.
-ENV AEOZ_SERVER__EOSDASH_HOST=0.0.0.0
+ENV AEOZ_SERVER__AEOZDASH__HOST=0.0.0.0
 
 # Set environment variables to reduce threading needs
 ENV OPENBLAS_NUM_THREADS=1
@@ -127,7 +127,7 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
 
 # Ensure EOS and EOSdash bind to 0.0.0.0
 # EOS is started with root privileges. EOS will drop root privileges and switch to user eos.
-CMD ["python", "-m", "aeoz.server.eos", "--host", "0.0.0.0", "--run_as_user", "eos"]
+CMD ["python", "-m", "aeoz.applications.aeoz.main", "--host", "0.0.0.0", "--run_as_user", "eos"]
 
 # Persistent data
 # (Not recognized by home assistant add-on management, but there we have /data anyway)

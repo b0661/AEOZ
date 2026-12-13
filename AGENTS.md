@@ -60,12 +60,13 @@ Detailed rules live in `ai/skills/`. Load the relevant skill for the task:
 | Skill | Load when |
 |---|---|
 | `ai/skills/application-configuration/SKILL.md` | Config, Pydantic models, defaults |
+| `ai/skills/backport-to-parent/SKILL.md` | Backport selected functionality and changes from AEOZ to its parent project (Akkudoktor-EOS) |
 | `ai/skills/commit-messages/SKILL.md` | Creating/checking commit messages |
 | `ai/skills/energy-domain/SKILL.md` | Optimization, adapters, units/signs |
 | `ai/skills/eos-fastapi/SKILL.md` | EOS FastAPI application architecture, lifecycle, startup, deployment and runtime integration |
 | `ai/skills/filename-conventions/SKILL.md` | Creating/renaming files |
 | `ai/skills/optimizer-architecture/SKILL.md` | Optimizers, their parameter preparation, simulation, solution conversion |
-| `ai/skills/parent-project-port/SKILL.md` | Porting a parent-project (Akkudoktor-EOS) pull request |
+| `ai/skills/parent-project-port/SKILL.md` | Porting a parent-project (Akkudoktor-EOS) pull request or branch |
 | `ai/skills/python-environment/SKILL.md` | Before running uv, make, pytest, mypy, ruff or any Python |
 | `ai/skills/python-quality/SKILL.md` | Writing/modifying Python |
 | `ai/skills/rest-api/SKILL.md` | Adding/changing REST endpoints, API error responses |

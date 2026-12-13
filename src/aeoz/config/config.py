@@ -66,7 +66,7 @@ from aeoz.prediction.pvforecast import PVForecastCommonSettings
 from aeoz.prediction.weather import WeatherCommonSettings
 from aeoz.server.dash.dashsettings import EOSdashCommonSettings
 from aeoz.server.rest.cli import cli_argument_parser
-from aeoz.server.server import ServerCommonSettings
+from aeoz.server.serversettings import ServerCommonSettings
 from aeoz.thermal.thermalsettings import ThermalCommonSettings
 from aeoz.utils.datetimeutil import (
     _canonicalize_tz_name,

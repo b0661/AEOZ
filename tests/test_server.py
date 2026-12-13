@@ -19,12 +19,12 @@ from aeoz.config.configabc import is_home_assistant_addon
 from aeoz.core.pydantic import ValidationError
 from aeoz.core.version import __version__
 from aeoz.server.server import (
-    ServerCommonSettings,
     get_default_host,
     get_default_port,
     get_host_ip,
     wait_for_port_free,
 )
+from aeoz.server.serversettings import ServerCommonSettings
 
 
 @pytest.mark.skipif(os.name == "nt", reason="Directory symlinks require privileges on Windows")
@@ -74,13 +74,13 @@ class TestServerSettingsValidation:
 
     def test_ha_addon_default_ports_ok(self, config_eos, monkeypatch):
         """Default ports are accepted in HA addon mode."""
-        monkeypatch.setattr("aeoz.server.server.is_home_assistant_addon", lambda: True)
+        monkeypatch.setattr("aeoz.server.serversettings.is_home_assistant_addon", lambda: True)
         assert config_eos.server.port == get_default_port()  # 8603
         assert config_eos.server.eosdash_port == get_default_port() + 1  # 8604
 
     def test_server_port_restriction_in_ha_addon(self, config_eos, monkeypatch):
         """Server port must be the default (8603) in HA addon mode."""
-        monkeypatch.setattr("aeoz.server.server.is_home_assistant_addon", lambda: True)
+        monkeypatch.setattr("aeoz.server.serversettings.is_home_assistant_addon", lambda: True)
         with pytest.raises(ValidationError) as excinfo:
             config_eos.server.port = 9000
         assert "Server port number `8603` for Home Assistant add-on can not be changed" in str(
@@ -89,7 +89,7 @@ class TestServerSettingsValidation:
 
     def test_eosdash_port_restriction_in_ha_addon(self, config_eos, monkeypatch):
         """EOSdash port must be the default (8604) in HA addon mode."""
-        monkeypatch.setattr("aeoz.server.server.is_home_assistant_addon", lambda: True)
+        monkeypatch.setattr("aeoz.server.serversettings.is_home_assistant_addon", lambda: True)
         with pytest.raises(ValidationError) as excinfo:
             config_eos.server.eosdash_port = 9001
         assert "EOSdash port number `8604` for Home Assistant add-on can not be changed" in str(

@@ -7,8 +7,7 @@ import re
 import socket
 import sys
 import time
-from typing import Any, Optional
-from urllib.parse import urlsplit
+from typing import Optional
 
 try:
     # Only available on Linux/Unix type systems
@@ -21,9 +20,7 @@ except ModuleNotFoundError:
 import psutil
 from loguru import logger
 
-from aeoz.config.configabc import SettingsBaseModel, is_home_assistant_addon
 from aeoz.core.coreabc import get_config
-from aeoz.core.pydantic import Field, field_validator
 
 
 def get_default_host() -> str:
@@ -386,164 +383,3 @@ def fix_data_directories_permissions(run_as_user: Optional[str] = None) -> None:
 
     if error_msg is None:
         logger.info(f"Updated ownership of '{base_dirs}' recursively to user '{run_as_user}'.")
-
-
-class ServerCommonSettings(SettingsBaseModel):
-    """Server Configuration."""
-
-    host: str = Field(
-        default=get_default_host(),
-        json_schema_extra={
-            "description": "EOS server IP address. Defaults to 127.0.0.1.",
-            "examples": ["127.0.0.1", "localhost"],
-        },
-    )
-    port: int = Field(
-        default=get_default_port(),
-        json_schema_extra={
-            "description": "EOS server IP port number. Defaults to 8603.",
-            "examples": [
-                8603,
-            ],
-        },
-    )
-    verbose: Optional[bool] = Field(
-        default=False, json_schema_extra={"description": "Enable debug output"}
-    )
-    startup_eosdash: Optional[bool] = Field(
-        default=True,
-        json_schema_extra={"description": "EOS server to start EOSdash server. Defaults to True."},
-    )
-    eosdash_host: str = Field(
-        default=get_default_host(),
-        json_schema_extra={
-            "description": "EOSdash server IP address. Defaults to EOS server IP address.",
-            "examples": ["127.0.0.1", "localhost"],
-        },
-    )
-    eosdash_port: int = Field(
-        default=get_default_port() + 1,
-        json_schema_extra={
-            "description": "EOSdash server IP port number. Defaults to 8604.",
-            "examples": [
-                8604,
-            ],
-        },
-    )
-    eosdash_public_url: Optional[str] = Field(
-        default=None,
-        json_schema_extra={
-            "description": (
-                "Public EOSdash base URL for redirects and error-page links, including an "
-                "optional proxy path prefix. Set this for reverse proxies or mapped ports; "
-                "it does not change the bind address. Without it, direct access uses the "
-                "request host and EOSdash port. Raw forwarded headers are not used."
-            ),
-            "examples": ["https://energy.example.com/dashboard"],
-        },
-    )
-    eosdash_supervise_interval_sec: int = Field(
-        default=10,
-        json_schema_extra={
-            "description": "Supervision interval for EOS server to supervise EOSdash [seconds].",
-            "examples": [
-                10,
-            ],
-        },
-    )
-    run_as_user: Optional[str] = Field(
-        default=None,
-        json_schema_extra={
-            "description": (
-                "The name of the target user to switch to. If ``None`` (default), the current "
-                "effective user is used and no privilege change is attempted."
-            ),
-            "examples": [
-                None,
-                "user",
-            ],
-        },
-    )
-    reload: Optional[bool] = Field(
-        default=False,
-        json_schema_extra={
-            "description": (
-                "Enable server auto-reload for debugging or development. Default is False. "
-                "Monitors the package directory for changes and reloads the server."
-            ),
-            "examples": [
-                True,
-            ],
-        },
-    )
-
-    @field_validator("eosdash_public_url")
-    @classmethod
-    def validate_eosdash_public_url(cls, value: Optional[str]) -> Optional[str]:
-        """Require an absolute HTTP(S) base URL without credentials or query data."""
-        if value is None:
-            return None
-        parsed = urlsplit(value)
-        if (
-            parsed.scheme not in ("http", "https")
-            or not parsed.hostname
-            or parsed.username is not None
-            or parsed.password is not None
-            or parsed.query
-            or parsed.fragment
-            or "?" in value
-            or "#" in value
-            or "\\" in value
-            or any(character.isspace() or ord(character) < 32 for character in value)
-        ):
-            raise ValueError("EOSdash public URL must be an absolute HTTP(S) base URL.")
-        # Accessing port also validates its numeric range.
-        if parsed.port == 0:
-            raise ValueError("EOSdash public URL port must be positive.")
-        return value.rstrip("/")
-
-    @field_validator("host", "eosdash_host", mode="before")
-    def validate_server_host(cls, value: Optional[str]) -> Optional[str]:
-        if isinstance(value, str):
-            value = validate_ip_or_hostname(value)
-        return value
-
-    @field_validator("port", mode="before")
-    def validate_server_port(cls, value: Any) -> int:
-        default_port = get_default_port()
-        if value is None:
-            return default_port
-        value = int(value)
-        if is_home_assistant_addon() and value != default_port:
-            raise ValueError(
-                f"Server port number `{default_port}` for Home Assistant add-on can not be changed."
-            )
-        if not (1024 <= value <= 49151):
-            raise ValueError("Server port number must be between 1024 and 49151.")
-        return value
-
-    @field_validator("eosdash_port", mode="before")
-    def validate_eosdash_port(cls, value: Any) -> int:
-        default_port = get_default_port() + 1
-        if value is None:
-            return default_port
-        value = int(value)
-        if is_home_assistant_addon() and value != default_port:
-            raise ValueError(
-                f"EOSdash port number `{default_port}` for Home Assistant add-on can not be changed."
-            )
-        if not (1024 <= value <= 49151):
-            raise ValueError("EOSdash port number must be between 1024 and 49151.")
-        return value
-
-    @field_validator("run_as_user")
-    def validate_user(cls, value: Optional[str]) -> Optional[str]:
-        if value is not None:
-            if pwd is None:
-                raise ValueError(f"User privilege switching is not supported on `{sys.platform}`.")
-            # Resolve target user info
-            try:
-                pw_record = pwd.getpwnam(value)
-            except KeyError:
-                raise ValueError(f"User '{value}' does not exist.")
-        return value

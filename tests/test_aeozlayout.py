@@ -21,6 +21,7 @@ DIR_PROJECT_ROOT = Path(__file__).parent.parent
 # for ports and this test.
 OLD_NAMES_ALLOWED = {
     "CHANGELOG.md",
+    "ai/skills/backport-to-parent/SKILL.md",
     "ai/skills/parent-project-port/SKILL.md",
     "tests/test_aeozlayout.py",
 }

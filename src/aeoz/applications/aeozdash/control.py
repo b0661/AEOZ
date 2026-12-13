@@ -161,7 +161,7 @@ def _partial_url(path: str, device_id: str) -> str:
 
 
 def _dark_vals() -> str:
-    return 'js:{ "dark": window.matchMedia("(prefers-color-scheme: dark)").matches }'
+    return 'js:{ "dark": document.documentElement.classList.contains("dark") }'
 
 
 def _is_dark(data: Optional[dict]) -> bool:

@@ -8,7 +8,7 @@ import psutil
 import uvicorn
 from fasthtml.common import Base, FileResponse, JSONResponse, Script
 from loguru import logger
-from monsterui.core import FastHTML, Theme
+from monsterui.core import FastHTML
 from starlette.middleware import Middleware
 from starlette.requests import Request
 
@@ -34,6 +34,7 @@ from aeoz.applications.aeozdash.footer import Footer
 from aeoz.applications.aeozdash.plan import Plan
 from aeoz.applications.aeozdash.prediction import Prediction
 from aeoz.applications.aeozdash.profile import Profile
+from aeoz.applications.aeozdash.theme import aeozdash_headers
 from aeoz.applications.aeozdash.wizard import Wizard
 from aeoz.core.coreabc import get_config
 from aeoz.core.logabc import LOGGING_LEVELS
@@ -199,11 +200,10 @@ if not favicon_filepath.exists():
     raise ValueError(f"Does not exist {favicon_filepath}")
 
 
-# Add Bokeh headers
-# Get frankenui and tailwind headers via CDN using Theme.green.headers()
+# Add Bokeh headers and the AEOZdash theme with the vendored, inlined frontend libraries
 hdrs = (
     *BokehJS,
-    Theme.green.headers(highlightjs=True),
+    *aeozdash_headers(),
     # Keep the scroll position when a control on the page replaces the page content.
     # Without this the content is shorter for a moment (plots not yet rendered,
     # sections closed) and the browser clamps the scroll position to the bottom.
@@ -243,8 +243,9 @@ hdrs = (
 app: FastHTML = FastHTML(
     title="AEOZdash",  # Default page title
     hdrs=hdrs,  # Additional FT elements to add to <HEAD>
-    # htmx=True,  # Include HTMX header?
+    htmx=False,  # htmx 2 and fasthtml-js are inlined from the vendored assets by aeozdash_headers()
     htmx4=False,  # Stay at HTMX2. @TODO convert AEOZdash to HTMX4
+    surreal=False,  # surreal.js and css-scope-inline are not used and would load from a CDN
     middleware=[Middleware(IngressMiddleware)],
     secret_key=os.getenv("AEOZ_SERVER__AEOZDASH_SESSKEY"),  # Signing key for sessions
 )
@@ -253,10 +254,7 @@ app: FastHTML = FastHTML(
 logger.info(
     "FastHTML application: id={}, middleware={}",
     id(app),
-    [
-        f"{m.cls.__module__}.{m.cls.__qualname__}"
-        for m in app.user_middleware
-    ],
+    [f"{m.cls.__module__}.{m.cls.__qualname__}" for m in app.user_middleware],
 )
 
 
@@ -306,7 +304,7 @@ def get_aeozdash(request: Request):  # type: ignore
     return (
         Base(href=f"{root_path}/") if root_path else None,
         Page(
-            None,
+            "About",
             {
                 "Plan": "/aeozdash/plan",
                 "Prediction": "/aeozdash/prediction",
@@ -701,7 +699,7 @@ def run_aeozdash() -> None:
 
     try:
         uvicorn.run(
-            "aeoz.applications.aeozdash.main:app", # for reload do not use app here
+            "aeoz.applications.aeozdash.main:app",  # for reload do not use app here
             host=config_aeozdash["aeozdash_host"],
             port=config_aeozdash["aeozdash_port"],
             log_level=uv_log_level,

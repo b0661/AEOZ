@@ -9,6 +9,8 @@ from bokeh.plotting import figure
 from bokeh.resources import INLINE
 from monsterui.franken import H4, Card, Div, NotStr
 
+from aeoz.applications.aeozdash.theme import AEOZDASH_PALETTE, hsl_to_hex
+
 # Bokeh accepts FigureOptions as constructor keywords, but its generated
 # constructor signature only lists model properties. Preserve the typed result.
 create_figure = cast(Callable[..., figure], figure)
@@ -16,10 +18,14 @@ create_figure = cast(Callable[..., figure], figure)
 # Javascript for bokeh - to be included by the page
 BokehJS = [NotStr(INLINE.render_css()), NotStr(INLINE.render_js())]
 
-# Colors of the dark theme: background, text and lines, grid lines and annotation borders.
-DARK_BACKGROUND = "#1e1e1e"
-DARK_TEXT = "white"
-DARK_GRID = "#333"
+# Colors of the plots from the AEOZdash palette: background (the card the plot sits on), text and
+# lines, grid lines and annotation borders. The colors of the data series are not themed.
+DARK_BACKGROUND = hsl_to_hex(AEOZDASH_PALETTE["dark"]["card"])
+DARK_TEXT = hsl_to_hex(AEOZDASH_PALETTE["dark"]["card-foreground"])
+DARK_GRID = hsl_to_hex(AEOZDASH_PALETTE["dark"]["border"])
+LIGHT_BACKGROUND = hsl_to_hex(AEOZDASH_PALETTE["light"]["card"])
+LIGHT_TEXT = hsl_to_hex(AEOZDASH_PALETTE["light"]["card-foreground"])
+LIGHT_GRID = hsl_to_hex(AEOZDASH_PALETTE["light"]["border"])
 
 
 def bokey_apply_theme_to_plot(plot: Plot, dark: bool) -> None:
@@ -58,20 +64,20 @@ def bokey_apply_theme_to_plot(plot: Plot, dark: bool) -> None:
             plot, background=DARK_BACKGROUND, text=DARK_TEXT, border=DARK_GRID
         )
     else:
-        plot.background_fill_color = "white"
-        plot.border_fill_color = "white"
-        cast(Title, plot.title).text_color = "black"
+        plot.background_fill_color = LIGHT_BACKGROUND
+        plot.border_fill_color = LIGHT_BACKGROUND
+        cast(Title, plot.title).text_color = LIGHT_TEXT
         for ax in plot.xaxis + plot.yaxis:
-            ax.axis_line_color = "black"
-            ax.major_tick_line_color = "black"
-            ax.major_label_text_color = "black"
-            ax.axis_label_text_color = "black"
+            ax.axis_line_color = LIGHT_TEXT
+            ax.major_tick_line_color = LIGHT_TEXT
+            ax.major_label_text_color = LIGHT_TEXT
+            ax.axis_label_text_color = LIGHT_TEXT
         # Grid lines
         for grid in plot.renderers:
             if hasattr(grid, "grid_line_color"):
-                grid.grid_line_color = "#ddd"
+                grid.grid_line_color = LIGHT_GRID
         for grid in plot.xgrid + plot.ygrid:
-            grid.grid_line_color = "#ddd"
+            grid.grid_line_color = LIGHT_GRID
         # Legends and color bars keep their light Bokeh defaults.
 
 

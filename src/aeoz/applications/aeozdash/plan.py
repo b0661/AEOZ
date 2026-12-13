@@ -406,7 +406,7 @@ def plan_hx_vals(**vals: str) -> str:
     return (
         "js:{ "
         + js_vals
-        + '"dark": window.matchMedia("(prefers-color-scheme: dark)").matches, '
+        + '"dark": document.documentElement.classList.contains("dark"), '
         + '"open": Array.from(document.querySelectorAll("details[data-keep-open][open]"))'
         + '.map((e) => e.id).join(",") }'
     )

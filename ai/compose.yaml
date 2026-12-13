@@ -88,8 +88,8 @@ services:
     # ------------------------------------------------------------------
     # Resource limits (defense in depth against runaway agents)
     # ------------------------------------------------------------------
-    mem_limit: 4g
-    memswap_limit: 4g          # == mem_limit: disables swap for this cgroup
+    mem_limit: 8g
+    memswap_limit: 8g          # == mem_limit: disables swap for this cgroup
     pids_limit: 512            # fork-bomb protection
     cpus: 2.0
     ulimits:

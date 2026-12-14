@@ -8,6 +8,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
+- Parameter preparation log: the **Plan** page of AEOZdash lists the problems the parameter
+  preparation of the latest optimization run met (invalid or missing settings, measurements and
+  forecasts, the default used or what was left out), in the collapsible section **Parameter
+  Preparation Log**; `GET /v1/energy-management/optimization/preparation-log` of the AEOZ
+  application returns it. GENETIC and OHMRAKEL42 report component, parameter and consequence;
+  other warnings and errors logged during the preparation are listed with their message
+  ([#9](https://github.com/b0661/AEOZ/issues/9)). The EOS log keeps these messages; some read
+  slightly differently, e.g. `prediction.hours not set. Using 48.` instead of
+  `prediction.hours not set, using 48.`; OHMRAKEL42 logs a missing state of charge, planned as
+  0 %, as an error instead of a warning.
+
 Ported from the parent project's `main` branch, see the sync record below
 ([#41](https://github.com/b0661/AEOZ/issues/41)):
 

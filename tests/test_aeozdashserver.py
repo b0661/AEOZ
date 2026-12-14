@@ -79,6 +79,43 @@ def scan_html_for_link_issues(html: str):
     return found_absolute, found_relative_up, mixed_usage, ws_bad
 
 
+# htmx 2 passed these attributes on to the elements within; htmx 4 does so only if the
+# attribute is marked as inherited (``hx-target-inherited``, metaCharacter "-").
+HTMX_INHERITABLE = (
+    "hx-target", "hx-swap", "hx-include", "hx-indicator", "hx-vals", "hx-confirm", "hx-headers",
+    "hx-sync", "hx-encoding", "hx-select", "hx-push-url", "hx-validate", "hx-params",
+    "hx-disabled-elt", "hx-ext",
+)
+# htmx 2 merged these attributes of all ancestors into the request, even if the element has its own.
+HTMX_MERGED = ("hx-vals", "hx-headers")
+HTMX_VERBS = ("hx-get", "hx-post", "hx-put", "hx-patch", "hx-delete")
+
+
+def find_implicit_htmx_inheritance(html: str) -> list[str]:
+    """Find request elements that rely on an htmx attribute of an ancestor without marking it.
+
+    Args:
+        html: Page HTML.
+
+    Returns:
+        One description per element and attribute that htmx 4 no longer inherits.
+    """
+    soup = BeautifulSoup(html, "html.parser")
+    issues = []
+    for element in soup.find_all(lambda tag: any(tag.has_attr(verb) for verb in HTMX_VERBS)):
+        for name in HTMX_INHERITABLE:
+            own = element.has_attr(name) or element.has_attr(f"{name}-inherited")
+            if own and name not in HTMX_MERGED:
+                continue
+            parent = element.find_parent(lambda tag: tag.has_attr(name))
+            if parent is not None:
+                issues.append(
+                    f"<{element.name} id={element.get('id')!r}> {name} of "
+                    f"<{parent.name} id={parent.get('id')!r}>"
+                )
+    return issues
+
+
 def collect_testable_routes(app):
     urls = []
     for r in app.routes:
@@ -169,6 +206,35 @@ class TestAEOZdash:
                 assert not mixed_usage, f"Mixed absolute/relative linking detected on page {path}"
 
                 assert not ws_issues, f"Forbidden WebSocket paths detected on {path}:\n" + "\n".join(ws_issues)
+
+    def test_no_implicit_htmx_inheritance(self, server_setup_for_class):
+        """No page relies on htmx 2's implicit attribute inheritance (htmx 4 has none)."""
+        from aeoz.applications.aeozdash.wizard import WIZARD_STEPS
+
+        base = server_setup_for_class["eosdash_server"]
+        self._assert_server_alive(base, server_setup_for_class["timeout"])
+
+        home = requests.get(f"{base}/", timeout=30)
+        home.raise_for_status()
+        pages = {"/": home.text}
+        nav = re.findall(r'<a[^>]*class="aeozdash-nav-link[^"]*"[^>]*hx-get="([^"]+)"', home.text)
+        nav += re.findall(r'<a[^>]*hx-get="([^"]+)"[^>]*class="aeozdash-nav-link', home.text)
+        assert len(set(nav)) == 8
+        for path in sorted(set(nav)):
+            response = requests.get(f"{base}{path}", timeout=60)
+            response.raise_for_status()
+            pages[path] = response.text
+        for step in WIZARD_STEPS:
+            response = requests.get(
+                f"{base}/aeozdash/wizard", params={"wizard_step": step.id}, timeout=60
+            )
+            response.raise_for_status()
+            pages[f"/aeozdash/wizard?wizard_step={step.id}"] = response.text
+
+        issues = {
+            path: found for path, html in pages.items() if (found := find_implicit_htmx_inheritance(html))
+        }
+        assert issues == {}
 
     @pytest.mark.parametrize(
         "root_path,path,expected",

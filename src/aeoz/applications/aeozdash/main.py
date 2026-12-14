@@ -217,9 +217,9 @@ hdrs = (
             }
             return document.scrollingElement;
         }
-        document.addEventListener("htmx:beforeSwap", (evt) => {
-            const target = evt.detail.target;
-            const elt = (evt.detail.requestConfig && evt.detail.requestConfig.elt) || evt.detail.elt;
+        document.addEventListener("htmx-before-swap", (evt) => {
+            const target = evt.detail.ctx.target;
+            const elt = evt.detail.ctx.sourceElement;
             saved = null;
             // Only for controls inside the page content, navigation still starts at the top
             if (!target || target.id !== "page-content" || !elt || !target.contains(elt)) return;
@@ -227,7 +227,7 @@ hdrs = (
             saved = { target: target, s: s, top: s.scrollTop };
             target.style.minHeight = target.offsetHeight + "px";
         });
-        document.addEventListener("htmx:afterSettle", () => {
+        document.addEventListener("htmx-after-settle", () => {
             if (!saved) return;
             const { target, s, top } = saved;
             saved = null;
@@ -243,8 +243,8 @@ hdrs = (
 app: FastHTML = FastHTML(
     title="AEOZdash",  # Default page title
     hdrs=hdrs,  # Additional FT elements to add to <HEAD>
-    htmx=False,  # htmx 2 and fasthtml-js are inlined from the vendored assets by aeozdash_headers()
-    htmx4=False,  # Stay at HTMX2. @TODO convert AEOZdash to HTMX4
+    htmx=False,  # htmx 4 and fasthtml-js are inlined from the vendored assets by aeozdash_headers()
+    htmx4=True,
     surreal=False,  # surreal.js and css-scope-inline are not used and would load from a CDN
     middleware=[Middleware(IngressMiddleware)],
     secret_key=os.getenv("AEOZ_SERVER__AEOZDASH_SESSKEY"),  # Signing key for sessions

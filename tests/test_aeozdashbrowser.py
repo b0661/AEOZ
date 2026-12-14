@@ -234,5 +234,37 @@ class TestAEOZdashInBrowser:
             f"{NAV_LINK_SELECTOR}.uk-active", "links => links.map(l => l.dataset.pageTitle)"
         )
         assert active == ["Plan"]
-        # The loading overlay is hidden again once the page is there.
-        assert not dash.page.is_visible("#aeozdash-page-loading")
+        # The loading overlay is hidden again once the page is there (after its fade-out).
+        dash.page.wait_for_selector("#aeozdash-page-loading", state="hidden")
+
+    def test_setup_wizard_stays_on_step_after_config_update(self, dash: DashPage) -> None:
+        """A configuration card in the setup wizard updates the value and returns to the wizard.
+
+        The card's request carries the wizard step, added by the AEOZdash script (htmx 4 does
+        not merge the ``hx-vals`` of the wizard with those of the card).
+        """
+        assert dash.open_page("/aeozdash/wizard") == 200
+        dash.page.click("#wizard-next")
+        dash.page.wait_for_selector("#wizard-back")
+
+        dash.page.click("#wizard summary:has-text('general.latitude')")
+        value_input = "#general-latitude-update-form input[type='text']"
+        dash.page.fill(value_input, "48.137")
+        with dash.page.expect_response(
+            lambda response: (
+                urlsplit(response.url).path == "/aeozdash/configuration"
+                and response.request.method == "PUT"
+            )
+        ) as response_info:
+            dash.page.press(value_input, "Enter")
+        assert response_info.value.ok
+        assert "wizard_step=location" in (response_info.value.request.post_data or "")
+        dash.page.wait_for_function(
+            "selector => document.querySelector(selector)?.innerHTML.includes('48.137')",
+            arg=PAGE_CONTENT_SELECTOR,
+        )
+
+        # Still the location step of the wizard, not the Config page
+        assert dash.page.locator("#wizard[data-aeozdash-wizard-step='location']").count() == 1
+        assert "Step 2 of" in dash.page_content()
+        assert dash.errors == []

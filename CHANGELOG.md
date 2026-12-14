@@ -44,9 +44,29 @@ Ported from the parent project's `ohmrakel42` branch, see the sync record below
   load errors.
 - The Node-RED example checks the raw prices before it triggers an optimization (flow variable
   `AEOZ_BASE_URL`) and, after a cold start, waits until the forecast inputs are reloaded.
+- The AEOZ application and AEOZdash, independent of EOS and EOSdash (ADR 0017):
+  `python -m aeoz.applications.aeoz.main` starts the AEOZ application with the EOS REST API, which
+  starts AEOZdash. EOS and EOSdash remain available. See "Run the AEOZ applications" in the
+  documentation.
+- AEOZdash has its own look: a fixed color theme derived from the AEOZ logo in auto, light or dark
+  mode, the navigation in the header (a menu below 1200 px), a page title, a loading overlay and
+  the EOS server status in the footer. AEOZdash brings all its frontend libraries and loads nothing
+  from a CDN, also behind Home Assistant ingress. It uses htmx 4.
+- Configuration section `applications` for the settings of the AEOZ applications that are not
+  server settings. `applications/aeozdash/plan` holds the settings of the AEOZdash plan page; the
+  configuration migration copies `eosdash/plan` there once.
 
 ### Changed / compatibility
 
+- **Breaking:** the Docker image and the Home Assistant add-on run the AEOZ application with
+  AEOZdash, which read the server settings `server/aeoz` and `server/aeozdash`. Rename the
+  environment variables `AEOZ_SERVER__HOST` and `AEOZ_SERVER__PORT` to `AEOZ_SERVER__AEOZ__HOST`
+  and `AEOZ_SERVER__AEOZ__PORT`, `AEOZ_SERVER__EOSDASH_HOST` and `AEOZ_SERVER__EOSDASH_PORT` to
+  `AEOZ_SERVER__AEOZDASH__HOST` and `AEOZ_SERVER__AEOZDASH__PORT`, and
+  `AEOZ_SERVER__EOSDASH_SESSKEY` to `AEOZ_SERVER__AEOZDASH_SESSKEY`; the old variables are ignored.
+  `make run` starts the AEOZ application, `make run-eosdash` starts EOSdash on port 8504.
+- EOSdash shows the Akkudoktor-EOS logo and links to the Akkudoktor-EOS documentation again. The
+  AEOZ logo is simpler and has dark and tight variants.
 - Ported from the parent project's `main` branch ([#41](https://github.com/b0661/AEOZ/issues/41)):
   - scikit-learn 1.9.1 for the electricity price forecast of the residual-load model. Its prices
     change slightly (up to 1.3 % in the test data). Monthly models saved with the previous
@@ -123,6 +143,13 @@ Ported from the parent project's `ohmrakel42` branch, see the sync record below
   ([#28](https://github.com/b0661/AEOZ/issues/28)).
 - Request validation errors are logged without the rejected input, so a credential of a refused
   request no longer reaches the log ([#38](https://github.com/b0661/AEOZ/issues/38)).
+
+### Development
+
+- Skill for backporting AEOZ changes to the parent project Akkudoktor-EOS.
+- The server test fixtures start EOS or the AEOZ application (class attribute `eos_application`);
+  browser tests for AEOZdash.
+- The AI agent sandbox has 8 GiB of memory.
 
 ### Parent project sync
 

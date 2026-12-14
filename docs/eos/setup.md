@@ -91,8 +91,9 @@ Assistant** step if you do not use Home Assistant, and set up only the devices y
   charge with `PUT /v1/measurement/value` and no adapter is selected, the step keeps reporting that
   no source for the state of charge is known - you can ignore this. The other way round, a step
   without a warning does not prove that the state of charge arrives: the **Home Assistant** step
-  only checks that an entity is mapped, not that it delivers a value. Look at the **Plan** page or
-  the EOS log to see whether the `EOS` plans with the real state of charge.
+  only checks that an entity is mapped, not that it delivers a value. Look at the **Parameter
+  Preparation Log** of the **Plan** page of AEOZdash or the EOS log to see whether the `EOS` plans
+  with the real state of charge.
 - **The Home Assistant adapter needs the add-on.** It reaches Home Assistant only when EOS runs as
   a Home Assistant add-on; there is no setting for an address or a token. If the `EOS` runs
   elsewhere, let Home Assistant send the measurements with `PUT /v1/measurement/value`, e.g. with a

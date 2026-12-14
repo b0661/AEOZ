@@ -52,6 +52,35 @@ provides a list of energy management instructions in chronological order. The in
 to the [S2 standard](https://docs.s2standard.org/) to have maximum flexibility and stay completely
 independent from any manufacturer.
 
+### Parameter preparation log
+
+Before an optimization runs, its parameter preparation collects the configuration, measurements and
+forecasts. It never stops the optimization: an invalid or missing input gets a fallback, e.g. a
+default value, a forecast gap is filled, a device that cannot be planned is left out. The
+**parameter preparation log** lists these problems of the latest optimization run:
+
+- **Severity**: `ERROR` for an invalid or missing input, `WARNING` for a fallback that may be
+  intended.
+- **Component**: the configuration section or part of EOS, e.g. `optimization.genetic`,
+  `devices.batteries.battery1` or `prediction`.
+- **Parameter**: the setting or measurement key concerned, if any.
+- **Description** and **Consequence**: the problem and the fallback applied or what was left out.
+
+GENETIC and OHMRAKEL42 report their problems with all fields. Other warnings and errors logged
+during the preparation, e.g. by a forecast provider or by GENETIC0, are listed with the module that
+logged them as component and without parameter and consequence.
+
+The **Plan** page of AEOZdash shows the log in the collapsible section **Parameter Preparation
+Log**, with the number of errors and warnings in its title. `GET
+/v1/energy-management/optimization/preparation-log` of the AEOZ application returns it; the EOS
+server does not serve it. Each optimization run replaces the log; it is kept even if the
+optimization fails after the preparation, so it can explain the failure. The problems are also
+written to the EOS log, as before.
+
+The REST API has no authentication, so the log masks secrets in its texts as `***`: the password
+of a URL, tokens, API keys and passwords given as `key=value` or `key: value`, and bearer tokens.
+It lists at most 100 problems and counts the further ones.
+
 ### Battery Instructions
 
 The battery control instructions assume an idealized battery model. Under this model, the battery

@@ -18,11 +18,12 @@ from bokeh.models import (
 )
 from bokeh.models.renderers import GlyphRenderer
 from fasthtml.common import Button as FhButton
-from fasthtml.common import Form, Input, Script, Style
+from fasthtml.common import Form, Input, Script, Style, Table, Tbody, Td, Th, Thead, Tr
 from loguru import logger
 from monsterui.franken import (
     Card,
     CheckboxX,
+    Code,
     Details,
     Div,
     DivLAligned,
@@ -56,6 +57,11 @@ from aeoz.core.emplan import (
     OMBCInstruction,
 )
 from aeoz.optimization.optimization import OptimizationSolution
+from aeoz.optimization.preparationlog import (
+    NO_PREPARATION_LOG_TITLE,
+    PreparationIssue,
+    PreparationLog,
+)
 from aeoz.utils.datetimeutil import compare_datetimes, to_datetime
 
 # bar width for 1 hour bars (time given in millseconds)
@@ -261,6 +267,9 @@ plan_open_sections: set[str] = set()
 # to have it open by default (option in the gear menu of the table). The units of the
 # solution chart are options in the gear menu of the chart.
 PLAN_TABLE_ID = "ems-plan-table"
+
+# Collapsible log of the problems of the parameter preparation.
+PREPARATION_LOG_ID = "ems-preparation-log"
 PLAN_OPTIONS = (
     "plan_table_open",
     # Units of the solution chart (gear menu of the chart)
@@ -1760,6 +1769,136 @@ def PlanTable(cards: list[Any], open: bool) -> Div:
     )
 
 
+def _problem_title(response: requests.Response) -> Optional[str]:
+    """Title of the problem details of an error response, None if it has none."""
+    try:
+        body = response.json()
+    except ValueError:
+        return None
+    return body.get("title") if isinstance(body, dict) else None
+
+
+def fetch_preparation_log(server: str) -> tuple[Optional[PreparationLog], Optional[str]]:
+    """Get the preparation log of the latest optimization run from the AEOZ application.
+
+    Args:
+        server: URL of the AEOZ application.
+
+    Returns:
+        The log and None; None and None while there is no log; None and the error otherwise,
+        also if the server does not serve the endpoint (e.g. an EOS server).
+    """
+    try:
+        result = requests.get(
+            f"{server}/v1/energy-management/optimization/preparation-log", timeout=10
+        )
+        if result.status_code == 404 and _problem_title(result) == NO_PREPARATION_LOG_TITLE:
+            return None, None
+        result.raise_for_status()
+        return PreparationLog(**result.json()), None
+    except Exception as e:
+        warning_msg = f"Can not retrieve the parameter preparation log from {server}: {e}"
+        logger.warning(warning_msg)
+        return None, warning_msg
+
+
+def PreparationIssueRow(issue: PreparationIssue) -> Tr:
+    """One problem of the parameter preparation as a table row.
+
+    Args:
+        issue: The problem.
+
+    Returns:
+        The row; errors and warnings differ in icon and color.
+    """
+    # The theme has a color for errors only; warnings take amber-600.
+    if issue.severity == "ERROR":
+        icon, severity_attrs = "circle-x", {"cls": "text-destructive"}
+    else:
+        icon, severity_attrs = "triangle-alert", {"style": "color: #d97706;"}
+    return Tr(
+        Td(
+            DivLAligned(
+                UkIcon(icon, height=16, width=16),
+                P(issue.severity, cls="text-xs font-bold"),
+                cls="gap-1",
+            ),
+            **severity_attrs,
+        ),
+        Td(Code(issue.component), cls="break-all"),
+        Td(Code(issue.parameter) if issue.parameter else ""),
+        Td(issue.message),
+        Td(issue.consequence or ""),
+    )
+
+
+def PreparationLogCard(
+    log: Optional[PreparationLog], error: Optional[str], open: bool, timezone: str
+) -> Details:
+    """The collapsible log of the problems the parameter preparation of the latest run met.
+
+    Args:
+        log: The preparation log, None before the first run or if it cannot be retrieved.
+        error: Why the log cannot be retrieved, if so.
+        open: Whether the log is rendered open.
+        timezone: Zone to show the start of the run in, the location's zone.
+
+    Returns:
+        The collapsible log.
+    """
+    if error is not None:
+        title = "Parameter Preparation Log"
+        content: list[Any] = [Error(error)]
+    elif log is None:
+        title = "Parameter Preparation Log"
+        content = [
+            P(
+                "No preparation log: no optimization run has prepared its parameters yet, the "
+                "latest run stopped before its preparation, or a run is preparing them now.",
+                cls="text-sm",
+            )
+        ]
+    else:
+        errors = f"{log.errors} error" + ("" if log.errors == 1 else "s")
+        warnings = f"{log.warnings} warning" + ("" if log.warnings == 1 else "s")
+        title = f"Parameter Preparation Log ({errors}, {warnings})"
+        run = to_datetime(log.start_datetime, in_timezone=timezone, as_string=True)
+        content = [P(f"{log.algorithm} run starting {run}.", cls="text-xs opacity-70")]
+        if not log.issues:
+            content.append(
+                P(
+                    "The parameter preparation met no problems: the optimization uses the "
+                    "configuration, measurements and forecasts as they are.",
+                    cls="text-sm",
+                )
+            )
+        else:
+            content.append(
+                Div(
+                    Table(
+                        Thead(
+                            Tr(
+                                Th("Severity"),
+                                Th("Component"),
+                                Th("Parameter"),
+                                Th("Description"),
+                                Th("Consequence"),
+                            )
+                        ),
+                        Tbody(*(PreparationIssueRow(issue) for issue in log.issues)),
+                        cls="text-xs",
+                    ),
+                    cls="overflow-x-auto",
+                )
+            )
+        if log.omitted:
+            further = "problem was" if log.omitted == 1 else "problems were"
+            content.append(
+                P(f"{log.omitted} further {further} not listed: the log is full.", cls="text-sm")
+            )
+    return ConfigSection(title, *content, open=open)(id=PREPARATION_LOG_ID, data_keep_open="true")
+
+
 def InstructionCard(
     instruction: EnergyManagementInstruction, config: SettingsEOS, data: Optional[dict]
 ) -> Card:
@@ -1887,6 +2026,20 @@ def Plan(eos_host: str, eos_port: Union[str, int], data: Optional[dict] = None) 
     if data and data.get("close"):
         plan_open_sections.discard(str(data["close"]))
 
+    # Shown even without a plan: it may explain why a run failed.
+    preparation_log, preparation_log_error = fetch_preparation_log(server)
+    log_open = keep_open_state and PREPARATION_LOG_ID in plan_open_sections
+
+    def preparation_log_card() -> Details:
+        config = eosstatus.eos_config
+        timezone = config.general.timezone if config and config.general else None
+        return PreparationLogCard(
+            preparation_log, preparation_log_error, open=log_open, timezone=timezone or "UTC"
+        )
+
+    def failed(message: str) -> Div:
+        return Div(Error(message), preparation_log_card(), cls="space-y-4")
+
     if (
         eosstatus.eos_config is None
         or eosstatus.eos_solution is None
@@ -1903,7 +2056,7 @@ def Plan(eos_host: str, eos_port: Union[str, int], data: Optional[dict] = None) 
             result.raise_for_status()
         except requests.exceptions.HTTPError as err:
             detail = result.json()["detail"]
-            return Error(f"Can not retrieve configuration from {server}: {err},\n{detail}")
+            return failed(f"Can not retrieve configuration from {server}: {err},\n{detail}")
         eosstatus.eos_config = SettingsEOS(**result.json())
 
         # Get the optimization solution
@@ -1917,11 +2070,11 @@ def Plan(eos_host: str, eos_port: Union[str, int], data: Optional[dict] = None) 
             detail = result.json()["detail"]
             warning_msg = f"Can not retrieve optimization solution from {server}: {e},\n{detail}"
             logger.warning(warning_msg)
-            return Error(warning_msg)
+            return failed(warning_msg)
         except Exception as e:
             warning_msg = f"Can not retrieve optimization solution from {server}: {e}"
             logger.warning(warning_msg)
-            return Error(warning_msg)
+            return failed(warning_msg)
         eosstatus.eos_solution = OptimizationSolution(**solution_json)
 
         # Get the plan
@@ -1933,11 +2086,11 @@ def Plan(eos_host: str, eos_port: Union[str, int], data: Optional[dict] = None) 
             detail = result.json()["detail"]
             warning_msg = f"Can not retrieve plan from {server}: {e},\n{detail}"
             logger.warning(warning_msg)
-            return Error(warning_msg)
+            return failed(warning_msg)
         except Exception as e:
             warning_msg = f"Can not retrieve plan from {server}: {e}"
             logger.warning(warning_msg)
-            return Error(warning_msg)
+            return failed(warning_msg)
         eosstatus.eos_plan = EnergyManagementPlan(**plan_json, data=data)
 
     # Device alias changed in the plan settings menu
@@ -1975,6 +2128,7 @@ def Plan(eos_host: str, eos_port: Union[str, int], data: Optional[dict] = None) 
     except Exception as e:
         logger.warning(f"Can not create plan chart: {e}")
         rows.append(Error(f"Can not create plan chart: {e}"))
+    rows.append(preparation_log_card())
     if keep_open_state:
         table_open = PLAN_TABLE_ID in plan_open_sections
     else:

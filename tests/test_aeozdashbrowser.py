@@ -258,7 +258,9 @@ class TestAEOZdashInBrowser:
         ) as response_info:
             dash.page.press(value_input, "Enter")
         assert response_info.value.ok
-        assert "wizard_step=location" in (response_info.value.request.post_data or "")
+        # FastHTML forms send multipart form data.
+        body = response_info.value.request.post_data or ""
+        assert 'name="wizard_step"\r\n\r\nlocation\r\n' in body
         dash.page.wait_for_function(
             "selector => document.querySelector(selector)?.innerHTML.includes('48.137')",
             arg=PAGE_CONTENT_SELECTOR,

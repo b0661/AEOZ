@@ -1399,8 +1399,8 @@ def AliasMenu(menu_id: str, name: str, alias: str, vals: dict[str, str]) -> Deta
                         hx_post=request_url_for("/aeozdash/plan"),
                         hx_target="#page-content",
                         hx_swap="innerHTML",
-                        hx_params="not alias",
-                        hx_vals=plan_hx_vals(close=menu_id, **vals),
+                        # An empty alias removes it; it replaces the alias of the form.
+                        hx_vals=plan_hx_vals(close=menu_id, **vals, alias=""),
                         cls="text-xs underline opacity-70 hover:opacity-100"
                         + ("" if alias else " invisible"),
                     ),

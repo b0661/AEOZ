@@ -452,7 +452,9 @@ class TestWizardPage:
         """Updates sent by the configuration cards must come back to the wizard."""
         page = Wizard("localhost", 8603, {"wizard_step": "horizon"})
         assert page.attrs["id"] == "wizard"
-        assert json.loads(page.attrs["hx-vals"]) == {"wizard_step": "horizon"}
+        # The AEOZdash script adds the step to every request from within.
+        assert page.attrs["data-aeozdash-wizard-step"] == "horizon"
+        assert "hx-vals" not in page.attrs
 
     def test_provider_settings_are_shown(self, eos, config):
         config["pvforecast"]["provider"] = "PVForecastSolcast"

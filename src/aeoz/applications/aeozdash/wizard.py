@@ -12,8 +12,9 @@ The wizard keeps no state of its own. The current step travels with the requests
 configuration is read and written through the EOS server only.
 
 The configuration cards send their updates to ``/aeozdash/configuration``. The wizard content
-is wrapped in an element that adds ``wizard_step`` to all requests from within (``hx-vals`` is
-inherited), which makes that route answer with the wizard instead of the Config page.
+is wrapped in an element that names the current step (``data-aeozdash-wizard-step``); the
+AEOZdash script adds it as ``wizard_step`` to all requests from within, which makes that route
+answer with the wizard instead of the Config page.
 """
 
 import json
@@ -1114,10 +1115,11 @@ def Wizard(
             )
         )
 
-    # hx-vals is inherited: all requests from within the wizard carry the current step
+    # All requests from within the wizard carry the current step (see AEOZDASH_SCRIPT).
+    # htmx 4 does not merge the hx-vals of an ancestor with those of the requesting element.
     return Div(
         *content,
-        hx_vals=json.dumps({"wizard_step": step.id}),
+        data_aeozdash_wizard_step=step.id,
         id="wizard",
         cls="space-y-4",
     )

@@ -8,11 +8,13 @@ the logo yellow as focus ring.
 """
 
 import colorsys
+import json
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote
 
-from fasthtml.common import NotStr, Script, Style
+from fasthtml.common import Meta, NotStr, Script, Style
+from fasthtml.core import def_htmx_cfg
 from monsterui.core import scrollspy_style
 
 #: Name of the Franken UI theme class that carries the AEOZdash palette.
@@ -367,9 +369,19 @@ AEOZDASH_SCRIPT = Script(
         }
       });
 
-      document.addEventListener('htmx:beforeSwap', (event) => {
-        const form = event.detail.requestConfig?.elt?.closest?.('[data-aeozdash-upload-form]');
-        if (!form || !event.detail.shouldSwap) return;
+      // Requests from within the setup wizard carry its current step, unless they choose one.
+      document.addEventListener('htmx-config-request', (event) => {
+        const ctx = event.detail.ctx;
+        const wizard = ctx.sourceElement?.closest?.('[data-aeozdash-wizard-step]');
+        if (wizard && ctx.request.body && !ctx.request.body.has('wizard_step')) {
+          ctx.request.body.set('wizard_step', wizard.dataset.aeozdashWizardStep);
+        }
+      });
+
+      document.addEventListener('htmx-before-swap', (event) => {
+        const ctx = event.detail.ctx;
+        const form = ctx.sourceElement?.closest?.('[data-aeozdash-upload-form]');
+        if (!form || ctx.swap === 'none' || !(ctx.response?.status < 400)) return;
 
         const modal = form.closest('[data-uk-modal]');
         form.reset();
@@ -476,19 +488,28 @@ def inline_style(name: str, *, element_id: str | None = None) -> Style:
     return Style(NotStr(source), id=element_id or f"aeozdash-vendor-{name}")
 
 
+#: htmx configuration of AEOZdash: FastHTML's htmx 4 defaults (``-`` as meta character, e.g.
+#: ``hx-target-inherited``, no request timeout, no swap of error responses as in htmx 2).
+#: htmx 4 also names its events with the meta character: ``htmx-before-swap``, not
+#: ``htmx:before:swap``.
+AEOZDASH_HTMX_CONFIG = Meta(name="htmx-config", content=json.dumps(def_htmx_cfg))
+
+
 def aeozdash_headers() -> tuple[Any, ...]:
     """Create the ``<head>`` elements for the AEOZdash theme with all frontend libraries inlined.
 
     Replaces MonsterUI's ``Theme.<color>.headers()``, which loads the libraries from CDNs and lets
-    the user pick another color theme, and FastHTML's default htmx and fasthtml-js headers (create
-    the app with ``htmx=False, surreal=False``). AEOZdash makes no request to a CDN.
+    the user pick another color theme, and FastHTML's default htmx 4 and fasthtml-js headers
+    (create the app with ``htmx=False, surreal=False``). AEOZdash makes no request to a CDN.
+    htmx is configured like a FastHTML app with htmx 4 (see ``AEOZDASH_HTMX_CONFIG``).
 
     Returns:
         tuple[Any, ...]: The FastHTML elements to add to ``<head>``.
     """
     return (
         AEOZDASH_INIT_SCRIPT,
-        inline_script("htmx-2.0.7.min.js"),
+        AEOZDASH_HTMX_CONFIG,
+        inline_script("htmx-4.0.2.min.js"),
         inline_script("fasthtml-1.0.13.js"),
         inline_style("franken-core-2.0.0.min.css"),
         inline_style("highlight-atom-one-light-11.9.0.min.css", element_id="hljs-light"),

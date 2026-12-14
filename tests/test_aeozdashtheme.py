@@ -1,10 +1,12 @@
 """Tests of the AEOZdash theme: palette, theme CSS, script and inlined frontend libraries."""
 
+import json
 import re
 from pathlib import Path
 
 import pytest
 from fasthtml.common import to_xml
+from fasthtml.core import def_htmx_cfg
 
 from aeoz.applications.aeozdash import theme
 from aeoz.applications.aeozdash.components import Page
@@ -146,8 +148,8 @@ class TestThemeScript:
         script = to_xml(theme.AEOZDASH_SCRIPT)
         html = page_html()
         attributes = set(re.findall(r"\[(data-aeozdash-[\w-]+)\]", script))
-        # The upload form and the JSON editor are not part of the page shell.
-        attributes -= {"data-aeozdash-upload-form"}
+        # The upload form and the setup wizard are not part of the page shell.
+        attributes -= {"data-aeozdash-upload-form", "data-aeozdash-wizard-step"}
         assert attributes, "no data attributes found in the script"
         missing = {attr for attr in attributes if attr not in html}
         assert missing == set()
@@ -177,7 +179,7 @@ class TestHeaders:
 
     def test_inlines_all_vendored_libraries(self, head_html):
         for name in (
-            "htmx-2.0.7.min.js",
+            "htmx-4.0.2.min.js",
             "fasthtml-1.0.13.js",
             "franken-core-2.0.0.iife.js",
             "franken-icon-2.0.0.iife.js",
@@ -194,6 +196,26 @@ class TestHeaders:
 
     def test_init_script_runs_first(self):
         assert theme.aeozdash_headers()[0] is theme.AEOZDASH_INIT_SCRIPT
+
+    def test_htmx_is_configured_before_it_loads(self):
+        """htmx reads its configuration once, when it loads; FastHTML's htmx 4 defaults apply."""
+        headers = list(theme.aeozdash_headers())
+        config = headers.index(theme.AEOZDASH_HTMX_CONFIG)
+        script = next(i for i, e in enumerate(headers) if "htmx-4" in str(e.attrs.get("id", "")))
+        assert config < script
+        assert json.loads(theme.AEOZDASH_HTMX_CONFIG.attrs["content"]) == def_htmx_cfg
+
+    def test_script_uses_htmx_4_events(self):
+        """The script listens to the htmx 4 event names, spelled with the meta character.
+
+        htmx 4 renamed its events (htmx:beforeSwap is htmx:before:swap) and replaces ``:`` in
+        them by the configured meta character: with ``-`` it fires ``htmx-before-swap``.
+        """
+        script = to_xml(theme.AEOZDASH_SCRIPT)
+        events = re.findall(r"addEventListener\(\s*['\"](htmx[^'\"]*)['\"]", script)
+        assert events
+        meta = def_htmx_cfg["metaCharacter"]
+        assert [e for e in events if not re.fullmatch(rf"htmx(?:{meta}[a-z]+)+", e)] == []
 
     def test_highlight_styles_follow_the_mode(self, head_html):
         assert 'id="hljs-light"' in head_html

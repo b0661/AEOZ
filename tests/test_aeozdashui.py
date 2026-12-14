@@ -94,6 +94,28 @@ class TestPageShell:
         assert AEOZDASH_THEME_CLASS in home
         assert 'id="aeozdash-init"' in home
 
+    def test_scripts_use_htmx_4_events(self, home):
+        """The page's own scripts listen to htmx 4 event names, spelled with the meta character.
+
+        htmx 4 renamed its events (htmx:beforeSwap is htmx:before:swap) and replaces ``:`` in
+        them by the configured meta character ``-``: it fires ``htmx-before-swap``.
+        """
+        from bs4 import BeautifulSoup
+
+        own_scripts = [
+            script.get_text()
+            for script in BeautifulSoup(home, "html.parser").find_all("script")
+            if not str(script.get("id", "")).startswith("aeozdash-vendor-")
+        ]
+        assert own_scripts
+        events = [
+            event
+            for script in own_scripts
+            for event in re.findall(r"addEventListener\(\s*['\"](htmx[^'\"]*)['\"]", script)
+        ]
+        assert events
+        assert [e for e in events if not re.fullmatch(r"htmx(?:-[a-z]+)+", e)] == []
+
     def test_no_external_scripts_or_styles(self, home):
         """AEOZdash makes no CDN request."""
         scripts = re.findall(r'<script[^>]*src="(?:https?:)?//[^"]*"', home)

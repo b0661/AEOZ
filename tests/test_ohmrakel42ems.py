@@ -5,6 +5,7 @@ from collections.abc import Mapping
 from typing import Any, Optional
 from unittest.mock import AsyncMock, MagicMock, Mock, patch
 
+import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 from test_planningrequestdevices import MANY_DEVICES
@@ -34,9 +35,13 @@ from aeoz.core.ems import (
 from aeoz.core.emsettings import EnergyManagementMode
 from aeoz.optimization.ohmrakel42 import ohmrakel42api
 from aeoz.optimization.ohmrakel42.ohmrakel42api import Ohmrakel42Solution
+from aeoz.optimization.ohmrakel42.ohmrakel42prepare import PlanningResolver
 from aeoz.optimization.ohmrakel42.ohmrakel42request import (
     Ohmrakel42ForecastsRequest,
     Ohmrakel42Request,
+)
+from aeoz.optimization.ohmrakel42.prepare import (
+    ohmrakel42prepareforecast as forecast_module,
 )
 from aeoz.optimization.optimization import OptimizationAlgorithm
 from aeoz.thermal.thermalmodels import ThermalPlan
@@ -499,3 +504,76 @@ class TestOhmrakel42Api:
         plans = response.json()
         assert len(plans) == 1 and plans[0]["zone_id"] == "living"
         assert len(plans[0]["intervals"]) == 24
+
+
+class TestPredictionUpdateFailure:
+    """A failing prediction provider does not stop the planning."""
+
+    FAILURE = RuntimeError("Provider BrightSky fails on update\n502 Server Error: Bad Gateway")
+
+    def held_predictions(
+        self, monkeypatch: pytest.MonkeyPatch, *, missing: tuple[str, ...] = ()
+    ) -> Mock:
+        """Providers that fail on update while the prediction container still holds data."""
+        series = forecast_series("optimize_input_1.json", 3600)
+        by_key = {
+            "pvforecast_ac_power": series["pv_forecast_wh"],
+            "loadforecast_power_w": series["total_load"],
+            "elecprice_marketprice_wh": series["electricity_price_per_wh"],
+            "feed_in_tariff_wh": series["feed_in_tariff_per_wh"],
+        }
+
+        async def read(_prediction: Any, *, key: str, **kwargs: Any) -> Any:
+            values = np.asarray(by_key[key], dtype=float)
+            return np.full_like(values, np.nan) if key in missing else values
+
+        prediction = Mock(update_data=AsyncMock(side_effect=self.FAILURE))
+        monkeypatch.setattr(EnergyManagement, "prediction", prediction)
+        monkeypatch.setattr(PlanningResolver, "prediction", prediction)
+        monkeypatch.setattr(forecast_module, "bounded_forecast_array", read)
+        return prediction
+
+    @pytest.mark.asyncio
+    async def test_the_run_plans_with_the_data_held_and_says_so(
+        self, ems_world: EnergyManagement, config_eos: ConfigEOS, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        configure(config_eos, SIMPLE_DEVICES)
+        prediction = self.held_predictions(monkeypatch)
+        assert await run(ems_world, START, Ohmrakel42Request(soc=dict(SIMPLE_SOC))) is not None
+        solution = native(ems_world)
+        assert solution is not None
+        failed = [w for w in solution.warnings if w.code == "prediction_update_failed"]
+        assert len(failed) == 1 and "BrightSky" in failed[0].message
+        assert "Bad Gateway" not in failed[0].message  # first line only, no traceback
+        plan = ems_world.plan()
+        assert plan is not None and {"bat1", "ev1"} <= {i.resource_id for i in plan.instructions}
+        log = EnergyManagement.preparation_log()
+        assert log is not None
+        assert any(
+            issue.severity == "ERROR" and "Prediction update failed" in issue.message
+            for issue in log.issues
+        )
+        # The EMS run and the planning each try the update once.
+        assert prediction.update_data.await_count == 2
+
+    @pytest.mark.asyncio
+    async def test_missing_data_in_the_control_horizon_gets_a_fallback(
+        self, ems_world: EnergyManagement, config_eos: ConfigEOS, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Unlike the parent project, AEOZ plans with a fallback: the parameters are valid."""
+        configure(config_eos, SIMPLE_DEVICES)
+        self.held_predictions(monkeypatch, missing=("elecprice_marketprice_wh",))
+        assert await run(ems_world, START, Ohmrakel42Request(soc=dict(SIMPLE_SOC))) is not None
+        assert native(ems_world) is not None and ems_world.plan() is not None
+
+    @pytest.mark.asyncio
+    async def test_supplied_forecasts_skip_the_update(
+        self, ems_world: EnergyManagement, config_eos: ConfigEOS, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        configure(config_eos, SIMPLE_DEVICES)
+        prediction = self.held_predictions(monkeypatch)
+        assert await run(ems_world, START, request_for(3600, SIMPLE_SOC)) is not None
+        solution = native(ems_world)
+        assert solution is not None
+        assert all(w.code != "prediction_update_failed" for w in solution.warnings)
+        assert prediction.update_data.await_count == 1  # only the EMS run

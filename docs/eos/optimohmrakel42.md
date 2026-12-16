@@ -378,6 +378,9 @@ out or adjusted:
   count of the day is used, else only a run in progress is planned.
 - `appliance_rule_strict`: the listed home appliance has more than 8 cycles per day or there are
   more than 10 appliances; every cycle an earlier run may have served is left out.
+- `prediction_update_failed`: a prediction provider failed on update; the plan uses the
+  predictions held from earlier updates. Missing values in the control horizon get the fallbacks
+  above. The message names the cause.
 
 ### Operation modes
 

@@ -47,7 +47,9 @@ from aeoz.optimization.ohmrakel42.ohmrakel42problem import (
 from aeoz.optimization.ohmrakel42.ohmrakel42report import (
     APPLIANCE_COUNT_INVALID,
     APPLIANCE_NOT_PLANNED,
+    PREDICTION_UPDATE_FAILED,
     THERMAL_NOT_PLANNED,
+    PlanningWarning,
 )
 from aeoz.optimization.ohmrakel42.ohmrakel42request import Ohmrakel42Request
 from aeoz.optimization.ohmrakel42.ohmrakel42result import Ohmrakel42Result
@@ -266,7 +268,7 @@ class PlanningResolver(ConfigMixin, MeasurementMixin, PredictionMixin):
             self.request.vehicle_available,
             settings.measurement_max_age_seconds,
         ).resolve()
-        forecasts, price_known = await self._forecasts(grid, devices.no_inverter)
+        forecasts, price_known, forecast_warnings = await self._forecasts(grid, devices.no_inverter)
         if not price_known and any(
             inverter.max_ac_charge_power_w != 0.0 for inverter in devices.inverters
         ):
@@ -322,29 +324,57 @@ class PlanningResolver(ConfigMixin, MeasurementMixin, PredictionMixin):
                 item.model.pinned_end_datetime for item in devices.appliance_inputs
             ),
             thermal=tuple(thermal),
-            warnings=tuple(devices.warnings) + tuple(warnings),
+            warnings=tuple(forecast_warnings) + tuple(devices.warnings) + tuple(warnings),
         )
 
-    async def _forecasts(self, grid: TimeGrid, no_inverter: bool) -> tuple[Forecasts, bool]:
+    async def _forecasts(
+        self, grid: TimeGrid, no_inverter: bool
+    ) -> tuple[Forecasts, bool, list[PlanningWarning]]:
         """Read or take the four forecast series, fill gaps and cut them to the grid.
+
+        The providers are updated once if a series is read. A failing provider does not stop
+        the planning: it plans with the predictions held and notes the failure.
 
         Args:
             grid: Time grid of the planning.
             no_inverter: Without an inverter no PV reaches the house: PV is 0.
 
         Returns:
-            The forecasts, valid within the control horizon, and whether any price is known.
+            The forecasts, valid within the control horizon, whether any price is known, and the
+            warning of a failed prediction update.
         """
         supplied = self.request.forecasts
-        updated = [False]
+        given = (
+            supplied.pv_forecast_wh,
+            supplied.total_load,
+            supplied.electricity_price_per_wh,
+            supplied.feed_in_tariff_per_wh,
+        )
+        warnings: list[PlanningWarning] = []
+        if any(values is None for values in given):
+            try:
+                await self.prediction.update_data()
+            except Exception as exc:
+                cause = str(exc).splitlines()[0] if str(exc) else type(exc).__name__
+                _report(
+                    "ERROR",
+                    "prediction",
+                    f"Prediction update failed: {cause}",
+                    consequence="Using stored data.",
+                )
+                warnings.append(
+                    PlanningWarning(
+                        code=PREDICTION_UPDATE_FAILED,
+                        message="The predictions could not be updated; planned with the data "
+                        f"held. {cause}",
+                    )
+                )
 
         async def series(
-            given: Optional[list[float]], key: str, energy: bool = False
+            values: Optional[list[float]], key: str, energy: bool = False
         ) -> np.ndarray:
             try:
-                return await read_series(
-                    self.prediction, grid, key, energy=energy, supplied=given, updated=updated
-                )
+                return await read_series(self.prediction, grid, key, energy=energy, supplied=values)
             except Exception as exc:
                 _report(
                     "ERROR",
@@ -375,7 +405,7 @@ class PlanningResolver(ConfigMixin, MeasurementMixin, PredictionMixin):
         )
         prices, price_known = _fill(grid, "electricity price", prices, length)
         tariffs, _ = _fill(grid, "feed-in tariff", tariffs, length)
-        return slice_forecasts(grid, pv, load, prices, tariffs), price_known
+        return slice_forecasts(grid, pv, load, prices, tariffs), price_known, warnings
 
     def _problem(
         self,

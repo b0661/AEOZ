@@ -1244,3 +1244,35 @@ class TestThermalResolver:
         assert first.heating_allowed
         assert first.min_temperature_c == expected_floor
         assert first.target_temperature_c == max(expected_floor, 16.0)
+
+
+@pytest.mark.asyncio
+async def test_the_first_shortfall_tiers_keep_the_price_of_their_own_source(
+    config_eos: ConfigEOS, thermal_world: dict[str, Any]
+) -> None:
+    """A second source with a higher comfort price raises only the third tier."""
+    prices = {
+        "shortfall_price_first_eur_per_kh": 0.5,
+        "shortfall_price_second_eur_per_kh": 2.0,
+        "comfort_penalty_eur_per_kh": 10.0,
+    }
+    zones = {name: {**THERMAL["thermal"]["zones"]["living"]} for name in ("living", "office")}
+    sources = {
+        "hp1": {**SOURCE, **prices},
+        "hp2": {**SOURCE, "zone_ids": ["office"], "comfort_penalty_eur_per_kh": 100.0},
+    }
+    task = await resolve_task(
+        config_eos,
+        {**DEVICES, "heat_sources": sources},
+        {"bat1": 50},
+        extra={**THERMAL, "thermal": {**THERMAL["thermal"], "zones": zones}},
+    )
+    assert [info.source_id for info in task.thermal] == ["hp1", "hp2"]
+    shared = task.objective.thermal.comfort_eur_per_kh
+    assert shared == 100.0
+    info = task.thermal[0]
+    assert info.params.under_weight is not None and info.presence_comfort_weight is not None
+    effective = info.params.under_weight * shared
+    np.testing.assert_allclose(
+        effective, np.asarray(info.presence_comfort_weight)[:, None] * [0.5, 2.0, 100.0]
+    )

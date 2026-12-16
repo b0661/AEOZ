@@ -245,8 +245,10 @@ reported in `presence.absences` or through `/v1/thermal/absences`. The shortfall
 occupied comfort minimum is priced by expected cost: three tiers (0 to 0.5 K, 0.5 to 1.5 K,
 beyond) with rising prices, the first two
 `devices.heat_sources.<id>.shortfall_price_first_eur_per_kh` (0.5) and
-`shortfall_price_second_eur_per_kh` (2.0) of the heat source and the third its comfort price, each
-weighted with the presence probability of the slot. The plan keeps to `max_electric_power_w`,
+`shortfall_price_second_eur_per_kh` (2.0) of the heat source and the third the comfort price, each
+weighted with the presence probability of the slot. With several heat sources the highest comfort
+price counts for all of them, the prices of the first two tiers stay those of each source. The plan
+keeps to `max_electric_power_w`,
 including standby, circulation, auxiliaries and the energy of a start.
 
 A heat source that cannot be set up (stale or missing measurement, no outdoor forecast,

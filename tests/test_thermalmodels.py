@@ -288,3 +288,9 @@ class TestThermalPlan:
         with pytest.raises(ValidationError):
             value.revision = 2
         assert isinstance(value.intervals, tuple)
+
+
+def test_a_plan_is_as_long_as_the_control_horizon():
+    """97 hours of quarter hours; the horizon of the optimization has no upper limit."""
+    rows = [interval(start=START + Duration(minutes=15 * k)) for k in range(97 * 4)]
+    assert len(plan(intervals=rows).intervals) == 388

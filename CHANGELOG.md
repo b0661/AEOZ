@@ -210,6 +210,9 @@ Ported from the parent project's `ohmrakel42` branch, see the sync record below
     negative PV or load forecasts, and values the energy above the ceiling of each pooled
     battery; a held full charge no longer cancels the planning, and a battery below its minimum
     no longer reduces the value of the others.
+  - OHMRAKEL42 heats with heat pumps whose profile has no minimum modulation map, keeps the first
+    two shortfall prices of each heat source when several heat sources share a comfort price, and
+    accepts thermal plans of more than 384 slots.
 - From the sync of the parent project's `main` branch
   ([#41](https://github.com/b0661/AEOZ/issues/41)):
   - A battery that shaves peaks stays within the grid import limit when its inverter has no

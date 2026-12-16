@@ -1,12 +1,14 @@
 """Test server endpoints directly calling the endpoint function (unit tests)."""
 
+from typing import Any
+
 import numpy as np
 import pytest
 
-from aeoz.server.eos import (
-    fastapi_prediction_dataframe_get,
-    fastapi_strompreis,
-)
+from aeoz.applications.aeoz import main as aeoz_main
+from aeoz.applications.aeoz.api.error import EOSProblem as AeozProblem
+from aeoz.server import eos
+from aeoz.server.eos import fastapi_strompreis
 from aeoz.server.rest.error import EOSProblem
 from aeoz.utils.datetimeutil import to_duration
 
@@ -91,19 +93,21 @@ class _FakeDataframePrediction:
 
 
 class TestPredictionDataframeEndpoint:
+    """GET /v1/prediction/dataframe of EOS; the subclass tests the AEOZ application."""
+
+    application: Any = eos
+    problem: Any = EOSProblem
+
     def _monkeypatch_prediction(self, monkeypatch, prediction):
-        monkeypatch.setattr(
-            "aeoz.server.eos.get_prediction",
-            lambda: prediction,
-        )
+        monkeypatch.setattr(self.application, "get_prediction", lambda: prediction)
         return prediction
 
     @pytest.mark.asyncio
     async def test_invalid_start_datetime_is_a_client_error(self, monkeypatch):
         prediction = self._monkeypatch_prediction(monkeypatch, _FakeDataframePrediction())
 
-        with pytest.raises(EOSProblem) as exc_info:
-            await fastapi_prediction_dataframe_get(
+        with pytest.raises(self.problem) as exc_info:
+            await self.application.fastapi_prediction_dataframe_get(
                 keys=["pvforecast_ac_power"], start_datetime="not-a-date"
             )
 
@@ -115,8 +119,8 @@ class TestPredictionDataframeEndpoint:
     async def test_invalid_end_datetime_is_a_client_error(self, monkeypatch):
         prediction = self._monkeypatch_prediction(monkeypatch, _FakeDataframePrediction())
 
-        with pytest.raises(EOSProblem) as exc_info:
-            await fastapi_prediction_dataframe_get(
+        with pytest.raises(self.problem) as exc_info:
+            await self.application.fastapi_prediction_dataframe_get(
                 keys=["pvforecast_ac_power"], end_datetime="not-a-date"
             )
 
@@ -131,8 +135,8 @@ class TestPredictionDataframeEndpoint:
             _FakeDataframePrediction(("pvforecast_ac_power", "pvforecast_ac_power2")),
         )
 
-        with pytest.raises(EOSProblem) as exc_info:
-            await fastapi_prediction_dataframe_get(
+        with pytest.raises(self.problem) as exc_info:
+            await self.application.fastapi_prediction_dataframe_get(
                 keys=["pvforecast_ac_power", "pvforecast_ac_power2"], interval="whenever"
             )
 
@@ -144,8 +148,15 @@ class TestPredictionDataframeEndpoint:
     async def test_unavailable_key_is_a_problem_detail_404(self, monkeypatch):
         self._monkeypatch_prediction(monkeypatch, _FakeDataframePrediction())
 
-        with pytest.raises(EOSProblem) as exc_info:
-            await fastapi_prediction_dataframe_get(keys=["no_such_key"])
+        with pytest.raises(self.problem) as exc_info:
+            await self.application.fastapi_prediction_dataframe_get(keys=["no_such_key"])
 
         assert exc_info.value.status == 404
         assert exc_info.value.detail == "Key 'no_such_key' is not available."
+
+
+class TestAeozPredictionDataframeEndpoint(TestPredictionDataframeEndpoint):
+    """GET /v1/prediction/dataframe of the AEOZ application."""
+
+    application: Any = aeoz_main
+    problem: Any = AeozProblem

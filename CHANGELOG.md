@@ -140,6 +140,8 @@ Ported from the parent project's `ohmrakel42` branch, see the sync record below
   - `GET /v1/health` answers `last_run_datetime: null` until the first successful energy
     management run instead of the time of the request; the Plan page shows `unknown` and fetches
     the plan again.
+  - `GET /v1/prediction/dataframe` answers 400 with a problem detail for an invalid
+    `start_datetime`, `end_datetime` or `interval` instead of 500.
 - From the sync of the parent project's `main` branch
   ([#41](https://github.com/b0661/AEOZ/issues/41)):
   - A battery that shaves peaks stays within the grid import limit when its inverter has no

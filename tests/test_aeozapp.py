@@ -4,6 +4,7 @@ The EOS server (``aeoz.server.eos``) is tested in ``tests/test_server.py``.
 """
 
 import asyncio
+import importlib
 import os
 import re
 import signal
@@ -14,6 +15,7 @@ from http import HTTPStatus
 import psutil
 import pytest
 import requests
+from loguru import logger
 
 from aeoz.server.server import get_host_ip
 
@@ -414,3 +416,68 @@ class TestAeozdashStop:
         aeozdash_pid = wait_for_aeozdash(aeozdash_server, timeout)
         assert aeozdash_pid != old_aeozdash.pid
         assert psutil.Process(aeozdash_pid).ppid() == new_pid
+
+
+class TestAeozSwitchUser:
+    """The AEOZ applications refuse to start as root without the user switch (Akkudoktor-EOS/EOS#1699)."""
+
+    @pytest.mark.parametrize(
+        "module, run",
+        [("aeoz.main", "run_eos"), ("aeozdash.main", "run_aeozdash")],
+    )
+    def test_servers_do_not_start(self, config_eos, monkeypatch, module, run):
+        """The failure reaches the start functions before they open a port."""
+        monkeypatch.setattr("sys.argv", [module])
+        server = importlib.import_module(f"aeoz.applications.{module}")
+
+        def failed(run_as_user):
+            raise RuntimeError("switch failed")
+
+        monkeypatch.setattr(server, "switch_user", failed)
+        for name in ("wait_for_port_free", "get_config", "setup_eos_config"):
+            monkeypatch.setattr(server, name, lambda *args, **kwargs: config_eos, raising=False)
+        monkeypatch.setattr(
+            server, "fix_data_directories_permissions", lambda run_as_user: None, raising=False
+        )
+        monkeypatch.setattr(server.uvicorn, "run", lambda *args, **kwargs: pytest.fail("started"))
+        with pytest.raises(RuntimeError, match="switch failed"):
+            getattr(server, run)()
+
+
+class TestAeozdashLogStream:
+    """The AEOZ application forwards the log of AEOZdash."""
+
+    @pytest.mark.asyncio
+    async def test_forward_stream_ends_at_eof(self, monkeypatch, tmp_path):
+        """The last line needs no newline, and only the rest of a too long line is dropped."""
+        monkeypatch.setenv("AEOZ_DIR", str(tmp_path))
+        monkeypatch.setenv("AEOZ_CONFIG_DIR", str(tmp_path))
+
+        from aeoz.applications.aeoz.api import starteosdash
+
+        class Reader(asyncio.StreamReader):
+            """Fails instead of hanging if it is read again and again after its end."""
+
+            reads = 0
+
+            async def readuntil(self, separator=b"\n"):
+                self.reads += 1
+                assert self.reads < 100, "Endless loop"
+                return await super().readuntil(separator)
+
+        monkeypatch.setattr(starteosdash, "eosdash_log_queue", None)
+        monkeypatch.setattr(starteosdash, "AEOZDASH_LOG_MAX_LINE_BYTES", 100)
+        reader = Reader(limit=64)
+        long_line = b"INFO | " + b"X" * 300
+        reader.feed_data(long_line + b"\nINFO | second\nINFO | last")
+        reader.feed_eof()
+        messages = []
+        logger_id = logger.add(lambda message: messages.append(message.record["message"]))
+        try:
+            await starteosdash.forward_stream(reader)
+        finally:
+            logger.remove(logger_id)
+
+        assert messages[0].startswith("XXX")
+        assert messages[0].endswith("[TRUNCATED]")
+        assert messages[1:] == ["second", "last"]

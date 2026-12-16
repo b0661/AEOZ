@@ -41,8 +41,8 @@ from aeoz.core.logabc import LOGGING_LEVELS
 from aeoz.core.logging import logging_track_config
 from aeoz.core.version import __version__
 from aeoz.server.server import (
-    drop_root_privileges,
     get_default_host,
+    switch_user,
     wait_for_port_free,
 )
 from aeoz.utils.stringutil import str2bool
@@ -679,7 +679,7 @@ def run_aeozdash() -> None:
         run_as_user = None
 
     # Drop root privileges if running as root
-    drop_root_privileges(run_as_user=run_as_user)
+    switch_user(run_as_user=run_as_user)
 
     # Wait for AEOZdash port to be free - e.g. in case of restart
     wait_for_port_free(config_aeozdash["aeozdash_port"], timeout=120, waiting_app_name="AEOZdash")

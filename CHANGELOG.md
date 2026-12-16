@@ -130,6 +130,8 @@ Ported from the parent project's `ohmrakel42` branch, see the sync record below
   - The local PV forecast keeps snow coverage that measured production confirmed when the
     modelled ground snow depth dips below `snow_threshold_depth_cm` for a few hours; before, one
     such row cleared the modules until the next daylight measurement.
+  - EOS and the AEOZ application stop the EOSdash or AEOZdash they started when they stop; before,
+    the dashboard outlived the server and blocked its port after a restart.
 - From the sync of the parent project's `main` branch
   ([#41](https://github.com/b0661/AEOZ/issues/41)):
   - A battery that shaves peaks stays within the grid import limit when its inverter has no

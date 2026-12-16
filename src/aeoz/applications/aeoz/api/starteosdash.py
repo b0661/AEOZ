@@ -45,6 +45,9 @@ LOG_PATTERN = re.compile(
 AEOZDASH_LOG_QUEUE_SIZE = 50
 AEOZDASH_DROP_WARNING_INTERVAL = 5.0  # seconds
 
+# Seconds to wait for AEOZdash to exit on request, before the process is killed
+AEOZDASH_STOP_TIMEOUT = 5.0
+
 # The queue to handle dropping of AEOZdash logs on overload
 eosdash_log_queue: asyncio.Queue | None = None
 eosdash_last_drop_warning: float = 0.0
@@ -410,3 +413,30 @@ async def supervise_eosdash() -> None:
         asyncio.create_task(forward_stream(eosdash_proc.stderr, prefix="[AEOZdash] "))
 
     logger.info("AEOZdash subprocess started successfully.")
+
+
+async def stop_eosdash() -> None:
+    """Stop the AEOZdash process that the AEOZ application started.
+
+    The AEOZ application asks AEOZdash to exit. It kills the process only when AEOZdash does not
+    exit within ``AEOZDASH_STOP_TIMEOUT`` seconds, as a page in progress can delay the exit of
+    AEOZdash.
+    """
+    global eosdash_proc
+
+    process = eosdash_proc
+    if process is None or process.returncode is not None:
+        eosdash_proc = None
+        return
+
+    logger.info("Stopping AEOZdash subprocess...")
+    process.terminate()
+    try:
+        await asyncio.wait_for(process.wait(), timeout=AEOZDASH_STOP_TIMEOUT)
+    except asyncio.TimeoutError:
+        logger.warning(
+            f"AEOZdash subprocess did not exit within {AEOZDASH_STOP_TIMEOUT} seconds, killing it"
+        )
+        process.kill()
+        await process.wait()
+    eosdash_proc = None

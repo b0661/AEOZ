@@ -3,10 +3,15 @@
 The EOS server (``aeoz.server.eos``) is tested in ``tests/test_server.py``.
 """
 
+import asyncio
+import os
 import re
+import signal
+import sys
 import time
 from http import HTTPStatus
 
+import psutil
 import pytest
 import requests
 
@@ -270,3 +275,134 @@ class TestAeozServer:
         result = requests.get(f"{server}/aeozdash/health", allow_redirects=False, timeout=10)
         assert result.status_code == HTTPStatus.SEE_OTHER
         assert result.headers["location"] == f"{eosdash_server}/aeozdash/health"
+
+
+def wait_for_aeozdash(aeozdash_server: str, timeout: float) -> int:
+    """Return the PID of the AEOZdash that answers the health check."""
+    deadline = time.monotonic() + timeout
+    error = "no answer"
+    while True:
+        try:
+            response = requests.get(f"{aeozdash_server}/aeozdash/health", timeout=2)
+            if response.status_code == HTTPStatus.OK:
+                return response.json()["pid"]
+            error = f"{response.status_code}, {response.text}"
+        except requests.RequestException as ex:
+            error = str(ex)
+        if time.monotonic() >= deadline:
+            pytest.fail(f"Connection to {aeozdash_server}/aeozdash/health failed: {error}")
+        time.sleep(0.5)
+
+
+class TestAeozdashStop:
+    """The AEOZ application stops the AEOZdash it started (Akkudoktor-EOS/EOS#1659)."""
+
+    eos_application = "aeoz"
+
+    @pytest.mark.skipif(os.name == "nt", reason="Needs POSIX signals")
+    @pytest.mark.asyncio
+    async def test_stop_eosdash_terminates_the_process(self, monkeypatch, tmp_path):
+        """AEOZdash ends when the AEOZ application asks it to."""
+        monkeypatch.setenv("AEOZ_DIR", str(tmp_path))
+        monkeypatch.setenv("AEOZ_CONFIG_DIR", str(tmp_path))
+
+        from aeoz.applications.aeoz.api import starteosdash
+
+        process = await asyncio.create_subprocess_exec(
+            sys.executable,
+            "-c",
+            "import time; time.sleep(60)",
+            stdout=asyncio.subprocess.DEVNULL,
+            stderr=asyncio.subprocess.DEVNULL,
+        )
+        try:
+            monkeypatch.setattr(starteosdash, "eosdash_proc", process)
+
+            await starteosdash.stop_eosdash()
+
+            assert process.returncode == -signal.SIGTERM
+        finally:
+            if process.returncode is None:
+                process.kill()
+            await process.wait()
+
+    @pytest.mark.skipif(os.name == "nt", reason="Needs POSIX signals")
+    @pytest.mark.asyncio
+    async def test_stop_eosdash_kills_after_the_timeout(self, monkeypatch, tmp_path):
+        """AEOZdash that ignores the request is killed after the timeout."""
+        monkeypatch.setenv("AEOZ_DIR", str(tmp_path))
+        monkeypatch.setenv("AEOZ_CONFIG_DIR", str(tmp_path))
+
+        from aeoz.applications.aeoz.api import starteosdash
+
+        # The child prints when its handler ignores SIGTERM.
+        ignore_sigterm = (
+            "import signal, time\n"
+            "signal.signal(signal.SIGTERM, signal.SIG_IGN)\n"
+            "print('ready', flush=True)\n"
+            "time.sleep(60)\n"
+        )
+        process = await asyncio.create_subprocess_exec(
+            sys.executable,
+            "-c",
+            ignore_sigterm,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.DEVNULL,
+        )
+        try:
+            stdout = process.stdout
+            assert stdout is not None
+            assert await stdout.readline() == b"ready\n"
+            monkeypatch.setattr(starteosdash, "eosdash_proc", process)
+            monkeypatch.setattr(starteosdash, "AEOZDASH_STOP_TIMEOUT", 0.5)
+
+            await starteosdash.stop_eosdash()
+
+            assert process.returncode == -signal.SIGKILL
+        finally:
+            if process.returncode is None:
+                process.kill()
+            await process.wait()
+
+    @pytest.mark.skipif(os.name == "nt", reason="The stop of AEOZdash is verified on POSIX only")
+    @pytest.mark.parametrize("stop", ["shutdown endpoint", "SIGTERM"])
+    def test_server_shutdown_stops_aeozdash(self, server_setup_for_function, stop):
+        """The AEOZdash that the AEOZ application started ends with it, its port is closed."""
+        server = server_setup_for_function["server"]
+        aeozdash_server = server_setup_for_function["eosdash_server"]
+        timeout = server_setup_for_function["timeout"]
+
+        aeozdash = psutil.Process(wait_for_aeozdash(aeozdash_server, timeout))
+
+        if stop == "SIGTERM":
+            result = requests.get(f"{server}/v1/health", timeout=2)
+            assert result.status_code == HTTPStatus.OK
+            psutil.Process(result.json()["pid"]).send_signal(signal.SIGTERM)
+        else:
+            result = requests.post(f"{server}/v1/admin/server/shutdown", timeout=2)
+            assert result.status_code == HTTPStatus.OK
+
+        _, alive = psutil.wait_procs([aeozdash], timeout=timeout)
+        assert not alive, "AEOZdash outlived the AEOZ application that started it"
+        with pytest.raises(requests.RequestException):
+            requests.get(f"{aeozdash_server}/aeozdash/health", timeout=2)
+
+    @pytest.mark.skipif(os.name == "nt", reason="Server restart not supported on Windows")
+    def test_server_restart_stops_the_old_aeozdash(self, server_setup_for_function):
+        """After a restart the AEOZdash of the new AEOZ application serves the dashboard."""
+        server = server_setup_for_function["server"]
+        aeozdash_server = server_setup_for_function["eosdash_server"]
+        timeout = server_setup_for_function["timeout"]
+
+        old_aeozdash = psutil.Process(wait_for_aeozdash(aeozdash_server, timeout))
+
+        result = requests.post(f"{server}/v1/admin/server/restart", timeout=2)
+        assert result.status_code == HTTPStatus.OK
+        new_pid = result.json()["pid"]
+
+        _, alive = psutil.wait_procs([old_aeozdash], timeout=timeout)
+        assert not alive, "The AEOZdash from before the restart is still alive"
+
+        aeozdash_pid = wait_for_aeozdash(aeozdash_server, timeout)
+        assert aeozdash_pid != old_aeozdash.pid
+        assert psutil.Process(aeozdash_pid).ppid() == new_pid

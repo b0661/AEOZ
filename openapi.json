@@ -7222,7 +7222,7 @@
         },
         "type": "object",
         "title": "CycleTimeWindowSequence",
-        "description": "Sequence of time windows associated to cycles.\n\nThis model specializes ``ValueTimeWindowSequence`` so that the ``value``\nfield of each ``ValueTimeWindow`` encodes the **cycle index** (0-based\ninteger) the window belongs to.\n\nTypical use: an appliance that must run ``n`` times per day, each run\nconstrained to a distinct time window.  Assign ``value=0`` to windows\nfor the first cycle, ``value=1`` for the second, and so on.  Multiple\nwindows may share the same cycle index (their allowed regions are unioned).\nWindows with ``value=None`` are silently ignored by all cycle-aware methods."
+        "description": "Sequence of time windows associated to cycles.\n\nThis model specializes ``ValueTimeWindowSequence`` so that the ``value``\nfield of each ``ValueTimeWindow`` encodes the **cycle index** (0-based\ninteger) the window belongs to.\n\nTypical use: an appliance that must run ``n`` times per day, each run\nconstrained to a distinct time window.  Assign ``value=0`` to windows\nfor the first cycle, ``value=1`` for the second, and so on.  Multiple\nwindows may share the same cycle index (their allowed regions are unioned).\nWindows with ``value=None`` are silently ignored by all cycle-aware methods.\n\nThe indices name the cycles in order. They need not be consecutive: the cycle with the\nlowest index runs first, see ``cycle_indices()``."
       },
       "CycleTimeWindowSequence-Output": {
         "properties": {
@@ -7237,7 +7237,7 @@
         },
         "type": "object",
         "title": "CycleTimeWindowSequence",
-        "description": "Sequence of time windows associated to cycles.\n\nThis model specializes ``ValueTimeWindowSequence`` so that the ``value``\nfield of each ``ValueTimeWindow`` encodes the **cycle index** (0-based\ninteger) the window belongs to.\n\nTypical use: an appliance that must run ``n`` times per day, each run\nconstrained to a distinct time window.  Assign ``value=0`` to windows\nfor the first cycle, ``value=1`` for the second, and so on.  Multiple\nwindows may share the same cycle index (their allowed regions are unioned).\nWindows with ``value=None`` are silently ignored by all cycle-aware methods."
+        "description": "Sequence of time windows associated to cycles.\n\nThis model specializes ``ValueTimeWindowSequence`` so that the ``value``\nfield of each ``ValueTimeWindow`` encodes the **cycle index** (0-based\ninteger) the window belongs to.\n\nTypical use: an appliance that must run ``n`` times per day, each run\nconstrained to a distinct time window.  Assign ``value=0`` to windows\nfor the first cycle, ``value=1`` for the second, and so on.  Multiple\nwindows may share the same cycle index (their allowed regions are unioned).\nWindows with ``value=None`` are silently ignored by all cycle-aware methods.\n\nThe indices name the cycles in order. They need not be consecutive: the cycle with the\nlowest index runs first, see ``cycle_indices()``."
       },
       "DDBCActuatorStatus": {
         "properties": {

@@ -50,6 +50,12 @@ Runtime settings are kept until they are reset by `POST /v1/config/reset`. All o
 re-evaluated on every configuration change, which keeps environment variable changes effective for
 all configuration keys that were not set during runtime.
 
+Setting a whole group, e.g. `PUT /v1/config/devices/home_appliances`, replaces it. Members that the
+new value does not contain, e.g. devices, stay removed until the reset, even if the configuration
+file or an environment variable still defines them. Once the configuration is saved, they are no
+longer in the file either. EOS refuses to remove a thermal zone, presence zone or measurement
+channel that a heat source, thermal zone or presence forecast needs.
+
 ### Runtime Config Updates
 
 The `EOS` configuration can be updated at runtime.

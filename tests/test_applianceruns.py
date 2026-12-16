@@ -490,6 +490,17 @@ class TestWindowsAndDeadlines:
                 np.flatnonzero(covered[cycle])
             )
 
+    def test_cycle_numbers_with_a_gap_keep_their_windows(self) -> None:
+        """The cycles are planned in the order of their numbers, which need not start at 0."""
+        times = washer(
+            96, cycle_time_windows=cycle_windows(("18:00", "1 hour", 5), ("06:00", "1 hour", 1))
+        )
+        assert times.num_cycles == 2
+        assert allowed(times, 96, cycle_index=0) == [24, 25, 26]
+        assert allowed(times, 96, cycle_index=1) == [72, 73, 74]
+        assert times.order_mask(MIDNIGHT.add(hours=6), whole_run=True) == 0b01
+        assert times.order_mask(MIDNIGHT.add(hours=18), whole_run=True) == 0b10
+
 
 class TestCycles:
     """Several cycles of one appliance and the gap between them."""

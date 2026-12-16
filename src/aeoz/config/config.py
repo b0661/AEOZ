@@ -15,9 +15,10 @@ import os
 import shutil
 import sys
 import tempfile
+import threading
 from copy import deepcopy
 from pathlib import Path
-from typing import Any, Callable, ClassVar, Optional, Type, Union
+from typing import Any, Callable, ClassVar, Optional, Type, TypeVar, Union, cast
 
 import pendulum
 from loguru import logger
@@ -32,7 +33,14 @@ from aeoz.config.configabc import (
     is_home_assistant_addon,
     validating_with,
 )
-from aeoz.config.configmigrate import migrate_config_data, migrate_config_file
+from aeoz.config.configmigrate import (
+    migrate_config_data,
+    migrate_config_file,
+    migrate_file_data,
+    remove_empty,
+    settings_file_data,
+    write_config_file,
+)
 from aeoz.core.cachesettings import CacheCommonSettings
 from aeoz.core.coreabc import SingletonMixin
 from aeoz.core.database import DatabaseCommonSettings
@@ -43,12 +51,14 @@ from aeoz.core.emsettings import (
 from aeoz.core.logabc import LOGGING_LEVELS
 from aeoz.core.logsettings import LoggingCommonSettings
 from aeoz.core.pydantic import (
+    BaseModel,
     BaseSettings,
     Field,
     JsonConfigSettingsSource,
     PydanticBaseSettingsSource,
     PydanticModelNestedValueMixin,
     SettingsConfigDict,
+    ValidationError,
     ValidationInfo,
     ValidatorFunctionWrapHandler,
     computed_field,
@@ -141,6 +151,160 @@ def default_data_folder_path() -> Path:
 
     # 4. Current working directory
     return Path.cwd()
+
+
+_Method = TypeVar("_Method", bound=Callable[..., Any])
+# REST requests change the configuration in several threads. Reentrant: the changes nest.
+_settings_lock = threading.RLock()
+
+
+def _one_at_a_time(method: _Method) -> _Method:
+    """Let only one thread at a time change or save the configuration."""
+
+    @functools.wraps(method)
+    def locked(*args: Any, **kwargs: Any) -> Any:
+        with _settings_lock:
+            return method(*args, **kwargs)
+
+    return cast(_Method, locked)
+
+
+# Path of a setting, e.g. ("devices", "batteries")
+SettingPath = tuple[str, ...]
+
+
+def _replaced_groups(value: Any, path: SettingPath) -> set[SettingPath]:
+    """Return the paths of the groups that a value set at a path replaces as a whole.
+
+    A group is a dictionary, e.g. ``devices/batteries``. A field of a model that was not sent is
+    not replaced, it falls back to the lower settings sources.
+
+    Args:
+        value (Any): The value that was set. None clears a group.
+        path (SettingPath): The path of the value.
+
+    Returns:
+        set[SettingPath]: The paths of the groups.
+    """
+    if value is None or isinstance(value, dict):
+        return {path}
+    groups: set[SettingPath] = set()
+    if isinstance(value, SettingsBaseModel):
+        for field in value.model_fields_set:
+            if (member := getattr(value, field)) is not None:
+                groups |= _replaced_groups(member, (*path, field))
+    return groups
+
+
+def _without_overridden(settings: dict[str, Any], higher: dict[str, Any]) -> dict[str, Any]:
+    """Return the settings of a source without those that another source overrides."""
+    remaining = {}
+    for key, value in settings.items():
+        if key not in higher:
+            remaining[key] = value
+        elif isinstance(value, dict) and isinstance(higher[key], dict):
+            if member := _without_overridden(value, higher[key]):
+                remaining[key] = member
+    return remaining
+
+
+def _add_named_values(
+    settings: dict[str, Any],
+    model: BaseModel,
+    named: dict[str, Any],
+    path: SettingPath = (),
+) -> set[SettingPath]:
+    """Add the values of a model to settings where other settings name a value.
+
+    Settings without default values do not override a source that holds another value. With the
+    default values added they do.
+
+    Args:
+        settings (dict[str, Any]): The settings to add to, changed in place. Values they already
+            hold are kept.
+        model (BaseModel): The model that holds the values.
+        named (dict[str, Any]): The settings that name the values to add.
+        path (SettingPath): The path of the model.
+
+    Returns:
+        set[SettingPath]: The paths of the groups, e.g. of devices, that were named.
+    """
+    groups: set[SettingPath] = set()
+    for key, other in named.items():
+        field = type(model).model_fields.get(key)
+        if field is None or field.exclude:
+            continue
+        value = getattr(model, key)
+        if isinstance(value, SettingsBaseModel) and isinstance(other, dict):
+            member = settings.setdefault(key, {})
+            groups |= _add_named_values(member, value, other, (*path, key))
+            if not member:
+                del settings[key]
+            continue
+        if isinstance(value, dict) or (value is None and isinstance(other, dict)):
+            groups.add((*path, key))
+        dumped = model.model_dump(include={key}, exclude_computed_fields=True)
+        settings.setdefault(key, dumped[key])
+    return groups
+
+
+def _without_groups(settings: Any, groups: set[SettingPath]) -> Any:
+    """Return the settings of a source without the groups.
+
+    A dictionary that gets empty is left out as well: to_config_json() would take it for a value
+    of the source, and not save what was set at runtime instead.
+
+    Args:
+        settings (Any): The settings, not changed.
+        groups (set[SettingPath]): The paths of the groups to leave out.
+
+    Returns:
+        Any: The settings without the groups. Models are kept as they are.
+    """
+    if not groups or not isinstance(settings, dict):
+        return settings
+    remaining = {}
+    for key, value in settings.items():
+        below = {path[1:] for path in groups if path[0] == key}
+        if () in below:
+            continue
+        member = _without_groups(value, below)
+        if member or not value:
+            remaining[key] = member
+    return remaining
+
+
+# The referring setting and what it needs, e.g. ("heat source 'hp'", "thermal zone 'living'")
+Reference = tuple[str, str]
+
+
+class ThermalReferenceError(ValueError):
+    """The thermal settings, devices and channels do not fit together.
+
+    Attributes:
+        references (set[Reference]): All the references without a member.
+    """
+
+    def __init__(self, message: str, references: set[Reference]) -> None:
+        """Initialize the error.
+
+        Args:
+            message (str): What is wrong.
+            references (set[Reference]): All the references without a member.
+        """
+        super().__init__(message)
+        self.references = references
+
+
+def _missing_references(error: Optional[ValueError]) -> set[Reference]:
+    """Return the references without a member that made a setup of the settings fail."""
+    missing: set[Reference] = set()
+    if isinstance(error, ValidationError):
+        for detail in error.errors():
+            cause = detail.get("ctx", {}).get("error")
+            if isinstance(cause, ThermalReferenceError):
+                missing |= cause.references
+    return missing
 
 
 _MISSING = object()
@@ -546,6 +710,7 @@ class SettingsEOSDefaults(SettingsEOS):
     @model_validator(mode="after")
     def validate_thermal_references(self) -> "SettingsEOSDefaults":
         """Validate staged heat-source bindings without collecting or scheduling data."""
+        missing = self._missing_thermal_references()
         heat_sources = self.devices.heat_sources
         known_zones = set(self.thermal.zones)
         existing_ids = {
@@ -559,39 +724,63 @@ class SettingsEOSDefaults(SettingsEOS):
             for device_id in (collection or {})
         }
         if existing_ids.intersection(heat_sources):
-            raise ValueError("Heat-source device IDs must be unique across device groups")
+            raise ThermalReferenceError(
+                "Heat-source device IDs must be unique across device groups", missing
+            )
         planned_zones: dict[str, str] = {}
         for device in heat_sources.values():
             unknown = set(device.zone_ids) - known_zones
             if unknown:
-                raise ValueError(
+                raise ThermalReferenceError(
                     f"Heat source {device.device_id!r} references unknown thermal zones: "
-                    f"{sorted(unknown)}"
+                    f"{sorted(unknown)}",
+                    missing,
                 )
             if device.enabled and device.kind == "heat_pump":  # one planned source per zone
                 for zone_id in device.zone_ids:
                     first = planned_zones.setdefault(zone_id, device.device_id)
                     if first != device.device_id:
-                        raise ValueError(
+                        raise ThermalReferenceError(
                             f"Thermal zone {zone_id!r} is heated by two heat sources, "
-                            f"{first!r} and {device.device_id!r}"
+                            f"{first!r} and {device.device_id!r}",
+                            missing,
                         )
         for zone in self.thermal.zones.values():
             if (
                 zone.presence_area_id is not None
                 and zone.presence_area_id not in self.presence.zones
             ):
-                raise ValueError(
-                    f"Thermal zone {zone.zone_id!r} references an unknown presence area"
+                raise ThermalReferenceError(
+                    f"Thermal zone {zone.zone_id!r} references an unknown presence area", missing
                 )
         if self.presence.provider is not None:
             for binding in self.presence.zones.values():
                 channel = self.measurement.channels.get(binding.measurement_key)
                 if channel is None or channel.quantity != "presence":
-                    raise ValueError(
-                        "Presence providers require a typed presence measurement channel"
+                    raise ThermalReferenceError(
+                        "Presence providers require a typed presence measurement channel",
+                        missing,
                     )
         return self
+
+    def _missing_thermal_references(self) -> set[Reference]:
+        """Return all references of the thermal settings to members that do not exist."""
+        missing = {
+            (f"heat source {device.device_id!r}", f"thermal zone {zone_id!r}")
+            for device in self.devices.heat_sources.values()
+            for zone_id in device.zone_ids
+            if zone_id not in self.thermal.zones
+        }
+        for zone in self.thermal.zones.values():
+            area = zone.presence_area_id
+            if area is not None and area not in self.presence.zones:
+                missing.add((f"thermal zone {zone.zone_id!r}", f"presence area {area!r}"))
+        if self.presence.provider is not None:
+            for key, binding in self.presence.zones.items():
+                channel = self.measurement.channels.get(binding.measurement_key)
+                if channel is None or channel.quantity != "presence":
+                    missing.add((f"presence zone {key!r}", f"channel {binding.measurement_key!r}"))
+        return missing
 
     def __hash__(self) -> int:
         # Just for usage in configmigrate, finally overwritten when used by ConfigEOS.
@@ -720,6 +909,9 @@ class ConfigEOS(SingletonMixin, SettingsEOSDefaults):
     _config_autosave: ClassVar[str] = ""
     # Settings provided at runtime, e.g. by the REST interface. Highest priority after CLI.
     _runtime_settings: ClassVar[dict[str, Any]] = {}
+    # Paths of the groups, e.g. of devices, that were replaced at runtime. The runtime settings
+    # hold them as a whole, the sources below must not add members to them.
+    _runtime_groups: ClassVar[set[SettingPath]] = set()
     # Settings of each named source as last loaded, see `to_config_json()`.
     _source_settings: ClassVar[dict[str, dict[str, Any]]] = {}
     # The settings data right after the last setup, see `to_config_json()`.
@@ -1007,7 +1199,12 @@ class ConfigEOS(SingletonMixin, SettingsEOSDefaults):
                 """Settings of the source, remembered for to_config_json()."""
                 settings = source()
                 cls._source_settings[name] = deepcopy(settings)
-                return settings
+                if name == "cli":  # The only one above the runtime settings
+                    return settings
+                cls._source_settings[name] = _without_groups(
+                    cls._source_settings[name], cls._runtime_groups
+                )
+                return _without_groups(settings, cls._runtime_groups)
 
             return remembered_source
 
@@ -1068,6 +1265,7 @@ class ConfigEOS(SingletonMixin, SettingsEOSDefaults):
         # is _case_sensitive, which would make environment variable lookup case sensitive.
         self._setup(*args, **kwargs)
 
+    @_one_at_a_time
     def _setup(self, *args: Any, **kwargs: Any) -> None:
         """Re-initialize global settings."""
         logger.debug("Config setup with parameters {} {}", args, kwargs)
@@ -1159,6 +1357,7 @@ class ConfigEOS(SingletonMixin, SettingsEOSDefaults):
             settings.model_dump(exclude_none=True, exclude_unset=True, exclude_computed_fields=True)
         )
 
+    @_one_at_a_time
     def merge_settings_from_dict(self, data: dict) -> None:
         """Merges the provided dictionary data into the runtime settings.
 
@@ -1181,27 +1380,34 @@ class ConfigEOS(SingletonMixin, SettingsEOSDefaults):
 
         """
         previous_settings = ConfigEOS._runtime_settings
+        previous_groups = ConfigEOS._runtime_groups
         ConfigEOS._runtime_settings = deep_merge(previous_settings, deepcopy(data))
         try:
             self._setup()
         except Exception:
             # Keep the runtime settings in sync with the actual configuration
             ConfigEOS._runtime_settings = previous_settings
+            ConfigEOS._runtime_groups = previous_groups
             raise
 
+    @_one_at_a_time
     def set_nested_value(self, path: str, value: Any) -> None:
         """Set a nested configuration value and remember it as runtime setting.
 
         Args:
             path (str): A '/'-separated path to the nested attribute (e.g. "server/port").
-            value (Any): The new value to set.
+            value (Any): The new value to set. A group, e.g. of devices, is replaced.
 
         Raises:
-            ValueError: If the value is invalid, or the household inputs would refer to an
+            ValueError: If the value is invalid, the household inputs would refer to an
                 unknown measurement key (the old value of the path, or of the nearest part of
-                it that existed before, is restored then).
+                it that existed before, is restored then), or other settings need a member of
+                the group that the new value does not hold.
         """
         keys_in_path = path.strip("/").split("/")
+        section = keys_in_path[0]
+        previous_section = deepcopy(self.__dict__.get(section))
+        runtime = (ConfigEOS._runtime_settings, ConfigEOS._runtime_groups)
         check_household = keys_in_path[0] in ("measurement", "adapter", "devices")
         restore_path = ""
         restore_value: Any = None
@@ -1241,6 +1447,7 @@ class ConfigEOS(SingletonMixin, SettingsEOSDefaults):
                 break
             keys.append(key)
         setting = self.get_nested_value("/".join(keys))
+        groups = _replaced_groups(setting, tuple(keys))
         if isinstance(setting, SettingsBaseModel):
             setting = setting.model_dump(
                 exclude_none=True, exclude_unset=True, exclude_computed_fields=True
@@ -1257,19 +1464,105 @@ class ConfigEOS(SingletonMixin, SettingsEOSDefaults):
         for key in keys[:-1]:
             node = node.setdefault(key, {})
         node[keys[-1]] = setting
-        ConfigEOS._runtime_settings = deep_merge(ConfigEOS._runtime_settings, runtime_setting)
+        try:
+            self._remember(runtime_setting, groups)
+        except Exception:
+            self.__dict__[section] = previous_section
+            ConfigEOS._runtime_settings, ConfigEOS._runtime_groups = runtime
+            raise
 
         if keys and keys[0] in ("devices", "general"):
             # Device settings and the data folder (user profiles) affect the batteries.
             self._log_device_profile_problems()
+
+    @classmethod
+    def _remember(cls, setting: dict[str, Any], groups: set[SettingPath]) -> None:
+        """Remember a value that was set as runtime setting.
+
+        Args:
+            setting (dict[str, Any]): The value, as settings.
+            groups (set[SettingPath]): The paths of the groups it replaces.
+
+        Raises:
+            ValueError: If other settings need a member that a replaced group does not hold any
+                more, e.g. a heat source its thermal zone. Every later setup would fail.
+        """
+        merged = deep_merge(ConfigEOS._runtime_settings, setting)
+        if not groups:
+            ConfigEOS._runtime_settings = merged
+            return
+        # The former members make the difference between both configurations.
+        replaced = deep_merge(_without_groups(ConfigEOS._runtime_settings, groups), setting)
+        all_groups = ConfigEOS._runtime_groups | groups
+        before = cls._settings_error(merged, ConfigEOS._runtime_groups)
+        after = cls._settings_error(replaced, all_groups)
+        if after is not None and (
+            before is None or _missing_references(after) - _missing_references(before)
+        ):
+            raise after  # Otherwise not valid with the former members either: others may follow
+        ConfigEOS._runtime_settings = replaced
+        ConfigEOS._runtime_groups = all_groups
+
+    @classmethod
+    def _settings_error(
+        cls, runtime: dict[str, Any], groups: set[SettingPath]
+    ) -> Optional[ValueError]:
+        """Return why a setup with other runtime settings would fail, None if it would not.
+
+        Args:
+            runtime (dict[str, Any]): The runtime settings to try.
+            groups (set[SettingPath]): The paths of the groups replaced at runtime.
+
+        Returns:
+            Optional[ValueError]: The error of the setup.
+        """
+        names = (
+            "_runtime_settings",
+            "_runtime_groups",
+            "_source_settings",
+            "_config_file_load_error",
+            "_config_file_path",
+        )
+        state = {name: getattr(ConfigEOS, name) for name in names}
+        ConfigEOS._runtime_settings = runtime
+        ConfigEOS._runtime_groups = groups
+        ConfigEOS._source_settings = dict(ConfigEOS._source_settings)
+        try:
+            SettingsEOSDefaults.__init__(object.__new__(cls))  # Not the singleton
+        except ValueError as ex:
+            return ex
+        finally:
+            for name, value in state.items():
+                setattr(ConfigEOS, name, value)
+        return None
 
     def reset_settings(self) -> None:
         """Reset all changed settings to environment/config file defaults.
 
         This functions basically deletes the settings provided before.
         """
-        ConfigEOS._runtime_settings = {}
-        self._setup()
+        self._replace_runtime_settings({})
+
+    @_one_at_a_time
+    def _replace_runtime_settings(
+        self, settings: dict[str, Any], groups: Optional[set[SettingPath]] = None
+    ) -> None:
+        """Replace the settings provided before. If the setup fails, they stay in use.
+
+        Args:
+            settings (dict[str, Any]): The new runtime settings.
+            groups (Optional[set[SettingPath]]): The paths of the groups they replace as a whole.
+        """
+        previous_settings = ConfigEOS._runtime_settings
+        previous_groups = ConfigEOS._runtime_groups
+        ConfigEOS._runtime_settings = settings
+        ConfigEOS._runtime_groups = groups or set()
+        try:
+            self._setup()
+        except Exception:
+            ConfigEOS._runtime_settings = previous_settings
+            ConfigEOS._runtime_groups = previous_groups
+            raise
 
     def revert_settings(self, backup_id: str) -> None:
         """Revert application settings to a stored backup.
@@ -1277,7 +1570,9 @@ class ConfigEOS(SingletonMixin, SettingsEOSDefaults):
         This method restores configuration values from a backup file identified
         by `backup_id`. The backup is expected to exist alongside the main
         configuration file, using the main config file's path but with the given
-        suffix. Any settings previously applied will be overwritten.
+        suffix. Any settings previously applied will be overwritten. Values the backup does not
+        hold get their default if the configuration file holds another one, and devices the
+        backup does not hold are removed. Values that only come from the environment stay.
 
         Args:
             backup_id (str): The suffix used to locate the backup configuration
@@ -1307,11 +1602,46 @@ class ConfigEOS(SingletonMixin, SettingsEOSDefaults):
             backup_data: dict[str, Any] = json.load(f)
         backup_settings = migrate_config_data(backup_data)
 
-        # Backup settings are runtime settings - they supersede environment and config file.
-        ConfigEOS._runtime_settings = backup_settings.model_dump(
+        # Backup settings are runtime settings - they supersede environment and config file. So
+        # do the defaults the backup names, and those of values only the config file holds.
+        settings = backup_settings.model_dump(
             exclude_none=True, exclude_defaults=True, exclude_computed_fields=True
         )
-        self._setup()
+        _add_named_values(settings, backup_settings, backup_data)
+        effective = self._current_file_settings(config_file_path)
+        for name in ("env", "dotenv"):
+            effective = _without_overridden(effective, ConfigEOS._source_settings.get(name, {}))
+        groups = _add_named_values(settings, backup_settings, effective)
+        self._replace_runtime_settings(settings, groups)
+
+    @staticmethod
+    def _current_file_settings(config_file: Path) -> dict[str, Any]:
+        """Return what a setup loads from the configuration file as it is now.
+
+        The file can have been saved or edited since the last setup. Like in a setup, only a file
+        of another version is migrated: the migration adds fields that the file does not name.
+
+        Args:
+            config_file (Path): The configuration file.
+
+        Returns:
+            dict[str, Any]: The settings, empty if the setup falls back to the defaults.
+        """
+        if not ConfigEOS._init_config_eos.get("with_file_settings", True):
+            return {}
+        try:
+            settings = json.loads(config_file.read_text(encoding="utf-8"))
+            match settings:
+                case {"general": {"version": version}} if version == __version__:
+                    return settings
+                case _:
+                    higher = [
+                        ConfigEOS._source_settings.get(name, {}) for name in ("env", "dotenv")
+                    ]
+                    return migrate_file_data(settings, higher)
+        except Exception as ex:
+            logger.debug(f"No settings of the configuration file '{config_file}': {ex}")
+            return {}
 
     def list_backups(self) -> dict[str, dict[str, Any]]:
         """List available configuration backup files and extract metadata.
@@ -1523,17 +1853,10 @@ class ConfigEOS(SingletonMixin, SettingsEOSDefaults):
         return config_file_path
 
     def _settings_data(self) -> Any:
-        """Return the settings as JSON data, without computed fields, defaults and None values."""
-        # Use model_dump_json to respect custom Pydantic serialization
-        return json.loads(
-            self.model_dump_json(
-                exclude_computed_fields=True,
-                exclude_defaults=True,
-                exclude_none=True,
-                by_alias=True,
-            )
-        )
+        """Return the settings as JSON data for the file, see settings_file_data()."""
+        return settings_file_data(self)
 
+    @_one_at_a_time
     def to_config_json(self) -> str:
         """Serialize the configuration to a normalized JSON string.
 
@@ -1541,12 +1864,14 @@ class ConfigEOS(SingletonMixin, SettingsEOSDefaults):
 
         - Excludes computed fields.
         - Excludes fields set to their default values.
-        - Excludes fields with value ``None``.
+        - Excludes fields with value ``None``, unless it switches something off that is on by
+            default.
         - Excludes values that only come from the command line, the environment, a dotenv
             file or secret files, e.g. tokens; the configuration file keeps its own value for
             them. Values set at runtime or changed since the last setup are included.
         - Uses field aliases.
-        - Recursively removes empty dictionaries and lists.
+        - Recursively removes empty dictionaries and lists, unless they differ from a missing
+            setting, e.g. time windows that never allow a run.
         - Ensures that ``general.version`` is always present and set
             to the current application version.
 
@@ -1557,20 +1882,6 @@ class ConfigEOS(SingletonMixin, SettingsEOSDefaults):
         Raises:
             TypeError: If the serialized configuration root is not a dictionary.
         """
-
-        def remove_empty(
-            obj: Union[dict[str, Any], list[Any], Any],
-        ) -> Union[dict[str, Any], list[Any], Any]:
-            """Recursively remove empty dictionaries, lists, and None values."""
-            if isinstance(obj, dict):
-                cleaned: dict[str, Any] = {k: remove_empty(v) for k, v in obj.items()}
-                return {k: v for k, v in cleaned.items() if v not in (None, {}, [])}
-            elif isinstance(obj, list):
-                cleaned_list: list[Any] = [remove_empty(v) for v in obj]
-                return [v for v in cleaned_list if v not in (None, {}, [])]
-            else:
-                return obj
-
         root: Any = self._settings_data()
 
         if isinstance(root, dict):
@@ -1607,6 +1918,7 @@ class ConfigEOS(SingletonMixin, SettingsEOSDefaults):
             ensure_ascii=False,
         )
 
+    @_one_at_a_time
     def to_config_file(self) -> None:
         """Saves the current configuration to the configuration file.
 
@@ -1631,8 +1943,7 @@ class ConfigEOS(SingletonMixin, SettingsEOSDefaults):
                 f"Kept a copy of the configuration file that could not be loaded "
                 f"as '{unreadable_file_path}'."
             )
-        with config_file_path.open("w", encoding="utf-8", newline="\n") as f_out:
-            f_out.write(config_json)
+        write_config_file(config_file_path, config_json)
         ConfigEOS._config_file_load_error = None
         logger.info(f"Saved configuration to '{config_file_path}'.")
 

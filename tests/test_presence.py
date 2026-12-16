@@ -436,7 +436,11 @@ class TestPresenceDataRecord:
             row for row in get_prediction().providers if isinstance(row, PresenceHistory)
         )
         monkeypatch.setattr(type(provider), "ems_start_datetime", NOW)
-        monkeypatch.setattr(provider, "_corrections", {})
+        # A private attribute lives in __pydantic_private__: monkeypatch.setattr would delete it on
+        # undo and break the shared provider for later tests (Akkudoktor-EOS/EOS#1637).
+        private = provider.__pydantic_private__
+        assert private is not None
+        monkeypatch.setitem(private, "_corrections", {})
         await get_measurement().import_samples([sample(NOW, 1.0)])
         await provider._update_data()
         values = await provider.key_to_lists(

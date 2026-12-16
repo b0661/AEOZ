@@ -1572,28 +1572,53 @@ async def fastapi_prediction_dataframe_get(
     """
     resolved_end_datetime: DateTime | None
     resolved_start_datetime: DateTime | None
+    resolved_interval: Duration | None = None
     for key in keys:
         if key not in get_prediction().record_keys:
             raise EOSProblem(
                 status=404,
-                title="Prediction key not available",
+                title="Prediction dataframe retrieval failed",
                 detail=f"Key '{key}' is not available.",
             )
     if start_datetime is None:
         resolved_start_datetime = get_prediction().ems_start_datetime
     else:
-        resolved_start_datetime = to_datetime(start_datetime)
+        try:
+            resolved_start_datetime = to_datetime(start_datetime)
+        except Exception as e:
+            raise EOSProblem(
+                status=400,
+                title="Prediction dataframe retrieval failed",
+                detail=f"Invalid start datetime '{start_datetime}'",
+            ) from e
     if end_datetime is None:
         resolved_end_datetime = get_prediction().end_datetime
     else:
-        resolved_end_datetime = to_datetime(end_datetime)
+        try:
+            resolved_end_datetime = to_datetime(end_datetime)
+        except Exception as e:
+            raise EOSProblem(
+                status=400,
+                title="Prediction dataframe retrieval failed",
+                detail=f"Invalid end datetime '{end_datetime}'",
+            ) from e
+
+    if interval is not None:
+        try:
+            resolved_interval = to_duration(interval)
+        except Exception as e:
+            raise EOSProblem(
+                status=400,
+                title="Prediction dataframe retrieval failed",
+                detail=f"Invalid interval '{interval}'",
+            ) from e
 
     try:
         prediction_df = await get_prediction().keys_to_dataframe(
             keys=keys,
             start_datetime=resolved_start_datetime,
             end_datetime=resolved_end_datetime,
-            interval=to_duration(interval) if interval is not None else None,
+            interval=resolved_interval,
             fill_method=fill_method,
             resample_method=resample_method,
             dropna=dropna,
@@ -1603,8 +1628,8 @@ async def fastapi_prediction_dataframe_get(
     except Exception as e:
         raise EOSProblem(
             status=400,
-            title="Error on prediction dataframe",
-            detail=f"Error on prediction dataframe for '{key}': {e}",
+            title="Prediction dataframe retrieval failed",
+            detail=f"Error on prediction dataframe: {e}",
         ) from e
 
     return PydanticDateTimeDataFrame.from_dataframe(prediction_df, tz=get_config().general.timezone)

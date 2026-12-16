@@ -149,6 +149,11 @@ def storage_params(
         if device.charge_rates is not None and len(device.charge_rates)
         else DEFAULT_CHARGE_RATES
     )
+    # Levels the device cannot run are no choice of the plan (0 = no charging stays).
+    least_w = device.min_charge_power_w or 0.0
+    rates = tuple(
+        r for r in rates if r == 0.0 or (max_charge > 0.0 and r * max_charge >= least_w - 1e-6)
+    ) or (0.0,)
     return StorageParams(
         capacity_wh=float(p.capacity_wh),
         initial_soc_pct=float(initial_soc_percentage),

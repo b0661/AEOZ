@@ -4758,7 +4758,7 @@
               }
             ],
             "title": "Min Charge Power W",
-            "description": "Minimum charging power [W].",
+            "description": "Minimum charging power [W]. OHMRAKEL42 does not plan charge rates below it at the highest charging power.",
             "default": 50,
             "examples": [
               50
@@ -5303,7 +5303,7 @@
               }
             ],
             "title": "Min Charge Power W",
-            "description": "Minimum charging power [W].",
+            "description": "Minimum charging power [W]. OHMRAKEL42 does not plan charge rates below it at the highest charging power.",
             "default": 50,
             "examples": [
               50

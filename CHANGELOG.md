@@ -119,6 +119,14 @@ Ported from the parent project's `ohmrakel42` branch, see the sync record below
 
 ### Fixed
 
+- From the sync of the parent project's `main` branch to `49fca76e`
+  ([#49](https://github.com/b0661/AEOZ/issues/49)):
+  - OHMRAKEL42 lets a home appliance cycle start at the planning time within the first slot when
+    its windows, earliest start and deadline allow the full run from then on; before, the
+    built-in adapters never dispatched a cycle planned for the next slot. A start within the
+    first two minutes of the slot counts as a start at the slot start. A daily cycle that no
+    longer fits today's open window is reported (`appliance_cycles_reduced`) also when the next
+    day's run is planned.
 - From the sync of the parent project's `main` branch
   ([#41](https://github.com/b0661/AEOZ/issues/41)):
   - A battery that shaves peaks stays within the grid import limit when its inverter has no

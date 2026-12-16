@@ -24,7 +24,7 @@ from typing import Any, Optional
 import numpy as np
 from loguru import logger
 
-from aeoz.config.configabc import TimeWindow
+from aeoz.config.configabc import TimeWindow, ValueTimeWindow
 from aeoz.devices.devicesabc import ConsumerDeadlinePolicy, ConsumerScheduleMode
 from aeoz.devices.settings.homeappliancesettings import HomeApplianceCommonSettings
 from aeoz.optimization.ohmrakel42.ohmrakel42parameters import START_GRACE_SECONDS
@@ -178,6 +178,11 @@ class ApplianceTimes:
         self.none_completed_until: Optional[float] = None
         self.planning_time: Optional[DateTime] = None
 
+    def _cycle_windows(self, cycle: int) -> list[ValueTimeWindow]:
+        """Return the windows of a cycle by its position, empty if it has none."""
+        windows = self.settings.cycle_time_windows
+        return windows.cycle_windows(cycle) if windows else []
+
     def order_mask(self, start: DateTime, *, whole_run: bool) -> int:
         """Return the cycles whose windows contain the run, or only its start, as a bit set."""
         seconds = self.run_duration_seconds if whole_run else 1
@@ -187,15 +192,7 @@ class ApplianceTimes:
             return 0
         mask = 0
         for cycle in range(self.num_cycles):
-            windows = [
-                window
-                for window in (
-                    self.settings.cycle_time_windows.windows
-                    if self.settings.cycle_time_windows
-                    else []
-                )
-                if window.value is not None and int(window.value) == cycle
-            ]
+            windows = self._cycle_windows(cycle)
             if not windows or self._windows_allow_run(windows, start, duration, merge=True):
                 mask |= 1 << cycle
         return mask
@@ -248,17 +245,9 @@ class ApplianceTimes:
         possible = {0}
         # The samples of a run are minutes apart, and other steps do not meet them.
         if 0 < run_seconds < 86400 or (run_seconds > 0 and step % 60 == 0):
-            windows = self.settings.cycle_time_windows
             masks = OrderMasks(
                 None if self.settings.time_windows is None else self.settings.time_windows.windows,
-                [
-                    [
-                        w
-                        for w in (windows.windows if windows else [])
-                        if w.value is not None and int(w.value) == cycle
-                    ]
-                    for cycle in range(self.num_cycles)
-                ],
+                [self._cycle_windows(cycle) for cycle in range(self.num_cycles)],
                 run_seconds,
             )
             fast: Optional[OrderMasks] = masks
@@ -616,13 +605,7 @@ class ApplianceTimes:
             return []
         if cycle_index is not None and not 0 <= cycle_index < self.num_cycles:
             raise ValueError("Cycle index is outside the configured cycle range.")
-        cycle_windows = [
-            window
-            for window in (
-                self.settings.cycle_time_windows.windows if self.settings.cycle_time_windows else []
-            )
-            if window.value is not None and int(window.value) == cycle_index
-        ]
+        cycle_windows = [] if cycle_index is None else self._cycle_windows(cycle_index)
         shared = self.settings.time_windows
 
         def windows_allow(start: DateTime, duration: Duration) -> bool:

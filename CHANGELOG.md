@@ -219,6 +219,15 @@ Ported from the parent project's `ohmrakel42` branch, see the sync record below
   - Duration texts are read in linear time, with weeks, short units ("1 hour 30 min") and
     separators ("2 days, 3 hours and 4 minutes"); a text with a part that is not understood or an
     endless duration ("inf hours") is refused instead of being read in part.
+  - Members left out of a group set at runtime, e.g. devices with
+    `PUT /v1/config/devices/<group>`, stay removed instead of coming back from the configuration
+    file or the environment with the next change; a thermal zone, presence zone or measurement
+    channel that other settings need is not removed. Changes of the configuration run one at a
+    time.
+  - Saving keeps every setting: a null that switches something off and empty battery rates or
+    time windows are saved, and a failed save keeps the old file. A revert removes devices the
+    backup does not hold, restores defaults, keeps environment values and compares against the
+    configuration file as it is now. Cycle numbers of appliance windows may have gaps.
 - From the sync of the parent project's `main` branch
   ([#41](https://github.com/b0661/AEOZ/issues/41)):
   - A battery that shaves peaks stays within the grid import limit when its inverter has no

@@ -1,4 +1,6 @@
+import errno
 import json
+import os
 import tempfile
 from pathlib import Path
 from types import SimpleNamespace
@@ -903,6 +905,106 @@ class TestConfigEOS:
 
         assert ConfigEOS().server.port == 8553
 
+    @pytest.mark.parametrize("backup", [{"ems": {"mode": "DISABLED"}}, {}])
+    def test_revert_settings_restores_defaults(self, config_eos_file, backup):
+        """Default values of the backup supersede the config file, also if they are left out."""
+        write_config_file(
+            config_eos_file, {"ems": {"mode": "OPTIMIZATION"}, "elecprice": {"provider": "ElecPriceFixed"}}
+        )
+        assert config_eos_file.ems.mode == "OPTIMIZATION"
+        self.write_backup(config_eos_file, backup)
+
+        config_eos_file.revert_settings("backup")
+
+        assert config_eos_file.ems.mode == "DISABLED"
+        assert config_eos_file.elecprice.provider is None
+        config_eos_file.to_config_file()
+        config_eos_file.reset_settings()
+        assert config_eos_file.ems.mode == "DISABLED"
+        assert config_eos_file.elecprice.provider is None
+
+    def test_revert_settings_removes_devices(self, config_eos_file):
+        """Devices that only the config file holds are removed, also after a change at runtime."""
+        write_config_file(config_eos_file, {"devices": {"batteries": {"old": {}, "new": {}}}})
+        config_eos_file.set_nested_value("devices/batteries", {"other": {}})
+        self.write_backup(
+            config_eos_file, {"devices": {"batteries": {"old": {"min_soc_percentage": 11}}}}
+        )
+
+        config_eos_file.revert_settings("backup")
+
+        assert config_eos_file.devices.batteries is not None
+        assert list(config_eos_file.devices.batteries) == ["old"]
+        assert config_eos_file.devices.batteries["old"].min_soc_percentage == 11
+
+    def test_revert_settings_keeps_environment_values(self, config_eos_file, monkeypatch):
+        """A value of the environment stays, also if the config file holds one below it."""
+        monkeypatch.setenv("AEOZ_PREDICTION__HOURS", "30")
+        write_config_file(config_eos_file, {"prediction": {"hours": 20}})
+        self.write_backup(config_eos_file, {})
+
+        config_eos_file.revert_settings("backup")
+
+        assert config_eos_file.prediction.hours == 30
+
+    @pytest.mark.parametrize("edited_by_hand", [False, True])
+    def test_revert_settings_after_a_change_of_the_file(self, config_eos_file, edited_by_hand):
+        """The file counts as it is now, not as it was when it was loaded."""
+        config_eos_file.reset_settings()
+        self.write_backup(config_eos_file, {})
+        changed = {"ems": {"mode": "OPTIMIZATION"}, "devices": {"batteries": {"new": {}}}}
+        if edited_by_hand:
+            config_file_path = config_eos_file.general.config_file_path
+            config_file_path.write_text(
+                json.dumps({"general": {"version": __version__}, **changed}), encoding="utf-8"
+            )
+        else:
+            config_eos_file.merge_settings_from_dict(changed)
+            config_eos_file.to_config_file()
+
+        config_eos_file.revert_settings("backup")
+
+        assert config_eos_file.ems.mode == "DISABLED"
+        assert not config_eos_file.devices.batteries
+
+    def test_revert_settings_replaces_an_empty_value_of_the_file(self, config_eos_file):
+        """A value the config file sets to null gets the default value the backup leaves out."""
+        write_config_file(config_eos_file, {"general": {"version": __version__, "latitude": None}})
+        assert config_eos_file.general.latitude is None
+        self.write_backup(config_eos_file, {})
+
+        config_eos_file.revert_settings("backup")
+
+        assert config_eos_file.general.latitude == 52.52
+
+    def test_revert_settings_keeps_a_device_of_the_environment(self, config_eos_file, monkeypatch):
+        """A device of which the config file names only overridden values stays."""
+        monkeypatch.setenv("AEOZ_DEVICES__BATTERIES__bat1__MIN_SOC_PERCENTAGE", "40")
+        config_file_path = config_eos_file.general.config_file_path
+        devices = {"batteries": {"bat1": {"min_soc_percentage": 20}}}
+        config_file_path.write_text(
+            json.dumps({"general": {"version": __version__}, "devices": devices}), encoding="utf-8"
+        )
+        config_eos_file.reset_settings()
+        self.write_backup(config_eos_file, {})
+
+        config_eos_file.revert_settings("backup")
+
+        assert config_eos_file.devices.batteries["bat1"].min_soc_percentage == 40
+
+    def test_revert_settings_migrates_a_former_config_file(self, config_eos_file):
+        """A config file of a former version that was put in place counts as it will be loaded."""
+        config_eos_file.reset_settings()
+        self.write_backup(config_eos_file, {})
+        config_eos_file.general.config_file_path.write_text(
+            json.dumps({"general": {"version": "0.0.1"}, "ems": {"mode": "OPTIMIZATION"}}),
+            encoding="utf-8",
+        )
+
+        config_eos_file.revert_settings("backup")
+
+        assert config_eos_file.ems.mode == "DISABLED"
+
 
 def test_credentials_are_not_logged(config_eos):
     """The trace log shows the settings, but no credentials."""
@@ -1534,3 +1636,114 @@ class TestCliServerSettingsPaths:
 
         assert config.server.aeoz.port == 8653
         assert config.server.aeozdash.port == 8654
+
+
+class TestMeaningfulEmptySettings:
+    """Empty settings that differ from missing ones survive saving and migration."""
+
+    @pytest.fixture(autouse=True)
+    def config_mixin(self):
+        """Prevent the shared ConfigMixin fixture from loading sources before each test."""
+
+    APPLIANCES: dict[str, Any] = {
+        "never": {"time_windows": {"windows": []}, "cycle_time_windows": {"windows": []}},
+        "any": {},
+    }
+    NULLS = {
+        "database": {"autosave_interval_sec": None, "compaction_interval_sec": None},
+        "measurement": {"emr_max_gap_seconds": None},
+        "thermal": {"electric_power_block_seconds": None},
+    }
+
+    @staticmethod
+    def check(config: ConfigEOS) -> None:
+        never = config.devices.home_appliances["never"]
+        assert never.time_windows is not None
+        assert never.time_windows.windows == []
+        assert never.cycle_time_windows is not None
+        assert config.devices.home_appliances["any"].time_windows is None
+        assert config.database.autosave_interval_sec is None
+        assert config.database.compaction_interval_sec is None
+        assert config.measurement.emr_max_gap_seconds is None
+        assert config.thermal.electric_power_block_seconds is None
+
+    def test_saved_and_loaded(self, config_eos_file: ConfigEOS) -> None:
+        config_eos_file.merge_settings_from_dict(
+            {"devices": {"home_appliances": self.APPLIANCES}, **self.NULLS}
+        )
+        self.check(config_eos_file)
+
+        config_eos_file.to_config_file()
+        config_eos_file.reset_settings()
+
+        self.check(config_eos_file)
+
+    def test_migrated(self, config_eos_file: ConfigEOS) -> None:
+        write_config_file(
+            config_eos_file,
+            {
+                "general": {"version": "0.4.0rc5"},
+                "devices": {"home_appliances": self.APPLIANCES},
+                **self.NULLS,
+            },
+        )
+
+        self.check(config_eos_file)
+
+    def test_other_nulls_are_not_saved(self, config_eos_file: ConfigEOS) -> None:
+        config_eos_file.set_nested_value("general/latitude", None)
+
+        assert "latitude" not in json.loads(config_eos_file.to_config_json())["general"]
+
+
+class TestSaveFailure:
+    """A failed save keeps the last valid configuration file."""
+
+    @pytest.fixture(autouse=True)
+    def config_mixin(self):
+        """Prevent the shared ConfigMixin fixture from loading sources before each test."""
+
+    @pytest.fixture
+    def saved(self, config_eos_file: ConfigEOS) -> tuple[ConfigEOS, Path, bytes]:
+        """Configuration with an unsaved change, its file and the content of the file."""
+        write_config_file(config_eos_file, {"prediction": {"hours": 20}})
+        path = config_eos_file.general.config_file_path
+        assert path is not None
+        config_eos_file.set_nested_value("prediction/hours", 30)
+        return config_eos_file, path, path.read_bytes()
+
+    def test_failure_while_writing(self, saved, monkeypatch) -> None:
+        config, path, content = saved
+        monkeypatch.setattr(os, "fsync", Mock(side_effect=OSError(errno.ENOSPC, "disk full")))
+
+        with pytest.raises(OSError, match="disk full"):
+            config.to_config_file()
+
+        assert path.read_bytes() == content
+        assert not list(path.parent.glob("*.tmp"))
+
+    @pytest.mark.parametrize("failing", ["os.replace", "tempfile.mkstemp"])
+    def test_file_that_can_not_be_replaced_is_written_in_place(
+        self, saved, monkeypatch, failing
+    ) -> None:
+        """A single-file bind mount or a file in a read-only folder is saved as before."""
+        config, path, content = saved
+        monkeypatch.setattr(failing, Mock(side_effect=OSError(errno.EROFS, "read-only")))
+
+        config.to_config_file()
+
+        assert json.loads(path.read_text(encoding="utf-8"))["prediction"]["hours"] == 30
+
+    @pytest.mark.skipif(os.name == "nt", reason="Symbolic links and modes of POSIX systems")
+    def test_link_and_permissions_are_kept(self, saved) -> None:
+        config, path, _ = saved
+        target = path.with_name("target.json")
+        path.rename(target)
+        target.chmod(0o640)
+        path.symlink_to(target)
+
+        config.to_config_file()
+
+        assert path.is_symlink()
+        assert target.stat().st_mode & 0o777 == 0o640
+        assert json.loads(target.read_text(encoding="utf-8"))["prediction"]["hours"] == 30

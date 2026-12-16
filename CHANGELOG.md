@@ -183,6 +183,9 @@ Ported from the parent project's `ohmrakel42` branch, see the sync record below
     the requested provider; the deprecated forecast endpoints leave the configuration unchanged;
     a malformed request to `/gesamtlast` keeps the measurements; the first energy management run
     waits for `ems.startup_delay`; Node-RED instructions are published for their resource.
+  - `/strompreis` of EOS and the AEOZ application adds the configured fees to the prices, for all
+    48 hours from midnight, also over a change of the clock; a fee window without a value keeps
+    the former fee; requests use UTC if the location has no time zone.
 - From the sync of the parent project's `main` branch
   ([#41](https://github.com/b0661/AEOZ/issues/41)):
   - A battery that shaves peaks stays within the grid import limit when its inverter has no

@@ -57,7 +57,6 @@ class TestAeozApplicationsConfig:
         assert config_eos.eosdash.plan.plan_table_open is False
 
 
-
 class TestAeozdashRedirect:
     """Redirects of the AEOZ application to AEOZdash target an address the client can reach.
 
@@ -481,3 +480,72 @@ class TestAeozdashLogStream:
         assert messages[0].startswith("XXX")
         assert messages[0].endswith("[TRUNCATED]")
         assert messages[1:] == ["second", "last"]
+
+
+class TestAeozShutdownTask:
+    """The shutdown that the admin endpoints start in the background."""
+
+    @pytest.mark.asyncio
+    async def test_it_ends_without_an_exception(self, monkeypatch):
+        """The task saves, stops AEOZdash and signals the process, then simply returns.
+
+        An exception left in the task is logged as "Task exception was never retrieved".
+        """
+        from aeoz.applications.aeoz import main as eos
+
+        calls: list[str] = []
+
+        async def record(name: str) -> None:
+            calls.append(name)
+
+        async def no_wait(seconds: float) -> None:
+            calls.append(f"sleep {seconds}")
+
+        monkeypatch.setattr(eos, "save_eos_state", lambda: record("save"))
+        monkeypatch.setattr(eos, "stop_eosdash", lambda: record("stop aeozdash"))
+        monkeypatch.setattr(eos, "terminate_eos", lambda: calls.append("terminate"))
+        monkeypatch.setattr(eos.asyncio, "sleep", no_wait)
+
+        await eos.server_shutdown_task()
+
+        assert calls == ["save", "sleep 5", "stop aeozdash", "terminate"]
+
+    @pytest.mark.parametrize(
+        ("os_name", "expected"),
+        [("nt", ("raise", signal.SIGINT)), ("posix", ("kill", signal.SIGTERM))],
+    )
+    def test_terminate_signals_the_own_process(self, monkeypatch, os_name, expected):
+        """On Windows the AEOZ application raises SIGINT in itself: a CTRL_C_EVENT for its pid is not delivered."""
+        from aeoz.applications.aeoz import main as eos
+
+        sent: list[tuple[str, int]] = []
+        monkeypatch.setattr(eos.os, "name", os_name)
+        monkeypatch.setattr(eos.signal, "raise_signal", lambda sig: sent.append(("raise", sig)))
+        monkeypatch.setattr(eos.os, "kill", lambda pid, sig: sent.append(("kill", sig)))
+
+        eos.terminate_eos()
+
+        assert sent == [expected]
+
+    @pytest.mark.asyncio
+    async def test_the_endpoint_keeps_the_task(self, monkeypatch):
+        """The event loop holds tasks only weakly; the AEOZ application keeps the shutdown task until it ends."""
+        from aeoz.applications.aeoz import main as eos
+
+        started = asyncio.Event()
+        release = asyncio.Event()
+
+        async def shutdown() -> None:
+            started.set()
+            await release.wait()
+
+        monkeypatch.setattr(eos, "server_shutdown_task", shutdown)
+
+        await eos.fastapi_admin_server_shutdown_post()
+        await started.wait()
+
+        assert len(eos.background_shutdown_tasks) == 1
+        release.set()
+        await asyncio.sleep(0)
+        await asyncio.sleep(0)
+        assert not eos.background_shutdown_tasks

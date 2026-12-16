@@ -11,9 +11,20 @@ import sys
 import traceback
 from contextlib import asynccontextmanager
 from enum import Enum
-from typing import Annotated, Any, AsyncGenerator, Dict, List, NoReturn, Optional, Union
+from typing import (
+    Annotated,
+    Any,
+    AsyncGenerator,
+    Dict,
+    List,
+    NoReturn,
+    Optional,
+    Union,
+    cast,
+)
 from urllib.parse import quote, urlsplit
 
+import pandas as pd
 import psutil
 import uvicorn
 from fastapi import Body, Depends, FastAPI
@@ -87,6 +98,9 @@ from aeoz.optimization.optimization import (
 from aeoz.optimization.optimizer import OptimizerRun, RunTrigger
 from aeoz.optimization.optimizerregistry import get_optimizer, optimizer_names
 from aeoz.optimization.preparationlog import NO_PREPARATION_LOG_TITLE, PreparationLog
+from aeoz.prediction.elecfeeabc import ElecFeeProvider
+from aeoz.prediction.elecfeefixed import ElecFeeFixed
+from aeoz.prediction.elecpriceabc import ElecPriceProvider
 from aeoz.prediction.predictionabc import PredictionProvider
 from aeoz.prediction.pvforecastpvlib import _cec_inverters, _cec_modules
 from aeoz.server.containerhealthcheck import publish_port
@@ -330,9 +344,14 @@ register_problem_handlers(app)
 # ----------------------
 
 
+def _location_timezone() -> str:
+    """Return the time zone of the location, UTC if it has none, never the one of the host."""
+    return get_config().general.timezone or "UTC"
+
+
 def _location_datetime(value: str) -> DateTime:
     """Return the date time of a request. Without an offset it is a local time of the location."""
-    return to_datetime(value, in_timezone=get_config().general.timezone)
+    return to_datetime(value, in_timezone=_location_timezone())
 
 
 async def _naive_times_of_location() -> None:
@@ -340,7 +359,7 @@ async def _naive_times_of_location() -> None:
 
     An asynchronous dependency runs before the body is validated, in the context of the request.
     """
-    naive_input_timezone.set(get_config().general.timezone)
+    naive_input_timezone.set(_location_timezone())
 
 
 class SeriesProcessing(str, Enum):
@@ -1666,7 +1685,7 @@ async def fastapi_prediction_dataframe_get(
             detail=f"Error on prediction dataframe: {e}",
         ) from e
 
-    return PydanticDateTimeDataFrame.from_dataframe(prediction_df, tz=get_config().general.timezone)
+    return PydanticDateTimeDataFrame.from_dataframe(prediction_df, tz=_location_timezone())
 
 
 @app.get("/v1/prediction/list", tags=["prediction"])
@@ -1889,7 +1908,7 @@ async def fastapi_prediction_import_provider(
             detail=f"Provider '{provider_id}' does not support data imports.",
         )
     await provider.import_from_json(json_str=json_str)
-    provider.update_datetime = to_datetime(in_timezone=get_config().general.timezone)
+    provider.update_datetime = to_datetime(in_timezone=_location_timezone())
 
     return Response()
 
@@ -2135,9 +2154,58 @@ async def _updated_provider(provider_id: str) -> PredictionProvider:
 
 
 def _today_and_tomorrow() -> tuple[DateTime, DateTime]:
-    """Return the start and the end of the 48 hours the deprecated endpoints provide."""
-    start_datetime = to_datetime(in_timezone=get_config().general.timezone).start_of("day")
-    return start_datetime, start_datetime.add(days=2)
+    """Return the start and the end of the 48 hours the deprecated endpoints provide.
+
+    They are 48 hours also if the clock is changed, when two days have 47 or 49 hours.
+    """
+    start_datetime = to_datetime(in_timezone=_location_timezone()).start_of("day")
+    return start_datetime, start_datetime.add(hours=48)
+
+
+async def _prices_with_fixed_fees(
+    provider: ElecPriceProvider, start_datetime: DateTime, end_datetime: DateTime
+) -> list[float]:
+    """Return hourly electricity prices with the fees of the configured schedule.
+
+    The stored fees, and the stored prices that include them, only cover the prediction horizon.
+    The schedule also gives the fees before and after it.
+
+    Args:
+        provider (ElecPriceProvider): The provider of the prices.
+        start_datetime (DateTime): Start of the first hour.
+        end_datetime (DateTime): End of the last hour.
+
+    Returns:
+        list[float]: The prices [amount/Wh].
+
+    Raises:
+        KeyError: If there are no prices.
+    """
+    interval = to_duration("15 minutes")  # Fees may change within an hour
+    prices = pd.Series(
+        await provider.key_to_array(
+            key="elecprice_marketprice_raw_wh",
+            start_datetime=start_datetime,
+            end_datetime=end_datetime,
+            interval=interval,
+            fill_method="ffill",
+            resample_method="interval_mean",
+        )
+    )
+    schedule = get_config().elecfee.elecfeefixed
+    grid = (start_datetime, end_datetime, interval)
+    amounts = schedule.consumption_amt_kwh.to_array(*grid, dropna=False) / 1000
+    percentages = schedule.consumption_percent_amt.to_array(*grid, dropna=False)
+    fees = pd.DataFrame(
+        {
+            "elecfee_consumption_amt_wh": amounts,
+            "elecfee_consumption_percent_amt": percentages,
+        }
+    )
+    # Like in the predictions, the former fee stays in a window without a value.
+    fees = fees.ffill().fillna(0.0)
+    gross = provider._compute_gross(prices, fees)
+    return gross.groupby(gross.index // 4).mean().tolist()
 
 
 @app.get("/strompreis", tags=["prediction"], deprecated=True)
@@ -2158,10 +2226,16 @@ async def fastapi_strompreis() -> list[float]:
         '/v1/prediction/list?key=elecprice_marketprice_wh' or
         '/v1/prediction/list?key=elecprice_marketprice_kwh' instead.
     """
-    provider = await _updated_provider("ElecPriceAkkudoktor")
+    # The provider adds the stored fees to the prices, so the configured ones are needed first.
+    for fee_provider in get_prediction().enabled_providers:
+        if isinstance(fee_provider, ElecFeeProvider):
+            await _updated_provider(fee_provider.provider_id())
+    provider = cast(ElecPriceProvider, await _updated_provider("ElecPriceAkkudoktor"))
 
     start_datetime, end_datetime = _today_and_tomorrow()
     try:
+        if get_config().elecfee.provider == ElecFeeFixed.provider_id():
+            return await _prices_with_fixed_fees(provider, start_datetime, end_datetime)
         elecprice_array = await provider.key_to_array(
             key="elecprice_marketprice_wh",
             start_datetime=start_datetime,
@@ -2245,7 +2319,7 @@ async def fastapi_gesamtlast(request: GesamtlastRequest) -> list[float]:
         request.year_energy,
         start_datetime,
         end_datetime,
-        to_datetime(in_timezone=get_config().general.timezone),
+        to_datetime(in_timezone=_location_timezone()),
         hourly_energy_kwh,
     )
 
@@ -2275,7 +2349,7 @@ async def fastapi_gesamtlast_simple(year_energy: float) -> list[float]:
         year_energy / 1000,  # Convert to kWh
         start_datetime,
         end_datetime,
-        to_datetime(in_timezone=get_config().general.timezone),
+        to_datetime(in_timezone=_location_timezone()),
     )
 
 

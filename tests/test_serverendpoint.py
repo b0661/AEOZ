@@ -264,9 +264,12 @@ class TestDeprecatedForecasts:
         """Every endpoint answers with the 48 hours from midnight, not with two days."""
         now = to_datetime(f"{day}T12:00:00", in_timezone=BERLIN)
         midnight = now.start_of("day")
-        monkeypatch.setattr(
-            eos, "to_datetime", lambda *args, **kwargs: to_datetime(*(args or (now,)), **kwargs)
-        )
+        for module in (eos, aeoz_main):
+            monkeypatch.setattr(
+                module,
+                "to_datetime",
+                lambda *args, **kwargs: to_datetime(*(args or (now,)), **kwargs),
+            )
         hours = [float(hour) for hour in range(48)]
         for provider_id, keys in (
             ("ElecPriceAkkudoktor", ["elecprice_marketprice_wh"]),
@@ -375,7 +378,7 @@ class TestStrompreisFees:
             ],
         )
         monkeypatch.setattr(ElecPriceAkkudoktor, "_request_forecast", lambda self, **kwargs: prices)
-        for module in (eos, ems):
+        for module in (eos, aeoz_main, ems):
             monkeypatch.setattr(
                 module,
                 "to_datetime",

@@ -228,6 +228,7 @@ Ported from the parent project's `ohmrakel42` branch, see the sync record below
     time windows are saved, and a failed save keeps the old file. A revert removes devices the
     backup does not hold, restores defaults, keeps environment values and compares against the
     configuration file as it is now. Cycle numbers of appliance windows may have gaps.
+  - The Prediction page of EOSdash and AEOZdash takes only the dark mode from a link.
 - From the sync of the parent project's `main` branch
   ([#41](https://github.com/b0661/AEOZ/issues/41)):
   - A battery that shaves peaks stays within the grid import limit when its inverter has no

@@ -327,6 +327,45 @@ Ported from the parent project's `ohmrakel42` branch, see the sync record below
 
 ### Parent project sync
 
+- Synced Akkudoktor-EOS/EOS `main` to `49fca76e113c848de1794c2c586079159def4914` from `0974b4ccdbd59ef8b507b37d582a0b774d3e4afa`
+  ([#49](https://github.com/b0661/AEOZ/issues/49)). `d461b80d` (Akkudoktor-EOS/EOS#1699) is
+  ported in parts along the commits of its pull request. OHMRAKEL42 leaves out a device whose
+  output names collide with another device's and reports it in the preparation log, and a heat
+  source block that ends before it starts is ignored and reported, instead of stopping the run.
+  Not ported:
+  - `b22e0e0b`, `636877ff`, `e4bf422b` chore: prepare release v0.4.0rc6, v0.4.0rc7, v0.4.0:
+    releases of the parent project.
+  - `ba191980`, `4b3ac889`, `cd658006` chore: bump dev version: releases of the parent project.
+  - `05aa844d` fix(server): return 404 problem when log file is missing: already in AEOZ.
+  - `f2982a52` build(deps): bump myst-parser: already in AEOZ.
+  - `7eb83acc` build(deps): bump numpydantic: already in AEOZ.
+  - `bb991bd3` docs: point new users to the guides and the forum: README and issue template of the
+    parent project.
+  - `1bdf5d51` docs(update): update from source with uv sync: already in AEOZ.
+  Ported in part:
+  - `7f7a4ff7` fix(logging): make GET /v1/logging/log filters and tail work: AEOZ had ported the
+    pull request before; only the removal of the `regex` filter.
+  - `02c25575` fix(server): report no last run time in health before the first run: without its
+    OHMRAKEL42 energy management test, whose run ends on an empty state of charge range where
+    AEOZ plans with a fallback, and without its `resource.md` section, which AEOZ does not have.
+  - `be65b5bf` fix(config): create EOS_CONFIG_DIR for a new config file: AEOZ already creates
+    `AEOZ_CONFIG_DIR`; tests and docs only.
+  - `d461b80d` fix: correct configuration, planning, forecasts and REST after a full review:
+    without the import limit and the former planning section of the configuration, which AEOZ
+    does not have, the native run and thermal plan endpoints of the parent's REST layer, and the
+    restructured tests of the thermal request.
+  - `4ba41e65` fix(optimization): keep planning when a prediction provider fails: series that still
+    miss values after the update get the fallbacks of AEOZ instead of stopping the planning; the
+    failed update is reported in the preparation log and as the warning
+    `prediction_update_failed`.
+  - `62fcc3ed` build(deps): bump pandas-stubs: the pin is already in AEOZ, and AEOZ's mypy needs
+    none of its casts but the one of `feedintariffdvhubonline.py`, ported with `d461b80d`.
+  - `d69f66d0` fix(server): set start_solution_datetime in the GENETIC solution: only its test,
+    for the native GENETIC endpoints; the compatibility layer it fixes is not in AEOZ, and the
+    native GENETIC solution already sets the field.
+  - `cf3faba9` docs: add upgrade notes and describe run timing, operation modes and request cache:
+    the upgrade notes only for the changes AEOZ ported.
+
 - Synced Akkudoktor-EOS/EOS `main` to `0974b4ccdbd59ef8b507b37d582a0b774d3e4afa` from `22b2109bfe678535172d283aa5fab847dd3f119a`
   ([#41](https://github.com/b0661/AEOZ/issues/41)). The OHMRAKEL42 reserve of
   Akkudoktor-EOS/EOS#1630 shares its settings with the GENETIC reserve of AEOZ; GENETIC also reads

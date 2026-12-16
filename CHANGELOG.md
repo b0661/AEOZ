@@ -239,6 +239,8 @@ Ported from the parent project's `ohmrakel42` branch, see the sync record below
     to the local forecast with the update.
   - EOS and the AEOZ application shut down and restart through the admin endpoints without the
     log message "Task exception was never retrieved"; on Windows the process ends by SIGINT.
+  - The Plan page of EOSdash and AEOZdash shows times in UTC without a location, like the backend
+    reads them, and shows a battery as charging while it charges from the grid.
 - From the sync of the parent project's `main` branch
   ([#41](https://github.com/b0661/AEOZ/issues/41)):
   - A battery that shaves peaks stays within the grid import limit when its inverter has no

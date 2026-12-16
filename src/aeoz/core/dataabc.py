@@ -46,6 +46,7 @@ from aeoz.core.databaseabc import (
     DatabaseRecordProtocolLoadPhase,
     DatabaseRecordProtocolMixin,
     DatabaseTimestamp,
+    DatabaseTimestampType,
     DatabaseTimeWindowType,
 )
 from aeoz.core.decorators import classproperty
@@ -553,8 +554,12 @@ class DataSequence(DataABC, DatabaseRecordProtocolMixin[DataRecordT], Generic[Da
             key (str): The key to check for in the records.
 
         Raises:
-            KeyError: If the specified key is not in the expected list of keys for the records.
+            KeyError: If the specified key is not in the expected list of keys for the records,
+                or is ``date_time``. The records are indexed by it, so it cannot be changed or
+                deleted like a value.
         """
+        if key == "date_time":
+            raise KeyError("Key 'date_time' is the index of the records, not a writable value")
         if key not in self.record_keys_writable:
             raise KeyError(
                 f"Key '{key}' is not in writable record keys: {self.record_keys_writable}"
@@ -1417,7 +1422,8 @@ class DataSequence(DataABC, DatabaseRecordProtocolMixin[DataRecordT], Generic[Da
 
         # Check for numeric values
         numeric_series = pd.to_numeric(series, errors="coerce")  # ensures float64, not object dtype
-        is_numeric = numeric_series.dropna().notna().all()
+        # Strings that are no numbers become NaN: only then the series is categorical.
+        is_numeric = bool((numeric_series.notna() | series.isna()).all())
 
         # Determine default fill method depending on dtype
         if fill_method is None:
@@ -1466,7 +1472,8 @@ class DataSequence(DataABC, DatabaseRecordProtocolMixin[DataRecordT], Generic[Da
             # fill_method == "none": leave NaNs in place
         else:
             resampled = series.resample(resample_freq, origin=resample_origin).first()
-            if fill_method == "ffill":
+            if fill_method in ("ffill", "linear", "time"):
+                # There is nothing between two categories: the last one stays valid.
                 resampled = resampled.ffill()
             elif fill_method == "bfill":
                 resampled = resampled.bfill()
@@ -1781,6 +1788,45 @@ class DataSequence(DataABC, DatabaseRecordProtocolMixin[DataRecordT], Generic[Da
             async with self._record_lock:
                 return await self._load()
 
+    async def db_vacuum(
+        self,
+        keep_hours: Optional[int] = None,
+        keep_timestamp: Optional[DatabaseTimestampType] = None,
+    ) -> int:
+        """Remove old records from the database, see `DatabaseRecordProtocolMixin.db_vacuum`.
+
+        Acquires both the bulk and write locks like `save`, so no write interleaves with the
+        deletion.
+
+        Args:
+            keep_hours: Keep only records from the last N hours.
+            keep_timestamp: Keep only records from this timestamp on.
+
+        Returns:
+            Number of records deleted.
+        """
+        async with self._sequence_lock:
+            async with self._record_lock:
+                return await super().db_vacuum(keep_hours, keep_timestamp)
+
+    async def db_compact(
+        self, compact_tiers: Optional[list[tuple[Duration, Duration]]] = None
+    ) -> int:
+        """Compact old records, see `DatabaseRecordProtocolMixin.db_compact`.
+
+        Acquires both the bulk and write locks: compaction deletes records and inserts them
+        again with a lower resolution.
+
+        Args:
+            compact_tiers: Compaction tiers, defaults to the tiers of the sequence.
+
+        Returns:
+            Number of original records deleted across all tiers.
+        """
+        async with self._sequence_lock:
+            async with self._record_lock:
+                return await super().db_compact(compact_tiers)
+
     # ----------------------- DataSequence Database Protocol ---------------------
 
     # Required interface propagated to derived class.
@@ -2046,7 +2092,10 @@ class DataImportMixin(StartMixin):
         valid_columns = [
             col
             for col in df.columns
-            if col.startswith(key_prefix) and col in self.record_keys_writable
+            if col.startswith(key_prefix)
+            and col in self.record_keys_writable
+            # The index of a dataframe may come as a column, too.
+            and col != "date_time"
         ]
 
         if not valid_columns:

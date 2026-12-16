@@ -193,6 +193,9 @@ Ported from the parent project's `ohmrakel42` branch, see the sync record below
   - `POST /v1/admin/cache/load` of EOS and the AEOZ application loads the cache instead of saving
     it, `POST /v1/admin/database/save` reports measurements that could not be saved, and the
     trace log of the configuration no longer contains credentials.
+  - A battery that its profile does not let charge at the current temperature keeps its
+    discharge limits per state of charge, and OHMRAKEL42 does not plan charge rates whose power
+    lies below `min_charge_power_w`.
 - From the sync of the parent project's `main` branch
   ([#41](https://github.com/b0661/AEOZ/issues/41)):
   - A battery that shaves peaks stays within the grid import limit when its inverter has no

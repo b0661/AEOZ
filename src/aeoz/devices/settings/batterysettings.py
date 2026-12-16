@@ -301,7 +301,10 @@ class BatteriesCommonSettings(DevicesBaseSettings):
         default=50,
         gt=0,
         json_schema_extra={
-            "description": "Minimum charging power [W].",
+            "description": (
+                "Minimum charging power [W]. OHMRAKEL42 does not plan charge rates below it at "
+                "the highest charging power."
+            ),
             "examples": [50],
         },
     )
@@ -455,7 +458,7 @@ class BatteriesCommonSettings(DevicesBaseSettings):
 
     def resolve_power_curves(
         self, operating_parameters: BatteryOperatingParameters
-    ) -> Optional[BatteryPowerCurves]:
+    ) -> BatteryPowerCurves:
         """Evaluate the battery profile over the whole SoC range.
 
         The profile is evaluated at the temperature of the operating parameters,
@@ -467,8 +470,8 @@ class BatteriesCommonSettings(DevicesBaseSettings):
                 capacity.
 
         Returns:
-            The power curves, or None if the profile allows no charging at any
-            SoC at this temperature.
+            The power curves. A direction the profile inhibits at this
+            temperature has 0 W at every SoC.
 
         Raises:
             BatteryResolutionError: If the profile cannot be loaded or its
@@ -478,7 +481,7 @@ class BatteriesCommonSettings(DevicesBaseSettings):
 
     def _power_curves(
         self, operating_parameters: BatteryOperatingParameters, profile: "BatteryProfile"
-    ) -> Optional[BatteryPowerCurves]:
+    ) -> BatteryPowerCurves:
         """Evaluate a loaded profile like ``resolve_power_curves``."""
         try:
             return resolve_battery_power_curves(
@@ -536,8 +539,8 @@ class BatteriesCommonSettings(DevicesBaseSettings):
 
         With power curves from the profile, the rated powers are the highest
         powers over SoC; the per-SoC tables limit them in the simulation.
-        Without (no profile, or the profile allows no charging at this
-        temperature), the powers resolved at the operating point apply.
+        Without (no profile, or its limits cannot be converted to power), the
+        powers resolved at the operating point apply.
 
         Args:
             p: The resolved operating parameters.

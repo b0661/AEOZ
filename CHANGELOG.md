@@ -142,6 +142,9 @@ Ported from the parent project's `ohmrakel42` branch, see the sync record below
     the plan again.
   - `GET /v1/prediction/dataframe` answers 400 with a problem detail for an invalid
     `start_datetime`, `end_datetime` or `interval` instead of 500.
+  - The Home Assistant template for the battery SoC factor that the setup wizards and the adapter
+    documentation propose becomes unavailable without a valid reading instead of reporting an
+    empty or full battery.
 - From the sync of the parent project's `main` branch
   ([#41](https://github.com/b0661/AEOZ/issues/41)):
   - A battery that shaves peaks stays within the grid import limit when its inverter has no

@@ -27,6 +27,7 @@ from aeoz.applications.aeozdash.wizard import (
     step_todo,
     wizard_step,
 )
+from aeoz.devices.devicesabc import BatteryOperationMode
 from aeoz.optimization.optimization import OptimizationAlgorithm
 
 
@@ -214,7 +215,7 @@ class TestWizardChecks:
 
     def test_pv(self, config_details):
         set_value(config_details, "pvforecast.provider", None)
-        assert "no PV system" in check_pv(config_details)[0]
+        assert "can not plan without a PV forecast" in check_pv(config_details)[0]
 
         set_value(config_details, "pvforecast.provider", "PVForecastAkkudoktor")
         set_value(config_details, "pvforecast.planes", None)
@@ -528,6 +529,27 @@ class TestWizardPage:
                 assert f"<code>{name}</code>" in html or f"profile_adjustment.{name}" in html
         for stale in ("<code>capacity_wh</code>", "<code>charging_efficiency</code>", "<code>max_power_w</code>"):
             assert stale not in html
+
+    def test_homeassistant_example_handles_every_battery_mode(self):
+        """No mode in which the battery must not discharge ends up in self consumption."""
+        example = next(step.example for step in WIZARD_STEPS if step.id == "homeassistant")
+        text = next(part for part in example.split("```yaml") if "automation:" in part)
+        actions = yaml.safe_load(text.split("```")[0])["automation"][0]["actions"][0]
+        options = {
+            choice["conditions"].split("'")[1]: choice["sequence"][-1]["data"]["option"]
+            for choice in actions["choose"]
+        }
+
+        assert options == {
+            "forced_charge": "Charge from grid",
+            "self_consumption": "Self consumption",
+            "grid_support_export": "Feed into grid",
+            "non_export": "Charge from PV only",
+            "idle": "Stop",
+        }
+        assert {mode.upper() for mode in options} <= {mode.value for mode in BatteryOperationMode}
+        default = [action["action"] for action in actions["default"]]
+        assert default == ["persistent_notification.create"]
 
     def test_homeassistant_step_example_renders_yaml(self, eos):
         html = to_xml(Wizard("localhost", 8603, {"wizard_step": "homeassistant"}))

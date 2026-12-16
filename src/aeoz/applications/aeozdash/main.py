@@ -22,6 +22,7 @@ from aeoz.applications.aeozdash.components import Page
 from aeoz.applications.aeozdash.configuration import Configuration, config_options
 from aeoz.applications.aeozdash.context import (
     IngressMiddleware,
+    display_parameters,
     safe_asset_path,
 )
 from aeoz.applications.aeozdash.control import (
@@ -448,12 +449,12 @@ def get_aeozdash_profile(request: Request, data: dict):  # type: ignore
 
     Args:
         request (Request): The incoming FastHTML request.
-        data (dict): Optional query data (e.g. dark mode).
+        data (dict): Optional query data (e.g. dark mode). Actions are left out.
 
     Returns:
         Profile: The battery profile page component.
     """
-    return Profile(*eos_server(), data)
+    return Profile(*eos_server(), display_parameters(data, "kind", "profile_name", "dark"))
 
 
 @app.post("/aeozdash/profile")
@@ -476,12 +477,12 @@ def get_aeozdash_wizard(request: Request, data: dict):  # type: ignore
 
     Args:
         request (Request): The incoming FastHTML request.
-        data (dict): Optional query data, the step to show in 'wizard_step'.
+        data (dict): Optional query data, the step to show in 'wizard_step'. Actions are left out.
 
     Returns:
         Wizard: The setup wizard page component.
     """
-    return Wizard(*eos_server(), data)
+    return Wizard(*eos_server(), display_parameters(data, "wizard_step"))
 
 
 @app.post("/aeozdash/wizard")
@@ -504,12 +505,12 @@ def get_aeozdash_plan(request: Request, data: dict):  # type: ignore
 
     Args:
         request (Request): The incoming FastHTML request.
-        data (dict): Optional query data.
+        data (dict): Optional query data. Actions are left out.
 
     Returns:
         Plan: The Plan page component.
     """
-    return Plan(*eos_server(), data)
+    return Plan(*eos_server(), display_parameters(data, "dark", "open", "close"))
 
 
 @app.post("/aeozdash/plan")

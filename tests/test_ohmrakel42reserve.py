@@ -46,7 +46,7 @@ from aeoz.optimization.ohmrakel42.ohmrakel42problem import (
 )
 from aeoz.optimization.ohmrakel42.ohmrakel42search import DeviceSearch
 from aeoz.optimization.ohmrakel42.ohmrakel42searchactions import release_reserve
-from aeoz.optimization.ohmrakel42.ohmrakel42searchchecks import check_plan
+from aeoz.optimization.ohmrakel42.ohmrakel42searchchecks import check_plan, repair_plan
 from aeoz.optimization.ohmrakel42.ohmrakel42searchspace import SearchSettings
 from aeoz.optimization.ohmrakel42.ohmrakel42simulate import simulate
 from aeoz.optimization.ohmrakel42.prepare import ohmrakel42preparedevices
@@ -806,7 +806,9 @@ async def test_reserve_outside_the_horizon_plans_exactly_as_without(
     )
     for name in ("battery_grid_charge", "battery_discharge_limit", "battery_pv_charge"):
         assert np.array_equal(getattr(without.plan, name), getattr(unused.plan, name)), name
-    assert ohmrakel42_views(without).solution.objective == ohmrakel42_views(unused).solution.objective
+    assert (
+        ohmrakel42_views(without).solution.objective == ohmrakel42_views(unused).solution.objective
+    )
 
 
 def test_the_search_reaches_the_reserve_with_a_single_battery() -> None:
@@ -850,3 +852,22 @@ def test_release_allows_discharging_only_where_the_plan_holds_at_the_floor() -> 
     assert released.battery_pv_charge[0].tolist() == [0.0, 0.0, 0.0, 1.0]
     assert np.array_equal(before.soc_wh, after.soc_wh)
     assert np.array_equal(before.grid_import_wh, after.grid_import_wh)
+
+
+def test_release_keeps_the_mandatory_hold_of_a_full_charge() -> None:
+    """Without grid charging the hold only bars discharging, like a hold at the reserve."""
+    from aeoz.optimization.ohmrakel42.ohmrakel42searchactions import release_reserve
+    from aeoz.optimization.ohmrakel42.ohmrakel42searchspace import SearchSettings
+
+    problem = _problem(
+        3,
+        (40.0, 40.0, 40.0),
+        load_wh=0.0,
+        battery={"initial_soc_pct": 100.0, "full_charge_hold_slots": 1},
+        inverters=(InverterParams(10_000.0, 0, max_ac_charge_power_w=0.0),),
+    )
+    plan = repair_plan(problem, Plan.idle(problem))
+    plan.battery_discharge_limit[0] = 0.0
+    released = release_reserve(problem, plan, SearchSettings(discharge_levels=(1.0,)))
+    assert released.battery_discharge_limit[0].tolist() == [0.0, 1.0, 1.0]
+    assert check_plan(problem, released) == []

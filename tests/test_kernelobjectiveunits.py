@@ -5,7 +5,7 @@ excess energy, and batches and partial runs give the same objective as the singl
 """
 
 from dataclasses import replace
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
 import pytest
@@ -426,7 +426,12 @@ def valued_problem() -> tuple[PlanningProblem, ObjectiveSettings]:
                 InverterParams(
                     max_power_w=4000.0,
                     battery_index=0,
-                    dc_to_ac_efficiency_curve=((0.0, 0.98), (0.1, 0.98), (0.175, 0.70), (1.0, 0.70)),
+                    dc_to_ac_efficiency_curve=(
+                        (0.0, 0.98),
+                        (0.1, 0.98),
+                        (0.175, 0.70),
+                        (1.0, 0.70),
+                    ),
                 ),
             ),
             direct_marketing=True,
@@ -451,8 +456,7 @@ class TestVehicleValue:
 
     @pytest.mark.parametrize(("steps", "target_pct", "max_pct"), VALUE_CASES)
     def test_the_value_of_stored_energy_follows_the_steps(
-        self,
-        steps: tuple[tuple[float, float], ...], target_pct: float, max_pct: float
+        self, steps: tuple[tuple[float, float], ...], target_pct: float, max_pct: float
     ) -> None:
         unit = replace(vehicle(20.0), max_soc_pct=max_pct)
         segments = value_segments(VehicleTarget(target_pct, None, steps), unit)
@@ -518,7 +522,11 @@ class TestVehicleValue:
                 target.value_steps for target in settings.vehicle_targets if target is not None
             )
             expected = genetic_credit(
-                first_steps, 25.0, first.max_soc_pct, first.capacity_wh, result.vehicle_soc_pct[0, 60]
+                first_steps,
+                25.0,
+                first.max_soc_pct,
+                first.capacity_wh,
+                result.vehicle_soc_pct[0, 60],
             ) + genetic_credit(second_steps, 10.0, second.max_soc_pct, second.capacity_wh, end_pct)
             assert parts.vehicle_value_eur == pytest.approx(expected, abs=1e-9)
             assert parts.total_eur == pytest.approx(
@@ -550,7 +558,9 @@ class TestVehicleValue:
                 partial = objective.evaluate(
                     plan, simulate(problem, plan, start, result.soc_wh[:, start])
                 )
-                assert partial.vehicle_value_eur == pytest.approx(single.vehicle_value_eur, abs=1e-12)
+                assert partial.vehicle_value_eur == pytest.approx(
+                    single.vehicle_value_eur, abs=1e-12
+                )
         assert np.ptp(batch.vehicle_value_eur) > 0.0
 
 
@@ -642,3 +652,30 @@ class TestLookaheadBatteryExport:
         assert preview.battery_discharge_wh == 0.0
         assert preview.grid_export_wh == 0.0
         assert preview.battery_grid_export_factor == 0.0
+
+
+@pytest.mark.parametrize("mode", ["FIXED", "AUTO"])
+def test_a_battery_below_its_minimum_takes_nothing_from_the_value_of_the_others(
+    mode: Literal["FIXED", "AUTO"],
+) -> None:
+    """A battery with unknown state of charge counts as 0 %, i.e. below its minimum."""
+    settings = ObjectiveSettings(
+        terminal_value=TerminalValueSettings(mode=mode, fixed_price_per_wh=3e-4, window_slots=48)
+    )
+    credits = []
+    for soc in (10.0, 0.0):  # at the minimum and below it
+        problem = make_problem((battery(soc=60.0), battery(soc=soc)))
+        objective = Objective(problem, settings)
+        final = np.array([4_800.0, soc / 100 * 8_000.0])
+        energy = objective.terminal_energy_wh(final)
+        assert energy == pytest.approx(objective.terminal_energy_wh(np.array([4_800.0, 800.0])))
+        credit = objective.terminal_credit(final)
+        assert objective.terminal_credit_many(final[None, :])[0] == pytest.approx(credit)
+        # The objective itself: a plan without any flow leaves the states as they are.
+        still = replace(problem, pv_wh=np.zeros(SLOTS), load_wh=np.zeros(SLOTS))
+        plan = Plan.idle(still)
+        breakdown = objective.evaluate(plan, simulate(still, plan))
+        assert breakdown.terminal_value_eur == pytest.approx(credit)
+        credits.append(credit)
+    assert credits[0] > 0.0
+    assert credits[1] == pytest.approx(credits[0])

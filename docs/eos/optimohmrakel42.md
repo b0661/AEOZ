@@ -51,8 +51,10 @@ charge, a battery below its reserve for unplanned consumption, import above the 
 limit, and leaving the comfort band of a heat pump zone. The value of a vehicle counts at its
 deadline (or at the end of the horizon), like its target; the plan then charges beyond the target
 where the energy costs less than it is worth. A vehicle whose value steps are too large for its
-capacity (not a finite number) is planned without them, with an error in the log. The search is
-deterministic: the same input gives the same plan.
+capacity (not a finite number) is planned without them, with an error in the log. The forecast
+tail that values the stored energy uses the same import limit and price, and the levels the
+batteries may have. It ends before the first slot with a missing value or with negative PV or load
+energy. The search is deterministic: the same input gives the same plan.
 
 ```mermaid
 flowchart TD

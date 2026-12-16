@@ -31,6 +31,7 @@ from aeoz.optimization.ohmrakel42.devices.ohmrakel42storage import (
     StorageParams,
     levels_with_steps,
 )
+from aeoz.optimization.ohmrakel42.ohmrakel42dpkernel import MANDATORY
 from aeoz.optimization.ohmrakel42.ohmrakel42objective import Objective
 from aeoz.optimization.ohmrakel42.ohmrakel42problem import (
     Plan,
@@ -55,7 +56,8 @@ class ActionTable:
 
     Attributes:
         values: ``(slots, actions, 4)`` control values.
-        valid: ``(slots, actions)`` 1 where the action is worth trying in the slot.
+        valid: ``(slots, actions)`` 1 where the action is worth trying in the slot, ``MANDATORY``
+            for the held action of a full charge, the only one of its slot.
         extra: ``(slots, actions)`` cost of the action that the simulation does not report
             (the break-even penalty of grid charging) [EUR].
     """
@@ -319,7 +321,8 @@ def release_reserve(
     which knows only its minimum SoC, cover unplanned consumption from the reserve. A held slot
     (no grid charging, no export, no discharging) where a floor applies gets the largest
     discharge ceiling with PV charging on; it is only changed if its simulation stays the same,
-    so a hold that keeps energy above the reserve for later stays a hold.
+    so a hold that keeps energy above the reserve for later stays a hold. The mandatory hold of a
+    full charge keeps its action as well.
     """
     floors = np.asarray(problem.kernel_arrays()["storage_floor"])
     candidate = plan
@@ -334,6 +337,7 @@ def release_reserve(
             & (plan.battery_grid_charge[battery] == 0.0)
             & (plan.battery_export[battery] == 0.0)
         )
+        held[: held_slots(problem, battery)] = False  # a held full charge keeps its action
         if not held.any():
             continue
         if reference is None:
@@ -489,7 +493,7 @@ def battery_actions(
         # A held full charge leaves only its own action (one of the rows, never the fill).
         wanted = np.asarray(held_action(problem, battery))
         same = np.all(np.abs(values[:hold, : count - 1, :] - wanted) <= 1e-12, axis=2)
-        valid[:hold, : count - 1] = same
+        valid[:hold, : count - 1] = np.where(same, MANDATORY, 0)
         valid[:hold, fill] = 0
     return ActionTable(values=values, valid=valid, extra=extra)
 

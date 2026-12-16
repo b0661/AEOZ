@@ -205,6 +205,11 @@ Ported from the parent project's `ohmrakel42` branch, see the sync record below
     `OFF` follows one full run later, the next cycle keeps its minimum gap from that end, and the
     run must fit the horizon; a duration until a vehicle's departure counts from the planning
     time; instructions that are no whole number of runs are refused when a plan is read back.
+  - OHMRAKEL42 values stored energy within the limits of the devices: the forecast tail applies
+    the import limit, the charge levels and the discharge ceiling of each battery, ends before
+    negative PV or load forecasts, and values the energy above the ceiling of each pooled
+    battery; a held full charge no longer cancels the planning, and a battery below its minimum
+    no longer reduces the value of the others.
 - From the sync of the parent project's `main` branch
   ([#41](https://github.com/b0661/AEOZ/issues/41)):
   - A battery that shaves peaks stays within the grid import limit when its inverter has no

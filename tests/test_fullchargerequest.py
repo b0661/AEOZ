@@ -7,7 +7,7 @@ derated to zero at its temperature must not cancel the request.
 """
 
 import dataclasses
-from typing import Any, Optional
+from typing import Any, Literal, Optional
 
 import numpy as np
 import pytest
@@ -26,6 +26,7 @@ from aeoz.optimization.ohmrakel42.ohmrakel42objective import (
     FullChargeTarget,
     Objective,
     ObjectiveSettings,
+    TerminalValueSettings,
     held_full_charge_soc,
 )
 from aeoz.optimization.ohmrakel42.ohmrakel42problem import Plan, PlanningProblem
@@ -274,8 +275,7 @@ class TestOperatingPoint:
         (warning,) = [w for w in task.warnings if w.code == INVERTER_NO_POWER]
         # The preparation log carries the planning warning too.
         assert any(
-            issue.severity == "WARNING" and issue.message == warning.message
-            for issue in log.issues
+            issue.severity == "WARNING" and issue.message == warning.message for issue in log.issues
         )
 
 
@@ -318,8 +318,7 @@ class TestFullChargeRequest:
         ],
     )
     def test_the_highest_soc_before_the_deadline_counts(
-        self,
-        deadline_slot: Optional[int], reached: Optional[float]
+        self, deadline_slot: Optional[int], reached: Optional[float]
     ) -> None:
         """The battery has 30, 100, 60 and 50 % at the start of slots 10 to 13."""
         load_wh = [0.0] * 11 + [4_000.0, 1_000.0, 1_000.0]
@@ -338,8 +337,7 @@ class TestFullChargeRequest:
         [(99, 95.0), (12, 95.0), (11, 30.0)],
     )
     def test_a_deadline_at_the_end_counts_the_soc_after_the_last_slot(
-        self,
-        deadline_slot: int, reached: float
+        self, deadline_slot: int, reached: float
     ) -> None:
         """The battery has 30 and 20 % at the start of slots 10 and 11, and 95 % at the end."""
         problem = expensive_problem(12, [0.0] * 10 + [1_000.0, 0.0], max_charge_power_w=7_500.0)
@@ -371,7 +369,10 @@ COUNTER_KEY = "storage-full-charge-completed"
 def counter_history(increase_days_ago: Optional[float]) -> list[tuple[DateTime, float]]:
     """Daily counter readings over 30 days, increased once ``increase_days_ago``."""
     return [
-        (NOW.subtract(days=day), 1 if increase_days_ago is not None and day <= increase_days_ago else 0)
+        (
+            NOW.subtract(days=day),
+            1 if increase_days_ago is not None and day <= increase_days_ago else 0,
+        )
         for day in range(30, -1, -1)
     ]
 
@@ -610,3 +611,30 @@ class TestFullChargeHold:
         assert check_plan(problem, repaired) == []
         assert repaired.battery_pv_charge[0, :3] == pytest.approx([1.0, 1.0, 0.0])
         assert repaired.battery_export[0, :2] == pytest.approx([0.0, 0.0])
+
+
+@pytest.mark.parametrize("mode", ["FIXED", "AUTO"])
+def test_the_hold_of_a_full_battery_does_not_cancel_the_planning(
+    mode: Literal["FIXED", "AUTO"],
+) -> None:
+    """Grid charging changes nothing in a full battery, but the hold still asks for it.
+
+    The charging penalty makes every plan without the hold look cheaper.
+    """
+    problem = expensive_problem(
+        24,
+        load_wh=[800.0] * 24,
+        initial_soc_pct=100.0,
+        full_charge_hold_slots=1,
+        charging_efficiency=0.9,
+        discharging_efficiency=0.9,
+    )
+    objective = Objective(
+        problem,
+        ObjectiveSettings(terminal_value=TerminalValueSettings(mode=mode, window_slots=24)),
+    )
+    assert objective.break_even_cost_per_level(0)[0] > 0.0
+    result = DeviceSearch(problem, objective).solve()
+    assert result.violations == []
+    assert result.plan.battery_grid_charge[0, 0] == 1.0
+    assert result.plan.battery_discharge_limit[0, 0] == 0.0

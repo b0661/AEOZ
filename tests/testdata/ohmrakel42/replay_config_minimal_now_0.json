@@ -277,9 +277,8 @@
      "fixed_price_per_wh": 0.0,
      "lookahead": false,
      "window_slots": 24,
-     "tail_charge_rates": [
-      1.0
-     ],
+     "tail_charge_rates": [],
+     "tail_discharge_limit": 1.0,
      "tail_export_rates": [],
      "appliance_estimate_window_wh": null,
      "appliance_estimate_tail_wh": null,

@@ -26,6 +26,7 @@ from aeoz.config.config import ConfigEOS
 from aeoz.devices.profile.batteryprofile import BatteryProfileSettings
 from aeoz.devices.profile.profilestore import get_profile_store
 from aeoz.devices.settings.batterysettings import BatteriesCommonSettings
+from aeoz.optimization.ohmrakel42.devices.ohmrakel42storage import StorageParams
 from aeoz.optimization.ohmrakel42.ohmrakel42algorithm import run_planning, warm_start_of
 from aeoz.optimization.ohmrakel42.ohmrakel42objective import Objective
 from aeoz.optimization.ohmrakel42.ohmrakel42prepare import (
@@ -40,6 +41,9 @@ from aeoz.optimization.ohmrakel42.ohmrakel42request import (
 from aeoz.optimization.ohmrakel42.ohmrakel42search import DeviceSearch
 from aeoz.optimization.ohmrakel42.ohmrakel42searchchecks import check_plan
 from aeoz.optimization.ohmrakel42.ohmrakel42simulate import simulate
+from aeoz.optimization.ohmrakel42.prepare.ohmrakel42preparedevices import (
+    pooled_charge_rates,
+)
 from aeoz.utils.datetimeutil import to_datetime
 
 MANY_DEVICES: dict[str, Any] = {
@@ -117,7 +121,12 @@ def configuration_fallback(name: str) -> Any:
         devices["inverters"] = {}
         return devices, {}, ((), (), appliances), "No inverter"
     if name == "soc_for_unknown_device":
-        return devices, {**SOC, "ghost": 50}, (("bat1", "bat2"), all_inverters, appliances), "SoC supplied for unconfigured devices"
+        return (
+            devices,
+            {**SOC, "ghost": 50},
+            (("bat1", "bat2"), all_inverters, appliances),
+            "SoC supplied for unconfigured devices",
+        )
     if name == "duplicate_ids":
         devices["home_appliances"] = {"bat1": DISHWASHER}
         return devices, SOC, (("bat1", "bat2"), all_inverters, ()), "used more than once"
@@ -720,7 +729,9 @@ class TestPlanningResolver:
         assert problem.load_wh[1:] == pytest.approx([FALLBACK_LOAD_W] * 23)
         assert not problem.feed_in_tariff_per_wh.any()
         errors = logged_errors(caplog)
-        assert any("Prediction update failed: provider down. Using stored data" in m for m in errors)
+        assert any(
+            "Prediction update failed: provider down. Using stored data" in m for m in errors
+        )
         for key in ("pvforecast_ac_power", "loadforecast_power_w", "elecprice_marketprice_wh"):
             assert any(f"Prediction '{key}' not readable" in m for m in errors), (key, errors)
         assert any("feed-in tariff missing or invalid" in m for m in errors), errors
@@ -756,7 +767,9 @@ class TestPlanningResolver:
         for cls in (BatteriesCommonSettings, InverterCommonSettings):
             original = cls.resolve_current_operating_parameters_or_defaults
 
-            async def resolve(self: Any, *args: Any, _original: Any = original, **kwargs: Any) -> Any:
+            async def resolve(
+                self: Any, *args: Any, _original: Any = original, **kwargs: Any
+            ) -> Any:
                 if self.device_id == broken:
                     raise RuntimeError("profile file unreadable")
                 return await _original(self, *args, **kwargs)
@@ -771,9 +784,9 @@ class TestPlanningResolver:
         if broken == "bat2":
             # inv2 refers to the battery left out: it runs without battery.
             assert task.problem.inverters[1].battery_index is None
-        assert any(
-            logged in m and "profile file unreadable" in m for m in logged_errors(caplog)
-        ), logged_errors(caplog)
+        assert any(logged in m and "profile file unreadable" in m for m in logged_errors(caplog)), (
+            logged_errors(caplog)
+        )
 
     @pytest.mark.asyncio
     async def test_devices_above_the_configured_maximum_are_left_out(
@@ -808,8 +821,13 @@ class TestPlanningResolver:
             "deadline_datetime": "2026-09-16T10:30:00+02:00",  # a 2 h run cannot end by then
             "deadline_policy": "STRICT",
         }
-        devices = {**MANY_DEVICES, "home_appliances": {"dishwasher": strict, **{
-            "washer": MANY_DEVICES["home_appliances"]["washer"]}}}
+        devices = {
+            **MANY_DEVICES,
+            "home_appliances": {
+                "dishwasher": strict,
+                **{"washer": MANY_DEVICES["home_appliances"]["washer"]},
+            },
+        }
         task = await resolve_task(config_eos, devices, SOC)
         assert task.appliance_ids == ("washer",)
         assert any("dishwasher" in m and "left out" in m for m in logged_errors(caplog))
@@ -840,7 +858,9 @@ class TestPlanningResolver:
         self, config_eos: ConfigEOS, fake_measurement: Any, caplog: Any
     ) -> None:
         series = forecast_series("optimize_input_1.json", 3600)
-        series["electricity_price_per_wh"] = [float("nan")] * len(series["electricity_price_per_wh"])
+        series["electricity_price_per_wh"] = [float("nan")] * len(
+            series["electricity_price_per_wh"]
+        )
         task = await resolve_task(config_eos, MANY_DEVICES, SOC, forecasts=series)
         assert not task.problem.import_price_per_wh.any()
         assert all(inverter.max_ac_charge_power_w == 0.0 for inverter in task.problem.inverters)
@@ -913,8 +933,7 @@ class TestVehicleOptions:
 
     @pytest.mark.asyncio
     async def test_the_search_keeps_the_charge_start_also_with_an_older_plan(
-        self,
-        config_eos: ConfigEOS, fake_measurement: Any
+        self, config_eos: ConfigEOS, fake_measurement: Any
     ) -> None:
         """Neither a search from scratch nor the plan of a run without the limit charges before it."""
         soc = {"bat1": 50, "ev1": 60}
@@ -934,8 +953,7 @@ class TestVehicleOptions:
 
     @pytest.mark.asyncio
     async def test_the_charge_start_and_the_plug_in_times_both_limit_a_vehicle(
-        self,
-        config_eos: ConfigEOS, fake_measurement: Any, caplog: Any
+        self, config_eos: ConfigEOS, fake_measurement: Any, caplog: Any
     ) -> None:
         devices = vehicle_devices({**VEHICLE, "charge_start_datetime": "2026-09-16T13:00:00+02:00"})
         for window, expected in (
@@ -1026,8 +1044,7 @@ class TestVehicleOptions:
         [(1.1, True), (1.1 + 1.0 / 3600.0, False), (1.1 - 1.0 / 3600.0, True)],
     )
     async def test_a_duration_that_ends_at_the_charge_start_is_not_after_it(
-        self,
-        duration_h: float, warned: bool, config_eos: ConfigEOS, fake_measurement: Any
+        self, duration_h: float, warned: bool, config_eos: ConfigEOS, fake_measurement: Any
     ) -> None:
         """1.1 h are slightly more than 3960 s as a float, but the same moment as 11:06."""
         assert 1.1 * 3600 > 3960.0
@@ -1045,8 +1062,7 @@ class TestVehicleOptions:
     @pytest.mark.parametrize("interval", [900, 3600])
     @pytest.mark.parametrize("plugged_in", [True, False])
     async def test_a_vehicle_above_its_target_charges_only_for_the_value_steps(
-        self,
-        interval: int, plugged_in: bool, config_eos: ConfigEOS, fake_measurement: Any
+        self, interval: int, plugged_in: bool, config_eos: ConfigEOS, fake_measurement: Any
     ) -> None:
         """80 % now, target 50 %, maximum 90 %: cheap energy is worth it up to the maximum."""
         per_hour = 3600 // interval
@@ -1081,11 +1097,15 @@ class TestVehicleOptions:
             outcome = await plan(steps)
             assert not outcome.plan.vehicle_charge.any()
         outcome = await plan([[90, 0.25]])
-        reached = outcome.result.final_soc_wh[0] / outcome.task.problem.vehicles[0].capacity_wh * 100.0
+        reached = (
+            outcome.result.final_soc_wh[0] / outcome.task.problem.vehicles[0].capacity_wh * 100.0
+        )
         if plugged_in:
             assert reached == pytest.approx(90.0)
             credit = 0.4 * 60.0 * 0.25  # 24 kWh between the target and 90 %, all worth 0.25 EUR
-            assert ohmrakel42_views(outcome).solution.objective["vehicle_value_eur"] == pytest.approx(credit)
+            assert ohmrakel42_views(outcome).solution.objective[
+                "vehicle_value_eur"
+            ] == pytest.approx(credit)
         else:
             assert not outcome.plan.vehicle_charge.any()
             assert reached == pytest.approx(80.0)
@@ -1093,19 +1113,24 @@ class TestVehicleOptions:
 
     @pytest.mark.asyncio
     async def test_the_target_comes_first_and_the_value_never_replaces_it(
-        self,
-        config_eos: ConfigEOS, fake_measurement: Any
+        self, config_eos: ConfigEOS, fake_measurement: Any
     ) -> None:
         """A target out of reach is still charged as far as possible and reported, with any value."""
         steps = [[90, 0.0], [100, 0.0]], [[90, 0.9], [100, 0.5]]
         for value_steps in steps:
-            vehicle = {**CHARGER_11KW, "min_soc_max_duration_h": 2.0, "soc_value_steps": value_steps}
+            vehicle = {
+                **CHARGER_11KW,
+                "min_soc_max_duration_h": 2.0,
+                "soc_value_steps": value_steps,
+            }
             task = await resolve_task(config_eos, vehicle_devices(vehicle), {"bat1": 50, "ev1": 30})
             assert task.objective.vehicle_targets[0].value_steps == tuple(map(tuple, value_steps))
             outcome = run_planning(task)
             assert outcome.plan.vehicle_charge[0, :2].all()
             assert not outcome.plan.vehicle_charge[0, 2:].any()
-            assert [w.code for w in ohmrakel42_views(outcome).solution.warnings] == ["vehicle_target_unreachable"]
+            assert [w.code for w in ohmrakel42_views(outcome).solution.warnings] == [
+                "vehicle_target_unreachable"
+            ]
             assert ohmrakel42_views(outcome).solution.objective["vehicle_value_eur"] == 0.0
 
     @pytest.mark.asyncio
@@ -1142,8 +1167,7 @@ class TestVehicleOptions:
     @pytest.mark.asyncio
     @pytest.mark.parametrize("amount", [0.3, 100_000.0])
     async def test_vehicles_with_normal_and_high_values_are_planned(
-        self,
-        amount: float, config_eos: ConfigEOS, fake_measurement: Any
+        self, amount: float, config_eos: ConfigEOS, fake_measurement: Any
     ) -> None:
         devices = vehicle_devices(valued_vehicle(amount))
         devices["electric_vehicles"]["ev2"] = valued_vehicle(amount)
@@ -1154,8 +1178,7 @@ class TestVehicleOptions:
 
     @pytest.mark.asyncio
     async def test_an_objective_that_is_only_infinite_with_the_other_costs_is_a_bug_guard(
-        self,
-        config_eos: ConfigEOS, fake_measurement: Any
+        self, config_eos: ConfigEOS, fake_measurement: Any
     ) -> None:
         """The value of the vehicle and the revenue are finite, but not their sum.
 
@@ -1183,8 +1206,7 @@ class TestVehicleOptions:
         [(1_000_000, 10.0), (5_000_000, 0.5), (5_000_000, 2000.0), (100_000_000, 10.0)],
     )
     async def test_very_large_storages_with_realistic_values_are_never_rejected(
-        self,
-        capacity_wh: int, amount: float, config_eos: ConfigEOS, fake_measurement: Any
+        self, capacity_wh: int, amount: float, config_eos: ConfigEOS, fake_measurement: Any
     ) -> None:
         """Up to 100 MWh at the highest price of the European intraday markets, about 10 EUR."""
         adjustment = {"nominal_capacity_wh": capacity_wh, "max_charge_power_w": 500_000}
@@ -1291,3 +1313,30 @@ class TestBatterySocRange:
         )
         unit = task.problem.batteries[0]
         assert (unit.min_soc_pct, unit.max_soc_pct) == expected
+
+
+class TestPooledChargeRates:
+    """The grid charge levels of the tail, where the batteries are one."""
+
+    @staticmethod
+    def unit(power_w: float, *rates: float) -> StorageParams:
+        """Return a battery with a charge power and its levels."""
+        return StorageParams(capacity_wh=1000.0, max_charge_power_w=power_w, charge_rates=rates)
+
+    @pytest.mark.parametrize(
+        ("units", "expected"),
+        [
+            ([(1000.0, 0.0, 0.5, 1.0), (3000.0, 0.0, 0.5, 1.0)], (0.5, 1.0)),
+            # The larger battery may not charge from the grid: 1 of 4 kW.
+            ([(1000.0, 0.0, 1.0), (3000.0, 0.0)], (0.25,)),
+            # At 0.5 only the first, at 1.0 the first with 0.5 and the second with 1.0.
+            ([(1000.0, 0.0, 0.5), (3000.0, 0.0, 1.0)], (0.125, 0.875)),
+            ([(1000.0, 0.0), (3000.0, 0.0)], ()),
+            ([], ()),
+        ],
+    )
+    def test_no_battery_charges_above_its_own_levels(
+        self, units: list[tuple[float, ...]], expected: tuple[float, ...]
+    ) -> None:
+        pooled = pooled_charge_rates([self.unit(*values) for values in units])
+        assert pooled == pytest.approx(expected)

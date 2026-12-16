@@ -45,7 +45,7 @@ from aeoz.applications.aeoz.api.measurement import router as measurement_router
 from aeoz.applications.aeoz.api.presence import router as presence_router
 from aeoz.applications.aeoz.api.profile import router as profile_router
 from aeoz.applications.aeoz.api.pvakkuadaptrest import router as pvadaptive_router
-from aeoz.applications.aeoz.api.starteosdash import supervise_eosdash
+from aeoz.applications.aeoz.api.starteosdash import stop_eosdash, supervise_eosdash
 from aeoz.config.config import ConfigEOS, SettingsEOS
 from aeoz.core.cache import CacheFileStore, cache_clear, cache_load, cache_save
 from aeoz.core.coreabc import (
@@ -163,7 +163,8 @@ async def server_shutdown_task() -> None:
     This coroutine performs the following actions:
     1. Ensures the EOS state is saved by calling the save_eos_state function.
     2. Waits for 5 seconds to allow the EOS server to complete any ongoing tasks.
-    3. Gracefully shuts down the current process by sending the appropriate signal.
+    3. Stops the AEOZdash subprocess that the AEOZ application started.
+    4. Gracefully shuts down the current process by sending the appropriate signal.
 
     If running on Windows, the CTRL_C_EVENT signal is sent to terminate the process.
     On other operating systems, the SIGTERM signal is used.
@@ -175,6 +176,7 @@ async def server_shutdown_task() -> None:
     # Give the EOS time to finish some work
     await asyncio.sleep(5)
 
+    await stop_eosdash()
     terminate_eos()
 
     sys.exit(0)
@@ -251,6 +253,8 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     # On shutdown
     await save_eos_state()
     await device_control_clear()
+    # A stop by a signal ends here. The admin endpoints stop AEOZdash in server_shutdown_task().
+    await stop_eosdash()
 
 
 app = FastAPI(

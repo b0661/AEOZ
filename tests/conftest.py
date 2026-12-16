@@ -1026,9 +1026,17 @@ def server_setup_for_class(request, xprocess) -> Generator[dict[str, Union[str, 
 
 
 @pytest.fixture(scope="function")
-def server_setup_for_function(xprocess) -> Generator[dict[str, Union[str, int]], None, None]:
-    """A fixture to start the server for a test function."""
-    with server_base(xprocess) as result:
+def server_setup_for_function(
+    request, xprocess
+) -> Generator[dict[str, Union[str, int]], None, None]:
+    """A fixture to start the server for a test function.
+
+    Get the applications to start from the test class attribute `eos_application` (see
+    ``SERVER_APPLICATIONS``), if defined.
+    """
+    application = getattr(request.cls, "eos_application", "eos")
+
+    with server_base(xprocess, application=application) as result:
         yield result
 
 

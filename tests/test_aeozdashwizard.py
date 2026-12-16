@@ -4,6 +4,7 @@ import json
 from typing import Any
 
 import pytest
+import yaml
 from fasthtml.common import to_xml
 
 from aeoz.applications.aeozdash import wizard
@@ -120,6 +121,18 @@ class TestWizardSteps:
         assert adapter_names
         names = step_config_names(wizard_step("homeassistant"), config_details)
         assert sorted(names) == sorted(adapter_names)
+
+    def test_homeassistant_soc_template_requires_valid_percentage(self) -> None:
+        """The wizard must not turn a missing battery reading into an empty battery."""
+        example = wizard_step("homeassistant").example
+        block = example.split("```yaml", 1)[1].split("```", 1)[0]
+        sensor = yaml.safe_load(block)["template"][0]["sensor"][0]
+
+        assert sensor["availability"] == (
+            "{{ states('sensor.battery_soc') | is_number and "
+            "0 <= (states('sensor.battery_soc') | float(-1)) <= 100 }}"
+        )
+        assert sensor["state"] == "{{ (states('sensor.battery_soc') | float / 100) | round(3) }}"
 
     @pytest.mark.parametrize("algorithm", [algorithm.value for algorithm in OptimizationAlgorithm])
     def test_horizon_follows_algorithm(self, config_details, algorithm):

@@ -153,6 +153,9 @@ Ported from the parent project's `ohmrakel42` branch, see the sync record below
   - Invalid device readings are ignored, valid ones count for a full hour, a new or deleted value
     drops the quality of the old reading, and a failed save of the measurements is reported and
     keeps the previous `measurement.json`.
+  - The database keeps the whole retention period and values written while it saves or vacuums;
+    `date_time` cannot be deleted or updated as a value, resampling keeps text values, and a
+    refreshed cache entry is valid for a full time to live.
 - From the sync of the parent project's `main` branch
   ([#41](https://github.com/b0661/AEOZ/issues/41)):
   - A battery that shaves peaks stays within the grid import limit when its inverter has no

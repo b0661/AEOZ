@@ -163,6 +163,10 @@ Ported from the parent project's `ohmrakel42` branch, see the sync record below
   - Logs and error messages no longer contain provider credentials: urllib3 debug messages with
     request URLs are dropped, the log handlers show no variable values, and the configuration
     migration and the Forecast.Solar provider no longer log keys.
+  - The units of the Open-Meteo pressure and wind speed and of the PVLib wind speed are correct. A
+    changed PV forecast resolution replaces the former values, also for `PVForecastHomeAssistant`,
+    measured values between the slots are kept, and a forced update of a single PV provider also
+    works if another provider is configured.
 - From the sync of the parent project's `main` branch
   ([#41](https://github.com/b0661/AEOZ/issues/41)):
   - A battery that shaves peaks stays within the grid import limit when its inverter has no

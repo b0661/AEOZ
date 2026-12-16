@@ -148,6 +148,8 @@ Ported from the parent project's `ohmrakel42` branch, see the sync record below
   - The Config page of EOSdash and AEOZdash shows only the sections with a card that matches the
     search, keeps the typed search text and ignores capital letters and spaces around it; its GET
     route takes only the search text, the value to show expanded and the dark mode.
+  - The retention manager keeps waiting when its activation condition raises on the first call;
+    before, its loop never started.
 - From the sync of the parent project's `main` branch
   ([#41](https://github.com/b0661/AEOZ/issues/41)):
   - A battery that shaves peaks stays within the grid import limit when its inverter has no

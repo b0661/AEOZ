@@ -127,6 +127,9 @@ Ported from the parent project's `ohmrakel42` branch, see the sync record below
     first two minutes of the slot counts as a start at the slot start. A daily cycle that no
     longer fits today's open window is reported (`appliance_cycles_reduced`) also when the next
     day's run is planned.
+  - The local PV forecast keeps snow coverage that measured production confirmed when the
+    modelled ground snow depth dips below `snow_threshold_depth_cm` for a few hours; before, one
+    such row cleared the modules until the next daylight measurement.
 - From the sync of the parent project's `main` branch
   ([#41](https://github.com/b0661/AEOZ/issues/41)):
   - A battery that shaves peaks stays within the grid import limit when its inverter has no

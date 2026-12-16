@@ -1,5 +1,7 @@
 """Test server endpoints in this process, without a running server."""
 
+import asyncio
+import json
 from typing import Any, Callable, Iterator, Optional
 
 import pytest
@@ -8,8 +10,18 @@ from fastapi.testclient import TestClient
 from aeoz.applications.aeoz import main as aeoz_main
 from aeoz.applications.aeoz.api.error import EOSProblem as AeozProblem
 from aeoz.config.config import ConfigEOS
+from aeoz.core import ems
+from aeoz.core.cache import CacheFileStore
 from aeoz.core.coreabc import get_ems, get_prediction
 from aeoz.core.ems import EnergyManagement, EnergyManagementStage
+from aeoz.measurement.measurement import Measurement
+from aeoz.prediction.elecfeefixed import ElecFeeFixed
+from aeoz.prediction.elecpriceakkudoktor import (
+    AkkudoktorElecPrice,
+    AkkudoktorElecPriceMeta,
+    AkkudoktorElecPriceValue,
+    ElecPriceAkkudoktor,
+)
 from aeoz.prediction.predictionabc import PredictionProvider
 from aeoz.server import eos
 from aeoz.server.eos import app
@@ -131,6 +143,19 @@ class TestNaiveTimes:
         assert self.instants(client.delete("/v1/prediction/range", params=period)) == {}
 
 
+    def test_a_location_without_time_zone_means_utc(
+        self, client: TestClient, config_eos: ConfigEOS
+    ) -> None:
+        config_eos.merge_settings_from_dict({"general": {"latitude": None, "longitude": None}})
+        assert config_eos.general.timezone is None
+        assert self.put(client, "2026-07-01T08:00:00", 1) == {"01 08:00": 1}
+        body = {"data": {"2026-07-01T09:00:00": 2.0}}
+        response = client.put("/v1/measurement/series", params={"key": KEY}, json=body)
+        assert response.status_code == 200, response.text
+        read = client.get("/v1/measurement/series", params={"key": KEY})
+        assert self.instants(read) == {"01 08:00": 1, "01 09:00": 2}
+
+
 class TestPredictionUpdate:
     """Only the requested providers are updated, and a failure is reported."""
 
@@ -231,6 +256,35 @@ class TestDeprecatedForecasts:
         assert 10_000 < sum(one) < 40_000
         assert two == pytest.approx([2 * value for value in one])
 
+    @pytest.mark.parametrize("day", ["2026-03-28", "2026-03-29", "2026-10-24", "2026-10-25"])
+    @pytest.mark.asyncio
+    async def test_48_hours_over_a_change_of_the_clock(
+        self, client: TestClient, updates: list[str], monkeypatch: pytest.MonkeyPatch, day: str
+    ) -> None:
+        """Every endpoint answers with the 48 hours from midnight, not with two days."""
+        now = to_datetime(f"{day}T12:00:00", in_timezone=BERLIN)
+        midnight = now.start_of("day")
+        monkeypatch.setattr(
+            eos, "to_datetime", lambda *args, **kwargs: to_datetime(*(args or (now,)), **kwargs)
+        )
+        hours = [float(hour) for hour in range(48)]
+        for provider_id, keys in (
+            ("ElecPriceAkkudoktor", ["elecprice_marketprice_wh"]),
+            ("PVForecastAkkudoktor", ["pvforecast_ac_power", "pvforecastakkudoktor_temp_air"]),
+        ):
+            provider = get_prediction().provider_by_id(provider_id)
+            await provider.delete_by_datetime()
+            for hour in range(60):
+                values = dict.fromkeys(keys, float(hour))
+                await provider.update_value(midnight.add(hours=hour), values)
+
+        assert client.get("/strompreis").json() == hours
+        assert client.get("/pvforecast").json() == {"temperature": hours, "pvpower": hours}
+        simple = client.get("/gesamtlast_simple", params={"year_energy": 3_650_000}).json()
+        body = {"year_energy": 3650.0, "measured_data": [], "hours": 48}
+        assert client.post("/gesamtlast", json=body).json() == simple
+        assert len(simple) == 48
+
     def test_gesamtlast_is_adjusted_by_the_measurements(self, client: TestClient) -> None:
         now = to_datetime(in_timezone=BERLIN).start_of("hour")
         measured = [
@@ -287,6 +341,173 @@ class TestDeprecatedForecasts:
         assert client.post("/gesamtlast", json=body).status_code in (400, 404)
 
         assert client.get("/v1/measurement/series", params={"key": KEY}).json() == before
+
+
+class TestStrompreisFees:
+    """The prices without fees are 0.1 per kWh in the whole response."""
+
+    @pytest.fixture(autouse=True)
+    def now(self, client: TestClient, monkeypatch: pytest.MonkeyPatch) -> Iterator[DateTime]:
+        """10:30 of a day in summer, with prices of the API up to the end of this day."""
+        time = to_datetime("2026-06-10T10:30:00", in_timezone=BERLIN)
+        self.set_time(monkeypatch, time)
+        for provider_id in ("ElecPriceAkkudoktor", "ElecFeeFixed", "ElecFeeImport"):
+            asyncio.run(get_prediction().provider_by_id(provider_id).delete_by_datetime())
+        yield time
+
+    @staticmethod
+    def set_time(monkeypatch: pytest.MonkeyPatch, now: DateTime) -> None:
+        """Let the server answer at a time."""
+        start = now.start_of("day").subtract(days=7)
+        prices = AkkudoktorElecPrice(
+            meta=AkkudoktorElecPriceMeta(start_timestamp="", end_timestamp="", start="", end=""),
+            values=[
+                AkkudoktorElecPriceValue(
+                    start_timestamp=0,
+                    end_timestamp=0,
+                    start=start.add(hours=hour).to_iso8601_string(),
+                    end="",
+                    marketprice=100.0,
+                    unit="Eur/MWh",
+                    marketpriceEurocentPerKWh=10.0,
+                )
+                for hour in range(24 * 8)
+            ],
+        )
+        monkeypatch.setattr(ElecPriceAkkudoktor, "_request_forecast", lambda self, **kwargs: prices)
+        for module in (eos, ems):
+            monkeypatch.setattr(
+                module,
+                "to_datetime",
+                lambda *args, **kwargs: to_datetime(*(args or (now,)), **kwargs),
+            )
+
+    @staticmethod
+    def configure(config: ConfigEOS, before_10: float, from_10: float, percent: float = 0) -> None:
+        """Set fees per kWh before and from 10:00, and a percentage."""
+        fees = {
+            "consumption_amt_kwh": {
+                "windows": [
+                    {"start_time": "00:00", "duration": "10 hours", "value": before_10},
+                    {"start_time": "10:00", "duration": "14 hours", "value": from_10},
+                ]
+            },
+            "consumption_percent_amt": {
+                "windows": [{"start_time": "00:00", "duration": "24 hours", "value": percent}]
+            },
+        }
+        config.merge_settings_from_dict(
+            {
+                "prediction": {"hours": 24},
+                "elecfee": {"provider": "ElecFeeFixed", "elecfeefixed": fees},
+                "elecprice": {"provider": "ElecPriceFixed"},
+            }
+        )
+
+    def test_configured_fees_are_included(self, client: TestClient, config_eos: ConfigEOS) -> None:
+        """In all 48 hours, without a former prediction run and right after a change of the fees."""
+        for before_10, from_10 in ((0.1, 0.2), (0.3, 0.4)):
+            self.configure(config_eos, before_10, from_10, percent=20)
+            before = config_eos.to_config_json()
+
+            response = client.get("/strompreis")
+
+            assert response.status_code == 200
+            morning, later = (0.1 + before_10) * 1.2 / 1000, (0.1 + from_10) * 1.2 / 1000
+            assert response.json() == pytest.approx(([morning] * 10 + [later] * 14) * 2)
+            assert config_eos.to_config_json() == before
+
+    @pytest.mark.parametrize(("day", "hours"), [("2026-03-29", 9), ("2026-10-25", 11)])
+    def test_fees_follow_the_clock(
+        self,
+        client: TestClient,
+        config_eos: ConfigEOS,
+        monkeypatch: pytest.MonkeyPatch,
+        day: str,
+        hours: int,
+    ) -> None:
+        """A fee starts at 10:00 of the clock, also if the clock was changed in the night."""
+        self.set_time(monkeypatch, to_datetime(f"{day}T10:30:00", in_timezone=BERLIN))
+        windows = [{"start_time": "10:00", "duration": "5 hours", "value": 0.2}]
+        fees = {"consumption_amt_kwh": {"windows": windows}}
+        config_eos.merge_settings_from_dict(
+            {"elecfee": {"provider": "ElecFeeFixed", "elecfeefixed": fees}}
+        )
+
+        prices = client.get("/strompreis").json()
+
+        assert len(prices) == 48
+        assert prices[: hours + 1] == pytest.approx([0.0001] * hours + [0.0003])
+
+    def test_fees_that_change_within_an_hour(
+        self, client: TestClient, config_eos: ConfigEOS
+    ) -> None:
+        windows = [{"start_time": "00:15", "duration": "15 minutes", "value": 0.4}]
+        fees = {"consumption_amt_kwh": {"windows": windows}}
+        config_eos.merge_settings_from_dict(
+            {"elecfee": {"provider": "ElecFeeFixed", "elecfeefixed": fees}}
+        )
+
+        prices = client.get("/strompreis").json()
+
+        assert prices == pytest.approx(([0.0002] + [0.0001] * 23) * 2)
+
+    def test_a_window_without_a_value_keeps_the_former_fee(
+        self, client: TestClient, config_eos: ConfigEOS
+    ) -> None:
+        windows = [
+            {"start_time": "00:00", "duration": "1 hour", "value": None},
+            {"start_time": "01:00", "duration": "23 hours", "value": 0.2},
+        ]
+        fees = {"consumption_amt_kwh": {"windows": windows}}
+        config_eos.merge_settings_from_dict(
+            {"elecfee": {"provider": "ElecFeeFixed", "elecfeefixed": fees}}
+        )
+
+        response = client.get("/strompreis")
+
+        assert response.status_code == 200
+        assert response.json() == pytest.approx([0.0001] + [0.0003] * 47)
+
+    def test_fixed_fees_do_not_need_the_update(
+        self, client: TestClient, config_eos: ConfigEOS, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """The configured fees apply, also if the update of their provider fails."""
+
+        async def fail(self: Any, force_update: Optional[bool] = False) -> None:
+            raise RuntimeError("failed")
+
+        monkeypatch.setattr(ElecFeeFixed, "_update_data", fail)
+        self.configure(config_eos, 0.1, 0.2)
+
+        response = client.get("/strompreis")
+
+        assert response.status_code == 200
+        assert response.json() == pytest.approx(([0.0002] * 10 + [0.0003] * 14) * 2)
+
+    def test_imported_fees(self, client: TestClient, config_eos: ConfigEOS) -> None:
+        """The imported fees are added, and if the import fails the last ones stay."""
+        start = to_datetime("2026-06-10T00:00:00", in_timezone=BERLIN).to_iso8601_string()
+        data = {
+            "start_datetime": start,
+            "interval": "1 hour",
+            "elecfee_consumption_amt_wh": ([0.0001] * 10 + [0.0002] * 14) * 2,
+        }
+        expected = pytest.approx(([0.0002] * 10 + [0.0003] * 14) + ([0.0002] * 10))
+        for import_json in (json.dumps(data), '{"start_datetime": "x"}'):
+            config_eos.merge_settings_from_dict(
+                {
+                    "elecfee": {
+                        "provider": "ElecFeeImport",
+                        "elecfeeimport": {"import_json": import_json},
+                    }
+                }
+            )
+
+            response = client.get("/strompreis")
+
+            assert response.status_code == 200
+            assert response.json()[:34] == expected
 
 
 class _FakeDataframePrediction:

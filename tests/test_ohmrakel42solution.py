@@ -47,6 +47,7 @@ from aeoz.optimization.ohmrakel42.ohmrakel42convert import (
     vehicle_operation,
 )
 from aeoz.optimization.ohmrakel42.ohmrakel42objective import Objective
+from aeoz.optimization.ohmrakel42.ohmrakel42parameters import PlanningTask
 from aeoz.optimization.ohmrakel42.ohmrakel42problem import Plan
 from aeoz.optimization.ohmrakel42.ohmrakel42search import DeviceSearch
 from aeoz.optimization.ohmrakel42.ohmrakel42searchchecks import (
@@ -55,6 +56,10 @@ from aeoz.optimization.ohmrakel42.ohmrakel42searchchecks import (
 )
 from aeoz.optimization.ohmrakel42.ohmrakel42searchmoves import MoveContext
 from aeoz.optimization.ohmrakel42.ohmrakel42simulate import simulate
+from aeoz.optimization.ohmrakel42.prepare.ohmrakel42preparedevices import (
+    HOUSE_OUTPUT_NAMES,
+    device_output_names,
+)
 from aeoz.prediction.presence import PresenceEstimate
 from aeoz.thermal.thermalmodels import ThermalComfortBand
 from aeoz.utils.datetimeutil import DateTime, to_datetime
@@ -703,3 +708,49 @@ class TestThermalPlansOf:
             assert (interval.min_temperature_c, interval.max_temperature_c) == (20.0, 23.0)
             assert interval.target_temperature_c == pytest.approx(min(max(room, 20.0), 23.0))
             assert interval.heating_allowed
+
+
+def published_names(task: PlanningTask) -> dict[str, set[str]]:
+    """Return the names of the house and of the devices of ``task``, per table."""
+    groups = (
+        ("batteries", task.battery_ids),
+        ("electric_vehicles", task.vehicle_ids),
+        ("home_appliances", task.appliance_ids),
+        ("heat_sources", tuple(info.source_id for info in task.thermal)),
+    )
+    names = {table: set(entries) for table, entries in HOUSE_OUTPUT_NAMES.items()}
+    for group, ids in groups:
+        for device in ids:
+            for table, entries in device_output_names(group, device).items():
+                names[table].update(entries)
+    return names
+
+
+class TestOutputNames:
+    """Every published series is in the names the device preparation checks for collisions."""
+
+    @pytest.mark.asyncio
+    async def test_the_names_are_those_of_the_published_tables(
+        self, config_eos: ConfigEOS, fake_measurement: Any
+    ) -> None:
+        """A new column has to be in the check as well."""
+        task = await resolve_task(config_eos, MANY_DEVICES, SOC)
+        outcome = run_planning(task)
+        views = ohmrakel42_views(outcome)
+        names = published_names(task)
+        assert set(views.solution.controls) == names["controls"]
+        solution = views.optimization_solution
+        assert set(solution.solution.to_dataframe().columns) <= names["solution"]
+        assert set(solution.prediction.to_dataframe().columns) <= names["prediction"]
+
+    @pytest.mark.asyncio
+    async def test_the_names_of_a_heat_source_are_checked(
+        self, config_eos: ConfigEOS, thermal_world: dict[str, Any]
+    ) -> None:
+        task = await resolve_task(config_eos, THERMAL_DEVICES, {"bat1": 50}, extra=THERMAL)
+        outcome = run_planning(task)
+        columns = set(
+            ohmrakel42_views(outcome).optimization_solution.prediction.to_dataframe().columns
+        )
+        assert "hp1_planned_heat_w" in columns
+        assert columns <= published_names(task)["prediction"]

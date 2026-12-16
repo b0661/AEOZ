@@ -20,6 +20,7 @@ from aeoz.core.coreabc import (
     ConfigMixin,
     MeasurementMixin,
 )
+from aeoz.devices.devicesabc import ApplianceOperationMode, BatteryOperationMode
 from aeoz.devices.settings.batteryresolution import BatteryOperatingParameters
 from aeoz.devices.settings.batterysettings import BatteriesCommonSettings
 from aeoz.devices.settings.homeappliancesettings import (
@@ -101,6 +102,79 @@ INVERTER_NO_POWER = "inverter_no_power"
 
 # How far back the latest "run started" report of a home appliance is looked up.
 RUN_STARTED_LOOKBACK_HOURS = 48
+
+
+# The names the results of the house are published under, per table: the controls of the
+# plan, the columns of the optimization solution and those of its prediction frame.
+HOUSE_OUTPUT_NAMES: dict[str, tuple[str, ...]] = {
+    "controls": (),
+    "solution": (
+        "date_time",
+        "load_energy_wh",
+        "grid_feedin_energy_wh",
+        "grid_consumption_energy_wh",
+        "costs_amt",
+        "revenue_amt",
+        "losses_energy_wh",
+        "genetic_ac_charge_factor",
+        "genetic_dc_charge_factor",
+        "genetic_discharge_allowed_factor",
+        "genetic_battery_grid_export_allowed_factor",
+        "genetic_ev_charge_factor",
+    ),
+    "prediction": (
+        "date_time",
+        "pvforecast_ac_energy_wh",
+        "loadforecast_energy_wh",
+        "elec_price_amt_kwh",
+        "feed_in_tariff_amt_kwh",
+        "weather_air_temp_celcius",
+    ),
+}
+
+
+def device_output_names(group: str, device_id: str) -> dict[str, tuple[str, ...]]:
+    """Return the names the results of a device are published under, per table.
+
+    Args:
+        group: The device group in ``devices``: ``batteries``, ``electric_vehicles``,
+            ``home_appliances`` or ``heat_sources``; any other group publishes nothing.
+        device_id: The id of the device.
+
+    Returns:
+        The names per table, with the tables of ``HOUSE_OUTPUT_NAMES``.
+    """
+
+    def modes(all_modes: Any) -> tuple[str, ...]:
+        return tuple(
+            f"{device_id}_{mode.lower()}_{part}"
+            for mode in all_modes
+            for part in ("op_mode", "op_factor")
+        )
+
+    def own(*parts: str) -> tuple[str, ...]:
+        return tuple(f"{device_id}_{part}" for part in parts)
+
+    names: dict[str, tuple[str, ...]] = {"controls": (), "solution": (), "prediction": ()}
+    if group == "batteries":
+        names["controls"] = own("grid_charge", "discharge_limit", "pv_charge", "export")
+        names["solution"] = own("soc_factor") + modes(BatteryOperationMode)
+    elif group == "electric_vehicles":
+        names["controls"] = own("charge")
+        names["solution"] = own("soc_factor", "energy_wh") + modes(BatteryOperationMode)
+    elif group == "home_appliances":
+        names["controls"] = own("starts")
+        names["solution"] = own("energy_wh") + modes(ApplianceOperationMode)
+    elif group == "heat_sources":
+        names["controls"] = own("heat_w")
+        names["prediction"] = own(
+            "planned_heat_w",
+            "presence_probability",
+            "presence_comfort_weight",
+            "planned_electric_w",
+            "room_temperature_c",
+        )
+    return names
 
 
 def storage_params(
@@ -305,8 +379,9 @@ def pooled_charge_rates(batteries: Sequence[StorageParams]) -> tuple[float, ...]
 def configured_devices(config: Any) -> dict[str, list[Any]]:
     """Return the configured device groups within their maxima, with unique ids.
 
-    Devices beyond a group's configured maximum and devices whose id an earlier device already
-    uses are left out, with an error log (the parameters are always valid).
+    Devices beyond a group's configured maximum, devices whose id an earlier device already
+    uses and devices whose results would overwrite those of an earlier device or of the house
+    are left out, with an error log (the parameters are always valid).
 
     Args:
         config: The configuration.
@@ -346,6 +421,49 @@ def configured_devices(config: Any) -> dict[str, list[Any]]:
             seen.add(device.device_id)
             unique.append(device)
         groups[name] = unique
+    return _without_overwriting_outputs(groups)
+
+
+def _without_overwriting_outputs(groups: dict[str, list[Any]]) -> dict[str, list[Any]]:
+    """Return the device groups without devices whose results would overwrite others.
+
+    Battery ``bat`` and vehicle ``bat_grid``, for example, both publish the control
+    ``bat_grid_charge``. The later device in the order of the planning (batteries, vehicles,
+    appliances, heat sources) is left out, with an error log.
+    """
+    owners: dict[str, dict[str, str]] = {
+        table: dict.fromkeys(names, "") for table, names in HOUSE_OUTPUT_NAMES.items()
+    }
+    order = ("batteries", "electric_vehicles", "inverters", "home_appliances", "heat_sources")
+    for name in sorted(groups, key=lambda group: order.index(group) if group in order else 99):
+        kept = []
+        for device in groups[name]:
+            names = device_output_names(name, device.device_id)
+            clash = next(
+                (
+                    (table, output)
+                    for table, outputs in names.items()
+                    for output in outputs
+                    if output in owners[table]
+                ),
+                None,
+            )
+            if clash is not None:
+                other = owners[clash[0]][clash[1]]
+                _report(
+                    "ERROR",
+                    f"devices.{name}.{device.device_id}",
+                    f"The results of device {device.device_id!r} would overwrite those of "
+                    + (f"device {other!r}" if other else "the house")
+                    + f": the name {clash[1]!r} is not unique. Change a device id.",
+                    parameter="device_id",
+                    consequence=f"The {name} entry is left out.",
+                )
+                continue
+            for table, outputs in names.items():
+                owners[table].update(dict.fromkeys(outputs, device.device_id))
+            kept.append(device)
+        groups[name] = kept
     return groups
 
 

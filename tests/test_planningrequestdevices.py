@@ -130,6 +130,15 @@ def configuration_fallback(name: str) -> Any:
     if name == "duplicate_ids":
         devices["home_appliances"] = {"bat1": DISHWASHER}
         return devices, SOC, (("bat1", "bat2"), all_inverters, ()), "used more than once"
+    if name == "appliance_overwrites_the_house":
+        devices["home_appliances"] = {"grid_consumption": DISHWASHER}
+        message = "'grid_consumption_energy_wh' is not unique"
+        return devices, SOC, (("bat1", "bat2"), all_inverters, ()), message
+    if name == "vehicle_overwrites_a_battery":
+        devices["electric_vehicles"] = {"bat1_grid": devices["electric_vehicles"]["ev1"]}
+        soc = {**SOC_BATTERIES, "bat1_grid": 20}
+        message = "device 'bat1': the name 'bat1_grid_charge' is not unique"
+        return devices, soc, (("bat1", "bat2"), all_inverters, appliances), message
     raise KeyError(name)
 
 
@@ -234,6 +243,8 @@ class TestDeviceResolver:
             "no_inverter",
             "soc_for_unknown_device",
             "duplicate_ids",
+            "appliance_overwrites_the_house",
+            "vehicle_overwrites_a_battery",
         ],
     )
     async def test_a_configuration_error_leaves_the_device_out_and_is_logged(

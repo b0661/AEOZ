@@ -247,6 +247,14 @@ class TestAeozServer:
 
     eos_application = "aeoz"
 
+    def test_health_has_no_last_run_datetime_before_the_first_run(self, server_setup_for_class):
+        """An AEOZ application that started without a run answers no last run time."""
+        server = server_setup_for_class["server"]
+
+        result = requests.get(f"{server}/v1/health", timeout=2)
+        assert result.status_code == HTTPStatus.OK
+        assert result.json()["energy-management"]["last_run_datetime"] is None
+
     def test_aeoz_and_aeozdash_alive(self, server_setup_for_class):
         """Both servers answer their health endpoints."""
         server = server_setup_for_class["server"]

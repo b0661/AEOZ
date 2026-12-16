@@ -13,6 +13,7 @@ from loguru import logger
 
 from aeoz.applications.aeoz import main as aeoz_main
 from aeoz.core.logging import (
+    InterceptHandler,
     _iter_lines_reverse,
     logging_track_config,
     read_file_log,
@@ -252,3 +253,26 @@ class TestAeozLoggingGetLogEndpoint(TestLoggingGetLogEndpoint):
     """GET /v1/logging/log of the AEOZ application."""
 
     application: Any = aeoz_main
+class TestCredentialsInLogs:
+    """The log handlers must not add request URLs or variable values."""
+
+    def teardown_method(self):
+        logger.remove()
+
+    def test_urllib3_debug_messages_are_dropped(self):
+        messages: list[str] = []
+        logger.add(lambda message: messages.append(str(message)), level=0)
+        for name, level in (("urllib3.connectionpool", logging.DEBUG), ("other", logging.DEBUG)):
+            record = logging.LogRecord(name, level, "", 0, f"GET /key-12345 {name}", None, None)
+            InterceptHandler().emit(record)
+
+        assert len(messages) == 1
+        assert "other" in messages[0]
+
+    def test_handlers_show_no_variable_values(self, config_eos):
+        with patch("aeoz.core.logging.logger.add", return_value=0) as add:
+            config_eos.logging.file_level = "INFO"
+            logging_track_config(config_eos, "logging", None, None)
+
+        assert add.call_args_list
+        assert all(call.kwargs["diagnose"] is False for call in add.call_args_list)

@@ -160,6 +160,9 @@ Ported from the parent project's `ohmrakel42` branch, see the sync record below
     outside its range (clamping) and about interpolation (exact points only).
   - Prediction provider requests run off the event loop, so they no longer block the server, and
     the request cache key no longer contains the stored forecast records.
+  - Logs and error messages no longer contain provider credentials: urllib3 debug messages with
+    request URLs are dropped, the log handlers show no variable values, and the configuration
+    migration and the Forecast.Solar provider no longer log keys.
 - From the sync of the parent project's `main` branch
   ([#41](https://github.com/b0661/AEOZ/issues/41)):
   - A battery that shaves peaks stays within the grid import limit when its inverter has no

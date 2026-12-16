@@ -20,9 +20,9 @@ BERLIN = "Europe/Berlin"
 KEY = "gesamtlast_emr"
 
 
-@pytest.fixture
-def client(config_eos: ConfigEOS) -> TestClient:
-    """Client of an EOS in Berlin with a meter."""
+@pytest.fixture(params=["eos", "aeoz"])
+def client(request: pytest.FixtureRequest, config_eos: ConfigEOS) -> TestClient:
+    """Client of an EOS or of the AEOZ application in Berlin with a meter."""
     config_eos.merge_settings_from_dict(
         {
             "general": {"latitude": 52.52, "longitude": 13.405},
@@ -30,7 +30,7 @@ def client(config_eos: ConfigEOS) -> TestClient:
         }
     )
     assert config_eos.general.timezone == BERLIN
-    http = TestClient(app)
+    http = TestClient(app if request.param == "eos" else aeoz_main.app)
     assert http.delete("/v1/measurement/range", params={"key": KEY}).status_code == 200
     return http
 

@@ -190,6 +190,9 @@ Ported from the parent project's `ohmrakel42` branch, see the sync record below
     POST and PUT requests, keep the ingress path per request, export the configuration only into
     the export directory, show both hours of the repeated hour when daylight saving time ends,
     show the plan if the presence probability is not known, and answer 404 for a missing asset.
+  - `POST /v1/admin/cache/load` of EOS and the AEOZ application loads the cache instead of saving
+    it, `POST /v1/admin/database/save` reports measurements that could not be saved, and the
+    trace log of the configuration no longer contains credentials.
 - From the sync of the parent project's `main` branch
   ([#41](https://github.com/b0661/AEOZ/issues/41)):
   - A battery that shaves peaks stays within the grid import limit when its inverter has no

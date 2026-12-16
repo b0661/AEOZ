@@ -513,6 +513,38 @@ class TestStrompreisFees:
             assert response.json()[:34] == expected
 
 
+class TestAdmin:
+    def test_loading_the_cache_does_not_save_it(
+        self, client: TestClient, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        calls: list[str] = []
+
+        def load_store(self: CacheFileStore) -> dict:
+            calls.append("load")
+            return {}
+
+        def save_store(self: CacheFileStore) -> dict:
+            calls.append("save")
+            return {}
+
+        monkeypatch.setattr(CacheFileStore, "load_store", load_store)
+        monkeypatch.setattr(CacheFileStore, "save_store", save_store)
+
+        assert client.post("/v1/admin/cache/load").status_code == 200
+
+        assert calls == ["load"]
+
+    def test_measurements_that_are_not_saved_are_reported(
+        self, client: TestClient, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        async def save(self: Measurement) -> bool:
+            return False
+
+        monkeypatch.setattr(Measurement, "save", save)
+
+        assert client.post("/v1/admin/database/save").status_code == 400
+
+
 class _FakeDataframePrediction:
     """Prediction singleton stub for the dataframe endpoint error paths."""
 

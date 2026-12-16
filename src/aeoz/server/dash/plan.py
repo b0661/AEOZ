@@ -45,6 +45,7 @@ from aeoz.core.emplan import (
     FRBCInstruction,
     OMBCInstruction,
 )
+from aeoz.devices.devicesabc import BatteryOperationMode
 from aeoz.optimization.optimization import OptimizationSolution
 from aeoz.server.dash.bokeh import (
     Bokeh,
@@ -536,6 +537,15 @@ def solution_total_icon(col: str, config: Optional[SettingsEOS]) -> tuple[float,
     return len(SOLUTION_TOTALS_ICONS), "zap"
 
 
+def config_timezone(config: Optional[SettingsEOS]) -> str:
+    """Time zone the plan is shown in: the one of the location, UTC without a location.
+
+    The same zone the backend uses for times without an offset.
+    """
+    timezone = config.general.timezone if config and config.general else None
+    return timezone or "UTC"
+
+
 def config_currency(config: Optional[SettingsEOS]) -> Optional[str]:
     """ISO 4217 code of the currency at the configured location, if known.
 
@@ -873,10 +883,7 @@ def SolutionCard(solution: OptimizationSolution, config: SettingsEOS, data: Opti
 
     # Make bokey plot in local time at location
     # Determine desired timezone
-    if config.general is None or config.general.timezone is None:
-        date_time_tz = "Europe/Berlin"
-    else:
-        date_time_tz = config.general.timezone
+    date_time_tz = config_timezone(config)
     time_axis = ChartTimeAxis.from_times(df["date_time"], date_time_tz)
     df["date_time_local"] = pd.to_datetime(df["date_time"], utc=True).map(time_axis.place)
 
@@ -1614,10 +1621,7 @@ def PlanChartCard(
     dark = bool(data and data.get("dark", None) == "true")
 
     # Determine desired timezone
-    if config.general is None or config.general.timezone is None:
-        date_time_tz = "Europe/Berlin"
-    else:
-        date_time_tz = config.general.timezone
+    date_time_tz = config_timezone(config)
 
     # The timeline shows the time range of the solution chart, so both time axes align
     solution_date_times = solution.solution.to_dataframe()["date_time"]
@@ -1840,6 +1844,16 @@ def PlanTable(cards: list[Any], open: bool) -> Div:
     )
 
 
+def battery_icon(operation_mode_id: Optional[str]) -> str:
+    """Icon of a battery instruction: charging only while it charges from the grid.
+
+    The optimizer has no mode ``CHARGE``; grid charging is ``FORCED_CHARGE``.
+    """
+    if operation_mode_id == BatteryOperationMode.FORCED_CHARGE:
+        return "battery-charging"
+    return "battery"
+
+
 def InstructionCard(
     instruction: EnergyManagementInstruction, config: SettingsEOS, data: Optional[dict]
 ) -> Card:
@@ -1872,10 +1886,7 @@ def InstructionCard(
         )
     ):
         # This is a battery
-        if getattr(instruction, "operation_mode_id", None) in ("CHARGE",):
-            icon = "battery-charging"
-        else:
-            icon = "battery"
+        icon = battery_icon(getattr(instruction, "operation_mode_id", None))
     elif (
         config.devices
         and config.devices.electric_vehicles
@@ -1954,7 +1965,7 @@ def Plan(eos_host: str, eos_port: Union[str, int], data: Optional[dict] = None) 
     global plan_open_sections
     server = f"http://{eos_host}:{eos_port}"
 
-    print("Plan: ", data)
+    logger.debug(f"Plan request: {data}")
 
     # Collapsible elements that the user has open (sent by the plan page controls).
     # Without (page load) the elements get their default open state.

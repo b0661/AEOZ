@@ -231,6 +231,7 @@ Ported from the parent project's `ohmrakel42` branch, see the sync record below
   - The Prediction page of EOSdash and AEOZdash takes only the dark mode from a link.
   - OHMRAKEL42 adds the warning `prediction_update_failed` to the solution when a prediction
     provider fails on update; the plan uses the predictions held.
+  - The Admin page of EOSdash and AEOZdash shows the result of clearing the cache.
 - From the sync of the parent project's `main` branch
   ([#41](https://github.com/b0661/AEOZ/issues/41)):
   - A battery that shaves peaks stays within the grid import limit when its inverter has no

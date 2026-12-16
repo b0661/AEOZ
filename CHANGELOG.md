@@ -233,6 +233,10 @@ Ported from the parent project's `ohmrakel42` branch, see the sync record below
     provider fails on update; the plan uses the predictions held.
   - The Admin page of EOSdash and AEOZdash shows the result of clearing the cache.
   - The update script of the vendored engineering skills works with the Git defaults of Windows.
+  - `PVForecastAkkudoktor` computes the forecast inside EOS from Open-Meteo weather with pvlib by
+    default; the overloaded api.akkudoktor.net service is used only with
+    `pvforecast.akkudoktor.backend = "remote"`, which logs a warning. Existing installations switch
+    to the local forecast with the update.
 - From the sync of the parent project's `main` branch
   ([#41](https://github.com/b0661/AEOZ/issues/41)):
   - A battery that shaves peaks stays within the grid import limit when its inverter has no

@@ -433,7 +433,7 @@
        "pvforecast": {
            "provider": "PVForecastAkkudoktor",
            "akkudoktor": {
-               "backend": "remote",
+               "backend": "local",
                "resolution_minutes": 15,
                "forecast_days": null,
                "past_days": null,

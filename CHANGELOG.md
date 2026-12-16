@@ -167,6 +167,14 @@ Ported from the parent project's `ohmrakel42` branch, see the sync record below
     changed PV forecast resolution replaces the former values, also for `PVForecastHomeAssistant`,
     measured values between the slots are kept, and a forced update of a single PV provider also
     works if another provider is configured.
+  - Prices: quarter-hour fees apply to hourly market prices, so hourly sources now give four values
+    per hour for `elecprice_marketprice_wh` and `feed_in_tariff_wh`. Forecasts start directly after
+    the last published price. Prices of a former bidding zone or SMARD series are dropped, and
+    `FeedInTariffSMARD` uses the SMARD settings of its zone. Mirrored feed-in prices and
+    dvhub.online follow a change of the bidding zone at once; intervals without a price at
+    dvhub.online, also withdrawn ones, stay missing, and a single price covers only its 15
+    minutes. Hourly Tibber feed-in prices are rejected. Clearing a fixed price, tariff or fee ends
+    the former one.
 - From the sync of the parent project's `main` branch
   ([#41](https://github.com/b0661/AEOZ/issues/41)):
   - A battery that shaves peaks stays within the grid import limit when its inverter has no

@@ -178,6 +178,11 @@ Ported from the parent project's `ohmrakel42` branch, see the sync record below
   - EOS, EOSdash, the AEOZ application and AEOZdash do not start as root if they cannot switch to
     the configured user; repairing the owner of the data directories no longer follows symbolic
     links, and the server no longer hangs when its dashboard ends without a newline.
+  - The REST interfaces of EOS and the AEOZ application read times without an offset as local
+    times of the location, not of the host; failed prediction updates return 503 and update only
+    the requested provider; the deprecated forecast endpoints leave the configuration unchanged;
+    a malformed request to `/gesamtlast` keeps the measurements; the first energy management run
+    waits for `ems.startup_delay`; Node-RED instructions are published for their resource.
 - From the sync of the parent project's `main` branch
   ([#41](https://github.com/b0661/AEOZ/issues/41)):
   - A battery that shaves peaks stays within the grid import limit when its inverter has no

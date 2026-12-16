@@ -415,10 +415,15 @@ enabling the setting.
   a slot.
 - Households with several heat sources plan each source with its own zone.
 - The first slot may be shortened to the part still ahead. When planning begins inside it, a new
-  appliance cycle can start at once if its full profile fits in the rest of the slot and its
-  windows, subject to the deadline policy; its `RUN` begins at the observation time. Otherwise a
-  new cycle starts on a later slot boundary. A cycle already running keeps its measured start and
-  remaining load.
+  appliance cycle can start at once if its windows, earliest start and deadline (subject to the
+  deadline policy) allow the full run from the observation time on; its `RUN` begins at the
+  observation time. The built-in adapters dispatch a plan once, at the end of its run, so this
+  start is how they start a cycle that the previous plan placed in the slot that has just begun.
+  A start within the first two minutes of the slot counts as a start at the slot start: the
+  windows, the earliest start and the deadline are then checked from the slot start. Its energy
+  is placed from the start of the first slot on, ahead by the elapsed part of that slot, until
+  the start is reported in `run_started_at`. Otherwise a new cycle starts on a later slot
+  boundary. A cycle already running keeps its measured start and remaining load.
 - Windows and deadlines use the duration of the load profile. A cycle of 20 minutes on a
   15-minute grid puts its last five minutes of energy into the second slot, and its `OFF`
   instruction is due exactly 20 minutes after the start. If one cycle ends exactly when the next

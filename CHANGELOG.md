@@ -6,6 +6,45 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## Unreleased
 
+### Read before upgrading
+
+These changes of the behavior, from the sync of the parent project's `main` branch to `49fca76e`
+([#49](https://github.com/b0661/AEOZ/issues/49)), can need an adjustment of a configuration,
+a client or an automation.
+
+- **Configuration.**
+  - A duration EOS does not understand completely, e.g. `1 hour foo`, is refused instead of
+    shortened. Correct such a value in the configuration before the upgrade, otherwise EOS
+    refuses it.
+  - `PUT` of a group, e.g. `/v1/config/devices/batteries`, `thermal/zones` or
+    `measurement/channels`, replaces the whole group. Send all entries that should stay, not only
+    the changed one. A zone or channel other settings need can no longer be removed.
+  - `PVForecastAkkudoktor` computes the forecast locally by default. Set
+    `pvforecast.akkudoktor.backend` to `remote` to keep the api.akkudoktor.net service.
+- **Times without an offset** in REST requests and in vehicle, appliance and heat source settings
+  are local times of the configured location, no longer of the host (UTC without a time zone of
+  the location). This changes instants where the time zone of the host differs from the
+  location's, e.g. EOS in a container in UTC for a location in Berlin. Send times with an offset,
+  or check such settings after the upgrade.
+- **REST clients.**
+  - `GET /v1/logging/log` no longer knows `regex`. A request that still sends it gets the entries
+    without this filter; use `contains`.
+  - `GET /v1/health` returns `last_run_datetime: null` before the first energy management run.
+    Clients have to accept `null`.
+  - Hourly market price sources give four values per hour for `elecprice_marketprice_wh` and
+    `feed_in_tariff_wh`, because quarter-hour fees apply (import providers keep their values).
+    These are prices per Wh: a client that expects one value per hour should check the
+    timestamps and average per hour, or read hourly means with `GET /v1/prediction/list`.
+  - `/strompreis` includes the configured fees. `/gesamtlast` no longer sets the load provider,
+    `loadakkudoktor_year_energy_kwh`, `load_emr_keys` or `prediction.hours`, and ignores `hours`.
+    Configure the load provider and the measurement keys in the configuration.
+- **Node-RED.** For a device id containing `@`, e.g. `battery@roof`, the keys contain the whole id
+  (`battery@roof_op_mode`) instead of the part before `@` (`battery_op_mode`). Adjust flows that
+  use such ids.
+- **Planning.** The OHMRAKEL42 fixes of the sync change plans: e.g. charge levels below
+  `min_charge_power_w` are no longer planned, and energy above the operating ceiling is used.
+  Automations that depend on a former plan should be checked.
+
 ### Added
 
 - Parameter preparation log: the **Plan** page of AEOZdash lists the problems the parameter

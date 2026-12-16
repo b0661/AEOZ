@@ -237,6 +237,8 @@ Ported from the parent project's `ohmrakel42` branch, see the sync record below
     default; the overloaded api.akkudoktor.net service is used only with
     `pvforecast.akkudoktor.backend = "remote"`, which logs a warning. Existing installations switch
     to the local forecast with the update.
+  - EOS and the AEOZ application shut down and restart through the admin endpoints without the
+    log message "Task exception was never retrieved"; on Windows the process ends by SIGINT.
 - From the sync of the parent project's `main` branch
   ([#41](https://github.com/b0661/AEOZ/issues/41)):
   - A battery that shaves peaks stays within the grid import limit when its inverter has no

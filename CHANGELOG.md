@@ -196,6 +196,11 @@ Ported from the parent project's `ohmrakel42` branch, see the sync record below
   - A battery that its profile does not let charge at the current temperature keeps its
     discharge limits per state of charge, and OHMRAKEL42 does not plan charge rates whose power
     lies below `min_charge_power_w`.
+  - Device times without a time zone in the configuration (vehicle and appliance deadlines) and
+    blocks of a heat source are local time at the site, also in a migrated configuration file or a
+    reverted backup, and UTC if the location has no time zone; never the time zone of the host.
+    OHMRAKEL42 ignores a block of a heat source that ends before it starts, with an entry in the
+    preparation log.
 - From the sync of the parent project's `main` branch
   ([#41](https://github.com/b0661/AEOZ/issues/41)):
   - A battery that shaves peaks stays within the grid import limit when its inverter has no

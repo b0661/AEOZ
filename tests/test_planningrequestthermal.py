@@ -9,7 +9,7 @@ configuration there is no thermal device.
 """
 
 import re
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 import numpy as np
 import pandas as pd
@@ -638,22 +638,25 @@ class TestThermalResolver:
         )
 
     @pytest.mark.asyncio
+    @pytest.mark.parametrize("with_offset", [True, False])
     async def test_blocks_and_reported_absences_of_the_request_reach_the_thermal_device(
-        self, config_eos: ConfigEOS, thermal_world: dict[str, Any], caplog: Any
+        self, config_eos: ConfigEOS, thermal_world: dict[str, Any], caplog: Any, with_offset: bool
     ) -> None:
+        """Block times without timezone are local time at the site, not on the host."""
         from aeoz.optimization.ohmrakel42.ohmrakel42request import (
             Ohmrakel42AbsenceRequest,
             Ohmrakel42BlockedIntervalRequest,
         )
 
-        block = Ohmrakel42BlockedIntervalRequest(
-            start=NOW + Duration(hours=3), end=NOW + Duration(hours=5)
-        )
+        times = [to_datetime(NOW + Duration(hours=h), in_timezone="Asia/Tokyo") for h in (3, 5)]
+        start, end = times if with_offset else [moment.naive() for moment in times]
+        block = Ohmrakel42BlockedIntervalRequest(start=start, end=end)
         absence = Ohmrakel42AbsenceRequest(
             start=NOW + Duration(hours=1), end=NOW + Duration(hours=9)
         )
         FakePresence.received = []
         config_eos.merge_settings_from_dict(THERMAL)
+        config_eos.merge_settings_from_dict({"general": {"timezone_override": "Asia/Tokyo"}})
         task = await resolve_task(
             config_eos,
             DEVICES,
@@ -681,6 +684,61 @@ class TestThermalResolver:
         assert any(
             record.levelname == "ERROR"
             and "unknown or disabled heat sources: ['ghost']" in record.getMessage()
+            for record in caplog.records
+        )
+
+    def test_blocks_without_a_site_are_utc(
+        self, config_eos: ConfigEOS, set_other_timezone: Callable[[str], str]
+    ) -> None:
+        """A location without coordinates has no time zone; the one of the host never counts."""
+        from aeoz.optimization.ohmrakel42.ohmrakel42grid import build_time_grid
+        from aeoz.optimization.ohmrakel42.ohmrakel42request import (
+            Ohmrakel42BlockedIntervalRequest,
+        )
+
+        set_other_timezone("Asia/Tokyo")
+        config_eos.merge_settings_from_dict(
+            {"general": {"latitude": None, "longitude": None}, **THERMAL, "devices": DEVICES}
+        )
+        block = Ohmrakel42BlockedIntervalRequest.model_validate(
+            {"start": "2026-09-16T07:30:00", "end": NOW}
+        )
+        grid = build_time_grid(
+            interval_seconds=3600,
+            horizon_hours=24,
+            tail_horizon_hours=0,
+            prediction_hours=48,
+            start=NOW,
+            observation=NOW,
+        )
+        ((start, _),) = ThermalResolver(grid, {"hp1": [block]}).blocks["hp1"]
+        assert start == to_datetime("2026-09-16T07:30:00Z")
+
+    @pytest.mark.asyncio
+    async def test_a_block_that_ends_before_its_start_is_ignored(
+        self, config_eos: ConfigEOS, thermal_world: dict[str, Any], caplog: Any
+    ) -> None:
+        """The planning goes on without the block, with an error in the preparation log."""
+        from aeoz.optimization.ohmrakel42.ohmrakel42request import (
+            Ohmrakel42BlockedIntervalRequest,
+        )
+
+        block = Ohmrakel42BlockedIntervalRequest(
+            start=NOW + Duration(hours=5), end=NOW + Duration(hours=3)
+        )
+        config_eos.merge_settings_from_dict(THERMAL)
+        task = await resolve_task(
+            config_eos,
+            DEVICES,
+            {"bat1": 50},
+            extra=THERMAL,
+            request_extra={"heat_source_blocks": {"hp1": [block]}},
+        )
+        blocked = task.thermal[0].params.blocked
+        assert blocked is None or not blocked.any()
+        assert any(
+            record.levelname == "ERROR"
+            and "A block of heat source hp1 must end after its start" in record.getMessage()
             for record in caplog.records
         )
 

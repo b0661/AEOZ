@@ -79,7 +79,12 @@ from aeoz.thermal.thermalmodels import (
     ThermalComfortBand,
 )
 from aeoz.thermal.thermalsettings import ThermalZoneSettings
-from aeoz.utils.datetimeutil import DateTime, to_datetime
+from aeoz.utils.datetimeutil import (
+    DateTime,
+    compare_datetimes,
+    to_datetime,
+    to_wall_datetime,
+)
 
 # Problems the preparation meets go to the preparation log and to the application log.
 _report = partial(report_preparation_issue, log_prefix="OHMRAKEL42: ")
@@ -135,7 +140,8 @@ class ThermalResolver(ConfigMixin, MeasurementMixin, PredictionMixin):
         Args:
             grid: Time grid of the planning.
             blocks: Per heat source id the periods (objects with ``start`` and ``end``) in
-                which it must not run.
+                which it must not run. Times without timezone are local time of the configured
+                location.
             absences: Reported absences of this run, for the presence forecast.
         """
         self.grid = grid
@@ -151,7 +157,27 @@ class ThermalResolver(ConfigMixin, MeasurementMixin, PredictionMixin):
                 parameter="blocks",
                 consequence="Ignored.",
             )
-        self.blocks = {key: value for key, value in (blocks or {}).items() if key in enabled}
+        zone = self.config.general.timezone or "UTC"
+        self.blocks: dict[str, list[tuple[DateTime, DateTime]]] = {}
+        for source_id, periods in (blocks or {}).items():
+            if source_id not in enabled:
+                continue
+            intervals = []
+            for period in periods:
+                start = to_wall_datetime(period.start, zone)
+                end = to_wall_datetime(period.end, zone)
+                if compare_datetimes(end, start).le:
+                    _report(
+                        "ERROR",
+                        "request",
+                        f"A block of heat source {source_id} must end after its start: "
+                        f"{start} to {end}.",
+                        parameter="blocks",
+                        consequence="The block is ignored.",
+                    )
+                    continue
+                intervals.append((start, end))
+            self.blocks[source_id] = intervals
 
     def _blocked(self, source_id: str) -> Optional[np.ndarray]:
         """Return the blocked mask per slot of a heat source, None without blocks."""
@@ -164,7 +190,7 @@ class ThermalResolver(ConfigMixin, MeasurementMixin, PredictionMixin):
             begin = grid.slot_start(slot).timestamp()
             end = begin + grid.interval_seconds
             mask[slot] = any(
-                p.start.timestamp() < end and p.end.timestamp() > begin for p in periods
+                first.timestamp() < end and last.timestamp() > begin for first, last in periods
             )
         return mask
 

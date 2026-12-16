@@ -30,6 +30,7 @@ from aeoz.config.configabc import (
     ConfigSaveMode,
     SettingsBaseModel,
     is_home_assistant_addon,
+    validating_with,
 )
 from aeoz.config.configmigrate import migrate_config_data, migrate_config_file
 from aeoz.core.cachesettings import CacheCommonSettings
@@ -48,6 +49,8 @@ from aeoz.core.pydantic import (
     PydanticBaseSettingsSource,
     PydanticModelNestedValueMixin,
     SettingsConfigDict,
+    ValidationInfo,
+    ValidatorFunctionWrapHandler,
     computed_field,
     deep_merge,
     field_validator,
@@ -400,6 +403,10 @@ def cli_server_settings_paths(program: str) -> dict[str, Optional[str]]:
     }
 
 
+# The general settings that ``GeneralSettings.timezone`` is derived from.
+_ZONE_FIELDS = ("timezone_override", "latitude", "longitude")
+
+
 class SettingsEOS(BaseSettings, PydanticModelNestedValueMixin):
     """Settings for all the EOS.
 
@@ -483,6 +490,28 @@ class SettingsEOS(BaseSettings, PydanticModelNestedValueMixin):
         env_prefix="AEOZ_",
         ignored_types=(classproperty,),
     )
+
+    @field_validator("devices", mode="wrap")
+    @classmethod
+    def validate_devices_at_site(
+        cls, value: Any, handler: ValidatorFunctionWrapHandler, info: ValidationInfo
+    ) -> Any:
+        """Read device times without timezone in the zone of the general settings given with them.
+
+        A partial update may hold only some of the general settings or none. The ones it does
+        not set are those of the configuration in use.
+        """
+        general = info.data.get("general")
+        in_use = getattr(SettingsBaseModel.config, "general", None)
+        if not issubclass(cls, SettingsEOSDefaults) and in_use is not None:
+            given = {
+                name: getattr(general, name)
+                for name in _ZONE_FIELDS
+                if general is not None and name in general.model_fields_set
+            }
+            general = in_use.model_copy(update=given)
+        with validating_with(general):
+            return handler(value)
 
 
 class SettingsEOSDefaults(SettingsEOS):
@@ -935,8 +964,10 @@ class ConfigEOS(SingletonMixin, SettingsEOSDefaults):
 
             settings = {}
             try:
+                # They may name another site, which the device times in the file refer to.
+                overrides = [lazy_env_settings(), lazy_dotenv_settings()]
                 backup_file = config_file.with_suffix(f".{to_datetime(as_string='YYYYMMDDHHmmss')}")
-                if migrate_config_file(config_file, backup_file):
+                if migrate_config_file(config_file, backup_file, overrides):
                     # If the config file does have the correct version add it as settings source
                     settings = JsonConfigSettingsSource(settings_cls, json_file=config_file)()
                 else:

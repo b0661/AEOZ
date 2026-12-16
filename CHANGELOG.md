@@ -186,6 +186,10 @@ Ported from the parent project's `ohmrakel42` branch, see the sync record below
   - `/strompreis` of EOS and the AEOZ application adds the configured fees to the prices, for all
     48 hours from midnight, also over a change of the clock; a fee window without a value keeps
     the former fee; requests use UTC if the location has no time zone.
+  - EOSdash and AEOZdash do not show submitted secrets to other visitors, execute actions only for
+    POST and PUT requests, keep the ingress path per request, export the configuration only into
+    the export directory, show both hours of the repeated hour when daylight saving time ends,
+    show the plan if the presence probability is not known, and answer 404 for a missing asset.
 - From the sync of the parent project's `main` branch
   ([#41](https://github.com/b0661/AEOZ/issues/41)):
   - A battery that shaves peaks stays within the grid import limit when its inverter has no

@@ -41,6 +41,7 @@ schedules and supervises all periodic and asynchronous work.
   Several REST endpoints are asynchronous and delegate heavy work to the `EnergyManagementSystem`.
   Examples include:
   - `POST /v1/prediction/update` – updates all prediction providers asynchronously.
+  - `POST /v1/prediction/update/{provider_id}` – updates a single prediction provider.
   - `POST /optimize` – runs a genetic optimisation (deprecated, but still async).
   - `POST /v1/admin/server/restart` – spawns a new process and schedules a shutdown task.
 

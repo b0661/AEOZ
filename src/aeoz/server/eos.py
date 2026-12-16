@@ -3,6 +3,7 @@
 import asyncio
 import functools
 import json
+import math
 import os
 import signal
 import subprocess
@@ -15,7 +16,7 @@ from urllib.parse import quote, urlsplit
 
 import psutil
 import uvicorn
-from fastapi import Body, FastAPI
+from fastapi import Body, Depends, FastAPI
 from fastapi import Path as FastapiPath
 from fastapi import Query, Request
 from fastapi.encoders import jsonable_encoder
@@ -41,7 +42,7 @@ from aeoz.core.coreabc import (
 )
 from aeoz.core.dataabc import DataImportMixin
 from aeoz.core.emplan import EnergyManagementPlan, ResourceStatus
-from aeoz.core.ems import ems_manage_energy
+from aeoz.core.ems import PredictionUpdateError, ems_manage_energy
 from aeoz.core.emsettings import EnergyManagementMode
 from aeoz.core.logging import logging_track_config, read_file_log
 from aeoz.core.pydantic import (
@@ -51,6 +52,7 @@ from aeoz.core.pydantic import (
     PydanticDateTimeDataFrame,
     PydanticDateTimeSeries,
     ValidationError,
+    naive_input_timezone,
 )
 from aeoz.core.types import (
     BoundaryMode,
@@ -66,10 +68,7 @@ from aeoz.optimization.optimization import (
 )
 from aeoz.optimization.optimizer import OptimizerRun, RunTrigger
 from aeoz.optimization.optimizerregistry import get_optimizer, optimizer_names
-from aeoz.prediction.elecprice import ElecPriceCommonSettings
-from aeoz.prediction.load import LoadCommonSettings
-from aeoz.prediction.loadakkudoktor import LoadAkkudoktorCommonSettings
-from aeoz.prediction.pvforecast import PVForecastCommonSettings
+from aeoz.prediction.predictionabc import PredictionProvider
 from aeoz.prediction.pvforecastpvlib import _cec_inverters, _cec_modules
 from aeoz.server.containerhealthcheck import publish_port
 from aeoz.server.rest.control import router as control_router
@@ -85,6 +84,7 @@ from aeoz.server.rest.error import (
     create_error_page,
     register_problem_handlers,
 )
+from aeoz.server.rest.legacyload import legacy_load_forecast
 from aeoz.server.rest.measurement import router as measurement_router
 from aeoz.server.rest.presence import router as presence_router
 from aeoz.server.rest.profile import router as profile_router
@@ -237,7 +237,12 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         compact_eos_database,
         interval_attr="database/compaction_interval_sec",
     )
-    manager.register("manage_energy", ems_manage_energy, interval_attr="ems/interval")
+    manager.register(
+        "manage_energy",
+        ems_manage_energy,
+        interval_attr="ems/interval",
+        startup_delay_attr="ems/startup_delay",
+    )
 
     # Start the manager an by this all repeated tasks of the EOS
     retention_manager_task = asyncio.create_task(manager.run(activation_condition=config_eos_ready))
@@ -322,6 +327,19 @@ register_problem_handlers(app)
 # ----------------------
 # Application API
 # ----------------------
+
+
+def _location_datetime(value: str) -> DateTime:
+    """Return the date time of a request. Without an offset it is a local time of the location."""
+    return to_datetime(value, in_timezone=get_config().general.timezone)
+
+
+async def _naive_times_of_location() -> None:
+    """Let the body of a request give local times of the location, not of the host.
+
+    An asynchronous dependency runs before the body is validated, in the context of the request.
+    """
+    naive_input_timezone.set(get_config().general.timezone)
 
 
 class SeriesProcessing(str, Enum):
@@ -1012,15 +1030,19 @@ async def fastapi_measurement_series_get(
         if processing == SeriesProcessing.RAW:
             pdseries = await get_measurement().key_to_raw_series(
                 key=key,
-                start_datetime=to_datetime(start_datetime) if start_datetime is not None else None,
-                end_datetime=to_datetime(end_datetime) if end_datetime is not None else None,
+                start_datetime=_location_datetime(start_datetime)
+                if start_datetime is not None
+                else None,
+                end_datetime=_location_datetime(end_datetime) if end_datetime is not None else None,
                 dropna=dropna,
             )
         else:
             pdseries = await get_measurement().key_to_series(
                 key=key,
-                start_datetime=to_datetime(start_datetime) if start_datetime is not None else None,
-                end_datetime=to_datetime(end_datetime) if end_datetime is not None else None,
+                start_datetime=_location_datetime(start_datetime)
+                if start_datetime is not None
+                else None,
+                end_datetime=_location_datetime(end_datetime) if end_datetime is not None else None,
                 interval=to_duration(interval) if interval is not None else None,
                 fill_method=fill_method,
                 resample_method=resample_method,
@@ -1073,7 +1095,7 @@ async def fastapi_measurement_value_put(
         )
 
     try:
-        dt = to_datetime(datetime)
+        dt = _location_datetime(datetime)
     except Exception as e:
         raise EOSProblem(
             status=400,
@@ -1103,7 +1125,11 @@ async def fastapi_measurement_value_put(
     return PydanticDateTimeSeries.from_series(pdseries)
 
 
-@app.put("/v1/measurement/series", tags=["measurement"])
+@app.put(
+    "/v1/measurement/series",
+    tags=["measurement"],
+    dependencies=[Depends(_naive_times_of_location)],
+)
 async def fastapi_measurement_series_put(
     key: Annotated[str, Query(description="Measurement key.")], series: PydanticDateTimeSeries
 ) -> PydanticDateTimeSeries:
@@ -1137,7 +1163,11 @@ async def fastapi_measurement_series_put(
         ) from e
 
 
-@app.put("/v1/measurement/dataframe", tags=["measurement"])
+@app.put(
+    "/v1/measurement/dataframe",
+    tags=["measurement"],
+    dependencies=[Depends(_naive_times_of_location)],
+)
 async def fastapi_measurement_dataframe_put(data: PydanticDateTimeDataFrame) -> None:
     """Merge the measurement data given as dataframe into the EOS measurements."""
     try:
@@ -1168,7 +1198,11 @@ async def fastapi_measurement_dataframe_put(data: PydanticDateTimeDataFrame) -> 
         ) from e
 
 
-@app.put("/v1/measurement/data", tags=["measurement"])
+@app.put(
+    "/v1/measurement/data",
+    tags=["measurement"],
+    dependencies=[Depends(_naive_times_of_location)],
+)
 async def fastapi_measurement_data_put(data: PydanticDateTimeData) -> None:
     """Merge the measurement data given as datetime data into the EOS measurements."""
     try:
@@ -1214,7 +1248,7 @@ async def fastapi_measurement_range_delete(
         )
 
     try:
-        start_dt = to_datetime(start_datetime) if start_datetime else None
+        start_dt = _location_datetime(start_datetime) if start_datetime else None
     except Exception as e:
         raise EOSProblem(
             status=400,
@@ -1224,7 +1258,7 @@ async def fastapi_measurement_range_delete(
         ) from e
 
     try:
-        end_dt = to_datetime(end_datetime) if end_datetime else None
+        end_dt = _location_datetime(end_datetime) if end_datetime else None
     except Exception as e:
         raise EOSProblem(
             status=400,
@@ -1410,7 +1444,7 @@ async def fastapi_prediction_series_get(
         resolved_start_datetime = get_prediction().ems_start_datetime
     else:
         try:
-            resolved_start_datetime = to_datetime(start_datetime)
+            resolved_start_datetime = _location_datetime(start_datetime)
         except Exception as e:
             raise EOSProblem(
                 status=400,
@@ -1423,7 +1457,7 @@ async def fastapi_prediction_series_get(
         resolved_end_datetime = get_prediction().end_datetime
     else:
         try:
-            resolved_end_datetime = to_datetime(end_datetime)
+            resolved_end_datetime = _location_datetime(end_datetime)
         except Exception as e:
             raise EOSProblem(
                 status=400,
@@ -1583,7 +1617,7 @@ async def fastapi_prediction_dataframe_get(
         resolved_start_datetime = get_prediction().ems_start_datetime
     else:
         try:
-            resolved_start_datetime = to_datetime(start_datetime)
+            resolved_start_datetime = _location_datetime(start_datetime)
         except Exception as e:
             raise EOSProblem(
                 status=400,
@@ -1594,7 +1628,7 @@ async def fastapi_prediction_dataframe_get(
         resolved_end_datetime = get_prediction().end_datetime
     else:
         try:
-            resolved_end_datetime = to_datetime(end_datetime)
+            resolved_end_datetime = _location_datetime(end_datetime)
         except Exception as e:
             raise EOSProblem(
                 status=400,
@@ -1735,7 +1769,7 @@ async def fastapi_prediction_list_get(
         resolved_start_datetime = get_prediction().ems_start_datetime
     else:
         try:
-            resolved_start_datetime = to_datetime(start_datetime)
+            resolved_start_datetime = _location_datetime(start_datetime)
         except Exception as e:
             raise EOSProblem(
                 status=400,
@@ -1748,7 +1782,7 @@ async def fastapi_prediction_list_get(
         resolved_end_datetime = get_prediction().end_datetime
     else:
         try:
-            resolved_end_datetime = to_datetime(end_datetime)
+            resolved_end_datetime = _location_datetime(end_datetime)
         except Exception as e:
             raise EOSProblem(
                 status=400,
@@ -1799,7 +1833,11 @@ async def fastapi_prediction_list_get(
         ) from e
 
 
-@app.put("/v1/prediction/import/{provider_id}", tags=["prediction"])
+@app.put(
+    "/v1/prediction/import/{provider_id}",
+    tags=["prediction"],
+    dependencies=[Depends(_naive_times_of_location)],
+)
 async def fastapi_prediction_import_provider(
     provider_id: str = FastapiPath(..., description="Provider ID."),
     data: Optional[Union[PydanticDateTimeDataFrame, PydanticDateTimeData, dict]] = None,
@@ -1866,13 +1904,18 @@ async def fastapi_prediction_update(
             Defaults to False.
         force_enable: Update data even if provider is disabled.
             Defaults to False.
+
+    All providers are updated. The status is 503 if an enabled one failed.
     """
     # Ensure there is only one optimization/ energy management run at a time
-    await get_ems().run(
-        mode=EnergyManagementMode.PREDICTION,
-        force_update=force_update,
-        force_enable=force_enable,
-    )
+    try:
+        await get_ems().run(
+            mode=EnergyManagementMode.PREDICTION,
+            force_update=force_update,
+            force_enable=force_enable,
+        )
+    except PredictionUpdateError as e:
+        raise EOSProblem(status=503, title="Prediction update failed", detail=str(e)) from e
 
     return Response()
 
@@ -1889,9 +1932,11 @@ async def fastapi_prediction_update_provider(
             Defaults to False.
         force_enable: Update data even if provider is disabled.
             Defaults to False.
+
+    Other providers and the adapters are not updated. The status is 503 if the provider failed.
     """
     try:
-        provider = get_prediction().provider_by_id(provider_id)
+        get_prediction().provider_by_id(provider_id)
     except Exception as e:
         raise EOSProblem(
             status=404,
@@ -1900,12 +1945,12 @@ async def fastapi_prediction_update_provider(
             cause=e,
         ) from e
 
-    # Ensure there is only one optimization/ energy management run at a time
-    await get_ems().run(
-        mode=EnergyManagementMode.PREDICTION,
-        force_update=force_update,
-        force_enable=force_enable,
-    )
+    try:
+        await get_ems().update_prediction_provider(
+            provider_id, force_enable=force_enable, force_update=force_update
+        )
+    except PredictionUpdateError as e:
+        raise EOSProblem(status=503, title="Prediction update failed", detail=str(e)) from e
 
     return Response()
 
@@ -1925,7 +1970,7 @@ async def fastapi_prediction_range_delete(
         )
 
     try:
-        start_dt = to_datetime(start_datetime) if start_datetime else None
+        start_dt = _location_datetime(start_datetime) if start_datetime else None
     except Exception as e:
         raise EOSProblem(
             status=400,
@@ -1935,7 +1980,7 @@ async def fastapi_prediction_range_delete(
         ) from e
 
     try:
-        end_dt = to_datetime(end_datetime) if end_datetime else None
+        end_dt = _location_datetime(end_datetime) if end_datetime else None
     except Exception as e:
         raise EOSProblem(
             status=400,
@@ -2045,6 +2090,33 @@ def fastapi_energy_management_plan_get() -> EnergyManagementPlan:
     return plan
 
 
+async def _updated_provider(provider_id: str) -> PredictionProvider:
+    """Update a provider for a deprecated endpoint, whatever provider is configured.
+
+    The configuration stays as it is, and so do the data of the other providers. If the update
+    fails, the provider keeps its former data.
+
+    Args:
+        provider_id (str): ID of the provider.
+
+    Returns:
+        PredictionProvider: The provider.
+    """
+    try:
+        await get_ems().update_prediction_provider(
+            provider_id, force_enable=True, force_update=True
+        )
+    except PredictionUpdateError as e:
+        logger.warning(f"{e} Its former data is used, if there is any.")
+    return get_prediction().provider_by_id(provider_id)
+
+
+def _today_and_tomorrow() -> tuple[DateTime, DateTime]:
+    """Return the start and the end of the 48 hours the deprecated endpoints provide."""
+    start_datetime = to_datetime(in_timezone=get_config().general.timezone).start_of("day")
+    return start_datetime, start_datetime.add(days=2)
+
+
 @app.get("/strompreis", tags=["prediction"], deprecated=True)
 async def fastapi_strompreis() -> list[float]:
     """Deprecated: Electricity Market Price Prediction per Wh [amount/Wh].
@@ -2063,32 +2135,27 @@ async def fastapi_strompreis() -> list[float]:
         '/v1/prediction/list?key=elecprice_marketprice_wh' or
         '/v1/prediction/list?key=elecprice_marketprice_kwh' instead.
     """
-    settings = SettingsEOS(
-        elecprice=ElecPriceCommonSettings(
-            provider="ElecPriceAkkudoktor",
+    provider = await _updated_provider("ElecPriceAkkudoktor")
+
+    start_datetime, end_datetime = _today_and_tomorrow()
+    try:
+        elecprice_array = await provider.key_to_array(
+            key="elecprice_marketprice_wh",
+            start_datetime=start_datetime,
+            end_datetime=end_datetime,
+            interval=to_duration("1 hour"),
+            fill_method="ffill",
+            resample_method="interval_mean",
         )
-    )
-    get_config().merge_settings(settings=settings)
-
-    # Ensure there is only one optimization/ energy management run at a time
-    await get_ems().run(
-        mode=EnergyManagementMode.PREDICTION,
-        force_update=True,
-    )
-
-    # Get the current date and the end date based on prediction hours
-    # Fetch prices for the specified date range
-    start_datetime = to_datetime().start_of("day")
-    end_datetime = start_datetime.add(days=2)
-    elecprice_array = await get_prediction().key_to_array(
-        key="elecprice_marketprice_wh",
-        start_datetime=start_datetime,
-        end_datetime=end_datetime,
-        interval=to_duration("1 hour"),
-        fill_method="ffill",
-        resample_method="interval_mean",
-    )
+    except KeyError as e:
+        raise EOSProblem(
+            status=404, title="Electricity price prediction failed", detail=str(e)
+        ) from e
     return elecprice_array.tolist()
+
+
+# Measurement key of the energy meter readings made from the data of `/gesamtlast`
+GESAMTLAST_KEY = "gesamtlast_emr"
 
 
 class GesamtlastRequest(PydanticBaseModel):
@@ -2107,6 +2174,9 @@ async def fastapi_gesamtlast(request: GesamtlastRequest) -> list[float]:
     in 1-hour intervals. If no prediction values are available the missing ones
     at the start of the series are filled with the first available prediction value.
 
+    The forecast is calculated from the request alone. It does not change the configuration or
+    the load forecast EOS plans with. `hours` is accepted, but not used.
+
     Note:
         Use '/v1/prediction/list?key=loadforecast_power_w' instead.
         Load energy meter readings to be added to EOS measurement by:
@@ -2115,32 +2185,14 @@ async def fastapi_gesamtlast(request: GesamtlastRequest) -> list[float]:
         '/v1/measurement/dataframe' or
         '/v1/measurement/data'
     """
-    settings = {
-        "prediction": {
-            "hours": request.hours,
-        },
-        "load": {
-            "provider": "LoadAkkudoktorAdjusted",
-            "loadakkudoktor": {
-                "loadakkudoktor_year_energy_kwh": request.year_energy,
-            },
-        },
-        "measurement": {
-            "load_emr_keys": ["gesamtlast_emr"],
-        },
-    }
-    get_config().merge_settings_from_dict(settings)
-
-    # Insert measured data into EOS measurement
-    # Convert from energy per interval to dummy energy meter readings
-    measurement_key = "gesamtlast_emr"
-    await get_measurement().key_delete_by_datetime(
-        key=measurement_key
-    )  # delete all gesamtlast_emr measurements
     hourly_energy_kwh: list[tuple[DateTime, float]] = []
     try:
         for data_dict in request.measured_data:
-            hourly_energy_kwh.append((to_datetime(data_dict["time"]), float(data_dict["Last"])))
+            time = _location_datetime(data_dict["time"])
+            energy_kwh = float(data_dict["Last"])
+            if not math.isfinite(energy_kwh):
+                raise ValueError(f"'Last' at {time} is not a finite number.")
+            hourly_energy_kwh.append((time, energy_kwh))
     except KeyError as e:
         raise EOSProblem(
             status=404,
@@ -2156,32 +2208,23 @@ async def fastapi_gesamtlast(request: GesamtlastRequest) -> list[float]:
             cause=e,
         ) from e
 
-    # `time` is the start of the hour and `Last` the energy of that hour (time .. time + 1 hour),
-    # so each meter reading belongs to the end of its hour.
-    energy_mr_dates, energy_mr_values = hourly_energy_to_meter_readings(hourly_energy_kwh)
-    await get_measurement().key_from_lists(measurement_key, energy_mr_dates, energy_mr_values)
+    # A configuration may use the measurements of this endpoint for its own load forecast.
+    if GESAMTLAST_KEY in get_measurement().record_keys:
+        # `time` is the start of the hour and `Last` the energy of that hour (time .. time +
+        # 1 hour), so each meter reading belongs to the end of its hour.
+        energy_mr_dates, energy_mr_values = hourly_energy_to_meter_readings(hourly_energy_kwh)
+        await get_measurement().key_delete_by_datetime(key=GESAMTLAST_KEY)
+        await get_measurement().key_from_lists(GESAMTLAST_KEY, energy_mr_dates, energy_mr_values)
 
-    # Ensure there is only one optimization/ energy management run at a time
-    await get_ems().run(
-        mode=EnergyManagementMode.PREDICTION,
-        force_update=True,
+    start_datetime, end_datetime = _today_and_tomorrow()
+    return await asyncio.to_thread(
+        legacy_load_forecast,
+        request.year_energy,
+        start_datetime,
+        end_datetime,
+        to_datetime(in_timezone=get_config().general.timezone),
+        hourly_energy_kwh,
     )
-
-    # Get the forecast starting at start of day
-    start_datetime = to_datetime().start_of("day")
-    end_datetime = start_datetime.add(days=2)
-    prediction_array = await get_prediction().key_to_array(
-        key="loadforecast_power_w",
-        start_datetime=start_datetime,
-        end_datetime=end_datetime,
-        interval=to_duration("1 hour"),
-        fill_method="ffill",
-        resample_method="interval_mean",
-        dropna=True,
-        boundary="context",
-    )
-
-    return prediction_array.tolist()
 
 
 @app.get("/gesamtlast_simple", tags=["prediction"], deprecated=True)
@@ -2203,54 +2246,14 @@ async def fastapi_gesamtlast_simple(year_energy: float) -> list[float]:
         and then request data with
         '/v1/prediction/list?key=loadforecast_power_w' instead.
     """
-    settings = SettingsEOS(
-        load=LoadCommonSettings(
-            provider="LoadAkkudoktor",
-            loadakkudoktor=LoadAkkudoktorCommonSettings(
-                loadakkudoktor_year_energy_kwh=year_energy / 1000,  # Convert to kWh
-            ),
-        )
+    start_datetime, end_datetime = _today_and_tomorrow()
+    return await asyncio.to_thread(
+        legacy_load_forecast,
+        year_energy / 1000,  # Convert to kWh
+        start_datetime,
+        end_datetime,
+        to_datetime(in_timezone=get_config().general.timezone),
     )
-    get_config().merge_settings(settings=settings)
-
-    # Ensure there is only one optimization/ energy management run at a time
-    try:
-        await get_ems().run(
-            mode=EnergyManagementMode.PREDICTION,
-            force_update=True,
-        )
-    except Exception as e:
-        raise EOSProblem(
-            status=404,
-            title="Prediction update failed",
-            detail=f"Can not update predictions: {e}",
-            cause=e,
-        ) from e
-
-    # Get the forecast starting at start of day
-    start_datetime = to_datetime().start_of("day")
-    end_datetime = start_datetime.add(days=2)
-    try:
-        prediction_array = await get_prediction().key_to_array(
-            key="loadforecast_power_w",
-            start_datetime=start_datetime,
-            end_datetime=end_datetime,
-            interval=to_duration("1 hour"),
-            fill_method="ffill",
-            resample_method="interval_mean",
-            dropna=True,
-            boundary="context",
-        )
-        prediction_list = prediction_array.tolist()
-    except Exception as e:
-        raise EOSProblem(
-            status=404,
-            title="Load forecast retrieval failed",
-            detail=f"Can not get the total load forecast: {e}.\nDid you configure the load forecast provider?",
-            cause=e,
-        ) from e
-
-    return prediction_list
 
 
 class ForecastResponse(PydanticBaseModel):
@@ -2275,28 +2278,11 @@ async def fastapi_pvforecast() -> ForecastResponse:
         '/v1/prediction/list?key=pvforecast_ac_power' and
         '/v1/prediction/list?key=pvforecastakkudoktor_temp_air' instead.
     """
-    settings = SettingsEOS(pvforecast=PVForecastCommonSettings(provider="PVForecastAkkudoktor"))
-    get_config().merge_settings(settings=settings)
+    provider = await _updated_provider("PVForecastAkkudoktor")
 
-    # Ensure there is only one optimization/ energy management run at a time
+    start_datetime, end_datetime = _today_and_tomorrow()
     try:
-        await get_ems().run(
-            mode=EnergyManagementMode.PREDICTION,
-            force_update=True,
-        )
-    except Exception as e:
-        raise EOSProblem(
-            status=404,
-            title="Prediction update failed",
-            detail=f"Can not update predictions: {e}",
-            cause=e,
-        ) from e
-
-    # Get the forecast starting at start of day
-    start_datetime = to_datetime().start_of("day")
-    end_datetime = start_datetime.add(days=2)
-    try:
-        ac_power_array = await get_prediction().key_to_array(
+        ac_power_array = await provider.key_to_array(
             key="pvforecast_ac_power",
             start_datetime=start_datetime,
             end_datetime=end_datetime,
@@ -2307,7 +2293,7 @@ async def fastapi_pvforecast() -> ForecastResponse:
             boundary="context",
         )
         ac_power_list = ac_power_array.tolist()
-        temp_air_array = await get_prediction().key_to_array(
+        temp_air_array = await provider.key_to_array(
             key="pvforecastakkudoktor_temp_air",
             start_datetime=start_datetime,
             end_datetime=end_datetime,

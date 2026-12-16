@@ -2997,7 +2997,6 @@ class DataContainer(SingletonMixin, DataABC, Generic[DataProviderT]):
                 )
                 key_error = False
             except KeyError:
-                key_error = True
                 continue
 
         if key_error:

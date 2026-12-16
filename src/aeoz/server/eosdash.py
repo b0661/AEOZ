@@ -42,8 +42,8 @@ from aeoz.server.dash.prediction import Prediction
 from aeoz.server.dash.profile import Profile
 from aeoz.server.dash.wizard import Wizard
 from aeoz.server.server import (
-    drop_root_privileges,
     get_default_host,
+    switch_user,
     wait_for_port_free,
 )
 from aeoz.utils.stringutil import str2bool
@@ -673,7 +673,7 @@ def run_eosdash() -> None:
         run_as_user = None
 
     # Drop root privileges if running as root
-    drop_root_privileges(run_as_user=run_as_user)
+    switch_user(run_as_user=run_as_user)
 
     # Wait for EOSdash port to be free - e.g. in case of restart
     wait_for_port_free(config_eosdash["eosdash_port"], timeout=120, waiting_app_name="EOSdash")

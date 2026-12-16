@@ -92,10 +92,10 @@ from aeoz.server.rest.pvakkuadaptrest import router as pvadaptive_router
 from aeoz.server.rest.starteosdash import stop_eosdash, supervise_eosdash
 from aeoz.server.retentionmanager import RetentionManager
 from aeoz.server.server import (
-    drop_root_privileges,
     fix_data_directories_permissions,
     get_default_host,
     get_host_ip,
+    switch_user,
     wait_for_port_free,
 )
 from aeoz.utils.datetimeutil import (
@@ -2548,7 +2548,7 @@ def run_eos() -> None:
     fix_data_directories_permissions(run_as_user=config_eos.server.run_as_user)
 
     # Switch privileges to run_as_user
-    drop_root_privileges(run_as_user=config_eos.server.run_as_user)
+    switch_user(run_as_user=config_eos.server.run_as_user)
 
     # Publish the effective startup port for the lightweight container probe.
     publish_port(config_eos.server.port)

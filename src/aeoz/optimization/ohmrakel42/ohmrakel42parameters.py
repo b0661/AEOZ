@@ -37,6 +37,11 @@ from aeoz.optimization.ohmrakel42.ohmrakel42searchspace import (
 from aeoz.thermal.thermalmodels import ThermalComfortBand
 from aeoz.utils.datetimeutil import DateTime, to_datetime
 
+# A run that starts at most this many seconds after its slot began counts as started at the
+# slot start: windows, earliest start and deadline are checked from the slot start. A planning
+# begins a little after its slot, and the plan is dispatched at its end.
+START_GRACE_SECONDS = 120.0
+
 
 @dataclass(frozen=True, slots=True, eq=False)
 class ThermalDeviceInfo:
@@ -82,6 +87,8 @@ class PlanningTask:
         appliance_pinned_end_slots: First slot after the run in progress of each appliance (0 none).
         appliance_run_seconds: Duration of one run of each appliance [s]; a run can end within
             its last slot.
+        appliance_pinned_end_times: Expected end of the run in progress of each appliance, None
+            without one.
         thermal: The thermal devices with the comfort bands they were built from.
         warnings: Parts the request left out or adjusted (heat pumps that could not be set up,
             a vehicle deadline moved to the first slot), copied into the solution.
@@ -99,6 +106,7 @@ class PlanningTask:
     appliance_ids: tuple[str, ...] = ()
     appliance_pinned_end_slots: tuple[int, ...] = ()
     appliance_run_seconds: tuple[float, ...] = ()
+    appliance_pinned_end_times: tuple[Optional[DateTime], ...] = ()
     thermal: tuple[ThermalDeviceInfo, ...] = field(default_factory=tuple)
     warnings: tuple[PlanningWarning, ...] = ()
 

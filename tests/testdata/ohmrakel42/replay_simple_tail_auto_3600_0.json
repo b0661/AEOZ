@@ -1311,7 +1311,8 @@
         ]
        }
       ],
-      "min_gap_slots": 2
+      "min_gap_slots": 2,
+      "first_gap_slots": 2
      }
     ]
    },
@@ -1771,6 +1772,9 @@
    ],
    "appliance_run_seconds": [
     7200.0
+   ],
+   "appliance_pinned_end_times": [
+    null
    ],
    "thermal": [],
    "warnings": []

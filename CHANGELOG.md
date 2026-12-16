@@ -201,6 +201,10 @@ Ported from the parent project's `ohmrakel42` branch, see the sync record below
     reverted backup, and UTC if the location has no time zone; never the time zone of the host.
     OHMRAKEL42 ignores a block of a heat source that ends before it starts, with an entry in the
     preparation log.
+  - OHMRAKEL42 respects the actual end of an appliance cycle that starts at the planning time: its
+    `OFF` follows one full run later, the next cycle keeps its minimum gap from that end, and the
+    run must fit the horizon; a duration until a vehicle's departure counts from the planning
+    time; instructions that are no whole number of runs are refused when a plan is read back.
 - From the sync of the parent project's `main` branch
   ([#41](https://github.com/b0661/AEOZ/issues/41)):
   - A battery that shaves peaks stays within the grid import limit when its inverter has no

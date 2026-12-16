@@ -300,7 +300,8 @@ class PlanningResolver(ConfigMixin, MeasurementMixin, PredictionMixin):
                     ApplianceSchedule(
                         tuple(np.asarray(run.allowed_starts, dtype=np.int64) for run in item.runs)
                         or (np.zeros(0, dtype=np.int64),),
-                        item.min_gap_slots,
+                        item.separation.slots,
+                        item.separation.after_now,
                     )
                     for item in devices.appliance_inputs
                 )
@@ -316,6 +317,9 @@ class PlanningResolver(ConfigMixin, MeasurementMixin, PredictionMixin):
             ),
             appliance_run_seconds=tuple(
                 float(item.model.run_duration_seconds) for item in devices.appliance_inputs
+            ),
+            appliance_pinned_end_times=tuple(
+                item.model.pinned_end_datetime for item in devices.appliance_inputs
             ),
             thermal=tuple(thermal),
             warnings=tuple(devices.warnings) + tuple(warnings),

@@ -210,6 +210,10 @@ it:
   is left out. Devices beyond the maximum of their group (`devices.max_batteries`,
   `max_electric_vehicles`, `max_inverters`, `max_home_appliances`), and a device whose id an
   earlier device already uses, are left out too.
+- The results are published in columns that start with the device id. A device whose columns
+  would overwrite those of an earlier device or of the house is left out, for example the vehicle
+  `bat_grid` next to the battery `bat` (`bat_grid_charge`), or a vehicle named `grid_consumption`.
+  Devices count in the order batteries, vehicles, household appliances, heat sources.
 - An inverter whose battery is missing runs without battery. If a battery has several
   inverters, the first keeps it.
 - Without any inverter the run plans grid energy only: no PV, no batteries.

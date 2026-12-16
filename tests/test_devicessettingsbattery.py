@@ -20,6 +20,7 @@ from typing import Any, Optional
 
 import pytest
 
+from aeoz.core.coreabc import get_measurement
 from aeoz.core.pydantic import ValidationError
 from aeoz.devices.profile.batteryprofile import (
     Axes,
@@ -44,6 +45,7 @@ from aeoz.devices.settings.batterysettings import (
     BatteryProfileAdjustment,
     BatteryResolutionError,
 )
+from aeoz.measurement.quality import MeasurementSample, SampleQuality
 from aeoz.optimization.genetic import geneticprepare
 from aeoz.utils.datetimeutil import to_datetime
 
@@ -1600,9 +1602,7 @@ class TestMeasurementAccess:
 
         now = to_datetime()
         measurement = get_measurement()
-        await measurement.update_value(
-            now.subtract(seconds=60), {"battery1-temperature-degc": 3.0}
-        )
+        await measurement.update_value(now.subtract(seconds=60), {"battery1-temperature-degc": 3.0})
         await measurement.update_value(now.subtract(seconds=59), {"battery1-soc-factor": 0.35})
         point = await make_settings().measure_operating_point(now)
         assert point.temperature_degC == pytest.approx(3.0)
@@ -1624,6 +1624,52 @@ class TestMeasurementAccess:
         )
         point = await make_settings().measure_operating_point(now)
         assert point.soc_factor == pytest.approx(BATTERY_DEFAULT_SOC_FACTOR)
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("minutes", "expected"),
+        [
+            (45, -5.0),
+            (60, -5.0),
+            (61, BATTERY_DEFAULT_TEMPERATURE_DEGC),
+            (-10, BATTERY_DEFAULT_TEMPERATURE_DEGC),
+        ],
+    )
+    async def test_reading_counts_for_one_hour_and_never_from_the_future(
+        self, minutes: int, expected: float
+    ) -> None:
+        """The age limit is one-sided: up to one hour old, not newer than the observation."""
+        now = to_datetime("2026-01-15T12:00:00Z")
+        await get_measurement().update_value(
+            now.subtract(minutes=minutes), {"battery1-temperature-degc": -5.0}
+        )
+        point = await make_settings().measure_operating_point(now)
+        assert point.temperature_degC == pytest.approx(expected)
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("status", "expected"),
+        [("invalid", -5.0), ("unavailable", -5.0), ("estimated", 15.0), ("measured", 15.0)],
+    )
+    async def test_invalid_reading_does_not_replace_a_valid_one(
+        self, config_eos, status: Any, expected: float
+    ) -> None:
+        """A newer reading marked invalid or unavailable does not hide the last valid one."""
+        key = "battery1-temperature-degc"
+        config_eos.merge_settings_from_dict(
+            {"measurement": {"channels": {key: {"quantity": "temperature", "unit": "degC"}}}}
+        )
+        now = to_datetime("2026-01-15T12:00:00Z")
+        await get_measurement().import_samples(
+            [
+                MeasurementSample(date_time=now.subtract(minutes=5), key=key, value=-5.0),
+                MeasurementSample(
+                    date_time=now, key=key, value=15.0, quality=SampleQuality(status=status)
+                ),
+            ]
+        )
+        point = await make_settings().measure_operating_point(now)
+        assert point.temperature_degC == pytest.approx(expected)
 
     @pytest.mark.asyncio
     async def test_current_resolution_uses_real_measurements(self, make_profiled_settings):

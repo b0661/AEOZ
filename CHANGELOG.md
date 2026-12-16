@@ -150,6 +150,9 @@ Ported from the parent project's `ohmrakel42` branch, see the sync record below
     route takes only the search text, the value to show expanded and the dark mode.
   - The retention manager keeps waiting when its activation condition raises on the first call;
     before, its loop never started.
+  - Invalid device readings are ignored, valid ones count for a full hour, a new or deleted value
+    drops the quality of the old reading, and a failed save of the measurements is reported and
+    keeps the previous `measurement.json`.
 - From the sync of the parent project's `main` branch
   ([#41](https://github.com/b0661/AEOZ/issues/41)):
   - A battery that shaves peaks stays within the grid import limit when its inverter has no

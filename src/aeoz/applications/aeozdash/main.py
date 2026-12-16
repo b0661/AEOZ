@@ -598,17 +598,18 @@ def get_aeozdash_control_events(request: Request, data: dict):  # type: ignore
 
 
 @app.get("/aeozdash/prediction")
-def get_aeozdash_prediction(request: Request, data: dict):  # type: ignore
+def get_aeozdash_prediction(request: Request, data: dict) -> str:
     """Serve the AEOZdash Prediction page.
 
     Args:
         request (Request): The incoming FastHTML request.
-        data (dict): Optional query data.
+        data (dict): Optional query data, for example dark mode.
+            The route gives the page only the dark mode.
 
     Returns:
         Prediction: The Prediction page component.
     """
-    return Prediction(*eos_server(), data)
+    return Prediction(*eos_server(), display_parameters(data, "dark"))
 
 
 @app.get("/aeozdash/health")

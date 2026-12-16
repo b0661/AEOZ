@@ -9,6 +9,7 @@ import uvicorn
 from fasthtml.common import Base, FileResponse, JSONResponse, Script
 from loguru import logger
 from monsterui.core import FastHTML, Theme
+from monsterui.franken import Div
 from starlette.middleware import Middleware
 from starlette.requests import Request
 
@@ -382,27 +383,26 @@ def get_eosdash_configuration_options(  # type: ignore
 
 
 @app.get("/eosdash/configuration")
-def get_eosdash_configuration(request: Request):  # type: ignore
-    """Serve the EOSdash Configuration page.
+def get_eosdash_configuration(
+    request: Request, search: str = "", dark: str = "", open: str = ""
+) -> Div:
+    """Serve the EOSdash Config page.
 
-    Only the search term and the value to show expanded are taken from the query (e.g.
-    ``?search=latitude`` as sent by the search box, or
-    ``?open=adapter.control.controllers.inverter1`` from a link), so a GET never triggers a
-    configuration action.
+    The route gives only the search text, the value to show expanded and the dark mode to the
+    page (e.g. ``?search=latitude`` as sent by the search box, or
+    ``?open=adapter.control.controllers.inverter1`` from a link). Then a GET request cannot
+    change a configuration value.
 
     Args:
         request (Request): The incoming FastHTML request.
+        search (str): The text of the search box. An empty text shows all cards.
+        dark (str): "true" when the browser is in dark mode.
+        open (str): Configuration value or map entry to show expanded.
 
     Returns:
-        Configuration: The Configuration page component.
+        Div: The Config page component.
     """
-    return Configuration(
-        *eos_server(),
-        {
-            "search": request.query_params.get("search", ""),
-            "open": request.query_params.get("open", ""),
-        },
-    )
+    return Configuration(*eos_server(), {"search": search, "dark": dark, "open": open})
 
 
 @app.put("/eosdash/configuration")

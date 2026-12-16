@@ -132,6 +132,9 @@ Ported from the parent project's `ohmrakel42` branch, see the sync record below
     such row cleared the modules until the next daylight measurement.
   - EOS and the AEOZ application stop the EOSdash or AEOZdash they started when they stop; before,
     the dashboard outlived the server and blocked its port after a restart.
+  - The Home Assistant adapter skips a measurement entity that is `unavailable`, `unknown` or
+    `none` instead of logging an error on every run, for device measurements and the energy meter
+    readings. Other non-numeric states are still reported as errors.
 - From the sync of the parent project's `main` branch
   ([#41](https://github.com/b0661/AEOZ/issues/41)):
   - A battery that shaves peaks stays within the grid import limit when its inverter has no

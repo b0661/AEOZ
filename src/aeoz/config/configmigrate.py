@@ -794,7 +794,8 @@ def migrate_config_data(config_data: Dict[str, Any]) -> "SettingsEOSDefaults":
             new_config.set_nested_value(new_path, old_value)
             migrated_source_paths.add(old_path.strip("/"))
             mapped_count += 1
-            logger.debug(f"✅ Migrated mapped '{old_path}' → '{new_path}' = {old_value!r}")
+            # Without the value: it may be a credential.
+            logger.debug(f"✅ Migrated mapped '{old_path}' → '{new_path}'")
         except Exception as e:
             logger.opt(exception=True).warning(
                 f"Failed mapped migration '{old_path}' -> '{new_path}': {e}"

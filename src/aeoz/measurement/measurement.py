@@ -301,6 +301,9 @@ class MeasurementDataRecord(DataRecord):
         # Add the energy meter readings the device controllers provide.
         for role in EMR_ROLES:
             keys.extend(key for key in emr_keys(cls.config, role) if key not in keys)
+        # The zones of the thermal planning read their sensors from the measurements too.
+        if cls.config.thermal is not None:
+            keys.extend(key for key in cls.config.thermal.measurement_keys if key not in keys)
         return keys
 
 

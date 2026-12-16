@@ -175,7 +175,7 @@ class DevicesCommonSettings(SettingsBaseModel):
     )
 
     # Heat sources are planned by the OHMRAKEL42 optimizer only. They are deliberately
-    # not registered as active devices or added to measurement_keys below.
+    # not registered as active devices, but their measurement keys count in measurement_keys below.
     heat_sources: dict[str, HeatSourceSettings] = Field(
         default_factory=dict,
         json_schema_extra={
@@ -233,6 +233,7 @@ class DevicesCommonSettings(SettingsBaseModel):
             self.electric_vehicles,
             self.inverters,
             self.home_appliances,
+            self.heat_sources,
         ]:
             for device in (device_dict or {}).values():
                 keys.extend(device.measurement_keys or [])

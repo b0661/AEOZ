@@ -4,6 +4,8 @@ import calendar
 import math
 import os
 import sys
+from contextlib import contextmanager
+from contextvars import ContextVar
 from enum import StrEnum
 from typing import Any, ClassVar, Generic, Iterator, Optional, TypeVar, Union
 
@@ -27,6 +29,7 @@ from aeoz.utils.datetimeutil import (
     Time,
     start_of_day,
     to_duration,
+    to_wall_datetime,
 )
 
 
@@ -82,6 +85,45 @@ class SettingsBaseModel(PydanticBaseModel):
 
     # EOS configuration - set by ConfigEOS
     config: ClassVar[Any] = None
+
+
+# General settings of the configuration that is being validated, None outside of a validation.
+_validated_general: ContextVar[Any] = ContextVar("validated_general", default=None)
+
+
+@contextmanager
+def validating_with(general: Any) -> Iterator[None]:
+    """Read times without timezone in the zone of these general settings (``to_site_datetime``).
+
+    Args:
+        general: The general settings that are validated together with the other settings. The
+            configuration in use still has the former ones.
+    """
+    token = _validated_general.set(general)
+    try:
+        yield
+    finally:
+        _validated_general.reset(token)
+
+
+def to_site_datetime(value: Any) -> DateTime:
+    """Convert a date input of the settings; without timezone it is local time at the site.
+
+    The site is the configured location (``general.timezone``), not the host, which often runs
+    in UTC. A location without time zone (no coordinates) means UTC. Only without any
+    configuration, the time zone of the host applies.
+
+    Args:
+        value: The date input, see ``to_datetime``. An explicit offset keeps its instant.
+
+    Returns:
+        The timezone-aware moment.
+    """
+    general = _validated_general.get()
+    if general is None:
+        general = getattr(SettingsBaseModel.config, "general", None)
+    timezone = None if general is None else general.timezone or "UTC"
+    return to_wall_datetime(value, in_timezone=timezone)
 
 
 class TimeWindow(SettingsBaseModel):

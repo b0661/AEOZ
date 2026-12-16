@@ -9,6 +9,7 @@ import numpy as np
 import pytest
 import test_searchscenarios as sc
 
+from aeoz.devices.heatpump import HeatPumpProfile
 from aeoz.optimization.ohmrakel42.devices import ohmrakel42thermal as thm
 from aeoz.optimization.ohmrakel42.devices.ohmrakel42inverter import (
     InverterParams,
@@ -59,6 +60,7 @@ def small_house(
     max_electric_power_w: Optional[float] = None,
     under_weight: Any = None,
     first_slot_fraction: float = 1.0,
+    profile: HeatPumpProfile = sc.HEAT_PROFILE,
 ) -> tuple[PlanningProblem, Objective]:
     """Return a house with only the heat pump (a base load, no storage)."""
     direct = kind == "direct"
@@ -66,7 +68,7 @@ def small_house(
     unit = build_thermal_device(
         sc.HEAT_BUILDING,
         DirectDistributionSettings() if direct else sc.HEAT_AIR,
-        sc.HEAT_PROFILE,
+        profile,
         outdoor_c=np.broadcast_to(outdoor, (slots,)).copy(),
         comfort_bands=bands,
         initial_temperature_c=start,
@@ -1011,3 +1013,31 @@ class TestThermalStart:
         assert found.stats.winner == "warm"
         assert found.violations == []
         np.testing.assert_array_equal(found.plan.thermal_heat_w, start.thermal_heat_w)
+
+
+@pytest.mark.parametrize("limit_w", [None, 2000.0])
+def test_heats_a_cold_room_without_a_minimum_modulation_map(limit_w: Optional[float]) -> None:
+    """A profile without a minimum heat starts its table at 0 W; the room is heated all the same.
+
+    The ramp and the auxiliaries of the program refer to the first point with heat. Relative to
+    the point at 0 W every heat was priced as thousands of starts, and the limit left none.
+    """
+    slots = 16
+    profile = sc.HEAT_PROFILE.model_copy(update={"thermal_min_points": ()})
+    problem, objective = small_house(
+        slots,
+        0.0,
+        [band(20.0, 24.0)] * slots,
+        3e-4,
+        temperature=[19.0, 19.0],
+        max_electric_power_w=limit_w,
+        profile=profile,
+    )
+    assert np.all(problem.thermal[0].operating_heat_w[:, 0] == 0.0)
+    found = solve_heat(problem, objective)
+    assert found.violations == []
+    result = simulate(problem, found.plan)
+    assert result.thermal is not None
+    rooms = result.thermal.temperature_c[0][:, 0]
+    assert rooms[-1] >= 20.0 - 1e-3
+    assert found.objective.total_eur < 0.5 * found.start_objective.total_eur

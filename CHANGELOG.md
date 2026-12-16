@@ -156,6 +156,8 @@ Ported from the parent project's `ohmrakel42` branch, see the sync record below
   - The database keeps the whole retention period and values written while it saves or vacuums;
     `date_time` cannot be deleted or updated as a value, resampling keeps text values, and a
     refreshed cache entry is valid for a full time to live.
+  - The compiled limit maps of a battery profile respect what the profile says about values
+    outside its range (clamping) and about interpolation (exact points only).
 - From the sync of the parent project's `main` branch
   ([#41](https://github.com/b0661/AEOZ/issues/41)):
   - A battery that shaves peaks stays within the grid import limit when its inverter has no

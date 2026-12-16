@@ -25,6 +25,9 @@ APPLIANCE_COUNT_INVALID = "appliance_count_invalid"
 # Code of the warning for a vehicle whose target the plan cannot reach.
 VEHICLE_TARGET_UNREACHABLE = "vehicle_target_unreachable"
 
+# Code of the warning for predictions that could not be updated; the plan uses those held.
+PREDICTION_UPDATE_FAILED = "prediction_update_failed"
+
 
 @dataclass(frozen=True, slots=True)
 class PlanningWarning:

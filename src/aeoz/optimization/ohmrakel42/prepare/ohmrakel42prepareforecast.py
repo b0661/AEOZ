@@ -78,7 +78,6 @@ async def read_series(
     *,
     energy: bool = False,
     supplied: Optional[list[float]] = None,
-    updated: Optional[list[bool]] = None,
 ) -> np.ndarray:
     """Read one forecast series on the local-day grid, without filling gaps.
 
@@ -88,24 +87,12 @@ async def read_series(
         key: Prediction key of the series.
         energy: The series is power [W]; convert to energy per slot [Wh].
         supplied: Values the caller provides instead (from local midnight on the grid).
-        updated: One element list remembering whether the providers were updated already.
 
     Returns:
         The series from the local midnight; missing intervals are NaN.
     """
     if supplied is not None:
         return np.asarray(supplied, dtype=float)
-    if updated is not None and not updated[0]:
-        updated[0] = True
-        try:
-            await prediction.update_data()
-        except Exception as exc:
-            _report(
-                "ERROR",
-                "prediction",
-                f"Prediction update failed: {exc}",
-                consequence="Using stored data.",
-            )
     end = grid.start.add(hours=grid.prediction_hours)
     values = await bounded_forecast_array(
         prediction,

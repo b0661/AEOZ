@@ -81,7 +81,9 @@ class Ohmrakel42Warning(PydanticBaseModel):
     ``appliance_not_planned`` and ``appliance_cycles_reduced`` (no run or not all cycles of the
     home appliance fit its windows, deadline, minimum gap and the horizon);
     ``appliance_count_invalid`` (the reported count of completed cycles is invalid);
-    ``appliance_rule_strict`` (an order that an earlier run may have served is left out).
+    ``appliance_rule_strict`` (an order that an earlier run may have served is left out);
+    ``prediction_update_failed`` (a prediction provider failed on update; the plan uses the
+    predictions held from earlier updates, ``message`` names the cause).
     """
 
     code: str = Field(json_schema_extra={"description": "Stable identifier of the kind of note."})

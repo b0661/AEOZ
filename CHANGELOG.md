@@ -216,6 +216,9 @@ Ported from the parent project's `ohmrakel42` branch, see the sync record below
   - OHMRAKEL42 leaves out a device whose published results would overwrite those of an earlier
     device or of the house (for example the vehicle `bat_grid` next to the battery `bat`), with an
     entry in the preparation log.
+  - Duration texts are read in linear time, with weeks, short units ("1 hour 30 min") and
+    separators ("2 days, 3 hours and 4 minutes"); a text with a part that is not understood or an
+    endless duration ("inf hours") is refused instead of being read in part.
 - From the sync of the parent project's `main` branch
   ([#41](https://github.com/b0661/AEOZ/issues/41)):
   - A battery that shaves peaks stays within the grid import limit when its inverter has no

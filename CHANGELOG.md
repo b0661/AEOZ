@@ -135,6 +135,8 @@ Ported from the parent project's `ohmrakel42` branch, see the sync record below
   - The Home Assistant adapter skips a measurement entity that is `unavailable`, `unknown` or
     `none` instead of logging an error on every run, for device measurements and the energy meter
     readings. Other non-numeric states are still reported as errors.
+  - `GET /v1/logging/log` no longer has the `regex` query parameter, as in the merged
+    Akkudoktor-EOS/EOS#1603; a client that still sends it gets the unfiltered entries.
 - From the sync of the parent project's `main` branch
   ([#41](https://github.com/b0661/AEOZ/issues/41)):
   - A battery that shaves peaks stays within the grid import limit when its inverter has no

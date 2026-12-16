@@ -554,6 +554,29 @@ class TestRunPlanning:
         assert limits["bat1"].min_soc_percentage == task.problem.batteries[0].min_soc_pct
 
     @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("start", "duration_h", "expected"),
+        [
+            ("2026-09-16T10:45:00+02:00", 1.5, 2),  # 12:15
+            ("2026-09-16T10:45:00+02:00", 1.25, 2),  # 12:00
+            ("2026-09-16T10:45:00+02:00", 1.0, 1),  # 11:45
+            ("2026-09-16T10:00:00+02:00", 1.5, 1),  # 11:30
+        ],
+    )
+    async def test_a_duration_until_departure_counts_from_the_planning_time(
+        self,
+        config_eos: ConfigEOS,
+        fake_measurement: Any,
+        start: str,
+        duration_h: float,
+        expected: int,
+    ) -> None:
+        devices = vehicle_devices({**VEHICLE, "min_soc_max_duration_h": duration_h})
+        task = await resolve_task(config_eos, devices, {"bat1": 50, "ev1": 30}, start=start)
+        target = task.objective.vehicle_targets[0]
+        assert target is not None and target.deadline_slot == expected
+
+    @pytest.mark.asyncio
     async def test_a_vehicle_with_its_deadline_in_the_first_slot_charges_at_once(
         self, config_eos: ConfigEOS, fake_measurement: Any
     ) -> None:

@@ -51,6 +51,7 @@ from aeoz.devices.devicesabc import (
 )
 from aeoz.optimization.ohmrakel42.ohmrakel42objective import ObjectiveBreakdown
 from aeoz.optimization.ohmrakel42.ohmrakel42parameters import (
+    START_GRACE_SECONDS,
     Ohmrakel42Parameters,
     PlanningTask,
 )
@@ -63,7 +64,7 @@ from aeoz.optimization.ohmrakel42.ohmrakel42result import (
 )
 from aeoz.optimization.ohmrakel42.ohmrakel42simulate import SimulationResult
 from aeoz.optimization.optimization import OptimizationSolution
-from aeoz.utils.datetimeutil import DateTime
+from aeoz.utils.datetimeutil import DateTime, to_datetime
 
 LEVEL_TOLERANCE = 1e-9
 
@@ -171,6 +172,103 @@ def appliance_starts_from_running(task: PlanningTask, index: int, running: np.nd
             )
         starts.extend(slot + length * k for k in range(count))
         slot = end
+    return starts
+
+
+def _run_end(task: PlanningTask, index: int, slot: int) -> DateTime:
+    """Return the moment at which a run of an appliance started at ``slot`` finishes.
+
+    A run in slot 0 starts at the planning time if that lies within the slot.
+    """
+    grid = task.grid
+    duration = task.appliance_run_seconds[index]
+    if slot == 0 and grid.first_slot_fraction < 1.0:
+        return grid.observation.add(seconds=duration)
+    return grid.start.add(seconds=slot * grid.interval_seconds + duration)
+
+
+def _period_in_progress(task: PlanningTask, index: int) -> Optional[tuple[DateTime, DateTime]]:
+    """Return the rest of the run in progress of an appliance, from the start of slot 0 on.
+
+    It lasts to its expected end; past it, through slot 0, as the device still reports it.
+    """
+    if index >= len(task.appliance_pinned_end_times):
+        return None
+    end = task.appliance_pinned_end_times[index]
+    if end is None:
+        return None
+    if end.timestamp() <= task.grid.observation.timestamp():
+        end = task.grid.slot_start(task.appliance_pinned_end_slots[index])
+    return task.grid.start, end
+
+
+def appliance_periods(
+    task: PlanningTask, plan: Plan, index: int
+) -> list[tuple[DateTime, DateTime]]:
+    """Return the actual start and end of the times an appliance runs, in order.
+
+    A cycle in slot 0 starts at the time of the planning and not with the slot, so its end lies
+    within a slot. Cycles that touch or overlap are one period.
+    """
+    in_progress = _period_in_progress(task, index)
+    runs = [] if in_progress is None else [in_progress]
+    for slot in (int(s) for s in plan.appliance_starts[index] if s >= 0):
+        now = slot == 0 and task.grid.first_slot_fraction < 1.0
+        begin = task.grid.observation if now else task.grid.slot_start(slot)
+        runs.append((begin, _run_end(task, index, slot)))
+    periods: list[tuple[DateTime, DateTime]] = []
+    for begin, end in runs:
+        if periods and begin.timestamp() <= periods[-1][1].timestamp():
+            if end.timestamp() > periods[-1][1].timestamp():
+                periods[-1] = (periods[-1][0], end)
+        else:
+            periods.append((begin, end))
+    return periods
+
+
+def appliance_starts_from_periods(
+    task: PlanningTask, index: int, periods: list[tuple[float, float]]
+) -> list[int]:
+    """Return the cycle starts that give periods (the inverse of ``appliance_periods``).
+
+    Args:
+        task: The planning task, with the run durations of its appliances.
+        index: Index of the appliance.
+        periods: Time stamps of the start and end of each period.
+
+    Raises:
+        ValueError: If a period is no whole number of runs. At the end of the horizon, a run may
+            be cut by the grace for a start shortly after the start of slot 0.
+    """
+    grid = task.grid
+    zone = grid.start.timezone_name or "UTC"
+    horizon_end = grid.slot_start(task.problem.slots).timestamp()
+    duration = task.appliance_run_seconds[index]
+    in_progress = _period_in_progress(task, index)
+    starts: list[int] = []
+    for begin, end in periods:
+        moment = begin
+        if in_progress is not None and begin <= grid.start.timestamp():
+            moment = in_progress[1].timestamp()  # cycles of the plan may follow without a break
+        while moment < end - 1e-3:
+            slot = int((moment - grid.start.timestamp() + 1e-3) // grid.interval_seconds)
+            starts.append(slot)
+            run_end = _run_end(task, index, slot).timestamp()
+            # A start in slot 0 within the grace counts as one at the start of the slot.
+            nominal_end = grid.start.timestamp() + duration
+            cut_by_horizon = (
+                slot == 0
+                and nominal_end <= horizon_end + 1e-3 <= end + 2e-3
+                and run_end - nominal_end <= START_GRACE_SECONDS
+            )
+            # A run shorter than a slot cannot be followed by another one in the same slot.
+            if run_end <= moment + 1e-3 or (run_end > end + 1.0 and not cut_by_horizon):
+                raise ValueError(
+                    f"The time {to_datetime(begin, in_timezone=zone)} to "
+                    f"{to_datetime(end, in_timezone=zone)} of appliance "
+                    f"{task.appliance_ids[index]} is no whole number of runs of {duration:g} s."
+                )
+            moment = run_end
     return starts
 
 
@@ -375,35 +473,31 @@ def energy_management_plan_of(
         comment="OHMRAKEL42 energy management plan.",
     )
 
-    def add(
+    def emit(
         resource: str,
-        modes: list[tuple[str, float]],
         kind: type,
-        first_execution: Optional[DateTime] = None,
-        stops: Optional[dict[int, DateTime]] = None,
+        moment: DateTime,
+        mode: str,
+        factor: float,
         **fields: Any,
     ) -> None:
-        def emit(moment: DateTime, mode: str, factor: float) -> None:
-            result.add_instruction(
-                kind(
-                    resource_id=resource,
-                    execution_time=moment,
-                    actuator_id=resource,
-                    operation_mode_id=mode,
-                    operation_mode_factor=factor,
-                    **fields,
-                )
+        result.add_instruction(
+            kind(
+                resource_id=resource,
+                execution_time=moment,
+                actuator_id=resource,
+                operation_mode_id=mode,
+                operation_mode_factor=factor,
+                **fields,
             )
+        )
 
+    def add(resource: str, modes: list[tuple[str, float]], kind: type, **fields: Any) -> None:
         last: Optional[tuple[str, float]] = None
         for slot, (mode, factor) in enumerate(modes):
             if (mode, factor) != last:
                 last = (mode, factor)
-                moment = first_execution if slot == 0 else None
-                emit(moment or start.add(seconds=interval * slot), mode, factor)
-            if stops and slot in stops:
-                last = (ApplianceOperationMode.OFF, 1.0)
-                emit(stops[slot], *last)
+                emit(resource, kind, start.add(seconds=interval * slot), mode, factor, **fields)
 
     for number, device in enumerate(task.battery_ids):
         # A battery that shaves peaks carries the grid import limit for its controller.
@@ -418,13 +512,21 @@ def energy_management_plan_of(
     for number, device in enumerate(task.vehicle_ids):
         add(device, vehicle_modes(plan, number), FRBCInstruction)
     for number, device in enumerate(task.appliance_ids):
-        running = appliance_running(task, plan, number)
-        modes: list[tuple[str, float]] = [
-            (ApplianceOperationMode.RUN if run else ApplianceOperationMode.OFF, 1.0)
-            for run in running
-        ]
-        first, stops = _appliance_moments(task, plan, number)
-        add(device, modes, DDBCInstruction, first_execution=first, stops=stops)
+        if number >= len(task.appliance_run_seconds):
+            running = appliance_running(task, plan, number)
+            modes: list[tuple[str, float]] = [
+                (ApplianceOperationMode.RUN if run else ApplianceOperationMode.OFF, 1.0)
+                for run in running
+            ]
+            add(device, modes, DDBCInstruction)
+            continue
+        periods = appliance_periods(task, plan, number)
+        if not periods or periods[0][0].timestamp() > task.grid.observation.timestamp():
+            emit(device, DDBCInstruction, start, ApplianceOperationMode.OFF, 1.0)
+        for begin, end in periods:
+            emit(device, DDBCInstruction, begin, ApplianceOperationMode.RUN, 1.0)
+            if end.timestamp() < task.grid.slot_start(task.problem.slots).timestamp():
+                emit(device, DDBCInstruction, end, ApplianceOperationMode.OFF, 1.0)
     if not result.instructions:
         result.valid_from = start
     # Mode instructions last until superseded, within the horizon of this plan.
@@ -436,7 +538,7 @@ def _plan_from_modes(
     task: PlanningTask,
     battery_modes_by_id: dict[str, list[tuple[str, float]]],
     vehicle_modes_by_id: dict[str, list[tuple[str, float]]],
-    running_by_id: dict[str, np.ndarray],
+    starts_by_id: dict[str, list[int]],
     heat_by_id: dict[str, np.ndarray],
 ) -> Plan:
     plan = Plan.idle(task.problem)
@@ -451,7 +553,7 @@ def _plan_from_modes(
         for slot, (mode, factor) in enumerate(vehicle_modes_by_id[device]):
             plan.vehicle_charge[number, slot] = vehicle_level(mode, factor)
     for number, device in enumerate(task.appliance_ids):
-        starts = appliance_starts_from_running(task, number, running_by_id[device])
+        starts = starts_by_id[device]
         plan.appliance_starts[number, :] = -1
         if len(starts) > plan.appliance_starts.shape[1]:
             raise ValueError(f"Appliance {device} has more runs than planned cycles.")
@@ -482,8 +584,11 @@ def plan_from_frames(
             modes.append(active[0])
         return modes
 
-    running = {
-        device: solution[f"{device}_run_op_mode"].to_numpy() == 1.0 for device in task.appliance_ids
+    starts_by_id = {
+        device: appliance_starts_from_running(
+            task, number, solution[f"{device}_run_op_mode"].to_numpy() == 1.0
+        )
+        for number, device in enumerate(task.appliance_ids)
     }
     heat: dict[str, np.ndarray] = {}
     for info in task.thermal:
@@ -494,46 +599,9 @@ def plan_from_frames(
         task,
         {d: modes_of(d, BatteryOperationMode) for d in task.battery_ids},
         {d: modes_of(d, BatteryOperationMode) for d in task.vehicle_ids},
-        running,
+        starts_by_id,
         heat,
     )
-
-
-def _appliance_moments(
-    task: PlanningTask, plan: Plan, index: int
-) -> tuple[Optional[DateTime], dict[int, DateTime]]:
-    """Return when the first instruction of an appliance applies and where its runs stop.
-
-    A run that starts in the slot of the run time starts at the run time. A run that ends
-    within its last slot gets an OFF instruction at its end.
-
-    Returns:
-        The moment of the first instruction (None: the start of slot 0) and the end of each run
-        that ends within a slot, by that slot.
-    """
-    grid = task.grid
-    start = grid.start
-    first: Optional[DateTime] = None
-    stops: dict[int, DateTime] = {}
-    if index >= len(task.appliance_run_seconds):
-        return first, stops
-    duration = task.appliance_run_seconds[index]
-    run_slots = len(task.problem.appliances[index].run_energy_wh)
-    started_late = grid.observation.timestamp() > start.timestamp()
-    for planned in plan.appliance_starts[index]:
-        if planned < 0:
-            continue
-        slot = int(planned)
-        if slot == 0 and grid.first_slot_fraction < 1:
-            first = grid.observation
-        if slot == 0 and run_slots == 1 and started_late:
-            end = grid.observation.add(seconds=duration)
-        else:
-            end = start.add(seconds=slot * grid.interval_seconds + duration)
-        last_slot = slot + run_slots - 1
-        if end.timestamp() < grid.slot_start(last_slot + 1).timestamp():
-            stops[last_slot] = end
-    return first, stops
 
 
 def plan_from_instructions(
@@ -547,11 +615,14 @@ def plan_from_instructions(
     if starts and task.grid.first_slot_fraction < 1.0:
         starts[0] = task.grid.observation.timestamp()
 
-    def per_slot(device: str) -> list[tuple[str, float]]:
-        own = sorted(
+    def own_instructions(device: str) -> list[Any]:
+        return sorted(
             (i for i in instructions.instructions if i.resource_id == device),
             key=lambda i: i.execution_time.timestamp(),
         )
+
+    def per_slot(device: str) -> list[tuple[str, float]]:
+        own = own_instructions(device)
         if not own:
             raise ValueError(f"The plan has no instruction for {device}.")
         modes: list[tuple[str, float]] = []
@@ -565,10 +636,20 @@ def plan_from_instructions(
             modes.append((str(chosen.operation_mode_id), float(chosen.operation_mode_factor)))
         return modes
 
-    running = {
-        device: np.array([mode == ApplianceOperationMode.RUN for mode, _ in per_slot(device)])
-        for device in task.appliance_ids
-    }
+    def cycle_starts(number: int, device: str) -> list[int]:
+        if number >= len(task.appliance_run_seconds):
+            running = [mode == ApplianceOperationMode.RUN for mode, _ in per_slot(device)]
+            return appliance_starts_from_running(task, number, np.array(running))
+        own = own_instructions(device)
+        ends = [i.execution_time.timestamp() for i in own[1:]]
+        ends.append(task.grid.slot_start(slots).timestamp())
+        periods = [
+            (i.execution_time.timestamp(), end)
+            for i, end in zip(own, ends, strict=True)
+            if i.operation_mode_id == ApplianceOperationMode.RUN
+        ]
+        return appliance_starts_from_periods(task, number, periods)
+
     heat_by_id = {
         info.source_id: np.asarray((heat or {}).get(info.source_id, np.zeros(slots)), dtype=float)
         for info in task.thermal
@@ -577,7 +658,7 @@ def plan_from_instructions(
         task,
         {d: per_slot(d) for d in task.battery_ids},
         {d: per_slot(d) for d in task.vehicle_ids},
-        running,
+        {device: cycle_starts(n, device) for n, device in enumerate(task.appliance_ids)},
         heat_by_id,
     )
 

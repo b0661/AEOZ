@@ -38,11 +38,13 @@ from aeoz.optimization.ohmrakel42.devices.ohmrakel42storage import StorageParams
 from aeoz.optimization.ohmrakel42.ohmrakel42algorithm import run_planning
 from aeoz.optimization.ohmrakel42.ohmrakel42api import Ohmrakel42Solution
 from aeoz.optimization.ohmrakel42.ohmrakel42convert import (
+    appliance_starts_from_periods,
     energy_management_plan_of,
     plan_from_instructions,
 )
 from aeoz.optimization.ohmrakel42.ohmrakel42parameters import PlanningTask
 from aeoz.optimization.ohmrakel42.ohmrakel42problem import Plan, PlanningProblem
+from aeoz.optimization.ohmrakel42.ohmrakel42searchchecks import check_plan
 from aeoz.optimization.ohmrakel42.ohmrakel42simulate import simulate
 from aeoz.utils.datetimeutil import to_datetime
 
@@ -206,6 +208,145 @@ class TestFirstSlot:
         assert finished["washer"].operation_mode_id == "OFF"
         restored = plan_from_instructions(task, instructions)
         np.testing.assert_array_equal(restored.appliance_starts, plan.appliance_starts)
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("starts", "expected"),
+        [
+            ([0], [("RUN", "10:45"), ("OFF", "11:45")]),
+            ([0, 2], [("RUN", "10:45"), ("OFF", "11:45"), ("RUN", "12:00"), ("OFF", "13:00")]),
+            # Cycles that follow each other without a break are one period.
+            ([1, 2], [("OFF", "10:00"), ("RUN", "11:00"), ("OFF", "13:00")]),
+        ],
+    )
+    async def test_the_instructions_of_an_appliance_follow_its_actual_run_time(
+        self,
+        config_eos: ConfigEOS,
+        fake_measurement: Any,
+        starts: list[int],
+        expected: list[tuple[str, str]],
+    ) -> None:
+        """A run from 10:45 on lasts its full hour, not only to the end of the slot."""
+        washer = {"consumption_wh": 1000, "duration_h": 1, "num_cycles": len(starts)}
+        task = await resolve_task(
+            config_eos,
+            {**house(), "home_appliances": {"washer": washer}},
+            {"bat1": 50},
+            horizon=6,
+            forecasts=flat_forecasts(24, 400.0, 0.0003),
+            start="2026-09-16T10:45:00+02:00",
+        )
+        plan = Plan.idle(task.problem)
+        plan.appliance_starts[0] = starts
+        assert check_plan(task.problem, plan, task.space) == []
+        instructions = energy_management_plan_of(task, plan, task.grid.observation)
+        own = [i for i in instructions.instructions if isinstance(i, DDBCInstruction)]
+        assert [
+            (i.operation_mode_id, i.execution_time.in_timezone(BERLIN).format("HH:mm")) for i in own
+        ] == expected
+        restored = plan_from_instructions(task, instructions)
+        np.testing.assert_array_equal(restored.appliance_starts, plan.appliance_starts)
+
+    @pytest.mark.asyncio
+    async def test_cycles_do_not_overlap_after_an_immediate_start(
+        self, config_eos: ConfigEOS, fake_measurement: Any
+    ) -> None:
+        """The first two hours are the cheapest, but a run from 10:45 on blocks the second."""
+        forecasts = flat_forecasts(24, 400.0, 0.0003)
+        forecasts["electricity_price_per_wh"][10:12] = [0.0001, 0.0001]
+        washer = {"consumption_wh": 1000, "duration_h": 1, "num_cycles": 2}
+        task = await resolve_task(
+            config_eos,
+            {**house(), "home_appliances": {"washer": washer}},
+            {"bat1": 0},
+            horizon=6,
+            forecasts=forecasts,
+            start="2026-09-16T10:45:00+02:00",
+        )
+        overlapping = Plan.idle(task.problem)
+        overlapping.appliance_starts[0] = [0, 1]
+        assert check_plan(task.problem, overlapping, task.space)
+        starts = ohmrakel42_views(run_planning(task)).solution.controls["washer_starts"]
+        assert starts[0] != 0 or starts[1] >= 2
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("run_minutes", "stop_minutes"),
+        [
+            (5, 15),  # 5 minutes are over, but the next cycle only starts with the next slot
+            (20, 45),
+            (20, 10),
+        ],
+    )
+    async def test_a_run_that_is_no_whole_number_of_cycles_is_an_error(
+        self,
+        config_eos: ConfigEOS,
+        fake_measurement: Any,
+        run_minutes: int,
+        stop_minutes: int,
+    ) -> None:
+        washer = {
+            "load_profile_power_w": [600.0] * (run_minutes // 5),
+            "load_profile_interval_seconds": 300,
+        }
+        task = await resolve_task(
+            config_eos,
+            {**house(), "home_appliances": {"washer": washer}},
+            {"bat1": 50},
+            interval=900,
+            horizon=2,
+            forecasts=flat_forecasts(48, 0.0, 0.0003),
+            start="2026-09-16T10:00:00+02:00",
+        )
+        begin = task.grid.start.timestamp()
+        assert appliance_starts_from_periods(task, 0, [(begin, begin + run_minutes * 60)]) == [0]
+        with pytest.raises(ValueError, match="washer is no whole number of runs"):
+            appliance_starts_from_periods(task, 0, [(begin, begin + stop_minutes * 60)])
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(("horizon", "starts"), [(1, [0]), (2, [0, 1])])
+    async def test_a_run_within_the_start_grace_may_end_after_the_horizon(
+        self, config_eos: ConfigEOS, fake_measurement: Any, horizon: int, starts: list[int]
+    ) -> None:
+        """A start at 10:00:30 counts as one at 10:00, so the hour fits; the OFF is left out."""
+        washer = {"consumption_wh": 1000, "duration_h": 1, "num_cycles": len(starts)}
+        task = await resolve_task(
+            config_eos,
+            {**house(), "home_appliances": {"washer": washer}},
+            {"bat1": 50},
+            horizon=horizon,
+            forecasts=flat_forecasts(24, 400.0, 0.0003),
+            start="2026-09-16T10:00:30+02:00",
+        )
+        plan = Plan.idle(task.problem)
+        plan.appliance_starts[0] = starts
+        assert check_plan(task.problem, plan, task.space) == []
+        instructions = energy_management_plan_of(task, plan, task.grid.observation)
+        restored = plan_from_instructions(task, instructions)
+        np.testing.assert_array_equal(restored.appliance_starts, plan.appliance_starts)
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("run_minutes", [61, 120])
+    async def test_a_run_that_does_not_fit_the_horizon_is_an_error(
+        self, config_eos: ConfigEOS, fake_measurement: Any, run_minutes: int
+    ) -> None:
+        """Only a late start in slot 0 may be cut at the end of the horizon."""
+        washer = {
+            "load_profile_power_w": [600.0] * run_minutes,
+            "load_profile_interval_seconds": 60,
+        }
+        task = await resolve_task(
+            config_eos,
+            {**house(), "home_appliances": {"washer": washer}},
+            {"bat1": 50},
+            horizon=3,
+            forecasts=flat_forecasts(24, 400.0, 0.0003),
+            start="2026-09-16T10:00:30+02:00",
+        )
+        last = task.grid.slot_start(2).timestamp()
+        with pytest.raises(ValueError, match="washer is no whole number of runs"):
+            appliance_starts_from_periods(task, 0, [(last, last + 3600)])
+
 
     @staticmethod
     async def charged_in_slot_0(

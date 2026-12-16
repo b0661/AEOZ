@@ -7345,6 +7345,7 @@
    "appliance_ids": [],
    "appliance_pinned_end_slots": [],
    "appliance_run_seconds": [],
+   "appliance_pinned_end_times": [],
    "thermal": [
     {
      "source_id": "hp1",

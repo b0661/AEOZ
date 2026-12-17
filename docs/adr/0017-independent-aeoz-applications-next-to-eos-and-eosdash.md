@@ -26,7 +26,9 @@ named after AEOZ.
 ## Consequences
 
 - A parent-project change to `aeoz.server.eos` or `aeoz.server.dash` is ported there first and
-  then, where it applies, carried over to the matching AEOZ application by hand.
+  then, where it applies, carried over to the matching AEOZ application by hand. A port or branch
+  sync makes that two commits, parent-compatible side first, so each side can be reviewed and
+  reverted on its own.
 - The naming rule in `AGENTS.md` and the glossary distinguish the AEOZ application and AEOZdash
   from EOS and EOSdash.
 - The settings of the AEOZ applications that are not server settings live in their own

@@ -1,5 +1,6 @@
 """Configuration-owned requests and the real automatic GENETIC path."""
 
+import importlib
 from types import SimpleNamespace
 from typing import Any, Optional, cast
 from unittest.mock import AsyncMock, Mock, patch
@@ -627,6 +628,49 @@ async def test_http_real_genetic_result_serializes_native_quarter_hour_contract(
     assert result["parameters"]["pv_battery"]["initial_soc_percentage"] == (
         0 if missing_soc else 42
     )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("server", ["eos", "aeoz"])
+async def test_http_genetic_solution_names_the_start_of_the_plan_with_its_offset(
+    configured_request, monkeypatch, server
+):
+    """``start_hour`` is a local hour: the time stamp gives it with the offset of the location.
+
+    Clients outside UTC compare the time stamp with the UTC time stamps of ``GET /v1/health``.
+    Both EOS and the AEOZ application serve the GENETIC endpoints.
+    """
+    eos = importlib.import_module(
+        "aeoz.server.eos" if server == "eos" else "aeoz.applications.aeoz.main"
+    )
+
+    config, fake, _, data = configured_request
+    # A run starts in the time zone of the location, like the energy management does.
+    run_start = to_datetime(fake.start_datetime, in_timezone=config.general.timezone)
+    ems = EnergyManagement()
+    monkeypatch.setattr(EnergyManagement, "_optimizer_runs", {})
+    monkeypatch.setattr(EnergyManagement, "prediction", Mock(update_data=AsyncMock()))
+    monkeypatch.setattr(EnergyManagement, "adapter", Mock(update_data=AsyncMock()))
+
+    async def run(**kwargs):
+        return await ems.run(start_datetime=run_start, **kwargs)
+
+    stand_in = SimpleNamespace(run=run, optimizer_run=ems.optimizer_run)
+    monkeypatch.setattr(eos, "get_ems", lambda: stand_in)
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=eos.app), base_url="http://test"
+    ) as client:
+        posted = await client.post("/v1/optimize", json=data)
+        assert posted.status_code == 200, posted.text
+        read = await client.get("/v1/energy-management/optimization/solution/GENETIC")
+        assert read.status_code == 200, read.text
+
+    for solution in (posted.json(), read.json()):
+        value = solution["start_solution_datetime"]
+        assert value is not None
+        assert value == run_start.isoformat()  # local time with its offset, not UTC
+        assert run_start.hour == solution["start_hour"]
+    assert read.json()["start_solution_datetime"] == posted.json()["start_solution_datetime"]
 
 
 @pytest.mark.asyncio

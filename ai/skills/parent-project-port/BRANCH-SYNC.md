@@ -20,6 +20,10 @@ Fetch `origin` and `eos` first: a stale `origin/main` misclassifies commits as n
 
 Check that the baseline is an ancestor of the pinned HEAD (`git merge-base --is-ancestor`). If the parent rewrote the branch (rebase, squash merge of a stacked pull request), it is not: tell the user and agree on the range.
 
+## Sync issue
+
+File the AEOZ sync issue (content shown to the user first) once the commit table is agreed and before the first commit, so `Refs:` and the `CHANGELOG.md` lines carry its number from the start. A placeholder costs a rewrite of the whole branch later (`git filter-branch` with a msg filter and a tree filter on `CHANGELOG.md`). The issue lists the rows to port and the exclusions; a row that changes class later changes the issue body in the same step.
+
 ## Commit table
 
 The task plan holds one row per commit of that range, in parent order: number, parent SHA, title, class, notes.
@@ -34,7 +38,13 @@ The task plan holds one row per commit of that range, in parent order: number, p
 | Done | its change is already here; the notes say where |
 | Excl | excluded; the notes give the reason and the user's decision |
 
+Release commits that only change version strings and the parent changelog are Excl (version-only); the user confirms that once per sync. A change that AEOZ already has but whose test adds coverage is a Part with only its test ("test only").
+
 Done when every row has a class and the user confirmed every Excl and every excluded part. The table is the **single source of truth** for the sync: change a row in the same step as the change it records, right after the local commit exists, and keep a progress log below it (one line per commit: parent SHA → local SHA, goldens changed or not, next commit). When a sync resumes, first reconcile every row with the `Ported-from:` trailers of the branch (`git log origin/main.. --format='%h %(trailers:key=Ported-from,valueonly,separator=%x2C%x20)'`). The [changelog record](#changelog-record) lists the commits not ported with their reasons; the pull request body repeats it. Before the self-review, no Port or Part row is left without its local commit.
+
+## Two applications
+
+A parent change to the parent-compatible applications (`server/eos.py`, `server/rest/`, `server/eosdash.py`, `server/dash/`) becomes two local commits with the same `Ported-from:` line and parent author (ADR 0017): first the parent-compatible side with the shared code and the parent's tests, then the AEOZ application and AEOZdash side with their tests. A change only to shared code is one commit. So is a shared change that forces the AEOZ application to change with it (a shared function whose signature changes); the message says why.
 
 ## Order
 
@@ -54,7 +64,8 @@ A style commit (formatting, import order) whose result AEOZ's hooks already prod
 
 ## Checks
 
-- Per commit: `tests/test_aeozlayout.py` and the tests of the touched modules.
+- Per commit: `tests/test_aeozlayout.py`, `tests/test_architecture.py` and the tests of the touched modules.
+- A failure is pre-existing only when it fails the same way on the commit before the port. The server restart tests can fail under `-n 2` from port contention; rerun them alone before calling a port broken.
 - Before the self-review: the full test run, mypy and `make gen-docs` without a diff (see the `python-environment` skill for a small machine).
 
 ## Changelog record
@@ -72,13 +83,15 @@ The last commit of the sync, `docs(changelog): record the sync of <branch> to <s
   - `<short SHA>` <parent title>: without <excluded parts>.
 ```
 
-The first line stays one line, also past 100 characters, so the `grep` finds branch and SHAs together. "Not ported" counts the Present rows and lists every Excl and Done row (reason "already in AEOZ"); "Ported in part" lists the excluded parts of Part and Port rows. Done when every row of those classes and every excluded part of the commit table has its line, and the `to` and `from` SHAs are the pinned HEAD and the baseline of the task plan.
+Changes of the sync that a user must act on (a removed query parameter, a new default, a renamed setting) are also listed under `### Read before upgrading` at the top of `## Unreleased`, grouped by audience (configuration, REST clients, Node-RED, planning), and named on the **Breaking:** line of the pull request body.
+
+The first line stays one line, also past 100 characters, so the `grep` finds branch and SHAs together. "Not ported" counts the Present rows and lists every Excl and Done row (reason "already in AEOZ"); "Ported in part" lists the excluded parts of Part and Port rows, also a parent test hunk or documentation section left out of an otherwise ported commit, and a "test only" row. Done when every row of those classes and every excluded part of the commit table has its line, and the `to` and `from` SHAs are the pinned HEAD and the baseline of the task plan.
 
 ## Rewriting an earlier commit
 
 A review finding in an early commit is fixed in that commit, not on top:
 
-1. Commit the fix with `git commit --fixup=<commit>` and run `GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash origin/main`. To reword the commit too, add `exec git commit --amend -F <message file>` after its fixup line with a `sed` sequence editor.
+1. Commit the fix with `git commit --fixup=<commit>` and run `GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash origin/main`. To reword the commit too, run `GIT_EDITOR='cp <message file>' git commit --fixup=amend:<commit>` (with or without staged changes; git refuses `-m` and `-F` with `--fixup=amend:`); the autosquash replaces the message.
 2. A conflict in a later commit: take that commit's own version of the file, apply the fix to it, and check that the commit still changes what it changed before: `diff <(git show <old commit> -- <file> | grep '^[-+][^-+]') <(git diff HEAD -- <file> | grep '^[-+][^-+]')` shows only the fix.
 3. While a long test run uses the worktree, rebase in a temporary one (`git worktree add --detach <dir> HEAD`) and move the branch with `git reset --keep <new head>` once the run ended.
 

@@ -44,7 +44,7 @@ Done when every row has a class and the user confirmed every Excl and every excl
 
 ## Two applications
 
-A parent change to the parent-compatible applications (`server/eos.py`, `server/rest/`, `server/eosdash.py`, `server/dash/`) becomes two local commits with the same `Ported-from:` line and parent author (ADR 0017): first the parent-compatible side with the shared code and the parent's tests, then the AEOZ application and AEOZdash side with their tests. A change only to shared code is one commit. So is a shared change that forces the AEOZ application to change with it (a shared function whose signature changes); the message says why.
+Where AEOZ has its own application for a parent application (ADR 0017; today the AEOZ application for EOS and AEOZdash for EOSdash), a parent change to that parent application (`server/eos.py`, `server/rest/`, `server/eosdash.py`, `server/dash/`) becomes two local commits with the same `Ported-from:` line and parent author: first the parent-compatible side with the shared code and the parent's tests, then the side of the AEOZ application or AEOZdash with their tests. A parent change is one commit when no AEOZ application takes it over (the assessment found it not relevant, or it touches a parent application AEOZ has no own application for), when it touches only shared code, or when a shared change forces the AEOZ application to change with it (a shared function whose signature changes; the message says why).
 
 ## Order
 

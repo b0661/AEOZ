@@ -23,7 +23,7 @@ from typing import Optional
 
 # For development add `.dev` to previous release
 # For release omit `.dev`.
-VERSION_BASE = "0.3.2.dev"
+VERSION_BASE = "0.4.0"
 
 # Project hash of relevant files
 HASH_EOS = ""

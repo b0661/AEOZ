@@ -57,11 +57,12 @@ pytest or mypy go missing).
 - Pytest's temporary files go to `TMPDIR`. In the sandbox `/tmp` is a 512 MB
   tmpfs that a full run fills: point `TMPDIR` to a directory on disk, e.g.
   `TMPDIR="$HOME/.cache/eos-pytest-tmp"`.
-- On a small machine (the sandbox has 4 GiB of memory) run the full test run
-  with two workers, `make test-ci TEST_CI_MAX_WORKERS=2` (the server tests
-  run serially), and mypy only after pytest ended. Run side by side, the
-  out-of-memory killer ends one of them: exit code 137 (SIGKILL) without
-  output, not a finding.
+- Limit the pytest-xdist workers of the full test run to the machine (the
+  server tests run serially): one per CPU in the AI sandbox (4 CPUs, 10 GiB),
+  `make test-ci TEST_CI_MAX_WORKERS=4`; two on a small machine (about 4 GiB
+  of memory), `make test-ci TEST_CI_MAX_WORKERS=2`. Run mypy only after
+  pytest ended. Run side by side, the out-of-memory killer ends one of them:
+  exit code 137 (SIGKILL) without output, not a finding.
 
 ## Verify
 

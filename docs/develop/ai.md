@@ -539,7 +539,7 @@ The container
   no `sudo`, so the agent cannot gain privileges,
 - has a read-only root file system. `/tmp`, `/run` and `/var/tmp` are in-memory and do not allow
   running programs,
-- is limited to 2 CPUs, 4 GB of memory and 512 processes,
+- is limited to 4 CPUs, 10 GiB of memory without swap and 768 processes,
 - has network access to the internet, which the agents and `uv` need,
 - publishes no ports, unless started with `AI_SANDBOX_PORTS=1`, and then only on the host's
   loopback interface.
@@ -563,7 +563,7 @@ Keep in mind what the agent can still reach:
 - **The home volume.** It persists between sessions, so a misled session can leave state behind
   that takes effect later: agent settings and hooks in `~/.claude`, `~/.gitconfig`, the virtual
   environment in `~/.cache`. If a session may have been misled, remove the volume
-  (`docker volume rm akkudoktor-ai-home`) and log in again.
+  (`docker volume rm aeoz-ai-home`) and log in again.
 - **The internet.** The agent can download code and send data. Do not put secrets into the
   repository directory.
 - **The logins in the home volume.** A GitHub login in the sandbox lets the agent push to every

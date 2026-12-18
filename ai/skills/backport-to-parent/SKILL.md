@@ -153,14 +153,15 @@ plan renumbers, and for the AEOZ ports: a kept `ADR 0012` names a different ADR 
 8. **Self-review and pull request body.** Follow the parent's `AGENTS.md`: the `code-review` skill
    against `eosmain` with the parent's standards and the task plan as spec, every hard violation
    fixed, judgement calls listed. `pr.md` follows the parent's `.github/pull_request_template.md`
-   and passes its `scripts/check_pr_self_review.py`. Done when the check passes at the head to be
+   and passes its `scripts/check_pr_self_review.py` (`--commits-file` takes one commit message
+   per line as a JSON string, not an object). Done when the check passes at the head to be
    pushed.
 9. **Push and open, with the user's consent.** Ask before the first push, before opening the pull
    request, and before every force-push. Open it with `gh pr create --repo Akkudoktor-EOS/EOS
    --base main --head b0661:backport/<topic> --body-file <pr.md>`. Before every later push, rerun
    the self-review and rewrite the section; right after the push, replace the body with
-   `gh api --method PATCH repos/Akkudoktor-EOS/EOS/pulls/<n> --input <body.json>`, where
-   `body.json` is `{"body": <pr.md as a JSON string>}` (`gh pr edit` fails here).
+   `gh api --method PATCH repos/Akkudoktor-EOS/EOS/pulls/<n> -F body=@<pr.md>` (`gh pr edit`
+   fails here, and the sandbox has no `jq` to build a JSON body).
 10. **Clean up after the merge.** Remove the worktree, the local branch, the venv and the scratch
     folder, and fast-forward `eosmain`. Done when `git worktree list` no longer shows the worktree.
 
@@ -177,6 +178,12 @@ application layout, its settings prefixes or its documentation structure.
 Tell the user the AEOZ pin, the `eosmain` baseline and the resulting commits; what was backported
 and how it was adapted; what was left out and why; every check with its result, and what remains
 unverified; and the known limitations.
+
+## Changing this skill
+
+A companion file that names the parent's layout, like `CONTROL.md`, goes into
+`OLD_NAMES_ALLOWED` of `tests/test_aeozlayout.py`; otherwise the layout test fails in CI. Before
+pushing a change to the skill, run `tests/test_aeozlayout.py` and `tests/test_ai.py`.
 
 ## Decision rule
 

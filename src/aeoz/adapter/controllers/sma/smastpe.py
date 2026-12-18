@@ -136,6 +136,7 @@ from aeoz.adapter.controllers.controlabc import (
     ControllerBase,
     ControllerBaseSettings,
     ControlSharedDataStore,
+    DeviceDescription,
 )
 from aeoz.adapter.controllers.controldiagnostics import SeriesSpec
 from aeoz.adapter.controllers.controlmodbus import (
@@ -1532,6 +1533,16 @@ class SmaStpe(ControllerBase):
 
     # Bound to the settings class by ControllerBase.__init_subclass__.
     Settings: ClassVar[type[SmaStpeSettings]] = SmaStpeSettings
+    DEVICE_DESCRIPTION: ClassVar[Optional[DeviceDescription]] = DeviceDescription(
+        vendor="SMA",
+        product="Sunny Tripower Smart Energy",
+        product_url="https://www.sma.de/en/products/hybrid-inverters/sunny-tripower-smart-energy",
+        image_url=(
+            "https://www.sma.de/fileadmin/_processed_/c/7/"
+            "csm_SMA-Sunny-Tripower-Smart-Energy-Hero-2560_832a60c6cf.png"
+        ),
+        doc_page="eos/adapter/control/smastpe",
+    )
     PROVIDED_DATA_KEYS: ClassVar[tuple[str, ...]] = INVERTER_KEYS
     # Event fields of the control thread that are collected as series for graphs.
     DIAGNOSTIC_SERIES: ClassVar[SeriesSpec] = SMA_DIAGNOSTIC_SERIES

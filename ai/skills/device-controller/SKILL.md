@@ -38,8 +38,11 @@ Each step is done when its result exists and the hard rules it touches hold.
    `_read_status()` raise on failure, `_disconnect()` is idempotent and never raises.
    `_read_status()` returns the readings that are published as shared data keys.
 4. **Controller**: a subclass of `ControllerBase` declaring
-   `Settings: ClassVar[type[<Settings>]]`, `PROVIDED_DATA_KEYS`, `DIAGNOSTIC_SERIES` and, if
-   the automatic graphs do not fit, `DIAGNOSTIC_GRAPHS`. `_create_control_thread()` builds the
+   `Settings: ClassVar[type[<Settings>]]`, `DEVICE_DESCRIPTION`, `PROVIDED_DATA_KEYS`,
+   `DIAGNOSTIC_SERIES` and, if the automatic graphs do not fit, `DIAGNOSTIC_GRAPHS`.
+   `DEVICE_DESCRIPTION` names the vendor, the product, the vendor's product page and picture
+   URL (a PNG, JPEG, GIF or WebP on the vendor's site, ADR 0018) and the device page; AEOZdash
+   shows it through the AEOZ application API (`/v1/control/types`). `_create_control_thread()` builds the
    thread with `self._thread_kwargs()`. A controlling controller overrides
    `_emplan_to_commands()` when the plan needs more than the base mapping.
 5. **Registration**: add the settings class to the `ControllerSettings` union in

@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## Unreleased
 
+### Added
+
+- The AEOZ application lists the controller types of the Control adapter with the device each
+  drives (`GET /v1/control/types`: vendor, product, product page, documentation page) and serves
+  a picture of the device (`GET /v1/control/types/{controller_type}/image`). The picture is the
+  vendor's: the AEOZ application fetches it once from the vendor's site and serves it from its
+  local cache afterwards, also offline.
+
 ### Fixed
 
 - The OpenAPI description (`openapi.json` and the Server API page of the documentation) is

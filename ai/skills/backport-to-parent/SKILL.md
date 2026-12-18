@@ -81,6 +81,8 @@ endpoint or view that exists only in the AEOZ application is a scope decision fo
 | AEOZ application, AEOZdash (prose) | EOS, EOSdash |
 | `AEOZ_...` | `EOS_...` |
 | ports 8603, 8604 | ports 8503, 8504 |
+| `docs/eos/` | `docs/akkudoktoreos/` |
+| `from aeoz.core.pydantic import Field, ...` | `from pydantic import Field, ...`; only the parent's own classes (`PydanticBaseModel`, ...) come from `akkudoktoreos.core.pydantic` |
 
 The **leak check** passes when both commands print nothing:
 
@@ -111,10 +113,17 @@ git log eosmain..HEAD --format=%B | grep -i aeoz | grep -v 'Backported-from:'
    split into commits and pull requests, and the decisions. Put every decision that changes the
    parent's architecture, behaviour, dependencies or scope to the user, numbered and each with a
    recommendation. Done when the user has answered every decision and the plan holds the answers.
-5. **Implement, one functional part per commit.** Each commit passes the parent's tests on its
-   own and follows the parent's commit conventions. Trailers: `Backported-from: b0661/AEOZ@<full
-   SHA of the pin>`, with `#<pull request>` when a single AEOZ pull request is the source, and the
-   parent's `Assisted-by:` line. Regenerate generated files (`openapi.json`, `docs/_generated/`)
+5. **Implement, one functional part per commit.** AEOZ's history was rewritten to `src/aeoz/`
+   paths, so its commits do not apply to the parent as they are. Stage the files of the pin
+   (`git archive <pin> <paths> | tar -x -C <stage>`), reverse there what belongs to a later part
+   (`git show <later commit> -- <paths> | patch -R -p1`), and copy them into the worktree through
+   the naming map. A change to a module the parent already has is the source commit's own diff,
+   mapped and applied with `patch`; finish its rejected hunks by hand against the parent's code,
+   which may have moved on. Text that names what a later part adds (a page, an endpoint, a tab)
+   moves with that part. Each commit passes the parent's tests on its own and follows the
+   parent's commit conventions. Trailers: `Backported-from: b0661/AEOZ@<full SHA of the pin>`,
+   with `#<pull request>` when a single AEOZ pull request is the source, and the parent's
+   `Assisted-by:` line. Regenerate generated files (`openapi.json`, `docs/_generated/`)
    with the parent's tooling (`make gen-docs`) after the format hooks: the version hash covers the
    source, so a formatting change changes the generated files. Done when every part of the plan
    is in a commit and each commit's tests pass.

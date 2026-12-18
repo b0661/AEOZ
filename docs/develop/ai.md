@@ -447,7 +447,11 @@ Do not run `pre-commit run --all-files` in the sandbox: some hooks open every fi
 which fails on the read-only `ai/` directory. Run it on the host. For the same reason
 `--from-ref`/`--files` fail with `Errno 30` when the changes include files in `ai/` outside
 `ai/skills`, or in `ai/skills` without `AI_SANDBOX_SKILLS_RW=1`; check those changes on the host
-too. Do not run `make clean` in the sandbox either. It deletes the host's `.venv`.
+too. A commit of the agent that changes such files does not change them in `/workspace`: there
+they keep the old content and show as modified. Review the commit on the host. Then check with
+`git diff -- <file>` that each of its files holds no edit of yours, and restore them with
+`git checkout -- <file> ...`: `git checkout -- ai/` would also discard your own uncommitted
+edits. Do not run `make clean` in the sandbox either. It deletes the host's `.venv`.
 
 (ai-sandbox-servers)=
 
@@ -512,7 +516,7 @@ restricted to your fork over a full login.
 Everything in the sandbox is temporary, except
 
 - `/workspace`: the repository on your machine,
-- `/home/dev`: the Docker volume `aeoz-ai`. It holds the logins of the agents and of
+- `/home/dev`: the Docker volume `aeoz-ai-home`. It holds the logins of the agents and of
   `gh`, the agents' settings, memory and session transcripts, the `uv` cache and the virtual
   environment. The shell startup files (`~/.bashrc`, `~/.profile`) are reset on every start, so
   changes to them do not persist.
@@ -520,8 +524,20 @@ Everything in the sandbox is temporary, except
 To log out of everything and start over, remove the volume while no sandbox is running:
 
 ```bash
-docker volume rm aeoz-ai
+docker volume rm aeoz-ai-home
 ```
+
+Up to AEOZ 0.4.0 the volume was named `akkudoktor-ai-home`. Docker creates `aeoz-ai-home` empty,
+so the first start with the new name has no logins, agent memory or virtual environment. To keep
+them, copy the old volume once, while no sandbox is running, before that first start:
+
+```bash
+docker volume create aeoz-ai-home
+docker run --rm -v akkudoktor-ai-home:/from -v aeoz-ai-home:/to \
+  alpine cp -a /from/. /to/
+```
+
+Remove `akkudoktor-ai-home` once the sandbox works with the copy.
 
 ### Security model
 

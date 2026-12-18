@@ -87,9 +87,11 @@ services:
 
     # ------------------------------------------------------------------
     # Resource limits (defense in depth against runaway agents)
+    # Also stated in docs/develop/ai.md (security model) and the test
+    # workers of ai/skills/python-environment/SKILL.md: change them together.
     # ------------------------------------------------------------------
     mem_limit: 10g
-    memswap_limit: 10g          # == mem_limit: disables swap for this cgroup
+    memswap_limit: 10g         # == mem_limit: disables swap for this cgroup
     pids_limit: 768            # fork-bomb protection
     cpus: 4.0
     ulimits:

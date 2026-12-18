@@ -1062,7 +1062,12 @@ BYD_CONTROLLER_TYPE: Final = "byd:battery-box-premium"
 class BydBatteryBoxSettings(ControllerBaseSettings):
     """Settings of the BYD Battery-Box Premium (HVS, HVM, HVL) monitor."""
 
-    controller_type: Literal["byd:battery-box-premium"]
+    controller_type: Literal["byd:battery-box-premium"] = Field(
+        json_schema_extra={
+            "description": "Controller type: selects the device and the settings of the controller.",
+            "examples": ["byd:battery-box-premium"],
+        },
+    )
     host: str = Field(
         json_schema_extra={
             "description": (

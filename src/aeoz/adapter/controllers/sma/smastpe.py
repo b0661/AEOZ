@@ -352,7 +352,12 @@ class SmaPvCurtailmentSettings(SettingsBaseModel):
 class SmaStpeSettings(ControllerBaseSettings):
     """Settings of one SMA Sunny Tripower Smart Energy."""
 
-    controller_type: Literal["sma:sunny-tripower-smart-energy"]
+    controller_type: Literal["sma:sunny-tripower-smart-energy"] = Field(
+        json_schema_extra={
+            "description": "Controller type: selects the device and the settings of the controller.",
+            "examples": ["sma:sunny-tripower-smart-energy"],
+        },
+    )
     host: str = Field(
         json_schema_extra={
             "description": "Host name or IP address of the inverter (Modbus TCP).",
@@ -389,7 +394,7 @@ class SmaStpeSettings(ControllerBaseSettings):
         pattern=r"^[^:\s]+:[^:\s]+$",
         json_schema_extra={
             "description": (
-                "Shared data key '<device_id>:<key>' of the grid power in W, positive when "
+                "Shared data key `<device_id>:<key>` of the grid power in W, positive when "
                 "drawing from the grid. Used by the grid power controller, typically the "
                 "'grid_net_w' value of an SMA Energy Meter device."
             ),

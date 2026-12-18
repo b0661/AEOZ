@@ -149,6 +149,8 @@
 ```
 <!-- pyml enable line-length -->
 
+<!-- config-table aeoz.optimization.ohmrakel42.ohmrakel42settings.Ohmrakel42SearchSettings begin -->
+
 ### Effort limits of the device by device search
 
 <!-- pyml disable line-length -->
@@ -181,6 +183,10 @@
    }
 ```
 <!-- pyml enable line-length -->
+
+<!-- config-table aeoz.optimization.ohmrakel42.ohmrakel42settings.Ohmrakel42SearchSettings end -->
+
+<!-- config-table aeoz.optimization.ohmrakel42.ohmrakel42settings.Ohmrakel42Settings begin -->
 
 ### OHMRAKEL42 Optimization Algorithm Configuration
 
@@ -263,6 +269,10 @@
 ```
 <!-- pyml enable line-length -->
 
+<!-- config-table aeoz.optimization.ohmrakel42.ohmrakel42settings.Ohmrakel42Settings end -->
+
+<!-- config-table aeoz.optimization.genetic0.genetic0settings.Genetic0Settings begin -->
+
 ### GENETIC0 Optimization Algorithm Configuration
 
 <!-- pyml disable line-length -->
@@ -327,6 +337,10 @@
    }
 ```
 <!-- pyml enable line-length -->
+
+<!-- config-table aeoz.optimization.genetic0.genetic0settings.Genetic0Settings end -->
+
+<!-- config-table aeoz.optimization.genetic.geneticsettings.GeneticSettings begin -->
 
 ### GENETIC Optimization Algorithm Configuration
 
@@ -417,3 +431,5 @@
    }
 ```
 <!-- pyml enable line-length -->
+
+<!-- config-table aeoz.optimization.genetic.geneticsettings.GeneticSettings end -->

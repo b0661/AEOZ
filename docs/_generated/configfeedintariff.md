@@ -91,6 +91,8 @@
 ```
 <!-- pyml enable line-length -->
 
+<!-- config-table aeoz.prediction.feedintariffsmard.FeedInTariffSMARDCommonSettings begin -->
+
 ### Settings for SMARD feed-in prices shared with ``elecprice.smard``
 
 <!-- pyml disable line-length -->
@@ -116,6 +118,10 @@
    }
 ```
 <!-- pyml enable line-length -->
+
+<!-- config-table aeoz.prediction.feedintariffsmard.FeedInTariffSMARDCommonSettings end -->
+
+<!-- config-table aeoz.prediction.feedintariffimport.FeedInTariffImportCommonSettings begin -->
 
 ### Common settings for feed in tariff data import from file or JSON string
 
@@ -147,6 +153,10 @@
    }
 ```
 <!-- pyml enable line-length -->
+
+<!-- config-table aeoz.prediction.feedintariffimport.FeedInTariffImportCommonSettings end -->
+
+<!-- config-table aeoz.prediction.feedintarifffixed.FeedInTariffFixedCommonSettings begin -->
 
 ### Common settings for elecprice fixed price
 
@@ -200,6 +210,10 @@
 ```
 <!-- pyml enable line-length -->
 
+<!-- config-table aeoz.prediction.feedintarifffixed.FeedInTariffFixedCommonSettings end -->
+
+<!-- config-table aeoz.prediction.feedintariffenergycharts.FeedInTariffEnergyChartsCommonSettings begin -->
+
 ### Common settings for Energy-Charts feed-in tariff provider
 
 <!-- pyml disable line-length -->
@@ -228,6 +242,10 @@
    }
 ```
 <!-- pyml enable line-length -->
+
+<!-- config-table aeoz.prediction.feedintariffenergycharts.FeedInTariffEnergyChartsCommonSettings end -->
+
+<!-- config-table aeoz.prediction.feedintariffdvhubonline.FeedInTariffDvhubOnlineCommonSettings begin -->
 
 ### Common settings for the dvhub.online feed-in tariff provider
 
@@ -259,3 +277,5 @@
    }
 ```
 <!-- pyml enable line-length -->
+
+<!-- config-table aeoz.prediction.feedintariffdvhubonline.FeedInTariffDvhubOnlineCommonSettings end -->

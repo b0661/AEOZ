@@ -13,6 +13,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   a picture of the device (`GET /v1/control/types/{controller_type}/image`). The picture is the
   vendor's: the AEOZ application fetches it once from the vendor's site and serves it from its
   local cache afterwards, also offline.
+- The configuration reference has a settings table for every entry of a collection keyed by id,
+  with an example where the field examples make a valid one: the device controllers of the Control adapter, the batteries,
+  electric vehicles, inverters, home appliances and heat sources, the measurement channels, and
+  the thermal and presence zones.
 
 ### Fixed
 

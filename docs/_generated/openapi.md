@@ -1,9 +1,9 @@
-# EOS
+# AEOZ
 
-**Version**: `v0.4.0`
+**Version**: `v0.4.0.dev2612180400735557`
 
 <!-- pyml disable line-length -->
-**Description**: This project provides a comprehensive solution for simulating and optimizing an energy system based on renewable energy sources. With a focus on photovoltaic (PV) systems, battery storage (batteries), load management (consumer requirements), heat pumps, electric vehicles, and consideration of electricity price data, this system enables forecasting and optimization of energy flow and costs over a specified period.
+**Description**: AEOZ provides an Energy Optimization System (EOS). The EOS is a comprehensive solution for simulating and optimizing an energy system based on renewable energy sources. With a focus on photovoltaic (PV) systems, battery storage (batteries), load management (consumer requirements), heat pumps, electric vehicles, and consideration of electricity price data, this system enables forecasting and optimization of energy flow and costs over a specified period.
 
 ## Currency Information
 
@@ -855,6 +855,32 @@ Raises:
 - **200**: Successful Response
 
 - **422**: Validation Error
+
+---
+
+## GET /v1/energy-management/optimization/preparation-log
+
+<!-- pyml disable line-length -->
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_energy_management_optimization_preparation_log_get_v1_energy-management_optimization_preparation-log_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_energy_management_optimization_preparation_log_get_v1_energy-management_optimization_preparation-log_get)
+<!-- pyml enable line-length -->
+
+Fastapi Energy Management Optimization Preparation Log Get
+
+<!-- pyml disable line-length -->
+```python
+"""
+Get the problems the parameter preparation of the latest optimization run met.
+
+The parameter preparation never fails: an invalid or missing input gets a fallback. The log
+lists these problems with the fallback applied or the part left out. It is empty when the
+preparation met no problems, and it is kept even if the optimization run failed afterwards.
+"""
+```
+<!-- pyml enable line-length -->
+
+**Responses**:
+
+- **200**: Successful Response
 
 ---
 

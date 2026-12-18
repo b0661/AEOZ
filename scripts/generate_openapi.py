@@ -1,5 +1,5 @@
 #!.venv/bin/python
-"""This module generates the OpenAPI specification for the EOS application  defined in `aeoz.server.eos`.
+"""This module generates the OpenAPI specification of the AEOZ application `aeoz.applications.aeoz.main`.
 
 The script can be executed directly to generate the OpenAPI specification
 either to the standard output or to a specified file.
@@ -26,9 +26,9 @@ PROJECT_ROOT = Path(__file__).parent.parent
 SRC_DIR = PROJECT_ROOT / "src"
 sys.path.insert(0, str(SRC_DIR))
 
+from aeoz.applications.aeoz.main import app
 from aeoz.config.config import ConfigEOS
 from aeoz.core.coreabc import get_config
-from aeoz.server.eos import app
 
 
 def generate_openapi() -> dict:

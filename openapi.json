@@ -1,14 +1,14 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "EOS",
+    "title": "AEOZ",
     "summary": "Comprehensive solution for simulating and optimizing an energy system based on renewable energy sources",
-    "description": "This project provides a comprehensive solution for simulating and optimizing an energy system based on renewable energy sources. With a focus on photovoltaic (PV) systems, battery storage (batteries), load management (consumer requirements), heat pumps, electric vehicles, and consideration of electricity price data, this system enables forecasting and optimization of energy flow and costs over a specified period.\n\n## Currency Information\n\nAll monetary values in this API are expressed in the locally configured currency of the EOS installation. The system is designed to work with any currency (e.g., EUR, SEK, CHF, USD, GBP, etc.). Each installation uses a single, consistent currency throughout all endpoints and responses.\n\nValues are given in whole currency units, not in hundredth subunits: a value of `0.0003` in an installation configured for Euro means 0.0003 EUR/Wh (i.e. 0.30 EUR/kWh), never cents. The same applies to all totals (e.g. `total_costs` of `1.5` = 1.50 EUR).\n\nField names containing cost, price, revenue, tariff, or similar monetary terms (e.g., `total_costs`, `electricity_price_per_wh`, `revenue_per_hour`) represent amounts in the configured currency, without explicit currency designation in the field name to maintain currency-neutrality.\n\n## Deprecated Field Names\n\nThe genetic optimization API fields were renamed from German to English. For backward compatibility the old German field names (e.g. `gesamtlast`, `pv_prognose_wh`, `Gesamtbilanz_Euro`) are still accepted on input and are emitted in responses alongside the English names, marked as deprecated in the schema. They will be removed in a future release \u2014 new clients should use the English field names only.\n",
+    "description": "AEOZ provides an Energy Optimization System (EOS). The EOS is a comprehensive solution for simulating and optimizing an energy system based on renewable energy sources. With a focus on photovoltaic (PV) systems, battery storage (batteries), load management (consumer requirements), heat pumps, electric vehicles, and consideration of electricity price data, this system enables forecasting and optimization of energy flow and costs over a specified period.\n\n## Currency Information\n\nAll monetary values in this API are expressed in the locally configured currency of the EOS installation. The system is designed to work with any currency (e.g., EUR, SEK, CHF, USD, GBP, etc.). Each installation uses a single, consistent currency throughout all endpoints and responses.\n\nValues are given in whole currency units, not in hundredth subunits: a value of `0.0003` in an installation configured for Euro means 0.0003 EUR/Wh (i.e. 0.30 EUR/kWh), never cents. The same applies to all totals (e.g. `total_costs` of `1.5` = 1.50 EUR).\n\nField names containing cost, price, revenue, tariff, or similar monetary terms (e.g., `total_costs`, `electricity_price_per_wh`, `revenue_per_hour`) represent amounts in the configured currency, without explicit currency designation in the field name to maintain currency-neutrality.\n\n## Deprecated Field Names\n\nThe genetic optimization API fields were renamed from German to English. For backward compatibility the old German field names (e.g. `gesamtlast`, `pv_prognose_wh`, `Gesamtbilanz_Euro`) are still accepted on input and are emitted in responses alongside the English names, marked as deprecated in the schema. They will be removed in a future release \u2014 new clients should use the English field names only.\n",
     "license": {
       "name": "Apache 2.0",
       "url": "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
-    "version": "v0.4.0"
+    "version": "v0.4.0.dev2612180400735557"
   },
   "paths": {
     "/v1/measurement/battery-capacity/{battery_id}": {
@@ -3953,6 +3953,28 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/OptimizationSolution"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/energy-management/optimization/preparation-log": {
+      "get": {
+        "tags": [
+          "energy-management"
+        ],
+        "summary": "Fastapi Energy Management Optimization Preparation Log Get",
+        "description": "Get the problems the parameter preparation of the latest optimization run met.\n\nThe parameter preparation never fails: an invalid or missing input gets a fallback. The log\nlists these problems with the fallback applied or the part left out. It is empty when the\npreparation met no problems, and it is kept even if the optimization run failed afterwards.",
+        "operationId": "fastapi_energy_management_optimization_preparation_log_get_v1_energy_management_optimization_preparation_log_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreparationLog"
                 }
               }
             }
@@ -22088,6 +22110,128 @@
         "type": "object",
         "title": "PredictionCommonSettings",
         "description": "General Prediction Configuration."
+      },
+      "PreparationIssue": {
+        "properties": {
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Timestamp",
+            "description": "When the problem was met."
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "WARNING",
+              "ERROR"
+            ],
+            "title": "Severity",
+            "description": "WARNING: the preparation used a fallback that may be intended. ERROR: an input is invalid or missing."
+          },
+          "component": {
+            "type": "string",
+            "title": "Component",
+            "description": "Configuration section or part of EOS the problem is in, e.g. 'optimization.genetic' or 'devices.batteries.battery1'.",
+            "examples": [
+              "optimization.genetic",
+              "devices.batteries.battery1"
+            ]
+          },
+          "parameter": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parameter",
+            "description": "Name of the parameter concerned, if any.",
+            "examples": [
+              "horizon_hours"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "The problem in plain words."
+          },
+          "consequence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consequence",
+            "description": "Fallback the preparation applied or what it left out, if known.",
+            "examples": [
+              "Default value 48 used."
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "timestamp",
+          "severity",
+          "component",
+          "message"
+        ],
+        "title": "PreparationIssue",
+        "description": "A problem the parameter preparation met, and what it did about it."
+      },
+      "PreparationLog": {
+        "properties": {
+          "algorithm": {
+            "type": "string",
+            "title": "Algorithm",
+            "description": "Optimization algorithm of the run."
+          },
+          "start_datetime": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start Datetime",
+            "description": "Start of the optimization run."
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/PreparationIssue"
+            },
+            "type": "array",
+            "title": "Issues",
+            "description": "The problems, in the order they were met; at most 100."
+          },
+          "omitted": {
+            "type": "integer",
+            "title": "Omitted",
+            "description": "Number of further problems not listed because the log is full.",
+            "default": 0
+          },
+          "errors": {
+            "type": "integer",
+            "title": "Errors",
+            "description": "Number of entries of severity ERROR.",
+            "readOnly": true
+          },
+          "warnings": {
+            "type": "integer",
+            "title": "Warnings",
+            "description": "Number of entries of severity WARNING.",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "algorithm",
+          "start_datetime",
+          "errors",
+          "warnings"
+        ],
+        "title": "PreparationLog",
+        "description": "The problems the parameter preparation of the latest optimization run met."
       },
       "PresenceAbsence": {
         "properties": {

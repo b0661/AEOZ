@@ -17,10 +17,11 @@ import pytest
 
 DIR_PROJECT_ROOT = Path(__file__).parent.parent
 
-# Files that name the parent project's layout on purpose: release history, the mapping table
-# for ports and this test.
+# Files that name the parent project's layout on purpose: release history, the mapping tables
+# for ports and backports and this test.
 OLD_NAMES_ALLOWED = {
     "CHANGELOG.md",
+    "ai/skills/backport-to-parent/CONTROL.md",
     "ai/skills/backport-to-parent/SKILL.md",
     "ai/skills/parent-project-port/SKILL.md",
     # EOSdash is the dashboard of the parent project and links to its documentation.

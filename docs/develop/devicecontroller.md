@@ -52,9 +52,13 @@ readings, the SMA Sunny Tripower Smart Energy (`sma/smastpe.py`) controls a batt
    and reconnects), and `_disconnect()` is idempotent and never raises. `_read_status()` returns
    the readings that are published as shared data keys.
 4. **Write the controller.** Derive from `ControllerBase` and declare
-   `Settings: ClassVar[type[<Settings>]]`, the keys it publishes in `PROVIDED_DATA_KEYS`, and the
-   diagnostic event fields to graph in `DIAGNOSTIC_SERIES` (with `DIAGNOSTIC_GRAPHS` if the
-   automatic graphs do not fit). `_create_control_thread()` creates the thread and passes
+   `Settings: ClassVar[type[<Settings>]]`, the device in `DEVICE_DESCRIPTION`, the keys it
+   publishes in `PROVIDED_DATA_KEYS`, and the diagnostic event fields to graph in
+   `DIAGNOSTIC_SERIES` (with `DIAGNOSTIC_GRAPHS` if the automatic graphs do not fit). The
+   device description names the vendor, the product, the vendor's product page, the URL of the
+   vendor's picture of the device (PNG, JPEG, GIF or WebP) and the device page. AEOZdash shows
+   the picture and links the device page next to the controller; the AEOZ application fetches
+   the picture once and serves it from its local cache. `_create_control_thread()` creates the thread and passes
    `self._thread_kwargs()`. A controller that controls overrides `_emplan_to_commands()` when the
    plan needs more than the mapping of the base class.
 5. **Register the type.** Add the settings class to the `ControllerSettings` union in

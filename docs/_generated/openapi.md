@@ -1,6 +1,6 @@
 # AEOZ
 
-**Version**: `v0.4.0.dev2612180400735557`
+**Version**: `v0.4.0.dev2612180662653670`
 
 <!-- pyml disable line-length -->
 **Description**: AEOZ provides an Energy Optimization System (EOS). The EOS is a comprehensive solution for simulating and optimizing an energy system based on renewable energy sources. With a focus on photovoltaic (PV) systems, battery storage (batteries), load management (consumer requirements), heat pumps, electric vehicles, and consideration of electricity price data, this system enables forecasting and optimization of energy flow and costs over a specified period.
@@ -750,6 +750,66 @@ Return the configured device controllers with their state, sorted by device id.
 **Responses**:
 
 - **200**: Successful Response
+
+---
+
+## GET /v1/control/types
+
+<!-- pyml disable line-length -->
+**Links**: [local](http://localhost:8603/docs#/default/get_controller_types_v1_control_types_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/get_controller_types_v1_control_types_get)
+<!-- pyml enable line-length -->
+
+Get Controller Types
+
+<!-- pyml disable line-length -->
+```python
+"""
+Return the registered controller types with their devices, sorted by controller type.
+
+Lists every type, configured or not, e.g. for the Config tab.
+"""
+```
+<!-- pyml enable line-length -->
+
+**Responses**:
+
+- **200**: Successful Response
+
+---
+
+## GET /v1/control/types/{controller_type}/image
+
+<!-- pyml disable line-length -->
+**Links**: [local](http://localhost:8603/docs#/default/get_controller_type_image_v1_control_types__controller_type__image_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/get_controller_type_image_v1_control_types__controller_type__image_get)
+<!-- pyml enable line-length -->
+
+Get Controller Type Image
+
+<!-- pyml disable line-length -->
+```python
+"""
+Return the picture of the device a controller type drives.
+
+The picture is the vendor's. It is fetched from the vendor once and served from the local
+cache afterwards (ADR 0018). While it cannot be fetched, e.g. offline, the answer is 404 and
+a fetch is tried again after a back-off.
+
+Raises:
+    EOSProblem: 404 if the controller type is unknown, has no device picture, or the
+        picture is not available.
+"""
+```
+<!-- pyml enable line-length -->
+
+**Parameters**:
+
+- `controller_type` (path, required): Controller type, e.g. 'sma:energy-meter'.
+
+**Responses**:
+
+- **200**: The picture of the device.
+
+- **422**: Validation Error
 
 ---
 

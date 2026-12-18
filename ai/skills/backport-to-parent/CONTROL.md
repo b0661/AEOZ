@@ -43,8 +43,8 @@ pictures and documentation links, and the meter badge.
 | AEOZdash `components.DeviceType`, the `.aeozdash-device*` styles of `theme.py` | `server/dash/components.py`, the EOSdash assets | adapt with D2 |
 | `UiHint.item_types_path` and its use in `mapcard` (AEOZ 8e0a9fef), on top of the configuration forms below | `server/dash/uihints.py`, `mapcard.py` | adapt with D2 |
 | `scripts/generate_config_md.py`: tables of collections keyed by id (AEOZ 49bd25c4) | `scripts/generate_config_md.py` | decision D3 |
-| `docs/eos/adapter/adaptercontrol.md`, `docs/develop/adaptcontrol.md` | same paths | adapt |
-| device pages `docs/eos/adapter/control/*.md` | same paths | decision D3 |
+| `docs/eos/adapter/adaptercontrol.md`, `docs/develop/adaptcontrol.md` | `docs/akkudoktoreos/adapter/adaptercontrol.md`, `docs/develop/adaptcontrol.md` | adapt |
+| device pages `docs/eos/adapter/control/*.md` | `docs/akkudoktoreos/adapter/control/*.md` | decision D3 |
 | `docs/develop/devicecontroller.md`, `ai/skills/device-controller/` | same paths | decision D4 |
 | ADRs 0012 (measurement mapping), 0013 (BYD Battery-Box), 0018 (device pictures) | the numbers after the parent's highest | adapt with their code |
 | `tests/test_adaptcontrol*.py`, `test_serverrestcontrol.py`, `test_eosdashcontrol.py`, test data `tests/testdata/bydbatterybox_*` | same names | adapt |
@@ -72,6 +72,10 @@ Put these to the user with the task plan, each with a recommendation:
   adds a skill there.
 - **D5 Split.** One pull request or a stack, e.g. controllers and adapter with the measurement
   mapping, then the REST API, then the Control tab, then pictures and device pages.
+- **D6 BYD Battery-Box monitor.** It only watches the battery, but writes the mailbox requests of
+  its BMU (AEOZ ADR 0013): include it, or leave it for later.
+- **D7 Diagnostics tools.** The command line tools that check a device before it is configured:
+  include them with their controllers, or leave them out.
 
 ## Acceptance
 

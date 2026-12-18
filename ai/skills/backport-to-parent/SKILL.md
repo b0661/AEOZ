@@ -28,6 +28,9 @@ writing the task plan.
 - **A backport branch is `backport/<topic>`**, created from `eosmain`. A backport split into
   stacked pull requests uses `backport/<topic>-<n>-<part>`, each branch based on the one before;
   git refuses `backport/<topic>` next to `backport/<topic>/<part>`.
+  The parent's commitizen `branch_pattern` allows only `feat|fix|chore|docs|refactor|test/...`:
+  a `backport/` branch fails its local pre-push hook (not its CI). Ask the user before the first
+  push.
 - **`b0661/AEOZ` is a GitHub fork of `Akkudoktor-EOS/EOS`**: the branch is pushed to `origin`, and
   the pull request is opened on `Akkudoktor-EOS/EOS` with head `b0661:backport/<topic>`.
 - **A worktree and a venv of its own**: `git worktree add ~/.cache/aeoz-backport-<topic>-wt
@@ -90,6 +93,9 @@ The **leak check** passes when both commands print nothing:
 git diff eosmain...HEAD | grep -iE '^\+.*aeoz' | grep -v 'Backported-from:'
 git log eosmain..HEAD --format=%B | grep -i aeoz | grep -v 'Backported-from:'
 ```
+
+It catches names, not numbers. Grep the diff also for each AEOZ ADR number and link that the task
+plan renumbers, and for the AEOZ ports: a kept `ADR 0012` names a different ADR in the parent.
 
 ## Steps
 

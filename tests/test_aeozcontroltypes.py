@@ -1,5 +1,6 @@
 """Tests for the controller types of the AEOZ application API and their device pictures."""
 
+from pathlib import Path
 from typing import Iterator, Optional
 
 import pytest
@@ -19,6 +20,8 @@ from aeoz.applications.aeoz.api.controlpicture import (
 )
 from aeoz.applications.aeoz.api.error import register_problem_handlers
 from aeoz.core.cache import CacheFileStore
+
+DIR_DOCS = Path(__file__).parent.parent / "docs"
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 16
 JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 16
@@ -78,6 +81,34 @@ class TestControllerTypes:
             assert device is not None, controller_type
             assert device.image_url.startswith("https://"), controller_type
             assert device.product_url.startswith("https://"), controller_type
+
+    def test_every_type_has_a_device_page_named_after_its_module(self) -> None:
+        for controller_type, controller_class in controller_types().items():
+            device = controller_class.DEVICE_DESCRIPTION
+            assert device is not None, controller_type
+            module_name = controller_class.__module__.rsplit(".", 1)[-1]
+            assert device.doc_page == f"eos/adapter/control/{module_name}", controller_type
+            assert (DIR_DOCS / f"{device.doc_page}.md").is_file(), controller_type
+
+    def test_device_page_shows_the_picture_of_the_description(self) -> None:
+        for controller_type, controller_class in controller_types().items():
+            device = controller_class.DEVICE_DESCRIPTION
+            assert device is not None, controller_type
+            page = (DIR_DOCS / f"{device.doc_page}.md").read_text(encoding="utf-8")
+            assert f"```{{figure}} {device.image_url}\n" in page, controller_type
+            assert f":target: {device.product_url}\n" in page, controller_type
+            assert f"`{controller_type}`" in page, controller_type
+
+    def test_device_page_includes_the_generated_settings_table(self) -> None:
+        for controller_type, controller_class in controller_types().items():
+            device = controller_class.DEVICE_DESCRIPTION
+            assert device is not None, controller_type
+            settings = controller_class.Settings
+            marker = f"config-table {settings.__module__}.{settings.__qualname__}"
+            page = (DIR_DOCS / f"{device.doc_page}.md").read_text(encoding="utf-8")
+            assert f":start-after: <!-- {marker} begin -->" in page, controller_type
+            generated = (DIR_DOCS / "_generated" / "configadapter.md").read_text(encoding="utf-8")
+            assert f"<!-- {marker} begin -->" in generated, controller_type
 
     def test_types_are_listed_with_their_devices(self, client: TestClient) -> None:
         response = client.get("/v1/control/types")

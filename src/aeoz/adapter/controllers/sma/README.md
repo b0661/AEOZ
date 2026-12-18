@@ -1,51 +1,49 @@
-# SMA EMETER-20 Speedwire reader
+# SMA device controllers
 
-Independent Python implementation of the documented SMA Energy Meter
-Speedwire protocol, intended as a starting point for Apache-licensed projects.
+Developer notes. How to prepare, connect and configure the devices, and what the controllers
+provide, is on the device pages of the documentation:
+
+- [SMA Energy Meter](../../../../../docs/eos/adapter/control/smaenergymeter.md)
+  (`sma:energy-meter`)
+- [SMA Sunny Tripower Smart Energy](../../../../../docs/eos/adapter/control/smastpe.md)
+  (`sma:sunny-tripower-smart-energy`)
+
+How to add or change a controller: `docs/develop/devicecontroller.md`.
 
 ## Files
 
-- `smaspeedwire.py`: packet/tag parser, OBIS decoder and UDP multicast listener.
-- `test_adapterinvertersmaspeedwire.py`: synthetic unit tests; no physical meter required.
+- `smaspeedwire.py`: Speedwire packet and tag parser, OBIS decoder and UDP multicast listener of
+  the SMA Energy Meter protocol. `python -m aeoz.adapter.controllers.sma.smaspeedwire` prints the
+  decoded telegrams.
+- `smaenergymeter.py`: controller `sma:energy-meter` on top of the listener.
+- `smastpe.py`: controller `sma:sunny-tripower-smart-energy`: settings, control thread, mode
+  mapping and register access. The module docstring describes the control methods.
+- `smastpepid.py`: grid power controller (PID) and PV limiter of the STP-SE.
+- `smastpediagnostics.py`: diagnostics tool of the STP-SE, not used by EOS.
+- Tests: `tests/test_adaptcontrolsmaspeedwire.py`, `test_adaptcontrolsmaenergymeter.py`,
+  `test_adaptcontrolsmastpe.py`, `test_adaptcontrolsmastpepid.py`,
+  `test_adaptcontrolsmastpediagnostics.py`.
 
-## Run
+## Speedwire decoder
 
-Requires Python 3.10+ and no third-party packages.
+Independent implementation of the published SMA Energy Meter protocol:
+[EMETER-Protokoll-TI-en-10](https://developer.sma.de/fileadmin/content/www.developer.sma.de/docs/EMETER-Protokoll-TI-en-10.pdf).
+It does not include code copied from GPL implementations.
 
-```bash
-python3 -m unittest -v
-python3 sma_speedwire.py
-```
+- Structure: outer SMA tag envelope, Tag0, SMA Net 2 tag, protocol ID `0x6069`, meter address,
+  wrapping millisecond ticker, and OBIS/value records.
+- The ticker is a device-relative millisecond counter, not a Unix timestamp. `received_at` is the
+  local UTC receive time.
+- Unknown standard measurement indexes are consumed and omitted from the named measurements.
+  Unsupported measurement types are rejected rather than guessed.
+- Energy counters are converted from watt-seconds to kWh (kvarh, kVAh); power stays in W, current
+  and voltage are converted from mA and mV, the power factor is divided by 1000.
+- The test telegrams are synthetic: they test the parser mechanics, not a capture of a real
+  meter.
 
-Set `interface_ip` in `main()` to the local IPv4 address of the network
-interface connected to the meter if multicast interface selection is needed.
+## STP-SE registers
 
-Inspect the network if no readings arrive:
-
-```bash
-sudo tcpdump -ni any 'udp port 9522'
-```
-
-## Notes and limitations
-
-- The decoder follows the published SMA Energy Meter protocol structure:
-  outer SMA tag envelope, Tag0, SMA Net 2 tag, protocol ID `0x6069`, meter
-  address, wrapping millisecond ticker, and OBIS/value records.
-- The ticker is a device-relative millisecond counter, not a Unix timestamp.
-  `received_at` is the local UTC receive time.
-- Unknown standard measurement indexes are consumed safely and omitted from
-  the named measurement list. Unsupported standard measurement types are
-  rejected rather than guessed.
-- Energy counters are converted from watt-seconds to kWh (or corresponding
-  kvarh/kVAh labels). Instantaneous power is kept in watts; current and voltage
-  are converted from mA/mV; power factor is divided by 1000.
-- Test packets are synthetic and test the parser mechanics, not a capture from
-  a physical EMETER-20. Validate field values against a real packet capture
-  before using them for control decisions.
-- This implementation is independently written from the published protocol
-  description; it does not include code copied from GPL implementations.
-  Review the applicable SMA documentation terms and your project's legal
-  requirements before distribution.
-
-Protocol reference:
-https://developer.sma.de/fileadmin/content/www.developer.sma.de/docs/EMETER-Protokoll-TI-en-10.pdf
+Register reference used:
+[ha-modbus-akku-adapter](https://github.com/Optic00/ha-modbus-akku-adapter/blob/main/docs/modbus-register-referenz.md)
+(community). The diagnostics tool reads every register the controller uses and further status
+registers, decoded and with the raw words.

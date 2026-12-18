@@ -453,6 +453,7 @@ The limit is a persistent parameter of the inverter, so the defaults write rarel
 | grid_power_key | `str` | `rw` | `required` | Shared data key `<device_id>:<key>` of the grid power in W, positive when drawing from the grid. Used by the grid power controller, typically the 'grid_net_w' value of an SMA Energy Meter device. |
 | grid_power_max_age_s | `float` | `rw` | `3.0` | Maximum age in seconds of the grid power. Older values are not used for control, the battery is held at 0 W. |
 | host | `str` | `rw` | `required` | Host name or IP address of the inverter (Modbus TCP). |
+| inverter_grid_meter | `Literal['auto', 'present', 'absent']` | `rw` | `auto` | Grid connection point meter registered in the inverter, which the modes the inverter regulates itself need. 'auto': detected on every connect from the grid power the inverter reports (a heuristic, not yet verified on a real STP-SE). 'present' or 'absent' overrides the detection. Without a meter the grid power controller and battery setpoints take over. |
 | measurement_max_age_s | `float` | `rw` | `60.0` | Maximum age in seconds of a reading of this controller to be written to the measurement store (see `adapter.control.*_data_keys`). Older values are skipped. |
 | port | `int` | `rw` | `502` | Modbus TCP port. |
 | pv_curtailment | `Optional[aeoz.adapter.controllers.sma.smastpe.SmaPvCurtailmentSettings]` | `rw` | `None` | Let the mode NON_EXPORT curtail PV production when the battery cannot take the surplus. Needs the inverter parameter 'active power limitation mode' (register 40210) set to plant control (1079). None: no PV curtailment. |
@@ -481,6 +482,7 @@ The limit is a persistent parameter of the inverter, so the defaults write rarel
                        "battery_id": "battery1",
                        "grid_power_key": "meter1:grid_net_w",
                        "grid_power_max_age_s": 3.0,
+                       "inverter_grid_meter": "auto",
                        "pv_curtailment": null
                    }
                }
@@ -510,6 +512,7 @@ The limit is a persistent parameter of the inverter, so the defaults write rarel
                        "battery_id": "battery1",
                        "grid_power_key": "meter1:grid_net_w",
                        "grid_power_max_age_s": 3.0,
+                       "inverter_grid_meter": "auto",
                        "pv_curtailment": null,
                        "shared_data_keys": [
                            "ac_power_w",

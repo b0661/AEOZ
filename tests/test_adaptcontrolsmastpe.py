@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any, Callable, NamedTuple, Optional, cast
 
 import pytest
+from loguru import logger
 
 from aeoz.adapter.controllers import controlabc
 from aeoz.adapter.controllers.controlabc import (
@@ -93,6 +94,11 @@ def s32(value: float) -> list[int]:
     return list(s.ModbusTcpClient.convert_to_registers(int(value), s._DATATYPE.INT32, word_order="big"))
 
 
+def u32_nan() -> list[int]:
+    """A U32 value the inverter reports as not available."""
+    return [0xFFFF, 0xFFFF]
+
+
 class FakeInverter:
     """STP-SE with a battery, PV and a house load.
 
@@ -117,11 +123,13 @@ class FakeInverter:
         wmod: int = 1079,
         limit_percent: int = 100,
         limit_na: bool = False,
+        meter: bool = True,
     ) -> None:
         self.pv_w, self.load_w, self.soc, self.temp_c = pv_w, load_w, soc, temp_c
         self.cap_wh, self.max_charge, self.max_discharge = cap_wh, max_charge, max_discharge
         self.rated_w, self.eff, self.tau_s = rated_w, eff, tau_s
         self.wmod, self.limit_percent, self.limit_na = wmod, limit_percent, limit_na
+        self.meter = meter  # grid connection point meter registered in the inverter
         self.bat_dc_w = 0.0
         self.setpoint_w = 0
         self.external_active = False
@@ -159,6 +167,9 @@ class FakeInverter:
         put(s.REG_BAT_MAX_CHARGE, u32(self.max_charge))
         put(s.REG_BAT_MAX_DISCHARGE, u32(self.max_discharge))
         put(s.REG_PV_WMOD, u32(self.wmod))
+        # Grid power of the meter of the inverter, NaN without a meter.
+        put(s.REG_METER_GRID_IMPORT, u32(max(0.0, -self.grid_export_w)) if self.meter else u32_nan())
+        put(s.REG_METER_GRID_EXPORT, u32(max(0.0, self.grid_export_w)) if self.meter else u32_nan())
         regs[s.REG_PV_LIMIT_PERCENT] = 0x8000 if self.limit_na else self.limit_percent
         return [regs[address + k] for k in range(count)]
 
@@ -183,6 +194,7 @@ def make_thread(
     pv: Optional[PvLimiterSettings] = None,
     log: Optional[ControlDiagnosticLog] = None,
     profile: BatteryProfile | s.SmaBatterySource = GENERIC_LFP_PROFILE,
+    inverter_grid_meter: s.InverterGridMeter = "auto",
 ) -> tuple[s.SmaStpeControl, ControlSharedDataStore]:
     """Control thread on the fake inverter, connected (battery limits read).
 
@@ -201,6 +213,7 @@ def make_thread(
         else profile,
         grid_power_key=GRID_KEY,
         pv_limiter_settings=pv,
+        inverter_grid_meter=inverter_grid_meter,
     )
     thread._read_input_registers = lambda address, count=2: inverter.registers(address, count)  # type: ignore[method-assign]
     thread._read_holding_registers = lambda address, count=2: inverter.registers(address, count)  # type: ignore[method-assign]
@@ -1361,7 +1374,8 @@ class TestConnect:
         thread._read_holding_registers = read_holding  # type: ignore[method-assign]
         thread._read_input_registers = read_input  # type: ignore[method-assign]
         thread._connect()
-        assert calls == ["holding"]
+        # battery limits; then the grid power of the inverter, to detect its meter
+        assert calls == ["holding", "input"]
 
     def test_inverter_readings_use_four_block_reads(self) -> None:
         inverter = FakeInverter(pv_w=1200, soc=63, temp_c=21.5)
@@ -1776,3 +1790,178 @@ class TestSmaStpeDiagnostics:
         with_points = {key for key in view.series if len(view.get_series(key)) > 0}
         assert with_points == {"command_received.mode", "command_received.operation_factor"}
         assert view.get_series("command_received.mode").iloc[-1] == "IDLE"
+
+
+# ---------------------------------------------------------------------------
+# Without a grid connection point meter in the inverter
+# ---------------------------------------------------------------------------
+class TestInverterGridMeter:
+    @pytest.mark.parametrize(
+        ("meter", "setting", "present"),
+        [
+            (True, "auto", True),
+            (False, "auto", False),
+            (True, "absent", False),
+            (False, "present", True),
+        ],
+    )
+    def test_meter_is_detected_or_configured(
+        self, meter: bool, setting: s.InverterGridMeter, present: bool
+    ) -> None:
+        log = _log()
+        thread, _ = make_thread(FakeInverter(meter=meter), log=log, inverter_grid_meter=setting)
+        events = [e.data for e in log.drain() if e.event == "inverter_grid_meter"]
+        assert events[-1]["present"] is present
+        assert events[-1]["source"] == ("detected" if setting == "auto" else "configured")
+        assert thread._read_status()[s.INVERTER_GRID_METER] == ("present" if present else "absent")
+
+    def test_refused_register_counts_as_no_meter(self) -> None:
+        inverter = FakeInverter()
+        thread, _ = make_thread(inverter)
+        original = thread._read_input_registers
+
+        def read_input(address: int, count: int = 2) -> list[int]:
+            if address == s.REG_METER_GRID_IMPORT:
+                raise OSError("illegal data address")
+            return original(address, count)
+
+        thread._read_input_registers = read_input  # type: ignore[method-assign]
+        thread._connect()
+        assert thread._read_status()[s.INVERTER_GRID_METER] == "absent"
+
+    def test_refused_register_is_warned_once(self) -> None:
+        inverter = FakeInverter()
+        thread, _ = make_thread(inverter)
+        original = thread._read_input_registers
+
+        def read_input(address: int, count: int = 2) -> list[int]:
+            if address == s.REG_METER_GRID_IMPORT:
+                raise OSError("illegal data address")
+            return original(address, count)
+
+        thread._read_input_registers = read_input  # type: ignore[method-assign]
+        messages: list[str] = []
+        sink = logger.add(lambda message: messages.append(message.record["message"]), level="WARNING")
+        try:
+            thread._connect()
+            thread._connect()
+        finally:
+            logger.remove(sink)
+        assert len([m for m in messages if "not readable, assuming no meter" in m]) == 1
+
+    def test_meter_is_detected_again_on_reconnect(self) -> None:
+        inverter = FakeInverter(meter=False)
+        thread, _ = make_thread(inverter)
+        inverter.meter = True
+        thread._connect()
+        assert thread._read_status()[s.INVERTER_GRID_METER] == "present"
+
+    def test_result_is_logged_once(self) -> None:
+        messages: list[str] = []
+        sink = logger.add(lambda message: messages.append(message.record["message"]), level="INFO")
+        try:
+            thread, _ = make_thread(FakeInverter(meter=False))
+            thread._connect()
+        finally:
+            logger.remove(sink)
+        meter = [m for m in messages if "grid connection point meter" in m]
+        assert len(meter) == 1 and "no grid connection point meter" in meter[0]
+
+    @pytest.mark.parametrize(
+        ("mode", "method"),
+        [
+            (Mode.IDLE, "forced"),
+            (Mode.SELF_CONSUMPTION, "pid"),
+            (Mode.PEAK_SHAVING, "pid"),
+            (Mode.NON_EXPORT, "pid"),
+            (Mode.GRID_SUPPORT_EXPORT, "forced"),
+            (Mode.GRID_SUPPORT_IMPORT, "forced"),
+            (Mode.FORCED_CHARGE, "forced"),
+            (Mode.FORCED_DISCHARGE, "forced"),
+            (Mode.FAULT, "forced"),
+            (Mode.FREQUENCY_REGULATION, "forced"),
+            (Mode.RAMP_RATE_CONTROL, "forced"),
+            (Mode.RESERVE_BACKUP, "forced"),
+            (Mode.OUTAGE_SUPPLY, "forced"),
+        ],
+    )
+    def test_method_without_meter(self, mode: Mode, method: str) -> None:
+        assert s.control_method(mode, inverter_meter=False) == method
+        assert s.control_method(mode, inverter_meter=True) == s.SMA_MODE_MAPPING[mode].method
+
+    def apply(self, mode: Mode, factor: float, **inverter_args: Any) -> FakeInverter:
+        inverter = FakeInverter(meter=False, **inverter_args)
+        thread, shared = make_thread(inverter)
+        publish_grid(shared, inverter)
+        inverter.writes.clear()
+        thread._apply_command(command(mode, factor))
+        return inverter
+
+    @pytest.mark.parametrize("mode", [Mode.IDLE, Mode.FAULT, Mode.OUTAGE_SUPPLY])
+    def test_modes_that_hold_the_battery_set_0_w(self, mode: Mode) -> None:
+        inverter = self.apply(mode, 1.0, pv_w=3000)
+        assert inverter.external_active and inverter.setpoint_w == 0
+        assert s.REG_WCTL_SPT in inverter.addresses_written()
+
+    def test_non_export_holds_the_grid_like_with_a_meter(self) -> None:
+        inverter = self.apply(Mode.NON_EXPORT, 1.0, load_w=1000)
+        assert inverter.external_active and inverter.setpoint_w > 0
+
+    @pytest.mark.parametrize(
+        ("mode", "factor", "setpoint_w"),
+        [(Mode.FORCED_CHARGE, 0.4, -2000), (Mode.FORCED_DISCHARGE, 0.5, 2250)],
+    )
+    def test_forced_modes_are_unchanged(self, mode: Mode, factor: float, setpoint_w: int) -> None:
+        inverter = self.apply(mode, factor)
+        assert inverter.external_active and inverter.setpoint_w == setpoint_w
+
+    def test_grid_support_export_discharges_at_the_factor(self) -> None:
+        inverter = self.apply(Mode.GRID_SUPPORT_EXPORT, 0.5)
+        assert inverter.external_active and inverter.setpoint_w == 2250
+
+    def test_grid_support_import_charges_at_the_factor(self) -> None:
+        inverter = self.apply(Mode.GRID_SUPPORT_IMPORT, 0.4)
+        assert inverter.external_active and inverter.setpoint_w == -2000
+
+    @pytest.mark.parametrize("mode", [Mode.SELF_CONSUMPTION, Mode.PEAK_SHAVING])
+    def test_self_consumption_answers_the_import_with_discharge(self, mode: Mode) -> None:
+        inverter = self.apply(mode, 1.0, load_w=1000)
+        assert inverter.external_active and inverter.setpoint_w > 0
+        # the external setpoint is in charge, not the inverter
+        assert inverter.addresses_written()[-1] == s.REG_WCTL_SPT
+
+    def test_safe_state_holds_the_battery_at_0_w(self) -> None:
+        inverter = FakeInverter(meter=False)
+        thread, _ = make_thread(inverter)
+        inverter.writes.clear()
+        thread._enter_safe_state()
+        assert inverter.external_active and inverter.setpoint_w == 0
+
+    def test_shutdown_only_deactivates_the_external_setpoint(self) -> None:
+        inverter = FakeInverter(meter=False)
+        thread, _ = make_thread(inverter)
+        thread._apply_command(command(Mode.FORCED_CHARGE, 0.5))
+        inverter.writes.clear()
+        thread._on_shutdown()
+        assert inverter.addresses_written() == [s.REG_WCTL_ACT]
+        assert not inverter.external_active
+
+    def test_shutdown_with_meter_hands_over_to_the_inverter(self) -> None:
+        inverter = FakeInverter()
+        thread, _ = make_thread(inverter)
+        inverter.writes.clear()
+        thread._on_shutdown()
+        assert inverter.addresses_written() == [s.REG_WCTL_ACT, s.REG_BMS_BLOCK, s.REG_BMS_OPMOD]
+
+    @pytest.mark.parametrize("setting", ["auto", "present", "absent"])
+    def test_setting_reaches_the_control_thread(self, setting: s.InverterGridMeter) -> None:
+        controller = s.SmaStpe(
+            "inv1",
+            ControlSharedDataStore(),
+            _log(),
+            make_settings(inverter_grid_meter=setting),
+        )
+        assert controller._create_control_thread()._inverter_grid_meter == setting
+
+    def test_setting_defaults_to_auto(self) -> None:
+        assert make_settings().inverter_grid_meter == "auto"

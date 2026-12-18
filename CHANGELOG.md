@@ -19,6 +19,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   the thermal and presence zones.
 - AEOZdash shows a picture of the device and a link to its device page next to the device
   controller in the Control tab and on the controller cards of the Config tab.
+- The SMA Sunny Tripower Smart Energy controller detects on connect whether a grid connection
+  point meter is registered at the inverter. Without one, its own grid power controller and
+  battery setpoints replace the modes the inverter would regulate itself (`SELF_CONSUMPTION`,
+  `PEAK_SHAVING`, the grid support modes, `IDLE` and the safe state). The new setting
+  `inverter_grid_meter` overrides the detection. The result is logged, shown in the status and
+  as a badge in AEOZdash, and reported by the diagnostics tool.
 - Every controller type of the Control adapter has a device page in the documentation, all with
   the same structure: device, preparing the device, connection, configuration, shared data keys,
   readings as measurements, control behaviour, diagnostics tool, troubleshooting and sources.

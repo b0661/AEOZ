@@ -170,6 +170,16 @@ class TestStatus:
         assert "1234.5 W" in html
         assert "connected" in html
 
+    @pytest.mark.parametrize(
+        ("meter", "badge"),
+        [("present", "inverter meter"), ("absent", "no inverter meter: grid power controller")],
+    )
+    def test_inverter_meter_is_shown_as_badge(
+        self, rest: RestShim, adapter: ControlAdapter, meter: str, badge: str
+    ) -> None:
+        run_inverter(adapter, data={"inverter_grid_meter": meter})
+        assert f">{badge}<" in render()
+
     def test_running_controller_without_command_is_in_its_safe_state(
         self, rest: RestShim, adapter: ControlAdapter
     ) -> None:

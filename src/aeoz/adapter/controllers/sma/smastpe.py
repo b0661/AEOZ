@@ -20,6 +20,25 @@ battery allows at its current operating point (see "Battery power limits").
 | `FAULT` | delegated | Safe state: the inverter regulates itself ("Auto", grid setpoint 0 W) |
 | `FREQUENCY_REGULATION`, `RAMP_RATE_CONTROL`, `RESERVE_BACKUP`, `OUTAGE_SUPPLY` | delegated | Not planned by EOS: safe state, as `FAULT` |
 
+Without a grid connection point meter in the inverter
+-----------------------------------------------------
+The delegated method lets the inverter regulate the grid connection point with its own meter
+(registered in the inverter's setup; the SMA Energy Meter controller of EOS is a separate link to
+the same meter). Whether the inverter has one is detected on every connect: the grid power it
+reports (registers 30865, 30867) is not available (NaN) without a meter. This heuristic is not
+confirmed by SMA and not yet verified on a real STP-SE; ``inverter_grid_meter`` overrides it.
+Without a meter (``control_method()``):
+
+| Mode | Method | SMA handling |
+|---|---|---|
+| `SELF_CONSUMPTION`, `PEAK_SHAVING` | pid | Grid power controller holds the grid at 0 W, the factor limits the battery power |
+| `GRID_SUPPORT_EXPORT` | forced | Battery setpoint = factor x maximum discharge power |
+| `GRID_SUPPORT_IMPORT` | forced | Battery setpoint as `FORCED_CHARGE` |
+| `IDLE`, `FAULT`, modes not planned by EOS, safe state | forced | Battery setpoint 0 W |
+
+The other modes are the same. On shutdown the PV limit is released and only the external setpoint
+is deactivated: the inverter returns to its own operation.
+
 Battery power limits
 --------------------
 The limits are resolved like the parameters of the optimization, from the battery device
@@ -212,6 +231,11 @@ REG_AC_POWER = 30775  # S32 W
 REG_BAT_CHARGE_POWER = 31393  # U32/FIX0/RO BatChrg.CurBatCha, W
 REG_BAT_DISCHARGE_POWER = 31395  # U32/FIX0/RO BatDsch.CurBatDsch, W
 
+# Grid connection point meter registered in the inverter (read on connect, input registers)
+REG_METER_GRID_IMPORT = 30865  # U32 W Metering.GridMs.TotWIn, NaN without a meter
+REG_METER_GRID_EXPORT = 30867  # U32 W Metering.GridMs.TotWOut, NaN without a meter
+_READ_METER_BLOCK = (REG_METER_GRID_IMPORT, 4)
+
 # Battery limits (read once on connect, holding registers)
 # - config read
 REG_BAT_NOM_CAPACITY = 40187  # U32 Wh, nominal capacity
@@ -234,6 +258,8 @@ BAT_POWER_W = "bat_power_w"  # discharge (+), charge (-)
 BAT_SOC_PERCENT = "bat_soc_percent"
 BAT_SOC_FACTOR = "bat_soc_factor"  # 0.0 .. 1.0, the unit of the EOS SoC measurement
 BAT_TEMPERATURE_C = "bat_temperature_c"
+# Status value (not a shared data key): "present" or "absent".
+INVERTER_GRID_METER = "inverter_grid_meter"
 INVERTER_KEYS = (
     AC_POWER_W,
     DC_PV_POWER_W,
@@ -342,6 +368,9 @@ class SmaPvCurtailmentSettings(SettingsBaseModel):
     )
 
 
+InverterGridMeter = Literal["auto", "present", "absent"]
+
+
 class SmaStpeSettings(ControllerBaseSettings):
     """Settings of one SMA Sunny Tripower Smart Energy."""
 
@@ -403,6 +432,19 @@ class SmaStpeSettings(ControllerBaseSettings):
                 "control, the battery is held at 0 W."
             ),
             "examples": [3.0],
+        },
+    )
+    inverter_grid_meter: InverterGridMeter = Field(
+        default="auto",
+        json_schema_extra={
+            "description": (
+                "Grid connection point meter registered in the inverter, which the modes the "
+                "inverter regulates itself need. 'auto': detected on every connect from the grid "
+                "power the inverter reports (a heuristic, not yet verified on a real STP-SE). "
+                "'present' or 'absent' overrides the detection. "
+                "Without a meter the grid power controller and battery setpoints take over."
+            ),
+            "examples": ["auto", "absent"],
         },
     )
     pv_curtailment: Optional[SmaPvCurtailmentSettings] = Field(
@@ -671,6 +713,42 @@ FORCED_MODES = frozenset(
 )
 
 
+# Modes whose battery setpoint charges or discharges at factor x maximum power (2 registers
+# method). Without a meter in the inverter, the grid support modes become such setpoints.
+CHARGE_SETPOINT_MODES = frozenset(
+    {BatteryOperationMode.FORCED_CHARGE, BatteryOperationMode.GRID_SUPPORT_IMPORT}
+)
+DISCHARGE_SETPOINT_MODES = frozenset(
+    {BatteryOperationMode.FORCED_DISCHARGE, BatteryOperationMode.GRID_SUPPORT_EXPORT}
+)
+# Without a meter in the inverter, these delegated modes hold the grid at 0 W by the grid power
+# controller.
+PID_WITHOUT_METER_MODES = frozenset(
+    {BatteryOperationMode.SELF_CONSUMPTION, BatteryOperationMode.PEAK_SHAVING}
+)
+
+
+def control_method(mode: BatteryOperationMode, inverter_meter: bool) -> SmaControlMethod:
+    """The control method of a battery operation mode.
+
+    The delegated method needs a grid connection point meter registered in the inverter. Without
+    it, the modes that hold the grid at 0 W use the grid power controller ("pid"), all other
+    delegated modes a battery setpoint ("forced"): factor x maximum power for the grid support
+    modes, 0 W for ``IDLE``, ``FAULT`` and the modes EOS does not plan.
+
+    Args:
+        mode: The battery operation mode.
+        inverter_meter: Whether the inverter has a grid connection point meter.
+
+    Returns:
+        The control method.
+    """
+    method = SMA_MODE_MAPPING[mode].method
+    if method != "delegated" or inverter_meter:
+        return method
+    return "pid" if mode in PID_WITHOUT_METER_MODES else "forced"
+
+
 def _open_delegated_params(limits: _BatteryLimits, grid_w: int = 0) -> _DelegatedParams:
     """The inverter regulates the grid connection point to `grid_w`, full battery power window."""
     return _DelegatedParams(OPMOD_AUTO, 0, limits.max_charge_w, 0, limits.max_discharge_w, grid_w)
@@ -888,11 +966,15 @@ class SmaStpeControl(ModbusTcpControllerThreadBase[SmaCommand]):
         unit_id: int = SMA_UNIT_ID,
         controller_settings: Optional[GridControllerSettings] = None,
         pv_limiter_settings: Optional[PvLimiterSettings] = None,
+        inverter_grid_meter: InverterGridMeter = "auto",
         **kwargs: Any,
     ) -> None:
         super().__init__(
             device_id, shared_data, diagnostic_log, host=host, port=port, unit_id=unit_id, **kwargs
         )
+        self._inverter_grid_meter: InverterGridMeter = inverter_grid_meter
+        # Whether the inverter has a grid connection point meter; set in _connect().
+        self._inverter_meter: Optional[bool] = None
         self._prefix = f"{device_id}:"
         self._battery_source = battery
         # The context in effect; None: none usable yet, the battery is held at 0 W.
@@ -1059,6 +1141,7 @@ class SmaStpeControl(ModbusTcpControllerThreadBase[SmaCommand]):
         self._lane = None  # unknown after (re)connect: the first command sets it up from scratch
         self._delegated_written = None
         self._pid_active = False  # start the control loop from scratch after a (re)connect
+        self._init_inverter_meter()
         self._init_pv_limit()
         # Record diagnostics
         self._record_diagnostic(
@@ -1077,6 +1160,53 @@ class SmaStpeControl(ModbusTcpControllerThreadBase[SmaCommand]):
                 if self._pv_limiter is not None and self._pv_limit_available
                 else None
             ),
+        )
+
+    def _init_inverter_meter(self) -> None:
+        """Find out whether the inverter has a grid connection point meter.
+
+        Detected from the grid power the inverter reports: not available (NaN) means no meter.
+        This is a heuristic, not confirmed by SMA and not yet verified on a real STP-SE;
+        ``inverter_grid_meter`` overrides it. A refused register counts as no meter: the methods
+        without a meter work in either case. Logged when the result changes.
+        """
+        if self._inverter_grid_meter != "auto":
+            present = self._inverter_grid_meter == "present"
+            source = "configured"
+        else:
+            source = "detected"
+            try:
+                regs = self._read_regs(*_READ_METER_BLOCK)
+                import_w = _u32_at(regs, _READ_METER_BLOCK, REG_METER_GRID_IMPORT)
+                export_w = _u32_at(regs, _READ_METER_BLOCK, REG_METER_GRID_EXPORT)
+                present = import_w is not None or export_w is not None
+            except OSError as exc:
+                if self._inverter_meter is not False:
+                    logger.warning(
+                        "{}: grid power of the inverter not readable, assuming no meter: {}",
+                        self.device_id,
+                        exc,
+                    )
+                present = False
+        if present != self._inverter_meter:
+            if present:
+                logger.info(
+                    "{}: grid connection point meter in the inverter {}: the inverter regulates "
+                    "the grid connection point itself where the mode allows",
+                    self.device_id,
+                    source,
+                )
+            else:
+                logger.info(
+                    "{}: no grid connection point meter in the inverter ({}): the grid power "
+                    "controller and battery setpoints replace the modes the inverter regulates "
+                    "itself",
+                    self.device_id,
+                    source,
+                )
+        self._inverter_meter = present
+        self._record_diagnostic(
+            "inverter_grid_meter", present=present, source=source, setting=self._inverter_grid_meter
         )
 
     def _init_pv_limit(self) -> None:
@@ -1136,9 +1266,12 @@ class SmaStpeControl(ModbusTcpControllerThreadBase[SmaCommand]):
         if readings.temp_c is not None:
             data[BAT_TEMPERATURE_C] = readings.temp_c
         self.shared_data.publish_sync({self._prefix + key: value for key, value in data.items()})
+        status: dict[str, Any] = dict(data)
+        if self._inverter_meter is not None:
+            status[INVERTER_GRID_METER] = "present" if self._inverter_meter else "absent"
         if self._pv_limiter is not None and self._pv_limit_available:
-            return {**data, "pv_limit_percent": self._pv_limiter.percent}
-        return data
+            status["pv_limit_percent"] = self._pv_limiter.percent
+        return status
 
     def _refresh_battery(self) -> Optional[SmaBatteryContext]:
         """Fetch the battery context in effect from the source.
@@ -1228,7 +1361,7 @@ class SmaStpeControl(ModbusTcpControllerThreadBase[SmaCommand]):
 
     def _apply_command(self, command: SmaCommand) -> None:
         """Apply an EOS battery operation mode using its SMA mapping."""
-        mapping = SMA_MODE_MAPPING[command.mode]
+        method = control_method(command.mode, self._inverter_meter is not False)
         self._refresh_battery()
 
         self._record_diagnostic(
@@ -1240,25 +1373,47 @@ class SmaStpeControl(ModbusTcpControllerThreadBase[SmaCommand]):
             label=command.label,
         )
 
-        if mapping.method == "pid":
+        if method == "pid":
             self._apply_pid(command)
             return
 
         self._pid_active = False
         self._release_pv_limit()
 
-        if mapping.method == "forced":
+        if method == "forced":
             self._apply_forced(command)
-        elif mapping.method == "delegated":
+        elif method == "delegated":
             self._apply_delegated(command)
         else:
-            raise ValueError(f"Unsupported SMA control method: {mapping.method}")
+            raise ValueError(f"Unsupported SMA control method: {method}")
 
     def _enter_safe_state(self) -> None:
-        """Hand over to the inverter: external setpoint inactive, "Auto" with grid setpoint 0 W."""
+        """Hand over to the inverter: external setpoint inactive, "Auto" with grid setpoint 0 W.
+
+        Without a grid connection point meter in the inverter, the battery is held at 0 W by the
+        external setpoint instead.
+        """
         self._pid_active = False
         self._release_pv_limit()
+        if self._inverter_meter is False:
+            self._enter_command_lane()
+            self._write_setpoint(0)
+            return
         self._write_delegated(_open_delegated_params(self._require_limits()))
+
+    def _on_shutdown(self) -> None:
+        """Leave the device to itself on stop.
+
+        With a grid connection point meter in the inverter, the safe state. Without, only the
+        external setpoint is deactivated: the inverter returns to its own operation.
+        """
+        if self._inverter_meter is not False:
+            super()._on_shutdown()
+            return
+        self._pid_active = False
+        self._release_pv_limit()
+        self._write_regs(REG_WCTL_ACT, _encode_u32(WCTL_INACTIVE))
+        self._lane = None
 
     # ---------------- control methods ----------------
     def _write_delegated(self, p: _DelegatedParams) -> None:
@@ -1294,21 +1449,26 @@ class SmaStpeControl(ModbusTcpControllerThreadBase[SmaCommand]):
         self._write_regs(REG_WCTL_SPT, (*_encode_s32(setpoint_w), *_encode_u32(WCTL_ACTIVE)))
 
     def _apply_forced(self, command: SmaCommand) -> None:
-        """Forced charge or discharge. Called in every control interval."""
+        """Battery setpoint: charge or discharge at factor x maximum power, else 0 W.
+
+        Used by the forced modes and, without a grid connection point meter in the inverter, by
+        the delegated modes that do not hold the grid at 0 W (see ``control_method()``). Called
+        in every control interval.
+        """
         self._enter_command_lane()
         readings = self._read_inverter()
         power_limits = self._power_limits(command, readings)
 
-        if command.mode is BatteryOperationMode.FORCED_CHARGE:
+        if command.mode in CHARGE_SETPOINT_MODES:
             charge_w = command.operation_factor * power_limits.charge_w
             if power_limits.ac_charge_w is not None:
                 # What the PV does not provide comes from the grid.
                 charge_w = min(charge_w, power_limits.ac_charge_w + max(0, readings.dc_pv_w))
             setpoint_w = -max(0, round(charge_w))
-        elif command.mode is BatteryOperationMode.FORCED_DISCHARGE:
+        elif command.mode in DISCHARGE_SETPOINT_MODES:
             setpoint_w = round(command.operation_factor * power_limits.discharge_w)
         else:
-            raise ValueError(f"Unsupported forced mode: {command.mode}")
+            setpoint_w = 0
 
         self._record_diagnostic(
             "setpoint_calculated",
@@ -1722,6 +1882,7 @@ class SmaStpe(ControllerBase):
             grid_power_max_age_s=self.settings.grid_power_max_age_s,
             port=self.settings.port,
             unit_id=self.settings.unit_id,
+            inverter_grid_meter=self.settings.inverter_grid_meter,
             pv_limiter_settings=None
             if pv is None or rated_power_w is None
             else PvLimiterSettings(

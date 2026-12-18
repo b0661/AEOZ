@@ -8,7 +8,7 @@
       "name": "Apache 2.0",
       "url": "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
-    "version": "v0.4.0.dev2612180772275080"
+    "version": "v0.4.0.dev2612181075854171"
   },
   "paths": {
     "/v1/measurement/battery-capacity/{battery_id}": {
@@ -23533,6 +23533,21 @@
               3.0
             ]
           },
+          "inverter_grid_meter": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "present",
+              "absent"
+            ],
+            "title": "Inverter Grid Meter",
+            "description": "Grid connection point meter registered in the inverter, which the modes the inverter regulates itself need. 'auto': detected on every connect from the grid power the inverter reports (a heuristic, not yet verified on a real STP-SE). 'present' or 'absent' overrides the detection. Without a meter the grid power controller and battery setpoints take over.",
+            "default": "auto",
+            "examples": [
+              "auto",
+              "absent"
+            ]
+          },
           "pv_curtailment": {
             "anyOf": [
               {
@@ -23648,6 +23663,21 @@
             "default": 3.0,
             "examples": [
               3.0
+            ]
+          },
+          "inverter_grid_meter": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "present",
+              "absent"
+            ],
+            "title": "Inverter Grid Meter",
+            "description": "Grid connection point meter registered in the inverter, which the modes the inverter regulates itself need. 'auto': detected on every connect from the grid power the inverter reports (a heuristic, not yet verified on a real STP-SE). 'present' or 'absent' overrides the detection. Without a meter the grid power controller and battery setpoints take over.",
+            "default": "auto",
+            "examples": [
+              "auto",
+              "absent"
             ]
           },
           "pv_curtailment": {

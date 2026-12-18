@@ -12,11 +12,19 @@ docs/eos/adapter/control/<vendor><device>.md (the name of the controller module)
 
 ## Device
 
-[![<Product name> (picture: <vendor>)](<vendor image URL>)](<vendor product page URL>)
+```{figure} <vendor image URL>
+:height: 200px
+:alt: <Product name>
+:target: <vendor product page URL>
+:align: right
+
+Picture: <vendor>
+```
 
 <!--
 The picture is the vendor's, shown from the vendor's URL (ADR 0018): never copy it into the
-repository. Use the same URLs as the device description of the controller.
+repository. Use the same URLs as the device description of the controller. The fixed height
+makes pictures of any shape look alike.
 -->
 
 - **Controller type:** `<vendor>:<device>`
@@ -55,8 +63,19 @@ Minimal:
 }
 ```
 
-<A full example, when the type has optional settings worth showing. Every setting is described in
-the configuration reference of `adapter.control`; link to it rather than copying it.>
+<A full example, when the type has optional settings worth showing.>
+
+Every setting, with its default:
+
+```{include} ../../../_generated/configadapter.md
+:start-after: <!-- config-table aeoz.adapter.controllers.<vendor>.<vendor><device>.<Settings> begin -->
+:end-before: <!-- config-table aeoz.adapter.controllers.<vendor>.<vendor><device>.<Settings> end -->
+```
+
+<!--
+The table is generated from the settings class (`make gen-docs`); include it, never copy it. A
+nested settings class (e.g. `pv_curtailment`) has a table of its own: include it as well.
+-->
 
 ## Shared data keys
 

@@ -17,6 +17,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   with an example where the field examples make a valid one: the device controllers of the Control adapter, the batteries,
   electric vehicles, inverters, home appliances and heat sources, the measurement channels, and
   the thermal and presence zones.
+- Every controller type of the Control adapter has a device page in the documentation, all with
+  the same structure: device, preparing the device, connection, configuration, shared data keys,
+  readings as measurements, control behaviour, diagnostics tool, troubleshooting and sources.
 
 ### Fixed
 

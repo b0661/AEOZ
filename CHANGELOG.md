@@ -17,6 +17,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   with an example where the field examples make a valid one: the device controllers of the Control adapter, the batteries,
   electric vehicles, inverters, home appliances and heat sources, the measurement channels, and
   the thermal and presence zones.
+- AEOZdash shows a picture of the device and a link to its device page next to the device
+  controller in the Control tab and on the controller cards of the Config tab.
 - Every controller type of the Control adapter has a device page in the documentation, all with
   the same structure: device, preparing the device, connection, configuration, shared data keys,
   readings as measurements, control behaviour, diagnostics tool, troubleshooting and sources.

@@ -60,7 +60,7 @@ qwen
 gh auth login         # then gh auth setup-git
 ```
 
-All auth state persists in the `akkudoktor-ai-home` Docker volume. The local
+All auth state persists in the `aeoz-ai-home` Docker volume. The local
 repository is bind-mounted at `/workspace`, so AI-made changes are visible on
 the host immediately.
 
@@ -76,6 +76,6 @@ the host immediately.
 - Container user matches the host UID/GID (Linux/macOS) so file ownership is preserved.
 - Credentials are never written to git or to `compose.yaml`; they live only
   in the persistent home volume via each tool's own login flow.
-- The home volume persists between sessions. Remove it (`docker volume rm akkudoktor-ai-home`)
+- The home volume persists between sessions. Remove it (`docker volume rm aeoz-ai-home`)
   if a session may have been misled.
 - The launchers' checks of `compose.yaml` are a sanity check, not a complete validation.

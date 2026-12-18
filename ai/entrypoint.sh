@@ -13,7 +13,7 @@ set -euo pipefail
 # are still there in the next. The steps below remove the most direct ways to
 # make such a file run automatically. They do not cover everything (agent
 # settings and hooks in ~/.claude, ~/.gitconfig, the venv in ~/.cache):
-# reset the volume (docker volume rm akkudoktor-ai-home) if a session may have
+# reset the volume (docker volume rm aeoz-ai-home) if a session may have
 # been misled.
 
 # Strip exec bits from $HOME, except from the uv cache and the virtual

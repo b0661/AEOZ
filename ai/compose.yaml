@@ -45,7 +45,7 @@ services:
       # state behind that takes effect later (e.g. agent settings and hooks in
       # ~/.claude, ~/.gitconfig, the venv in ~/.cache). The entrypoint resets
       # the shell startup files on every start; for everything else, remove the
-      # volume (docker volume rm akkudoktor-ai-home) if a session may have been
+      # volume (docker volume rm aeoz-ai-home) if a session may have been
       # misled. entrypoint.sh lives in the image (/usr/local/bin), not here.
       # No `nocopy`: an empty volume is populated from the image's /home/dev,
       # which also gives it the owner of /home/dev (the dev user). With
@@ -88,10 +88,10 @@ services:
     # ------------------------------------------------------------------
     # Resource limits (defense in depth against runaway agents)
     # ------------------------------------------------------------------
-    mem_limit: 8g
-    memswap_limit: 8g          # == mem_limit: disables swap for this cgroup
-    pids_limit: 512            # fork-bomb protection
-    cpus: 2.0
+    mem_limit: 10g
+    memswap_limit: 10g          # == mem_limit: disables swap for this cgroup
+    pids_limit: 768            # fork-bomb protection
+    cpus: 4.0
     ulimits:
       nofile:
         soft: 4096
@@ -131,4 +131,4 @@ networks:
 
 volumes:
   ai-home:
-    name: akkudoktor-ai-home
+    name: aeoz-ai-home

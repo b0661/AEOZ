@@ -71,7 +71,12 @@ GRID_KEYS = (GRID_IMPORT_KWH, GRID_EXPORT_KWH, GRID_IMPORT_W, GRID_EXPORT_W, GRI
 class SmaEnergyMeterSettings(ControllerBaseSettings):
     """Settings of the SMA Energy Meter controller."""
 
-    controller_type: Literal["sma:energy-meter"]
+    controller_type: Literal["sma:energy-meter"] = Field(
+        json_schema_extra={
+            "description": "Controller type: selects the device and the settings of the controller.",
+            "examples": ["sma:energy-meter"],
+        },
+    )
     serial: int = Field(
         json_schema_extra={
             "description": "Serial number of the SMA Energy Meter. Telegrams of other meters are ignored.",

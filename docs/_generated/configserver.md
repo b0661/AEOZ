@@ -59,6 +59,8 @@
 ```
 <!-- pyml enable line-length -->
 
+<!-- config-table aeoz.applications.aeozdash.aeozdashsettings.AEOZdashServerSettings begin -->
+
 ### AEOZ Dasboard Server Settings
 
 <!-- pyml disable line-length -->
@@ -91,6 +93,10 @@
    }
 ```
 <!-- pyml enable line-length -->
+
+<!-- config-table aeoz.applications.aeozdash.aeozdashsettings.AEOZdashServerSettings end -->
+
+<!-- config-table aeoz.applications.aeoz.aeozsettings.AEOZServerSettings begin -->
 
 ### Server settings of the AEOZ application (``server/aeoz``)
 
@@ -132,3 +138,5 @@
    }
 ```
 <!-- pyml enable line-length -->
+
+<!-- config-table aeoz.applications.aeoz.aeozsettings.AEOZServerSettings end -->

@@ -475,6 +475,8 @@
 ```
 <!-- pyml enable line-length -->
 
+<!-- config-table aeoz.prediction.pvforecastvrm.PVForecastVrmCommonSettings begin -->
+
 ### Common settings for PV forecast VRM API
 
 <!-- pyml disable line-length -->
@@ -506,6 +508,10 @@
 ```
 <!-- pyml enable line-length -->
 
+<!-- config-table aeoz.prediction.pvforecastvrm.PVForecastVrmCommonSettings end -->
+
+<!-- config-table aeoz.prediction.pvforecastsolcast.PVForecastSolcastCommonSettings begin -->
+
 ### Common settings for the Solcast PV forecast provider
 
 <!-- pyml disable line-length -->
@@ -536,6 +542,10 @@
    }
 ```
 <!-- pyml enable line-length -->
+
+<!-- config-table aeoz.prediction.pvforecastsolcast.PVForecastSolcastCommonSettings end -->
+
+<!-- config-table aeoz.prediction.pvforecastpvnode.PVForecastPVNodeCommonSettings begin -->
 
 ### Common settings for the pvnode.com PV forecast provider
 
@@ -570,6 +580,10 @@
 ```
 <!-- pyml enable line-length -->
 
+<!-- config-table aeoz.prediction.pvforecastpvnode.PVForecastPVNodeCommonSettings end -->
+
+<!-- config-table aeoz.prediction.pvforecastpvlib.PVForecastPVLibCommonSettings begin -->
+
 ### Common settings for pvforecast data calculation with PVLib
 
 <!-- pyml disable line-length -->
@@ -595,6 +609,10 @@
    }
 ```
 <!-- pyml enable line-length -->
+
+<!-- config-table aeoz.prediction.pvforecastpvlib.PVForecastPVLibCommonSettings end -->
+
+<!-- config-table aeoz.prediction.pvforecastimport.PVForecastImportCommonSettings begin -->
 
 ### Common settings for pvforecast data import from file or JSON string
 
@@ -626,6 +644,10 @@
    }
 ```
 <!-- pyml enable line-length -->
+
+<!-- config-table aeoz.prediction.pvforecastimport.PVForecastImportCommonSettings end -->
+
+<!-- config-table aeoz.prediction.pvforecast.PVForecastPlaneSetting begin -->
 
 ### PV Forecast Plane Configuration
 
@@ -712,6 +734,10 @@
 ```
 <!-- pyml enable line-length -->
 
+<!-- config-table aeoz.prediction.pvforecast.PVForecastPlaneSetting end -->
+
+<!-- config-table aeoz.prediction.pvforecasthomeassistant.PVForecastHomeAssistantCommonSettings begin -->
+
 ### Common settings for pvforecast data from a Home Assistant entity
 
 <!-- pyml disable line-length -->
@@ -753,6 +779,10 @@
 ```
 <!-- pyml enable line-length -->
 
+<!-- config-table aeoz.prediction.pvforecasthomeassistant.PVForecastHomeAssistantCommonSettings end -->
+
+<!-- config-table aeoz.prediction.pvforecastforecastsolar.PVForecastForecastSolarCommonSettings begin -->
+
 ### Common settings for the Forecast.Solar PV forecast provider
 
 <!-- pyml disable line-length -->
@@ -781,6 +811,10 @@
    }
 ```
 <!-- pyml enable line-length -->
+
+<!-- config-table aeoz.prediction.pvforecastforecastsolar.PVForecastForecastSolarCommonSettings end -->
+
+<!-- config-table aeoz.prediction.pvforecastakkudoktorlocal.PVForecastAkkudoktorLocalCommonSettings begin -->
 
 ### Common settings for the local (pvlib) PV forecast provider
 
@@ -870,6 +904,10 @@
    }
 ```
 <!-- pyml enable line-length -->
+
+<!-- config-table aeoz.prediction.pvforecastakkudoktorlocal.PVForecastAkkudoktorLocalCommonSettings end -->
+
+<!-- config-table aeoz.prediction.pvakkuadapt.PVForecastAdaptiveAkkudoktorCommonSettings begin -->
 
 ### Automatic defaults; configure measurements and reference flags on each plane
 
@@ -1008,3 +1046,5 @@
    }
 ```
 <!-- pyml enable line-length -->
+
+<!-- config-table aeoz.prediction.pvakkuadapt.PVForecastAdaptiveAkkudoktorCommonSettings end -->

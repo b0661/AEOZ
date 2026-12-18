@@ -97,6 +97,8 @@
 ```
 <!-- pyml enable line-length -->
 
+<!-- config-table aeoz.prediction.elecpricetibber.ElecPriceTibberCommonSettings begin -->
+
 ### Common settings for the Tibber electricity price provider
 
 <!-- pyml disable line-length -->
@@ -127,6 +129,10 @@
    }
 ```
 <!-- pyml enable line-length -->
+
+<!-- config-table aeoz.prediction.elecpricetibber.ElecPriceTibberCommonSettings end -->
+
+<!-- config-table aeoz.prediction.elecpricesmard.ElecPriceSMARDCommonSettings begin -->
 
 ### Common settings for the direct SMARD electricity-price provider
 
@@ -159,6 +165,10 @@
 ```
 <!-- pyml enable line-length -->
 
+<!-- config-table aeoz.prediction.elecpricesmard.ElecPriceSMARDCommonSettings end -->
+
+<!-- config-table aeoz.prediction.elecpriceenergycharts.ElecPriceEnergyChartsCommonSettings begin -->
+
 ### Common settings for Energy Charts electricity price provider
 
 <!-- pyml disable line-length -->
@@ -187,6 +197,10 @@
    }
 ```
 <!-- pyml enable line-length -->
+
+<!-- config-table aeoz.prediction.elecpriceenergycharts.ElecPriceEnergyChartsCommonSettings end -->
+
+<!-- config-table aeoz.prediction.elecpriceimport.ElecPriceImportCommonSettings begin -->
 
 ### Common settings for elecprice data import from file or JSON String
 
@@ -218,6 +232,10 @@
    }
 ```
 <!-- pyml enable line-length -->
+
+<!-- config-table aeoz.prediction.elecpriceimport.ElecPriceImportCommonSettings end -->
+
+<!-- config-table aeoz.prediction.elecpricefixed.ElecPriceFixedCommonSettings begin -->
 
 ### Common configuration settings for fixed electricity pricing
 
@@ -275,6 +293,10 @@ price applicable during that interval.
 ```
 <!-- pyml enable line-length -->
 
+<!-- config-table aeoz.prediction.elecpricefixed.ElecPriceFixedCommonSettings end -->
+
+<!-- config-table aeoz.prediction.elecpriceakkudoktor.ElecPriceAkkudoktorCommonSettings begin -->
+
 ### Common configuration settings for Akkodoktor electricity pricing
 
 <!-- pyml disable line-length -->
@@ -300,3 +322,5 @@ price applicable during that interval.
    }
 ```
 <!-- pyml enable line-length -->
+
+<!-- config-table aeoz.prediction.elecpriceakkudoktor.ElecPriceAkkudoktorCommonSettings end -->

@@ -8,7 +8,7 @@
       "name": "Apache 2.0",
       "url": "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
-    "version": "v0.4.0.dev2612180662653670"
+    "version": "v0.4.0.dev2612180772275080"
   },
   "paths": {
     "/v1/measurement/battery-capacity/{battery_id}": {
@@ -6189,7 +6189,11 @@
           "power_key": {
             "type": "string",
             "minLength": 1,
-            "title": "Power Key"
+            "title": "Power Key",
+            "description": "Measurement key of the DC power at the battery terminals (W or kW channel).",
+            "examples": [
+              "battery1_dc_power_w"
+            ]
           },
           "positive_power": {
             "type": "string",
@@ -6197,7 +6201,11 @@
               "charging",
               "discharging"
             ],
-            "title": "Positive Power"
+            "title": "Positive Power",
+            "description": "Direction in which the measured power is positive.",
+            "examples": [
+              "charging"
+            ]
           },
           "measurement_boundary": {
             "type": "string",
@@ -6406,7 +6414,11 @@
           "controller_type": {
             "type": "string",
             "const": "byd:battery-box-premium",
-            "title": "Controller Type"
+            "title": "Controller Type",
+            "description": "Controller type: selects the device and the settings of the controller.",
+            "examples": [
+              "byd:battery-box-premium"
+            ]
           },
           "host": {
             "type": "string",
@@ -6534,7 +6546,11 @@
           "controller_type": {
             "type": "string",
             "const": "byd:battery-box-premium",
-            "title": "Controller Type"
+            "title": "Controller Type",
+            "description": "Controller type: selects the device and the settings of the controller.",
+            "examples": [
+              "byd:battery-box-premium"
+            ]
           },
           "host": {
             "type": "string",
@@ -15815,6 +15831,7 @@
             "title": "Load Profile Power W",
             "description": "Explicit load profile describing a single complete run as a sequence of non-negative power values in watts. Each value covers 'load_profile_interval_seconds'. Mutually exclusive with consumption_wh/duration_h.",
             "examples": [
+              null,
               [
                 200.0,
                 2000.0,
@@ -15872,12 +15889,14 @@
             ],
             "description": "List of allowed time windows. Defaults to optimization general time window.",
             "examples": [
-              [
-                {
-                  "duration": "3 hours",
-                  "start_time": "10:00"
-                }
-              ]
+              {
+                "windows": [
+                  {
+                    "duration": "3 hours",
+                    "start_time": "10:00"
+                  }
+                ]
+              }
             ],
             "x-scope": [
               "GENETIC",
@@ -16121,6 +16140,7 @@
             "title": "Load Profile Power W",
             "description": "Explicit load profile describing a single complete run as a sequence of non-negative power values in watts. Each value covers 'load_profile_interval_seconds'. Mutually exclusive with consumption_wh/duration_h.",
             "examples": [
+              null,
               [
                 200.0,
                 2000.0,
@@ -16178,12 +16198,14 @@
             ],
             "description": "List of allowed time windows. Defaults to optimization general time window.",
             "examples": [
-              [
-                {
-                  "duration": "3 hours",
-                  "start_time": "10:00"
-                }
-              ]
+              {
+                "windows": [
+                  {
+                    "duration": "3 hours",
+                    "start_time": "10:00"
+                  }
+                ]
+              }
             ],
             "x-scope": [
               "GENETIC",
@@ -22555,7 +22577,11 @@
           "measurement_key": {
             "type": "string",
             "minLength": 1,
-            "title": "Measurement Key"
+            "title": "Measurement Key",
+            "description": "Key of the presence measurement channel of the area.",
+            "examples": [
+              "presence_living_room"
+            ]
           },
           "ignore_windows": {
             "items": {
@@ -23204,7 +23230,11 @@
           "controller_type": {
             "type": "string",
             "const": "sma:energy-meter",
-            "title": "Controller Type"
+            "title": "Controller Type",
+            "description": "Controller type: selects the device and the settings of the controller.",
+            "examples": [
+              "sma:energy-meter"
+            ]
           },
           "serial": {
             "type": "integer",
@@ -23269,7 +23299,11 @@
           "controller_type": {
             "type": "string",
             "const": "sma:energy-meter",
-            "title": "Controller Type"
+            "title": "Controller Type",
+            "description": "Controller type: selects the device and the settings of the controller.",
+            "examples": [
+              "sma:energy-meter"
+            ]
           },
           "serial": {
             "type": "integer",
@@ -23436,7 +23470,11 @@
           "controller_type": {
             "type": "string",
             "const": "sma:sunny-tripower-smart-energy",
-            "title": "Controller Type"
+            "title": "Controller Type",
+            "description": "Controller type: selects the device and the settings of the controller.",
+            "examples": [
+              "sma:sunny-tripower-smart-energy"
+            ]
           },
           "host": {
             "type": "string",
@@ -23480,7 +23518,7 @@
             "type": "string",
             "pattern": "^[^:\\s]+:[^:\\s]+$",
             "title": "Grid Power Key",
-            "description": "Shared data key '<device_id>:<key>' of the grid power in W, positive when drawing from the grid. Used by the grid power controller, typically the 'grid_net_w' value of an SMA Energy Meter device.",
+            "description": "Shared data key `<device_id>:<key>` of the grid power in W, positive when drawing from the grid. Used by the grid power controller, typically the 'grid_net_w' value of an SMA Energy Meter device.",
             "examples": [
               "meter1:grid_net_w"
             ]
@@ -23549,7 +23587,11 @@
           "controller_type": {
             "type": "string",
             "const": "sma:sunny-tripower-smart-energy",
-            "title": "Controller Type"
+            "title": "Controller Type",
+            "description": "Controller type: selects the device and the settings of the controller.",
+            "examples": [
+              "sma:sunny-tripower-smart-energy"
+            ]
           },
           "host": {
             "type": "string",
@@ -23593,7 +23635,7 @@
             "type": "string",
             "pattern": "^[^:\\s]+:[^:\\s]+$",
             "title": "Grid Power Key",
-            "description": "Shared data key '<device_id>:<key>' of the grid power in W, positive when drawing from the grid. Used by the grid power controller, typically the 'grid_net_w' value of an SMA Energy Meter device.",
+            "description": "Shared data key `<device_id>:<key>` of the grid power in W, positive when drawing from the grid. Used by the grid power controller, typically the 'grid_net_w' value of an SMA Energy Meter device.",
             "examples": [
               "meter1:grid_net_w"
             ]

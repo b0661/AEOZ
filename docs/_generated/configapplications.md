@@ -41,6 +41,8 @@
 ```
 <!-- pyml enable line-length -->
 
+<!-- config-table aeoz.applications.aeozdash.aeozdashsettings.AEOZdashPlanSettings begin -->
+
 ### AEOZdash plan page settings
 
 Keys are the columns of the optimization solution chart (e.g. ``battery1_soc_factor``)
@@ -112,6 +114,10 @@ everything else uses the defaults of AEOZdash.
 ```
 <!-- pyml enable line-length -->
 
+<!-- config-table aeoz.applications.aeozdash.aeozdashsettings.AEOZdashPlanSettings end -->
+
+<!-- config-table aeoz.applications.aeozdash.aeozdashsettings.AEOZdashCommonSettings begin -->
+
 ### AEOZdash application settings
 
 Settings of AEOZdash that are not server settings. Server settings are in
@@ -156,6 +162,10 @@ Settings of AEOZdash that are not server settings. Server settings are in
 ```
 <!-- pyml enable line-length -->
 
+<!-- config-table aeoz.applications.aeozdash.aeozdashsettings.AEOZdashCommonSettings end -->
+
+<!-- config-table aeoz.applications.aeoz.aeozsettings.AEOZCommonSettings begin -->
+
 ### AEOZ application settings
 
 Settings of the AEOZ application that are not server settings. Server settings are in
@@ -184,3 +194,5 @@ Settings of the AEOZ application that are not server settings. Server settings a
    }
 ```
 <!-- pyml enable line-length -->
+
+<!-- config-table aeoz.applications.aeoz.aeozsettings.AEOZCommonSettings end -->

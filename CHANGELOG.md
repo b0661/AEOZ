@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## Unreleased
 
+### Fixed
+
+- The OpenAPI description (`openapi.json` and the Server API page of the documentation) is
+  generated from the AEOZ application, the server of the Docker image and the Home Assistant
+  add-on, instead of the EOS server. It now also lists the endpoints only the AEOZ application
+  has, e.g. `GET /v1/energy-management/optimization/preparation-log`.
+
 ## 0.4.0 (2026-12-17)
 
 ### Read before upgrading

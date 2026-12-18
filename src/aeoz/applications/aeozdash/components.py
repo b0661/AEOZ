@@ -2,7 +2,8 @@ import base64
 import json
 import re
 from pathlib import Path
-from typing import Any, Callable, Optional, Union
+from typing import Any, Callable, Literal, Optional, Union
+from urllib.parse import quote
 
 from fasthtml.common import H1, A, Button, Datalist, Div, Img, Li, Select, Span
 from monsterui.foundations import stringify
@@ -262,6 +263,50 @@ def UpdateError(error_text: str) -> Div:
         ),
         role="alert",
         cls=f"rounded-lg border p-3 text-foreground {box_cls}",
+    )
+
+
+def DeviceType(types_path: str, device_type: str, size: Literal["large", "small"] = "large") -> Div:
+    """Picture of the device of a device type and a link to its device page.
+
+    AEOZdash serves them below ``types_path``: ``<types_path>/<type>/image`` relays the picture
+    cached by the AEOZ application, ``<types_path>/<type>/product`` redirects to the vendor
+    product page, which the picture links, and ``<types_path>/<type>/doc`` to the device page.
+    The picture sits in a box of fixed size, so pictures of any shape take the same room. A
+    picture that is not available is replaced by its alt text, still linking the product page.
+
+    Args:
+        types_path: AEOZdash path of the device types, e.g. ``"/aeozdash/control/types"``.
+        device_type: The device type, e.g. ``"sma:energy-meter"``.
+        size: ``"large"`` for a page header, ``"small"`` for a card header.
+
+    Returns:
+        The picture and the link.
+    """
+    base = f"{request_url_for(types_path)}/{quote(device_type, safe='')}"
+    new_tab = {"target": "_blank", "rel": "noopener noreferrer"}
+    alt = f"Device of {device_type}"
+    return Div(
+        A(
+            Img(
+                src=f"{base}/image",
+                alt=alt,
+                loading="lazy",
+                onerror="this.hidden=true;this.nextElementSibling.hidden=false",
+            ),
+            Span(alt, hidden=True, cls="text-xs underline"),
+            href=f"{base}/product",
+            title=f"Product page of {device_type}",
+            cls="aeozdash-device-picture",
+            **new_tab,
+        ),
+        A(
+            "Device documentation",
+            href=f"{base}/doc",
+            cls="uk-link text-xs underline",
+            **new_tab,
+        ),
+        cls=f"aeozdash-device aeozdash-device-{size}",
     )
 
 

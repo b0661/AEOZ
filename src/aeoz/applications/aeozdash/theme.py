@@ -159,6 +159,13 @@ AEOZDASH_STYLES = Style(
         flex: 0 0 auto; display: flex; align-items: center; gap: .65rem;
     }
     .aeozdash-brand img { height: 2.25rem; width: auto; object-fit: contain; }
+    .aeozdash-device { display: inline-flex; align-items: center; gap: .75rem; }
+    .aeozdash-device-picture {
+        flex: 0 0 auto; display: flex; align-items: center; justify-content: center;
+        width: 8rem; height: 5rem; border-radius: .375rem; background: #fff; padding: .25rem;
+    }
+    .aeozdash-device-small .aeozdash-device-picture { width: 4rem; height: 2.5rem; }
+    .aeozdash-device-picture img { max-width: 100%; max-height: 100%; object-fit: contain; }
     .aeozdash-logo-dark { display: none !important; }
     .dark .aeozdash-logo-dark { display: block !important; }
     .dark .aeozdash-logo-light { display: none !important; }

@@ -3,6 +3,7 @@ import os
 import sys
 import traceback
 from pathlib import Path
+from typing import cast
 
 import psutil
 import uvicorn
@@ -11,6 +12,7 @@ from loguru import logger
 from monsterui.core import FastHTML
 from starlette.middleware import Middleware
 from starlette.requests import Request
+from starlette.responses import RedirectResponse, Response
 
 # Pages
 from aeoz.applications.aeozdash.about import About
@@ -27,9 +29,12 @@ from aeoz.applications.aeozdash.context import (
 )
 from aeoz.applications.aeozdash.control import (
     Control,
+    DeviceLink,
     DiagnosticsPartial,
     EventsPartial,
     StatusPartial,
+    device_link_url,
+    device_picture,
 )
 from aeoz.applications.aeozdash.footer import Footer
 from aeoz.applications.aeozdash.plan import Plan
@@ -595,6 +600,44 @@ def get_aeozdash_control_events(request: Request, data: dict):  # type: ignore
         EventsPartial: The events table.
     """
     return EventsPartial(*eos_server(), data)
+
+
+@app.get("/aeozdash/control/types/{controller_type}/image")
+def get_aeozdash_control_type_image(request: Request, controller_type: str):  # type: ignore
+    """Serve the device picture of a controller type, relayed from the AEOZ application.
+
+    Args:
+        request (Request): The incoming FastHTML request.
+        controller_type (str): The controller type, e.g. ``sma:energy-meter``.
+
+    Returns:
+        Response: The picture, or 404 if the AEOZ application has none.
+    """
+    picture = device_picture(*eos_server(), controller_type)
+    if picture is None:
+        return JSONResponse({"error": "Device picture not available"}, status_code=404)
+    content, media_type = picture
+    return Response(content, media_type=media_type, headers={"Cache-Control": "max-age=86400"})
+
+
+@app.get("/aeozdash/control/types/{controller_type}/{link}")
+def get_aeozdash_control_type_link(request: Request, controller_type: str, link: str):  # type: ignore
+    """Redirect to the device page (``doc``) or the vendor product page (``product``).
+
+    Args:
+        request (Request): The incoming FastHTML request.
+        controller_type (str): The controller type, e.g. ``sma:energy-meter``.
+        link (str): ``doc`` or ``product``.
+
+    Returns:
+        RedirectResponse: To the page, or 404 if it is not known.
+    """
+    if link not in ("doc", "product"):
+        return JSONResponse({"error": "Not found"}, status_code=404)
+    url = device_link_url(*eos_server(), controller_type, cast(DeviceLink, link))
+    if url is None:
+        return JSONResponse({"error": "Page not available"}, status_code=404)
+    return RedirectResponse(url, status_code=307)
 
 
 @app.get("/aeozdash/prediction")

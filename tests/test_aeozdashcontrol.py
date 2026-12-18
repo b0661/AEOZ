@@ -7,7 +7,7 @@ page and API.
 
 from html import escape
 from types import MappingProxyType
-from typing import Any, Iterator
+from typing import Any, Iterator, Optional
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
@@ -28,8 +28,11 @@ from aeoz.adapter.controllers.controldiagnostics import (
 from aeoz.adapter.controllers.sma.smastpe import (
     SMA_DIAGNOSTIC_SERIES,
     SmaCommand,
+    SmaStpe,
 )
+from aeoz.applications.aeoz.api import control as api
 from aeoz.applications.aeoz.api.control import router
+from aeoz.applications.aeoz.api.controlpicture import DevicePicture
 from aeoz.applications.aeoz.api.error import register_problem_handlers
 from aeoz.applications.aeozdash import control as page
 from aeoz.devices.devicesabc import BatteryOperationMode
@@ -359,6 +362,96 @@ class TestPage:
 
         monkeypatch.setattr(rest, "get", fail)
         assert "EOS server not reachable" in render()
+
+
+PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 16
+STPE_TYPE = "sma:sunny-tripower-smart-energy"
+
+
+class FakePictures:
+    """Stands in for the picture cache of the AEOZ application."""
+
+    def __init__(self, picture: Optional[DevicePicture]) -> None:
+        self.picture = picture
+
+    def get(self, url: str) -> Optional[DevicePicture]:
+        return self.picture
+
+
+class TestDevice:
+    def test_page_shows_the_device_of_the_controller(
+        self, rest: RestShim, adapter: ControlAdapter
+    ) -> None:
+        run_inverter(adapter)
+        html = render({"device_id": "inverter1"})
+        base = "/aeozdash/control/types/sma%3Asunny-tripower-smart-energy"
+        assert f'src="{base}/image"' in html
+        assert f'href="{base}/doc"' in html
+        assert f'href="{base}/product"' in html
+        assert "Device documentation" in html
+        # a missing picture shows its alt text instead, still linking the product page
+        assert "this.nextElementSibling.hidden=false" in html
+
+    def test_picture_is_relayed(self, rest: RestShim, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(api, "device_pictures", FakePictures(DevicePicture(PNG, "image/png")))
+        assert page.device_picture("localhost", 8603, STPE_TYPE) == (PNG, "image/png")
+        assert rest.calls[-1] == "/v1/control/types/sma%3Asunny-tripower-smart-energy/image"
+
+    def test_missing_picture_is_none(
+        self, rest: RestShim, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(api, "device_pictures", FakePictures(None))
+        assert page.device_picture("localhost", 8603, STPE_TYPE) is None
+        assert page.device_picture("localhost", 8603, "vendor:unknown") is None
+
+    def test_svg_is_not_relayed(self, rest: RestShim, monkeypatch: pytest.MonkeyPatch) -> None:
+        svg = DevicePicture(b"<svg/>", "image/svg+xml")
+        monkeypatch.setattr(api, "device_pictures", FakePictures(svg))
+        assert page.device_picture("localhost", 8603, STPE_TYPE) is None
+
+    def test_unreachable_aeoz_application_has_no_picture(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        class Offline:
+            def get(self, url: str, **kwargs: Any) -> Any:
+                raise ConnectionError("offline")
+
+        monkeypatch.setattr(page, "requests", Offline())
+        assert page.device_picture("localhost", 8603, STPE_TYPE) is None
+        assert page.device_link_url("localhost", 8603, STPE_TYPE, "doc") is None
+
+    def test_doc_url_of_the_type(self, rest: RestShim) -> None:
+        doc_url = page.device_link_url("localhost", 8603, STPE_TYPE, "doc")
+        assert doc_url is not None
+        assert doc_url.startswith("https://") and doc_url.endswith("/smastpe.html")
+        product_url = page.device_link_url("localhost", 8603, STPE_TYPE, "product")
+        assert product_url == SmaStpe.DEVICE_DESCRIPTION.product_url  # type: ignore[union-attr]
+        assert page.device_link_url("localhost", 8603, "vendor:unknown", "doc") is None
+
+    def test_routes_serve_picture_and_redirect_to_the_device_page(
+        self, config_eos, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from aeoz.applications.aeozdash import main
+
+        monkeypatch.setattr(main, "device_picture", lambda host, port, t: (PNG, "image/png"))
+        monkeypatch.setattr(
+            main, "device_link_url", lambda host, port, t, link: f"https://{link}.example/x"
+        )
+        client = TestClient(main.app)
+        base = "/aeozdash/control/types/sma%3Aenergy-meter"
+        response = client.get(f"{base}/image")
+        assert response.status_code == 200
+        assert response.headers["content-type"] == "image/png"
+        assert response.content == PNG
+        response = client.get(f"{base}/doc", follow_redirects=False)
+        assert response.status_code == 307
+        assert response.headers["location"] == "https://doc.example/x"
+        response = client.get(f"{base}/product", follow_redirects=False)
+        assert response.headers["location"] == "https://product.example/x"
+        assert client.get(f"{base}/other", follow_redirects=False).status_code == 404
+
+        monkeypatch.setattr(main, "device_picture", lambda host, port, t: None)
+        monkeypatch.setattr(main, "device_link_url", lambda host, port, t, link: None)
+        assert client.get(f"{base}/image").status_code == 404
+        assert client.get(f"{base}/doc", follow_redirects=False).status_code == 404
 
 
 class TestFormatting:

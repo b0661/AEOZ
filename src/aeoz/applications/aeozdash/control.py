@@ -18,8 +18,8 @@ stays that way. Polling ends when another tab is opened, as the tab replaces the
 
 import json
 import math
-from typing import Any, Optional, Union
-from urllib.parse import urlencode
+from typing import Any, Literal, Optional, Union
+from urllib.parse import quote, urlencode
 
 import numpy as np
 import pandas as pd
@@ -54,6 +54,7 @@ from aeoz.applications.aeozdash.bokeh import (
 from aeoz.applications.aeozdash.components import (
     Badge,
     ConfigSection,
+    DeviceType,
     Error,
     Info,
     JsonView,
@@ -65,6 +66,10 @@ PAGE_PATH = "/aeozdash/control"
 STATUS_PATH = "/aeozdash/control/status"
 DIAGNOSTICS_PATH = "/aeozdash/control/diagnostics"
 EVENTS_PATH = "/aeozdash/control/events"
+TYPES_PATH = "/aeozdash/control/types"
+
+# Media types of device pictures passed on to the browser; never SVG, which may carry scripts.
+PICTURE_MEDIA_TYPES = frozenset({"image/png", "image/jpeg", "image/gif", "image/webp"})
 
 STATUS_POLL = "every 5s"
 DIAGNOSTICS_POLL = "every 30s"
@@ -154,6 +159,64 @@ def _timezone(server: str) -> str:
     except ControlApiError:
         return DEFAULT_TIMEZONE
     return timezone if isinstance(timezone, str) and timezone else DEFAULT_TIMEZONE
+
+
+def device_picture(
+    eos_host: str, eos_port: Union[str, int], controller_type: str
+) -> Optional[tuple[bytes, str]]:
+    """Picture of the device of a controller type, as cached by the AEOZ application.
+
+    AEOZdash relays the picture, so the browser needs no access to the AEOZ application.
+
+    Args:
+        eos_host: Host name of the AEOZ application.
+        eos_port: Port of the AEOZ application.
+        controller_type: The controller type, e.g. ``"sma:energy-meter"``.
+
+    Returns:
+        The picture and its media type, or None if the AEOZ application has no picture of a
+        known image type.
+    """
+    url = f"{_server(eos_host, eos_port)}/v1/control/types/{quote(controller_type, safe='')}/image"
+    try:
+        response = requests.get(url, timeout=REQUEST_TIMEOUT_S)
+    except Exception as exc:
+        logger.debug(f"Device picture of '{controller_type}' not available: {exc}")
+        return None
+    media_type = str(response.headers.get("content-type", "")).split(";")[0].strip().lower()
+    if response.status_code != 200 or media_type not in PICTURE_MEDIA_TYPES:
+        return None
+    return response.content, media_type
+
+
+DeviceLink = Literal["doc", "product"]
+
+
+def device_link_url(
+    eos_host: str, eos_port: Union[str, int], controller_type: str, link: DeviceLink
+) -> Optional[str]:
+    """Device page in the documentation or vendor product page of a controller type.
+
+    Args:
+        eos_host: Host name of the AEOZ application.
+        eos_port: Port of the AEOZ application.
+        controller_type: The controller type, e.g. ``"sma:energy-meter"``.
+        link: ``"doc"`` for the device page, ``"product"`` for the vendor product page.
+
+    Returns:
+        The URL, or None if the type or the page is not known.
+    """
+    try:
+        types: list[dict[str, Any]] = _get(f"{_server(eos_host, eos_port)}/v1/control/types")
+    except ControlApiError as exc:
+        logger.debug(f"Pages of '{controller_type}' not available: {exc}")
+        return None
+    for view in types:
+        if view.get("controller_type") == controller_type:
+            url = view.get(f"{link}_url")
+            if isinstance(url, str) and url.startswith(("https://", "http://")):
+                return url
+    return None
 
 
 def _partial_url(path: str, device_id: str) -> str:
@@ -882,8 +945,12 @@ def Control(eos_host: str, eos_port: Union[str, int], data: Optional[dict] = Non
         events_body = _diagnostics_off(device_id)
 
     settings = status.get("settings") or {}
+    controller_type = str(status.get("controller_type") or "")
+    device = (
+        Div(DeviceType(TYPES_PATH, controller_type), cls="ml-auto") if controller_type else None
+    )
     return Div(
-        Div(selector, notice, cls="flex flex-wrap items-center gap-2"),
+        Div(selector, notice, device, cls="flex flex-wrap items-center gap-2"),
         status_card,
         ConfigSection("Diagnostic graphs", diagnostics_body, open=True, compact=True),
         ConfigSection("Diagnostic events", events_body, open=False, compact=True),

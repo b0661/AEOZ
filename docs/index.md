@@ -72,6 +72,8 @@ develop/develop.md
 develop/ai.md
 develop/release.md
 develop/async.md
+develop/adaptcontrol.md
+develop/devicecontroller.md
 adr/index.md
 develop/GLOSSARY.md
 develop/CHANGELOG.md

@@ -10,7 +10,8 @@ description: Use when working on optimization logic, adapters, controllers, devi
 - How an optimizer is structured, what it may read and import, and how it
   stays independent of other optimizers: see the `optimizer-architecture`
   skill.
-- Follow existing adapter and controller interfaces.
+- Follow existing adapter and controller interfaces. Adding or changing a device controller:
+  see the `device-controller` skill.
 - Respect the distinction between long-horizon energy optimization and fast
   local device control.
 - Handle communication failures, device availability, and invalid measurements

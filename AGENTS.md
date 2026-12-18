@@ -64,6 +64,7 @@ Detailed rules live in `ai/skills/`. Load the relevant skill for the task:
 | `ai/skills/application-configuration/SKILL.md` | Config, Pydantic models, defaults |
 | `ai/skills/backport-to-parent/SKILL.md` | Backport selected functionality and changes from AEOZ to its parent project (Akkudoktor-EOS) |
 | `ai/skills/commit-messages/SKILL.md` | Creating/checking commit messages |
+| `ai/skills/device-controller/SKILL.md` | Adding or changing a device controller: settings, device page, diagnostics tool, AEOZdash view |
 | `ai/skills/energy-domain/SKILL.md` | Optimization, adapters, units/signs |
 | `ai/skills/eos-fastapi/SKILL.md` | EOS FastAPI application architecture, lifecycle, startup, deployment and runtime integration |
 | `ai/skills/filename-conventions/SKILL.md` | Creating/renaming files |

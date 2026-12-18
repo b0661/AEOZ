@@ -180,6 +180,24 @@ STARTUP_REGISTERS = (
     ),
 )
 
+# Read on connect if the grid connection point meter of the inverter is detected ("auto").
+METER_REGISTERS = (
+    RegisterSpec(
+        "Metering.GridMs.TotWIn",
+        s.REG_METER_GRID_IMPORT,
+        "u32",
+        "W",
+        note="grid import; NaN: no grid connection point meter in the inverter",
+    ),
+    RegisterSpec(
+        "Metering.GridMs.TotWOut",
+        s.REG_METER_GRID_EXPORT,
+        "u32",
+        "W",
+        note="grid export; NaN: no grid connection point meter in the inverter",
+    ),
+)
+
 # Read on connect only if the PV limit is configured.
 PV_LIMIT_REGISTERS = (
     RegisterSpec(
@@ -597,6 +615,7 @@ class MonitorOptions:
     meter_serial: Optional[int] = None
     meter_interface_ip: str = ANY_INTERFACE_IP
     pv_rated_power_w: Optional[float] = None
+    inverter_grid_meter: s.InverterGridMeter = "auto"
     interval_s: float = 5.0
     count: int = 0
     extra_interval_s: float = 30.0
@@ -627,6 +646,12 @@ def configuration(options: MonitorOptions) -> dict[str, Any]:
         "control interval s": s.CONTROL_INTERVAL_S,
         "register refresh s": s.REGISTER_REFRESH_S,
         "pid modes": sorted(m.value for m in s.PID_MODES),
+        "pid modes without inverter meter": sorted(
+            m.value
+            for m in BatteryOperationMode
+            if s.control_method(m, inverter_meter=False) == "pid"
+        ),
+        "inverter grid meter": options.inverter_grid_meter,
         "grid controller tuning": {k: getattr(tuning, k) for k in tuning.__dataclass_fields__},
         "grid power source": (
             f"SMA Energy Meter {options.meter_serial} (Speedwire, interface {options.meter_interface_ip})"
@@ -693,7 +718,11 @@ def startup_report(
     thread._connect()  # raises if the inverter is not reachable or has no battery
     entries = log.drain()
     transactions = transactions_from_events(entries)
-    specs = STARTUP_REGISTERS + (PV_LIMIT_REGISTERS if options.pv_rated_power_w else ())
+    specs = (
+        STARTUP_REGISTERS
+        + (METER_REGISTERS if options.inverter_grid_meter == "auto" else ())
+        + (PV_LIMIT_REGISTERS if options.pv_rated_power_w else ())
+    )
     limits = last_event(entries, "battery_limits")
     report: dict[str, Any] = {
         "registers": values_from_transactions(specs, transactions),
@@ -701,6 +730,11 @@ def startup_report(
         "battery limits": None if limits is None else dict(limits),
         "events": entries,
     }
+    meter = last_event(entries, "inverter_grid_meter")
+    if meter is not None:
+        report["inverter grid meter"] = (
+            f"{'present' if meter['present'] else 'absent'} ({meter['source']})"
+        )
     pv = last_event(entries, "pv_curtailment_initialized")
     if options.pv_rated_power_w and pv is not None:
         report["PV limit usable"] = pv["available"]
@@ -879,6 +913,14 @@ def format_startup(report: Mapping[str, Any]) -> list[str]:
     limits = report["battery limits"]
     if limits:
         lines.append(f"  -> battery limits used: {limits}")
+    if "inverter grid meter" in report:
+        meter = report["inverter grid meter"]
+        lines.append(f"  -> grid connection point meter in the inverter: {meter}")
+        if meter.startswith("absent"):
+            lines.append(
+                "     the grid power controller and battery setpoints replace the modes the "
+                "inverter regulates itself"
+            )
     if "PV limit usable" in report:
         lines.append(
             f"  -> PV limit usable: {report['PV limit usable']}, in force: {report['PV limit in force %']} %"
@@ -1009,6 +1051,7 @@ def run_monitor(
         unit_id=options.unit_id,
         timeout=options.timeout_s,
         pv_limiter_settings=pv,
+        inverter_grid_meter=options.inverter_grid_meter,
         poll_interval=s.CONTROL_INTERVAL_S,
         write_registers=options.write_registers,
     )
@@ -1071,9 +1114,9 @@ def run_monitor(
             # Like the control thread on shutdown: do not leave an external setpoint or a
             # PV limit behind.
             try:
-                thread._enter_safe_state()
+                thread._on_shutdown()
             except Exception as exc:
-                out(f"ERROR entering the safe state: {type(exc).__name__}: {exc}")
+                out(f"ERROR on shutdown: {type(exc).__name__}: {exc}")
         thread._disconnect()
 
 
@@ -1100,7 +1143,7 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> MonitorOptions:
         "--write-registers",
         action="store_true",
         help="actually send register writes to the inverter (default: dry run). "
-        "The safe state is written on exit.",
+        "On exit the inverter is left to itself, as by the controller on shutdown.",
     )
     parser.add_argument(
         "--mode",
@@ -1122,6 +1165,12 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> MonitorOptions:
         "--pv-rated-power-w",
         type=float,
         help="also read the PV limit registers and show the PV limiter",
+    )
+    parser.add_argument(
+        "--inverter-grid-meter",
+        default="auto",
+        choices=["auto", "present", "absent"],
+        help="grid connection point meter in the inverter: detected (auto) or as given",
     )
     parser.add_argument(
         "--interval", type=float, default=5.0, dest="interval_s", help="seconds between cycles"

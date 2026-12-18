@@ -55,6 +55,8 @@ def default_registers() -> dict[int, int]:
     put(s.REG_BAT_MAX_DISCHARGE, u32(4500))
     put(s.REG_PV_WMOD, u32(s.WMOD_PLANT_CONTROL))
     regs[s.REG_PV_LIMIT_PERCENT] = 100
+    put(s.REG_METER_GRID_IMPORT, u32(350))
+    put(s.REG_METER_GRID_EXPORT, u32(0))
     # extras: some known to the device, others not (30051, 30057 and 41259 are missing)
     put(30053, u32(9356))
     put(30201, u32(307))
@@ -246,7 +248,7 @@ class TestLiveMode:
         code, output = run(mode="FORCED_CHARGE", write_registers=True)
         assert code == 0
         assert "[failed]" in output
-        assert "ERROR entering the safe state" in output
+        assert "ERROR on shutdown" in output
         assert fake_client.writes == []
 
     def test_configuration_says_that_writes_are_sent(self) -> None:
@@ -286,6 +288,34 @@ class TestStartupReport:
         fake_client.registers[s.REG_PV_LIMIT_PERCENT] = 40
         _, output = run(pv_rated_power_w=10000.0)
         assert "in force: 40 %" in output
+
+    def test_inverter_meter_is_reported(self) -> None:
+        _, output = run()
+        assert "grid connection point meter in the inverter: present (detected)" in output
+        assert "Metering.GridMs.TotWIn" in output
+
+    def test_missing_inverter_meter_is_reported(self, fake_client: type[FakeClient]) -> None:
+        for address in (s.REG_METER_GRID_IMPORT, s.REG_METER_GRID_EXPORT):
+            fake_client.registers.update(dict(zip((address, address + 1), u32(0xFFFFFFFF))))
+        _, output = run()
+        assert "grid connection point meter in the inverter: absent (detected)" in output
+        assert "the grid power controller and battery setpoints replace" in output
+
+    def test_configured_inverter_meter_is_reported(self) -> None:
+        _, output = run(inverter_grid_meter="absent")
+        assert "grid connection point meter in the inverter: absent (configured)" in output
+        assert "inverter grid meter: absent" in output
+
+    def test_pid_modes_without_inverter_meter_are_listed(self) -> None:
+        config = m.configuration(m.MonitorOptions(host="h"))
+        assert config["pid modes without inverter meter"] == sorted(
+            ["NON_EXPORT", "PEAK_SHAVING", "SELF_CONSUMPTION"]
+        )
+
+    def test_inverter_meter_option(self) -> None:
+        assert m.parse_args(["--host", "h"]).inverter_grid_meter == "auto"
+        options = m.parse_args(["--host", "h", "--inverter-grid-meter", "absent"])
+        assert options.inverter_grid_meter == "absent"
 
     def test_transactions_are_listed_with_their_time(self) -> None:
         _, output = run()

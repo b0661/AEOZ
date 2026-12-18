@@ -323,6 +323,12 @@ def StatusContent(status: dict[str, Any], timezone: str = DEFAULT_TIMEZONE) -> D
             else Badge("unlink", "disconnected", "warn")
         )
     badges.append(Badge("cpu", str(status.get("controller_type", "")), "muted"))
+    # SMA STP-SE: grid connection point meter in the inverter (see its device page)
+    inverter_meter = (status.get("data") or {}).get("inverter_grid_meter")
+    if inverter_meter == "present":
+        badges.append(Badge("gauge", "inverter meter", "muted"))
+    elif inverter_meter == "absent":
+        badges.append(Badge("gauge", "no inverter meter: grid power controller", "accent"))
     age = format_age(status.get("status_time"))
     header = Div(
         *badges,

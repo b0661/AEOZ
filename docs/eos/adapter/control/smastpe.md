@@ -35,6 +35,8 @@ control.
   Sunny Home Manager at the grid connection point in the inverter's own setup. The inverter
   needs it to hold the grid setpoint by itself (modes marked "inverter" below). It is a separate
   link to the same meter the [SMA Energy Meter](smaenergymeter.md) controller of EOS reads.
+  Without it the controller falls back to its own grid power controller and battery setpoints
+  (see "Without a meter in the inverter" below); registering the meter is recommended.
 - **For PV curtailment only:** set the inverter parameter "active power limitation mode"
   (register 40210) to "plant control" (1079), and check the inverter's fallback timeout for a
   missing plant control. The controller checks the parameter on connect and does not use the PV
@@ -160,6 +162,27 @@ discharge power the battery allows at its current temperature and SoC.
 | `FAULT`, unplanned modes, no instruction | inverter | Safe state: the inverter's self-consumption control, grid setpoint 0 W. |
 <!-- pyml enable line-length -->
 
+**Without a meter in the inverter.** On every connect the controller checks whether a grid
+connection point meter is registered at the inverter: without one, the inverter reports its grid
+power (registers 30865, 30867) as not available. This check is a heuristic, not confirmed by SMA
+and not yet verified on a real STP-SE: check the result in the status after the first connect,
+and set `inverter_grid_meter` to `present` or `absent` if it is wrong. Without a meter the modes
+the inverter regulates are executed by the controller:
+
+<!-- pyml disable line-length -->
+| Mode | Who regulates | Behaviour |
+|---|---|---|
+| `SELF_CONSUMPTION`, `PEAK_SHAVING` | controller (grid power controller) | Grid held at 0 W; the factor limits charge and discharge. |
+| `GRID_SUPPORT_EXPORT` | controller (setpoint) | Battery discharges with factor × maximum discharge power. |
+| `GRID_SUPPORT_IMPORT` | controller (setpoint) | Battery charges as with `FORCED_CHARGE`. |
+| `IDLE`, `FAULT`, unplanned modes, no instruction | controller (setpoint) | Battery held at 0 W. |
+<!-- pyml enable line-length -->
+
+The other modes are the same. On shutdown the controller releases the PV limit and only
+deactivates its setpoint, and the inverter returns to its own operation. The result is logged on
+connect when it changes, shown in the status (`inverter_grid_meter`: `present` or `absent`, a
+badge in AEOZdash) and in the report of the diagnostics tool.
+
 **Battery limits.** The limits are resolved like for the optimization: the battery profile
 (temperature and SoC derating, hard temperature cutoffs), the operational SoC range of the
 battery, the maximum AC power and AC charge power of the inverter device, and the maximum powers
@@ -188,7 +211,10 @@ uv run python -m aeoz.adapter.controllers.sma.smastpediagnostics \
 
 - `--mode FORCED_CHARGE --factor 0.5`: show the writes of a mode.
 - `--pv-rated-power-w 10000`: also read the PV limit registers and show the PV limiter.
-- `--write-registers`: send the writes; the safe state is written on exit.
+- `--inverter-grid-meter absent`: as the setting `inverter_grid_meter`; by default the tool
+  detects the meter and reports the result on connect.
+- `--write-registers`: send the writes; on exit the inverter is left to itself, as by the
+  controller on shutdown.
 - `--json`: one JSON object per line.
 
 ## Troubleshooting
@@ -197,7 +223,10 @@ uv run python -m aeoz.adapter.controllers.sma.smastpediagnostics \
   `grid_power_max_age_s` (check the meter controller), or the SoC or temperature reading is
   missing. The log names the missing input.
 - **The grid is not held at the setpoint in the "inverter" modes.** No grid connection point meter
-  is registered at the inverter, see "Prepare the device".
+  is registered at the inverter, see "Prepare the device", but the controller sees one. Check the
+  status: with `inverter_grid_meter` `present`, set the setting to `absent`.
+- **The status says `absent` although a meter is registered.** The inverter reports no grid
+  power; check the meter in the inverter's setup, or set `inverter_grid_meter` to `present`.
 - **PV curtailment does nothing.** "Active power limitation mode" is not "plant control"; the log
   says so on connect.
 - **The inverter reports "Timeout in communication for active power limitation".** Set

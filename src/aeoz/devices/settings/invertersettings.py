@@ -25,7 +25,8 @@ from typing import TYPE_CHECKING, Optional
 from loguru import logger
 
 from aeoz.config.configabc import ConfigScope, SettingsBaseModel
-from aeoz.core.pydantic import Field, computed_field, model_validator
+from aeoz.core.pydantic import Field, computed_field, field_validator, model_validator
+from aeoz.devices.devicesabc import validate_efficiency_curve
 from aeoz.devices.settings import invertermeasurement
 from aeoz.devices.settings.devicebasesettings import (
     DevicesBaseSettings,
@@ -96,6 +97,58 @@ class InverterProfileAdjustment(SettingsBaseModel):
             "examples": [None, 0, 5000],
         },
     )
+    ac_to_dc_efficiency: Optional[float] = Field(
+        default=None,
+        ge=0,
+        le=1,
+        allow_inf_nan=False,
+        json_schema_extra={
+            "description": (
+                "Constant AC to DC efficiency. Replaces the efficiency curve of the "
+                "profile. 0 disables AC charging. None uses the profile."
+            ),
+            "examples": [None, 0.95],
+        },
+    )
+    dc_to_ac_efficiency: Optional[float] = Field(
+        default=None,
+        gt=0,
+        le=1,
+        allow_inf_nan=False,
+        json_schema_extra={
+            "description": (
+                "Constant DC to AC efficiency. Replaces the efficiency curve of the "
+                "profile. None uses the profile."
+            ),
+            "examples": [None, 0.95],
+        },
+    )
+    dc_to_ac_efficiency_curve: Optional[list[tuple[float, float]]] = Field(
+        default=None,
+        json_schema_extra={
+            "description": (
+                "DC to AC efficiency over the load fraction of the nominal power. Replaces "
+                "'dc_to_ac_efficiency' and the curve of the profile. None uses these."
+            ),
+            "examples": [None, [[0.05, 0.9], [1.0, 0.96]]],
+        },
+    )
+    ac_charge_limits_total_charge: Optional[bool] = Field(
+        default=None,
+        json_schema_extra={
+            "description": (
+                "Whether the AC charge power limit also limits PV charging. None uses the profile."
+            ),
+            "examples": [None, True],
+        },
+    )
+
+    @field_validator("dc_to_ac_efficiency_curve")
+    @classmethod
+    def _validate_dc_to_ac_efficiency_curve(
+        cls, value: Optional[list[tuple[float, float]]]
+    ) -> Optional[list[tuple[float, float]]]:
+        return validate_efficiency_curve(value)
 
 
 class InverterCommonSettings(DevicesBaseSettings):

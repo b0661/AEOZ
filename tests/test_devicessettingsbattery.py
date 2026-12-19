@@ -2100,3 +2100,35 @@ class TestOptimizationDefaults:
         )
         assert use_tables is False
         assert parameters.temperature_degC == pytest.approx(10.0)
+
+
+class TestAdjustedEfficiencies:
+    """A constant efficiency of the profile adjustment replaces the curve of the profile."""
+
+    ADJUSTMENT = {
+        "nominal_capacity_wh": 10000,
+        "charge_efficiency": 0.83,
+        "discharge_efficiency": 0.9,
+    }
+
+    def test_constants_replace_the_profile_curves(self, make_profiled_settings, full_profile):
+        settings = make_profiled_settings(full_profile, profile_adjustment=self.ADJUSTMENT)
+        parameters = settings.resolve_operating_parameters()
+        assert parameters.charging_efficiency == 0.83
+        assert parameters.discharging_efficiency == 0.9
+        unit = ohmrakel42_storage_params(settings)
+        assert unit.charging_efficiency == 0.83
+        assert unit.discharging_efficiency == 0.9
+        assert unit.charging_efficiency_curve is None
+        assert unit.discharging_efficiency_curve is None
+
+    def test_constants_replace_the_fallback_efficiencies(self, broken_profile_loader):
+        settings = make_settings(profile_adjustment=self.ADJUSTMENT)
+        parameters, _ = settings.resolve_operating_parameters_or_defaults(report=False)
+        assert parameters.charging_efficiency == 0.83
+        assert parameters.discharging_efficiency == 0.9
+
+    @pytest.mark.parametrize("value", [0, -0.1, 1.1, float("nan")])
+    def test_rejects_an_invalid_efficiency(self, value):
+        with pytest.raises(ValueError):
+            make_settings(profile_adjustment={"charge_efficiency": value})

@@ -26,6 +26,10 @@ a client or an automation.
     (`efficiency_reference_capacity_wh`).
   - Inverter profiles take an idle standby demand, `standby_power_w`, which OHMRAKEL42 counts in
     slots without PV where the attached battery neither charges nor discharges.
+  - `profile_adjustment` of a battery or an electric vehicle takes a constant
+    `charge_efficiency` and `discharge_efficiency`, the one of an inverter a constant
+    `ac_to_dc_efficiency` (0 disables AC charging) and `dc_to_ac_efficiency`, a
+    `dc_to_ac_efficiency_curve` and `ac_charge_limits_total_charge`, as in the parent project.
 
 - The AEOZ application lists the controller types of the Control adapter with the device each
   drives (`GET /v1/control/types`: vendor, product, product page, documentation page) and serves

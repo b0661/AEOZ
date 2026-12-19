@@ -73,7 +73,9 @@
                        "max_charge_power_w": null,
                        "max_discharge_power_w": null,
                        "full_charge_interval_days": null,
-                       "full_charge_detect_percentage": null
+                       "full_charge_detect_percentage": null,
+                       "charge_efficiency": null,
+                       "discharge_efficiency": null
                    },
                    "levelized_cost_of_storage_amt_kwh": 0.0,
                    "min_charge_power_w": 50,
@@ -140,7 +142,9 @@
                        "max_charge_power_w": null,
                        "max_discharge_power_w": null,
                        "full_charge_interval_days": null,
-                       "full_charge_detect_percentage": null
+                       "full_charge_detect_percentage": null,
+                       "charge_efficiency": null,
+                       "discharge_efficiency": null
                    },
                    "levelized_cost_of_storage_amt_kwh": 0.0,
                    "min_charge_power_w": 50,

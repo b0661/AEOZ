@@ -169,7 +169,19 @@ class TestResolution:
         assert math.isfinite(parameters.ac_to_dc_efficiency)
         assert geneticprepare.inverter_request(settings).max_ac_charge_power_w == 0
 
-    def test_constant_efficiencies_replace_the_profile_curves(self, generic):
+    def test_efficiencies_calibrate_a_scaling_profile_at_the_maximum_power(self, generic):
+        settings = make_settings(
+            nominal_power_w=10000, ac_to_dc_efficiency=0.9, dc_to_ac_efficiency=0.95
+        )
+        parameters = settings.resolve_operating_parameters()
+        assert parameters.ac_to_dc_efficiency == pytest.approx(0.9)
+        assert parameters.dc_to_ac_efficiency_curve[-1][1] == pytest.approx(0.95)
+        assert parameters.dc_to_ac_efficiency < 0.95
+
+    def test_constant_efficiencies_replace_the_curves_of_a_fixed_profile(
+        self, generic, use_profile
+    ):
+        use_profile(dataclasses.replace(generic, scale_efficiency_curves=False))
         settings = make_settings(
             nominal_power_w=10000, ac_to_dc_efficiency=0.9, dc_to_ac_efficiency=0.95
         )

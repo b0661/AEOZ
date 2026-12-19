@@ -37,9 +37,10 @@ a client or an automation.
     before it can predict and optimize, by area (location, horizons, PV, weather, prices, load,
     devices, measurements, Home Assistant); `ready` is true when no area has anything left to
     do. Advice for optional settings, such as a missing feed-in tariff, comes as `hints` and does
-    not count against `ready`. The setup wizard of EOSdash shows this result instead of checking
-    the configuration itself. Whether EOS runs as a Home Assistant add-on is now decided by the
-    server, not by EOSdash.
+    not count against `ready`. The EOS server and the AEOZ application serve it; the setup
+    wizards of EOSdash and AEOZdash show this result instead of checking the configuration
+    themselves. Whether EOS runs as a Home Assistant add-on is now decided by the server, not by
+    the dashboard.
 
 - The AEOZ application lists the controller types of the Control adapter with the device each
   drives (`GET /v1/control/types`: vendor, product, product page, documentation page) and serves

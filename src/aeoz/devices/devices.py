@@ -31,6 +31,16 @@ from aeoz.devices.settings.homeappliancesettings import (
 from aeoz.devices.settings.invertersettings import InverterCommonSettings
 from aeoz.utils.datetimeutil import DateTime, to_datetime
 
+# Device maps whose keys must equal the ``device_id`` of their entries, see
+# ``DevicesCommonSettings.validate_device_ids``.
+DEVICE_MAP_GROUPS = (
+    "batteries",
+    "electric_vehicles",
+    "inverters",
+    "home_appliances",
+    "heat_sources",
+)
+
 
 class DevicesCommonSettings(SettingsBaseModel):
     """Configuration for all controllable devices in the simulation.
@@ -197,14 +207,7 @@ class DevicesCommonSettings(SettingsBaseModel):
         },
     )
 
-    @field_validator(
-        "batteries",
-        "electric_vehicles",
-        "inverters",
-        "home_appliances",
-        "heat_sources",
-        mode="before",
-    )
+    @field_validator(*DEVICE_MAP_GROUPS, mode="before")
     @classmethod
     def validate_device_ids(cls, value: Any) -> Any:
         """Keep map keys and device identities consistent without mutating callers."""

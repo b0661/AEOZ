@@ -173,6 +173,8 @@ convention = "google"
 minversion = "8.3.3"
 pythonpath = [ "src", ]
 testpaths = [ "tests", ]
+tmp_path_retention_policy = "failed"
+tmp_path_retention_count = 3
 markers = [
     "docker: marks tests that require a local Docker engine",
     "docs: marks the Sphinx documentation build test",

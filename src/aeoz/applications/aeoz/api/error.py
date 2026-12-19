@@ -72,7 +72,7 @@ async def http_exception_handler(request: Request, exc: Exception) -> JSONRespon
         status=http_exc.status_code,
         title="HTTP Error",
         detail=str(http_exc.detail),
-        cause=exc,
+        cause=exc if http_exc.status_code >= 500 else None,
         type="about:blank",
     )
 

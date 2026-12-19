@@ -514,13 +514,6 @@ class TestStrompreisFees:
             assert response.json()[:34] == expected
 
 
-def skip_aeoz_application(request: pytest.FixtureRequest) -> None:
-    """Skip the AEOZ application until it answers client errors as EOS does."""
-    callspec = getattr(request.node, "callspec", None)
-    if callspec is not None and callspec.params.get("client") == "aeoz":
-        pytest.skip("The AEOZ application follows in the next commit.")
-
-
 class TestAdmin:
     def test_loading_the_cache_does_not_save_it(
         self, client: TestClient, monkeypatch: pytest.MonkeyPatch
@@ -596,7 +589,9 @@ class TestAdmin:
         asynchronous: bool,
     ) -> None:
         """The routes take no input from the client, so only EOS can fail."""
-        skip_aeoz_application(request)
+        if request.node.callspec.params["client"] == "aeoz":
+            # The AEOZ application has its own references to the cache functions.
+            callee = callee.replace("aeoz.server.eos.", "aeoz.applications.aeoz.main.")
         monkeypatch.setattr(callee, self.fail_async if asynchronous else self.fail)
         caplog.clear()
 
@@ -610,7 +605,6 @@ class TestAdmin:
 
     def test_measurements_that_are_not_saved_are_reported(
         self,
-        request: pytest.FixtureRequest,
         client: TestClient,
         caplog: pytest.LogCaptureFixture,
         monkeypatch: pytest.MonkeyPatch,
@@ -618,7 +612,6 @@ class TestAdmin:
         async def save(self: Measurement) -> bool:
             return False
 
-        skip_aeoz_application(request)
         monkeypatch.setattr(Measurement, "save", save)
         caplog.clear()
 
@@ -708,10 +701,6 @@ class TestPredictionDataframeEndpoint:
 
 class TestClientErrorsWithoutTraceback:
     """A client error leaves no traceback in the log. A failure of EOS keeps its traceback."""
-
-    @pytest.fixture(autouse=True)
-    def eos_only(self, request: pytest.FixtureRequest) -> None:
-        skip_aeoz_application(request)
 
     CLIENT_ERRORS = [
         ("put", "/v1/measurement/value?datetime=2026-07-01T08:00:00&key=date_time&value=1.5", 400),

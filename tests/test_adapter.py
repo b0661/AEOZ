@@ -78,3 +78,33 @@ class TestAdapter:
         assert settings.control is not None
         assert settings.homeassistant is not None
         assert settings.nodered is not None
+
+
+def test_instruction_payload_carries_mode_factor_and_peak_threshold() -> None:
+    from aeoz.adapter.adapterabc import instruction_payload
+    from aeoz.core.emplan import (
+        DDBCInstruction,
+        FRBCInstruction,
+        OMBCInstruction,
+    )
+    from aeoz.utils.datetimeutil import to_datetime
+
+    now = to_datetime()
+    battery = FRBCInstruction(
+        resource_id="battery1", operation_mode_id="PEAK_SHAVING", operation_mode_factor=0.5,
+        actuator_id="battery1", execution_time=now, peak_shaving_threshold_w=4000.0,
+    )
+    appliance = DDBCInstruction(
+        resource_id="wash", operation_mode_id="RUN", operation_mode_factor=1.0,
+        actuator_id="wash", execution_time=now,
+    )
+    assert instruction_payload(battery) == (
+        "PEAK_SHAVING", {"operation_mode_factor": 0.5, "peak_shaving_threshold_w": 4000.0}
+    )
+    assert instruction_payload(appliance) == ("RUN", {"operation_mode_factor": 1.0})
+    # Adapters only send FRBC and DDBC instructions, as before.
+    other = OMBCInstruction(
+        resource_id="heat", operation_mode_id="ON", operation_mode_factor=1.0,
+        execution_time=now,
+    )
+    assert instruction_payload(other) is None

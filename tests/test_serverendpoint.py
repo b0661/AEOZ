@@ -356,10 +356,8 @@ class TestDeprecatedForecasts:
 
     @pytest.mark.parametrize("entry", [{"Last": 1.0}, {"time": "2026-07-01T08:00"}, {"time": "x", "Last": 1}])
     def test_invalid_gesamtlast_keeps_the_measurements(
-        self, request: pytest.FixtureRequest, client: TestClient, entry: dict
+        self, client: TestClient, entry: dict
     ) -> None:
-        if request.node.callspec.params["client"] == "aeoz":
-            pytest.skip("The AEOZ application follows in the next commit.")
         params: dict[str, Any] = {"datetime": "2026-07-01T08:00", "key": KEY, "value": 5}
         before = client.put("/v1/measurement/value", params=params).json()
 

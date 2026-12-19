@@ -779,11 +779,7 @@ class TestClientErrorsWithoutTraceback:
         }
         assert "Traceback" not in caplog.text
 
-    def test_unavailable_resource_status_names_its_problem(
-        self, request: pytest.FixtureRequest, client: TestClient
-    ) -> None:
-        if request.node.callspec.params["client"] == "aeoz":
-            pytest.skip("The AEOZ application follows in the next commit.")
+    def test_unavailable_resource_status_names_its_problem(self, client: TestClient) -> None:
         response = client.get("/v1/resource/status", params={"resource_id": "no_meter"})
 
         assert response.status_code == 404

@@ -56,7 +56,7 @@ async def put_samples(
         await get_measurement().import_samples(samples)
     except ValueError as exc:
         raise EOSProblem(
-            status=422, title="Measurement sample upsert failed", detail=str(exc)
+            status=422, title="Measurement sample merge failed", detail=str(exc)
         ) from exc
     return {"updated": len(samples)}
 
@@ -86,7 +86,7 @@ async def get_energy(
         return await get_measurement().energy_intervals(key, start, end, interval_seconds)
     except ValueError as exc:
         raise EOSProblem(
-            status=422, title="Energy interval retrieval failed", detail=str(exc)
+            status=422, title="Measurement energy retrieval failed", detail=str(exc)
         ) from exc
 
 

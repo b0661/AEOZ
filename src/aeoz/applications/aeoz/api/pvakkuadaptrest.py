@@ -46,12 +46,14 @@ async def samples(values: list[MeasurementSample] = Body(max_length=10000)) -> d
     if any(sample.key not in allowed for sample in values):
         raise EOSProblem(
             status=422,
-            title="Invalid PV samples",
+            title="Adaptive PV sample import failed",
             detail="Measurement key is not assigned to an adaptive PV string.",
         )
     if any(sample.value is not None and sample.value < 0 for sample in values):
         raise EOSProblem(
-            status=422, title="Invalid PV samples", detail="PV production must not be negative."
+            status=422,
+            title="Adaptive PV sample import failed",
+            detail="PV production must not be negative.",
         )
     flags = {
         plane.curtailment_key for plane in instance._learning_planes() if plane.curtailment_key
@@ -59,7 +61,7 @@ async def samples(values: list[MeasurementSample] = Body(max_length=10000)) -> d
     if any(sample.key in flags and sample.value not in (None, 0, 1) for sample in values):
         raise EOSProblem(
             status=422,
-            title="Invalid PV samples",
+            title="Adaptive PV sample import failed",
             detail="Curtailment flags must be 0 (unrestricted), 1 (curtailed), or null.",
         )
     try:
@@ -67,7 +69,9 @@ async def samples(values: list[MeasurementSample] = Body(max_length=10000)) -> d
         updated = await asyncio.to_thread(store.import_samples, values, pd.Timestamp.now(tz="UTC"))
         return dict(updated=updated)
     except ValueError as exc:
-        raise EOSProblem(status=422, title="Invalid PV samples", detail=str(exc)) from exc
+        raise EOSProblem(
+            status=422, title="Adaptive PV sample import failed", detail=str(exc)
+        ) from exc
 
 
 @router.get("/comparisons")

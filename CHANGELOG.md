@@ -76,6 +76,10 @@ a client or an automation.
     stored under another key than its `device_id` (`zone_id`). The entry moves to the key of its
     id and the log names it; Home Assistant config paths with the old key follow. Two entries
     with the same id still stop the migration, and the message names both.
+  - Without a feed-in tariff provider (`feedintariff.provider` is not set) OHMRAKEL42 plans
+    with a feed-in tariff of 0, like `FeedInTariffFixed` without time windows, and logs a warning
+    once instead of an error in every run. A provider that delivers no values is still an error,
+    with the last known value (or 0) as the fallback.
 - The OpenAPI description (`openapi.json` and the Server API page of the documentation) is
   generated from the AEOZ application, the server of the Docker image and the Home Assistant
   add-on, instead of the EOS server. It now also lists the endpoints only the AEOZ application

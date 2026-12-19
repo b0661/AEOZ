@@ -26,6 +26,7 @@ from aeoz.config.config import ConfigEOS
 from aeoz.devices.profile.batteryprofile import BatteryProfileSettings
 from aeoz.devices.profile.profilestore import get_profile_store
 from aeoz.devices.settings.batterysettings import BatteriesCommonSettings
+from aeoz.optimization.ohmrakel42 import ohmrakel42prepare
 from aeoz.optimization.ohmrakel42.devices.ohmrakel42storage import StorageParams
 from aeoz.optimization.ohmrakel42.ohmrakel42algorithm import run_planning, warm_start_of
 from aeoz.optimization.ohmrakel42.ohmrakel42objective import Objective
@@ -743,9 +744,15 @@ class TestPlanningResolver:
         assert any(
             "Prediction update failed: provider down. Using stored data" in m for m in errors
         )
-        for key in ("pvforecast_ac_power", "loadforecast_power_w", "elecprice_marketprice_wh"):
+        for key in (
+            "pvforecast_ac_power",
+            "loadforecast_power_w",
+            "elecprice_marketprice_wh",
+            "feed_in_tariff_wh",
+        ):
             assert any(f"Prediction '{key}' not readable" in m for m in errors), (key, errors)
-        assert any("feed-in tariff missing or invalid" in m for m in errors), errors
+        # Without a feed-in tariff provider the missing tariff is 0, not an error.
+        assert not any("feed-in tariff missing or invalid" in m for m in errors), errors
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize(
@@ -1351,3 +1358,106 @@ class TestPooledChargeRates:
     ) -> None:
         pooled = pooled_charge_rates([self.unit(*values) for values in units])
         assert pooled == pytest.approx(expected)
+
+
+class TestFeedInTariffWithoutProvider:
+    """Without a feed-in tariff provider the planning has no remuneration."""
+
+    DEVICES = {key: MANY_DEVICES[key] for key in ("batteries", "inverters")}
+    SOC = {"bat1": 40, "bat2": 70}
+    WARNING = "No feed-in tariff provider is configured"
+
+    @staticmethod
+    def forecasts(tariff: bool = False) -> dict[str, list[float]]:
+        """Return the forecasts of the test input, without the feed-in tariff unless asked for."""
+        series = forecast_series("optimize_input_1.json", 3600)
+        if not tariff:
+            series.pop("feed_in_tariff_per_wh")
+        return series
+
+    @pytest.fixture(autouse=True)
+    def warn_again(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """Let each test see the first warning of the process."""
+        monkeypatch.setattr(ohmrakel42prepare, "_feed_in_default_warned", False)
+
+    @pytest.mark.asyncio
+    async def test_plans_with_a_tariff_of_zero_and_warns_once(
+        self, config_eos: ConfigEOS, fake_measurement: Any, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        from loguru import logger
+
+        assert config_eos.feedintariff.provider is None
+        levels: list[str] = []
+        sink_id = logger.add(
+            lambda message: levels.append(message.record["level"].name)
+            if self.WARNING in message.record["message"]
+            else None,
+            level="DEBUG",
+        )
+        try:
+            for _ in range(2):
+                task = await resolve_task(
+                    config_eos, self.DEVICES, self.SOC, forecasts=self.forecasts()
+                )
+                assert len(task.forecasts.tariff_per_wh) >= task.forecasts.control_slots > 0
+                assert np.all(task.forecasts.tariff_per_wh == 0.0)
+                assert np.all(task.problem.feed_in_tariff_per_wh == 0.0)
+        finally:
+            logger.remove(sink_id)
+        assert levels == ["WARNING", "DEBUG"]
+        assert not any("feed-in tariff" in message for message in logged_errors(caplog))
+
+    @pytest.mark.asyncio
+    async def test_keeps_the_values_the_prediction_holds(
+        self,
+        config_eos: ConfigEOS,
+        fake_measurement: Any,
+        monkeypatch: pytest.MonkeyPatch,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        series = self.forecasts()
+        held = np.full(len(series["electricity_price_per_wh"]), np.nan)
+        held[:30] = 0.0003
+
+        async def read_series(
+            prediction: Any, grid: Any, key: str, *, energy: bool = False, supplied: Any = None
+        ) -> np.ndarray:
+            return held.copy() if key == "feed_in_tariff_wh" else np.asarray(supplied, dtype=float)
+
+        monkeypatch.setattr(ohmrakel42prepare, "read_series", read_series)
+
+        task = await resolve_task(config_eos, self.DEVICES, self.SOC, forecasts=series)
+
+        tariffs = task.forecasts.tariff_per_wh
+        assert tariffs[0] == pytest.approx(0.0003)
+        assert tariffs[-1] == 0.0
+        assert self.WARNING in caplog.text
+
+    @pytest.mark.asyncio
+    async def test_keeps_the_tariff_of_the_request(
+        self, config_eos: ConfigEOS, fake_measurement: Any, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        series = self.forecasts(tariff=True)
+        series["feed_in_tariff_per_wh"] = [0.0002] * len(series["feed_in_tariff_per_wh"])
+
+        task = await resolve_task(config_eos, self.DEVICES, self.SOC, forecasts=series)
+
+        assert np.all(task.forecasts.tariff_per_wh == pytest.approx(0.0002))
+        assert self.WARNING not in caplog.text
+
+    @pytest.mark.asyncio
+    async def test_a_provider_without_values_is_an_error_with_a_fallback(
+        self, config_eos: ConfigEOS, fake_measurement: Any, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        """Unlike the parent project, AEOZ plans on with a fallback: the run is never cancelled."""
+        task = await resolve_task(
+            config_eos,
+            self.DEVICES,
+            self.SOC,
+            forecasts=self.forecasts(),
+            extra={"feedintariff": {"provider": "FeedInTariffImport"}},
+        )
+
+        assert np.all(np.isfinite(task.problem.feed_in_tariff_per_wh))
+        assert any("feed-in tariff" in message for message in logged_errors(caplog))
+        assert self.WARNING not in caplog.text

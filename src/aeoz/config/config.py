@@ -552,7 +552,7 @@ def cli_server_settings_paths(program: str) -> dict[str, Optional[str]]:
 
     Returns:
         dict[str, Optional[str]]: Dotted settings path per option name (``host``, ``port``,
-        ``startup_eosdash``, ``run_as_user``, ``reload``).
+        ``startup_eosdash``, ``run_as_user``, ``reload``, ``mdns_enabled``, ``mdns_host``).
     """
     path = Path(program).as_posix() if program else ""
     if "/applications/aeozdash/" in path:
@@ -562,6 +562,8 @@ def cli_server_settings_paths(program: str) -> dict[str, Optional[str]]:
             "startup_eosdash": None,
             "run_as_user": None,
             "reload": None,
+            "mdns_enabled": None,
+            "mdns_host": None,
         }
     if "/applications/aeoz/" in path:
         return {
@@ -570,6 +572,8 @@ def cli_server_settings_paths(program: str) -> dict[str, Optional[str]]:
             "startup_eosdash": "server.aeoz.startup_eosdash",
             "run_as_user": "server.aeoz.run_as_user",
             "reload": "server.aeoz.reload",
+            "mdns_enabled": None,
+            "mdns_host": None,
         }
     if "dash" in path:
         # Config is read from EOSdash
@@ -579,6 +583,8 @@ def cli_server_settings_paths(program: str) -> dict[str, Optional[str]]:
             "startup_eosdash": "server.startup_eosdash",
             "run_as_user": "server.run_as_user",
             "reload": "server.reload",
+            "mdns_enabled": None,
+            "mdns_host": None,
         }
     return {
         "host": "server.host",
@@ -586,6 +592,8 @@ def cli_server_settings_paths(program: str) -> dict[str, Optional[str]]:
         "startup_eosdash": "server.startup_eosdash",
         "run_as_user": "server.run_as_user",
         "reload": "server.reload",
+        "mdns_enabled": "server.mdns_enabled",
+        "mdns_host": "server.mdns_host",
     }
 
 
@@ -1043,7 +1051,7 @@ class ConfigEOS(SingletonMixin, SettingsEOSDefaults):
                 else:
                     logger.warning(f"Invalid log level '{args.log_level}' ignored")
 
-            for option in ("run_as_user", "reload"):
+            for option in ("run_as_user", "reload", "mdns_enabled", "mdns_host"):
                 value = getattr(args, option)
                 path = paths[option]
                 if value is not None and path is not None:

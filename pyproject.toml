@@ -51,6 +51,7 @@ dependencies = [
     "linkify-it-py==2.2.1",
     "loguru==0.8.0",
     "lmdb==3.0.0",
+    "zeroconf==0.154.1",
 ]
 
 [project.optional-dependencies]

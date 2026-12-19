@@ -94,6 +94,7 @@ from aeoz.prediction.elecpriceabc import ElecPriceProvider
 from aeoz.prediction.predictionabc import PredictionProvider
 from aeoz.prediction.pvforecastpvlib import _cec_inverters, _cec_modules
 from aeoz.server.containerhealthcheck import publish_port
+from aeoz.server.mdns import MdnsAnnouncement
 from aeoz.server.rest.control import router as control_router
 from aeoz.server.rest.eossecrets import (
     is_masked,
@@ -288,12 +289,28 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     # Start the manager an by this all repeated tasks of the EOS
     retention_manager_task = asyncio.create_task(manager.run(activation_condition=config_eos_ready))
 
+    # Announce EOS on the network in the background; a failure only logs a warning.
+    server = get_config().server
+    mdns_announcement = MdnsAnnouncement(
+        name="EOS",
+        host=str(server.host),
+        port=server.port,
+        enabled=server.mdns_enabled,
+        mdns_host=server.mdns_host,
+        dashboard_key="eosdash_port",
+        dashboard_port=server.eosdash_port if server.startup_eosdash else None,
+        data_folder=get_config().general.data_folder_path,
+    )
+    mdns_announcement.start()
+
     # Handover to application
     yield
 
     # waits for any in-flight job to finish cleanly
     retention_manager_task.cancel()
-    await asyncio.gather(retention_manager_task, return_exceptions=True)
+    # Withdraw the announcement meanwhile, so clients no longer find an EOS that is stopping.
+    # It takes at most 2 s and never raises, so it does not delay the state save below.
+    await asyncio.gather(mdns_announcement.stop(), retention_manager_task, return_exceptions=True)
 
     # On shutdown
     await save_eos_state()

@@ -651,7 +651,9 @@
            "eosdash_public_url": "https://energy.example.com/dashboard",
            "eosdash_supervise_interval_sec": 10,
            "run_as_user": null,
-           "reload": true
+           "reload": true,
+           "mdns_enabled": false,
+           "mdns_host": null
        },
        "thermal": {
            "mode": "off",

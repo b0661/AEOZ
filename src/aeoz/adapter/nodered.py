@@ -5,9 +5,8 @@ from typing import Optional, Union
 import requests
 from loguru import logger
 
-from aeoz.adapter.adapterabc import AdapterProvider
+from aeoz.adapter.adapterabc import AdapterProvider, instruction_payload
 from aeoz.config.configabc import SettingsBaseModel
-from aeoz.core.emplan import DDBCInstruction, FRBCInstruction
 from aeoz.core.ems import EnergyManagementStage
 from aeoz.core.pydantic import Field, field_validator
 from aeoz.server.server import get_default_host, validate_ip_or_hostname
@@ -82,20 +81,14 @@ class NodeREDAdapter(AdapterProvider):
             instructions = self.ems.plan().get_active_instructions()
             for instruction in instructions:
                 resource_id = instruction.resource_id
-                operation_mode_id = "<unknown>"
-                operation_mode_factor = 0.0
-                if isinstance(instruction, (DDBCInstruction, FRBCInstruction)):
-                    operation_mode_id = instruction.operation_mode_id
-                    operation_mode_factor = instruction.operation_mode_factor
-                data[f"{resource_id}_op_mode"] = operation_mode_id
-                data[f"{resource_id}_op_factor"] = operation_mode_factor
-                if (
-                    isinstance(instruction, FRBCInstruction)
-                    and instruction.peak_shaving_threshold_w is not None
-                ):
-                    data[f"{resource_id}_peak_shaving_threshold_w"] = (
-                        instruction.peak_shaving_threshold_w
-                    )
+                # Node-RED keeps the mode id as is and lists other instruction types as unknown.
+                mode, values = instruction_payload(instruction) or ("<unknown>", {})
+                data[f"{resource_id}_op_mode"] = mode
+                data[f"{resource_id}_op_factor"] = values.get("operation_mode_factor", 0.0)
+                if "peak_shaving_threshold_w" in values:
+                    data[f"{resource_id}_peak_shaving_threshold_w"] = values[
+                        "peak_shaving_threshold_w"
+                    ]
         elif stage == EnergyManagementStage.DATA_ACQUISITION:
             data = {}
 

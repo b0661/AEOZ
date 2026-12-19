@@ -48,8 +48,14 @@ from aeoz.optimization.ohmrakel42.ohmrakel42convert import (
 )
 from aeoz.optimization.ohmrakel42.ohmrakel42objective import Objective
 from aeoz.optimization.ohmrakel42.ohmrakel42parameters import PlanningTask
-from aeoz.optimization.ohmrakel42.ohmrakel42problem import Plan
+from aeoz.optimization.ohmrakel42.ohmrakel42problem import BatteryControls, Plan
 from aeoz.optimization.ohmrakel42.ohmrakel42search import DeviceSearch
+from aeoz.optimization.ohmrakel42.ohmrakel42searchactions import (
+    COL_DISCHARGE,
+    COL_EXPORT,
+    COL_GRID,
+    COL_PV,
+)
 from aeoz.optimization.ohmrakel42.ohmrakel42searchchecks import (
     Violation,
     repair_plan,
@@ -222,6 +228,18 @@ class TestBatteryOperation:
 
 class TestBatteryControls:
     """Tests of ``battery_controls``."""
+
+    def test_battery_controls_name_the_columns_of_the_action_tables(self) -> None:
+        columns = {
+            "grid_charge": COL_GRID,
+            "discharge_limit": COL_DISCHARGE,
+            "pv_charge": COL_PV,
+            "export": COL_EXPORT,
+        }
+        assert {name: BatteryControls._fields.index(name) for name in columns} == columns
+        controls = battery_controls(Mode.GRID_SUPPORT_EXPORT, 0.5)
+        assert controls.discharge_limit == 1.0 and controls.export == 0.5
+        assert np.asarray(controls)[COL_EXPORT] == 0.5
 
     def test_modes_the_optimizer_does_not_use_are_errors(self) -> None:
         for mode in (Mode.PEAK_SHAVING, Mode.OUTAGE_SUPPLY):

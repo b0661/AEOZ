@@ -7,13 +7,9 @@ import pandas as pd
 import requests
 from loguru import logger
 
-from aeoz.adapter.adapterabc import AdapterProvider
+from aeoz.adapter.adapterabc import AdapterProvider, instruction_payload
 from aeoz.config.configabc import SettingsBaseModel
 from aeoz.core.coreabc import documentation_mode, get_adapter
-from aeoz.core.emplan import (
-    DDBCInstruction,
-    FRBCInstruction,
-)
 from aeoz.core.ems import EnergyManagementStage
 from aeoz.core.pydantic import (
     Field,
@@ -671,20 +667,11 @@ class HomeAssistantAdapter(AdapterProvider):
             if instructions and entity_ids:
                 for instruction in instructions:
                     entity_id = self._entity_id_from_resource_id(instruction.resource_id)
-                    if entity_id in entity_ids:
-                        if isinstance(instruction, (DDBCInstruction, FRBCInstruction)):
-                            state = instruction.operation_mode_id.lower()
-                            attributes = {
-                                "operation_mode_factor": instruction.operation_mode_factor,
-                            }
-                            if (
-                                isinstance(instruction, FRBCInstruction)
-                                and instruction.peak_shaving_threshold_w is not None
-                            ):
-                                attributes["peak_shaving_threshold_w"] = (
-                                    instruction.peak_shaving_threshold_w
-                                )
-                            try:
-                                self.set_entity_state(entity_id, state, attributes)
-                            except Exception as e:
-                                logger.error(f"{e}")
+                    payload = instruction_payload(instruction)
+                    if entity_id in entity_ids and payload is not None:
+                        # Home Assistant states are lower case by convention.
+                        mode, attributes = payload
+                        try:
+                            self.set_entity_state(entity_id, mode.lower(), dict(attributes))
+                        except Exception as e:
+                            logger.error(f"{e}")

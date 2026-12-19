@@ -23,7 +23,7 @@ actual demand while preserving deliberate limits on forecast discharge.
 """
 
 from dataclasses import dataclass
-from typing import NamedTuple, Optional
+from typing import Optional
 
 import numpy as np
 
@@ -34,6 +34,7 @@ from aeoz.optimization.ohmrakel42.devices.ohmrakel42storage import (
 from aeoz.optimization.ohmrakel42.ohmrakel42dpkernel import MANDATORY
 from aeoz.optimization.ohmrakel42.ohmrakel42objective import Objective
 from aeoz.optimization.ohmrakel42.ohmrakel42problem import (
+    BatteryControls,
     Plan,
     PlanningProblem,
 )
@@ -124,25 +125,7 @@ def held_slots(problem: PlanningProblem, battery: int) -> int:
     return min(max(hold, 0), problem.slots)
 
 
-class HeldAction(NamedTuple):
-    """Control values of a battery in the slots of a held full charge.
-
-    The field order is the column order of the battery action tables.
-
-    Attributes:
-        grid_charge: Grid charge level (0: no grid charging).
-        discharge_limit: Discharge ceiling.
-        pv_charge: PV charging (1: on).
-        export: Battery export level.
-    """
-
-    grid_charge: float
-    discharge_limit: float
-    pv_charge: float
-    export: float
-
-
-def held_action(problem: PlanningProblem, battery: int) -> HeldAction:
+def held_action(problem: PlanningProblem, battery: int) -> BatteryControls:
     """Return the control values of a held full charge.
 
     Grid charging at the highest level with PV charging, or PV charging only where the
@@ -150,7 +133,7 @@ def held_action(problem: PlanningProblem, battery: int) -> HeldAction:
     """
     unit = problem.batteries[battery]
     levels = positive_levels(unit.charge_rates) if ac_charge_possible(problem, battery) else ()
-    return HeldAction(
+    return BatteryControls(
         grid_charge=levels[-1] if levels else 0.0,
         discharge_limit=0.0,
         pv_charge=1.0,

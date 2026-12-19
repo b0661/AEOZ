@@ -33,6 +33,13 @@ a client or an automation.
   - A single efficiency in `profile_adjustment` on `generic-lfp`, `generic-ev` or
     `generic-hybrid` calibrates the curve at the configured maximum power. Set
     `scale_efficiency_curves` to false in an own profile to keep it a constant.
+  - **Setup checks in the server.** `GET /v1/config/readiness` reports what EOS still needs
+    before it can predict and optimize, by area (location, horizons, PV, weather, prices, load,
+    devices, measurements, Home Assistant); `ready` is true when no area has anything left to
+    do. Advice for optional settings, such as a missing feed-in tariff, comes as `hints` and does
+    not count against `ready`. The setup wizard of EOSdash shows this result instead of checking
+    the configuration itself. Whether EOS runs as a Home Assistant add-on is now decided by the
+    server, not by EOSdash.
 
 - The AEOZ application lists the controller types of the Control adapter with the device each
   drives (`GET /v1/control/types`: vendor, product, product page, documentation page) and serves

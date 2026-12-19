@@ -285,6 +285,7 @@ def inverter_params(
         ac_to_dc_efficiency_curve=curve(p.ac_to_dc_efficiency_curve),
         max_ac_charge_power_w=p.max_ac_charge_power_w,
         ac_charge_limits_total_charge=p.ac_charge_limits_total_charge,
+        standby_power_w=p.standby_power_w,
         dc_to_ac_efficiency_reference_load_fraction=float(
             device.dc_to_ac_efficiency_reference_load_fraction
         ),

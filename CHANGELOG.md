@@ -6,7 +6,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## Unreleased
 
+### Read before upgrading
+
+These changes of the behavior, from the sync of the parent project's `main` branch to `c397a90b`
+([#59](https://github.com/b0661/AEOZ/issues/59)), can need an adjustment of a configuration,
+a client or an automation.
+
+- **Planning.** Electric vehicles without a selected `battery_profile` plan with `generic-ev`,
+  whose AC charging curve includes the on-board charger, instead of `generic-lfp`. The packaged
+  `generic-hybrid` inverter profile counts 13 W standby in idle slots without PV; set
+  `standby_power_w` to zero in an own profile if the load forecast already includes it.
+
 ### Added
+
+- From the sync of the parent project's `main` branch to `c397a90b`
+  ([#59](https://github.com/b0661/AEOZ/issues/59)):
+  - The battery profile `generic-ev` models AC charging of an electric vehicle with the losses of
+    its on-board charger, by input watts across battery sizes
+    (`efficiency_reference_capacity_wh`).
+  - Inverter profiles take an idle standby demand, `standby_power_w`, which OHMRAKEL42 counts in
+    slots without PV where the attached battery neither charges nor discharges.
 
 - The AEOZ application lists the controller types of the Control adapter with the device each
   drives (`GET /v1/control/types`: vendor, product, product page, documentation page) and serves

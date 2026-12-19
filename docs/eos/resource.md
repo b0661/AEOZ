@@ -320,7 +320,34 @@ For symmetric (or unknown) power distribution:
 
 ## Electric Vehicle
 
-The electric vehicle is basically a battery with a reduced set of operation modes.
+The electric vehicle is basically a battery with a reduced set of operation modes. `EOS` takes
+its technical data from the battery profile store. A vehicle without an explicit
+`battery_profile` uses `generic-ev`; a selected profile, e.g. `generic-lfp` or a custom one,
+stays active. Set the actual `profile_adjustment.nominal_capacity_wh` and the AC limit
+`profile_adjustment.max_charge_power_w` of the installation, taking both the vehicle and the
+wallbox into account.
+
+The curve of `generic-ev` describes **AC input to stored battery energy** including the on-board
+charger, auxiliary consumption and pack losses. `EOS` applies it once. A car charging at 11 kW
+for 15 minutes takes 2.75 kWh and stores about 2.56 kWh if there is enough room in the battery.
+
+| AC input | Estimated efficiency |
+| --- | --- |
+| 1.4 kW | 80.0% |
+| 2.3 kW | 85.8% |
+| 4.1 kW | 90.6% |
+| 11 kW | 93.1% |
+
+The three upper values use median losses across five vehicles in the
+[ADAC AC charging test](https://www.adac.de/rund-ums-fahrzeug/elektromobilitaet/laden/ladeverluste-elektroauto-studie/).
+The 1.4 kW value is an estimate. Values beyond the curve use the nearest endpoint. The profile
+models ordinary AC charging. It does not model preconditioning or DC fast charging.
+
+**For profile editors:** retrieve `GET /v1/profile/battery/generic-ev`. To show the efficiency
+curve in watts, multiply `c_rate` by `efficiency_reference_capacity_wh` when present, otherwise
+by the effective battery capacity in Wh. Divide by the same value when saving. The 50,000 Wh
+reference in `generic-ev` only fixes the power axis. The installed capacity still determines the
+state of charge and the C-rate power limits.
 
 ### Electric Vehicle Instructions
 
@@ -378,6 +405,18 @@ Unknown keys are rejected.
   }
 }
 ```
+
+The optional `standby_power_w` counts the AC consumption of an idle inverter. In a slot without
+PV production, `EOS` applies it only when the attached battery neither charges nor discharges.
+The model pools PV generation across inverters; while converting, the efficiency curves already
+include the conversion losses. Standby uses the remaining duration of a partial slot.
+
+The packaged `generic-hybrid` uses **13 W** as a proxy, the average standby demand of discharged
+storage systems in the
+[HTW Berlin Stromspeicher-Inspektion 2024](https://solar.htw-berlin.de/wp-content/uploads/HTW-Stromspeicher-Inspektion-2024.pdf#page=34).
+This is a system average. Replace it with the measured AC consumption of your inverter. If the
+load forecast already includes this demand, set it to **0 W** in your own profile. Profile
+documents without this field keep zero standby consumption.
 
 `AEOZ` ships the profile `generic-hybrid` with typical efficiencies of a hybrid inverter, no nominal
 power (set `profile_adjustment.nominal_power_w`) and full power up to 45 °C. The `EOS` evaluates the

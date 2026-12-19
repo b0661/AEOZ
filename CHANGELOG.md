@@ -37,6 +37,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
     an invalid JSON body or an unknown provider. It still logs one for an error of EOS (5xx).
   - The routes under `/v1/admin/cache` and `/v1/admin/database` answer 500 instead of 400 when
     EOS fails, for example when the disk is full.
+  - `PUT /v1/resource/status` and `GET /pvforecast` answer 500 when EOS fails. `PUT /v1/config`
+    and `PUT /v1/config/{path}` answer 500 when an unexpected exception occurs. Before,
+    `PUT /v1/resource/status` and the two configuration routes answered 400 for every exception,
+    and `GET /pvforecast` answered 404 when EOS could not read the forecast.
+  - The error answers of `/v1/measurement/samples`, `/v1/measurement/energy`,
+    `/v1/prediction/pv-adaptive/samples` and `/v1/resource/status` carry the titles of the parent
+    project, e.g. `Measurement sample merge failed` instead of `Measurement sample upsert failed`.
 - The OpenAPI description (`openapi.json` and the Server API page of the documentation) is
   generated from the AEOZ application, the server of the Docker image and the Home Assistant
   add-on, instead of the EOS server. It now also lists the endpoints only the AEOZ application

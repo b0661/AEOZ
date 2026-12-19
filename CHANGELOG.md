@@ -44,6 +44,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   - The error answers of `/v1/measurement/samples`, `/v1/measurement/energy`,
     `/v1/prediction/pv-adaptive/samples` and `/v1/resource/status` carry the titles of the parent
     project, e.g. `Measurement sample merge failed` instead of `Measurement sample upsert failed`.
+  - `POST /gesamtlast` answers 400 instead of 404 for an item of `measured_data` without the key
+    `time` or `Last`.
 - The OpenAPI description (`openapi.json` and the Server API page of the documentation) is
   generated from the AEOZ application, the server of the Docker image and the Home Assistant
   add-on, instead of the EOS server. It now also lists the endpoints only the AEOZ application

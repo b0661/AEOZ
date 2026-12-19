@@ -1,11 +1,13 @@
 """Tests for the readiness of the configuration (what EOS still needs)."""
 
 import json
+from types import ModuleType
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 
+from aeoz.applications.aeoz import main as aeoz_main
 from aeoz.config.config import ConfigEOS, GeneralSettings
 from aeoz.config.readiness import (
     PROVIDER_REQUIREMENTS,
@@ -24,7 +26,6 @@ from aeoz.config.readiness import (
 )
 from aeoz.optimization.optimization import OptimizationAlgorithm
 from aeoz.server import eos
-from aeoz.server.eos import app
 
 DEFAULT_LOCATION = (
     GeneralSettings.model_fields["latitude"].default,
@@ -590,12 +591,17 @@ class TestReadiness:
 class TestReadinessEndpoint:
     """GET /v1/config/readiness reports the checks of the server's configuration."""
 
-    @pytest.fixture
-    def client(self, config_eos: ConfigEOS) -> TestClient:
-        return TestClient(app)
+    @pytest.fixture(params=["eos", "aeoz"])
+    def server(self, request: pytest.FixtureRequest) -> ModuleType:
+        """The module of the application that serves the endpoint."""
+        return eos if request.param == "eos" else aeoz_main
 
-    def test_reports_the_areas(self, client, config_eos, monkeypatch):
-        monkeypatch.setattr(eos, "is_home_assistant_addon", lambda: False)
+    @pytest.fixture
+    def client(self, config_eos: ConfigEOS, server: ModuleType) -> TestClient:
+        return TestClient(server.app)
+
+    def test_reports_the_areas(self, client, server, config_eos, monkeypatch):
+        monkeypatch.setattr(server, "is_home_assistant_addon", lambda: False)
         response = client.get("/v1/config/readiness")
         assert response.status_code == 200
         body = response.json()
@@ -613,14 +619,14 @@ class TestReadinessEndpoint:
         }
         assert "still the default values" in body["areas"]["location"][0]
 
-    def test_follows_the_configuration(self, client, config_eos, monkeypatch):
-        monkeypatch.setattr(eos, "is_home_assistant_addon", lambda: False)
+    def test_follows_the_configuration(self, client, server, config_eos, monkeypatch):
+        monkeypatch.setattr(server, "is_home_assistant_addon", lambda: False)
         config_eos.merge_settings_from_dict(
             {"general": {"latitude": 48.137, "longitude": 11.575}}
         )
         assert client.get("/v1/config/readiness").json()["areas"]["location"] == []
 
-    def test_does_not_ask_home_assistant(self, client, config_eos, monkeypatch):
+    def test_does_not_ask_home_assistant(self, client, server, config_eos, monkeypatch):
         """The entity ids of Home Assistant are not needed for the checks."""
         from aeoz.adapter.homeassistant import HomeAssistantAdapter
 
@@ -631,7 +637,7 @@ class TestReadinessEndpoint:
             return []
 
         monkeypatch.setattr(HomeAssistantAdapter, "get_homeassistant_entity_ids", entity_ids)
-        monkeypatch.setattr(eos, "is_home_assistant_addon", lambda: True)
+        monkeypatch.setattr(server, "is_home_assistant_addon", lambda: True)
         config_eos.merge_settings_from_dict({"adapter": {"provider": ["HomeAssistant"]}})
         assert client.get("/v1/config/readiness").status_code == 200
         assert asked == []

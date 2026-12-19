@@ -58,7 +58,9 @@ from aeoz.applications.aeoz.api.presence import router as presence_router
 from aeoz.applications.aeoz.api.profile import router as profile_router
 from aeoz.applications.aeoz.api.pvakkuadaptrest import router as pvadaptive_router
 from aeoz.applications.aeoz.api.starteosdash import stop_eosdash, supervise_eosdash
-from aeoz.config.config import ConfigEOS, SettingsEOS
+from aeoz.config.config import ConfigEOS, GeneralSettings, SettingsEOS
+from aeoz.config.configabc import is_home_assistant_addon
+from aeoz.config.readiness import ConfigReadiness, config_readiness
 from aeoz.core.cache import CacheFileStore, cache_clear, cache_load, cache_save
 from aeoz.core.coreabc import (
     config_initialized,
@@ -779,6 +781,29 @@ def fastapi_config_put_key(
     except REJECTED_SETTING_ERRORS as e:
         raise _config_update_error(e, path) from e
     return _config_response()
+
+
+@app.get("/v1/config/readiness", tags=["config"], response_model=ConfigReadiness)
+def fastapi_config_readiness_get() -> ConfigReadiness:
+    """Report what EOS still needs before it can predict and optimize.
+
+    The setup wizard of AEOZdash shows the same result. Each area (location, horizon, pv,
+    weather, prices, load, devices, measurements, homeassistant) lists what is still to do,
+    one sentence each; an empty list means the area is done.
+
+    Returns:
+        readiness (ConfigReadiness): What is still to do, by area.
+    """
+    # The entity ids of Home Assistant are not needed and would be fetched from Home Assistant
+    config = get_config().model_dump(
+        mode="json", exclude={"adapter": {"homeassistant": {"homeassistant_entity_ids"}}}
+    )
+    fields = GeneralSettings.model_fields
+    return config_readiness(
+        config,
+        default_location=(fields["latitude"].default, fields["longitude"].default),
+        addon=is_home_assistant_addon(),
+    )
 
 
 @app.get("/v1/config/{path:path}", tags=["config"])

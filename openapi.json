@@ -8,7 +8,7 @@
       "name": "Apache 2.0",
       "url": "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
-    "version": "v0.4.0.dev2612191949829986"
+    "version": "v0.4.0.dev2612191999264602"
   },
   "paths": {
     "/v1/measurement/battery-capacity/{battery_id}": {
@@ -2112,6 +2112,28 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/config/readiness": {
+      "get": {
+        "tags": [
+          "config"
+        ],
+        "summary": "Fastapi Config Readiness Get",
+        "description": "Report what EOS still needs before it can predict and optimize.\n\nThe setup wizard of AEOZdash shows the same result. Each area (location, horizon, pv,\nweather, prices, load, devices, measurements, homeassistant) lists what is still to do,\none sentence each; an empty list means the area is done.\n\nReturns:\n    readiness (ConfigReadiness): What is still to do, by area.",
+        "operationId": "fastapi_config_readiness_get_v1_config_readiness_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfigReadiness"
                 }
               }
             }
@@ -6817,6 +6839,44 @@
         "type": "object",
         "title": "ConfigEOS",
         "description": "Singleton configuration handler for the EOS application.\n\nConfigEOS extends `SettingsEOS` with support for  default configuration paths and automatic\ninitialization.\n\n`ConfigEOS` ensures that only one instance of the class is created throughout the application,\nallowing consistent access to the EOS configuration settings. This singleton instance loads\nconfiguration data from a predefined set of directories or creates a default configuration if\nnone is found.\n\nInitialization Process:\n  - Upon instantiation, the singleton instance attempts to load a configuration file in this order:\n    1. The directory specified by the `AEOZ_CONFIG_DIR` environment variable\n    2. The directory specified by the `AEOZ_DIR` environment variable.\n    3. A platform specific default directory for EOS.\n    4. The current working directory.\n  - The first available configuration file found in these directories is loaded.\n  - If no configuration file is found, a default configuration file is created in the platform\n    specific default directory, and default settings are loaded into it.\n\nAttributes from the loaded configuration are accessible directly as instance attributes of\n`ConfigEOS`, providing a centralized, shared configuration object for EOS.\n\nSingleton Behavior:\n  - This class uses the `SingletonMixin` to ensure that all requests for `ConfigEOS` return\n    the same instance, which contains the most up-to-date configuration. Modifying the configuration\n    in one part of the application reflects across all references to this class.\n\nRaises:\n    FileNotFoundError: If no configuration file is found, and creating a default configuration fails.\n\nExample:\n    To initialize and access configuration attributes (only one instance is created):\n    .. code-block:: python\n\n        config_eos = ConfigEOS()  # Always returns the same instance\n            print(config_eos.prediction.hours)  # Access a setting from the loaded configuration"
+      },
+      "ConfigReadiness": {
+        "properties": {
+          "ready": {
+            "type": "boolean",
+            "title": "Ready",
+            "description": "Whether no area has anything left to do, so EOS can predict and optimize. Hints do not count."
+          },
+          "areas": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Areas",
+            "description": "What is still to do, by area (location, horizon, pv, weather, prices, load, devices, measurements, homeassistant), one sentence each. An empty list means the area is done."
+          },
+          "hints": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Hints",
+            "description": "Advice for optional settings, by area, one sentence each. They do not count against ready."
+          }
+        },
+        "type": "object",
+        "required": [
+          "ready",
+          "areas"
+        ],
+        "title": "ConfigReadiness",
+        "description": "What EOS still needs before it can predict and optimize."
       },
       "ConfigSaveMode": {
         "type": "string",

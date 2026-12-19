@@ -67,6 +67,7 @@ config path from ``self.device_id`` without needing an external index.
                    "charge_power_step_w": null,
                    "adapter_supports_discharge_limit": false,
                    "adapter_supports_peak_shaving": false,
+                   "adapter_supports_pv_charge_limit": false,
                    "discharge_rates": [
                        0.1,
                        0.2,
@@ -136,6 +137,7 @@ config path from ``self.device_id`` without needing an external index.
                    "charge_power_step_w": null,
                    "adapter_supports_discharge_limit": false,
                    "adapter_supports_peak_shaving": false,
+                   "adapter_supports_pv_charge_limit": false,
                    "discharge_rates": [
                        0.1,
                        0.2,
@@ -246,6 +248,7 @@ config path from ``self.device_id`` without needing an external index.
                    "charge_power_step_w": null,
                    "adapter_supports_discharge_limit": false,
                    "adapter_supports_peak_shaving": false,
+                   "adapter_supports_pv_charge_limit": false,
                    "discharge_rates": [
                        0.1,
                        0.2,
@@ -343,6 +346,7 @@ config path from ``self.device_id`` without needing an external index.
                    "charge_power_step_w": null,
                    "adapter_supports_discharge_limit": false,
                    "adapter_supports_peak_shaving": false,
+                   "adapter_supports_pv_charge_limit": false,
                    "discharge_rates": [
                        0.1,
                        0.2,
@@ -1227,6 +1231,7 @@ Used for both stationary batteries and EV battery packs.
 | ---- | ---- | --------- | ------- | ----------- |
 | adapter_supports_discharge_limit | `bool` | `rw` | `False` | Enable staged discharge only if the adapter or flow controlling this battery applies SELF_CONSUMPTION's operation_mode_factor as a discharge power ceiling. When false, the planner uses only on/off discharge. |
 | adapter_supports_peak_shaving | `bool` | `rw` | `False` | Enable only if the adapter or flow controlling this battery applies peak_shaving_threshold_w of its instructions. With a grid import limit, the plan then expects that the battery, where the operation mode holds it, still covers the import above the limit, and that its grid charging is reduced to stay within the limit. Without a limit it changes nothing. Stationary batteries only. |
+| adapter_supports_pv_charge_limit | `bool` | `rw` | `False` | Enable only if the adapter or flow controlling this battery applies pv_charge_limit_w of its instructions as the highest power the battery takes from PV surplus. With a grid export limit, the plan may then feed PV in up to the limit first and charge only the rest, per time step. Without an export limit it does not change the plan. Stationary batteries only. |
 | battery_profile | `str` | `rw` | `generic-lfp` | Name of the battery profile (without '.json') providing the nominal capacity, power limits, efficiency curves and technical SOC bounds. Differences of this unit go into 'profile_adjustment'. |
 | capacity_estimate | `Optional[aeoz.measurement.batterycapacity.BatteryCapacityEstimate]` | `rw` | `None` | Last explicitly stored capacity estimate; does not override the effective nominal capacity. |
 | capacity_estimation | `Optional[aeoz.measurement.batterycapacity.BatteryCapacityEstimationSettings]` | `rw` | `None` | None |
@@ -1310,6 +1315,7 @@ Used for both stationary batteries and EV battery packs.
                    "charge_power_step_w": null,
                    "adapter_supports_discharge_limit": false,
                    "adapter_supports_peak_shaving": false,
+                   "adapter_supports_pv_charge_limit": false,
                    "discharge_rates": [
                        0.1,
                        0.2,
@@ -1385,6 +1391,7 @@ Used for both stationary batteries and EV battery packs.
                    "charge_power_step_w": null,
                    "adapter_supports_discharge_limit": false,
                    "adapter_supports_peak_shaving": false,
+                   "adapter_supports_pv_charge_limit": false,
                    "discharge_rates": [
                        0.1,
                        0.2,

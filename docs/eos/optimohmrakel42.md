@@ -133,7 +133,9 @@ drops it if the whole house gets more expensive.
 Per device and time slot the plan decides:
 
 - **Battery**: a discharge ceiling on levels (`discharge_rates`), a grid charge level
-  (`charge_rates`), PV charging on or off, and an export level (direct marketing only).
+  (`charge_rates`), PV charging on or off, a PV charge limit (with
+  `adapter_supports_pv_charge_limit` and an export limit), and an export level (direct marketing
+  only).
 - **Electric vehicle**: a charge level (`charge_rates`). A vehicle charges only while it is
   plugged in (`vehicle_available` of a run request) and not before `charge_start_datetime`; a
   slot that begins before that moment is not used.
@@ -146,8 +148,48 @@ A discharge level is an **upper limit**: the battery covers at most this share o
 discharge power, never more than the load that is left. The levels apply only with
 `adapter_supports_discharge_limit: true`, see [Discharge control](#discharge-control); otherwise,
 and with `discharge_rates: []` or `[1.0]`, the battery discharges on or off. Charging from PV
-surplus is always on unless `pv_charge_switchable` is set for the battery. `grid_export_rates: []`
-means that the battery never exports to the grid.
+surplus is always on unless `pv_charge_switchable` or `adapter_supports_pv_charge_limit` is set
+for the battery. `grid_export_rates: []` means that the battery never exports to the grid.
+
+### PV charging under an export limit
+
+Without a PV charge limit a battery that charges takes the whole PV surplus. Under
+`devices.grid_connection.export_limit_w` the feed-in then drops below the limit while the battery
+charges, and the battery is full before the PV peak is over. With
+`devices.batteries.<id>.adapter_supports_pv_charge_limit` the plan also sets the **power** the
+battery takes from PV surplus per time slot. The search can then feed PV in up to the export
+limit first and store only what would be curtailed.
+
+For 10 kWp on a clear day, an export limit of 6 kW, a 10 kWh battery with 5 kW at 10 % and
+500 W of load, quarter-hour slots and a fixed feed-in tariff:
+
+| Plan | Curtailed |
+| --- | --- |
+| PV charging always on (default) | 14.6 kWh |
+| `pv_charge_switchable` | 8.5 kWh |
+| `adapter_supports_pv_charge_limit` | 5.7 kWh |
+| Least possible with this battery | 5.7 kWh |
+
+The limit is sent in watts as `pv_charge_limit_w`, in every instruction of the battery and in the
+solution column `<id>_pv_charge_limit_w`. The rated charge power stands for "no limit", so a
+controller can apply the value of each instruction as it is:
+
+- The battery charges from PV surplus with at most this power and the rest is fed in. The
+  inverter must be able to limit PV charging while discharging for the load stays possible
+  (`SELF_CONSUMPTION` with a limit of 0 W covers the load and feeds all surplus in).
+- The value comes from the PV and load forecast. If more PV arrives, it is curtailed at the export
+  limit until the next planning run raises the value.
+- Remove the limit when no current plan is available, e.g. after a lost connection to EOS.
+
+If less PV arrives than forecast, the battery still charges with up to this power, also while the
+feed-in is below the export limit. It may still end the day with less energy than a battery that
+charges from sunrise on. The next planning run corrects the plan with the new forecast, and a
+battery reserve (`reserve_soc_percentage`) keeps energy from planned discharge. Limits that do not
+bind are lifted: a battery that is planned full, but had to discharge unexpectedly, charges again.
+
+If the battery cannot store the whole excess of the following day, energy sold before the peak
+makes room for it. This needs no further setting: with direct marketing enabled the search sells
+stored energy whenever the cost balance improves, also at a fixed tariff.
 
 With a grid import limit (`devices.grid_connection.import_limit_w`) two battery settings help to use
 it. `charge_power_step_w` lets batteries and vehicles fill the limit in steps of that power between
@@ -180,6 +222,7 @@ heating and can report a target and lower limit below protection.
 | `optimization.ohmrakel42.search.time_budget_seconds` | Stop new search moves after this time, default none |
 | `devices.batteries.<id>.discharge_rates` | Discharge levels with a capable adapter, default 0.1 … 1.0 |
 | `devices.batteries.<id>.pv_charge_switchable` | PV charging may be switched off per slot, default off |
+| `devices.batteries.<id>.adapter_supports_pv_charge_limit` | PV charge power limited per slot, default off |
 | `devices.batteries.<id>.reserve_soc_percentage` | Reserve for unplanned consumption, default off |
 | `devices.batteries.<id>.reserve_soc_time_windows` | Active windows, see [Automatic Optimization](optimauto.md) |
 | `optimization.ohmrakel42.penalties.battery_reserve_miss` | Per percent point below the reserve and hour, default 10 |
@@ -395,8 +438,12 @@ The existing operation modes carry the control values, with the factor as given:
 | `GRID_SUPPORT_IMPORT` | vehicle: charge level (level 0 is `IDLE`) | level |
 | `GRID_SUPPORT_EXPORT` | export level, PV charging off, full discharge | level |
 
-An appliance is `RUN` or `OFF`. Discharging without export and grid charging always come with PV
-charging on; export comes with PV charging off and the full discharge ceiling. The columns
+A battery with `adapter_supports_pv_charge_limit` gets the PV charge limit next to the mode, as
+`pv_charge_limit_w`. `SELF_CONSUMPTION` then carries any limit from 0 W on and `NON_EXPORT` any
+limit above 0 W; 0 W without discharging is `IDLE`.
+
+An appliance is `RUN` or `OFF`. Otherwise discharging without export and grid charging always come
+with PV charging on; export comes with PV charging off and the full discharge ceiling. The columns
 `<device id>_<operation mode>_op_mode` (1.0 while the mode is active) and
 `<device id>_<operation mode>_op_factor` of the solution and the instructions carry the
 active mode's factor, so the Home Assistant and Node-RED adapters need no change. With
@@ -444,3 +491,6 @@ enabling the setting.
 - For two cycles with overlapping windows the planner tries both orders; for more cycles it tries
   the earliest openings and the earliest closings. Some feasible orders may be missed.
 - A run with `search.time_budget_seconds` depends on the speed of the host.
+- The PV charge limit is planned within the control horizon. The forecast tail, which values the
+  energy left at its end, does not know it: PV charging is always on there, or on and off with
+  `pv_charge_switchable` on every battery.

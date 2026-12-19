@@ -4,7 +4,7 @@
   "optimization_solution": {
    "comment": "OHMRAKEL42 optimization solution.",
    "fitness_score": [
-    1.680695346550421
+    1.6923836465504212
    ],
    "generated_at": "<masked>",
    "id": "optimization-ohmrakel42@<now>",
@@ -863,17 +863,17 @@
       "bat1_self_consumption_op_factor": 0.0,
       "bat1_self_consumption_op_mode": 0.0,
       "bat1_soc_factor": 0.9708075410483016,
-      "costs_amt": 0.3135578126039689,
+      "costs_amt": 0.3173551126039689,
       "date_time": "2026-09-16T22:00:00+02:00",
       "genetic_ac_charge_factor": 0.0,
       "genetic_battery_grid_export_allowed_factor": 0.0,
       "genetic_dc_charge_factor": 1.0,
       "genetic_discharge_allowed_factor": 0.0,
       "genetic_ev_charge_factor": 0.0,
-      "grid_consumption_energy_wh": 1073.4605018965044,
+      "grid_consumption_energy_wh": 1086.4605018965044,
       "grid_feedin_energy_wh": 0.0,
-      "load_energy_wh": 1073.4605018965044,
-      "losses_energy_wh": 0.0,
+      "load_energy_wh": 1086.4605018965044,
+      "losses_energy_wh": 13.0,
       "revenue_amt": 0.0
      },
      "2026-09-16T23:00:00+02:00": {
@@ -904,17 +904,17 @@
       "bat1_self_consumption_op_factor": 0.0,
       "bat1_self_consumption_op_mode": 0.0,
       "bat1_soc_factor": 0.9708075410483016,
-      "costs_amt": 0.2465640260139115,
+      "costs_amt": 0.2501780260139115,
       "date_time": "2026-09-16T23:00:00+02:00",
       "genetic_ac_charge_factor": 0.0,
       "genetic_battery_grid_export_allowed_factor": 0.0,
       "genetic_dc_charge_factor": 1.0,
       "genetic_discharge_allowed_factor": 0.0,
       "genetic_ev_charge_factor": 0.0,
-      "grid_consumption_energy_wh": 886.9209568845738,
+      "grid_consumption_energy_wh": 899.9209568845738,
       "grid_feedin_energy_wh": 0.0,
-      "load_energy_wh": 886.9209568845738,
-      "losses_energy_wh": 0.0,
+      "load_energy_wh": 899.9209568845738,
+      "losses_energy_wh": 13.0,
       "revenue_amt": 0.0
      },
      "2026-09-17T00:00:00+02:00": {
@@ -1191,17 +1191,17 @@
       "bat1_self_consumption_op_factor": 0.0,
       "bat1_self_consumption_op_mode": 0.0,
       "bat1_soc_factor": 0.26106506608994173,
-      "costs_amt": 0.256233847353845,
+      "costs_amt": 0.260510847353845,
       "date_time": "2026-09-17T06:00:00+02:00",
       "genetic_ac_charge_factor": 0.0,
       "genetic_battery_grid_export_allowed_factor": 0.0,
       "genetic_dc_charge_factor": 1.0,
       "genetic_discharge_allowed_factor": 0.0,
       "genetic_ev_charge_factor": 0.0,
-      "grid_consumption_energy_wh": 778.8262837502889,
+      "grid_consumption_energy_wh": 791.8262837502889,
       "grid_feedin_energy_wh": 0.0,
-      "load_energy_wh": 778.8262837502889,
-      "losses_energy_wh": 0.0,
+      "load_energy_wh": 791.8262837502889,
+      "losses_energy_wh": 13.0,
       "revenue_amt": 0.0
      },
      "2026-09-17T07:00:00+02:00": {
@@ -1374,8 +1374,8 @@
     },
     "tz": "Europe/Berlin"
    },
-   "total_costs_amt": 1.9558960421111427,
-   "total_losses_energy_wh": 1509.2762223004377,
+   "total_costs_amt": 1.9675843421111427,
+   "total_losses_energy_wh": 1548.2762223004377,
    "total_revenues_amt": 0.35444668101496907,
    "valid_from": "2026-09-16T10:00:00+02:00",
    "valid_until": "<masked>"
@@ -1610,21 +1610,21 @@
    "interval_seconds": 3600,
    "objective": {
     "ac_break_even_penalty_eur": 0.0,
-    "balance_eur": 1.6014493610961735,
+    "balance_eur": 1.6131376610961736,
     "comfort_penalty_eur": 3.3750779948604757e-15,
     "full_charge_penalty_eur": 0.0,
     "heat_terminal_eur": 0.07924598545424419,
     "import_limit_penalty_eur": 0.0,
     "protection_penalty_eur": 0.0,
     "terminal_value_eur": 0.0,
-    "total_eur": 1.680695346550421,
+    "total_eur": 1.6923836465504212,
     "vehicle_target_penalty_eur": 0.0,
     "vehicle_value_eur": 0.0
    },
    "observation_datetime": "2026-09-16T10:00:00+02:00",
    "optimization_solution_id": "optimization-ohmrakel42@<now>",
    "start_datetime": "2026-09-16T10:00:00+02:00",
-   "start_objective_eur": 10219.353017887495,
+   "start_objective_eur": 10219.361629087494,
    "statistics": {
     "accepted": {
      "battery": 2,

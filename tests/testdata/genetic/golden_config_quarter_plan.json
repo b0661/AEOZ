@@ -224,8 +224,30 @@
             "resource_id": "car"
         },
         {
+            "id": "car@<now>",
+            "execution_time": "2026-09-16T15:15:00+02:00",
+            "abnormal_condition": false,
+            "type": "FRBCInstruction",
+            "actuator_id": "car",
+            "operation_mode_id": "GRID_SUPPORT_IMPORT",
+            "operation_mode_factor": 1.0,
+            "peak_shaving_threshold_w": null,
+            "resource_id": "car"
+        },
+        {
+            "id": "car@<now>",
+            "execution_time": "2026-09-16T15:30:00+02:00",
+            "abnormal_condition": false,
+            "type": "FRBCInstruction",
+            "actuator_id": "car",
+            "operation_mode_id": "IDLE",
+            "operation_mode_factor": 1.0,
+            "peak_shaving_threshold_w": null,
+            "resource_id": "car"
+        },
+        {
             "id": "storage@<now>",
-            "execution_time": "2026-09-16T16:30:00+02:00",
+            "execution_time": "2026-09-16T17:00:00+02:00",
             "abnormal_condition": false,
             "type": "FRBCInstruction",
             "actuator_id": "storage",

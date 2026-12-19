@@ -169,6 +169,46 @@ class TestResolution:
         assert math.isfinite(parameters.ac_to_dc_efficiency)
         assert geneticprepare.inverter_request(settings).max_ac_charge_power_w == 0
 
+    def test_constant_efficiencies_replace_the_profile_curves(self, generic):
+        settings = make_settings(
+            nominal_power_w=10000, ac_to_dc_efficiency=0.9, dc_to_ac_efficiency=0.95
+        )
+        parameters = settings.resolve_operating_parameters()
+        assert parameters.ac_to_dc_efficiency == pytest.approx(0.9)
+        assert parameters.dc_to_ac_efficiency == pytest.approx(0.95)
+        assert [efficiency for _, efficiency in parameters.dc_to_ac_efficiency_curve] == (
+            pytest.approx([0.95] * len(parameters.dc_to_ac_efficiency_curve))
+        )
+
+    def test_dc_to_ac_curve_replaces_the_constant(self, generic):
+        settings = make_settings(
+            nominal_power_w=10000,
+            dc_to_ac_efficiency=0.5,
+            dc_to_ac_efficiency_curve=[(0.0, 0.9), (1.0, 0.9)],
+        )
+        parameters = settings.resolve_operating_parameters()
+        assert parameters.dc_to_ac_efficiency == pytest.approx(0.9)
+
+    def test_zero_ac_to_dc_efficiency_disables_ac_charging(self, generic):
+        settings = make_settings(nominal_power_w=10000, ac_to_dc_efficiency=0)
+        assert settings.resolve_operating_parameters().max_ac_charge_power_w == 0
+
+    def test_adjustment_sets_whether_the_ac_limit_limits_pv_charging(self, generic):
+        settings = make_settings(nominal_power_w=10000, ac_charge_limits_total_charge=True)
+        assert settings.resolve_operating_parameters().ac_charge_limits_total_charge is True
+
+    def test_constant_efficiencies_replace_the_fallback(self, config_eos, monkeypatch):
+        def missing(document_type: Any, name: str, **options: Any) -> Any:
+            raise FileNotFoundError(name)
+
+        monkeypatch.setattr(get_profile_store(), "get", missing)
+        settings = make_settings(
+            nominal_power_w=10000, ac_to_dc_efficiency=0.9, dc_to_ac_efficiency=0.95
+        )
+        parameters = settings.resolve_operating_parameters_or_defaults(report=False)
+        assert parameters.ac_to_dc_efficiency == pytest.approx(0.9)
+        assert parameters.dc_to_ac_efficiency == pytest.approx(0.95)
+
     def test_model_ac_charge_limit_is_derated(self, generic, use_profile):
         use_profile(dataclasses.replace(generic, nominal_power_w=10000, max_ac_charge_power_w=5000))
         settings = make_settings()

@@ -8,7 +8,7 @@
       "name": "Apache 2.0",
       "url": "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
-    "version": "v0.4.0.dev2612191948201327"
+    "version": "v0.4.0.dev2612191907874608"
   },
   "paths": {
     "/v1/measurement/battery-capacity/{battery_id}": {
@@ -6381,6 +6381,42 @@
             "x-scope": [
               "GENETIC",
               "OHMRAKEL42"
+            ]
+          },
+          "charge_efficiency": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Charge Efficiency",
+            "description": "Constant charging efficiency. Replaces the efficiency curve of the profile. None uses the profile.",
+            "examples": [
+              null,
+              0.95
+            ]
+          },
+          "discharge_efficiency": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discharge Efficiency",
+            "description": "Constant discharging efficiency. Replaces the efficiency curve of the profile. None uses the profile.",
+            "examples": [
+              null,
+              0.95
             ]
           }
         },
@@ -17634,6 +17670,96 @@
               null,
               0,
               5000
+            ]
+          },
+          "ac_to_dc_efficiency": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ac To Dc Efficiency",
+            "description": "Constant AC to DC efficiency. Replaces the efficiency curve of the profile. 0 disables AC charging. None uses the profile.",
+            "examples": [
+              null,
+              0.95
+            ]
+          },
+          "dc_to_ac_efficiency": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dc To Ac Efficiency",
+            "description": "Constant DC to AC efficiency. Replaces the efficiency curve of the profile. None uses the profile.",
+            "examples": [
+              null,
+              0.95
+            ]
+          },
+          "dc_to_ac_efficiency_curve": {
+            "anyOf": [
+              {
+                "items": {
+                  "prefixItems": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "type": "array",
+                  "maxItems": 2,
+                  "minItems": 2
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dc To Ac Efficiency Curve",
+            "description": "DC to AC efficiency over the load fraction of the nominal power. Replaces 'dc_to_ac_efficiency' and the curve of the profile. None uses these.",
+            "examples": [
+              null,
+              [
+                [
+                  0.05,
+                  0.9
+                ],
+                [
+                  1.0,
+                  0.96
+                ]
+              ]
+            ]
+          },
+          "ac_charge_limits_total_charge": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ac Charge Limits Total Charge",
+            "description": "Whether the AC charge power limit also limits PV charging. None uses the profile.",
+            "examples": [
+              null,
+              true
             ]
           }
         },

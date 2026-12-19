@@ -413,14 +413,14 @@ def resolve_battery_parameters(
         except ValueError as exc:
             raise _resolution_error(settings, str(exc)) from exc
 
-    # --- efficiencies: measured power, else maximum power --------------
-    charging_efficiency = _efficiency_at_power(
+    # --- efficiencies: adjustment, else measured power, else maximum power
+    charging_efficiency = adjustment.charge_efficiency or _efficiency_at_power(
         profile.charge_efficiency,
         operating_point.charge_power_w,
         max_charge_power_w,
         profile.efficiency_reference_capacity_wh or capacity_wh,
     )
-    discharging_efficiency = _efficiency_at_power(
+    discharging_efficiency = adjustment.discharge_efficiency or _efficiency_at_power(
         profile.discharge_efficiency,
         operating_point.discharge_power_w,
         max_discharge_power_w,
@@ -483,16 +483,22 @@ def resolve_battery_parameters_without_profile(
     if max_discharge_power_w is None:
         max_discharge_power_w = BATTERY_FALLBACK_MAX_DISCHARGE_POWER_W
         defaults.append(f"maximum discharge power {max_discharge_power_w} W")
-    defaults.append(f"charging efficiency {BATTERY_FALLBACK_CHARGING_EFFICIENCY}")
-    defaults.append(f"discharging efficiency {BATTERY_FALLBACK_DISCHARGING_EFFICIENCY}")
+    if adjustment.charge_efficiency is None:
+        defaults.append(f"charging efficiency {BATTERY_FALLBACK_CHARGING_EFFICIENCY}")
+    if adjustment.discharge_efficiency is None:
+        defaults.append(f"discharging efficiency {BATTERY_FALLBACK_DISCHARGING_EFFICIENCY}")
     defaults.append("no SoC dependent power limits")
     return (
         BatteryOperatingParameters(
             temperature_degC=operating_point.temperature_degC,
             soc_factor=operating_point.soc_factor,
             capacity_wh=capacity_wh,
-            charging_efficiency=BATTERY_FALLBACK_CHARGING_EFFICIENCY,
-            discharging_efficiency=BATTERY_FALLBACK_DISCHARGING_EFFICIENCY,
+            charging_efficiency=(
+                adjustment.charge_efficiency or BATTERY_FALLBACK_CHARGING_EFFICIENCY
+            ),
+            discharging_efficiency=(
+                adjustment.discharge_efficiency or BATTERY_FALLBACK_DISCHARGING_EFFICIENCY
+            ),
             max_charge_power_w=max_charge_power_w,
             max_discharge_power_w=max_discharge_power_w,
             min_soc_percentage=settings.min_soc_percentage,

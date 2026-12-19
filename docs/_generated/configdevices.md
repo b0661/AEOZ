@@ -45,7 +45,9 @@ config path from ``self.device_id`` without needing an external index.
                        "max_charge_power_w": null,
                        "max_discharge_power_w": null,
                        "full_charge_interval_days": null,
-                       "full_charge_detect_percentage": null
+                       "full_charge_detect_percentage": null,
+                       "charge_efficiency": null,
+                       "discharge_efficiency": null
                    },
                    "levelized_cost_of_storage_amt_kwh": 0.0,
                    "min_charge_power_w": 50,
@@ -112,7 +114,9 @@ config path from ``self.device_id`` without needing an external index.
                        "max_charge_power_w": null,
                        "max_discharge_power_w": null,
                        "full_charge_interval_days": null,
-                       "full_charge_detect_percentage": null
+                       "full_charge_detect_percentage": null,
+                       "charge_efficiency": null,
+                       "discharge_efficiency": null
                    },
                    "levelized_cost_of_storage_amt_kwh": 0.0,
                    "min_charge_power_w": 50,
@@ -220,7 +224,9 @@ config path from ``self.device_id`` without needing an external index.
                        "max_charge_power_w": null,
                        "max_discharge_power_w": null,
                        "full_charge_interval_days": null,
-                       "full_charge_detect_percentage": null
+                       "full_charge_detect_percentage": null,
+                       "charge_efficiency": null,
+                       "discharge_efficiency": null
                    },
                    "levelized_cost_of_storage_amt_kwh": 0.0,
                    "min_charge_power_w": 50,
@@ -315,7 +321,9 @@ config path from ``self.device_id`` without needing an external index.
                        "max_charge_power_w": null,
                        "max_discharge_power_w": null,
                        "full_charge_interval_days": null,
-                       "full_charge_detect_percentage": null
+                       "full_charge_detect_percentage": null,
+                       "charge_efficiency": null,
+                       "discharge_efficiency": null
                    },
                    "levelized_cost_of_storage_amt_kwh": 0.0,
                    "min_charge_power_w": 50,
@@ -470,6 +478,10 @@ None keeps the profile value.
 
 | Name | Type | Read-Only | Default | Description |
 | ---- | ---- | --------- | ------- | ----------- |
+| ac_charge_limits_total_charge | `Optional[bool]` | `rw` | `None` | Whether the AC charge power limit also limits PV charging. None uses the profile. |
+| ac_to_dc_efficiency | `Optional[float]` | `rw` | `None` | Constant AC to DC efficiency. Replaces the efficiency curve of the profile. 0 disables AC charging. None uses the profile. |
+| dc_to_ac_efficiency | `Optional[float]` | `rw` | `None` | Constant DC to AC efficiency. Replaces the efficiency curve of the profile. None uses the profile. |
+| dc_to_ac_efficiency_curve | `Optional[list[tuple[float, float]]]` | `rw` | `None` | DC to AC efficiency over the load fraction of the nominal power. Replaces 'dc_to_ac_efficiency' and the curve of the profile. None uses these. |
 | max_ac_charge_power_w | `Optional[float]` | `rw` | `None` | AC charge power limit of the installation [W]. Can only lower the limit of the inverter profile. 0 disables AC charging. The effective value is available as 'effective_max_ac_charge_power_w'. |
 | max_power_w | `Optional[float]` | `rw` | `None` | Maximum AC power of the installation [W], e.g. a configured output limit. Can only lower the (derated) nominal power. The effective value is available as 'effective_max_power_w'. |
 | nominal_power_w | `Optional[float]` | `rw` | `None` | Nominal AC power of the installed inverter [W]. Replaces the nominal power of the inverter profile. Required if the profile is generic and provides no nominal power. The effective value is available as 'effective_nominal_power_w'. |
@@ -489,7 +501,11 @@ None keeps the profile value.
                    "profile_adjustment": {
                        "nominal_power_w": null,
                        "max_power_w": null,
-                       "max_ac_charge_power_w": null
+                       "max_ac_charge_power_w": null,
+                       "ac_to_dc_efficiency": null,
+                       "dc_to_ac_efficiency": null,
+                       "dc_to_ac_efficiency_curve": null,
+                       "ac_charge_limits_total_charge": null
                    }
                }
            }
@@ -563,7 +579,11 @@ port.
                    "profile_adjustment": {
                        "nominal_power_w": 10000.0,
                        "max_power_w": null,
-                       "max_ac_charge_power_w": null
+                       "max_ac_charge_power_w": null,
+                       "ac_to_dc_efficiency": null,
+                       "dc_to_ac_efficiency": null,
+                       "dc_to_ac_efficiency_curve": null,
+                       "ac_charge_limits_total_charge": null
                    },
                    "dc_to_ac_efficiency_reference_load_fraction": 0.06,
                    "battery_id": null,
@@ -607,7 +627,11 @@ port.
                    "profile_adjustment": {
                        "nominal_power_w": 10000.0,
                        "max_power_w": null,
-                       "max_ac_charge_power_w": null
+                       "max_ac_charge_power_w": null,
+                       "ac_to_dc_efficiency": null,
+                       "dc_to_ac_efficiency": null,
+                       "dc_to_ac_efficiency_curve": null,
+                       "ac_charge_limits_total_charge": null
                    },
                    "dc_to_ac_efficiency_reference_load_fraction": 0.06,
                    "battery_id": null,
@@ -1105,6 +1129,8 @@ profile value.
 
 | Name | Type | Read-Only | Default | Description |
 | ---- | ---- | --------- | ------- | ----------- |
+| charge_efficiency | `Optional[float]` | `rw` | `None` | Constant charging efficiency. Replaces the efficiency curve of the profile. None uses the profile. |
+| discharge_efficiency | `Optional[float]` | `rw` | `None` | Constant discharging efficiency. Replaces the efficiency curve of the profile. None uses the profile. |
 | full_charge_detect_percentage | `Optional[int]` | `rw` | `None` | Measured state of charge from which the battery counts as fully charged [%]. Replaces the threshold of the battery profile. The effective value is available as 'effective_full_charge_detect_percentage'. |
 | full_charge_interval_days | `Optional[float]` | `rw` | `None` | Maximum number of days between two full charges of a stationary battery [d]. Replaces the interval of the battery profile. When the next full charge falls due within the optimization horizon, the maximum state of charge is raised to 'full_charge_soc_percentage'. The periodic full charge is disabled if neither this nor the profile sets an interval. Ignored for electric vehicles. The effective value is available as 'effective_full_charge_interval_days'. |
 | max_charge_power_w | `Optional[float]` | `rw` | `None` | Maximum charging power of the installation, e.g. the inverter limit [W]. Can only lower the limits of the battery profile. The effective value is available as 'effective_max_charge_power_w'. |
@@ -1128,7 +1154,9 @@ profile value.
                        "max_charge_power_w": null,
                        "max_discharge_power_w": null,
                        "full_charge_interval_days": null,
-                       "full_charge_detect_percentage": null
+                       "full_charge_detect_percentage": null,
+                       "charge_efficiency": null,
+                       "discharge_efficiency": null
                    }
                }
            }
@@ -1266,7 +1294,9 @@ Used for both stationary batteries and EV battery packs.
                        "max_charge_power_w": 5000.0,
                        "max_discharge_power_w": null,
                        "full_charge_interval_days": null,
-                       "full_charge_detect_percentage": null
+                       "full_charge_detect_percentage": null,
+                       "charge_efficiency": null,
+                       "discharge_efficiency": null
                    },
                    "levelized_cost_of_storage_amt_kwh": 0.12,
                    "min_charge_power_w": 50.0,
@@ -1339,7 +1369,9 @@ Used for both stationary batteries and EV battery packs.
                        "max_charge_power_w": 5000.0,
                        "max_discharge_power_w": null,
                        "full_charge_interval_days": null,
-                       "full_charge_detect_percentage": null
+                       "full_charge_detect_percentage": null,
+                       "charge_efficiency": null,
+                       "discharge_efficiency": null
                    },
                    "levelized_cost_of_storage_amt_kwh": 0.12,
                    "min_charge_power_w": 50.0,

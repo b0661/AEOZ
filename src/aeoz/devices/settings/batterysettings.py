@@ -241,6 +241,32 @@ class BatteryProfileAdjustment(SettingsBaseModel):
             "examples": [None, 98],
         },
     )
+    charge_efficiency: Optional[float] = Field(
+        default=None,
+        gt=0,
+        le=1,
+        allow_inf_nan=False,
+        json_schema_extra={
+            "description": (
+                "Constant charging efficiency. Replaces the efficiency curve of the "
+                "profile. None uses the profile."
+            ),
+            "examples": [None, 0.95],
+        },
+    )
+    discharge_efficiency: Optional[float] = Field(
+        default=None,
+        gt=0,
+        le=1,
+        allow_inf_nan=False,
+        json_schema_extra={
+            "description": (
+                "Constant discharging efficiency. Replaces the efficiency curve of the "
+                "profile. None uses the profile."
+            ),
+            "examples": [None, 0.95],
+        },
+    )
 
 
 class BatteriesCommonSettings(DevicesBaseSettings):
@@ -573,8 +599,17 @@ class BatteriesCommonSettings(DevicesBaseSettings):
             "max_discharge_power_w": curves.max_discharge_power_w,
             "charge_power_limit_w_by_soc": curves.charge_power_limit_w_by_soc,
             "discharge_power_limit_w_by_soc": curves.discharge_power_limit_w_by_soc,
-            "charging_efficiency_curve": curves.charging_efficiency_curve,
-            "discharging_efficiency_curve": curves.discharging_efficiency_curve,
+            # A constant efficiency of the adjustment replaces the curve of the profile.
+            "charging_efficiency_curve": (
+                None
+                if self.profile_adjustment.charge_efficiency
+                else curves.charging_efficiency_curve
+            ),
+            "discharging_efficiency_curve": (
+                None
+                if self.profile_adjustment.discharge_efficiency
+                else curves.discharging_efficiency_curve
+            ),
         }
 
     # ------------------------------------------------------------------

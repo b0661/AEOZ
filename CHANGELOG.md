@@ -16,6 +16,13 @@ a client or an automation.
   whose AC charging curve includes the on-board charger, instead of `generic-lfp`. The packaged
   `generic-hybrid` inverter profile counts 13 W standby in idle slots without PV; set
   `standby_power_w` to zero in an own profile if the load forecast already includes it.
+- **Planning.** Without a feed-in tariff provider (`feedintariff.provider` is not set)
+  OHMRAKEL42 plans with a feed-in tariff of 0 instead of the last known value. Configure a
+  provider, e.g. `FeedInTariffFixed`, if feeding in earns money.
+- **REST clients.** Errors that EOS causes itself answer 500 instead of 400 or 404, e.g. on
+  `/v1/admin/cache`, `/v1/admin/database`, `PUT /v1/resource/status`, `PUT /v1/config` and
+  `GET /pvforecast`. `POST /gesamtlast` answers 400 instead of 404 for an item without `time` or
+  `Last`. Some error titles changed to those of the parent project.
 
 ### Added
 
@@ -457,6 +464,48 @@ Ported from the parent project's `ohmrakel42` branch, see the sync record below
 
 ### Parent project sync
 
+- Synced Akkudoktor-EOS/EOS `main` to `c397a90b3f785c4e175ea167de857642c442a771` from `49fca76e113c848de1794c2c586079159def4914`
+  ([#59](https://github.com/b0661/AEOZ/issues/59)). `25a0a374` (Akkudoktor-EOS/EOS#1608) is
+  ported in part ahead of `46acf4fe`, which needs its efficiency fields, and of `72340b15`, which
+  installs the wheel and needs its packaging. The mDNS announcement
+  of `ae8c85eb` is off by default and multicasts only on the interface of the announced
+  address, unlike in the parent project.
+  Not ported:
+  - `df687caa` chore: prepare release v0.4.1, `e7a2dd97` chore: bump dev version to
+    0.4.1.dev: releases of the parent project.
+  - `02da0076` feat(optimization): optionally hold the controls of the current slot,
+    `f08d2514` docs(changelog): move the active slot hold to Unreleased, `76979238`
+    revert(optimization): remove the optional active slot hold: the feature and its revert
+    leave no change.
+  Ported in part:
+  - `95a0f513` fix(server): log no traceback for a client error: without the log of the parent's
+    validation handler; AEOZ keeps its own, which leaves out the rejected input.
+  - `25a0a374` feat(optimization): adopt the ohmrakel42 energy planner: only the efficiency fields
+    of `profile_adjustment`, without the former device settings, which AEOZ does not have, and
+    the packaging of the wheel (the version from the package metadata, the data files), without
+    the release candidate versions.
+  - `d2a41b14` feat(devices): model AC vehicle charging losses and inverter standby: without the
+    former device settings and the inverter profile `legacy-flat` for migrated inverters, which
+    AEOZ does not have.
+  - `46acf4fe` feat(devices): calibrate generic efficiency curves from a single value: without
+    the test of the `legacy-flat` battery profile, which AEOZ does not have.
+  - `fc1f4dd1` fix(config): key devices and thermal zones by their id in the migration: without the
+    conversion of the former device settings and the paragraph of `upgrade-ohmrakel42.md` on them,
+    which AEOZ does not have; a device entry that is no object is skipped and reported instead of
+    stopping the migration.
+  - `25b17e77` fix(optimization): plan with a feed-in tariff of 0 without a provider: a provider
+    without values keeps the fallback of AEOZ and its error instead of stopping the planning.
+  - `e36e7538` feat(api): change configuration values only if unchanged since read: without the
+    mapping of the former planning paths, which AEOZ does not have.
+  - `72340b15` ci: install, run and test EOS on Linux, macOS and Windows: the smoke test runs the
+    EOS server and the AEOZ application with the AEOZ names, ports and the OHMRAKEL42 run
+    endpoint.
+  - `ae8c85eb` feat(server): announce EOS via mDNS/DNS-SD: off by default, switched on by a
+    setting or command line option, announced only on the interface of the announced address
+    and for `0.0.0.0` or `::` only on the default route, as `_aeoz._tcp`.
+  - `c397a90b` feat(ohmrakel42): limit PV charging to what the export limit curtails: without
+    the changes of `optimauto.md` and `upgrade-ohmrakel42.md` and the tests of the parent's
+    former answer formats; the tests check the GENETIC-compatible solution column instead.
 - Synced Akkudoktor-EOS/EOS `main` to `49fca76e113c848de1794c2c586079159def4914` from `0974b4ccdbd59ef8b507b37d582a0b774d3e4afa`
   ([#49](https://github.com/b0661/AEOZ/issues/49)). `d461b80d` (Akkudoktor-EOS/EOS#1699) is
   ported in parts along the commits of its pull request. OHMRAKEL42 leaves out a device whose

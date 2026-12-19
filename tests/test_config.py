@@ -1605,6 +1605,11 @@ class TestCliServerSettingsPaths:
         ("program", "mdns_enabled", "mdns_host"),
         [
             ("/x/src/aeoz/server/eos.py", "server.mdns_enabled", "server.mdns_host"),
+            (
+                "/x/src/aeoz/applications/aeoz/main.py",
+                "server.aeoz.mdns_enabled",
+                "server.aeoz.mdns_host",
+            ),
             # The dashboards do not announce themselves.
             ("/x/src/aeoz/server/eosdash.py", None, None),
             ("/x/src/aeoz/applications/aeozdash/main.py", None, None),
@@ -1632,6 +1637,28 @@ class TestCliServerSettingsPaths:
 
         assert config.server.mdns_enabled is True
         assert config.server.mdns_host == "198.51.100.10"
+
+    def test_aeoz_mdns_command_line(self, config_eos, config_default_dirs, monkeypatch):
+        """The mDNS options of the AEOZ application reach server.aeoz, not the EOS server."""
+        config_eos.reset_instance()
+        monkeypatch.setenv("AEOZ_CONFIG_DIR", str(config_default_dirs[0]))
+        monkeypatch.setattr(
+            "sys.argv",
+            [
+                "/x/src/aeoz/applications/aeoz/main.py",
+                "--mdns_enabled",
+                "true",
+                "--mdns_host",
+                "198.51.100.10",
+            ],
+        )
+
+        config = ConfigEOS()
+
+        assert config.server.aeoz.mdns_enabled is True
+        assert config.server.aeoz.mdns_host == "198.51.100.10"
+        assert config.server.mdns_enabled is False
+        assert config.server.mdns_host is None
 
     def test_aeoz_application_command_line(self, config_eos, config_default_dirs, monkeypatch):
         """The AEOZ application's options reach server.aeoz, not the EOS server settings."""

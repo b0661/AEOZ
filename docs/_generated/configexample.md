@@ -635,7 +635,9 @@
                "startup_eosdash": true,
                "eosdash_supervise_interval_sec": 10,
                "run_as_user": null,
-               "reload": false
+               "reload": false,
+               "mdns_enabled": false,
+               "mdns_host": null
            },
            "aeozdash": {
                "host": "127.0.0.1",

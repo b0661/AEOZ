@@ -10,7 +10,7 @@ server, allowing for seamless integration with a wide range of home automation s
 
 ## Network Discovery (mDNS)
 
-The EOS server can announce itself on the local network via
+The EOS server and the AEOZ application can announce themselves on the local network via
 mDNS/DNS-SD (Zeroconf), the protocol that Home Assistant, `avahi-browse` and `dns-sd` use to find
 devices. Clients then find the EOS without a configured address.
 
@@ -20,10 +20,13 @@ network about itself. Switch it on with the setting or the command line option:
 - EOS server (`aeoz.server.eos`): the settings `server.mdns_enabled` and `server.mdns_host`, the
   environment variable `AEOZ_SERVER__MDNS_ENABLED=true`, or the command line options
   `--mdns_enabled true` and `--mdns_host <ip>`.
+- AEOZ application (`aeoz.applications.aeoz.main`): the settings `server.aeoz.mdns_enabled` and
+  `server.aeoz.mdns_host`, the environment variable `AEOZ_SERVER__AEOZ__MDNS_ENABLED=true`, or the
+  same command line options.
 
 The service has the type `_aeoz._tcp`, the instance name
 `AEOZ (<host name>) <first 4 characters of the instance id>` and the port of the server
-(`server.port`, default 8603). The id characters tell installations on
+(`server.port` or `server.aeoz.port`, default 8603). The id characters tell installations on
 hosts with the same name apart, e.g. two containers. Its TXT record holds:
 
 | Key | Value |
@@ -31,6 +34,7 @@ hosts with the same name apart, e.g. two containers. Its TXT record holds:
 | `version` | The AEOZ version. |
 | `path` | The base path of the REST API, `/v1`. |
 | `eosdash_port` | EOS server: the port of EOSdash, only if it starts EOSdash (`server.startup_eosdash`). |
+| `aeozdash_port` | AEOZ application: the port of AEOZdash, only if it starts AEOZdash. |
 | `id` | A random instance id. It stays the same across restarts and address changes. |
 
 The EOS creates the instance id on the first announcement and keeps it in the file `instance_id`

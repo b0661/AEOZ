@@ -30,6 +30,9 @@ a client or an automation.
     `charge_efficiency` and `discharge_efficiency`, the one of an inverter a constant
     `ac_to_dc_efficiency` (0 disables AC charging) and `dc_to_ac_efficiency`, a
     `dc_to_ac_efficiency_curve` and `ac_charge_limits_total_charge`, as in the parent project.
+  - A single efficiency in `profile_adjustment` on `generic-lfp`, `generic-ev` or
+    `generic-hybrid` calibrates the curve at the configured maximum power. Set
+    `scale_efficiency_curves` to false in an own profile to keep it a constant.
 
 - The AEOZ application lists the controller types of the Control adapter with the device each
   drives (`GET /v1/control/types`: vendor, product, product page, documentation page) and serves

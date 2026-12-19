@@ -8,7 +8,7 @@
       "name": "Apache 2.0",
       "url": "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
-    "version": "v0.4.0.dev2612191907874608"
+    "version": "v0.4.0.dev2612191949829986"
   },
   "paths": {
     "/v1/measurement/battery-capacity/{battery_id}": {
@@ -6395,7 +6395,7 @@
               }
             ],
             "title": "Charge Efficiency",
-            "description": "Constant charging efficiency. Replaces the efficiency curve of the profile. None uses the profile.",
+            "description": "Charging efficiency at the configured maximum power when the profile scales efficiency curves, otherwise constant. None uses the profile.",
             "examples": [
               null,
               0.95
@@ -6413,7 +6413,7 @@
               }
             ],
             "title": "Discharge Efficiency",
-            "description": "Constant discharging efficiency. Replaces the efficiency curve of the profile. None uses the profile.",
+            "description": "Discharging efficiency at the configured maximum power when the profile scales efficiency curves, otherwise constant. None uses the profile.",
             "examples": [
               null,
               0.95
@@ -17684,7 +17684,7 @@
               }
             ],
             "title": "Ac To Dc Efficiency",
-            "description": "Constant AC to DC efficiency. Replaces the efficiency curve of the profile. 0 disables AC charging. None uses the profile.",
+            "description": "AC to DC efficiency at the configured maximum power when the profile scales efficiency curves, otherwise constant. 0 disables AC charging. None uses the profile.",
             "examples": [
               null,
               0.95
@@ -17702,7 +17702,7 @@
               }
             ],
             "title": "Dc To Ac Efficiency",
-            "description": "Constant DC to AC efficiency. Replaces the efficiency curve of the profile. None uses the profile.",
+            "description": "DC to AC efficiency at the configured maximum power when the profile scales efficiency curves, otherwise constant. None uses the profile.",
             "examples": [
               null,
               0.95

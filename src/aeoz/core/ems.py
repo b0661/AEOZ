@@ -4,7 +4,6 @@ import traceback
 import urllib.request
 from asyncio import Lock, get_running_loop
 from collections.abc import Mapping
-from concurrent.futures import ThreadPoolExecutor
 from enum import StrEnum
 from typing import Any, ClassVar, Optional
 
@@ -28,9 +27,6 @@ from aeoz.optimization.optimizer import OptimizerRun, RunClock
 from aeoz.optimization.optimizerregistry import get_optimizer
 from aeoz.optimization.preparationlog import PreparationLog, collect_preparation_issues
 from aeoz.utils.datetimeutil import DateTime, to_datetime
-
-# The executor to execute the CPU heavy energy management run
-executor = ThreadPoolExecutor(max_workers=1)
 
 
 class EnergyManagementStage(StrEnum):

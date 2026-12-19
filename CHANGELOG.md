@@ -88,6 +88,16 @@ a client or an automation.
     with a feed-in tariff of 0, like `FeedInTariffFixed` without time windows, and logs a warning
     once instead of an error in every run. A provider that delivers no values is still an error,
     with the last known value (or 0) as the fallback.
+  - The Home Assistant and Node-RED adapters wait for their requests in a worker thread, so the
+    REST API and the dashboards keep answering while Home Assistant or Node-RED is slow. An
+    unreachable Home Assistant, one that refuses or cannot be connected, is asked once per stage
+    of a run instead of once per entity, with one error in the log; an entity that does not
+    answer in time or whose connection breaks is still skipped on its own. The measurement file
+    is written in a worker thread as well, one save at a time. The Home Assistant adapter
+    registers its meter entities as measurement keys through the configuration, also while Home
+    Assistant is not reachable, and the configuration reuses the list of Home Assistant entities
+    for 60 seconds instead of requesting all states on every read. Node-RED may answer the data
+    acquisition with any text.
 - The OpenAPI description (`openapi.json` and the Server API page of the documentation) is
   generated from the AEOZ application, the server of the Docker image and the Home Assistant
   add-on, instead of the EOS server. It now also lists the endpoints only the AEOZ application

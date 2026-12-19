@@ -43,9 +43,9 @@ a client or an automation.
     the dashboard.
   - **Change configuration values only if unchanged since read.** `GET /v1/config/{path}`
     answers an `ETag`. `PUT /v1/config/{path}` with that tag as `If-Match` answers 412 and
-    changes nothing if the value was changed since it was read. EOSdash uses it, so it no longer
-    removes devices, PV planes, list items or time windows that were added elsewhere after the
-    page was shown.
+    changes nothing if the value was changed since it was read; the EOS server and the AEOZ
+    application answer so. EOSdash and AEOZdash use it, so they no longer remove devices, PV
+    planes, list items or time windows that were added elsewhere after the page was shown.
 
 - The AEOZ application lists the controller types of the Control adapter with the device each
   drives (`GET /v1/control/types`: vendor, product, product page, documentation page) and serves
@@ -103,9 +103,9 @@ a client or an automation.
     Assistant is not reachable, and the configuration reuses the list of Home Assistant entities
     for 60 seconds instead of requesting all states on every read. Node-RED may answer the data
     acquisition with any text.
-  - EOSdash adds and deletes a device or PV plane without removing entries that were added
-    elsewhere after the page was shown, e.g. in another tab, the wizard or by REST. A PV plane
-    is deleted only if it is still the one shown at that position. The EOSdash list, map and
+  - EOSdash and AEOZdash add and delete a device or PV plane without removing entries that were
+    added elsewhere after the page was shown, e.g. in another tab, the wizard or by REST. A PV
+    plane is deleted only if it is still the one shown at that position. Their list, map and
     time window forms change nothing if the value was changed elsewhere after the page was
     shown, and show it as it is instead of overwriting it.
 - The OpenAPI description (`openapi.json` and the Server API page of the documentation) is

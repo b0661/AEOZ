@@ -68,9 +68,9 @@ runs. For example:
 3. The first client sends `PUT /v1/config/devices/batteries` with `If-Match: "1a2b…"` and gets 412;
    the battery added by the other client stays.
 
-EOSdash adds and deletes devices and PV planes this way: it changes only the one entry in the
+EOSdash and AEOZdash add and delete devices and PV planes this way: it changes only the one entry in the
 group as it is at that moment. A PV plane is deleted only if it is still the one shown at that
-position. Its list, map and time window forms set the whole value only if it is still the one
+position. Their list, map and time window forms set the whole value only if it is still the one
 shown; otherwise they change nothing and show the value as it is.
 
 The tag of a value depends on its path, too: the same value at two paths has two tags.

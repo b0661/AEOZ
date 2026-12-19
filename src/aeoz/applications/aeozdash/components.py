@@ -453,6 +453,7 @@ def make_config_update_list_form(
             hx_vals=f"""js:{{
                 action: "update",
                 key: "{config_name}",
+                shown: {json.dumps(value)},
                 value: JSON.stringify(
                     [...new Set([
                         ...{json.dumps(current_values)},
@@ -519,6 +520,7 @@ def make_config_update_list_form(
                         hx_vals=f"""js:{{
                             action: "update",
                             key: "{config_name}",
+                            shown: {json.dumps(value)},
                             value: JSON.stringify(
                                 [...new Set([
                                     ...{json.dumps(current_values)}
@@ -658,6 +660,7 @@ def make_config_update_map_form(
                         hx_vals=f"""js:{{
                             action: "update",
                             key: "{config_name}",
+                            shown: {json.dumps(value)},
                             value: JSON.stringify(
                                 Object.assign(
                                     {json.dumps(current_map)},
@@ -711,6 +714,7 @@ def make_config_update_map_form(
                         hx_vals=f"""js:{{
                             action: "update",
                             key: "{config_name}",
+                            shown: {json.dumps(value)},
                             value: JSON.stringify(
                                 Object.fromEntries(
                                     Object.entries({json.dumps(current_map)})
@@ -903,7 +907,10 @@ def make_config_update_time_windows_windows_form(
                         hx_put=request_url_for("/aeozdash/configuration"),
                         hx_target="#page-content",
                         hx_swap="innerHTML",
-                        hx_vals=f'js:{{ action: "update", key: "{config_name}", value: {rem_json} }}',
+                        hx_vals=(
+                            f'js:{{ action: "update", key: "{config_name}", '
+                            f"shown: {json.dumps(value)}, value: {rem_json} }}"
+                        ),
                         hx_include=HTMX_INCLUDE,
                         cls="px-3 py-1 text-sm bg-destructive text-destructive-foreground hover:bg-destructive/90",
                     ),
@@ -932,6 +939,7 @@ def make_config_update_time_windows_windows_form(
                 hx_vals=f"""js:{{
                     action: "update",
                     key: "{config_name}",
+                    shown: {json.dumps(value)},
                     value: (() => {{
                         const start    = document.querySelector("[name='{wid}_start_time']").value.trim();
                         const dur      = document.querySelector("[name='{wid}_duration']").value.trim();
@@ -1110,6 +1118,7 @@ def make_config_update_time_windows_windows_form(
                 hx_vals=f"""js:{{
                     action: "update",
                     key: "{config_name}",
+                    shown: {json.dumps(value)},
                     value: (() => {{
                         const start    = document.querySelector("[name='{add_wid}_start_time']").value.trim();
                         const dur      = document.querySelector("[name='{add_wid}_duration']").value.trim();

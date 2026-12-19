@@ -1,7 +1,9 @@
-"""EOSdash adds and deletes one entry of a group without losing changes made elsewhere."""
+"""EOSdash and AEOZdash add and delete one entry of a group without losing changes made elsewhere."""
 
+import importlib
 import json
-from typing import Any, Callable
+from types import ModuleType
+from typing import Any, Callable, NamedTuple
 
 import pytest
 import requests
@@ -9,10 +11,6 @@ from fastapi.testclient import TestClient
 from fasthtml.common import to_xml
 
 from aeoz.config.config import ConfigEOS
-from aeoz.server.dash import components, configuration, wizard
-from aeoz.server.dash.itemscard import _delete_control as item_delete_control
-from aeoz.server.dash.mapcard import _delete_control as map_delete_control
-from aeoz.server.eos import app
 
 BATTERY: dict[str, Any] = {"device_id": "bat1", "min_soc_percentage": 10}
 PLANE_A: dict[str, Any] = {"surface_tilt": 30.0, "surface_azimuth": 180.0, "peakpower": 5.0}
@@ -20,14 +18,50 @@ PLANE_B: dict[str, Any] = {"surface_tilt": 45.0, "surface_azimuth": 90.0, "peakp
 PLANE_C: dict[str, Any] = {"surface_tilt": 10.0, "surface_azimuth": 270.0, "peakpower": 1.0}
 
 
+# The REST server and the dashboard that talks to it, by application.
+APPLICATIONS: dict[str, tuple[str, str]] = {
+    "eos": ("aeoz.server.eos", "aeoz.server.dash"),
+    "aeoz": ("aeoz.applications.aeoz.main", "aeoz.applications.aeozdash"),
+}
+
+
+class Application(NamedTuple):
+    """The REST application and the dashboard modules of one application."""
+
+    app: Any
+    components: ModuleType
+    configuration: ModuleType
+    wizard: ModuleType
+    item_delete_control: Callable[..., Any]
+    map_delete_control: Callable[..., Any]
+
+
+@pytest.fixture(params=sorted(APPLICATIONS))
+def application(request: pytest.FixtureRequest) -> Application:
+    """EOS with EOSdash, or the AEOZ application with AEOZdash."""
+    server, dash = APPLICATIONS[request.param]
+
+    def module(name: str) -> ModuleType:
+        return importlib.import_module(f"{dash}.{name}")
+
+    return Application(
+        app=importlib.import_module(server).app,
+        components=module("components"),
+        configuration=module("configuration"),
+        wizard=module("wizard"),
+        item_delete_control=module("itemscard")._delete_control,
+        map_delete_control=module("mapcard")._delete_control,
+    )
+
+
 def battery(device_id: str) -> dict[str, Any]:
     return {**BATTERY, "device_id": device_id}
 
 
 @pytest.fixture
-def eos(config_eos: ConfigEOS) -> TestClient:
+def eos(config_eos: ConfigEOS, application: Application) -> TestClient:
     """EOS in this process, with one battery and two planes."""
-    http = TestClient(app)
+    http = TestClient(application.app)
     assert http.put("/v1/config/devices/batteries", json={"bat1": battery("bat1")}).status_code == 200
     assert http.put("/v1/config/pvforecast/planes", json=[PLANE_A, PLANE_B]).status_code == 200
     return http
@@ -45,9 +79,10 @@ def _response(answer: Any) -> requests.Response:
 
 @pytest.fixture
 def dashboard(
-    eos: TestClient, monkeypatch: pytest.MonkeyPatch
+    eos: TestClient, application: Application, monkeypatch: pytest.MonkeyPatch
 ) -> Callable[[dict[str, Any]], dict[str, Any]]:
-    """EOSdash talking to the in-process EOS: returns the remembered result of a change."""
+    """The dashboard talking to the in-process EOS: returns the remembered result of a change."""
+    configuration = application.configuration
 
     def path(url: str) -> str:
         return "/" + url.split("/", 3)[3]
@@ -76,8 +111,10 @@ def dashboard(
 @pytest.fixture
 def update(
     dashboard: Callable[[dict[str, Any]], dict[str, Any]],
+    application: Application,
 ) -> Callable[[dict[str, Any]], dict[str, Any]]:
-    """EOSdash setting a whole value, as its list, map and time window forms do."""
+    """The dashboard setting a whole value, as its list, map and time window forms do."""
+    configuration = application.configuration
 
     def change(data: dict[str, Any]) -> dict[str, Any]:
         configuration.config_update("localhost", 8603, data)
@@ -87,9 +124,9 @@ def update(
     return change
 
 
-def shown(eos: TestClient, key: str) -> str:
+def shown(application: Application, eos: TestClient, key: str) -> str:
     """The value of a configuration key as the configuration page shows it to its forms."""
-    return json.dumps(configuration.get_nested_value(eos.get("/v1/config").json(), key.split(".")))
+    return json.dumps(application.configuration.get_nested_value(eos.get("/v1/config").json(), key.split(".")))
 
 
 def batteries(eos: TestClient) -> list[str]:
@@ -153,9 +190,9 @@ class TestEntryOfAMap:
         assert "name of the entry is missing" in str(result["error"])
         assert batteries(eos) == ["bat1"]
 
-    def test_the_delete_control_does_not_carry_the_group_as_shown(self) -> None:
+    def test_the_delete_control_does_not_carry_the_group_as_shown(self, application) -> None:
         # Sending the group as shown would drop every entry added after the page was shown.
-        control = str(map_delete_control("devices.batteries", "bat1"))
+        control = str(application.map_delete_control("devices.batteries", "bat1"))
 
         assert '"delete_entry"' in control and "bat1" in control
         assert "min_soc_percentage" not in control
@@ -214,8 +251,8 @@ class TestItemOfAList:
         assert result["error"] is None
         assert planes(eos) == [PLANE_B]
 
-    def test_the_delete_control_does_not_carry_the_list_as_shown(self) -> None:
-        control = str(item_delete_control("pvforecast.planes", [PLANE_A, PLANE_B], 1))
+    def test_the_delete_control_does_not_carry_the_list_as_shown(self, application) -> None:
+        control = str(application.item_delete_control("pvforecast.planes", [PLANE_A, PLANE_B], 1))
 
         assert '"delete_entry"' in control
         assert "180.0" not in control  # nothing of plane A
@@ -264,9 +301,9 @@ class TestPrecondition:
         assert batteries(eos) == ["bat3"]
 
     def test_a_change_between_reading_and_writing_is_not_overwritten(
-        self, eos, dashboard, monkeypatch: pytest.MonkeyPatch
+        self, application, eos, dashboard, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        read = configuration.requests.get
+        read = application.configuration.requests.get
 
         def read_then_changed_elsewhere(url: str, timeout: float) -> requests.Response:
             response = read(url, timeout=timeout)
@@ -275,7 +312,7 @@ class TestPrecondition:
             )
             return response
 
-        monkeypatch.setattr(configuration.requests, "get", read_then_changed_elsewhere)
+        monkeypatch.setattr(application.configuration.requests, "get", read_then_changed_elsewhere)
 
         result = dashboard(
             {
@@ -304,16 +341,16 @@ class TestEdgeCases:
         assert planes(eos) == [PLANE_A]
 
     def test_nothing_is_changed_without_an_entity_tag(
-        self, eos, dashboard, monkeypatch: pytest.MonkeyPatch
+        self, application, eos, dashboard, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        read = configuration.requests.get
+        read = application.configuration.requests.get
 
         def read_from_an_older_eos(url: str, timeout: float) -> requests.Response:
             response = read(url, timeout=timeout)
             del response.headers["ETag"]
             return response
 
-        monkeypatch.setattr(configuration.requests, "get", read_from_an_older_eos)
+        monkeypatch.setattr(application.configuration.requests, "get", read_from_an_older_eos)
 
         result = dashboard(
             {"action": "delete_entry", "key": "devices.batteries", "entry_key": "bat1"}
@@ -323,16 +360,16 @@ class TestEdgeCases:
         assert batteries(eos) == ["bat1"]
 
     def test_a_refused_change_leaves_no_stale_group_for_the_editor(
-        self, eos, dashboard, monkeypatch: pytest.MonkeyPatch
+        self, application, eos, dashboard, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        read = configuration.requests.get
+        read = application.configuration.requests.get
 
         def read_then_changed_elsewhere(url: str, timeout: float) -> requests.Response:
             response = read(url, timeout=timeout)
             put_elsewhere(eos, "devices/batteries", {"bat2": battery("bat2")})
             return response
 
-        monkeypatch.setattr(configuration.requests, "get", read_then_changed_elsewhere)
+        monkeypatch.setattr(application.configuration.requests, "get", read_then_changed_elsewhere)
 
         result = dashboard(
             {"action": "delete_entry", "key": "devices.batteries", "entry_key": "bat1"}
@@ -341,7 +378,10 @@ class TestEdgeCases:
         # The editor of the card shows the group as it is, not the refused one.
         assert result["error"] and not result["value"]
 
-    def test_the_wizard_passes_entry_changes_on(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    def test_the_wizard_passes_entry_changes_on(
+        self, application, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        wizard = application.wizard
         changes: list[dict[str, Any]] = []
         monkeypatch.setattr(wizard, "config_entry_change", lambda host, port, data: changes.append(data))
         monkeypatch.setattr(wizard, "get_config", lambda host, port: {})
@@ -378,8 +418,8 @@ class TestEntityTag:
             != eos.get("/v1/config/load/vrm/token").headers["ETag"]
         )
 
-    def test_the_api_documents_the_tag_and_the_refusal(self) -> None:
-        operations = app.openapi()["paths"]["/v1/config/{path}"]
+    def test_the_api_documents_the_tag_and_the_refusal(self, application) -> None:
+        operations = application.app.openapi()["paths"]["/v1/config/{path}"]
 
         assert "ETag" in operations["get"]["responses"]["200"]["headers"]
         assert "412" in operations["put"]["responses"]
@@ -393,9 +433,9 @@ WINDOW: dict[str, Any] = {"start_time": "08:00", "duration": "PT2H", "value": 0.
 class TestWholeValueForms:
     """The list, map and time window forms send the whole value, built from the value shown."""
 
-    def test_a_list_changed_elsewhere_meanwhile_is_not_overwritten(self, eos, update) -> None:
+    def test_a_list_changed_elsewhere_meanwhile_is_not_overwritten(self, application, eos, update) -> None:
         put_elsewhere(eos, LIST_KEY.replace(".", "/"), ["sensor.a"])
-        page = shown(eos, LIST_KEY)
+        page = shown(application, eos, LIST_KEY)
         put_elsewhere(eos, LIST_KEY.replace(".", "/"), ["sensor.a", "sensor.b"])
 
         result = update(
@@ -408,28 +448,28 @@ class TestWholeValueForms:
         assert result["value"] == ""  # the card shows the value as it is
         assert eos.get("/v1/config/" + LIST_KEY.replace(".", "/")).json() == ["sensor.a", "sensor.b"]
 
-    def test_a_list_as_shown_is_changed(self, eos, update) -> None:
+    def test_a_list_as_shown_is_changed(self, application, eos, update) -> None:
         put_elsewhere(eos, LIST_KEY.replace(".", "/"), ["sensor.a"])
 
         result = update(
-            {"action": "update", "key": LIST_KEY, "shown": shown(eos, LIST_KEY),
+            {"action": "update", "key": LIST_KEY, "shown": shown(application, eos, LIST_KEY),
              "value": json.dumps(["sensor.a", "sensor.c"])}
         )
 
         assert result["error"] is None
         assert eos.get("/v1/config/" + LIST_KEY.replace(".", "/")).json() == ["sensor.a", "sensor.c"]
 
-    def test_time_windows_as_shown_are_changed(self, eos, update) -> None:
+    def test_time_windows_as_shown_are_changed(self, application, eos, update) -> None:
         result = update(
-            {"action": "update", "key": WINDOWS_KEY, "shown": shown(eos, WINDOWS_KEY),
+            {"action": "update", "key": WINDOWS_KEY, "shown": shown(application, eos, WINDOWS_KEY),
              "value": json.dumps([WINDOW])}
         )
 
         assert result["error"] is None
         assert len(eos.get("/v1/config/" + WINDOWS_KEY.replace(".", "/")).json()) == 1
 
-    def test_a_time_window_added_elsewhere_is_not_deleted(self, eos, update) -> None:
-        page = shown(eos, WINDOWS_KEY)
+    def test_a_time_window_added_elsewhere_is_not_deleted(self, application, eos, update) -> None:
+        page = shown(application, eos, WINDOWS_KEY)
         put_elsewhere(eos, WINDOWS_KEY.replace(".", "/"), [WINDOW])
 
         result = update(
@@ -446,18 +486,21 @@ class TestWholeValueForms:
         assert eos.get("/v1/config/" + LIST_KEY.replace(".", "/")).json() == ["sensor.x"]
 
     @pytest.mark.parametrize(
-        "form, value",
+        "make_form, value",
         [
-            (components.make_config_update_list_form(["sensor.a"]), '["sensor.a"]'),
-            (components.make_config_update_map_form(), '{"a": "b"}'),
+            (lambda c: c.make_config_update_list_form(["sensor.a"]), '["sensor.a"]'),
+            (lambda c: c.make_config_update_map_form(), '{"a": "b"}'),
             (
-                components.make_config_update_time_windows_windows_form(value_description="Price"),
+                lambda c: c.make_config_update_time_windows_windows_form(value_description="Price"),
                 json.dumps([WINDOW]),
             ),
         ],
+        ids=["list", "map", "time_windows"],
     )
-    def test_every_change_of_the_forms_sends_the_value_they_show(self, form, value) -> None:
-        html = to_xml(form("some.key", value))
+    def test_every_change_of_the_forms_sends_the_value_they_show(
+        self, application, make_form, value
+    ) -> None:
+        html = to_xml(make_form(application.components)("some.key", value))
 
         changes = html.count("action: &quot;update&quot;") + html.count('action: "update"')
         assert changes >= 2

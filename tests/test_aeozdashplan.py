@@ -13,7 +13,7 @@ from fastapi.encoders import jsonable_encoder
 from fasthtml.common import to_xml
 
 from aeoz.applications.aeozdash import eosstatus, plan
-from aeoz.applications.aeozdash.plan import AliasMenu
+from aeoz.applications.aeozdash.plan import AliasMenu, column_axis
 from aeoz.config.config import SettingsEOS
 from aeoz.core.emplan import EnergyManagementPlan, FRBCInstruction
 from aeoz.core.pydantic import PydanticDateTimeDataFrame
@@ -366,3 +366,16 @@ def test_the_plan_page_does_not_print_its_request(
         plan.Plan("localhost", 8603, {"dark": "true"})
 
     assert capsys.readouterr().out == ""
+
+
+@pytest.mark.parametrize(
+    ("column", "axis"),
+    [
+        ("bat1_pv_charge_limit_w", "power"),
+        ("inv1_power_w", "power"),
+        ("bat1_energy_wh", "energy"),
+    ],
+)
+def test_column_axis_of_power_columns(column: str, axis: str) -> None:
+    """A PV charge limit in W shares the power axis with the other power columns."""
+    assert column_axis(column) == axis

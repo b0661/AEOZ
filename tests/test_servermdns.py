@@ -4,6 +4,7 @@ AsyncZeroconf is replaced by a fake: the tests send no multicast.
 """
 
 import asyncio
+import importlib
 import ipaddress
 import socket
 import uuid
@@ -654,19 +655,26 @@ class TestMdnsAnnouncement:
         await asyncio.wait_for(announcement.stop(), 1)
 
 
-class TestLifespanAnnouncement:
-    """The app lifespan announces EOS and withdraws the announcement."""
+# The applications that announce themselves: their app module and their settings path.
+APPLICATIONS = [("aeoz.server.eos", "server"), ("aeoz.applications.aeoz.main", "server/aeoz")]
 
+
+class TestLifespanAnnouncement:
+    """The app lifespan announces the application and withdraws the announcement."""
+
+    @pytest.mark.parametrize(("module", "settings"), APPLICATIONS)
     def test_off_by_default(
         self,
         config_eos: ConfigEOS,
         fake_zeroconf: type[FakeAsyncZeroconf],
         monkeypatch: pytest.MonkeyPatch,
+        module: str,
+        settings: str,
     ) -> None:
-        """Without server.mdns_enabled the server opens no mDNS socket, even with mdns_host."""
+        """Without mdns_enabled the server opens no mDNS socket, even with mdns_host."""
         from fastapi.testclient import TestClient
 
-        from aeoz.server.eos import app
+        app = importlib.import_module(module).app
 
         tasks: list[Any] = []
         original_start = MdnsAnnouncement.start
@@ -676,13 +684,14 @@ class TestLifespanAnnouncement:
             tasks.append(self._task)
 
         monkeypatch.setattr(MdnsAnnouncement, "start", recording_start)
-        config_eos.set_nested_value("server/mdns_host", LAN_ADDRESS)
-        assert config_eos.server.mdns_enabled is False
+        config_eos.set_nested_value(f"{settings}/mdns_host", LAN_ADDRESS)
+        assert config_eos.get_nested_value(f"{settings}/mdns_enabled") is False
         with TestClient(app) as client:
             assert client.get("/v1/health").status_code == 200
         assert tasks == [None]
         assert fake_zeroconf.instances == []
 
+    @pytest.mark.parametrize(("module", "settings"), APPLICATIONS)
     @pytest.mark.parametrize("fails", [False, True])
     def test_server_runs_and_withdraws(
         self,
@@ -691,11 +700,13 @@ class TestLifespanAnnouncement:
         monkeypatch: pytest.MonkeyPatch,
         caplog: pytest.LogCaptureFixture,
         fails: bool,
+        module: str,
+        settings: str,
     ) -> None:
-        """EOS serves requests also if the announcement fails, and withdraws it on shutdown."""
+        """The server serves requests also if the announcement fails, and withdraws it."""
         from fastapi.testclient import TestClient
 
-        from aeoz.server.eos import app
+        app = importlib.import_module(module).app
 
         announcements: list[MdnsAnnouncement] = []
 
@@ -704,8 +715,8 @@ class TestLifespanAnnouncement:
             announcements.append(self)
 
         monkeypatch.setattr(MdnsAnnouncement, "start", recording_start)
-        config_eos.set_nested_value("server/mdns_enabled", True)
-        config_eos.set_nested_value("server/mdns_host", LAN_ADDRESS)
+        config_eos.set_nested_value(f"{settings}/mdns_enabled", True)
+        config_eos.set_nested_value(f"{settings}/mdns_host", LAN_ADDRESS)
         if fails:
             fake_zeroconf.init_error = OSError("no multicast")
         with TestClient(app) as client:
@@ -722,3 +733,24 @@ class TestLifespanAnnouncement:
             assert len(zeroconf.registered) == 1
             assert len(zeroconf.unregistered) == 1
             assert zeroconf.closed
+
+
+class TestAeozApplicationSettings:
+    """The mDNS settings of the AEOZ application (server.aeoz)."""
+
+    def test_off_by_default(self) -> None:
+        """Nothing is announced and no mDNS socket is opened by default."""
+        from aeoz.applications.aeoz.aeozsettings import AEOZServerSettings
+
+        settings = AEOZServerSettings()
+        assert settings.mdns_enabled is False
+        assert settings.mdns_host is None
+
+    @pytest.mark.parametrize("value", ["aeoz.example.com", "127.0.0.1", "::", "fe80::1"])
+    def test_invalid_mdns_host(self, value: str) -> None:
+        """Host names and addresses other hosts can not reach are refused."""
+        from aeoz.applications.aeoz.aeozsettings import AEOZServerSettings
+        from aeoz.core.pydantic import ValidationError
+
+        with pytest.raises(ValidationError, match="mDNS host"):
+            AEOZServerSettings(mdns_host=value)

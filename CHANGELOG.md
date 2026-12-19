@@ -46,16 +46,18 @@ a client or an automation.
     changes nothing if the value was changed since it was read; the EOS server and the AEOZ
     application answer so. EOSdash and AEOZdash use it, so they no longer remove devices, PV
     planes, list items or time windows that were added elsewhere after the page was shown.
-  - **Network discovery, off by default.** The EOS server can announce itself via mDNS/DNS-SD as
-    `_aeoz._tcp` (instance name `AEOZ (<host>) <id>`), so clients find it without a configured
-    address. Unlike the parent project the announcement is off unless `server.mdns_enabled` or
+  - **Network discovery, off by default.** The EOS server and the AEOZ application can announce
+    themselves via mDNS/DNS-SD as `_aeoz._tcp` (instance name `AEOZ (<host>) <id>`), so clients find
+    them without a configured address. Unlike the parent project the announcement is off unless the
+    setting `server.mdns_enabled` (`server.aeoz.mdns_enabled`) or the command line option
     `--mdns_enabled true` switches it on, and it joins the mDNS multicast group and multicasts only
-    on the interface of the announced address: for `server.host` `0.0.0.0` or `::` only on the
-    default route. Its socket on UDP port 5353 is bound to all addresses, so allow that port in a
-    host firewall only on that interface. The TXT record holds the version, the API path, the
-    EOSdash port and a random instance id that survives restarts. New settings `server.mdns_enabled`
-    (default `false`) and `server.mdns_host`, new command line options `--mdns_enabled` and
-    `--mdns_host`. New dependency `zeroconf` (LGPL-2.1-or-later) with `ifaddr`.
+    on the interface of the announced address: for a server on `0.0.0.0` or `::` only on the default
+    route. Its socket on UDP port 5353 is bound to all addresses, so allow that port in a host
+    firewall only on that interface. The TXT record holds the version, the API path, the dashboard
+    port and a random instance id that survives restarts. New settings `server.mdns_enabled`,
+    `server.mdns_host`, `server.aeoz.mdns_enabled` and `server.aeoz.mdns_host` (enabled defaults to
+    `false`), new command line options `--mdns_enabled` and `--mdns_host`. New dependency `zeroconf`
+    (LGPL-2.1-or-later) with `ifaddr`.
 
 - The AEOZ application lists the controller types of the Control adapter with the device each
   drives (`GET /v1/control/types`: vendor, product, product page, documentation page) and serves

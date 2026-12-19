@@ -572,8 +572,8 @@ def cli_server_settings_paths(program: str) -> dict[str, Optional[str]]:
             "startup_eosdash": "server.aeoz.startup_eosdash",
             "run_as_user": "server.aeoz.run_as_user",
             "reload": "server.aeoz.reload",
-            "mdns_enabled": None,
-            "mdns_host": None,
+            "mdns_enabled": "server.aeoz.mdns_enabled",
+            "mdns_host": "server.aeoz.mdns_host",
         }
     if "dash" in path:
         # Config is read from EOSdash

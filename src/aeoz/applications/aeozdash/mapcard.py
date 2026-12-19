@@ -94,7 +94,6 @@ from aeoz.applications.aeozdash.uihints import (
 
 def _add_control(
     config_name: str,
-    items_map: dict,
     entry_models: dict[str, Any],
     discriminator: Optional[str],
     config_id: str,
@@ -103,7 +102,7 @@ def _add_control(
 
     Always includes a text input for the new key name. When the item model
     can be fully defaulted, that's the only input needed — clicking "Add
-    entry" reads the key and submits the map with the new key set to the
+    entry" reads the key and submits the new entry with the
     model defaults. When required fields have no default (e.g.
     `consumption_wh`/`duration_h` on `HomeApplianceCommonSettings`), the
     control also renders inputs for those fields, all wrapped in a form so
@@ -120,12 +119,14 @@ def _add_control(
     If the typed key already exists the existing entry is overwritten — this
     is intentional and allows renaming-by-copy when combined with delete.
 
+    Only the new entry is sent: the AEOZdash server adds it to the map as it is
+    at that moment, so entries added meanwhile elsewhere are kept.
+
     Laid out like the update forms of the other settings: the label "add entry" on the left,
     the inputs one below the other and the button on the right.
 
     Args:
         config_name: Dotted config key name.
-        items_map: The current map, used as the base for the JS merge.
         entry_models: The Pydantic model class (or instance) of a new entry
             per entry type, e.g. ``{"sma:energy-meter": SmaEnergyMeterSettings}``.
             Holds exactly one model under the key ``""`` when all entries share
@@ -180,19 +181,17 @@ def _add_control(
         )
         type_expr = f"document.querySelector(\"[name='{type_name}']\").value"
 
-    current_json = json.dumps(items_map)
     discriminator_js = f"defaults[{json.dumps(discriminator)}] = t;" if discriminator else ""
+    key_expr = f"""document.querySelector("[name='{config_id}_new_key']").value.trim()"""
 
-    build_value_expr = f"""(() => {{
-        const k = document.querySelector("[name='{config_id}_new_key']").value.trim();
-        if (!k) return {json.dumps(json.dumps(items_map))};
+    build_entry_expr = f"""(() => {{
+        const k = {key_expr};
         const t = {type_expr};
         const defaults = Object.assign({{}}, {json.dumps(defaults_by_type)}[t]);
         Object.assign(defaults, ({{ {", ".join(extra_by_type)} }})[t]());
         {discriminator_js}
         if ('device_id' in defaults) defaults.device_id = k;
-        const updated = Object.assign({{}}, {current_json}, {{ [k]: defaults }});
-        return JSON.stringify(updated);
+        return JSON.stringify(defaults);
     }})()"""
 
     form = Form(
@@ -223,8 +222,11 @@ def _add_control(
             hx_put=request_url_for("/aeozdash/configuration"),
             hx_target="#page-content",
             hx_swap="innerHTML",
-            hx_vals=f'js:{{ action: "update", key: "{config_name}", value: {build_value_expr} }}',
-            cls=" mt-2",
+            hx_vals=(
+                f'js:{{ action: "add_entry", key: "{config_name}", '
+                f"entry_key: {key_expr}, entry: {build_entry_expr} }}"
+            ),
+            cls="mt-2",
             **VALIDATE_FORM_ATTRS,
         ),
         cls="space-y-2",
@@ -237,23 +239,22 @@ def _add_control(
     )
 
 
-def _delete_control(config_name: str, items_map: dict, key: str) -> Details:
+def _delete_control(config_name: str, key: str) -> Details:
     """Build the two-click delete control for a single inner entry card header.
 
     The first click opens a ``<details>`` panel revealing a red "Confirm
-    delete" button.  Clicking outside collapses it.  The second click submits
-    an ``hx_put`` with the map minus the given key.
+    delete" button.  Clicking outside collapses it.  The second click asks
+    the AEOZdash server to delete the key from the map as it is at that
+    moment, so entries added meanwhile elsewhere are kept.
 
     Args:
         config_name: Dotted config key name, e.g. ``"devices.batteries"``.
-        items_map: The current full map of entries.
         key: The string key of the entry to delete.
 
     Returns:
         A ``Details`` component implementing the two-click confirm pattern.
     """
-    remaining = {k: v for k, v in items_map.items() if k != key}
-    remaining_json = json.dumps(json.dumps(remaining))
+    entry_key_json = json.dumps(key)
     return Details(
         Summary(
             UkIcon("trash-2", cls="text-muted-foreground hover:text-destructive cursor-pointer"),
@@ -266,7 +267,10 @@ def _delete_control(config_name: str, items_map: dict, key: str) -> Details:
                 hx_put=request_url_for("/aeozdash/configuration"),
                 hx_target="#page-content",
                 hx_swap="innerHTML",
-                hx_vals=f'js:{{ action: "update", key: "{config_name}", value: {remaining_json} }}',
+                hx_vals=(
+                    f'js:{{ action: "delete_entry", key: "{config_name}", '
+                    f"entry_key: {entry_key_json} }}"
+                ),
                 cls="px-3 py-1 text-sm bg-destructive text-destructive-foreground hover:bg-destructive/90",
             ),
             cls="absolute z-10 mt-1 p-2 rounded-md border bg-background shadow-md",
@@ -588,7 +592,6 @@ def ConfigMapCard(
     )
     add_control = _add_control(
         config_name=config_name,
-        items_map=items_map,
         entry_models=entry_models,
         discriminator=discriminator,
         config_id=config_id,
@@ -694,9 +697,7 @@ def ConfigMapCard(
                 read_only=read_only,
                 item_rows=item_rows,
                 item_update_open=item_update_open,
-                delete_control=_delete_control(config_name, items_map, key)
-                if read_only == "rw"
-                else None,
+                delete_control=_delete_control(config_name, key) if read_only == "rw" else None,
                 entry_type=entry.get(discriminator)
                 if discriminator and isinstance(entry, dict)
                 else None,

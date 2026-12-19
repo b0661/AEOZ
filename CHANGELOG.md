@@ -46,6 +46,12 @@ a client or an automation.
     changes nothing if the value was changed since it was read; the EOS server and the AEOZ
     application answer so. EOSdash and AEOZdash use it, so they no longer remove devices, PV
     planes, list items or time windows that were added elsewhere after the page was shown.
+  - **PV charge limit under an export limit.** With `adapter_supports_pv_charge_limit` the
+    OHMRAKEL42 plan sets the power a battery takes from PV surplus per time slot
+    (`pv_charge_limit_w` of the instructions, solution column `<id>_pv_charge_limit_w`). PV is fed
+    in up to `export_limit_w` first and the battery stores the rest. Off by default. A held full
+    charge is now also kept when the search improves the plan.
+    [OHMRAKEL42 documentation](docs/eos/optimohmrakel42.md)
   - **Network discovery, off by default.** The EOS server and the AEOZ application can announce
     themselves via mDNS/DNS-SD as `_aeoz._tcp` (instance name `AEOZ (<host>) <id>`), so clients find
     them without a configured address. Unlike the parent project the announcement is off unless the

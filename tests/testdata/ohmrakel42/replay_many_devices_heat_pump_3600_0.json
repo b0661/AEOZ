@@ -3979,7 +3979,11 @@
     "max_passes": 8,
     "time_budget_s": null,
     "min_improvement_eur": 1e-09,
-    "appliance_joint_limit": 400
+    "appliance_joint_limit": 400,
+    "battery_pv_limitable": [
+     false,
+     false
+    ]
    },
    "space": {
     "appliances": [

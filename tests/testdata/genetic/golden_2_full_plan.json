@@ -13,6 +13,7 @@
             "operation_mode_id": "SELF_CONSUMPTION",
             "operation_mode_factor": 1.0,
             "peak_shaving_threshold_w": null,
+            "pv_charge_limit_w": null,
             "resource_id": "battery1"
         },
         {
@@ -24,6 +25,7 @@
             "operation_mode_id": "IDLE",
             "operation_mode_factor": 1.0,
             "peak_shaving_threshold_w": null,
+            "pv_charge_limit_w": null,
             "resource_id": "ev1"
         },
         {
@@ -45,6 +47,7 @@
             "operation_mode_id": "NON_EXPORT",
             "operation_mode_factor": 1.0,
             "peak_shaving_threshold_w": null,
+            "pv_charge_limit_w": null,
             "resource_id": "battery1"
         },
         {
@@ -56,6 +59,7 @@
             "operation_mode_id": "SELF_CONSUMPTION",
             "operation_mode_factor": 1.0,
             "peak_shaving_threshold_w": null,
+            "pv_charge_limit_w": null,
             "resource_id": "battery1"
         },
         {
@@ -67,6 +71,7 @@
             "operation_mode_id": "GRID_SUPPORT_IMPORT",
             "operation_mode_factor": 0.5,
             "peak_shaving_threshold_w": null,
+            "pv_charge_limit_w": null,
             "resource_id": "ev1"
         },
         {
@@ -78,6 +83,7 @@
             "operation_mode_id": "NON_EXPORT",
             "operation_mode_factor": 1.0,
             "peak_shaving_threshold_w": null,
+            "pv_charge_limit_w": null,
             "resource_id": "battery1"
         },
         {
@@ -89,6 +95,7 @@
             "operation_mode_id": "GRID_SUPPORT_IMPORT",
             "operation_mode_factor": 0.625,
             "peak_shaving_threshold_w": null,
+            "pv_charge_limit_w": null,
             "resource_id": "ev1"
         },
         {
@@ -100,6 +107,7 @@
             "operation_mode_id": "GRID_SUPPORT_IMPORT",
             "operation_mode_factor": 0.375,
             "peak_shaving_threshold_w": null,
+            "pv_charge_limit_w": null,
             "resource_id": "ev1"
         },
         {
@@ -111,6 +119,7 @@
             "operation_mode_id": "GRID_SUPPORT_IMPORT",
             "operation_mode_factor": 0.875,
             "peak_shaving_threshold_w": null,
+            "pv_charge_limit_w": null,
             "resource_id": "ev1"
         },
         {
@@ -122,6 +131,7 @@
             "operation_mode_id": "IDLE",
             "operation_mode_factor": 1.0,
             "peak_shaving_threshold_w": null,
+            "pv_charge_limit_w": null,
             "resource_id": "ev1"
         },
         {
@@ -133,6 +143,7 @@
             "operation_mode_id": "SELF_CONSUMPTION",
             "operation_mode_factor": 1.0,
             "peak_shaving_threshold_w": null,
+            "pv_charge_limit_w": null,
             "resource_id": "battery1"
         },
         {
@@ -144,6 +155,7 @@
             "operation_mode_id": "GRID_SUPPORT_IMPORT",
             "operation_mode_factor": 0.5,
             "peak_shaving_threshold_w": null,
+            "pv_charge_limit_w": null,
             "resource_id": "ev1"
         },
         {
@@ -155,6 +167,7 @@
             "operation_mode_id": "GRID_SUPPORT_IMPORT",
             "operation_mode_factor": 0.375,
             "peak_shaving_threshold_w": null,
+            "pv_charge_limit_w": null,
             "resource_id": "ev1"
         },
         {
@@ -166,6 +179,7 @@
             "operation_mode_id": "IDLE",
             "operation_mode_factor": 1.0,
             "peak_shaving_threshold_w": null,
+            "pv_charge_limit_w": null,
             "resource_id": "ev1"
         },
         {
@@ -177,6 +191,7 @@
             "operation_mode_id": "NON_EXPORT",
             "operation_mode_factor": 1.0,
             "peak_shaving_threshold_w": null,
+            "pv_charge_limit_w": null,
             "resource_id": "battery1"
         },
         {
@@ -188,6 +203,7 @@
             "operation_mode_id": "GRID_SUPPORT_IMPORT",
             "operation_mode_factor": 0.375,
             "peak_shaving_threshold_w": null,
+            "pv_charge_limit_w": null,
             "resource_id": "ev1"
         },
         {
@@ -199,6 +215,7 @@
             "operation_mode_id": "IDLE",
             "operation_mode_factor": 1.0,
             "peak_shaving_threshold_w": null,
+            "pv_charge_limit_w": null,
             "resource_id": "ev1"
         },
         {
@@ -210,6 +227,7 @@
             "operation_mode_id": "GRID_SUPPORT_IMPORT",
             "operation_mode_factor": 0.375,
             "peak_shaving_threshold_w": null,
+            "pv_charge_limit_w": null,
             "resource_id": "ev1"
         },
         {
@@ -221,6 +239,7 @@
             "operation_mode_id": "IDLE",
             "operation_mode_factor": 1.0,
             "peak_shaving_threshold_w": null,
+            "pv_charge_limit_w": null,
             "resource_id": "ev1"
         },
         {
@@ -242,6 +261,7 @@
             "operation_mode_id": "SELF_CONSUMPTION",
             "operation_mode_factor": 1.0,
             "peak_shaving_threshold_w": null,
+            "pv_charge_limit_w": null,
             "resource_id": "battery1"
         },
         {
@@ -263,6 +283,7 @@
             "operation_mode_id": "GRID_SUPPORT_IMPORT",
             "operation_mode_factor": 0.375,
             "peak_shaving_threshold_w": null,
+            "pv_charge_limit_w": null,
             "resource_id": "ev1"
         },
         {
@@ -274,6 +295,7 @@
             "operation_mode_id": "IDLE",
             "operation_mode_factor": 1.0,
             "peak_shaving_threshold_w": null,
+            "pv_charge_limit_w": null,
             "resource_id": "ev1"
         }
     ],

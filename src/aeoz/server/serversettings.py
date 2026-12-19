@@ -21,6 +21,7 @@ from aeoz.server.server import (
     get_default_host,
     get_default_port,
     validate_ip_or_hostname,
+    validate_mdns_host,
 )
 
 
@@ -122,6 +123,48 @@ class ServerCommonSettings(SettingsBaseModel):
             ],
         },
     )
+
+    mdns_enabled: bool = Field(
+        default=False,
+        json_schema_extra={
+            "description": (
+                "Announce the EOS server via mDNS/DNS-SD (Zeroconf) as `_aeoz._tcp`, so clients "
+                "on the local network find it. Defaults to False: nothing is announced and no "
+                "mDNS socket (UDP port 5353) is opened. Switched on, the EOS server announces only "
+                "an address it listens on, never the loopback address (127.0.0.1, the "
+                "default `host`): with `host` 0.0.0.0 or :: only the address of the network "
+                "interface of the default route. It joins the mDNS multicast group and multicasts "
+                "only on the interface of the announced address; its socket on UDP port 5353 is "
+                "bound to all addresses, so allow that port in a host firewall only on that "
+                "interface. A failing "
+                "announcement is logged, retried and does not stop the EOS server. Changes take "
+                "effect after a restart of the EOS server."
+            ),
+            "examples": [False, True],
+        },
+    )
+    mdns_host: Optional[str] = Field(
+        default=None,
+        json_schema_extra={
+            "description": (
+                "IP address to announce via mDNS instead of the detected one. Defaults to "
+                "None: the address the EOS server listens on (`host`), or for 0.0.0.0 and :: the "
+                "address of the default route. Set it if clients reach the EOS server on another "
+                "address, e.g. a local reverse proxy on the same port. If it is not an address "
+                "of this host, mDNS uses only the interface of `host` (of the default route "
+                "for 0.0.0.0 and ::), and announces nothing if `host` is a loopback address. "
+                "Multicast still has to reach the network: a Docker bridge network does not "
+                "forward it. Changes take effect after a restart of the EOS server."
+            ),
+            "examples": [None, "198.51.100.10"],
+        },
+    )
+
+    @field_validator("mdns_host")
+    @classmethod
+    def check_mdns_host(cls, value: Optional[str]) -> Optional[str]:
+        """Require an IP address that other hosts can reach, or None."""
+        return validate_mdns_host(value)
 
     @field_validator("eosdash_public_url")
     @classmethod

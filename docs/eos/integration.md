@@ -6,6 +6,103 @@
 The EOS operates as a [REST](https://en.wikipedia.org/wiki/REST) [API](https://restfulapi.net/)
 server, allowing for seamless integration with a wide range of home automation systems.
 
+(network-discovery)=
+
+## Network Discovery (mDNS)
+
+The EOS server can announce itself on the local network via
+mDNS/DNS-SD (Zeroconf), the protocol that Home Assistant, `avahi-browse` and `dns-sd` use to find
+devices. Clients then find the EOS without a configured address.
+
+The announcement is **off by default**: the EOS opens no mDNS socket and tells nobody on the
+network about itself. Switch it on with the setting or the command line option:
+
+- EOS server (`aeoz.server.eos`): the settings `server.mdns_enabled` and `server.mdns_host`, the
+  environment variable `AEOZ_SERVER__MDNS_ENABLED=true`, or the command line options
+  `--mdns_enabled true` and `--mdns_host <ip>`.
+
+The service has the type `_aeoz._tcp`, the instance name
+`AEOZ (<host name>) <first 4 characters of the instance id>` and the port of the server
+(`server.port`, default 8603). The id characters tell installations on
+hosts with the same name apart, e.g. two containers. Its TXT record holds:
+
+| Key | Value |
+|---|---|
+| `version` | The AEOZ version. |
+| `path` | The base path of the REST API, `/v1`. |
+| `eosdash_port` | EOS server: the port of EOSdash, only if it starts EOSdash (`server.startup_eosdash`). |
+| `id` | A random instance id. It stays the same across restarts and address changes. |
+
+The EOS creates the instance id on the first announcement and keeps it in the file `instance_id`
+in `general.data_folder_path`. It is a random UUID without any personal data. Delete the file to
+get a new id.
+
+To check the announcement from another computer on the network:
+
+```bash
+# Linux
+avahi-browse --resolve _aeoz._tcp
+# macOS
+dns-sd -B _aeoz._tcp
+```
+
+### Which address is announced
+
+The announcement opens as little as possible to the network:
+
+- The host is a loopback address (`127.0.0.1`, `::1`, `localhost`; `127.0.0.1` is the default):
+  nothing is announced, because no other host can connect.
+- The host is a specific address: that address is announced.
+- The host is `0.0.0.0` (or `::` for IPv6, which then accepts IPv6 connections only): only the
+  address of the network interface of the default route is announced, not those of the other
+  interfaces. If the default route leaves through a container, VM, VPN or overlay interface
+  (`docker*`, `br-*`, `veth*`, `virbr*`, `bridge*`, `vEthernet*`, `utun*`, `tailscale*`, `wg*`,
+  `podman*`, `cni*`, `flannel*`, `zt*`), e.g. a VPN that takes all traffic, nothing is
+  announced.
+- `mdns_host` is set: this IP address is announced instead, e.g. of a local reverse proxy on the
+  same port. The announced port is always the port of the server.
+
+The EOS checks the address every 5 minutes and announces changes, e.g. after a new DHCP lease.
+If there is no address yet, or the announcement fails, it tries again every 30 seconds. Changes
+of the settings take effect after a restart.
+
+### The mDNS socket
+
+Switched on, the announcement joins the mDNS multicast group (`224.0.0.251`, `ff02::fb`) and sends
+its multicast announcements and answers only on the network interface of the announced address,
+never on all interfaces: if `mdns_host` is no address of this host, it uses the interface the server
+listens on, and with a server on a loopback address it announces nothing and logs a warning.
+Everyone on that network can see the AEOZ version and the ports.
+
+The UDP socket on port 5353 that receives the queries is bound to all addresses of the host, though:
+zeroconf, the mDNS library, offers no way to bind it to one interface. A query that reaches port
+5353 on another interface, e.g. from a VPN, is answered as well. Multicast answers go out only on
+the announced interface, but depending on the query (sent from a port other than 5353, or asking for
+a unicast reply) the asker also gets a unicast answer with the same records: the service name, the
+address, the port and the TXT record with the AEOZ version and the API path. On Linux, the socket
+also receives multicast queries from another interface if another program on the host, e.g. Avahi,
+has joined the mDNS group there. Allow UDP port 5353 in a host firewall only on the interface of the
+announced address.
+
+If the announcement fails, for example because no multicast socket can be opened, the EOS logs a
+warning, runs without it and tries again later.
+
+### Where discovery works
+
+mDNS uses multicast, which does not cross routers and network bridges. Discovery works for:
+
+- The EOS installed from source or as a systemd service on a host in the same network as the
+  client.
+- The EOS in Docker with the host network (`network_mode: host` in `docker-compose.yaml`,
+  `--network host` for `docker run`) on Linux. The shipped Docker setup uses a bridge network
+  with port mapping; switch it to the host network to make the EOS discoverable.
+
+Discovery does not work for the EOS in a Docker bridge network: the bridge does not forward
+multicast to the local network. `mdns_host` does not change that, it only sets the announced
+address. Docker Desktop on macOS and Windows runs containers in a virtual machine, so multicast
+does not reach the local network there either, even with host networking. In these cases enter
+the address of the EOS in the client by hand.
+
 ## EOSdash
 
 `EOSdash` is a lightweight support dashboard for the EOS. It is pre-integrated with the EOS. When
@@ -148,3 +245,6 @@ Run its Function-node regression tests with `node --test tests/nodered_price_pre
 
 [Home Assistant](https://www.home-assistant.io/) is an open-source home automation platform that
 emphasizes local control and user privacy.
+
+Switched on, the EOS announces itself via mDNS as `_aeoz._tcp`, see
+[Network Discovery](#network-discovery).

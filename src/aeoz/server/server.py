@@ -55,6 +55,35 @@ def get_host_ip() -> str:
         return "127.0.0.1"
 
 
+def validate_mdns_host(value: Optional[str]) -> Optional[str]:
+    """Validate the address to announce via mDNS: an IP address other hosts can reach, or None.
+
+    Args:
+        value: The configured ``mdns_host``.
+
+    Returns:
+        The address in its normal form, or None.
+
+    Raises:
+        ValueError: If the value is no IP address, or a loopback, unspecified, link-local or
+            multicast one.
+    """
+    if value is None:
+        return None
+    try:
+        address = ipaddress.ip_address(value)
+    except ValueError:
+        raise ValueError(f"mDNS host must be an IP address: '{value}'.")
+    if (
+        address.is_loopback
+        or address.is_unspecified
+        or address.is_link_local
+        or address.is_multicast
+    ):
+        raise ValueError(f"mDNS host must be reachable from other hosts: '{value}'.")
+    return str(address)
+
+
 def validate_ip_or_hostname(value: str) -> str:
     """Validate whether a string is a valid IP address (IPv4 or IPv6) or hostname.
 

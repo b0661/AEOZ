@@ -36,6 +36,17 @@ def cli_argument_parser() -> argparse.ArgumentParser:
         help="Enable or disable automatic EOSdash startup. Options: True or False (default: value from config)",
     )
     parser.add_argument(
+        "--mdns_enabled",
+        type=str2bool,
+        default=None,
+        help="Enable or disable the mDNS/DNS-SD announcement of the EOS server on the local network. Options: True or False (default: value from config, which defaults to False)",
+    )
+    parser.add_argument(
+        "--mdns_host",
+        type=str,
+        help="IP address to announce via mDNS instead of the address the EOS server listens on (default: value from config)",
+    )
+    parser.add_argument(
         "--run_as_user",
         type=str,
         help="The unprivileged user account the EOS server shall switch to after performing root-level startup tasks.",

@@ -120,7 +120,9 @@ configuration files, and it depends on whether the relevant environment variable
 
 A configuration file of an older `EOS` version is migrated to the current version. The old file is
 kept as a backup next to it (`EOS.config.<timestamp>`). If the migration fails, the file is left
-as it is.
+as it is. A device stored under another key than its `device_id`, or a thermal zone under another
+key than its `zone_id`, moves to the key of its id, and the log names it; Home Assistant config
+paths with the old key follow. Two entries with the same id stop the migration.
 
 If the configuration file cannot be loaded, e.g. because of a JSON syntax error or a failed
 migration, the `EOS` logs an error and runs with the default configuration. It then does not save

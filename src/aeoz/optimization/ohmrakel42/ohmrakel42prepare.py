@@ -99,6 +99,39 @@ FALLBACK_PREDICTION_HOURS = 48
 # Mean load of a household with 3000 kWh per year [W].
 FALLBACK_LOAD_W = 3000.0 * 1000.0 / 8760.0
 
+# Whether the planning has warned about a missing feed-in tariff provider in this process.
+_feed_in_default_warned = False
+
+
+def _without_remuneration(tariffs: np.ndarray, length: int) -> np.ndarray:
+    """Return the feed-in tariff series with 0 for every missing value.
+
+    For a system without a feed-in tariff provider (``feedintariff.provider`` is None): there is no
+    remuneration, like ``FeedInTariffFixed`` without time windows. Values that the prediction
+    holds stay. The zeros are for this run only and are not stored. The first run of the process
+    that needs them logs a warning, later ones a debug message.
+
+    Args:
+        tariffs: The feed-in tariff series from the local midnight, as read.
+        length: Length of the result; a shorter series is extended with 0.
+
+    Returns:
+        The series of ``length`` values without a missing one.
+    """
+    global _feed_in_default_warned
+    padded = np.full(length, np.nan)
+    padded[: min(len(tariffs), length)] = np.asarray(tariffs, dtype=float)[:length]
+    missing = np.isnan(padded)
+    if not missing.any():
+        return padded
+    logger.log(
+        "DEBUG" if _feed_in_default_warned else "WARNING",
+        "No feed-in tariff provider is configured (feedintariff.provider): planning with a "
+        "feed-in tariff of 0. Set a provider to plan with a remuneration.",
+    )
+    _feed_in_default_warned = True
+    return np.where(missing, 0.0, padded)
+
 
 def _horizons(
     horizon_hours: int, tail_hours: int, prediction_hours: Optional[int]
@@ -333,7 +366,8 @@ class PlanningResolver(ConfigMixin, MeasurementMixin, PredictionMixin):
         """Read or take the four forecast series, fill gaps and cut them to the grid.
 
         The providers are updated once if a series is read. A failing provider does not stop
-        the planning: it plans with the predictions held and notes the failure.
+        the planning: it plans with the predictions held and notes the failure. Without a feed-in
+        tariff provider the feed-in tariff is 0 where the prediction holds no value.
 
         Args:
             grid: Time grid of the planning.
@@ -393,6 +427,8 @@ class PlanningResolver(ConfigMixin, MeasurementMixin, PredictionMixin):
         # The series share the longest length, at least the end of the control horizon; a
         # shorter one ends in NaN, so the tail report can name the series that limit it.
         length = max(len(pv), len(load), len(prices), len(tariffs), last)
+        if supplied.feed_in_tariff_per_wh is None and self.config.feedintariff.provider is None:
+            tariffs = _without_remuneration(tariffs, length)
         if no_inverter:
             pv = np.zeros(length)
         pv, _ = _fill(grid, "PV forecast", pv, length, constant=0.0)

@@ -436,7 +436,10 @@ Configuration options:
 
 - `feedintariff`: Feed in tariff configuration.
 
-  - `provider`: Feed in tariff provider id of provider to be used.
+  - `provider`: Feed in tariff provider id of provider to be used. Without a provider the
+    OHMRAKEL42 planning has no remuneration: it plans with a feed-in tariff of 0 and logs a
+    warning once. For a provider that delivers no values it logs an error and plans with the last
+    known value (or 0).
 
     - `FeedInTariffAkkudoktor`: Retrieves raw day-ahead market prices from the public
       Akkudoktor API.

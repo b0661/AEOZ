@@ -400,7 +400,7 @@ def fastapi_admin_cache_clear_post() -> dict:
         cache_clear(clear_all=True)
         data = CacheFileStore().current_store()
     except Exception as e:
-        raise EOSProblem(status=400, title="Error on cache clear", detail=str(e), cause=e) from e
+        raise EOSProblem(status=500, title="Error on cache clear", detail=str(e), cause=e) from e
     return data
 
 
@@ -418,7 +418,7 @@ def fastapi_admin_cache_clear_expired_post() -> dict:
         data = CacheFileStore().current_store()
     except Exception as e:
         raise EOSProblem(
-            status=400, title="Error on cache clear expired", detail=str(e), cause=e
+            status=500, title="Error on cache clear expired", detail=str(e), cause=e
         ) from e
     return data
 
@@ -433,7 +433,7 @@ def fastapi_admin_cache_save_post() -> dict:
     try:
         data = cache_save()
     except Exception as e:
-        raise EOSProblem(status=400, title="Error on cache save", detail=str(e), cause=e) from e
+        raise EOSProblem(status=500, title="Error on cache save", detail=str(e), cause=e) from e
     return data
 
 
@@ -447,7 +447,7 @@ def fastapi_admin_cache_load_post() -> dict:
     try:
         data = cache_load()
     except Exception as e:
-        raise EOSProblem(status=400, title="Error on cache load", detail=str(e), cause=e) from e
+        raise EOSProblem(status=500, title="Error on cache load", detail=str(e), cause=e) from e
     return data
 
 
@@ -462,7 +462,7 @@ def fastapi_admin_cache_get() -> dict:
         data = CacheFileStore().current_store()
     except Exception as e:
         raise EOSProblem(
-            status=400, title="Error on cache data retrieval", detail=str(e), cause=e
+            status=500, title="Error on cache data retrieval", detail=str(e), cause=e
         ) from e
     return data
 
@@ -481,7 +481,7 @@ async def fastapi_admin_database_stats_get() -> dict:
         data[get_prediction().__class__.__name__] = await get_prediction().db_get_stats()
     except Exception as e:
         raise EOSProblem(
-            status=400, title="Error on database statistic retrieval", detail=str(e), cause=e
+            status=500, title="Error on database statistic retrieval", detail=str(e), cause=e
         ) from e
     return data
 
@@ -502,7 +502,7 @@ async def fastapi_admin_database_save_post() -> dict:
         data[get_measurement().db_namespace()] = await get_measurement().db_get_stats()
         data[get_prediction().__class__.__name__] = await get_prediction().db_get_stats()
     except Exception as e:
-        raise EOSProblem(status=400, title="Error on database save", detail=str(e), cause=e) from e
+        raise EOSProblem(status=500, title="Error on database save", detail=str(e), cause=e) from e
     return data
 
 
@@ -524,7 +524,7 @@ async def fastapi_admin_database_vacuum_post() -> dict:
         data[get_prediction().__class__.__name__] = prediction_stats
     except Exception as e:
         raise EOSProblem(
-            status=400, title="Error on database vacuum", detail=str(e), cause=e
+            status=500, title="Error on database vacuum", detail=str(e), cause=e
         ) from e
     return data
 
@@ -790,21 +790,20 @@ def fastapi_config_get_key(
         value (Any): The value of the selected nested key.
     """
     try:
-        return _config_value_response(path, get_config().get_nested_value(path))
+        value = get_config().get_nested_value(path)
     except KeyError as e:
         raise EOSProblem(
             status=404,
             title="Error on config value retrieval",
             detail=f"{str(e)},'{path}', ",
-            cause=e,
         ) from e
-    except Exception as e:
+    except (AttributeError, IndexError) as e:
         raise EOSProblem(
             status=400,
             title="Error on config value retrieval",
             detail=f"{str(e)},'{path}', ",
-            cause=e,
         ) from e
+    return _config_value_response(path, value)
 
 
 # Synchronous on purpose: FastAPI runs it in a worker thread, so reading a large log file does
@@ -1094,14 +1093,12 @@ async def fastapi_measurement_series_get(
             status=404,
             title="Measurement series retrieval failed",
             detail=str(e),
-            cause=e,
         ) from e
     except (TypeError, ValueError) as e:
         raise EOSProblem(
             status=400,
             title="Measurement series retrieval failed",
             detail=str(e),
-            cause=e,
         ) from e
 
     return PydanticDateTimeSeries.from_series(pdseries)
@@ -1122,7 +1119,6 @@ async def fastapi_measurement_value_put(
                 status=400,
                 title="Measurement value merge failed",
                 detail=f"Value '{value}' cannot be converted to float",
-                cause=e,
             ) from e
 
     if key not in get_measurement().record_keys:
@@ -1139,7 +1135,6 @@ async def fastapi_measurement_value_put(
             status=400,
             title="Measurement value merge failed",
             detail=f"Invalid datetime '{datetime}'",
-            cause=e,
         ) from e
 
     try:
@@ -1150,14 +1145,12 @@ async def fastapi_measurement_value_put(
             status=400,
             title="Measurement value merge failed",
             detail=str(e),
-            cause=e,
         ) from e
     except (TypeError, ValueError) as e:
         raise EOSProblem(
             status=400,
             title="Measurement value merge failed",
             detail=str(e),
-            cause=e,
         ) from e
 
     return PydanticDateTimeSeries.from_series(pdseries)
@@ -1190,14 +1183,12 @@ async def fastapi_measurement_series_put(
             status=404,
             title="Measurement series merge failed",
             detail=str(e),
-            cause=e,
         ) from e
     except (TypeError, ValueError) as e:
         raise EOSProblem(
             status=400,
             title="Measurement series merge failed",
             detail=str(e),
-            cause=e,
         ) from e
 
 
@@ -1215,7 +1206,6 @@ async def fastapi_measurement_dataframe_put(data: PydanticDateTimeDataFrame) -> 
             status=400,
             title="Measurement dataframe merge failed",
             detail=str(e),
-            cause=e,
         ) from e
 
     try:
@@ -1225,14 +1215,12 @@ async def fastapi_measurement_dataframe_put(data: PydanticDateTimeDataFrame) -> 
             status=404,
             title="Measurement dataframe merge failed",
             detail=str(e),
-            cause=e,
         ) from e
     except (TypeError, ValueError) as e:
         raise EOSProblem(
             status=400,
             title="Measurement dataframe merge failed",
             detail=str(e),
-            cause=e,
         ) from e
 
 
@@ -1250,7 +1238,6 @@ async def fastapi_measurement_data_put(data: PydanticDateTimeData) -> None:
             status=400,
             title="Measurement data merge failed",
             detail=str(e),
-            cause=e,
         ) from e
 
     try:
@@ -1260,14 +1247,12 @@ async def fastapi_measurement_data_put(data: PydanticDateTimeData) -> None:
             status=404,
             title="Measurement data merge failed",
             detail=str(e),
-            cause=e,
         ) from e
     except (TypeError, ValueError) as e:
         raise EOSProblem(
             status=400,
             title="Measurement data merge failed",
             detail=str(e),
-            cause=e,
         ) from e
 
 
@@ -1292,7 +1277,6 @@ async def fastapi_measurement_range_delete(
             status=400,
             title="Measurement value delete range failed",
             detail=f"Invalid start datetime '{start_datetime}'",
-            cause=e,
         ) from e
 
     try:
@@ -1302,7 +1286,6 @@ async def fastapi_measurement_range_delete(
             status=400,
             title="Measurement value delete range failed",
             detail=f"Invalid end datetime '{end_datetime}'",
-            cause=e,
         ) from e
 
     try:
@@ -1319,14 +1302,12 @@ async def fastapi_measurement_range_delete(
             status=404,
             title="Measurement value delete range failed",
             detail=str(e),
-            cause=e,
         ) from e
     except (TypeError, ValueError) as e:
         raise EOSProblem(
             status=400,
             title="Measurement value delete range failed",
             detail=str(e),
-            cause=e,
         ) from e
 
 
@@ -1488,7 +1469,6 @@ async def fastapi_prediction_series_get(
                 status=400,
                 title="Prediction datetime range series retrieval failed",
                 detail=f"Invalid start datetime '{start_datetime}'",
-                cause=e,
             ) from e
 
     if end_datetime is None:
@@ -1501,7 +1481,6 @@ async def fastapi_prediction_series_get(
                 status=400,
                 title="Prediction datetime range series retrieval failed",
                 detail=f"Invalid end datetime '{end_datetime}'",
-                cause=e,
             ) from e
 
     if interval is None:
@@ -1514,7 +1493,6 @@ async def fastapi_prediction_series_get(
                 status=400,
                 title="Prediction datetime range series retrieval failed",
                 detail=f"Invalid interval '{interval}'",
-                cause=e,
             ) from e
 
     try:
@@ -1543,14 +1521,12 @@ async def fastapi_prediction_series_get(
             status=404,
             title="Prediction datetime range series retrieval failed",
             detail=str(e),
-            cause=e,
         ) from e
     except (TypeError, ValueError) as e:
         raise EOSProblem(
             status=400,
             title="Prediction datetime range series retrieval failed",
             detail=str(e),
-            cause=e,
         ) from e
 
 
@@ -1696,7 +1672,7 @@ async def fastapi_prediction_dataframe_get(
             boundary=boundary,
             align_to_interval=align_to_interval,
         )
-    except Exception as e:
+    except (KeyError, ValueError) as e:
         raise EOSProblem(
             status=400,
             title="Prediction dataframe retrieval failed",
@@ -1813,7 +1789,6 @@ async def fastapi_prediction_list_get(
                 status=400,
                 title="Prediction list retrieval failed",
                 detail=f"Invalid start datetime '{start_datetime}'",
-                cause=e,
             ) from e
 
     if end_datetime is None:
@@ -1826,7 +1801,6 @@ async def fastapi_prediction_list_get(
                 status=400,
                 title="Prediction list retrieval failed",
                 detail=f"Invalid end datetime '{end_datetime}'",
-                cause=e,
             ) from e
 
     if interval is None:
@@ -1839,7 +1813,6 @@ async def fastapi_prediction_list_get(
                 status=400,
                 title="Prediction list retrieval failed",
                 detail=f"Invalid interval '{interval}'",
-                cause=e,
             ) from e
 
     try:
@@ -1860,14 +1833,12 @@ async def fastapi_prediction_list_get(
             status=404,
             title="Prediction list retrieval failed",
             detail=str(e),
-            cause=e,
         ) from e
     except (TypeError, ValueError) as e:
         raise EOSProblem(
             status=400,
             title="Prediction list retrieval failed",
             detail=str(e),
-            cause=e,
         ) from e
 
 
@@ -1891,12 +1862,11 @@ async def fastapi_prediction_import_provider(
     """
     try:
         provider = get_prediction().provider_by_id(provider_id)
-    except Exception as e:
+    except ValueError as e:
         raise EOSProblem(
             status=404,
             title="Prediction import failed",
             detail=f"Provider '{provider_id}' not found.",
-            cause=e,
         ) from e
 
     if not provider.enabled() and not force_enable:
@@ -1906,18 +1876,10 @@ async def fastapi_prediction_import_provider(
             detail=f"Provider '{provider_id}' not enabled.",
         )
 
-    try:
-        if isinstance(data, BaseModel):
-            json_str = data.model_dump_json()
-        else:
-            json_str = json.dumps(data)
-    except Exception as e:
-        raise EOSProblem(
-            status=400,
-            title="Prediction import failed",
-            detail=str(e),
-            cause=e,
-        ) from e
+    if isinstance(data, BaseModel):
+        json_str = data.model_dump_json()
+    else:
+        json_str = json.dumps(data)
 
     if not isinstance(provider, DataImportMixin):
         raise EOSProblem(
@@ -1975,12 +1937,11 @@ async def fastapi_prediction_update_provider(
     """
     try:
         get_prediction().provider_by_id(provider_id)
-    except Exception as e:
+    except ValueError as e:
         raise EOSProblem(
             status=404,
             title="Prediction update failed",
             detail=f"Provider '{provider_id}' not found.",
-            cause=e,
         ) from e
 
     try:
@@ -2014,7 +1975,6 @@ async def fastapi_prediction_range_delete(
             status=400,
             title="Prediction value delete range failed",
             detail=f"Invalid start datetime '{start_datetime}'",
-            cause=e,
         ) from e
 
     try:
@@ -2024,7 +1984,6 @@ async def fastapi_prediction_range_delete(
             status=400,
             title="Prediction value delete range failed",
             detail=f"Invalid end datetime '{end_datetime}'",
-            cause=e,
         ) from e
 
     try:
@@ -2041,14 +2000,12 @@ async def fastapi_prediction_range_delete(
             status=404,
             title="Prediction value delete range failed",
             detail=str(e),
-            cause=e,
         ) from e
     except (TypeError, ValueError) as e:
         raise EOSProblem(
             status=400,
             title="Prediction value delete range failed",
             detail=str(e),
-            cause=e,
         ) from e
 
 
@@ -2291,14 +2248,12 @@ async def fastapi_gesamtlast(request: GesamtlastRequest) -> list[float]:
             status=404,
             title="Total load prediction failed",
             detail=str(e),
-            cause=e,
         ) from e
     except (TypeError, ValueError) as e:
         raise EOSProblem(
             status=400,
             title="Total load prediction failed",
             detail=str(e),
-            cause=e,
         ) from e
 
     # A configuration may use the measurements of this endpoint for its own load forecast.

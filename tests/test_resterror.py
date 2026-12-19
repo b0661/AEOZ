@@ -117,3 +117,41 @@ def test_validation_errors_are_logged_without_the_rejected_input() -> None:
     assert not any("private-rejected-token" in message for message in logs)
     assert any("Request validation failed for /settings" in message for message in logs)
     assert any("int_parsing" in message and "value" in message for message in logs)
+
+
+class TestProblemHandlers:
+    """The handlers write the traceback of a server error and not of a client error."""
+
+    def test_client_errors_log_no_traceback(self, caplog: pytest.LogCaptureFixture) -> None:
+        app = FastAPI()
+        register_problem_handlers(app)
+
+        @app.get("/missing")
+        def missing() -> None:
+            raise HTTPException(status_code=404, detail="The requested item does not exist.")
+
+        @app.get("/validate")
+        def validate(value: int) -> dict[str, int]:
+            return {"value": value}
+
+        with TestClient(app) as client:
+            missing_response = client.get("/missing")
+            validation_response = client.get("/validate?value=private-invalid-input")
+
+        assert missing_response.status_code == 404
+        assert validation_response.status_code == 422
+        assert "Traceback" not in caplog.text
+
+    def test_server_error_logs_traceback(self, caplog: pytest.LogCaptureFixture) -> None:
+        app = FastAPI()
+        register_problem_handlers(app)
+
+        @app.get("/unavailable")
+        def unavailable() -> None:
+            raise HTTPException(status_code=503, detail="The service is temporarily unavailable.")
+
+        with TestClient(app) as client:
+            response = client.get("/unavailable")
+
+        assert response.status_code == 503
+        assert "Traceback" in caplog.text

@@ -31,6 +31,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Fixed
 
+- From the sync of the parent project's `main` branch to `c397a90b`
+  ([#59](https://github.com/b0661/AEOZ/issues/59)):
+  - EOS no longer logs a traceback for a client error (4xx), for example an invalid parameter,
+    an invalid JSON body or an unknown provider. It still logs one for an error of EOS (5xx).
+  - The routes under `/v1/admin/cache` and `/v1/admin/database` answer 500 instead of 400 when
+    EOS fails, for example when the disk is full.
 - The OpenAPI description (`openapi.json` and the Server API page of the documentation) is
   generated from the AEOZ application, the server of the Docker image and the Home Assistant
   add-on, instead of the EOS server. It now also lists the endpoints only the AEOZ application

@@ -1,7 +1,6 @@
 import base64
 import json
 import re
-from pathlib import Path
 from typing import Any, Callable, Literal, Optional, Union
 from urllib.parse import quote
 
@@ -36,7 +35,7 @@ from aeoz.applications.aeozdash.carditems import (
     optional_model_is_on,
     required_field_inputs,
 )
-from aeoz.applications.aeozdash.context import request_url_for
+from aeoz.applications.aeozdash.context import ASSETS_DIRECTORY, request_url_for
 from aeoz.applications.aeozdash.markdown import Markdown
 from aeoz.core.pydantic import BaseModel
 
@@ -1415,16 +1414,16 @@ def ConfigSection(
 def _png_data_uri(name: str) -> str:
     """Return a packaged PNG asset as a data URI.
 
-    The logo is inlined so that it loads behind proxies that change the MIME type of static
-    files, such as some Home Assistant ingress versions.
+    The logo is inlined so that it loads behind proxies that change the MIME type
+    of static files, such as some Home Assistant ingress versions.
 
     Args:
-        name (str): File name in ``assets``.
+        name: File name in the application's assets directory.
 
     Returns:
-        str: The ``data:image/png;base64,...`` URI.
+        The ``data:image/png;base64,...`` URI.
     """
-    data = (Path(__file__).parent / "assets" / name).read_bytes()
+    data = ASSETS_DIRECTORY.joinpath(name).read_bytes()
     return "data:image/png;base64," + base64.b64encode(data).decode("ascii")
 
 

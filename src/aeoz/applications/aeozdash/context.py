@@ -1,6 +1,7 @@
 import os
 import re
 from contextvars import ContextVar
+from importlib.resources import files
 from pathlib import Path
 from typing import Awaitable, Callable, Optional
 
@@ -26,7 +27,7 @@ _INGRESS_PATH = re.compile(r"(?:/[A-Za-z0-9._~-]+)+/?")
 AEOZDASH_ROOT = "aeozdash/"
 
 # Directory of the packaged assets
-ASSETS_DIRECTORY = Path(__file__).parent / "assets"
+ASSETS_DIRECTORY = Path(str(files("aeoz.applications.aeozdash").joinpath("assets"))).resolve()
 
 # Directory to export files to, or to import files from
 export_import_directory = (
@@ -169,19 +170,20 @@ def display_parameters(data: Optional[dict], *names: str) -> dict:
 def safe_asset_path(filepath: str) -> Path:
     """Return a safe filesystem path for an asset under assets/.
 
-    This prevents directory traversal attacks by restricting paths to
-    the assets folder.
+    Prevents directory traversal by restricting paths to the assets directory.
 
     Args:
-        filepath (str): Relative asset path requested by the client.
+        filepath: Relative asset path requested by the client.
 
     Returns:
-        Path: Absolute Path object pointing to the asset file.
+        Absolute path to the asset.
 
     Raises:
-        ValueError: If the filepath leads outside of the assets folder.
+        ValueError: If the filepath leads outside the assets directory.
     """
-    asset_path = (ASSETS_DIRECTORY / filepath).resolve()
-    if not asset_path.is_relative_to(ASSETS_DIRECTORY.resolve()):
+    asset_path = ASSETS_DIRECTORY.joinpath(*filepath.replace("\\", "/").split("/"))
+
+    if not asset_path.is_relative_to(ASSETS_DIRECTORY):
         raise ValueError(f"Forbidden file path: {filepath}")
+
     return asset_path

@@ -71,6 +71,7 @@ eos/api.rst
 develop/develop.md
 develop/ai.md
 develop/release.md
+develop/publishing-to-pypi.md
 develop/async.md
 develop/adaptcontrol.md
 develop/devicecontroller.md

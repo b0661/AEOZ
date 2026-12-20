@@ -112,3 +112,22 @@ jobs:
           fi
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # --- Step 8: Record release tag for downstream publishing (e.g. pypi) ---
+      - name: Record release tag
+        run: |
+          if [ "${RELEASE_COMMIT}" = "true" ]; then
+            echo "v${VERSION}" > release-tag.txt
+          else
+            echo "skip" > release-tag.txt
+          fi
+        env:
+          VERSION: ${{ steps.calc.outputs.version }}
+          RELEASE_COMMIT: ${{ steps.tagging.outputs.release_commit }}
+
+      - name: Upload release information
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-info
+          path: release-tag.txt
+          retention-days: 7

@@ -2,7 +2,6 @@ import argparse
 import os
 import sys
 import traceback
-from pathlib import Path
 from typing import cast
 
 import psutil
@@ -23,6 +22,7 @@ from aeoz.applications.aeozdash.bokeh import BokehJS
 from aeoz.applications.aeozdash.components import Page
 from aeoz.applications.aeozdash.configuration import Configuration, config_options
 from aeoz.applications.aeozdash.context import (
+    ASSETS_DIRECTORY,
     IngressMiddleware,
     display_parameters,
     safe_asset_path,
@@ -201,7 +201,7 @@ else:
 # ---------------------
 
 # The favicon for AEOZdash
-favicon_filepath = Path(__file__).parent.joinpath("assets/favicon/favicon.ico")
+favicon_filepath = ASSETS_DIRECTORY.joinpath("favicon/favicon.ico")
 if not favicon_filepath.exists():
     raise ValueError(f"Does not exist {favicon_filepath}")
 

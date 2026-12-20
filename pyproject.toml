@@ -119,7 +119,12 @@ where = ["src/"]
 include = ["aeoz*"]
 
 [tool.setuptools.package-data]
-aeoz = ["*.json", "data/*.npz", "data/profile/*/*.json"]
+aeoz = [
+    "*.json",
+    "data/*.npz",
+    "data/profile/*/*.json",
+]
+"aeoz.applications.aeozdash" = ["assets/**/*"]
 
 [tool.pyright]
 # used in Pylance extension for language server

@@ -61,18 +61,22 @@ install: version-txt
 	$(UV) sync --extra dev
 	@echo "AEOZ version $(VERSION) installed in editable form (development mode)."
 
-# Target to rebuild the virtual environment.
-update-env:
-	@echo "Rebuilding virtual environment to match pyproject.toml..."
-	$(UV) lock
-	$(UV) sync --upgrade --extra dev
-	@echo "Environment rebuilt."
+.PHONY: update-env
+update-env: version-txt
+	@echo "Updating dependencies..."
+	$(UV) lock --upgrade
+	$(UV) sync --extra dev
+	@echo "Environment updated."
 
-# Target to create a distribution.
+# Target to create a distribution (wheel and sdist).
 dist: version-txt
-	$(PIP) install build
-	$(PYTHON) -m build --wheel
+	$(UV) build
 	@echo "Distribution created (see dist/)."
+
+# Target to publish distribution to pypi.
+.PHONY: publish
+publish: dist
+	$(UV) publish
 
 # Target to generate documentation
 gen-docs: version-txt

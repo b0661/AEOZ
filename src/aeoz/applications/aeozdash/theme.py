@@ -9,13 +9,14 @@ the logo yellow as focus ring.
 
 import colorsys
 import json
-from pathlib import Path
 from typing import Any
 from urllib.parse import quote
 
 from fasthtml.common import Meta, NotStr, Script, Style
 from fasthtml.core import def_htmx_cfg
 from monsterui.core import scrollspy_style
+
+from aeoz.applications.aeozdash.context import ASSETS_DIRECTORY
 
 #: Name of the Franken UI theme class that carries the AEOZdash palette.
 AEOZDASH_THEME_CLASS = "uk-theme-aeoz"
@@ -25,7 +26,7 @@ AEOZDASH_MODE_STORAGE_KEY = "aeozdash.mode"
 
 #: Directory of the vendored frontend libraries (htmx, fasthtml-js, Franken UI, Tailwind CSS,
 #: highlight.js).
-VENDOR_DIR = Path(__file__).parent / "assets" / "vendor"
+VENDOR_DIR = ASSETS_DIRECTORY / "vendor"
 
 #: Color variables of the AEOZdash palette per mode, as Franken UI ``"<hue> <saturation>% <lightness>%"``.
 AEOZDASH_PALETTE: dict[str, dict[str, str]] = {

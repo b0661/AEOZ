@@ -827,7 +827,7 @@ def is_in_test_dir() -> Callable[[Path, str], bool]:
 def server_base(
     xprocess: XProcess,
     extra_env: Optional[dict[str, str]] = None,
-    application: str = "eos",
+    application: str = "aeoz",
 ) -> Generator[dict[str, Union[str, int]], None, None]:
     """Fixture to start the server with temporary AEOZ_DIR and default config.
 

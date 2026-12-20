@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from test_planningrequestthermal import SOURCE, THERMAL
+from test_ohmrakel42planningthermal import SOURCE, THERMAL
 
 from aeoz.config.config import ConfigEOS
 from aeoz.core.coreabc import get_config

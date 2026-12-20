@@ -8,8 +8,8 @@ from typing import Any, Optional
 
 import numpy as np
 import pytest
-from test_kernelinvariants import battery, make_problem, vehicle
-from test_planningrequestdevices import ONE_BATTERY
+from test_ohmrakel42invariants import battery, make_problem, vehicle
+from test_ohmrakel42planningdevices import ONE_BATTERY
 from test_requestfixtures import (  # noqa: F401  (registers the fixture)
     BATTERY,
     fake_measurement_fixture,

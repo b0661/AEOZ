@@ -7,7 +7,7 @@ from typing import Any, Optional
 
 import numpy as np
 import pytest
-import test_searchscenarios as sc
+import test_ohmrakel42searchscenarios as sc
 
 from aeoz.devices.heatpump import HeatPumpProfile
 from aeoz.optimization.ohmrakel42.devices import ohmrakel42thermal as thm

@@ -10,7 +10,6 @@ from typing import Any
 
 import numpy as np
 import pytest
-from test_kernelinvariants import battery, make_problem, random_plan, vehicle
 from test_ohmrakel42ems import ems_world  # noqa: F401  (registers the fixture)
 from test_ohmrakel42ems import (
     SIMPLE_DEVICES,
@@ -21,6 +20,7 @@ from test_ohmrakel42ems import (
     request_for,
     run,
 )
+from test_ohmrakel42invariants import battery, make_problem, random_plan, vehicle
 from test_requestfixtures import (  # noqa: F401  (registers the fixture)
     fake_measurement_fixture,
 )

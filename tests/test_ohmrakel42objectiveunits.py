@@ -9,7 +9,7 @@ from typing import Any, Literal
 
 import numpy as np
 import pytest
-from test_kernelinvariants import (
+from test_ohmrakel42invariants import (
     APPLIANCES,
     SLOT_H,
     SLOTS,

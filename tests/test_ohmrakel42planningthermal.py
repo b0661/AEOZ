@@ -14,7 +14,7 @@ from typing import Any, Callable, Optional
 import numpy as np
 import pandas as pd
 import pytest
-import test_searchscenarios as sc
+import test_ohmrakel42searchscenarios as sc
 from conftest import ohmrakel42_views
 from test_requestfixtures import (
     BATTERY,

@@ -22,7 +22,9 @@ Check that the baseline is an ancestor of the pinned HEAD (`git merge-base --is-
 
 ## Sync issue
 
-File the AEOZ sync issue (content shown to the user first) once the commit table is agreed and before the first commit, so `Refs:` and the `CHANGELOG.md` lines carry its number from the start. A placeholder costs a rewrite of the whole branch later (`git filter-branch` with a msg filter and a tree filter on `CHANGELOG.md`). The issue lists the rows to port and the exclusions; a row that changes class later changes the issue body in the same step.
+File the AEOZ sync issue (content shown to the user first) once the commit table is agreed and before the first commit, so `Refs:` and the `CHANGELOG.md` lines carry its number from the start. A placeholder costs a rewrite of the whole branch later (`git filter-branch` with a msg filter and a tree filter on `CHANGELOG.md`).
+
+The issue lists the parent commits to port, their application mapping where relevant, and the exclusions. It reflects the commit table: when a row changes class, update the corresponding entry in the issue body in the same step. The commit table remains the single source of truth.
 
 ## Commit table
 
@@ -42,9 +44,20 @@ Release commits that only change version strings and the parent changelog are Ex
 
 Done when every row has a class and the user confirmed every Excl and every excluded part. The table is the **single source of truth** for the sync: change a row in the same step as the change it records, right after the local commit exists, and keep a progress log below it (one line per commit: parent SHA → local SHA, goldens changed or not, next commit). When a sync resumes, first reconcile every row with the `Ported-from:` trailers of the branch (`git log origin/main.. --format='%h %(trailers:key=Ported-from,valueonly,separator=%x2C%x20)'`). The [changelog record](#changelog-record) lists the commits not ported with their reasons; the pull request body repeats it. Before the self-review, no Port or Part row is left without its local commit.
 
-## Two applications
+## Application mapping
 
-Where AEOZ has its own application for a parent application (ADR 0017; today the AEOZ application for EOS and AEOZdash for EOSdash), a parent change to that parent application (`server/eos.py`, `server/rest/`, `server/eosdash.py`, `server/dash/`) becomes two local commits with the same `Ported-from:` line and parent author: first the parent-compatible side with the shared code and the parent's tests, then the side of the AEOZ application or AEOZdash with their tests. A parent change is one commit when no AEOZ application takes it over (the assessment found it not relevant, or it touches a parent application AEOZ has no own application for), when it touches only shared code, or when a shared change forces the AEOZ application to change with it (a shared function whose signature changes; the message says why).
+A parent commit that changes application functionality is ported directly into the corresponding AEOZ application:
+
+- Parent EOS changes (`server/eos.py`, `server/rest/`) are assessed and adapted for `applications/aeoz/`.
+- Parent EOSdash changes (`server/eosdash.py`, `server/dash/`) are assessed and adapted for `applications/aeozdash/`.
+
+Each parent commit normally results in one local commit, regardless of how many AEOZ applications or shared modules it affects. The local commit preserves the parent author's attribution and has one `Ported-from:` line for that parent commit.
+
+Adapt the functionality to the AEOZ architecture. Do not recreate the parent's application structure or maintain parent-compatible implementations.
+
+Shared functionality is ported only once to its appropriate shared modules. Both AEOZ applications use shared implementations where appropriate; do not duplicate shared logic.
+
+A parent commit is excluded from an application when the functionality is not relevant to that application. Record the assessment and reason in the task plan and changelog record. Ask the user to decide unresolved or consequential exclusions.
 
 ## Order
 

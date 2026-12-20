@@ -59,19 +59,24 @@ the standards, not AEOZ's. Read them from the worktree before planning. Known di
 - **Self-review gate**: the parent has the same `## Self-review` section and CI check (its ADRs 0001
   and 0002). Run it with the parent's standards and its `scripts/check_pr_self_review.py`.
 
-## Two applications in AEOZ, one in the parent
+## AEOZ applications and the parent applications
 
-AEOZ `main` can hold a feature twice (AEOZ ADR 0017):
+AEOZ maintains its own implementations in `aeoz.applications`:
 
-- **EOS side** (`aeoz.server.rest`, `aeoz.server.dash`): the EOS server and EOSdash, frozen since
-  new APIs and views go only into the AEOZ application. These files have the parent's structure.
-- **AEOZ application** (`aeoz.applications.aeoz`, routes `/v1/...`) and **AEOZdash**
-  (`aeoz.applications.aeozdash`, routes `/aeozdash/...`): the current behaviour.
+- **AEOZ application** (`aeoz.applications.aeoz`): the EOS server application, including its REST
+  API.
+- **AEOZdash** (`aeoz.applications.aeozdash`): the dashboard application.
 
-The parent has only the EOS server and EOSdash. Take the behaviour from the AEOZ application and
-AEOZdash, and the structure from the EOS-side files and the parent's own modules. `diff` the two
-AEOZ versions of a file to see what the AEOZ application added since the EOS side froze. An
-endpoint or view that exists only in the AEOZ application is a scope decision for the user.
+The parent project has its own EOS server and EOSdash implementations. These are the targets for
+backports. AEOZ no longer maintains parent-compatible application implementations in
+`aeoz.server`.
+
+For a backport, take the behaviour from the AEOZ applications and the target structure, conventions
+and existing functionality from the parent worktree. Do not use an old AEOZ copy of the parent's
+implementation as an intermediate reference.
+
+An endpoint, view or other functionality that exists only in AEOZ is a scope decision for the user.
+Determine whether it should be introduced into the parent project or remain AEOZ-specific.
 
 ## Naming map
 
@@ -80,7 +85,8 @@ endpoint or view that exists only in the AEOZ application is a scope decision fo
 | `aeoz.<module>` | `akkudoktoreos.<module>` |
 | `aeoz.applications.aeoz.api.<module>` | `akkudoktoreos.server.rest.<module>` |
 | `aeoz.applications.aeozdash.<module>` | `akkudoktoreos.server.dash.<module>` |
-| `/aeozdash/...` | `/eosdash/...` |
+| AEOZ application routes (`/v1/...`) | Corresponding parent REST API routes |
+| AEOZdash routes (`/aeozdash/...`) | Corresponding parent EOSdash routes (`/eosdash/...`) |
 | AEOZ application, AEOZdash (prose) | EOS, EOSdash |
 | `AEOZ_...` | `EOS_...` |
 | ports 8603, 8604 | ports 8503, 8504 |
@@ -122,12 +128,14 @@ plan renumbers, and for the AEOZ ports: a kept `ADR 0012` names a different ADR 
 5. **Implement, one functional part per commit.** AEOZ's history was rewritten to `src/aeoz/`
    paths, so its commits do not apply to the parent as they are. Stage the files of the pin
    (`git archive <pin> <paths> | tar -x -C <stage>`), reverse there what belongs to a later part
-   (`git show <later commit> -- <paths> | patch -R -p1`), and copy them into the worktree through
-   the naming map. A change to a module the parent already has is the source commit's own diff,
-   mapped and applied with `patch`; finish its rejected hunks by hand against the parent's code,
-   which may have moved on. Text that names what a later part adds (a page, an endpoint, a tab)
-   moves with that part. Each commit passes the parent's tests on its own and follows the
-   parent's commit conventions. Trailers: `Backported-from: b0661/AEOZ@<full SHA of the pin>`,
+   (`git show <later commit> -- <paths> | patch -R -p1`), and map the staged AEOZ application and
+   shared-module files to their parent targets. The parent worktree supplies the target structure,
+   existing APIs, conventions and implementation patterns; do not use a duplicate parent-compatible
+   application in AEOZ as an intermediate source. A change to a module the parent already has is
+   the source commit's own diff, mapped and applied with `patch`; finish its rejected hunks by hand
+   against the parent's code, which may have moved on. Text that names what a later part adds (a
+   page, an endpoint, a tab) moves with that part. Each commit passes the parent's tests on its own
+   and follows the parent's commit conventions. Trailers: `Backported-from: b0661/AEOZ@<full SHA of the pin>`,
    with `#<pull request>` when a single AEOZ pull request is the source, and the parent's
    `Assisted-by:` line. Regenerate generated files (`openapi.json`, `docs/_generated/`)
    with the parent's tooling (`make gen-docs`) after the format hooks: the version hash covers the
@@ -171,7 +179,10 @@ Classify every change as **required**, **required adaptation** (the parent's arc
 differs), **optional** or **excluded**, and ask the user when a required dependency broadens the
 scope. Leave unrelated AEOZ changes that share a commit or a pull request with the feature behind,
 and port no AEOZ-only infrastructure: the parent never depends on the `aeoz` package, its
-application layout, its settings prefixes or its documentation structure.
+application layout, its settings prefixes or its documentation structure. AEOZ application-specific
+implementation modules are not shared dependencies: when backporting functionality used by both
+AEOZ applications, identify and port the required shared behaviour rather than introducing a
+cross-application dependency into the parent.
 
 ## Handover
 

@@ -14,11 +14,11 @@ from conftest import ohmrakel42_views
 from fastapi.testclient import TestClient
 from test_ohmrakel42ems import ems_world  # noqa: F401  (registers the fixture)
 from test_ohmrakel42ems import SIMPLE_DEVICES, START, configure
+from test_ohmrakel42searchscenarios import build, make_series
 from test_requestfixtures import (  # noqa: F401  (registers the fixture)
     fake_measurement_fixture,
     resolve_task,
 )
-from test_searchscenarios import build, make_series
 
 from aeoz.config.config import ConfigEOS
 from aeoz.core.emplan import FRBCInstruction

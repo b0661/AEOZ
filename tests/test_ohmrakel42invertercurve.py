@@ -12,7 +12,7 @@ from typing import Any, Optional
 import numpy as np
 import pytest
 from test_devicesprofileinverter import make_document
-from test_kernelinverter import assert_balanced, make_problem, storage
+from test_ohmrakel42inverter import assert_balanced, make_problem, storage
 
 from aeoz.core.pydantic import ValidationError
 from aeoz.devices.profile.inverterprofile import InverterProfileSettings

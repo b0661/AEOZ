@@ -2,7 +2,7 @@
 
 import numpy as np
 import pytest
-import test_searchscenarios as sc
+import test_ohmrakel42searchscenarios as sc
 
 from aeoz.optimization.ohmrakel42.ohmrakel42simulate import simulate
 from aeoz.optimization.ohmrakel42.ohmrakel42warmstart import empty_plan

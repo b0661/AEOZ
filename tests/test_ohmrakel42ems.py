@@ -8,11 +8,11 @@ from unittest.mock import AsyncMock, MagicMock, Mock, patch
 import numpy as np
 import pytest
 from fastapi.testclient import TestClient
-from test_planningrequestdevices import MANY_DEVICES
-from test_planningrequestthermal import DEVICES as THERMAL_DEVICES
-from test_planningrequestthermal import NOW as THERMAL_NOW
-from test_planningrequestthermal import thermal_world_fixture  # noqa: F401
-from test_planningrequestthermal import (
+from test_ohmrakel42planningdevices import MANY_DEVICES
+from test_ohmrakel42planningthermal import DEVICES as THERMAL_DEVICES
+from test_ohmrakel42planningthermal import NOW as THERMAL_NOW
+from test_ohmrakel42planningthermal import thermal_world_fixture  # noqa: F401
+from test_ohmrakel42planningthermal import (
     THERMAL,
     stale_power,
 )

@@ -26,8 +26,8 @@ import numpy as np
 import pandas as pd
 import pytest
 import scipy.linalg
-import test_searchscenarios as sc
-from test_planningrequestdevices import MANY_DEVICES
+import test_ohmrakel42searchscenarios as sc
+from test_ohmrakel42planningdevices import MANY_DEVICES
 from test_requestfixtures import (  # noqa: F401  (registers the fixture)
     BATTERY,
     DISHWASHER,
@@ -111,7 +111,7 @@ def _series(
 
 
 def _thermal_measurements(start: DateTime) -> dict[str, list[list[Any]]]:
-    """The histories of ``thermal_world`` in ``test_planningrequestthermal`` (running 100 min)."""
+    """The histories of ``thermal_world`` in ``test_ohmrakel42planningthermal`` (running 100 min)."""
     running = 100
     return {
         "living-temp": _series(start, lambda _: 20.8),
@@ -183,7 +183,7 @@ MANY_HEAT_DEVICES: dict[str, Any] = {
     "heat_sources": {"hp1": HEAT_SOURCE},
 }
 MANY_SOC = {"bat1": 40, "bat2": 70, "ev1": 20, "ev2": 30}
-# The presence of ``FakePresence`` in ``test_planningrequestthermal``: away 12:00 to 17:00.
+# The presence of ``FakePresence`` in ``test_ohmrakel42planningthermal``: away 12:00 to 17:00.
 PRESENCE = {
     "away_from_hour": 12,
     "away_to_hour": 17,

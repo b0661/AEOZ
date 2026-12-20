@@ -14,10 +14,10 @@ from typing import Any, Optional
 import numpy as np
 import pytest
 from conftest import ohmrakel42_views
-from test_planningrequestdevices import MANY_DEVICES, SOC
-from test_planningrequestthermal import DEVICES as THERMAL_DEVICES
-from test_planningrequestthermal import thermal_world_fixture  # noqa: F401
-from test_planningrequestthermal import (
+from test_ohmrakel42planningdevices import MANY_DEVICES, SOC
+from test_ohmrakel42planningthermal import DEVICES as THERMAL_DEVICES
+from test_ohmrakel42planningthermal import thermal_world_fixture  # noqa: F401
+from test_ohmrakel42planningthermal import (
     SOURCE,
     THERMAL,
     FakePresence,
@@ -314,7 +314,7 @@ class TestRepairPlan:
     def test_the_check_rejects_and_the_repair_fixes_what_the_modes_cannot_carry(
         self, grid: float, discharge: float, pv: float, export: float, reason: str
     ) -> None:
-        import test_searchscenarios as sc
+        import test_ohmrakel42searchscenarios as sc
 
         from aeoz.optimization.ohmrakel42.ohmrakel42searchchecks import (
             check_plan,
@@ -507,7 +507,7 @@ class TestRunPlanning:
             run_planning(task)
 
     def test_the_action_table_has_no_combination_the_modes_cannot_carry(self) -> None:
-        import test_searchscenarios as sc
+        import test_ohmrakel42searchscenarios as sc
 
         from aeoz.optimization.ohmrakel42.ohmrakel42searchactions import (
             battery_actions,

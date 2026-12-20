@@ -1,43 +1,22 @@
-# Independent AEOZ applications next to EOS and EOSdash
+# Independent AEOZ applications
 
-The EOS server (`aeoz.server.eos`) and EOSdash (`aeoz.server.eosdash`, `aeoz.server.dash`) keep the
-code structure of the parent project Akkudoktor-EOS, so that ports and branch syncs apply with
-little rework. AEOZ also wants to change these applications in ways the parent project does not
-follow, such as a new dashboard theme. Doing that inside `aeoz.server` would make every later port
-touching those files a conflict.
+The parent project Akkudoktor-EOS provides the EOS server and EOSdash. AEOZ wants to evolve these applications independently, including changes to their architecture, functionality and appearance. Maintaining parent-compatible copies alongside independent AEOZ applications would duplicate application code and require every relevant parent-project change to be ported twice.
 
-AEOZ therefore adds two **independent applications** in `aeoz.applications`: the **AEOZ
-application** (`aeoz.applications.aeoz`) and **AEOZdash** (`aeoz.applications.aeozdash`). They
-started as copies of EOS and EOSdash and evolve on their own. `Dockerfile` and `make run` start
-the AEOZ application, which starts AEOZdash. EOSdash remains available (`make run-eosdash`, port
-8504) and is not themed or otherwise diverged from the parent project.
+AEOZ therefore maintains its own applications in `aeoz.applications`: the **AEOZ application** (`aeoz.applications.aeoz`) and **AEOZdash** (`aeoz.applications.aeozdash`). These applications are the implementations used and developed in AEOZ. They are not required to retain the parent's application structure or remain directly compatible with its implementation.
 
-The domain concepts, settings and REST API keep the name **EOS**; only the two applications are
-named after AEOZ.
+The domain concepts, settings and REST API keep the name **EOS**; only the applications are named after AEOZ.
 
 ## Considered Options
 
-- **Change `aeoz.server` in place**: rejected. Parent-project ports would conflict with every
-  AEOZ-only change to those files.
-- **Share the code between both applications and override only the differences**: rejected for
-  now. The copies are large, and the seams for overriding are not there yet; copies let AEOZ
-  diverge without first refactoring code the parent project still owns.
+- **Maintain parent-compatible applications alongside independent AEOZ applications**: rejected. This duplicates application code and requires relevant parent-project changes to be adapted in two places.
+- **Continue developing the parent-compatible applications in place**: rejected. AEOZ-specific changes would make later ports harder to review and maintain.
+- **Share the code between both applications and override only the differences**: rejected for now. The applications are large, and the seams for overriding are not there yet; independent implementations let AEOZ evolve without first refactoring the application architecture.
 
 ## Consequences
 
-- A parent-project change to `aeoz.server.eos` or `aeoz.server.dash` is ported there first and
-  then, where it applies, carried over to the matching AEOZ application by hand. Where AEOZ has
-  its own application for a parent application (today the AEOZ application for EOS and AEOZdash
-  for EOSdash), a port or branch sync makes that two commits, parent-compatible side first, so
-  each side can be reviewed and reverted on its own. A parent change stays one commit when no AEOZ
-  application takes it over, when it touches only shared code, or when a shared change forces the
-  AEOZ application to change with it.
-- The naming rule in `AGENTS.md` and the glossary distinguish the AEOZ application and AEOZdash
-  from EOS and EOSdash.
-- The settings of the AEOZ applications that are not server settings live in their own
-  configuration section, `applications/aeoz` and `applications/aeozdash`; their server settings
-  stay in `server/aeoz` and `server/aeozdash`. On configuration migration the plan page settings
-  of EOSdash (`eosdash/plan`) are copied once to `applications/aeozdash/plan`; EOSdash keeps
-  them.
-- Both AEOZ applications need their own tests; the EOS and EOSdash tests keep covering
-  `aeoz.server`.
+- A parent-project change to an application is assessed and adapted directly in the corresponding AEOZ application. Changes to the parent EOS server (`server/eos.py`, `server/rest/`) are considered for `aeoz.applications.aeoz`; changes to parent EOSdash (`server/eosdash.py`, `server/dash/`) are considered for `aeoz.applications.aeozdash`. These paths refer to the parent project, not implementations maintained in AEOZ.
+- A parent-project change normally results in one AEOZ commit, even if it affects multiple AEOZ applications or shared modules. Splitting or folding commits is possible where necessary for a coherent port. The AEOZ implementation is adapted to the AEOZ architecture; the parent's application structure is not recreated.
+- Shared functionality is maintained in the appropriate shared modules and ported only once. Both AEOZ applications use shared implementations where appropriate. Application-specific implementation modules must not become dependencies of the other application.
+- The naming rule in `AGENTS.md` and the glossary distinguish the AEOZ application and AEOZdash from EOS and EOSdash.
+- Application-specific settings live in their respective configuration sections, `applications/aeoz` and `applications/aeozdash`; their server settings remain in `server/aeoz` and `server/aeozdash`.
+- Both AEOZ applications need their own tests. Tests in AEOZ cover the AEOZ implementations; parent-project tests are used as references when adapting relevant functionality.

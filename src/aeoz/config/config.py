@@ -52,6 +52,7 @@ from aeoz.config.configmigrate import (
     settings_file_data,
     write_config_file,
 )
+from aeoz.config.configsecrets import redact
 from aeoz.core.cachesettings import CacheCommonSettings
 from aeoz.core.coreabc import SingletonMixin
 from aeoz.core.database import DatabaseCommonSettings
@@ -89,8 +90,8 @@ from aeoz.prediction.prediction import PredictionCommonSettings
 from aeoz.prediction.presence import PresenceCommonSettings
 from aeoz.prediction.pvforecast import PVForecastCommonSettings
 from aeoz.prediction.weather import WeatherCommonSettings
+from aeoz.server.cli import cli_argument_parser
 from aeoz.server.dash.dashsettings import EOSdashCommonSettings
-from aeoz.server.rest.cli import cli_argument_parser
 from aeoz.server.serversettings import ServerCommonSettings
 from aeoz.thermal.thermalsettings import ThermalCommonSettings
 from aeoz.utils.datetimeutil import (
@@ -1324,8 +1325,6 @@ class ConfigEOS(SingletonMixin, SettingsEOSDefaults):
 
     def _settings_for_log(self) -> str:
         """Return the settings as JSON, without the values of credentials."""
-        from aeoz.server.rest.eossecrets import redact
-
         return json.dumps(redact(self.model_dump(mode="json")), indent=2, default=str)
 
     def _log_device_profile_problems(self) -> None:

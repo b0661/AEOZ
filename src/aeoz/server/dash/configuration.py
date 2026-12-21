@@ -28,6 +28,7 @@ from monsterui.franken import (
 )
 
 from aeoz.config.config import ConfigEOS
+from aeoz.config.configsecrets import is_secret_key, mask_value, redact
 from aeoz.core.pydantic import (
     ComputedFieldInfo,
     FieldInfo,
@@ -52,7 +53,6 @@ from aeoz.server.dash.uihints import (
     register_lazy_options_source,
     resolve_form_factory,
 )
-from aeoz.server.rest.eossecrets import is_secret_key, mask_value, redact
 
 T = TypeVar("T")
 

@@ -18,6 +18,7 @@ from datetime import (  # Don't use aeoz.utils.datetimeutil (-> pendulum)
     timezone,
 )
 from fnmatch import fnmatch
+from importlib.metadata import Distribution
 from pathlib import Path
 from typing import Optional
 
@@ -370,6 +371,14 @@ def _version_calculate() -> str:
     Returns:
         Full version string
     """
+    # Wheels carry the version calculated at build time in their metadata.
+    wheel_metadata = next(DIR_PACKAGE_ROOT.parent.glob("aeoz-*.dist-info"), None)
+    if wheel_metadata is not None:
+        return Distribution.at(wheel_metadata).version
+    # An sdist already has its final version, including the original commit date.
+    source_root = DIR_PACKAGE_ROOT.parents[1]
+    if (source_root / "PKG-INFO").is_file():
+        return Distribution.at(source_root).version
     if VERSION_BASE.endswith(".dev"):
         # After dev only digits are allowed - convert hexdigest to digits
         version_date, version_hash = _version_date_hash()

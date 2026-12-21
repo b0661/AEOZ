@@ -111,15 +111,22 @@ build-backend = "setuptools.build_meta"
 entrypoint = "aeoz.server.eos:run_eos"
 
 [tool.setuptools.dynamic]
-# version.txt must be generated
-version = { file = "version.txt" }
+version = { attr = "aeoz.core.version.__version__" }
 
 [tool.setuptools.packages.find]
 where = ["src/"]
 include = ["aeoz*"]
 
 [tool.setuptools.package-data]
-aeoz = ["*.json", "data/*.npz", "data/profile/*/*.json"]
+aeoz = [
+    "*.json",
+    "data/*.csv",
+    "data/*.npz",
+    "data/*.pkl",
+    "data/profile/*/*.json",
+]
+"aeoz.server.dash" = ["assets/*.png", "assets/favicon/*"]
+"aeoz.applications.aeozdash" = ["assets/*.png", "assets/favicon/*", "assets/vendor/*"]
 
 [tool.pyright]
 # used in Pylance extension for language server

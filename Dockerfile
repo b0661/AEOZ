@@ -36,14 +36,12 @@ COPY pyproject.toml uv.lock ./
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-dev --no-install-project
 
-# Project sources and generated version (pyproject reads version from version.txt).
+# Project sources (pyproject reads the version from aeoz.core.version).
 COPY src/ ./src
-COPY scripts/get_version.py ./scripts/get_version.py
 # Home Assistant supplies BUILD_VERSION from config.yaml. Use it for the
 # installed package as well as the dashboard when building an add-on.
 ARG BUILD_VERSION=dev
 ENV AEOZ_BUILD_VERSION=${BUILD_VERSION}
-RUN python scripts/get_version.py > version.txt
 
 # Install the project itself. Editable, because aeoz.core.version
 # requires the src/aeoz layout at runtime; the runtime stage copies

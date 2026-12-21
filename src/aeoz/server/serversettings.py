@@ -11,7 +11,7 @@ class ServerCommonSettings(SettingsBaseModel):
 
     aeoz: AEOZServerSettings = Field(
         default_factory=AEOZServerSettings,
-        json_schema_extra={"description": "AEOZ energy optimization system (EOS) server settings."},
+        json_schema_extra={"description": "Settings of the AEOZ application server."},
     )
 
     aeozdash: AEOZdashServerSettings = Field(

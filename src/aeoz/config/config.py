@@ -424,7 +424,9 @@ class GeneralSettings(SettingsBaseModel):
 
     home_assistant_addon: bool = Field(
         default_factory=is_home_assistant_addon,
-        json_schema_extra={"description": "EOS is running as home assistant add-on."},
+        json_schema_extra={
+            "description": "The AEOZ application is running as a Home Assistant add-on."
+        },
         exclude=True,
     )
 
@@ -825,7 +827,7 @@ class SettingsEOSDefaults(SettingsEOS):
 
         This never rejects a configuration. ``prediction.hours`` is a general
         setting that also serves callers with nothing to do with optimization,
-        and refusing it here would stop the EOS from starting over a horizon the
+        and refusing it here would stop the AEOZ application from starting over a horizon the
         user may not even optimize on. A tail that does not fit is simply
         shortened, and a control horizon that does not fit is caught by the
         optimizer itself, which knows exactly which forecast series ran out.
@@ -1179,7 +1181,7 @@ class ConfigEOS(SingletonMixin, SettingsEOSDefaults):
                     f"Error reading config file '{config_file}' (falling back to default config): "
                     f"{cls._config_file_load_error}. The configuration is not saved automatically "
                     "until the file is loaded, so the file is kept. Fix the file and reload it "
-                    "(POST /v1/config/reset or restart the EOS), or save the current configuration "
+                    "(POST /v1/config/reset or restart the AEOZ application), or save the current configuration "
                     "explicitly (PUT /v1/config/file), which keeps a copy of the file."
                 )
 

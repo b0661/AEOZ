@@ -130,6 +130,12 @@ a client or an automation.
 
 ### Fixed
 
+- Texts of the AEOZ application and AEOZdash name the AEOZ application instead of the removed
+  EOS server, among them the command line help, the setup wizard, the Admin page and the
+  `message` of `POST /v1/admin/server/restart` and `POST /v1/admin/server/shutdown`
+  ([#62](https://github.com/b0661/AEOZ/issues/62)).
+- The footer of AEOZdash shows the host and port of an AEOZ application that is not given,
+  instead of the placeholders `{eos_host}:{eos_port}`.
 - From the sync of the parent project's `main` branch to `c397a90b`
   ([#59](https://github.com/b0661/AEOZ/issues/59)):
   - EOS no longer logs a traceback for a client error (4xx), for example an invalid parameter,

@@ -371,7 +371,7 @@ class TestPage:
             raise ConnectionError("connection refused")
 
         monkeypatch.setattr(rest, "get", fail)
-        assert "EOS server not reachable" in render()
+        assert "AEOZ application not reachable" in render()
 
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 16

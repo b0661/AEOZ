@@ -162,13 +162,13 @@ class TestAEOZdash:
         assert result.json()["status"] == "alive"
 
     def test_aeozdash_started(self, server_setup_for_class, is_system_test):
-        """Test the AEOZdash server is started by EOS server."""
+        """Test the AEOZdash server is started by the AEOZ application."""
         aeozdash_server = server_setup_for_class["aeozdash_server"]
         timeout = server_setup_for_class["timeout"]
         self._assert_server_alive(aeozdash_server, timeout)
 
     def test_aeozdash_proxied_by_aeoz(self, server_setup_for_class, is_system_test):
-        """Test the AEOZdash server proxied by EOS server."""
+        """Test the AEOZdash server proxied by the AEOZ application."""
         server = server_setup_for_class["server"]
         timeout = server_setup_for_class["timeout"]
         self._assert_server_alive(server, timeout)

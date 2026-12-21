@@ -10,7 +10,7 @@ another file it would go on with the old code. ``_Sources`` therefore ties the c
 EOS sources and to the versions of Python, numba and numpy.
 
 The cache only saves compile time. numba picks its folder when the function is defined and
-raises if there is none or if it cannot write there later. The EOS server imports its
+raises if there is none or if it cannot write there later. The AEOZ application imports its
 modules as root and then switches to another user, so every plan failed. Here the folder is
 picked on the first compilation, and a cache problem is only logged. The parameter
 preparation sets the folder from the cache settings before the first run compiles. The sources are read
@@ -233,7 +233,9 @@ class _OptionalCache(NullCache):
             try:
                 cache = _FunctionCache(self._function)
                 if _sources.changed():
-                    raise RuntimeError("the EOS sources changed since the start, restart EOS")
+                    raise RuntimeError(
+                        "the AEOZ sources changed since the start, restart the AEOZ application"
+                    )
                 self._cache = cache
             except Exception as error:
                 _log_problem("create", self._function, error)

@@ -4,18 +4,18 @@ from aeoz.utils.stringutil import str2bool
 
 
 def cli_argument_parser() -> argparse.ArgumentParser:
-    """Build argument parser for EOS cli."""
-    parser = argparse.ArgumentParser(description="Start EOS server.")
+    """Build the argument parser of the AEOZ application."""
+    parser = argparse.ArgumentParser(description="Start the AEOZ application.")
 
     parser.add_argument(
         "--host",
         type=str,
-        help="Host for the EOS server (default: value from config)",
+        help="Host for the AEOZ application (default: value from config)",
     )
     parser.add_argument(
         "--port",
         type=int,
-        help="Port for the EOS server (default: value from config)",
+        help="Port for the AEOZ application (default: value from config)",
     )
     parser.add_argument(
         "--log_level",
@@ -51,7 +51,7 @@ def cli_argument_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--run_as_user",
         type=str,
-        help="The unprivileged user account the EOS server shall switch to after performing root-level startup tasks.",
+        help="The unprivileged user account the AEOZ application shall switch to after performing root-level startup tasks.",
     )
     return parser
 
@@ -59,7 +59,7 @@ def cli_argument_parser() -> argparse.ArgumentParser:
 def cli_parse_args(
     argv: list[str] | None = None,
 ) -> tuple[argparse.Namespace, list[str]]:
-    """Parse command-line arguments for the EOS CLI.
+    """Parse command-line arguments of the AEOZ application.
 
     This function parses known EOS-specific command-line arguments and
     returns any remaining unknown arguments unmodified. Unknown arguments
@@ -74,7 +74,7 @@ def cli_parse_args(
 
     Returns:
         A tuple containing:
-        - A namespace with parsed EOS CLI arguments.
+        - A namespace with the parsed arguments.
         - A list of unparsed (unknown) command-line arguments.
     """
     args, args_unknown = cli_argument_parser().parse_known_args(argv)

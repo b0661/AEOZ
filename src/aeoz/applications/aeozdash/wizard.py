@@ -8,9 +8,9 @@ on the Config page.
 The steps are data: add a ``WizardStep`` to ``WIZARD_STEPS`` to add a step.
 
 The wizard keeps no state of its own. The current step travels with the requests
-(``wizard_step``). Whether a step is done is checked by the EOS server
+(``wizard_step``). Whether a step is done is checked by the AEOZ application
 (``GET /v1/config/readiness``, see ``aeoz.config.readiness``); the wizard only shows
-the result. The configuration is read and written through the EOS server only.
+the result. The configuration is read and written through the AEOZ application only.
 
 The configuration cards send their updates to ``/aeozdash/configuration``. The wizard content
 is wrapped in an element that names the current step (``data-aeozdash-wizard-step``); the
@@ -89,7 +89,7 @@ class WizardStep:
         config_names: Dotted names of the configuration values to show.
         choices: Further configuration values to show depending on the value of another one.
             They are shown right after the configuration value that decides.
-        checked: Whether EOS reports what is still to do in this step. The EOS server checks the
+        checked: Whether EOS reports what is still to do in this step. The AEOZ application checks the
             configuration (``GET /v1/config/readiness``); its area of the same id is the step's.
     """
 
@@ -147,10 +147,10 @@ these settings. The cards are the same as on the **Config** page:
 
 - Click a card to open it. It shows the description, the type and the default of the setting.
 - Type the new value into the **update** field and press Enter, or choose a value and press
-  **Set**. The value is checked by the EOS; if the EOS rejects it, the card shows why.
-- A new value is used by the EOS right away. By default the EOS also saves it to the configuration
-  file within a minute, so it survives a restart of the EOS. If you switched the automatic saving
-  off, save the configuration in the last step.
+  **Set**. The AEOZ application checks the value; if it rejects it, the card shows why.
+- The AEOZ application uses a new value right away. By default it also saves it to the
+  configuration file within a minute, so it survives a restart. If you switched the automatic
+  saving off, save the configuration in the last step.
 
 Above the explanation you see all steps. A check mark means the EOS has what it needs from that
 step, a warning sign means something is left to do. You can leave the assistant at any time
@@ -529,10 +529,10 @@ There are two ways to get measurements into the EOS:
 
 - An adapter, selected with `adapter.provider`. With `HomeAssistant` EOS reads the
   measurements from Home Assistant entities before each energy management run and writes
-  its instructions back to Home Assistant - this needs the EOS to run as a Home Assistant
-  add-on, the next step explains it. With `NodeRED` EOS sends its instructions to a
+  its instructions back to Home Assistant - this needs the AEOZ application to run as a Home
+  Assistant add-on, the next step explains it. With `NodeRED` EOS sends its instructions to a
   Node-RED flow; the measurements still have to come from your flow.
-- Your own system sends each value to the EOS server with `PUT /v1/measurement/value`.
+- Your own system sends each value to the AEOZ application with `PUT /v1/measurement/value`.
 
 Energy meter readings are optional. They are meter readings in kWh that only count up, not
 the current power. With `LoadAkkudoktorAdjusted` the EOS uses the load meter readings to adapt
@@ -576,9 +576,9 @@ step.
         intro="""
 Skip this step if you do not use Home Assistant.
 
-**The EOS must run as a Home Assistant add-on.** The Home Assistant adapter talks to Home
+**The AEOZ application must run as a Home Assistant add-on.** The Home Assistant adapter talks to Home
 Assistant through the API of the add-on system, with the access Home Assistant grants the
-add-on. There is no setting for an address or a token. If EOS runs somewhere else, remove
+add-on. There is no setting for an address or a token. If the AEOZ application runs somewhere else, remove
 `HomeAssistant` from `adapter.provider` and let Home Assistant send the measurements with
 `PUT /v1/measurement/value`, e.g. with a `rest_command`.
 
@@ -739,9 +739,9 @@ send new instructions, e.g. because it is stopped.
         intro="""
 Below is what the steps of this assistant found. Go back to a step to complete it.
 
-The EOS saves changes of the configuration to the configuration file on its own if
+The AEOZ application saves changes of the configuration to the configuration file on its own if
 `general.config_save_mode` is `AUTOMATIC`, which is the default. With `MANUAL` your settings
-are lost when the EOS restarts unless you save them. **Save configuration** writes the
+are lost when the AEOZ application restarts unless you save them. **Save configuration** writes the
 configuration file right now in both modes.
 
 All other settings of the EOS are on the **Config** page.
@@ -763,11 +763,11 @@ def wizard_step(step_id: Optional[str]) -> WizardStep:
 
 
 def step_todo(step: WizardStep, readiness: Optional[ConfigReadiness]) -> list[str]:
-    """Return what is still to do in a step, as the EOS server reports it.
+    """Return what is still to do in a step, as the AEOZ application reports it.
 
     Args:
         step: The step.
-        readiness: The readiness the EOS server reports, or None if it is unknown.
+        readiness: The readiness the AEOZ application reports, or None if it is unknown.
     """
     if not step.checked or readiness is None:
         return []
@@ -775,11 +775,11 @@ def step_todo(step: WizardStep, readiness: Optional[ConfigReadiness]) -> list[st
 
 
 def step_hints(step: WizardStep, readiness: Optional[ConfigReadiness]) -> list[str]:
-    """Return the advice for optional settings of a step, as the EOS server reports it.
+    """Return the advice for optional settings of a step, as the AEOZ application reports it.
 
     Args:
         step: The step.
-        readiness: The readiness the EOS server reports, or None if it is unknown.
+        readiness: The readiness the AEOZ application reports, or None if it is unknown.
     """
     if not step.checked or readiness is None:
         return []
@@ -787,10 +787,10 @@ def step_hints(step: WizardStep, readiness: Optional[ConfigReadiness]) -> list[s
 
 
 def get_readiness(eos_host: str, eos_port: Union[str, int]) -> Optional[ConfigReadiness]:
-    """Read from the EOS server what is still to do, by area.
+    """Read from the AEOZ application what is still to do, by area.
 
     Returns:
-        The readiness, or None if the EOS server does not answer.
+        The readiness, or None if the AEOZ application does not answer.
     """
     server = f"http://{eos_host}:{eos_port}"
     try:
@@ -808,7 +808,7 @@ def get_readiness(eos_host: str, eos_port: Union[str, int]) -> Optional[ConfigRe
 
 
 def save_config(eos_host: str, eos_port: Union[str, int]) -> Any:
-    """Let the the EOS server save the configuration to its configuration file.
+    """Let the AEOZ application save the configuration to its configuration file.
 
     Returns:
         A success or an error message.
@@ -910,8 +910,8 @@ def Wizard(
     """Create the setup wizard page.
 
     Args:
-        eos_host (str): The hostname of the EOS server.
-        eos_port (Union[str, int]): The port of the EOS server.
+        eos_host (str): The hostname of the AEOZ application.
+        eos_port (Union[str, int]): The port of the AEOZ application.
         data (Optional[dict], optional): Request data: the step to show in ``wizard_step`` and
             optionally an ``action`` (``update`` a configuration value, ``add_entry`` or
             ``delete_entry`` of a group, ``save_to_file``).
@@ -922,7 +922,7 @@ def Wizard(
     data = data or {}
     step = wizard_step(data.get("wizard_step"))
 
-    # The lazily loaded options of some configuration cards are fetched from the EOS server
+    # The lazily loaded options of some configuration cards are fetched from the AEOZ application
     remember_eos_server(eos_host, eos_port)
 
     save_status = None

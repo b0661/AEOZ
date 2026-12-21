@@ -11,7 +11,7 @@ Layout
   Sufficient for receive-only devices (e.g. an energy meter).
 - ``ControllerThreadBase``: ``MonitorThreadBase`` plus a time-based command schedule
   and a safe state. For devices that are controlled (e.g. an inverter).
-- ``ControllerBase``: EOS-server side (event loop) of a device controller.
+- ``ControllerBase``: application side (event loop) of a device controller.
   Owns the thread, starts and stops it and feeds it the schedule. The Control adapter writes
   its readings into the EOS measurement store.
 
@@ -314,7 +314,7 @@ class ControlDiagnosticLog:
 
 
 # --------------------------------------------------------------------------
-# Data exchanged between the EOS server side and the control thread
+# Data exchanged between the application side and the control thread
 # --------------------------------------------------------------------------
 
 
@@ -863,12 +863,12 @@ class ControllerThreadBase(MonitorThreadBase, Generic[CommandT]):
 
 
 # --------------------------------------------------------------------------
-# EOS server side
+# Application side
 # --------------------------------------------------------------------------
 
 
 class ControllerBase(ABC, ConfigMixin):
-    """EOS-server side of a device controller.
+    """Application side of a device controller.
 
     Owns the thread, starts and stops it and feeds it schedules. Its readings reach the EOS
     measurement store through the Control adapter (``adapter.control.*_data_keys``). One

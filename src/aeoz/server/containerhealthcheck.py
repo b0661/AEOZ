@@ -34,7 +34,7 @@ def publish_port(port: int) -> None:
 
 
 def main() -> int:
-    """Return success only when the selected EOS port serves a healthy response."""
+    """Return success only when the selected port of the AEOZ application serves a healthy response."""
     try:
         port = int(Path(os.environ[PORT_FILE_ENV]).read_text(encoding="utf-8"))
         if not 1 <= port <= 65535:

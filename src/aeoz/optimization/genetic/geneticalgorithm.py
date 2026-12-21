@@ -132,7 +132,7 @@ def _release_freed_memory() -> None:
     """Hand memory freed by an optimization run back to the operating system.
 
     glibc does not return freed heap pages of worker-thread arenas on its own,
-    so a long-running EOS server would keep each run's peak forever and grow
+    so a long-running AEOZ application would keep each run's peak forever and grow
     whenever a run lands in another arena.
     """
     gc.collect()

@@ -35,7 +35,7 @@ DEFAULT_LOCATION = (
 
 @pytest.fixture
 def config(config_eos: ConfigEOS) -> dict[str, Any]:
-    """The default EOS configuration as the EOS server reports it."""
+    """The default EOS configuration as the AEOZ application reports it."""
     return json.loads(config_eos.model_dump_json())
 
 
@@ -415,7 +415,7 @@ class TestChecks:
         assert not any("ev1 has no" in item for item in todo)
 
     def test_devices_size_of_a_configured_device(self, config_eos):
-        """The check reads the effective size as the EOS server reports it."""
+        """The check reads the effective size as the AEOZ application reports it."""
         config_eos.merge_settings_from_dict(
             {
                 "devices": {

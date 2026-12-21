@@ -22,7 +22,7 @@ NAV_ITEMS = {
 
 @pytest.fixture
 def client(config_eos):
-    """In-process client of AEOZdash; the EOS server is reported as not reachable."""
+    """In-process client of AEOZdash; the AEOZ application is reported as not reachable."""
     from starlette.testclient import TestClient
 
     # Imported lazily: importing the app initializes the configuration.

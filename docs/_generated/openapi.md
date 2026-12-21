@@ -1,6 +1,6 @@
 # AEOZ
 
-**Version**: `v0.4.0.dev2612210969486206`
+**Version**: `v0.4.0.dev2612211259490518`
 
 <!-- pyml disable line-length -->
 **Description**: AEOZ provides an Energy Optimization System (EOS). The EOS is a comprehensive solution for simulating and optimizing an energy system based on renewable energy sources. With a focus on photovoltaic (PV) systems, battery storage (batteries), load management (consumer requirements), heat pumps, electric vehicles, and consideration of electricity price data, this system enables forecasting and optimization of energy flow and costs over a specified period.
@@ -445,7 +445,7 @@ Fastapi Admin Server Restart Post
 """
 Restart the server.
 
-Restart EOS properly by starting a new instance before exiting the old one.
+Restart the AEOZ application properly by starting a new instance before exiting the old one.
 """
 ```
 <!-- pyml enable line-length -->
@@ -1193,7 +1193,7 @@ Fastapi Health Get
 <!-- pyml disable line-length -->
 ```python
 """
-Health check endpoint to verify that the EOS server is alive.
+Health check endpoint to verify that the AEOZ application is alive.
 """
 ```
 <!-- pyml enable line-length -->
@@ -1215,7 +1215,7 @@ Fastapi Logging Get Log
 <!-- pyml disable line-length -->
 ```python
 """
-Get structured log entries from the EOS log file.
+Get structured log entries from the log file of the AEOZ application.
 
 Filters and returns log entries based on the specified query parameters. The log
 file is expected to contain newline-delimited JSON entries.

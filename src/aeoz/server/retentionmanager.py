@@ -1,4 +1,4 @@
-"""Retention Manager for the EOS server.
+"""Retention Manager for the AEOZ application.
 
 This module provides a single long-running background task that owns the scheduling of all periodic
 server-maintenance jobs (cache cleanup, DB autosave, config reload, …).

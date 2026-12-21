@@ -636,8 +636,8 @@ async def prepare_from_request(
             parameter=key,
             consequence="Ignored.",
         )
-    # Keep the compiled functions in the cache folder: the user that runs EOS may not be
-    # allowed to write next to the source and may have no home.
+    # Keep the compiled functions in the cache folder: the user that runs the AEOZ application
+    # may not be allowed to write next to the source and may have no home.
     cache_path = get_config().cache.path()
     set_cache_folder(None if cache_path is None else cache_path / "numba")
     task = await PlanningResolver(request, start_datetime, observation_datetime).resolve()

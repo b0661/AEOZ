@@ -7,7 +7,7 @@
 
 | Name | Environment Variable | Type | Read-Only | Default | Description |
 | ---- | -------------------- | ---- | --------- | ------- | ----------- |
-| aeoz | `AEOZ_SERVER__AEOZ` | `AEOZServerSettings` | `rw` | `required` | AEOZ energy optimization system (EOS) server settings. |
+| aeoz | `AEOZ_SERVER__AEOZ` | `AEOZServerSettings` | `rw` | `required` | Settings of the AEOZ application server. |
 | aeozdash | `AEOZ_SERVER__AEOZDASH` | `AEOZdashServerSettings` | `rw` | `required` | AEOZdash settings. |
 :::
 <!-- pyml enable line-length -->
@@ -52,7 +52,7 @@
 
 | Name | Type | Read-Only | Default | Description |
 | ---- | ---- | --------- | ------- | ----------- |
-| host | `str` | `rw` | `127.0.0.1` | AEOZdash IP address. Defaults to EOS server IP address. |
+| host | `str` | `rw` | `127.0.0.1` | AEOZdash IP address. Defaults to the IP address of the AEOZ application. |
 | port | `int` | `rw` | `8604` | AEOZdash IP port number. Defaults to 8604. |
 | public_url | `Optional[str]` | `rw` | `None` | Public AEOZdash base URL for redirects and error-page links, including an optional proxy path prefix. Set this for reverse proxies or mapped ports; it does not change the bind address. Without it, direct access uses the request host and AEOZdash port. Raw forwarded headers are not used. |
 :::

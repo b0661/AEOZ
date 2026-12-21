@@ -503,7 +503,7 @@ class TestAeozdashStop:
 
         result = requests.post(f"{server}/v1/admin/server/restart")
         assert result.status_code == HTTPStatus.OK
-        assert "Restarting the EOS.." in result.json()["message"]
+        assert "Restarting the AEOZ application.." in result.json()["message"]
         new_pid = result.json()["pid"]
 
         # Wait for server to shut down
@@ -563,7 +563,7 @@ class TestAeozdashStop:
         # Shutdown the newly created server
         result = requests.post(f"{server}/v1/admin/server/shutdown")
         assert result.status_code == HTTPStatus.OK
-        assert "Stopping the EOS.." in result.json()["message"]
+        assert "Stopping the AEOZ application.." in result.json()["message"]
         new_pid = result.json()["pid"]
 
 

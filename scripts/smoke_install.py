@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Start the installed EOS and AEOZ applications once, plan, check their dashboards and stop.
+"""Start the installed AEOZ application once, plan, check its dashboard and stop.
 
 The cross-platform check (``.github/workflows/cross-platform.yml``) installs the wheel into a
 fresh virtual environment on Linux, macOS and Windows and runs this script with that
@@ -7,11 +7,10 @@ interpreter::
 
     python scripts/smoke_install.py --python <venv>/bin/python
 
-The script uses only the standard library. It starts each application in turn, the EOS
-server (``aeoz.server.eos`` with EOSdash, ports 18603 and 18604) and the AEOZ application
-(``aeoz.applications.aeoz.main`` with AEOZdash, ports 18613 and 18614), each with an empty
-data directory, so a running EOS on the default ports is not touched. ``--app`` selects one
-of them. The steps, for each application:
+The script uses only the standard library. It starts the AEOZ application
+(``aeoz.applications.aeoz.main`` with AEOZdash, ports 18613 and 18614) with an empty data
+directory, so a running AEOZ application on the default ports is not touched. ``--app`` selects
+the applications to test. The steps, for each application:
 
 1. The application answers ``GET /v1/health``.
 2. ``GET /v1/config`` and ``PUT /v1/config`` with a battery, an inverter, an electric
@@ -65,24 +64,11 @@ class Application:
 
     @property
     def dashboard_path(self) -> str:
-        """Path prefix of the dashboard pages, e.g. ``/eosdash``."""
+        """Path prefix of the dashboard pages, e.g. ``/aeozdash``."""
         return f"/{self.dashboard.lower()}"
 
 
 APPLICATIONS = {
-    "eos": Application(
-        name="EOS",
-        module="aeoz.server.eos",
-        port=18603,
-        dashboard="EOSdash",
-        dashboard_port=18604,
-        host_env=(
-            "AEOZ_SERVER__HOST",
-            "AEOZ_SERVER__PORT",
-            "AEOZ_SERVER__EOSDASH_HOST",
-            "AEOZ_SERVER__EOSDASH_PORT",
-        ),
-    ),
     "aeoz": Application(
         name="AEOZ application",
         module="aeoz.applications.aeoz.main",

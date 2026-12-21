@@ -8,7 +8,7 @@
       "name": "Apache 2.0",
       "url": "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
-    "version": "v0.4.0.dev2612210163796074"
+    "version": "v0.4.0.dev2612210890512501"
   },
   "paths": {
     "/v1/measurement/battery-capacity/{battery_id}": {
@@ -6912,9 +6912,6 @@
           "adapter": {
             "$ref": "#/components/schemas/AdapterCommonSettings-Output"
           },
-          "eosdash": {
-            "$ref": "#/components/schemas/EOSdashCommonSettings"
-          },
           "applications": {
             "$ref": "#/components/schemas/ApplicationsCommonSettings"
           }
@@ -8627,155 +8624,6 @@
         ],
         "title": "DistributionTemperatureBounds",
         "description": "Explicit finite domain of an additional modeled temperature node."
-      },
-      "EOSdashCommonSettings": {
-        "properties": {
-          "plan": {
-            "$ref": "#/components/schemas/EOSdashPlanSettings",
-            "description": "Plan page settings."
-          }
-        },
-        "type": "object",
-        "title": "EOSdashCommonSettings",
-        "description": "EOS-Dash Configuration."
-      },
-      "EOSdashPlanSettings": {
-        "properties": {
-          "visible": {
-            "additionalProperties": {
-              "type": "boolean"
-            },
-            "type": "object",
-            "title": "Visible",
-            "description": "Visibility of solution chart columns and commands.",
-            "examples": [
-              {
-                "grid_feedin_energy_wh": false
-              }
-            ]
-          },
-          "alias": {
-            "additionalProperties": {
-              "type": "string",
-              "maxLength": 32,
-              "minLength": 1
-            },
-            "type": "object",
-            "title": "Alias",
-            "description": "Display names of solution chart columns and commands.",
-            "examples": [
-              {
-                "mode_SELF_CONSUMPTION": "Self consumption"
-              }
-            ]
-          },
-          "color": {
-            "additionalProperties": {
-              "type": "string",
-              "pattern": "^#[0-9A-Fa-f]{6}$"
-            },
-            "type": "object",
-            "title": "Color",
-            "description": "Colors of solution chart columns and commands (#RRGGBB).",
-            "examples": [
-              {
-                "battery1_soc_factor": "#DAA520"
-              }
-            ]
-          },
-          "style": {
-            "additionalProperties": {
-              "type": "string",
-              "enum": [
-                "line",
-                "bar"
-              ]
-            },
-            "type": "object",
-            "title": "Style",
-            "description": "Chart type of solution chart columns and commands.",
-            "examples": [
-              {
-                "pvforecast_ac_energy_wh": "bar"
-              }
-            ]
-          },
-          "width": {
-            "additionalProperties": {
-              "type": "integer",
-              "maximum": 5.0,
-              "minimum": 1.0
-            },
-            "type": "object",
-            "title": "Width",
-            "description": "Line width (1..5) of solution chart columns and commands.",
-            "examples": [
-              {
-                "loadforecast_energy_wh": 3
-              }
-            ]
-          },
-          "line_dash": {
-            "additionalProperties": {
-              "type": "string",
-              "enum": [
-                "solid",
-                "dashed",
-                "dotted"
-              ]
-            },
-            "type": "object",
-            "title": "Line Dash",
-            "description": "Line dash of solution chart columns and commands.",
-            "examples": [
-              {
-                "elec_price_amt_kwh": "dotted"
-              }
-            ]
-          },
-          "device_alias": {
-            "additionalProperties": {
-              "type": "string",
-              "maxLength": 32,
-              "minLength": 1
-            },
-            "type": "object",
-            "title": "Device Alias",
-            "description": "Display names of devices (device id -> name) on the plan page.",
-            "examples": [
-              {
-                "battery1": "House battery"
-              }
-            ]
-          },
-          "plan_table_open": {
-            "type": "boolean",
-            "title": "Plan Table Open",
-            "description": "Energy management plan table open on page load. Defaults to False.",
-            "default": false
-          },
-          "energy_kwh": {
-            "type": "boolean",
-            "title": "Energy Kwh",
-            "description": "Energy in kWh instead of Wh in the solution chart. Defaults to True.",
-            "default": true
-          },
-          "factor_percent": {
-            "type": "boolean",
-            "title": "Factor Percent",
-            "description": "Factors in % instead of 0.0..1.0 in the solution chart. Defaults to True.",
-            "default": true
-          },
-          "price_minor_unit": {
-            "type": "boolean",
-            "title": "Price Minor Unit",
-            "description": "Electricity price in the minor unit of the currency per kWh (e.g. ct/kWh for EUR, Rp./kWh for CHF) instead of currency/kWh in the solution chart. Has no effect for currencies without a minor unit. Defaults to True.",
-            "default": true
-          }
-        },
-        "type": "object",
-        "title": "EOSdashPlanSettings",
-        "description": "EOSdash plan page settings.\n\nKeys are the columns of the optimization solution chart (e.g. ``battery1_soc_factor``)\nor EMS plan commands (operation modes) with the prefix ``mode_``\n(e.g. ``mode_SELF_CONSUMPTION``). A command applies to the plan timeline and to the\noperation mode factor columns of all devices. Only choices of the user are stored,\neverything else uses the defaults of EOSdash."
       },
       "ElecFeeCommonSettings-Input": {
         "properties": {
@@ -23115,152 +22963,6 @@
           "aeozdash": {
             "$ref": "#/components/schemas/AEOZdashServerSettings",
             "description": "AEOZdash settings."
-          },
-          "host": {
-            "type": "string",
-            "title": "Host",
-            "description": "EOS server IP address. Defaults to 127.0.0.1.",
-            "default": "127.0.0.1",
-            "examples": [
-              "127.0.0.1",
-              "localhost"
-            ]
-          },
-          "port": {
-            "type": "integer",
-            "title": "Port",
-            "description": "EOS server IP port number. Defaults to 8603.",
-            "default": 8603,
-            "examples": [
-              8603
-            ]
-          },
-          "verbose": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Verbose",
-            "description": "Enable debug output",
-            "default": false
-          },
-          "startup_eosdash": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Startup Eosdash",
-            "description": "EOS server to start EOSdash server. Defaults to True.",
-            "default": true
-          },
-          "eosdash_host": {
-            "type": "string",
-            "title": "Eosdash Host",
-            "description": "EOSdash server IP address. Defaults to EOS server IP address.",
-            "default": "127.0.0.1",
-            "examples": [
-              "127.0.0.1",
-              "localhost"
-            ]
-          },
-          "eosdash_port": {
-            "type": "integer",
-            "title": "Eosdash Port",
-            "description": "EOSdash server IP port number. Defaults to 8604.",
-            "default": 8604,
-            "examples": [
-              8604
-            ]
-          },
-          "eosdash_public_url": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Eosdash Public Url",
-            "description": "Public EOSdash base URL for redirects and error-page links, including an optional proxy path prefix. Set this for reverse proxies or mapped ports; it does not change the bind address. Without it, direct access uses the request host and EOSdash port. Raw forwarded headers are not used.",
-            "examples": [
-              "https://energy.example.com/dashboard"
-            ]
-          },
-          "eosdash_supervise_interval_sec": {
-            "type": "integer",
-            "title": "Eosdash Supervise Interval Sec",
-            "description": "Supervision interval for EOS server to supervise EOSdash [seconds].",
-            "default": 10,
-            "examples": [
-              10
-            ]
-          },
-          "run_as_user": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Run As User",
-            "description": "The name of the target user to switch to. If ``None`` (default), the current effective user is used and no privilege change is attempted.",
-            "examples": [
-              null,
-              "user"
-            ]
-          },
-          "reload": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Reload",
-            "description": "Enable server auto-reload for debugging or development. Default is False. Monitors the package directory for changes and reloads the server.",
-            "default": false,
-            "examples": [
-              true
-            ]
-          },
-          "mdns_enabled": {
-            "type": "boolean",
-            "title": "Mdns Enabled",
-            "description": "Announce the EOS server via mDNS/DNS-SD (Zeroconf) as `_aeoz._tcp`, so clients on the local network find it. Defaults to False: nothing is announced and no mDNS socket (UDP port 5353) is opened. Switched on, the EOS server announces only an address it listens on, never the loopback address (127.0.0.1, the default `host`): with `host` 0.0.0.0 or :: only the address of the network interface of the default route. It joins the mDNS multicast group and multicasts only on the interface of the announced address; its socket on UDP port 5353 is bound to all addresses, so allow that port in a host firewall only on that interface. A failing announcement is logged, retried and does not stop the EOS server. Changes take effect after a restart of the EOS server.",
-            "default": false,
-            "examples": [
-              false,
-              true
-            ]
-          },
-          "mdns_host": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Mdns Host",
-            "description": "IP address to announce via mDNS instead of the detected one. Defaults to None: the address the EOS server listens on (`host`), or for 0.0.0.0 and :: the address of the default route. Set it if clients reach the EOS server on another address, e.g. a local reverse proxy on the same port. If it is not an address of this host, mDNS uses only the interface of `host` (of the default route for 0.0.0.0 and ::), and announces nothing if `host` is a loopback address. Multicast still has to reach the network: a Docker bridge network does not forward it. Changes take effect after a restart of the EOS server.",
-            "examples": [
-              null,
-              "198.51.100.10"
-            ]
           }
         },
         "type": "object",
@@ -23488,17 +23190,6 @@
               }
             ],
             "description": "Adapter Settings"
-          },
-          "eosdash": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/EOSdashCommonSettings"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "EOS-Dash Settings"
           },
           "applications": {
             "anyOf": [

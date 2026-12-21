@@ -286,7 +286,7 @@ class TestWizardPage:
         assert 'id="wizard-next"' in html
         # Configuration of other steps is not shown
         assert "ems.interval" not in html
-        assert "server.port" not in html
+        assert "server.aeoz.port" not in html
 
     def test_requests_carry_the_step(self, eos):
         """Updates sent by the configuration cards must come back to the wizard."""

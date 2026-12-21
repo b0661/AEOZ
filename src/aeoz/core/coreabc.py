@@ -192,7 +192,7 @@ def get_config(init: Union[bool, dict[str, bool]] = False) -> ConfigEOS:
             })
 
             # Access existing configuration
-            host = get_config().server.host
+            host = get_config().server.aeoz.host
     """
     global _config_eos, _config_eos_setup_running
     if _config_eos is None:

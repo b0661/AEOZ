@@ -144,7 +144,7 @@ def offline_ems(monkeypatch):
             devices=SimpleNamespace(
                 batteries=None, electric_vehicles=None, max_home_appliances=0
             ),
-            server=SimpleNamespace(verbose=False),
+            server=SimpleNamespace(aeoz=SimpleNamespace(verbose=False)),
         ),
         prediction=SimpleNamespace(update_data=AsyncMock()),
         adapter=SimpleNamespace(update_data=AsyncMock()),

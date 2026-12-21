@@ -110,11 +110,11 @@ class TestEOSdashConfig:
             values = json.load(fd)
         config_details = create_config_details(type(config_eos), values)
         assert any(
-            item["name"] == "server.eosdash_port" and item["value"] == "8604"
+            item["name"] == "server.aeozdash.port" and item["value"] == "8604"
             for key, item in config_details.items()
         )
         assert any(
-            item["name"] == "server.eosdash_host" and item["value"] == '"127.0.0.1"'
+            item["name"] == "server.aeozdash.host" and item["value"] == '"127.0.0.1"'
             for key, item in config_details.items()
         )
 
@@ -608,14 +608,14 @@ class TestConfigurationSearch:
             yield TestClient(_eosdash_app())
 
     def test_search_from_url_filters_the_cards(self, client: TestClient):
-        html = client.get("/aeozdash/configuration", params={"search": "eosdash_port"}).text
-        assert 'value="eosdash_port"' in html
-        assert "server.eosdash_port" in html
+        html = client.get("/aeozdash/configuration", params={"search": "aeozdash.port"}).text
+        assert 'value="aeozdash.port"' in html
+        assert "server.aeozdash.port" in html
         assert "general.latitude" not in html
 
     def test_without_search_all_cards_are_shown(self, client: TestClient):
         html = client.get("/aeozdash/configuration").text
-        assert "server.eosdash_port" in html
+        assert "server.aeozdash.port" in html
         assert "general.latitude" in html
 
     def test_get_never_updates_the_configuration(self, client: TestClient):

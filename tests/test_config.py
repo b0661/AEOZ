@@ -118,16 +118,16 @@ class TestConfigEOS:
 
     def test_config_from_env(self, monkeypatch, config_eos):
         """Test configuration from env."""
-        assert config_eos.server.port == 8603
-        assert config_eos.server.eosdash_port == 8604
+        assert config_eos.server.aeoz.port == 8603
+        assert config_eos.server.aeozdash.port == 8604
 
-        monkeypatch.setenv("AEOZ_SERVER__PORT", "8553")
-        monkeypatch.setenv("AEOZ_SERVER__EOSDASH_PORT", "8555")
+        monkeypatch.setenv("AEOZ_SERVER__AEOZ__PORT", "8553")
+        monkeypatch.setenv("AEOZ_SERVER__AEOZDASH__PORT", "8555")
 
         config_eos.reset_settings()
 
-        assert config_eos.server.port == 8553
-        assert config_eos.server.eosdash_port == 8555
+        assert config_eos.server.aeoz.port == 8553
+        assert config_eos.server.aeozdash.port == 8555
 
     def test_config_ipaddress(self, monkeypatch, config_eos):
         """Validate configured IPs and hostnames without external DNS."""
@@ -136,22 +136,22 @@ class TestConfigEOS:
             "localhost": "127.0.0.1",
         }.__getitem__)
         monkeypatch.setattr("aeoz.server.server.socket.gethostbyname", resolver)
-        assert config_eos.server.host == "127.0.0.1"
+        assert config_eos.server.aeoz.host == "127.0.0.1"
 
-        monkeypatch.setenv("AEOZ_SERVER__HOST", "0.0.0.0")
+        monkeypatch.setenv("AEOZ_SERVER__AEOZ__HOST", "0.0.0.0")
         config_eos.reset_settings()
-        assert config_eos.server.host == "0.0.0.0"
+        assert config_eos.server.aeoz.host == "0.0.0.0"
         resolver.assert_not_called()
 
-        monkeypatch.setenv("AEOZ_SERVER__HOST", "mail.akkudoktor.net")
+        monkeypatch.setenv("AEOZ_SERVER__AEOZ__HOST", "mail.akkudoktor.net")
         config_eos.reset_settings()
-        assert config_eos.server.host == "mail.akkudoktor.net"
+        assert config_eos.server.aeoz.host == "mail.akkudoktor.net"
         resolver.assert_called_with("mail.akkudoktor.net")
 
         # keep last
-        monkeypatch.setenv("AEOZ_SERVER__HOST", "localhost")
+        monkeypatch.setenv("AEOZ_SERVER__AEOZ__HOST", "localhost")
         config_eos.reset_settings()
-        assert config_eos.server.host == "localhost"
+        assert config_eos.server.aeoz.host == "localhost"
         resolver.assert_called_with("localhost")
 
     def test_singleton_behavior(self, config_eos, config_default_dirs, monkeypatch):
@@ -708,19 +708,19 @@ class TestConfigEOS:
 
     def test_env_overrides_config_file_after_merge(self, config_eos_file, monkeypatch):
         """Environment variables keep precedence over the config file for untouched keys."""
-        write_config_file(config_eos_file, {"server": {"port": 9000}})
-        monkeypatch.setenv("AEOZ_SERVER__PORT", "9500")
+        write_config_file(config_eos_file, {"server": {"aeoz": {"port": 9000}}})
+        monkeypatch.setenv("AEOZ_SERVER__AEOZ__PORT", "9500")
         config_eos_file.reset_settings()
-        assert config_eos_file.server.port == 9500
+        assert config_eos_file.server.aeoz.port == 9500
 
         # A runtime update of an unrelated key must not freeze the env value
         config_eos_file.merge_settings_from_dict({"general": {"latitude": 51.1657}})
         assert config_eos_file.general.latitude == 51.1657
-        assert config_eos_file.server.port == 9500
+        assert config_eos_file.server.aeoz.port == 9500
 
-        monkeypatch.setenv("AEOZ_SERVER__PORT", "9600")
+        monkeypatch.setenv("AEOZ_SERVER__AEOZ__PORT", "9600")
         config_eos_file.reset_settings()
-        assert config_eos_file.server.port == 9600
+        assert config_eos_file.server.aeoz.port == 9600
 
     def test_reset_settings_drops_runtime_settings(self, config_eos_file):
         """Reset drops runtime settings and falls back to the config file."""
@@ -777,9 +777,9 @@ class TestConfigEOS:
         # Clearing a value must not be reverted by the config file either
         config_eos_file.set_nested_value("general/latitude", None)
 
-        config_eos_file.merge_settings_from_dict({"server": {"port": 8600}})
+        config_eos_file.merge_settings_from_dict({"server": {"aeoz": {"port": 8600}}})
 
-        assert config_eos_file.server.port == 8600
+        assert config_eos_file.server.aeoz.port == 8600
         assert config_eos_file.optimization.genetic.individuals == 400
         assert config_eos_file.pvforecast.planes[1].peakpower == 9.9
         assert config_eos_file.general.latitude is None
@@ -901,9 +901,9 @@ class TestConfigEOS:
         config_eos.reset_instance()
 
         monkeypatch.setenv("AEOZ_CONFIG_DIR", str(config_default_dirs[0]))
-        monkeypatch.setenv("AEOZ_SERVER__PORT", "8553")
+        monkeypatch.setenv("AEOZ_SERVER__AEOZ__PORT", "8553")
 
-        assert ConfigEOS().server.port == 8553
+        assert ConfigEOS().server.aeoz.port == 8553
 
     @pytest.mark.parametrize("backup", [{"ems": {"mode": "DISABLED"}}, {}])
     def test_revert_settings_restores_defaults(self, config_eos_file, backup):
@@ -1094,7 +1094,7 @@ class TestConfigEOSToConfigFile:
         config_eos.merge_settings_from_dict(
             {
                 "general": {"latitude": 48.0},
-                "server": {"port": 9000},
+                "server": {"aeoz": {"port": 9000}},
             }
         )
 
@@ -1105,7 +1105,7 @@ class TestConfigEOSToConfigFile:
         reloaded = ConfigEOS.model_validate(raw_data)
 
         assert reloaded.general.latitude == 48.0
-        assert reloaded.server.port == 9000
+        assert reloaded.server.aeoz.port == 9000
 
 
 class TestUnreadableConfigFile:
@@ -1569,13 +1569,6 @@ class TestCliServerSettingsPaths:
     @pytest.mark.parametrize(
         ("program", "host", "port", "run_as_user"),
         [
-            ("/x/src/aeoz/server/eos.py", "server.host", "server.port", "server.run_as_user"),
-            (
-                "/x/src/aeoz/server/eosdash.py",
-                "server.eosdash_host",
-                "server.eosdash_port",
-                "server.run_as_user",
-            ),
             (
                 "/x/src/aeoz/applications/aeoz/main.py",
                 "server.aeoz.host",
@@ -1588,7 +1581,8 @@ class TestCliServerSettingsPaths:
                 "server.aeozdash.port",
                 None,
             ),
-            ("", "server.host", "server.port", "server.run_as_user"),
+            # Any other program gets the settings of the AEOZ application.
+            ("", "server.aeoz.host", "server.aeoz.port", "server.aeoz.run_as_user"),
         ],
     )
     def test_paths_per_program(self, program, host, port, run_as_user):
@@ -1604,14 +1598,12 @@ class TestCliServerSettingsPaths:
     @pytest.mark.parametrize(
         ("program", "mdns_enabled", "mdns_host"),
         [
-            ("/x/src/aeoz/server/eos.py", "server.mdns_enabled", "server.mdns_host"),
             (
                 "/x/src/aeoz/applications/aeoz/main.py",
                 "server.aeoz.mdns_enabled",
                 "server.aeoz.mdns_host",
             ),
-            # The dashboards do not announce themselves.
-            ("/x/src/aeoz/server/eosdash.py", None, None),
+            # The dashboard does not announce itself.
             ("/x/src/aeoz/applications/aeozdash/main.py", None, None),
         ],
     )
@@ -1624,22 +1616,8 @@ class TestCliServerSettingsPaths:
         assert paths["mdns_enabled"] == mdns_enabled
         assert paths["mdns_host"] == mdns_host
 
-    def test_eos_mdns_command_line(self, config_eos, config_default_dirs, monkeypatch):
-        """--mdns_enabled and --mdns_host switch the announcement of the EOS server on."""
-        config_eos.reset_instance()
-        monkeypatch.setenv("AEOZ_CONFIG_DIR", str(config_default_dirs[0]))
-        monkeypatch.setattr(
-            "sys.argv",
-            ["/x/src/aeoz/server/eos.py", "--mdns_enabled", "true", "--mdns_host", "198.51.100.10"],
-        )
-
-        config = ConfigEOS()
-
-        assert config.server.mdns_enabled is True
-        assert config.server.mdns_host == "198.51.100.10"
-
     def test_aeoz_mdns_command_line(self, config_eos, config_default_dirs, monkeypatch):
-        """The mDNS options of the AEOZ application reach server.aeoz, not the EOS server."""
+        """The mDNS options of the AEOZ application reach server.aeoz."""
         config_eos.reset_instance()
         monkeypatch.setenv("AEOZ_CONFIG_DIR", str(config_default_dirs[0]))
         monkeypatch.setattr(
@@ -1657,11 +1635,9 @@ class TestCliServerSettingsPaths:
 
         assert config.server.aeoz.mdns_enabled is True
         assert config.server.aeoz.mdns_host == "198.51.100.10"
-        assert config.server.mdns_enabled is False
-        assert config.server.mdns_host is None
 
     def test_aeoz_application_command_line(self, config_eos, config_default_dirs, monkeypatch):
-        """The AEOZ application's options reach server.aeoz, not the EOS server settings."""
+        """The AEOZ application's options reach server.aeoz."""
         config_eos.reset_instance()
         monkeypatch.setenv("AEOZ_CONFIG_DIR", str(config_default_dirs[0]))
         monkeypatch.setattr(
@@ -1682,7 +1658,6 @@ class TestCliServerSettingsPaths:
         assert config.server.aeoz.host == "0.0.0.0"  # noqa: S104
         assert config.server.aeoz.port == 8653
         assert config.server.aeoz.startup_eosdash is False
-        assert config.server.port != 8653
 
     def test_aeoz_server_settings_from_env(self, config_eos, config_default_dirs, monkeypatch):
         """The environment variables of the AEOZ application servers reach their settings."""

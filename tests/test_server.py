@@ -5,6 +5,7 @@ from typing import Optional
 
 import pytest
 
+from aeoz.applications.aeoz.aeozsettings import AEOZServerSettings
 from aeoz.config.config import ConfigEOS
 from aeoz.core.pydantic import ValidationError
 from aeoz.server import server as server_module
@@ -13,7 +14,6 @@ from aeoz.server.server import (
     get_default_port,
     switch_user,
 )
-from aeoz.server.serversettings import ServerCommonSettings
 
 
 @pytest.mark.skipif(os.name == "nt", reason="Directory symlinks require privileges on Windows")
@@ -30,45 +30,45 @@ def test_temp_directory_alias_is_contained(tmp_path, is_in_test_dir):
 
 
 class TestServerSettingsValidation:
-    """Test the validation of ServerCommonSettings: HA add-on ports and mDNS options."""
+    """The server settings of the AEOZ applications: HA add-on ports and mDNS options."""
 
-    def test_ha_addon_default_ports_ok(self, config_eos, monkeypatch):
+    @pytest.fixture
+    def ha_addon(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """Run as Home Assistant add-on."""
+        for module in (
+            "aeoz.applications.aeoz.aeozsettings",
+            "aeoz.applications.aeozdash.aeozdashsettings",
+        ):
+            monkeypatch.setattr(f"{module}.is_home_assistant_addon", lambda: True)
+
+    def test_ha_addon_default_ports_ok(self, config_eos, ha_addon):
         """Default ports are accepted in HA addon mode."""
-        monkeypatch.setattr("aeoz.server.serversettings.is_home_assistant_addon", lambda: True)
-        assert config_eos.server.port == get_default_port()  # 8603
-        assert config_eos.server.eosdash_port == get_default_port() + 1  # 8604
+        assert config_eos.server.aeoz.port == get_default_port()  # 8603
+        assert config_eos.server.aeozdash.port == get_default_port() + 1  # 8604
 
-    def test_server_port_restriction_in_ha_addon(self, config_eos, monkeypatch):
-        """Server port must be the default (8603) in HA addon mode."""
-        monkeypatch.setattr("aeoz.server.serversettings.is_home_assistant_addon", lambda: True)
+    def test_server_port_restriction_in_ha_addon(self, config_eos, ha_addon):
+        """The port of the AEOZ application must be the default (8603) in HA addon mode."""
         with pytest.raises(ValidationError) as excinfo:
-            config_eos.server.port = 9000
+            config_eos.server.aeoz.port = 9000
         assert "Server port number `8603` for Home Assistant add-on can not be changed" in str(
             excinfo.value
         )
 
-    def test_eosdash_port_restriction_in_ha_addon(self, config_eos, monkeypatch):
-        """EOSdash port must be the default (8604) in HA addon mode."""
-        monkeypatch.setattr("aeoz.server.serversettings.is_home_assistant_addon", lambda: True)
+    def test_aeozdash_port_restriction_in_ha_addon(self, config_eos, ha_addon):
+        """The AEOZdash port must be the default (8604) in HA addon mode."""
         with pytest.raises(ValidationError) as excinfo:
-            config_eos.server.eosdash_port = 9001
-        assert "EOSdash port number `8604` for Home Assistant add-on can not be changed" in str(
+            config_eos.server.aeozdash.port = 9001
+        assert "AEOZdash port number `8604` for Home Assistant add-on can not be changed" in str(
             excinfo.value
         )
 
     def test_ports_allowed_when_not_ha_addon(self, config_eos):
         """Custom ports are allowed when not in HA addon mode."""
         # is_home_assistant_addon() returns False by default in this test environment
-        config_eos.server.port = 9000
-        config_eos.server.eosdash_port = 9001
-        assert config_eos.server.port == 9000
-        assert config_eos.server.eosdash_port == 9001
-
-    def test_mdns_defaults(self) -> None:
-        """mDNS is off by default: nothing is announced and no mDNS socket is opened."""
-        settings = ServerCommonSettings()
-        assert settings.mdns_enabled is False
-        assert settings.mdns_host is None
+        config_eos.set_nested_value("server/aeoz/port", 9000)
+        config_eos.set_nested_value("server/aeozdash/port", 9001)
+        assert config_eos.server.aeoz.port == 9000
+        assert config_eos.server.aeozdash.port == 9001
 
     @pytest.mark.parametrize(
         ("value", "expected"),
@@ -76,7 +76,7 @@ class TestServerSettingsValidation:
     )
     def test_valid_mdns_host(self, value: Optional[str], expected: Optional[str]) -> None:
         """IP addresses are accepted and normalized."""
-        assert ServerCommonSettings(mdns_host=value).mdns_host == expected
+        assert AEOZServerSettings(mdns_host=value).mdns_host == expected
 
     @pytest.mark.parametrize(
         "value",
@@ -85,14 +85,14 @@ class TestServerSettingsValidation:
     def test_invalid_mdns_host(self, value: str) -> None:
         """Host names and addresses other hosts can not reach are refused."""
         with pytest.raises(ValidationError, match="mDNS host"):
-            ServerCommonSettings(mdns_host=value)
+            AEOZServerSettings(mdns_host=value)
 
     def test_mdns_set_through_config(self, config_eos: ConfigEOS) -> None:
         """The options can be set through the configuration."""
-        config_eos.set_nested_value("server/mdns_enabled", True)
-        config_eos.set_nested_value("server/mdns_host", "198.51.100.10")
-        assert config_eos.server.mdns_enabled is True
-        assert config_eos.server.mdns_host == "198.51.100.10"
+        config_eos.set_nested_value("server/aeoz/mdns_enabled", True)
+        config_eos.set_nested_value("server/aeoz/mdns_host", "198.51.100.10")
+        assert config_eos.server.aeoz.mdns_enabled is True
+        assert config_eos.server.aeoz.mdns_host == "198.51.100.10"
 
 
 @pytest.mark.skipif(os.name == "nt", reason="Needs POSIX users")

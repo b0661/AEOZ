@@ -8,6 +8,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Read before upgrading
 
+- **Breaking: EOS and EOSdash are removed.** The AEOZ application and AEOZdash replace them
+  (ADR 0017). `python -m aeoz.server.eos`, `python -m aeoz.server.eosdash`,
+  `make run-eosdash` and the EOSdash port 8504 are gone. Start the AEOZ application with
+  `python -m aeoz.applications.aeoz.main` or `make run`; it starts AEOZdash on port 8604
+  (`make run-dash` starts AEOZdash alone). The configuration file is migrated on the first
+  start: the `server` settings of EOS and EOSdash (`host`, `port`, `verbose`, `startup_eosdash`,
+  `eosdash_supervise_interval_sec`, `run_as_user`, `reload`, `mdns_enabled`, `mdns_host`) move
+  to `server/aeoz`, `eosdash_host`, `eosdash_port` and `eosdash_public_url` to `server/aeozdash`,
+  and the plan page settings `eosdash/plan` to `applications/aeozdash/plan`. A setting that is
+  already set at its new path keeps its value there. Environment variables of the removed
+  settings, e.g. `AEOZ_SERVER__PORT` or `AEOZ_SERVER__EOSDASH_PORT`, are ignored: use
+  `AEOZ_SERVER__AEOZ__...` and `AEOZ_SERVER__AEOZDASH__...` instead.
+
 These changes of the behavior, from the sync of the parent project's `main` branch to `c397a90b`
 ([#59](https://github.com/b0661/AEOZ/issues/59)), can need an adjustment of a configuration,
 a client or an automation.
@@ -92,6 +105,12 @@ a client or an automation.
 - Every controller type of the Control adapter has a device page in the documentation, all with
   the same structure: device, preparing the device, connection, configuration, shared data keys,
   readings as measurements, control behaviour, diagnostics tool, troubleshooting and sources.
+
+### Removed
+
+- The EOS server (`aeoz.server.eos`, `aeoz.server.rest`) and EOSdash (`aeoz.server.eosdash`,
+  `aeoz.server.dash`), with their `server` settings and the `eosdash` configuration section.
+  The AEOZ application and AEOZdash replace them (ADR 0017).
 
 ### Fixed
 

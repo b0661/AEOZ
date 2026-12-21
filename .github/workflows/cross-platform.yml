@@ -1,7 +1,7 @@
 name: Cross-platform check
 
-# Installs AEOZ on Linux, macOS and Windows and runs the EOS server and the AEOZ application
-# once each (scripts/smoke_install.py), and runs the tests on macOS and Windows; the pytest
+# Installs AEOZ on Linux, macOS and Windows and runs the AEOZ application once
+# (scripts/smoke_install.py), and runs the tests on macOS and Windows; the pytest
 # workflow covers Linux. It runs every week,
 # on pull requests that change the dependencies or the version (release pull requests), and
 # on demand:
@@ -65,7 +65,7 @@ jobs:
           "$SMOKE_PYTHON" -m pip install dist/*.whl
           echo "SMOKE_PYTHON=$SMOKE_PYTHON" >> "$GITHUB_ENV"
 
-      - name: Start EOS and the AEOZ application, plan, check their dashboards and stop
+      - name: Start the AEOZ application, plan, check its dashboard and stop
         shell: bash
         run: python scripts/smoke_install.py --python "$SMOKE_PYTHON"
 

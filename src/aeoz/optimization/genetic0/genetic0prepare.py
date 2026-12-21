@@ -208,7 +208,7 @@ def _run_settings(overrides: Optional[Mapping[str, Any]], start_hour: int) -> Ge
         ev_charge_rates=ev_charge_rates,
         battery_charge_rates=battery_charge_rates,
         self_consumption_interpolator=configured_grid_interpolator_backend(),
-        verbose=bool(config.server.verbose),
+        verbose=bool(config.server.aeoz.verbose),
     )
 
 

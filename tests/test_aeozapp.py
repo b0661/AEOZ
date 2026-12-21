@@ -59,7 +59,6 @@ class TestAeozApplicationsConfig:
         assert response.status_code == HTTPStatus.OK
         assert response.json()["applications"]["aeozdash"]["plan"]["plan_table_open"] is True
         assert config_eos.applications.aeozdash.plan.plan_table_open is True
-        assert config_eos.eosdash.plan.plan_table_open is False
 
 
 class TestAeozdashRedirect:

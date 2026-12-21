@@ -13,6 +13,8 @@ from fastapi.testclient import TestClient
 from httpx import ASGITransport, AsyncClient
 from pendulum import datetime, duration
 
+from aeoz.applications.aeoz.api.error import register_problem_handlers
+from aeoz.applications.aeoz.api.measurement import router as measurement_router
 from aeoz.core.coreabc import get_database, get_measurement
 from aeoz.core.dataabc import DataSequence
 from aeoz.core.databaseabc import DatabaseTimestamp
@@ -26,8 +28,6 @@ from aeoz.measurement.measurement import (
     MeasurementDataRecord,
 )
 from aeoz.measurement.quality import MeasurementSample, SampleQuality
-from aeoz.server.rest.error import register_problem_handlers
-from aeoz.server.rest.measurement import router as measurement_router
 from aeoz.utils.datetimeutil import (
     compare_datetimes,
     to_datetime,
@@ -251,7 +251,7 @@ class TestMeasurement:
         self, measurement_eos: DataSequence, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """The response uses a detached snapshot while other requests can run."""
-        from aeoz.server.eos import app
+        from aeoz.applications.aeoz.main import app
 
         loop = asyncio.get_running_loop()
         loop_thread = get_ident()

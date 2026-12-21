@@ -147,14 +147,13 @@ def wait_for_aeozdash(base_url: str) -> None:
 @pytest.fixture(scope="class")
 def servers(server_setup_for_class: dict[str, Any]) -> dict[str, Any]:
     """AEOZ application and AEOZdash, started with temporary directories for the test class."""
-    wait_for_aeozdash(str(server_setup_for_class["eosdash_server"]))
+    wait_for_aeozdash(str(server_setup_for_class["aeozdash_server"]))
     return server_setup_for_class
 
 
 class TestAEOZdashInBrowser:
     """AEOZdash pages rendered in headless Chromium."""
 
-    eos_application = "aeoz"
 
     @pytest.fixture
     def dash(
@@ -172,7 +171,7 @@ class TestAEOZdashInBrowser:
             viewport={"width": 1400, "height": 1000}, color_scheme=color_scheme
         )
         try:
-            page = DashPage(context.new_page(), str(servers["eosdash_server"]))
+            page = DashPage(context.new_page(), str(servers["aeozdash_server"]))
             page.open()
             yield page
         finally:

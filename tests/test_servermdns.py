@@ -656,7 +656,7 @@ class TestMdnsAnnouncement:
 
 
 # The applications that announce themselves: their app module and their settings path.
-APPLICATIONS = [("aeoz.server.eos", "server"), ("aeoz.applications.aeoz.main", "server/aeoz")]
+APPLICATIONS = [("aeoz.applications.aeoz.main", "server/aeoz")]
 
 
 class TestLifespanAnnouncement:

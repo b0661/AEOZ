@@ -10,11 +10,11 @@ import pytest
 from fastapi.testclient import TestClient
 from test_ohmrakel42planningthermal import SOURCE, THERMAL
 
+from aeoz.applications.aeoz.main import app
 from aeoz.config.config import ConfigEOS
 from aeoz.core.coreabc import get_config
 from aeoz.core.pydantic import deep_merge
 from aeoz.core.version import __version__
-from aeoz.server.eos import app
 
 BATTERY: dict[str, Any] = {
     "device_id": "dev",

@@ -207,7 +207,7 @@ async def database_case(config_eos):
 def test_http_reads_database_and_stores_only_explicit_estimate(database_case):
     from fastapi.testclient import TestClient
 
-    from aeoz.server.eos import app
+    from aeoz.applications.aeoz.main import app
 
     client = TestClient(app)
     body = {

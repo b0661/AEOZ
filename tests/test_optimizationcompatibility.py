@@ -50,17 +50,17 @@ async def test_algorithm_result_endpoint_keeps_solution_types_separate(monkeypat
     """Each optimizer serves its own solution from its router (ADR 0005, 0011)."""
     from httpx import ASGITransport, AsyncClient
 
-    from aeoz.server import eos
+    from aeoz.applications.aeoz import main as aeoz_main
 
     fake = SimpleNamespace(optimizer_run=Mock(return_value=None))
-    monkeypatch.setattr(eos, "get_ems", lambda: fake)
+    monkeypatch.setattr(aeoz_main, "get_ems", lambda: fake)
     monkeypatch.setattr(
-        eos,
+        aeoz_main,
         "get_config",
         lambda: SimpleNamespace(optimization=SimpleNamespace(algorithms=["GENETIC", "GENETIC0"])),
     )
     async with AsyncClient(
-        transport=ASGITransport(app=eos.app, raise_app_exceptions=False), base_url="http://test"
+        transport=ASGITransport(app=aeoz_main.app, raise_app_exceptions=False), base_url="http://test"
     ) as client:
         response = await client.get(f"/v1/energy-management/optimization/solution/{algorithm}")
     assert response.status_code == 404
@@ -74,10 +74,10 @@ async def test_unknown_algorithm_solution_is_a_problem_response(algorithm):
     """An algorithm without its own solution endpoint gets a 404 problem response, not HTML."""
     from httpx import ASGITransport, AsyncClient
 
-    from aeoz.server import eos
+    from aeoz.applications.aeoz import main as aeoz_main
 
     async with AsyncClient(
-        transport=ASGITransport(app=eos.app, raise_app_exceptions=False), base_url="http://test"
+        transport=ASGITransport(app=aeoz_main.app, raise_app_exceptions=False), base_url="http://test"
     ) as client:
         response = await client.get(f"/v1/energy-management/optimization/solution/{algorithm}")
     assert response.status_code == 404

@@ -175,7 +175,7 @@ jobs:
           test "$total" -gt 0
           test "$server" -gt 0
           test "$sum" -eq "$total"
-          uv run pytest --collect-only -q --finalize -m "eos_server" tests/test_server.py | grep -q "TestServer::test_server_setup_for_class"
+          uv run pytest --collect-only -q --finalize -m "eos_server" tests/test_aeozapp.py | grep -q "TestAeozServerWithEnv::test_server_setup_for_class"
 
   test:
     # The result of all test jobs under the name of the former single test job. The

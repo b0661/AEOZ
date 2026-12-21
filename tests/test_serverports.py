@@ -102,7 +102,7 @@ def test_diagnostic_process_errors_do_not_change_occupied_result(
     inaccessible = Mock()
     inaccessible.cmdline.side_effect = error
     accessible = Mock()
-    accessible.cmdline.return_value = ["python", "-m", "aeoz.server.eos"]
+    accessible.cmdline.return_value = ["python", "-m", "aeoz.applications.aeoz.main"]
     process = Mock(side_effect=[inaccessible, accessible])
     monkeypatch.setattr(server.psutil, "Process", process)
 

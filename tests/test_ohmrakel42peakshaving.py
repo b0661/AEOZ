@@ -517,9 +517,9 @@ class TestPeakShaving:
         """Each battery instruction has the field, also as null. The adapters omit null."""
         from aeoz.adapter.homeassistant import HomeAssistantAdapter
         from aeoz.adapter.nodered import NodeREDAdapter
+        from aeoz.applications.aeoz import main as aeoz_main
         from aeoz.core import ems as ems_module
         from aeoz.core.ems import EnergyManagementStage
-        from aeoz.server import eos
 
         # Other tests leave an adapter with a mocked energy management.
         for adapter_class in (HomeAssistantAdapter, NodeREDAdapter):
@@ -537,7 +537,7 @@ class TestPeakShaving:
         configure(
             config_eos, {**SIMPLE_DEVICES, "batteries": batteries, "grid_connection": grid}
         )
-        client = TestClient(eos.app)
+        client = TestClient(aeoz_main.app)
         body = {"soc": SIMPLE_SOC, "forecasts": forecast_series("optimize_input_1.json", 3600)}
         answer = client.post("/v1/energy-management/optimization/run/OHMRAKEL42", json=body)
         assert answer.status_code == 200, answer.text

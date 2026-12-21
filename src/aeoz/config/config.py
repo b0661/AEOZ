@@ -553,14 +553,14 @@ def cli_server_settings_paths(program: str) -> dict[str, Optional[str]]:
 
     Returns:
         dict[str, Optional[str]]: Dotted settings path per option name (``host``, ``port``,
-        ``startup_eosdash``, ``run_as_user``, ``reload``, ``mdns_enabled``, ``mdns_host``).
+        ``startup_aeozdash``, ``run_as_user``, ``reload``, ``mdns_enabled``, ``mdns_host``).
     """
     path = Path(program).as_posix() if program else ""
     if "/applications/aeozdash/" in path:
         return {
             "host": "server.aeozdash.host",
             "port": "server.aeozdash.port",
-            "startup_eosdash": None,
+            "startup_aeozdash": None,
             "run_as_user": None,
             "reload": None,
             "mdns_enabled": None,
@@ -569,7 +569,7 @@ def cli_server_settings_paths(program: str) -> dict[str, Optional[str]]:
     return {
         "host": "server.aeoz.host",
         "port": "server.aeoz.port",
-        "startup_eosdash": "server.aeoz.startup_eosdash",
+        "startup_aeozdash": "server.aeoz.startup_aeozdash",
         "run_as_user": "server.aeoz.run_as_user",
         "reload": "server.aeoz.reload",
         "mdns_enabled": "server.aeoz.mdns_enabled",
@@ -1013,7 +1013,7 @@ class ConfigEOS(SingletonMixin, SettingsEOSDefaults):
 
             # Server settings of the running application
             paths = cli_server_settings_paths(sys.argv[0] if sys.argv else "")
-            for option in ("host", "port", "startup_eosdash"):
+            for option in ("host", "port", "startup_aeozdash"):
                 value = getattr(args, option)
                 path = paths[option]
                 if value is not None and path is not None:

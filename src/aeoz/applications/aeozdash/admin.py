@@ -50,7 +50,7 @@ def AdminCache(
     """
     server = f"http://{eos_host}:{eos_port}"
     eos_hostname = "EOS server"
-    eosdash_hostname = "AEOZdash server"
+    aeozdash_hostname = "AEOZdash server"
 
     category = "cache"
 
@@ -157,7 +157,7 @@ def AdminConfig(
     """
     server = f"http://{eos_host}:{eos_port}"
     eos_hostname = "EOS server"
-    eosdash_hostname = "AEOZdash server"
+    aeozdash_hostname = "AEOZdash server"
 
     category = "configuration"
     # save config file
@@ -251,16 +251,16 @@ def AdminConfig(
                 with export_to_file_path.open("w", encoding="utf-8", newline="\n") as fd:
                     json.dump(config, fd, indent=4, sort_keys=True)
                 export_to_file_status = Success(
-                    f"Exported to '{export_to_file_path}' on '{eosdash_hostname}'"
+                    f"Exported to '{export_to_file_path}' on '{aeozdash_hostname}'"
                 )
             except requests.exceptions.HTTPError as e:
                 detail = result.json()["detail"]
                 export_to_file_status = Error(
-                    f"Can not export actual config to '{export_to_file_path}' on '{eosdash_hostname}': {e}, {detail}"
+                    f"Can not export actual config to '{export_to_file_path}' on '{aeozdash_hostname}': {e}, {detail}"
                 )
             except Exception as e:
                 export_to_file_status = Error(
-                    f"Can not export actual config to '{export_to_file_path}' on '{eosdash_hostname}': {e}"
+                    f"Can not export actual config to '{export_to_file_path}' on '{aeozdash_hostname}': {e}"
                 )
         elif data["action"] == "import_from_file":
             import_file_name = data.get("import_file_name", None)
@@ -278,20 +278,20 @@ def AdminConfig(
                     result = requests.put(f"{server}/v1/config", json=import_config, timeout=10)
                     result.raise_for_status()
                     import_from_file_status = Success(
-                        f"Config imported from '{import_file_path}' on '{eosdash_hostname}'"
+                        f"Config imported from '{import_file_path}' on '{aeozdash_hostname}'"
                     )
                 except requests.exceptions.HTTPError as e:
                     detail = result.json()["detail"]
                     import_from_file_status = Error(
-                        f"Can not import config from '{import_file_name}' on '{eosdash_hostname}' {e}, {detail}"
+                        f"Can not import config from '{import_file_name}' on '{aeozdash_hostname}' {e}, {detail}"
                     )
                 except Exception as e:
                     import_from_file_status = Error(
-                        f"Can not import config from '{import_file_name}' on '{eosdash_hostname}' {e}"
+                        f"Can not import config from '{import_file_name}' on '{aeozdash_hostname}' {e}"
                     )
             else:
                 import_from_file_status = Error(
-                    f"Can not import config from '{import_file_name}', not found in '{export_import_directory}' on '{eosdash_hostname}'"
+                    f"Can not import config from '{import_file_name}', not found in '{export_import_directory}' on '{aeozdash_hostname}'"
                 )
 
     # Update for display, in case we added a new file before
@@ -356,7 +356,7 @@ def AdminConfig(
                         ),
                         cls="list-none",
                     ),
-                    P(f"Revert configuration to backup on '{eosdash_hostname}'."),
+                    P(f"Revert configuration to backup on '{aeozdash_hostname}'."),
                 ),
             ),
             Card(
@@ -385,7 +385,7 @@ def AdminConfig(
                         cls="list-none",
                     ),
                     P(
-                        f"Export actual configuration to 'eos_config_{export_to_file_next_tag}.json' on '{eosdash_hostname}'."
+                        f"Export actual configuration to 'eos_config_{export_to_file_next_tag}.json' on '{aeozdash_hostname}'."
                     ),
                 ),
             ),
@@ -414,7 +414,7 @@ def AdminConfig(
                         ),
                         cls="list-none",
                     ),
-                    P(f"Import configuration from config file on '{eosdash_hostname}'."),
+                    P(f"Import configuration from config file on '{aeozdash_hostname}'."),
                 ),
             ),
         ],
@@ -436,7 +436,7 @@ def AdminDatabase(
     """
     server = f"http://{eos_host}:{eos_port}"
     eos_hostname = "EOS server"
-    eosdash_hostname = "AEOZdash server"
+    aeozdash_hostname = "AEOZdash server"
 
     category = "database"
 

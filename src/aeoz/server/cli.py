@@ -30,6 +30,8 @@ def cli_argument_parser() -> argparse.ArgumentParser:
         help="Enable or disable auto-reload. Useful for development. Options: True or False (default: False)",
     )
     parser.add_argument(
+        "--startup_aeozdash",
+        # Deprecated name, kept for existing scripts.
         "--startup_eosdash",
         type=str2bool,
         default=None,

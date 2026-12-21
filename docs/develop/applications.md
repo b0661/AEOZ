@@ -24,7 +24,7 @@ uv run python -m aeoz.applications.aeoz.main
 - API: [http://localhost:8603/docs](http://localhost:8603/docs)
 - AEOZdash: [http://localhost:8604](http://localhost:8604)
 
-The command line options `--host`, `--port`, `--startup_eosdash`, `--run_as_user` and `--reload`
+The command line options `--host`, `--port`, `--startup_aeozdash`, `--run_as_user` and `--reload`
 set the settings in `server/aeoz`. AEOZdash takes its address from `server/aeozdash`, e.g. to make
 both reachable from other machines:
 

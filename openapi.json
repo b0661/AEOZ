@@ -8,7 +8,7 @@
       "name": "Apache 2.0",
       "url": "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
-    "version": "v0.4.0.dev2612210890512501"
+    "version": "v0.4.0.dev2612210969486206"
   },
   "paths": {
     "/v1/measurement/battery-capacity/{battery_id}": {
@@ -4315,7 +4315,7 @@
             "description": "Enable debug output",
             "default": false
           },
-          "startup_eosdash": {
+          "startup_aeozdash": {
             "anyOf": [
               {
                 "type": "boolean"
@@ -4324,13 +4324,13 @@
                 "type": "null"
               }
             ],
-            "title": "Startup Eosdash",
+            "title": "Startup Aeozdash",
             "description": "AEOZ application starts AEOZdash. Defaults to True.",
             "default": true
           },
-          "eosdash_supervise_interval_sec": {
+          "aeozdash_supervise_interval_sec": {
             "type": "integer",
-            "title": "Eosdash Supervise Interval Sec",
+            "title": "Aeozdash Supervise Interval Sec",
             "description": "Supervision interval of the AEOZ application to supervise AEOZdash [seconds].",
             "default": 10,
             "examples": [

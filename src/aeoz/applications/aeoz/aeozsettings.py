@@ -52,11 +52,11 @@ class AEOZServerSettings(SettingsBaseModel):
     verbose: Optional[bool] = Field(
         default=False, json_schema_extra={"description": "Enable debug output"}
     )
-    startup_eosdash: Optional[bool] = Field(
+    startup_aeozdash: Optional[bool] = Field(
         default=True,
         json_schema_extra={"description": "AEOZ application starts AEOZdash. Defaults to True."},
     )
-    eosdash_supervise_interval_sec: int = Field(
+    aeozdash_supervise_interval_sec: int = Field(
         default=10,
         json_schema_extra={
             "description": "Supervision interval of the AEOZ application to supervise AEOZdash [seconds].",

@@ -114,11 +114,11 @@ clean: clean-docs
 
 run:
 	@echo "Starting AEOZ production server, please wait..."
-	$(PYTHON) -m aeoz.applications.aeoz.main --startup_eosdash true
+	$(PYTHON) -m aeoz.applications.aeoz.main --startup_aeozdash true
 
 run-dev:
 	@echo "Starting AEOZ development server, please wait..."
-	$(PYTHON) -m aeoz.applications.aeoz.main --host localhost --port 8603 --log_level DEBUG --startup_eosdash false --reload true
+	$(PYTHON) -m aeoz.applications.aeoz.main --host localhost --port 8603 --log_level DEBUG --startup_aeozdash false --reload true
 
 run-dash:
 	@echo "Starting AEOZdash production server, please wait..."

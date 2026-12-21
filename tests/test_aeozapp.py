@@ -339,12 +339,12 @@ class TestAeozdashStop:
 
     @pytest.mark.skipif(os.name == "nt", reason="Needs POSIX signals")
     @pytest.mark.asyncio
-    async def test_stop_eosdash_terminates_the_process(self, monkeypatch, tmp_path):
+    async def test_stop_aeozdash_terminates_the_process(self, monkeypatch, tmp_path):
         """AEOZdash ends when the AEOZ application asks it to."""
         monkeypatch.setenv("AEOZ_DIR", str(tmp_path))
         monkeypatch.setenv("AEOZ_CONFIG_DIR", str(tmp_path))
 
-        from aeoz.applications.aeoz.api import starteosdash
+        from aeoz.applications.aeoz.api import startaeozdash
 
         process = await asyncio.create_subprocess_exec(
             sys.executable,
@@ -354,9 +354,9 @@ class TestAeozdashStop:
             stderr=asyncio.subprocess.DEVNULL,
         )
         try:
-            monkeypatch.setattr(starteosdash, "eosdash_proc", process)
+            monkeypatch.setattr(startaeozdash, "aeozdash_proc", process)
 
-            await starteosdash.stop_eosdash()
+            await startaeozdash.stop_aeozdash()
 
             assert process.returncode == -signal.SIGTERM
         finally:
@@ -366,12 +366,12 @@ class TestAeozdashStop:
 
     @pytest.mark.skipif(os.name == "nt", reason="Needs POSIX signals")
     @pytest.mark.asyncio
-    async def test_stop_eosdash_kills_after_the_timeout(self, monkeypatch, tmp_path):
+    async def test_stop_aeozdash_kills_after_the_timeout(self, monkeypatch, tmp_path):
         """AEOZdash that ignores the request is killed after the timeout."""
         monkeypatch.setenv("AEOZ_DIR", str(tmp_path))
         monkeypatch.setenv("AEOZ_CONFIG_DIR", str(tmp_path))
 
-        from aeoz.applications.aeoz.api import starteosdash
+        from aeoz.applications.aeoz.api import startaeozdash
 
         # The child prints when its handler ignores SIGTERM.
         ignore_sigterm = (
@@ -391,10 +391,10 @@ class TestAeozdashStop:
             stdout = process.stdout
             assert stdout is not None
             assert await stdout.readline() == b"ready\n"
-            monkeypatch.setattr(starteosdash, "eosdash_proc", process)
-            monkeypatch.setattr(starteosdash, "AEOZDASH_STOP_TIMEOUT", 0.5)
+            monkeypatch.setattr(startaeozdash, "aeozdash_proc", process)
+            monkeypatch.setattr(startaeozdash, "AEOZDASH_STOP_TIMEOUT", 0.5)
 
-            await starteosdash.stop_eosdash()
+            await startaeozdash.stop_aeozdash()
 
             assert process.returncode == -signal.SIGKILL
         finally:
@@ -602,7 +602,7 @@ class TestAeozdashLogStream:
         monkeypatch.setenv("AEOZ_DIR", str(tmp_path))
         monkeypatch.setenv("AEOZ_CONFIG_DIR", str(tmp_path))
 
-        from aeoz.applications.aeoz.api import starteosdash
+        from aeoz.applications.aeoz.api import startaeozdash
 
         class Reader(asyncio.StreamReader):
             """Fails instead of hanging if it is read again and again after its end."""
@@ -614,8 +614,8 @@ class TestAeozdashLogStream:
                 assert self.reads < 100, "Endless loop"
                 return await super().readuntil(separator)
 
-        monkeypatch.setattr(starteosdash, "eosdash_log_queue", None)
-        monkeypatch.setattr(starteosdash, "AEOZDASH_LOG_MAX_LINE_BYTES", 100)
+        monkeypatch.setattr(startaeozdash, "aeozdash_log_queue", None)
+        monkeypatch.setattr(startaeozdash, "AEOZDASH_LOG_MAX_LINE_BYTES", 100)
         reader = Reader(limit=64)
         long_line = b"INFO | " + b"X" * 300
         reader.feed_data(long_line + b"\nINFO | second\nINFO | last")
@@ -623,7 +623,7 @@ class TestAeozdashLogStream:
         messages = []
         logger_id = logger.add(lambda message: messages.append(message.record["message"]))
         try:
-            await starteosdash.forward_stream(reader)
+            await startaeozdash.forward_stream(reader)
         finally:
             logger.remove(logger_id)
 
@@ -640,10 +640,10 @@ class TestAeozdashLogStream:
         monkeypatch.setenv("AEOZ_CONFIG_DIR", str(eos_dir))
 
         # Import after env vars are set
-        from aeoz.applications.aeoz.api import starteosdash
-        from aeoz.applications.aeoz.api.starteosdash import (
+        from aeoz.applications.aeoz.api import startaeozdash
+        from aeoz.applications.aeoz.api.startaeozdash import (
             AEOZDASH_LOG_MAX_LINE_BYTES,
-            _eosdash_log_worker,
+            _aeozdash_log_worker,
             forward_stream,
         )
 
@@ -651,8 +651,8 @@ class TestAeozdashLogStream:
         # A queue left behind by an earlier test of this process (test_supervisor_starts_aeozdash)
         # has no worker and belongs to a closed event loop. monkeypatch restores the value.
         log_queue: asyncio.Queue = asyncio.Queue(maxsize=10)
-        monkeypatch.setattr(starteosdash, "eosdash_log_queue", log_queue)
-        worker_task = asyncio.create_task(_eosdash_log_worker())
+        monkeypatch.setattr(startaeozdash, "aeozdash_log_queue", log_queue)
+        worker_task = asyncio.create_task(_aeozdash_log_worker())
 
         long_message = "X" * (AEOZDASH_LOG_MAX_LINE_BYTES + 10_000)
         raw_line = f"INFO some.module:123 some_func - {long_message}\n"
@@ -701,13 +701,13 @@ class TestAeozdashLogStream:
         monkeypatch.setenv("AEOZ_CONFIG_DIR", str(eos_dir))
 
         # Import after env vars are set
-        from aeoz.applications.aeoz.api import starteosdash
-        from aeoz.applications.aeoz.api.starteosdash import forward_stream
+        from aeoz.applications.aeoz.api import startaeozdash
+        from aeoz.applications.aeoz.api.startaeozdash import forward_stream
 
         # A queue for one entry and no worker: the second and the third line find it full.
         log_queue: asyncio.Queue = asyncio.Queue(maxsize=1)
-        monkeypatch.setattr(starteosdash, "eosdash_log_queue", log_queue)
-        monkeypatch.setattr(starteosdash, "eosdash_last_drop_warning", float("-inf"))
+        monkeypatch.setattr(startaeozdash, "aeozdash_log_queue", log_queue)
+        monkeypatch.setattr(startaeozdash, "aeozdash_last_drop_warning", float("-inf"))
 
         reader = asyncio.StreamReader()
         reader.feed_data(
@@ -753,7 +753,7 @@ class TestAeozShutdownTask:
             calls.append(f"sleep {seconds}")
 
         monkeypatch.setattr(eos, "save_eos_state", lambda: record("save"))
-        monkeypatch.setattr(eos, "stop_eosdash", lambda: record("stop aeozdash"))
+        monkeypatch.setattr(eos, "stop_aeozdash", lambda: record("stop aeozdash"))
         monkeypatch.setattr(eos, "terminate_eos", lambda: calls.append("terminate"))
         monkeypatch.setattr(eos.asyncio, "sleep", no_wait)
 
@@ -824,11 +824,11 @@ class TestAeozdashStart:
         monkeypatch.setenv("AEOZ_CONFIG_DIR", str(eos_dir))
 
         # Import with environment vars set to prevent creation of EOS.config.json in wrong dir.
-        from aeoz.applications.aeoz.api import starteosdash
+        from aeoz.applications.aeoz.api import startaeozdash
 
         # The supervisor creates the log queue in this test's event loop. monkeypatch
         # removes it again, so no later test of the process finds a queue of a closed loop.
-        monkeypatch.setattr(starteosdash, "eosdash_log_queue", None)
+        monkeypatch.setattr(startaeozdash, "aeozdash_log_queue", None)
 
         config_eos.server.aeoz.host = get_default_host()
         config_eos.server.aeoz.port = 8603
@@ -845,9 +845,9 @@ class TestAeozdashStart:
 
         owned_processes: list[psutil.Process] = []
         try:
-            await starteosdash.supervise_eosdash()
-            process = starteosdash.eosdash_proc
-            assert process is not None, "EOSdash supervisor did not start a process"
+            await startaeozdash.supervise_aeozdash()
+            process = startaeozdash.aeozdash_proc
+            assert process is not None, "AEOZdash supervisor did not start a process"
             owned_processes.append(psutil.Process(process.pid))
 
             startup = False
@@ -888,8 +888,8 @@ class TestAeozdashStart:
                 owned_processes=owned_processes,
                 config_dir=str(config_eos.general.config_folder_path),
             )
-            if starteosdash.eosdash_proc is not None:
-                await asyncio.wait_for(starteosdash.eosdash_proc.wait(), timeout=timeout)
+            if startaeozdash.aeozdash_proc is not None:
+                await asyncio.wait_for(startaeozdash.aeozdash_proc.wait(), timeout=timeout)
 
 
 class TestAeozServerWithEnv:
@@ -992,7 +992,7 @@ class TestAeozServerReload:
                     str(port),
                     "--reload",
                     "true",
-                    "--startup_eosdash",
+                    "--startup_aeozdash",
                     "false",
                 ],
                 cwd=tmp_path,

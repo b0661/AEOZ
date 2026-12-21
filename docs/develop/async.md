@@ -24,7 +24,7 @@ schedules and supervises all periodic and asynchronous work.
 
   | Task Name | Function | Interval Configuration | Description |
   |-----------|----------|------------------------|-------------|
-  | `supervise_eosdash` | `supervise_eosdash` | `server/aeoz/eosdash_supervise_interval_sec` | Monitors and restarts the AEOZdash UI process if needed. |
+  | `supervise_aeozdash` | `supervise_aeozdash` | `server/aeoz/aeozdash_supervise_interval_sec` | Monitors and restarts the AEOZdash UI process if needed. |
   | `autosave_config` | `autosave_config` | `general/config_save_interval_sec` | Saves the current configuration to disk automatically. |
   | `cache_clear` | `cache_clear` | `cache/cleanup_interval` | Removes expired entries from the cache. |
   | `save_eos_database` | `save_eos_database` | `database/autosave_interval_sec` | Persists in‑memory measurement and prediction data to the database. |

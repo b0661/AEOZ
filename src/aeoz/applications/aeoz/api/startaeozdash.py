@@ -49,21 +49,21 @@ AEOZDASH_DROP_WARNING_INTERVAL = 5.0  # seconds
 AEOZDASH_STOP_TIMEOUT = 5.0
 
 # The queue to handle dropping of AEOZdash logs on overload
-eosdash_log_queue: asyncio.Queue | None = None
-eosdash_last_drop_warning: float = 0.0
-eosdash_proc: Optional[asyncio.subprocess.Process] = None
-eosdash_path = Path(__file__).parent.parent.resolve().joinpath("aeozdash/main.py")
+aeozdash_log_queue: asyncio.Queue | None = None
+aeozdash_last_drop_warning: float = 0.0
+aeozdash_proc: Optional[asyncio.subprocess.Process] = None
+aeozdash_path = Path(__file__).parent.parent.resolve().joinpath("aeozdash/main.py")
 
 
-async def _eosdash_log_worker() -> None:
+async def _aeozdash_log_worker() -> None:
     """Consumes queued log calls and emits them via Loguru."""
-    if eosdash_log_queue is None:
+    if aeozdash_log_queue is None:
         error_msg = "AEOZdash log queue not initialized"
         logger.error(error_msg)
         raise RuntimeError(error_msg)
 
     while True:
-        item = await eosdash_log_queue.get()
+        item = await aeozdash_log_queue.get()
 
         if item is None:
             return  # clean shutdown
@@ -78,7 +78,7 @@ async def _eosdash_log_worker() -> None:
         # Drain burst, avoid repetitive yield overhead by get()
         for _ in range(100):
             try:
-                item = eosdash_log_queue.get_nowait()
+                item = aeozdash_log_queue.get_nowait()
             except asyncio.QueueEmpty:
                 break
 
@@ -94,11 +94,11 @@ async def _eosdash_log_worker() -> None:
 
 
 def _emit_drop_warning() -> None:
-    global eosdash_last_drop_warning
+    global aeozdash_last_drop_warning
 
     now = time.monotonic()
-    if now - eosdash_last_drop_warning >= AEOZDASH_DROP_WARNING_INTERVAL:
-        eosdash_last_drop_warning = now
+    if now - aeozdash_last_drop_warning >= AEOZDASH_DROP_WARNING_INTERVAL:
+        aeozdash_last_drop_warning = now
         logger.warning("AEOZdash log queue full — dropping subprocess log lines")
 
 
@@ -268,11 +268,11 @@ async def forward_stream(stream: asyncio.StreamReader, prefix: str = "") -> None
                     function=func_name,
                 )
             )
-            if eosdash_log_queue is None:
+            if aeozdash_log_queue is None:
                 patched.log(level, f"{prefix}{message}")
             else:
                 try:
-                    eosdash_log_queue.put_nowait(
+                    aeozdash_log_queue.put_nowait(
                         (
                             patched.log,
                             (level, f"{prefix}{message}"),
@@ -296,11 +296,11 @@ async def forward_stream(stream: asyncio.StreamReader, prefix: str = "") -> None
                     logger_name="AEOZdash",
                 )
             )
-            if eosdash_log_queue is None:
+            if aeozdash_log_queue is None:
                 patched.info(f"{prefix}{raw}")
             else:
                 try:
-                    eosdash_log_queue.put_nowait(
+                    aeozdash_log_queue.put_nowait(
                         (
                             patched.info,
                             (f"{prefix}{raw}",),
@@ -310,7 +310,7 @@ async def forward_stream(stream: asyncio.StreamReader, prefix: str = "") -> None
                     _emit_drop_warning()
 
 
-async def supervise_eosdash() -> None:
+async def supervise_aeozdash() -> None:
     """Supervise AEOZdash.
 
     Tracks internal AEOZdash state and ensures only one instance is started.
@@ -318,19 +318,19 @@ async def supervise_eosdash() -> None:
 
     Safe to run repeatedly under RetentionManager.
     """
-    global eosdash_proc, eosdash_log_queue, eosdash_path
+    global aeozdash_proc, aeozdash_log_queue, aeozdash_path
 
     config_eos = get_config()
 
     # Skip if AEOZdash not configured to start
-    startup_eosdash = config_eos.server.aeoz.startup_eosdash
-    if not startup_eosdash:
+    startup_aeozdash = config_eos.server.aeoz.startup_aeozdash
+    if not startup_aeozdash:
         logger.debug(
-            f"AEOZdash subprocess not monitored - startup_eosdash not set: '{startup_eosdash}'"
+            f"AEOZdash subprocess not monitored - startup_aeozdash not set: '{startup_aeozdash}'"
         )
         return
     else:
-        logger.debug(f"AEOZdash subprocess monitored - startup_eosdash set: '{startup_eosdash}'")
+        logger.debug(f"AEOZdash subprocess monitored - startup_aeozdash set: '{startup_aeozdash}'")
 
     host = config_eos.server.aeozdash.host
     port = config_eos.server.aeozdash.port
@@ -350,14 +350,14 @@ async def supervise_eosdash() -> None:
         return
 
     # Only start AEOZdash if not already running
-    if eosdash_proc is not None:
+    if aeozdash_proc is not None:
         # Check if process is alive
-        if eosdash_proc.returncode is None:
+        if aeozdash_proc.returncode is None:
             # Still running — monitoring mode
             return
         else:
             logger.warning("AEOZdash subprocess exited — restarting...")
-            eosdash_proc = None
+            aeozdash_proc = None
 
     # Ensure port is free
     wait_for_port_free(port, timeout=0, waiting_app_name="AEOZdash")
@@ -394,7 +394,7 @@ async def supervise_eosdash() -> None:
     logger.info("Starting AEOZdash subprocess...")
 
     try:
-        eosdash_proc = await asyncio.create_subprocess_exec(
+        aeozdash_proc = await asyncio.create_subprocess_exec(
             *cmd,
             env=env,
             stdout=asyncio.subprocess.PIPE,
@@ -405,35 +405,35 @@ async def supervise_eosdash() -> None:
         return
     except Exception as e:
         logger.exception(f"Failed to start AEOZdash subprocess: {e}")
-        eosdash_proc = None
+        aeozdash_proc = None
         return
 
     # Initialize log queue once
-    if eosdash_log_queue is None:
-        eosdash_log_queue = asyncio.Queue(maxsize=AEOZDASH_LOG_QUEUE_SIZE)
-        asyncio.create_task(_eosdash_log_worker())  # existing worker
+    if aeozdash_log_queue is None:
+        aeozdash_log_queue = asyncio.Queue(maxsize=AEOZDASH_LOG_QUEUE_SIZE)
+        asyncio.create_task(_aeozdash_log_worker())  # existing worker
 
     # Forward stdout/stderr
-    if eosdash_proc.stdout:
-        asyncio.create_task(forward_stream(eosdash_proc.stdout, prefix="[AEOZdash] "))
-    if eosdash_proc.stderr:
-        asyncio.create_task(forward_stream(eosdash_proc.stderr, prefix="[AEOZdash] "))
+    if aeozdash_proc.stdout:
+        asyncio.create_task(forward_stream(aeozdash_proc.stdout, prefix="[AEOZdash] "))
+    if aeozdash_proc.stderr:
+        asyncio.create_task(forward_stream(aeozdash_proc.stderr, prefix="[AEOZdash] "))
 
     logger.info("AEOZdash subprocess started successfully.")
 
 
-async def stop_eosdash() -> None:
+async def stop_aeozdash() -> None:
     """Stop the AEOZdash process that the AEOZ application started.
 
     The AEOZ application asks AEOZdash to exit. It kills the process only when AEOZdash does not
     exit within ``AEOZDASH_STOP_TIMEOUT`` seconds, as a page in progress can delay the exit of
     AEOZdash.
     """
-    global eosdash_proc
+    global aeozdash_proc
 
-    process = eosdash_proc
+    process = aeozdash_proc
     if process is None or process.returncode is not None:
-        eosdash_proc = None
+        aeozdash_proc = None
         return
 
     logger.info("Stopping AEOZdash subprocess...")
@@ -446,4 +446,4 @@ async def stop_eosdash() -> None:
         )
         process.kill()
         await process.wait()
-    eosdash_proc = None
+    aeozdash_proc = None

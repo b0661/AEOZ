@@ -61,7 +61,7 @@ def _loaded_modules(tmp_path: Path, extra_env: dict[str, str]) -> list[str]:
             "AEOZ_DIR": str(tmp_path),
             "AEOZ_CONFIG_DIR": str(tmp_path),
             "AEOZ_GENERAL__DATA_FOLDER_PATH": str(tmp_path / "data"),
-            "AEOZ_SERVER__AEOZ__STARTUP_EOSDASH": "false",
+            "AEOZ_SERVER__AEOZ__STARTUP_AEOZDASH": "false",
             "AEOZ_OPTIMIZATION__ALGORITHM": "GENETIC",
             "AEOZ_LOGGING__CONSOLE_LEVEL": "ERROR",
         }

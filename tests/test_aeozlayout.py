@@ -25,6 +25,8 @@ OLD_NAMES_ALLOWED = {
     "ai/skills/backport-to-parent/SKILL.md",
     "ai/skills/parent-project-port/SKILL.md",
     "tests/test_aeozlayout.py",
+    # Names the variables of the parent project to test the warning about them.
+    "tests/test_configenvironment.py",
 }
 
 # Names of the parent project's layout that AEOZ replaced: name -> (text every match contains,

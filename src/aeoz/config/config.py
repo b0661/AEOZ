@@ -44,6 +44,7 @@ from aeoz.config.configabc import (
     is_home_assistant_addon,
     validating_with,
 )
+from aeoz.config.configenvironment import outdated_environment_variables
 from aeoz.config.configmigrate import (
     migrate_config_data,
     migrate_config_file,
@@ -930,6 +931,8 @@ class ConfigEOS(SingletonMixin, SettingsEOSDefaults):
     _force_documentation_mode: ClassVar[bool] = False
     # Device profile problems logged last, see _log_device_profile_problems().
     _device_profile_problems: ClassVar[tuple[tuple[str, ...], tuple[str, ...]]] = ((), ())
+    # Ignored environment variables logged last, see _log_outdated_environment_variables().
+    _outdated_environment_variables: ClassVar[tuple[str, ...]] = ()
 
     def __hash__(self) -> int:
         # ConfigEOS is a singleton
@@ -1296,6 +1299,7 @@ class ConfigEOS(SingletonMixin, SettingsEOSDefaults):
         # the battery profile lookups. Only do it if trace logging is enabled.
         logger.opt(lazy=True).trace("Config setup:\n{config}", config=self._settings_for_log)
         self._log_device_profile_problems()
+        self._log_outdated_environment_variables()
 
     def _settings_for_log(self) -> str:
         """Return the settings as JSON, without the values of credentials."""
@@ -1322,6 +1326,21 @@ class ConfigEOS(SingletonMixin, SettingsEOSDefaults):
         for message in errors:
             logger.error(message)
         for message in warnings:
+            logger.warning(message)
+
+    def _log_outdated_environment_variables(self) -> None:
+        """Warn about environment variables that the configuration ignores.
+
+        Variables of moved or removed settings and of renamed prefixes are not read, see
+        ``configenvironment``. They are logged when they change, not on every settings update.
+        """
+        if self.documentation_mode():
+            return
+        messages = tuple(outdated_environment_variables(os.environ, type(self)))
+        if messages == ConfigEOS._outdated_environment_variables:
+            return
+        ConfigEOS._outdated_environment_variables = messages
+        for message in messages:
             logger.warning(message)
 
     @classmethod

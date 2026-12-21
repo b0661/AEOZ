@@ -18,8 +18,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   to `server/aeoz`, `eosdash_host`, `eosdash_port` and `eosdash_public_url` to `server/aeozdash`,
   and the plan page settings `eosdash/plan` to `applications/aeozdash/plan`. A setting that is
   already set at its new path keeps its value there. Environment variables of the removed
-  settings, e.g. `AEOZ_SERVER__PORT` or `AEOZ_SERVER__EOSDASH_PORT`, are ignored: use
-  `AEOZ_SERVER__AEOZ__...` and `AEOZ_SERVER__AEOZDASH__...` instead.
+  settings, e.g. `AEOZ_SERVER__PORT` or `AEOZ_SERVER__EOSDASH_PORT`, are ignored with a warning
+  at startup: use `AEOZ_SERVER__AEOZ__...` and `AEOZ_SERVER__AEOZDASH__...` instead.
 
 These changes of the behavior, from the sync of the parent project's `main` branch to `c397a90b`
 ([#59](https://github.com/b0661/AEOZ/issues/59)), can need an adjustment of a configuration,
@@ -39,6 +39,10 @@ a client or an automation.
 
 ### Added
 
+- **Warning about ignored environment variables.** At startup the configuration warns about
+  each set environment variable that it no longer reads, and names the one to use instead:
+  variables of settings that a configuration migration moved or removed, e.g.
+  `AEOZ_SERVER__PORT`, and variables with the former prefix `EOS_`.
 - From the sync of the parent project's `main` branch to `c397a90b`
   ([#59](https://github.com/b0661/AEOZ/issues/59)):
   - The battery profile `generic-ev` models AC charging of an electric vehicle with the losses of

@@ -42,6 +42,7 @@ from fastapi.responses import (
 from loguru import logger
 
 from aeoz.adapter.control import ControlAdapter, device_control_clear
+from aeoz.applications.aeoz.api.legacyload import legacy_load_forecast
 from aeoz.config.config import (
     ConfigEOS,
     GeneralSettings,
@@ -49,6 +50,13 @@ from aeoz.config.config import (
     configuration_change,
 )
 from aeoz.config.configabc import is_home_assistant_addon
+from aeoz.config.configsecrets import (
+    is_masked,
+    is_secret_key,
+    mask_value,
+    redact,
+    strip_masked,
+)
 from aeoz.config.readiness import ConfigReadiness, config_readiness
 from aeoz.core.cache import CacheFileStore, cache_clear, cache_load, cache_save
 from aeoz.core.coreabc import (
@@ -96,19 +104,11 @@ from aeoz.prediction.pvforecastpvlib import _cec_inverters, _cec_modules
 from aeoz.server.containerhealthcheck import publish_port
 from aeoz.server.mdns import MdnsAnnouncement
 from aeoz.server.rest.control import router as control_router
-from aeoz.server.rest.eossecrets import (
-    is_masked,
-    is_secret_key,
-    mask_value,
-    redact,
-    strip_masked,
-)
 from aeoz.server.rest.error import (
     EOSProblem,
     create_error_page,
     register_problem_handlers,
 )
-from aeoz.server.rest.legacyload import legacy_load_forecast
 from aeoz.server.rest.measurement import router as measurement_router
 from aeoz.server.rest.presence import router as presence_router
 from aeoz.server.rest.profile import router as profile_router

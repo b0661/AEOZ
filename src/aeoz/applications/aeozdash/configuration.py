@@ -46,13 +46,13 @@ from aeoz.applications.aeozdash.uihints import (
     resolve_form_factory,
 )
 from aeoz.config.config import ConfigEOS
+from aeoz.config.configsecrets import is_secret_key, mask_value, redact
 from aeoz.core.pydantic import (
     ComputedFieldInfo,
     FieldInfo,
     PydanticBaseModel,
     PydanticUndefined,
 )
-from aeoz.server.rest.eossecrets import is_secret_key, mask_value, redact
 
 T = TypeVar("T")
 

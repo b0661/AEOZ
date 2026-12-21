@@ -6,14 +6,14 @@ import pytest
 from fastapi.testclient import TestClient
 
 from aeoz.config.config import ConfigEOS
-from aeoz.server.eos import app
-from aeoz.server.rest.eossecrets import (
+from aeoz.config.configsecrets import (
     MASK,
     is_masked,
     mask_value,
     redact,
     strip_masked,
 )
+from aeoz.server.eos import app
 
 HA_TOKEN = "example-home-assistant-credential"
 TIBBER_TOKEN = "example-tibber-credential"

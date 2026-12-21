@@ -509,7 +509,7 @@ class TestSettingsSnapshot:
 
 
 # ---------------------------------------------------------------------------
-# Plan conversion (controller, EOS server side)
+# Plan conversion (controller, application side)
 # ---------------------------------------------------------------------------
 @dataclass
 class FakeInstruction:

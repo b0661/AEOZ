@@ -41,15 +41,15 @@ def AdminCache(
     """Creates a cache management card.
 
     Args:
-        eos_host (str): The hostname of the EOS server.
-        eos_port (Union[str, int]): The port of the EOS server.
+        eos_host (str): The hostname of the AEOZ application.
+        eos_port (Union[str, int]): The port of the AEOZ application.
         data (Optional[dict]): Incoming data containing action and category for processing.
 
     Returns:
         tuple[str, Union[Card, list[Card]]]: A tuple containing the cache category label and the `Card` UI component.
     """
     server = f"http://{eos_host}:{eos_port}"
-    eos_hostname = "EOS server"
+    eos_hostname = "AEOZ application"
     aeozdash_hostname = "AEOZdash server"
 
     category = "cache"
@@ -148,15 +148,15 @@ def AdminConfig(
     """Creates a configuration management card with save-to-file functionality.
 
     Args:
-        eos_host (str): The hostname of the EOS server.
-        eos_port (Union[str, int]): The port of the EOS server.
+        eos_host (str): The hostname of the AEOZ application.
+        eos_port (Union[str, int]): The port of the AEOZ application.
         data (Optional[dict]): Incoming data containing action and category for processing.
 
     Returns:
         tuple[str, Union[Card, list[Card]]]: A tuple containing the configuration category label and the `Card` UI component.
     """
     server = f"http://{eos_host}:{eos_port}"
-    eos_hostname = "EOS server"
+    eos_hostname = "AEOZ application"
     aeozdash_hostname = "AEOZdash server"
 
     category = "configuration"
@@ -427,15 +427,15 @@ def AdminDatabase(
     """Creates a cache management card.
 
     Args:
-        eos_host (str): The hostname of the EOS server.
-        eos_port (Union[str, int]): The port of the EOS server.
+        eos_host (str): The hostname of the AEOZ application.
+        eos_port (Union[str, int]): The port of the AEOZ application.
         data (Optional[dict]): Incoming data containing action and category for processing.
 
     Returns:
         tuple[str, Union[Card, list[Card]]]: A tuple containing the cache category label and the `Card` UI component.
     """
     server = f"http://{eos_host}:{eos_port}"
-    eos_hostname = "EOS server"
+    eos_hostname = "AEOZ application"
     aeozdash_hostname = "AEOZdash server"
 
     category = "database"
@@ -496,8 +496,8 @@ def Admin(eos_host: str, eos_port: Union[str, int], data: Optional[dict] = None)
     This includes configuration management and other administrative tools.
 
     Args:
-        eos_host (str): The hostname of the EOS server.
-        eos_port (Union[str, int]): The port of the EOS server.
+        eos_host (str): The hostname of the AEOZ application.
+        eos_port (Union[str, int]): The port of the AEOZ application.
         data (Optional[dict], optional): Incoming data to trigger admin actions. Defaults to None.
 
     Returns:

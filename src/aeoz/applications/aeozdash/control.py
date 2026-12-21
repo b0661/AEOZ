@@ -86,7 +86,7 @@ EVENT_DATA_MAX_CHARS = 120
 PLOT_HEIGHT_PX = 240
 LANE_HEIGHT_PX = 36
 # A heatmap column covers the time up to the next reading, but not more than this many typical
-# reading intervals: a longer pause (EOS stopped, device offline) stays a visible gap.
+# reading intervals: a longer pause (AEOZ application stopped, device offline) stays a visible gap.
 HEATMAP_MAX_GAP_INTERVALS = 2.0
 HEATMAP_SINGLE_COLUMN_MS = 60_000.0  # width of the column of the only reading
 DEFAULT_TIMEZONE = "UTC"
@@ -142,7 +142,7 @@ def _get(url: str, **params: Any) -> Any:
     try:
         response = requests.get(url, params=params or None, timeout=REQUEST_TIMEOUT_S)
     except Exception as exc:
-        raise ControlApiError(f"EOS server not reachable: {exc}") from exc
+        raise ControlApiError(f"AEOZ application not reachable: {exc}") from exc
     if response.status_code >= 400:
         raise ControlApiError(f"{response.status_code}: {_detail(response)}")
     return response.json()
@@ -856,8 +856,8 @@ def Control(eos_host: str, eos_port: Union[str, int], data: Optional[dict] = Non
     """Generate the control page: the status of the selected device controller.
 
     Args:
-        eos_host: Host name of the EOS server.
-        eos_port: Port of the EOS server.
+        eos_host: Host name of the AEOZ application.
+        eos_port: Port of the AEOZ application.
         data: ``device_id`` of the selected controller and ``dark`` (``"true"`` for the dark
             theme of the plots).
 

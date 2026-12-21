@@ -624,7 +624,7 @@ def uncreated_config(config_eos: ConfigEOS, monkeypatch: pytest.MonkeyPatch) -> 
 
 
 # ------------------------------------
-# Provide pytest EOS server management
+# Provide pytest AEOZ application management
 # ------------------------------------
 
 

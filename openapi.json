@@ -8,7 +8,7 @@
       "name": "Apache 2.0",
       "url": "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
-    "version": "v0.4.0.dev2612210969486206"
+    "version": "v0.4.0.dev2612211259490518"
   },
   "paths": {
     "/v1/measurement/battery-capacity/{battery_id}": {
@@ -1777,7 +1777,7 @@
           "admin"
         ],
         "summary": "Fastapi Admin Server Restart Post",
-        "description": "Restart the server.\n\nRestart EOS properly by starting a new instance before exiting the old one.",
+        "description": "Restart the server.\n\nRestart the AEOZ application properly by starting a new instance before exiting the old one.",
         "operationId": "fastapi_admin_server_restart_post_v1_admin_server_restart_post",
         "responses": {
           "200": {
@@ -1825,7 +1825,7 @@
           "health"
         ],
         "summary": "Fastapi Health Get",
-        "description": "Health check endpoint to verify that the EOS server is alive.",
+        "description": "Health check endpoint to verify that the AEOZ application is alive.",
         "operationId": "fastapi_health_get_v1_health_get",
         "responses": {
           "200": {
@@ -2179,7 +2179,7 @@
           "logging"
         ],
         "summary": "Fastapi Logging Get Log",
-        "description": "Get structured log entries from the EOS log file.\n\nFilters and returns log entries based on the specified query parameters. The log\nfile is expected to contain newline-delimited JSON entries.\n\nArgs:\n    limit (int): Maximum number of entries to return.\n    level (Optional[str]): Filter logs by severity level (e.g., DEBUG, INFO).\n    contains (Optional[str]): Return only logs that include this string in the message.\n    from_time (Optional[str]): ISO 8601 timestamp to filter logs not older than this.\n        Without a UTC offset, the time is in the location's time zone (UTC without location).\n    to_time (Optional[str]): ISO 8601 timestamp to filter logs not newer than this.\n        Without a UTC offset, the time is in the location's time zone (UTC without location).\n    tail (bool): If True, fetch the most recent matching entries (like `tail`).\n\nReturns:\n    JSONResponse: A JSON list of log entries.\n\nRaises:\n    EOSProblem: 404 if there is no log file, 400 if a filter is invalid.",
+        "description": "Get structured log entries from the log file of the AEOZ application.\n\nFilters and returns log entries based on the specified query parameters. The log\nfile is expected to contain newline-delimited JSON entries.\n\nArgs:\n    limit (int): Maximum number of entries to return.\n    level (Optional[str]): Filter logs by severity level (e.g., DEBUG, INFO).\n    contains (Optional[str]): Return only logs that include this string in the message.\n    from_time (Optional[str]): ISO 8601 timestamp to filter logs not older than this.\n        Without a UTC offset, the time is in the location's time zone (UTC without location).\n    to_time (Optional[str]): ISO 8601 timestamp to filter logs not newer than this.\n        Without a UTC offset, the time is in the location's time zone (UTC without location).\n    tail (bool): If True, fetch the most recent matching entries (like `tail`).\n\nReturns:\n    JSONResponse: A JSON list of log entries.\n\nRaises:\n    EOSProblem: 404 if there is no log file, 400 if a filter is invalid.",
         "operationId": "fastapi_logging_get_log_v1_logging_log_get",
         "parameters": [
           {
@@ -4554,7 +4554,7 @@
           "host": {
             "type": "string",
             "title": "Host",
-            "description": "AEOZdash IP address. Defaults to EOS server IP address.",
+            "description": "AEOZdash IP address. Defaults to the IP address of the AEOZ application.",
             "default": "127.0.0.1",
             "examples": [
               "127.0.0.1",
@@ -10208,7 +10208,7 @@
           "home_assistant_addon": {
             "type": "boolean",
             "title": "Home Assistant Addon",
-            "description": "EOS is running as home assistant add-on."
+            "description": "The AEOZ application is running as a Home Assistant add-on."
           },
           "version": {
             "anyOf": [
@@ -21783,7 +21783,7 @@
               }
             ],
             "title": "Token",
-            "description": "Long-lived access token for the Home Assistant instance. Only required when EOS is not running as a Home Assistant add-on.",
+            "description": "Long-lived access token for the Home Assistant instance. Only required when the AEOZ application is not running as a Home Assistant add-on.",
             "examples": [
               null
             ]
@@ -22958,7 +22958,7 @@
         "properties": {
           "aeoz": {
             "$ref": "#/components/schemas/AEOZServerSettings",
-            "description": "AEOZ energy optimization system (EOS) server settings."
+            "description": "Settings of the AEOZ application server."
           },
           "aeozdash": {
             "$ref": "#/components/schemas/AEOZdashServerSettings",

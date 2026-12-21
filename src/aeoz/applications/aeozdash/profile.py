@@ -217,7 +217,7 @@ def _request(method: str, url: str, **kwargs: Any) -> Any:
     try:
         response = getattr(requests, method)(url, timeout=REQUEST_TIMEOUT_S, **kwargs)
     except Exception as exc:
-        raise ProfileApiError(f"EOS server not reachable: {exc}") from exc
+        raise ProfileApiError(f"AEOZ application not reachable: {exc}") from exc
     if response.status_code >= 400:
         raise ProfileApiError(f"{response.status_code}: {_detail(response)}")
     return response.json()
@@ -1253,8 +1253,8 @@ def Profile(eos_host: str, eos_port: Union[str, int], data: Optional[dict] = Non
     """Generate the device profile page.
 
     Args:
-        eos_host: Host name of the EOS server.
-        eos_port: Port of the EOS server.
+        eos_host: Host name of the AEOZ application.
+        eos_port: Port of the AEOZ application.
         data: Action of the page: ``kind`` (``battery``, ``inverter``),
             ``action`` (``kind``, ``select``, ``preview``, ``save``, ``save_as``,
             ``delete``), ``profile_name``, ``new_name``, ``document`` (JSON) and

@@ -134,7 +134,7 @@ class AEOZdashServerSettings(SettingsBaseModel):
     host: str = Field(
         default=get_default_host(),
         json_schema_extra={
-            "description": "AEOZdash IP address. Defaults to EOS server IP address.",
+            "description": "AEOZdash IP address. Defaults to the IP address of the AEOZ application.",
             "examples": ["127.0.0.1", "localhost"],
         },
     )

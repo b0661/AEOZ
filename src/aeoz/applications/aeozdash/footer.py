@@ -12,7 +12,7 @@ from aeoz.core.coreabc import get_config
 
 
 def get_alive(eos_host: str, eos_port: Union[str, int]) -> str:
-    """Fetch alive information from the specified EOS server.
+    """Fetch alive information from the specified AEOZ application.
 
     Args:
         eos_host (str): The hostname of the server.
@@ -50,7 +50,7 @@ def Footer(eos_host: Optional[str], eos_port: Optional[Union[str, int]], request
     docs_url = urlunsplit(("http", f"{url_host}:{eos_port}", "/docs", "", ""))
     is_alive = False
     if eos_host is None or eos_port is None:
-        alive = "EOS server not given: {eos_host}:{eos_port}"
+        alive = f"AEOZ application not given: {eos_host}:{eos_port}"
     else:
         alive = get_alive(eos_host, eos_port)
         if alive == "alive":

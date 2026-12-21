@@ -68,7 +68,7 @@ class PVForecastHomeAssistantCommonSettings(SettingsBaseModel):
         json_schema_extra={
             "description": (
                 "Long-lived access token for the Home Assistant instance. Only required "
-                "when EOS is not running as a Home Assistant add-on."
+                "when the AEOZ application is not running as a Home Assistant add-on."
             ),
             "examples": [None],
         },

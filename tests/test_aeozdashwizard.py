@@ -30,7 +30,7 @@ from aeoz.optimization.optimization import OptimizationAlgorithm
 
 @pytest.fixture
 def config(config_eos) -> dict[str, Any]:
-    """The default EOS configuration as the EOS server returns it."""
+    """The default EOS configuration as the AEOZ application returns it."""
     return json.loads(config_eos.model_dump_json())
 
 
@@ -175,7 +175,7 @@ class TestWizardSteps:
 
 
 class TestWizardStatus:
-    """What the steps show as still to do: the result of the EOS server."""
+    """What the steps show as still to do: the result of the AEOZ application."""
 
     def test_step_shows_its_area(self):
         readiness = ConfigReadiness(
@@ -238,7 +238,7 @@ class TestWizardPage:
 
     @pytest.fixture
     def eos(self, monkeypatch, config) -> dict[str, list]:
-        """Replace the access to the EOS server; records the calls."""
+        """Replace the access to the AEOZ application; records the calls."""
         calls: dict[str, list] = {"update": [], "save": []}
 
         def save_config(eos_host, eos_port):

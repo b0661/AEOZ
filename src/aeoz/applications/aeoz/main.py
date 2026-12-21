@@ -136,21 +136,21 @@ from aeoz.utils.datetimeutil import (
 
 
 async def save_eos_state() -> None:
-    """Save the EOS server state."""
+    """Save the AEOZ application state."""
     await get_prediction().save()
     await get_measurement().save()
     cache_save()  # keep last
 
 
 async def load_eos_state() -> None:
-    """Load the EOS server state."""
+    """Load the AEOZ application state."""
     cache_load()  # keep first
     await get_measurement().load()
     await get_prediction().load()
 
 
 def terminate_eos() -> None:
-    """Gracefully shut down the EOS server process.
+    """Gracefully shut down the AEOZ application process.
 
     Raises the stop signal in this process, so the handler of Uvicorn starts its normal
     shutdown. On Windows that is ``SIGINT``: a ``CTRL_C_EVENT`` sent with ``os.kill`` to
@@ -162,7 +162,7 @@ def terminate_eos() -> None:
     else:
         os.kill(pid, signal.SIGTERM)  # type: ignore[attr-defined,unused-ignore]
 
-    logger.info(f"🚀 EOS terminated, PID {pid}")
+    logger.info(f"🚀 AEOZ application terminated, PID {pid}")
 
 
 async def save_eos_database() -> None:
@@ -187,25 +187,25 @@ def autosave_config() -> None:
 
 
 async def server_shutdown_task() -> None:
-    """One-shot task for shutting down the EOS server.
+    """One-shot task for shutting down the AEOZ application.
 
     This coroutine performs the following actions:
     1. Ensures the EOS state is saved by calling the save_eos_state function.
-    2. Waits for 5 seconds to allow the EOS server to complete any ongoing tasks.
+    2. Waits for 5 seconds to allow the AEOZ application to complete any ongoing tasks.
     3. Stops the AEOZdash subprocess that the AEOZ application started.
     4. Gracefully shuts down the current process by sending the appropriate signal.
 
     On Windows the process raises SIGINT in itself; on other operating systems it sends
     itself SIGTERM.
 
-    Finally, logs a message indicating that the EOS server has been terminated.
+    Finally, logs a message indicating that the AEOZ application has been terminated.
 
     The task then returns: Uvicorn ends the process on the signal. Raising ``SystemExit`` here
     would leave an exception in the task, logged as "Task exception was never retrieved".
     """
     await save_eos_state()
 
-    # Give the EOS time to finish some work
+    # Give the AEOZ application time to finish some work
     await asyncio.sleep(5)
 
     await stop_aeozdash()
@@ -561,12 +561,12 @@ async def fastapi_admin_database_vacuum_post() -> dict:
 async def fastapi_admin_server_restart_post() -> dict:
     """Restart the server.
 
-    Restart EOS properly by starting a new instance before exiting the old one.
+    Restart the AEOZ application properly by starting a new instance before exiting the old one.
     """
     await save_eos_state()
 
-    # Start a new EOS (Uvicorn) process
-    logger.info("🔄 Restarting the EOS...")
+    # Start a new AEOZ application (Uvicorn) process
+    logger.info("🔄 Restarting the AEOZ application...")
 
     # Force a new process group to make the new process easily distinguishable from the current one
     # Set environment before any subprocess run, to keep custom config dir
@@ -602,14 +602,14 @@ async def fastapi_admin_server_restart_post() -> dict:
             close_fds=True,
             # stdin, stdout, stderr are inherited by default
         )
-    logger.info(f"🚀 EOS restarted, PID {new_process.pid}")
+    logger.info(f"🚀 AEOZ application restarted, PID {new_process.pid}")
 
     # Gracefully shut down this process.
     start_server_shutdown()
 
     # Will be executed because shutdown is delegated to async coroutine
     return {
-        "message": "Restarting the EOS...",
+        "message": "Restarting the AEOZ application...",
         "pid": new_process.pid,
     }
 
@@ -617,14 +617,14 @@ async def fastapi_admin_server_restart_post() -> dict:
 @app.post("/v1/admin/server/shutdown", tags=["admin"])
 async def fastapi_admin_server_shutdown_post() -> dict:
     """Shutdown the server."""
-    logger.info("🔄 Stopping the EOS...")
+    logger.info("🔄 Stopping the AEOZ application...")
 
     # Gracefully shut down this process.
     start_server_shutdown()
 
     # Will be executed because shutdown is delegated to async coroutine
     return {
-        "message": "Stopping the EOS...",
+        "message": "Stopping the AEOZ application...",
         "pid": psutil.Process().pid,
     }
 
@@ -637,7 +637,7 @@ SERVER_STARTED_AT = to_datetime(as_string=True)
 
 @app.get("/v1/health", tags=["health"])
 def fastapi_health_get():  # type: ignore
-    """Health check endpoint to verify that the EOS server is alive."""
+    """Health check endpoint to verify that the AEOZ application is alive."""
     last_run_datetime = get_ems().last_run_datetime
     return JSONResponse(
         {
@@ -681,7 +681,7 @@ REJECTED_SETTING_ERRORS = (KeyError, IndexError, ValueError, TypeError, Attribut
 
 
 # Key of the entity tags of configuration values: a tag tells nothing about a secret in the
-# value, and it is valid only while this EOS runs.
+# value, and it is valid only while this AEOZ application runs.
 _ETAG_KEY = os.urandom(32)
 
 
@@ -979,7 +979,7 @@ def fastapi_logging_get_log(
         False, description="If True, returns the most recent matching entries (tail mode)."
     ),
 ) -> JSONResponse:
-    """Get structured log entries from the EOS log file.
+    """Get structured log entries from the log file of the AEOZ application.
 
     Filters and returns log entries based on the specified query parameters. The log
     file is expected to contain newline-delimited JSON entries.
@@ -2582,7 +2582,7 @@ def _trusted_request_hosts() -> set[str]:
     """Host names that may be taken from a request to address AEOZdash.
 
     The `Host` header is sent by the client and is not trusted. Reflecting it into an
-    absolute redirect would turn every EOS server into an open redirect. Only hosts that
+    absolute redirect would turn the AEOZ application into an open redirect. Only hosts that
     the configuration already knows are accepted. Deployments behind a reverse proxy
     announce their public address by `server.aeozdash.public_url` instead.
 
@@ -2716,9 +2716,9 @@ def setup_eos_config(config_eos: ConfigEOS) -> None:
 
 
 def run_eos() -> None:
-    """Run the EOS server with the specified configurations.
+    """Run the AEOZ application with the specified configurations.
 
-    Starts the EOS server using the Uvicorn ASGI server. Logs an error and exits if
+    Starts the AEOZ application using the Uvicorn ASGI server. Logs an error and exits if
     binding to the host and port fails.
 
     Returns:
@@ -2743,8 +2743,10 @@ def run_eos() -> None:
     # Init the other singletons (besides config_eos)
     singletons_init()
 
-    # Wait for EOS port to be free - e.g. in case of restart
-    wait_for_port_free(config_eos.server.aeoz.port, timeout=120, waiting_app_name="EOS")
+    # Wait for the port of the AEOZ application to be free - e.g. in case of restart
+    wait_for_port_free(
+        config_eos.server.aeoz.port, timeout=120, waiting_app_name="AEOZ application"
+    )
 
     # Normalize log_level to uvicorn log level
     VALID_UVICORN_LEVELS = {"critical", "error", "warning", "info", "debug", "trace"}
@@ -2784,18 +2786,18 @@ def run_eos() -> None:
 
 
 def main() -> None:
-    """Start the EOS server with the specified options.
+    """Start the AEOZ application with the specified options.
 
     Command-line Arguments:
-    --host (str): Host for the EOS server (default: value from config).
-    --port (int): Port for the EOS server (default: value from config).
+    --host (str): Host for the AEOZ application (default: value from config).
+    --port (int): Port for the AEOZ application (default: value from config).
     --log_level (str): Log level for the server console. Options: "critical", "error", "warning", "info", "debug", "trace" (default: "info").
     --reload (bool): Enable or disable auto-reload. Useful for development. Options: True or False (default: False).
     """
     try:
         run_eos()
     except Exception as ex:
-        error_msg = f"Failed to run EOS: {ex}"
+        error_msg = f"Failed to run the AEOZ application: {ex}"
         logger.error(error_msg)
         traceback.print_exc()
         sys.exit(1)

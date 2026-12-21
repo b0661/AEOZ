@@ -1679,7 +1679,7 @@ class SmaStpeControl(ModbusTcpControllerThreadBase[SmaCommand]):
 
 
 # ---------------------------------------------------------------------------
-# Controller (EOS server side)
+# Controller (application side)
 # ---------------------------------------------------------------------------
 class SmaStpe(ControllerBase):
     """SMA Sunny Tripower Smart Energy.

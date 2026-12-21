@@ -285,7 +285,8 @@ class EnergyManagement(
                 trace = "".join(traceback.TracebackException.from_exception(e).format())
                 logger.error(f"Prediction provider {provider_id} update failed:\n{e}\n{trace}")
                 raise PredictionUpdateError(
-                    f"Prediction provider '{provider_id}' failed, see the EOS log."
+                    f"Prediction provider '{provider_id}' failed, "
+                    "see the log of the AEOZ application."
                 ) from None
             finally:
                 EnergyManagement._stage = EnergyManagementStage.IDLE
@@ -406,8 +407,8 @@ class EnergyManagement(
                 EnergyManagement._stage = EnergyManagementStage.IDLE
                 if prediction_failed and prediction_requested:
                     raise PredictionUpdateError(
-                        "At least one enabled prediction provider failed, see the EOS log. "
-                        "The other providers were updated."
+                        "At least one enabled prediction provider failed, "
+                        "see the log of the AEOZ application. The other providers were updated."
                     )
                 logger.info("Energy management run done (predictions updated)")
                 return None

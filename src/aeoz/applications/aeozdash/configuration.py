@@ -392,11 +392,11 @@ def create_config_details(
 
 
 def get_config(eos_host: str, eos_port: Union[str, int]) -> dict[str, Any]:
-    """Fetch configuration data from the specified EOS server.
+    """Fetch configuration data from the specified AEOZ application.
 
     Args:
-        eos_host (str): The hostname of the EOS server.
-        eos_port (Union[str, int]): The port of the EOS server.
+        eos_host (str): The hostname of the AEOZ application.
+        eos_port (Union[str, int]): The port of the AEOZ application.
 
     Returns:
         dict[str, Any]: A dict of configuration data.
@@ -449,7 +449,7 @@ def config_matches_search(config: dict[str, Any], search: str) -> bool:
 
 
 def _fetch_cec_names(kind: str) -> tuple[str, ...]:
-    """Fetch CEC module or inverter names from the EOS server.
+    """Fetch CEC module or inverter names from the AEOZ application.
 
     Cached per kind for the AEOZdash process lifetime — the CEC database
     is static.
@@ -465,7 +465,7 @@ def _fetch_cec_names(kind: str) -> tuple[str, ...]:
 
     if eos_server_address is None:
         logger.warning(
-            f"EOS server address not yet known: `{eos_server_address}`; cannot fetch CEC {kind}"
+            f"AEOZ application address not yet known: `{eos_server_address}`; cannot fetch CEC {kind}"
         )
         return ()
     host, port = eos_server_address
@@ -531,7 +531,7 @@ def config_options(
 
 
 def remember_eos_server(eos_host: str, eos_port: Union[str, int]) -> None:
-    """Remember the address of the EOS server for the lazily loaded options of config values."""
+    """Remember the address of the AEOZ application for the lazily loaded options of config values."""
     global eos_server_address
     eos_server_address = (eos_host, int(eos_port))
 
@@ -566,7 +566,7 @@ class EntryChanged(ValueError):
 
 
 def config_update(eos_host: str, eos_port: Union[str, int], data: dict) -> None:
-    """Set a configuration value on the EOS server.
+    """Set a configuration value on the AEOZ application.
 
     The result is remembered in ``config_update_latest``, so that the configuration card of the
     value shows the error, if any, and stays open when the page is rendered again. All visitors
@@ -578,8 +578,8 @@ def config_update(eos_host: str, eos_port: Union[str, int], data: dict) -> None:
     meanwhile is lost. Otherwise nothing is changed and the card shows the value as it is.
 
     Args:
-        eos_host (str): The hostname of the EOS server.
-        eos_port (Union[str, int]): The port of the EOS server.
+        eos_host (str): The hostname of the AEOZ application.
+        eos_port (Union[str, int]): The port of the AEOZ application.
         data (dict): Request data with the config name in ``key``, the new value in ``value`` and
             optionally the value the form showed in ``shown``.
     """
@@ -684,7 +684,7 @@ def changed_group(
 
 
 def config_entry_change(eos_host: str, eos_port: Union[str, int], data: dict) -> None:
-    """Add or delete one entry of a group of configuration values on the EOS server.
+    """Add or delete one entry of a group of configuration values on the AEOZ application.
 
     The group is read as it is now and changed by this one entry, so entries that were added or
     changed elsewhere since the page was shown are kept. The change is sent with the ``ETag`` of
@@ -694,8 +694,8 @@ def config_entry_change(eos_host: str, eos_port: Union[str, int], data: dict) ->
     The group itself is never remembered for the card: its editor shows the group as it is.
 
     Args:
-        eos_host (str): The hostname of the EOS server.
-        eos_port (Union[str, int]): The port of the EOS server.
+        eos_host (str): The hostname of the AEOZ application.
+        eos_port (Union[str, int]): The port of the AEOZ application.
         data (dict): Request data: the config name in ``key``, the change in ``action``
             (``add_entry`` or ``delete_entry``), and ``entry_key`` and ``entry`` as needed by
             ``changed_group``. ``entry`` is JSON text.
@@ -751,7 +751,7 @@ def _update_error(
 
     Args:
         key (str): Name of the configuration value.
-        server (str): Address of the EOS server.
+        server (str): Address of the AEOZ application.
         err (Exception): The HTTP error.
         response (Any): The response of EOS.
         value (Any): The value sent, shown if EOS gives no details.
@@ -882,8 +882,8 @@ def Configuration(
     """Create a visual representation of the configuration.
 
     Args:
-        eos_host (str): The hostname of the EOS server.
-        eos_port (Union[str, int]): The port of the EOS server.
+        eos_host (str): The hostname of the AEOZ application.
+        eos_port (Union[str, int]): The port of the AEOZ application.
         data (Optional[dict], optional): The search text in ``search``, and the data of a
             config action (``visible`` or ``update``). Defaults to None.
 

@@ -55,7 +55,7 @@ from aeoz.utils.stringutil import str2bool
 
 # Config is the EOS configuration
 # Config uses sysv args for initialisation
-# sysv host and port is set for AEOZdash but expected to be set for the EOS
+# sysv host and port is set for AEOZdash but expected to be set for the AEOZ application
 config_eos = get_config(init=True)
 
 
@@ -87,12 +87,12 @@ parser.add_argument(
 parser.add_argument(
     "--eos-host",
     type=str,
-    help="Host of the EOS server (default: value from config)",
+    help="Host of the AEOZ application (default: value from config)",
 )
 parser.add_argument(
     "--eos-port",
     type=int,
-    help="Port of the EOS server (default: value from config)",
+    help="Port of the AEOZ application (default: value from config)",
 )
 parser.add_argument(
     "--log_level",
@@ -151,7 +151,7 @@ if config_aeozdash["log_level"] in LOGGING_LEVELS:
         f"logging/console_level configuration set by argument to {config_aeozdash['log_level']}"
     )
 
-# Setup EOS server host
+# Setup AEOZ application host
 if args and args.eos_host:
     config_aeozdash["eos_host"] = args.eos_host
 elif config_eos.server.aeoz.host:
@@ -159,7 +159,7 @@ elif config_eos.server.aeoz.host:
 else:
     config_aeozdash["eos_host"] = get_default_host()
 
-# Setup EOS server port
+# Setup AEOZ application port
 if args and args.eos_port:
     config_aeozdash["eos_port"] = args.eos_port
 elif config_eos.server.aeoz.port:
@@ -175,7 +175,7 @@ elif config_eos.server.aeozdash.host:
 else:
     config_aeozdash["aeozdash_host"] = get_default_host()
 
-# - EOS port
+# - AEOZdash port
 if args and args.port:
     config_aeozdash["aeozdash_port"] = args.port
 elif config_eos.server.aeozdash.port:
@@ -265,14 +265,14 @@ logger.info(
 
 
 def eos_server() -> tuple[str, int]:
-    """Retrieves the EOS server host and port configuration.
+    """Retrieves the AEOZ application host and port configuration.
 
     Takes values from `config_eos.server` or default.
 
     Returns:
         tuple[str, int]: A tuple containing:
-            - `eos_host` (str): The EOS server hostname or IP.
-            - `eos_port` (int): The EOS server port.
+            - `eos_host` (str): The AEOZ application hostname or IP.
+            - `eos_port` (int): The AEOZ application port.
     """
     return config_aeozdash["eos_host"], config_aeozdash["eos_port"]
 
@@ -770,8 +770,8 @@ def main() -> None:
     Command-line Arguments:
     --host (str): Host for the AEOZdash server (default: value from config).
     --port (int): Port for the AEOZdash server (default: value from config).
-    --eos-host (str): Host for the EOS server (default: value from config).
-    --eos-port (int): Port for the EOS server (default: value from config).
+    --eos-host (str): Host for the AEOZ application (default: value from config).
+    --eos-port (int): Port for the AEOZ application (default: value from config).
     --log_level (str): Log level for the server. Options: "critical", "error", "warning", "info", "debug", "trace" (default: "info").
     --access_log (bool): Enable or disable access log. Options: True or False (default: False).
     --reload (bool): Enable or disable auto-reload. Useful for development. Options: True or False (default: False).

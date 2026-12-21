@@ -1,5 +1,6 @@
 """Regression tests for browser-facing links in the AEOZdash footer."""
 
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
@@ -33,7 +34,7 @@ def test_footer_docs_link_uses_reachable_host(bind_host, request_host, expected_
     [("alive", "is-online"), ("Connection refused", "is-offline")],
 )
 def test_footer_status_dot(alive, state):
-    """The status dot shows whether the EOS server answers."""
+    """The status dot shows whether the AEOZ application answers."""
     with patch("aeoz.applications.aeozdash.footer.get_alive", return_value=alive):
         footer = BeautifulSoup(to_xml(Footer("127.0.0.1", 8603, "localhost")), "html.parser")
 
@@ -41,3 +42,15 @@ def test_footer_status_dot(alive, state):
     assert dot is not None
     assert state in dot["class"]
     assert dot["aria-hidden"] == "true"
+
+
+def test_footer_names_the_missing_address(monkeypatch):
+    """Without a host the footer shows the address it has, not the placeholders."""
+    config = SimpleNamespace(server=SimpleNamespace(aeoz=SimpleNamespace(host=None, port=8603)))
+    monkeypatch.setattr("aeoz.applications.aeozdash.footer.get_config", lambda: config)
+    with patch("aeoz.applications.aeozdash.footer.get_alive") as health:
+        text = BeautifulSoup(to_xml(Footer(None, 8603, "localhost")), "html.parser").get_text()
+
+    assert "AEOZ application not given: None:8603" in text
+    assert "{eos_host}" not in text
+    health.assert_not_called()

@@ -1872,7 +1872,7 @@ def fetch_preparation_log(server: str) -> tuple[Optional[PreparationLog], Option
 
     Returns:
         The log and None; None and None while there is no log; None and the error otherwise,
-        also if the server does not serve the endpoint (e.g. an EOS server).
+        also if the server does not serve the endpoint (e.g. the EOS server of the parent project).
     """
     try:
         result = requests.get(
@@ -2096,8 +2096,8 @@ def Plan(eos_host: str, eos_port: Union[str, int], data: Optional[dict] = None) 
     """Generates the plan dashboard layout.
 
     Args:
-        eos_host (str): The hostname of the EOS server.
-        eos_port (Union[str, int]): The port of the EOS server.
+        eos_host (str): The hostname of the AEOZ application.
+        eos_port (Union[str, int]): The port of the AEOZ application.
         data (Optional[dict], optional): Incoming data to trigger plan actions. Defaults to None.
 
     Returns:

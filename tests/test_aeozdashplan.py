@@ -123,7 +123,7 @@ class TestPreparationLogCard:
         "status, body, expected_log, expected_error",
         [
             (404, {"title": "Preparation log retrieval failed"}, False, False),
-            # A server without the endpoint, e.g. an EOS server, is an error, not "no log".
+            # A server without the endpoint, e.g. the parent project's EOS server, is an error, not "no log".
             (404, {"detail": "Not Found"}, False, True),
             (500, {"title": "Internal"}, False, True),
             (200, None, True, False),

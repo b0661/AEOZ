@@ -1,6 +1,6 @@
 """Readiness of the configuration: what EOS still needs before it can predict and optimize.
 
-The checks are pure functions of the configuration as the EOS server reports it
+The checks are pure functions of the configuration as the AEOZ application reports it
 (``GET /v1/config``): a nested dictionary of JSON values, including the computed values such as
 ``general.timezone`` or the effective size of a device. They neither read nor change the
 configuration object, so AEOZdash, the REST API and the tests see the same result.
@@ -152,7 +152,7 @@ def config_value(config: ConfigDict, name: str, default: Any = None) -> Any:
     """Return a value of the configuration.
 
     Args:
-        config: The configuration as the EOS server reports it.
+        config: The configuration as the AEOZ application reports it.
         name: Dotted name of the configuration value, e.g. ``general.latitude``.
         default: Value to return if there is no such value.
     """
@@ -216,7 +216,7 @@ def check_location(config: ConfigDict, default_location: Optional[tuple[Any, Any
     """Report what is still to do for the location.
 
     Args:
-        config: The configuration as the EOS server reports it.
+        config: The configuration as the AEOZ application reports it.
         default_location: Default latitude and longitude; still having them is a todo.
     """
     latitude = config_value(config, "general.latitude")
@@ -262,8 +262,8 @@ def check_pv(config: ConfigDict, addon: bool = False) -> list[str]:
     """Report what is still to do for the PV system.
 
     Args:
-        config: The configuration as the EOS server reports it.
-        addon: Whether EOS runs as a Home Assistant add-on.
+        config: The configuration as the AEOZ application reports it.
+        addon: Whether the AEOZ application runs as a Home Assistant add-on.
     """
     provider = config_value(config, "pvforecast.provider")
     if not provider:
@@ -481,8 +481,8 @@ def check_homeassistant(config: ConfigDict, addon: bool) -> list[str]:
     Nothing is to do if the Home Assistant adapter is not selected.
 
     Args:
-        config: The configuration as the EOS server reports it.
-        addon: Whether EOS runs as a Home Assistant add-on.
+        config: The configuration as the AEOZ application reports it.
+        addon: Whether the AEOZ application runs as a Home Assistant add-on.
     """
     providers = config_value(config, "adapter.provider") or []
     if "HomeAssistant" not in providers:
@@ -491,8 +491,8 @@ def check_homeassistant(config: ConfigDict, addon: bool) -> list[str]:
     todo = []
     if not addon:
         todo.append(
-            "EOS does not run as a Home Assistant add-on, so the Home Assistant adapter "
-            "cannot reach Home Assistant. Run EOS as an add-on, or remove HomeAssistant "
+            "The AEOZ application does not run as a Home Assistant add-on, so the Home Assistant "
+            "adapter cannot reach Home Assistant. Run it as an add-on, or remove HomeAssistant "
             "from adapter.provider and send the measurements with PUT /v1/measurement/value."
         )
 
@@ -531,9 +531,9 @@ def config_readiness(
     """Report what EOS still needs, by area.
 
     Args:
-        config: The configuration as the EOS server reports it.
+        config: The configuration as the AEOZ application reports it.
         default_location: Default latitude and longitude of the configuration.
-        addon: Whether EOS runs as a Home Assistant add-on.
+        addon: Whether the AEOZ application runs as a Home Assistant add-on.
     """
     checks: dict[str, Callable[[], list[str]]] = {
         "location": lambda: check_location(config, default_location),

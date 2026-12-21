@@ -51,6 +51,14 @@ _PADE13_NORM_BOUND = 5.371920351148152
 _PADE13_BOUND_2 = _PADE13_NORM_BOUND * _PADE13_NORM_BOUND
 _PADE13_BOUND_8 = (_PADE13_BOUND_2 * _PADE13_BOUND_2) * (_PADE13_BOUND_2 * _PADE13_BOUND_2)
 _PADE13_BOUND_10 = _PADE13_BOUND_8 * _PADE13_BOUND_2
+# ln 2 split as in fdlibm (Cody and Waite): the high part has 32 significant bits, so k * high
+# is exact for every |k| < 2**21, the low part carries the rest. 1/ln 2 rounds k only.
+_LN2_HIGH = 6.93147180369123816490e-01
+_LN2_LOW = 1.90821492927058770002e-10
+_INVERSE_LN2 = 1.44269504088896338700e00
+# exp() of a larger exponent overflows, of a smaller one rounds to 0.
+_EXPONENT_MAX = 709.782712893384
+_EXPONENT_MIN = -745.1332191019412
 
 
 def _rows(array: np.ndarray) -> Matrix:
@@ -220,6 +228,40 @@ def matrix_exponential(a: npt.ArrayLike) -> np.ndarray:
     if not np.isfinite(array).all():
         raise ValueError("The matrix exponential overflows.")
     return array
+
+
+def exponential(value: float) -> float:
+    """Return ``exp(value)``, the same on every CPU.
+
+    ``math.exp`` comes from the C math library, whose result is not guaranteed to be
+    correctly rounded: the last bit may differ between glibc variants, musl and macOS. Here
+    ``value = k * ln 2 + r`` with an integer ``k`` and ``|r| <= ln 2 / 2`` (Cody and Waite),
+    ``exp(r)`` is the Padé 13 approximant of ``matrix_exponential`` (no squaring at this
+    magnitude) and ``exp(value) = exp(r) * 2**k`` (``math.ldexp``, exact while normal). The
+    result is within a few units in the last place of the exact value.
+
+    Args:
+        value: A finite exponent.
+
+    Returns:
+        The exponential; 0 below the smallest subnormal float.
+
+    Raises:
+        ValueError: The value is not finite or its exponential overflows.
+    """
+    if isinstance(value, bool) or not math.isfinite(value):
+        raise ValueError(f"The exponent must be a finite number, got {value!r}.")
+    value = float(value)
+    if value > _EXPONENT_MAX:
+        raise ValueError("The exponential overflows.")
+    if value < _EXPONENT_MIN:
+        return 0.0
+    k = round(value * _INVERSE_LN2)
+    reduced = (value - k * _LN2_HIGH) - k * _LN2_LOW
+    try:
+        return math.ldexp(_exponential([[reduced]])[0][0], k)
+    except OverflowError as error:
+        raise ValueError("The exponential overflows.") from error
 
 
 def matrix_vector_product(a: npt.ArrayLike, x: npt.ArrayLike) -> np.ndarray:

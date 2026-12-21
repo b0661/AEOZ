@@ -1,5 +1,6 @@
 """Tests of the CPU-independent matrix arithmetic of the thermal models."""
 
+import math
 from typing import Any
 
 import numpy as np
@@ -10,6 +11,7 @@ from test_thermaldistribution import air, buffered, building, water
 from aeoz.thermal import thermalmatrix
 from aeoz.thermal.thermaldistribution import _continuous_dynamics
 from aeoz.thermal.thermalmatrix import (
+    exponential,
     matrix_exponential,
     matrix_vector_product,
     solve_linear_system,
@@ -138,6 +140,59 @@ class TestMatrixExponential:
     def test_rejects_invalid_matrices(self, matrix: np.ndarray, message: str) -> None:
         with pytest.raises(ValueError, match=message):
             matrix_exponential(matrix)
+
+
+class TestExponential:
+    """The exponential of one value, without the C math library."""
+
+    def test_agrees_with_math_exp_to_two_units_in_the_last_place(self) -> None:
+        for value in np.linspace(-745.0, 709.0, 2909).tolist() + [1e-300, -1e-300]:
+            expected = math.exp(value)
+            assert abs(exponential(value) - expected) <= 2 * math.ulp(expected), value
+
+    def test_the_decay_factors_of_the_thermal_models(self) -> None:
+        """The decay of a room mass step and of an emitter interval, to the last bits."""
+        for value in (-0.8 / 8.0 / 60, -0.8 / 8.0 / 12, -150.0 * 900 / 400_000):
+            assert abs(exponential(value) - math.exp(value)) <= math.ulp(math.exp(value))
+
+    def test_zero_gives_one_exactly(self) -> None:
+        assert exponential(0.0) == 1.0
+
+    def test_below_the_smallest_subnormal_gives_zero(self) -> None:
+        assert exponential(-746.0) == 0.0
+        assert exponential(-1e300) == 0.0
+
+    def test_uses_python_floats_only(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        expected = exponential(-3.7)
+
+        class NoNumpy:
+            def __getattr__(self, name: str) -> Any:
+                raise AssertionError(f"numpy.{name} used by the CPU-independent core")
+
+        class NoExp:
+            def __getattr__(self, name: str) -> Any:
+                if name in ("exp", "expm1", "log", "pow"):
+                    raise AssertionError(f"math.{name} used by the CPU-independent core")
+                return getattr(math, name)
+
+        monkeypatch.setattr(thermalmatrix, "np", NoNumpy())
+        monkeypatch.setattr(thermalmatrix, "math", NoExp())
+        assert exponential(-3.7) == expected
+        assert type(expected) is float
+
+    @pytest.mark.parametrize(
+        ("value", "message"),
+        [
+            (710.0, "overflows"),
+            (math.inf, "finite"),
+            (-math.inf, "finite"),
+            (math.nan, "finite"),
+            (True, "finite"),
+        ],
+    )
+    def test_rejects_invalid_exponents(self, value: float, message: str) -> None:
+        with pytest.raises(ValueError, match=message):
+            exponential(value)
 
 
 class TestMatrixVectorProduct:

@@ -31,6 +31,7 @@ from aeoz.optimization.ohmrakel42.ohmrakel42tailvalue import (
 )
 from aeoz.optimization.ohmrakel42.ohmrakel42terminalvalue import ValueCurve
 from aeoz.utils.datetimeutil import DateTime, to_datetime
+from aeoz.utils.interpolation import interpolate
 
 # Shortfall of a vehicle target below which it counts as reached [percentage points].
 VEHICLE_TARGET_TOLERANCE_PCT = 0.1
@@ -162,10 +163,10 @@ def terminal_value_of(
             window_slots=task.objective.terminal_value.window_slots,
         )
         if curve.operating_eur.size:
-            operating = float(np.interp(terminal_energy_wh, curve.energy_wh, curve.operating_eur))
+            operating = float(interpolate(terminal_energy_wh, curve.energy_wh, curve.operating_eur))
         if curve.continuation_eur.size:
             continuation = float(
-                np.interp(terminal_energy_wh, curve.energy_wh, curve.continuation_eur)
+                interpolate(terminal_energy_wh, curve.energy_wh, curve.continuation_eur)
             )
         plan = tuple(tail_plan(curve, terminal_energy_wh, control_hours))
         diagnostics = tail_diagnostics(curve)

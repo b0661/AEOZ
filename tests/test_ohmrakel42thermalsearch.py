@@ -557,6 +557,39 @@ class TestDeviceSearch:
             checked += 1
         assert checked > 0
 
+    def test_the_last_bits_of_the_solver_do_not_reach_the_plan(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """HiGHS may return other last bits on another platform for the same program (#30)."""
+        from aeoz.optimization.ohmrakel42 import ohmrakel42heatplan as heatplan
+        from aeoz.optimization.ohmrakel42.ohmrakel42searchmoves import MoveContext
+
+        problem, objective = _cold_house(1e5)
+        plan = Plan.idle(problem)
+        real = heatplan.linprog
+
+        def candidate(ulps: int) -> np.ndarray:
+            def perturbed(*args: Any, **kwargs: Any) -> Any:
+                result = real(*args, **kwargs)
+                x = np.array(result.x)
+                for _ in range(abs(ulps)):
+                    x = np.nextafter(x, np.inf if ulps > 0 else -np.inf)
+                result.x = x
+                return result
+
+            monkeypatch.setattr(heatplan, "linprog", perturbed)
+            found = MoveContext(problem, objective, SearchSettings()).plan_thermal(
+                plan, simulate(problem, plan), 0
+            )
+            assert found is not None
+            return found.thermal_heat_w[0]
+
+        reference = candidate(0)
+        assert np.any(reference > 0.0)
+        for ulps in (-3, -1, 1, 3):
+            assert np.array_equal(candidate(ulps), reference)
+
     def test_a_failing_solver_keeps_the_plan_and_is_counted(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
@@ -1041,3 +1074,28 @@ def test_heats_a_cold_room_without_a_minimum_modulation_map(limit_w: Optional[fl
     rooms = result.thermal.temperature_c[0][:, 0]
     assert rooms[-1] >= 20.0 - 1e-3
     assert found.objective.total_eur < 0.5 * found.start_objective.total_eur
+
+
+class TestSnapHeat:
+    """The solution of the heat program on a grid or on the levels of its slot."""
+
+    def test_heat_near_a_level_becomes_the_level(self) -> None:
+        from aeoz.optimization.ohmrakel42.ohmrakel42heatplan import snap_heat
+
+        levels = np.array([[0.0, 750.3, 1500.6, 3001.2]] * 4)
+        counts = np.array([4, 4, 4, 4])
+        top = np.array([3001.2, 3001.2, 3001.2, 0.0])
+        heat = np.array([1500.6 - 1e-9, 3001.2 + 1e-9, 4e-4, 900.0])
+        assert snap_heat(heat, levels, counts, top).tolist() == [1500.6, 3001.2, 0.0, 0.0]
+
+    def test_other_heat_is_rounded_to_the_grid(self) -> None:
+        from aeoz.optimization.ohmrakel42.ohmrakel42heatplan import (
+            HEAT_GRID_W,
+            snap_heat,
+        )
+
+        levels, counts, top = np.array([[0.0, 3000.0]]), np.array([2]), np.array([3000.0])
+        for heat in (1888.5984121030626, 1888.5984121030642, 1888.59841):
+            snapped = snap_heat(np.array([heat]), levels, counts, top)
+            assert snapped.tolist() == [1888.59375]
+            assert snapped[0] / HEAT_GRID_W == int(snapped[0] / HEAT_GRID_W)

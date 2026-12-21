@@ -21,6 +21,7 @@ from typing import Optional
 import numpy as np
 
 from aeoz.optimization.ohmrakel42.ohmrakel42jit import njit
+from aeoz.utils.interpolation import interpolate
 
 # Resolution of the dense tables: one value per percent, index 0 ... 100.
 TABLE_POINTS = 101
@@ -63,7 +64,7 @@ def _dense_curve(curve: tuple[tuple[float, float], ...]) -> np.ndarray:
     """Interpolate an efficiency curve at every power percent 0 ... 100."""
     fractions, efficiencies = zip(*curve)
     grid = np.linspace(0.0, 1.0, TABLE_POINTS)
-    return np.asarray(np.interp(grid, fractions, efficiencies), dtype=float)
+    return np.asarray(interpolate(grid, fractions, efficiencies), dtype=float)
 
 
 @dataclass(frozen=True, slots=True)

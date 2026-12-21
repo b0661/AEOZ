@@ -61,6 +61,7 @@ from aeoz.thermal.thermalmodels import (
     ThermalBuildingRC2Parameters,
     ThermalComfortBand,
 )
+from aeoz.utils.interpolation import interpolate
 
 # Number of operating points per slot that the table has room for.
 MAX_OPERATING_POINTS = 16
@@ -340,8 +341,8 @@ def build_thermal_device(
             uncut_heat = heat
             heat, power = _within_electric_limit(heat, power, compressor_w)
             if rates is not None and heat:
-                rate = list(np.interp(heat, uncut_heat, rate))
-                extra = list(np.interp(heat, uncut_heat, extra))
+                rate = list(interpolate(heat, uncut_heat, rate))
+                extra = list(interpolate(heat, uncut_heat, extra))
         count[slot] = len(heat)
         if heat:
             points[slot, : len(heat)] = heat

@@ -130,6 +130,16 @@ a client or an automation.
 
 ### Fixed
 
+- OHMRAKEL42 heat planning gives the same plan on macOS (arm64) as on Linux and Windows. The
+  linear program of the heat plan (HiGHS) and `numpy.interp` are compiled code whose last bits
+  differ between platforms (the macOS builds fuse multiply-add), and the thermal preparation took
+  `exp` from the C math library; such a bit could change the search and the plan. The heat of
+  the program is now rounded to 1/64 W (or set to a heat level of the slot), the program holds
+  the room 0.001 K inside the comfort band and above the protection minimum so that the rounding
+  does not leave them, and the interpolations and the exponential use separately rounded
+  operations. Heat pump plans can heat a little more than before (the costs of the test houses
+  rose by up to 0.015 %)
+  ([#30](https://github.com/b0661/AEOZ/issues/30)).
 - Texts of the AEOZ application and AEOZdash name the AEOZ application instead of the removed
   EOS server, among them the command line help, the setup wizard, the Admin page and the
   `message` of `POST /v1/admin/server/restart` and `POST /v1/admin/server/shutdown`

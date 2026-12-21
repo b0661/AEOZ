@@ -39,6 +39,10 @@ for the hours of slot ``t`` (as ``thermal.comfort_hours`` measures it). The prog
 feasible (slacks), so the solution is the optimum of the model; whether it is also better for the
 true objective is decided by the guard of the search (``DeviceSearch._consider``), which takes a
 candidate only if the exact objective falls.
+
+The heat of the solution is rounded to a fixed grid (``snap_heat``), so the last bits of the
+solver, which differ between platforms, do not reach the plan; the program holds the room a
+small margin (``BAND_MARGIN_K``) inside the bands so that the rounding does not leave them.
 """
 
 from concurrent.futures import ThreadPoolExecutor
@@ -57,8 +61,20 @@ from aeoz.optimization.ohmrakel42.devices.ohmrakel42thermal import (
     clip_heat_plan,
 )
 
-# Heat below this power counts as numerical dust of the solver and is set to 0 [W].
-DUST_HEAT_W = 1e-3
+# The solution of the program is rounded to this grid of heat [W], a power of two so that the
+# rounding is exact; heat within half of it from a heat level of the slot (``heat_levels``) or
+# from its highest heat becomes that value. HiGHS is compiled code whose last bits differ between
+# platforms (fused multiply-add, other compilers) for the same program; the search compares
+# objectives exactly, so a difference of one bit can give another plan. The difference is
+# around 1e-12 W; the grid makes it count only when a value lies that close to a boundary of the
+# rounding. Heat near 0 (dust of the solver) becomes 0, which is a level of every slot.
+HEAT_GRID_W = 2.0**-6
+
+# The program holds the room this far inside the comfort band and above the protection minimum
+# [K] (at most a quarter of the width of the band). The program often holds the room exactly at
+# a bound; the rounding of the heat to ``HEAT_GRID_W`` moves the room by about 1e-5 K, which the
+# exact objective would price as a violation of the band.
+BAND_MARGIN_K = 1e-3
 
 # HiGHS keeps thread-local state of its task scheduler that crashes the process (access violation,
 # seen as a segmentation fault in the tests) when a thread that solved ends or when solves run
@@ -93,6 +109,32 @@ def heat_levels(unit: ThermalParams) -> tuple[np.ndarray, np.ndarray]:
         levels[slot, : row.size] = row
         levels[slot, row.size :] = row[-1]
     return levels, counts
+
+
+def snap_heat(
+    heat_w: np.ndarray, levels: np.ndarray, counts: np.ndarray, top_w: np.ndarray
+) -> np.ndarray:
+    """Return the heat of the program on the grid ``HEAT_GRID_W`` or on a level of its slot [W].
+
+    Heat within half a grid step from a level of its slot or from the highest heat of the slot
+    becomes that value exactly, the rest is rounded to the nearest multiple of the grid step;
+    the result lies in 0 ... highest heat of the slot.
+
+    Args:
+        heat_w: Heat per slot as the solver returned it [W].
+        levels: ``(slots, levels)`` heat levels, see ``heat_levels``.
+        counts: Number of levels per slot.
+        top_w: Highest heat per slot [W].
+    """
+    scale = 1.0 / HEAT_GRID_W
+    snapped = np.rint(np.asarray(heat_w, dtype=float) * scale) / scale
+    for slot, value in enumerate(heat_w):
+        targets = np.append(levels[slot, : int(counts[slot])], top_w[slot])
+        distance = np.abs(targets - value)
+        nearest = int(np.argmin(distance))
+        if distance[nearest] <= 0.5 * HEAT_GRID_W:
+            snapped[slot] = targets[nearest]
+    return np.clip(snapped, 0.0, top_w)
 
 
 def first_heat_w(unit: ThermalParams) -> np.ndarray:
@@ -283,10 +325,11 @@ def plan_heat(
         band = min(slot + 1, slots - 1)
         room = t0 + slot
         under = [(un0 + slot, -1.0)] + ([(un1 + slot, -1.0), (un2 + slot, -1.0)] if tiered else [])
-        inequality.add([(room, -1.0), *under], -unit.comfort_min_c[band])
-        inequality.add([(room, 1.0), (ov0 + slot, -1.0)], unit.comfort_max_c[band])
+        margin = min(BAND_MARGIN_K, 0.25 * (unit.comfort_max_c[band] - unit.comfort_min_c[band]))
+        inequality.add([(room, -1.0), *under], -(unit.comfort_min_c[band] + margin))
+        inequality.add([(room, 1.0), (ov0 + slot, -1.0)], unit.comfort_max_c[band] - margin)
         if np.isfinite(protection[band]):
-            inequality.add([(room, -1.0), (pr0 + slot, -1.0)], -protection[band])
+            inequality.add([(room, -1.0), (pr0 + slot, -1.0)], -(protection[band] + BAND_MARGIN_K))
         for tier, (variable, _) in enumerate(under):
             cost[variable] = hours[slot] * comfort_price * unit.under_weight[band, tier]  # type: ignore[index]
         cost[ov0 + slot] = hours[slot] * comfort_price
@@ -342,7 +385,6 @@ def plan_heat(
             result.message,
         )
         return None
-    heat = np.clip(result.x[q0 : q0 + slots], 0.0, top)
-    heat[heat < DUST_HEAT_W] = 0.0
+    heat = snap_heat(result.x[q0 : q0 + slots], levels, counts, top)
     clipped = clip_heat_plan(unit, heat)
     return clipped, int(np.count_nonzero(np.abs(clipped - heat) > 1e-6))

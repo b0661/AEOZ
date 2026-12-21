@@ -4,7 +4,7 @@
   "optimization_solution": {
    "comment": "OHMRAKEL42 optimization solution.",
    "fitness_score": [
-    1.7249350942552306
+    1.7251840402996383
    ],
    "generated_at": "<masked>",
    "id": "optimization-ohmrakel42@<now>",
@@ -14,8 +14,8 @@
       "date_time": "2026-09-16T10:00:00+02:00",
       "elec_price_amt_kwh": 0.228,
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
-      "hp1_planned_electric_w": 810.001557152098,
-      "hp1_planned_heat_w": 2810.305574604511,
+      "hp1_planned_electric_w": 809.7852653631285,
+      "hp1_planned_heat_w": 2809.53125,
       "hp1_presence_comfort_weight": 0.95,
       "hp1_presence_probability": 0.95,
       "hp1_room_temperature_c": 20.8,
@@ -27,11 +27,11 @@
       "date_time": "2026-09-16T11:00:00+02:00",
       "elec_price_amt_kwh": 0.2212,
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
-      "hp1_planned_electric_w": 552.5414558947102,
-      "hp1_planned_heat_w": 1888.5984121030626,
+      "hp1_planned_electric_w": 552.4441340782123,
+      "hp1_planned_heat_w": 1888.25,
       "hp1_presence_comfort_weight": 0.95,
       "hp1_presence_probability": 0.95,
-      "hp1_room_temperature_c": 23.0,
+      "hp1_room_temperature_c": 22.998992185699723,
       "loadforecast_energy_wh": 1063.91,
       "pvforecast_ac_energy_wh": 1043.25,
       "weather_air_temp_celcius": 4.0
@@ -40,11 +40,11 @@
       "date_time": "2026-09-16T12:00:00+02:00",
       "elec_price_amt_kwh": 0.20929999999999999,
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
-      "hp1_planned_electric_w": 528.5080324228248,
-      "hp1_planned_heat_w": 1802.5587560737129,
+      "hp1_planned_electric_w": 528.4217877094973,
+      "hp1_planned_heat_w": 1802.25,
       "hp1_presence_comfort_weight": 0.02,
       "hp1_presence_probability": 0.02,
-      "hp1_room_temperature_c": 23.0,
+      "hp1_room_temperature_c": 22.998996976457246,
       "loadforecast_energy_wh": 1320.56,
       "pvforecast_ac_energy_wh": 1106.74,
       "weather_air_temp_celcius": 4.0
@@ -57,7 +57,7 @@
       "hp1_planned_heat_w": 0.0,
       "hp1_presence_comfort_weight": 0.02,
       "hp1_presence_probability": 0.02,
-      "hp1_room_temperature_c": 23.0,
+      "hp1_room_temperature_c": 22.998999903114075,
       "loadforecast_energy_wh": 1132.03,
       "pvforecast_ac_energy_wh": 1161.69,
       "weather_air_temp_celcius": 4.0
@@ -70,7 +70,7 @@
       "hp1_planned_heat_w": 0.0,
       "hp1_presence_comfort_weight": 0.02,
       "hp1_presence_probability": 0.02,
-      "hp1_room_temperature_c": 20.75038988984217,
+      "hp1_room_temperature_c": 20.74974928833648,
       "loadforecast_energy_wh": 1163.67,
       "pvforecast_ac_energy_wh": 6018.82,
       "weather_air_temp_celcius": 4.0
@@ -79,11 +79,11 @@
       "date_time": "2026-09-16T15:00:00+02:00",
       "elec_price_amt_kwh": 0.2004,
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
-      "hp1_planned_electric_w": 926.2481218359092,
-      "hp1_planned_heat_w": 3119.0682761725543,
+      "hp1_planned_electric_w": 926.119937150838,
+      "hp1_planned_heat_w": 3118.609375,
       "hp1_presence_comfort_weight": 0.02,
       "hp1_presence_probability": 0.02,
-      "hp1_room_temperature_c": 19.606842350519464,
+      "hp1_room_temperature_c": 19.606360049872606,
       "loadforecast_energy_wh": 1176.82,
       "pvforecast_ac_energy_wh": 5519.07,
       "weather_air_temp_celcius": 4.0
@@ -92,11 +92,11 @@
       "date_time": "2026-09-16T16:00:00+02:00",
       "elec_price_amt_kwh": 0.2198,
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
-      "hp1_planned_electric_w": 519.5758579606123,
-      "hp1_planned_heat_w": 1770.581571498992,
+      "hp1_planned_electric_w": 519.5094273743017,
+      "hp1_planned_heat_w": 1770.34375,
       "hp1_presence_comfort_weight": 0.02,
       "hp1_presence_probability": 0.02,
-      "hp1_room_temperature_c": 23.0,
+      "hp1_room_temperature_c": 22.998992531082948,
       "loadforecast_energy_wh": 1216.22,
       "pvforecast_ac_energy_wh": 3969.88,
       "weather_air_temp_celcius": 4.0
@@ -105,11 +105,11 @@
       "date_time": "2026-09-16T17:00:00+02:00",
       "elec_price_amt_kwh": 0.22699999999999998,
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
-      "hp1_planned_electric_w": 500.1029810886782,
-      "hp1_planned_heat_w": 1700.8686722974678,
+      "hp1_planned_electric_w": 500.0436452513967,
+      "hp1_planned_heat_w": 1700.65625,
       "hp1_presence_comfort_weight": 0.95,
       "hp1_presence_probability": 0.95,
-      "hp1_room_temperature_c": 23.0,
+      "hp1_room_temperature_c": 22.99898971955612,
       "loadforecast_energy_wh": 1103.78,
       "pvforecast_ac_energy_wh": 3017.96,
       "weather_air_temp_celcius": 4.0
@@ -118,11 +118,11 @@
       "date_time": "2026-09-16T18:00:00+02:00",
       "elec_price_amt_kwh": 0.2997,
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
-      "hp1_planned_electric_w": 483.32403267474103,
-      "hp1_planned_heat_w": 1640.8000369755728,
+      "hp1_planned_electric_w": 483.2707751396648,
+      "hp1_planned_heat_w": 1640.609375,
       "hp1_presence_comfort_weight": 0.95,
       "hp1_presence_probability": 0.95,
-      "hp1_room_temperature_c": 23.0,
+      "hp1_room_temperature_c": 22.99899090527392,
       "loadforecast_energy_wh": 1129.12,
       "pvforecast_ac_energy_wh": 1943.07,
       "weather_air_temp_celcius": 4.0
@@ -131,11 +131,11 @@
       "date_time": "2026-09-16T19:00:00+02:00",
       "elec_price_amt_kwh": 0.3195,
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
-      "hp1_planned_electric_w": 25.298266985678307,
-      "hp1_planned_heat_w": 68.57608915576755,
+      "hp1_planned_electric_w": 25.543991503724396,
+      "hp1_planned_heat_w": 69.40625,
       "hp1_presence_comfort_weight": 0.95,
       "hp1_presence_probability": 0.95,
-      "hp1_room_temperature_c": 23.0,
+      "hp1_room_temperature_c": 22.998993588603305,
       "loadforecast_energy_wh": 1178.71,
       "pvforecast_ac_energy_wh": 1007.17,
       "weather_air_temp_celcius": 4.0
@@ -144,11 +144,11 @@
       "date_time": "2026-09-16T20:00:00+02:00",
       "elec_price_amt_kwh": 0.3081,
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
-      "hp1_planned_electric_w": 25.298266985678307,
-      "hp1_planned_heat_w": 68.57608915576755,
+      "hp1_planned_electric_w": 25.543991503724396,
+      "hp1_planned_heat_w": 69.40625,
       "hp1_presence_comfort_weight": 0.95,
       "hp1_presence_probability": 0.95,
-      "hp1_room_temperature_c": 21.02105379603981,
+      "hp1_room_temperature_c": 21.021354900933463,
       "loadforecast_energy_wh": 1050.98,
       "pvforecast_ac_energy_wh": 319.67,
       "weather_air_temp_celcius": 4.0
@@ -157,11 +157,11 @@
       "date_time": "2026-09-16T21:00:00+02:00",
       "elec_price_amt_kwh": 0.2969,
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
-      "hp1_planned_electric_w": 175.12154218129524,
-      "hp1_planned_heat_w": 535.3206796128887,
+      "hp1_planned_electric_w": 175.26367623952515,
+      "hp1_planned_heat_w": 535.828125,
       "hp1_presence_comfort_weight": 0.95,
       "hp1_presence_probability": 0.95,
-      "hp1_room_temperature_c": 20.000000000000004,
+      "hp1_room_temperature_c": 20.00099475387508,
       "loadforecast_energy_wh": 988.56,
       "pvforecast_ac_energy_wh": 7.88,
       "weather_air_temp_celcius": 4.0
@@ -170,11 +170,11 @@
       "date_time": "2026-09-16T22:00:00+02:00",
       "elec_price_amt_kwh": 0.2921,
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
-      "hp1_planned_electric_w": 187.0486531130971,
-      "hp1_planned_heat_w": 608.8284661089842,
+      "hp1_planned_electric_w": 187.17629335428308,
+      "hp1_planned_heat_w": 609.265625,
       "hp1_presence_comfort_weight": 0.95,
       "hp1_presence_probability": 0.95,
-      "hp1_room_temperature_c": 20.000000000000007,
+      "hp1_room_temperature_c": 20.001002868692375,
       "loadforecast_energy_wh": 912.38,
       "pvforecast_ac_energy_wh": 0.0,
       "weather_air_temp_celcius": 4.0
@@ -183,11 +183,11 @@
       "date_time": "2026-09-16T23:00:00+02:00",
       "elec_price_amt_kwh": 0.27799999999999997,
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
-      "hp1_planned_electric_w": 205.54239005167838,
-      "hp1_planned_heat_w": 672.1669941422156,
+      "hp1_planned_electric_w": 205.65841698673185,
+      "hp1_planned_heat_w": 672.5625,
       "hp1_presence_comfort_weight": 0.95,
       "hp1_presence_probability": 0.95,
-      "hp1_room_temperature_c": 20.000000000000007,
+      "hp1_room_temperature_c": 20.000994119212358,
       "loadforecast_energy_wh": 704.61,
       "pvforecast_ac_energy_wh": 0.0,
       "weather_air_temp_celcius": 4.0
@@ -196,11 +196,11 @@
       "date_time": "2026-09-17T00:00:00+02:00",
       "elec_price_amt_kwh": 0.3384,
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
-      "hp1_planned_electric_w": 221.4776552985211,
-      "hp1_planned_heat_w": 726.7431053903703,
+      "hp1_planned_electric_w": 221.58032326582872,
+      "hp1_planned_heat_w": 727.09375,
       "hp1_presence_comfort_weight": 0.95,
       "hp1_presence_probability": 0.95,
-      "hp1_room_temperature_c": 20.000000000000007,
+      "hp1_room_temperature_c": 20.00100302135422,
       "loadforecast_energy_wh": 516.37,
       "pvforecast_ac_energy_wh": 0.0,
       "weather_air_temp_celcius": 4.0
@@ -209,11 +209,11 @@
       "date_time": "2026-09-17T01:00:00+02:00",
       "elec_price_amt_kwh": 0.3318,
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
-      "hp1_planned_electric_w": 235.20839448501178,
-      "hp1_planned_heat_w": 773.7690153927022,
+      "hp1_planned_electric_w": 235.29885140246742,
+      "hp1_planned_heat_w": 774.078125,
       "hp1_presence_comfort_weight": 0.95,
       "hp1_presence_probability": 0.95,
-      "hp1_room_temperature_c": 20.000000000000007,
+      "hp1_room_temperature_c": 20.0010075362119,
       "loadforecast_energy_wh": 868.05,
       "pvforecast_ac_energy_wh": 0.0,
       "weather_air_temp_celcius": 4.0
@@ -222,11 +222,11 @@
       "date_time": "2026-09-17T02:00:00+02:00",
       "elec_price_amt_kwh": 0.3284,
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
-      "hp1_planned_electric_w": 247.03958748286738,
-      "hp1_planned_heat_w": 814.2892386363847,
+      "hp1_planned_electric_w": 247.11957562267227,
+      "hp1_planned_heat_w": 814.5625,
       "hp1_presence_comfort_weight": 0.95,
       "hp1_presence_probability": 0.95,
-      "hp1_room_temperature_c": 20.000000000000007,
+      "hp1_room_temperature_c": 20.00100641041081,
       "loadforecast_energy_wh": 694.34,
       "pvforecast_ac_energy_wh": 0.0,
       "weather_air_temp_celcius": 4.0
@@ -235,11 +235,11 @@
       "date_time": "2026-09-17T03:00:00+02:00",
       "elec_price_amt_kwh": 0.32830000000000004,
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
-      "hp1_planned_electric_w": 257.2340224547477,
-      "hp1_planned_heat_w": 849.2037887564493,
+      "hp1_planned_electric_w": 257.30722692621043,
+      "hp1_planned_heat_w": 849.453125,
       "hp1_presence_comfort_weight": 0.95,
       "hp1_presence_probability": 0.95,
-      "hp1_room_temperature_c": 20.000000000000007,
+      "hp1_room_temperature_c": 20.00100285777751,
       "loadforecast_energy_wh": 608.79,
       "pvforecast_ac_energy_wh": 0.0,
       "weather_air_temp_celcius": 4.0
@@ -248,11 +248,11 @@
       "date_time": "2026-09-17T04:00:00+02:00",
       "elec_price_amt_kwh": 0.3289,
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
-      "hp1_planned_electric_w": 266.01813276507056,
-      "hp1_planned_heat_w": 879.2881691596706,
+      "hp1_planned_electric_w": 266.0849118365922,
+      "hp1_planned_heat_w": 879.515625,
       "hp1_presence_comfort_weight": 0.95,
       "hp1_presence_probability": 0.95,
-      "hp1_room_temperature_c": 20.000000000000007,
+      "hp1_room_temperature_c": 20.001007394707052,
       "loadforecast_energy_wh": 556.31,
       "pvforecast_ac_energy_wh": 0.0,
       "weather_air_temp_celcius": 4.0
@@ -261,11 +261,11 @@
       "date_time": "2026-09-17T05:00:00+02:00",
       "elec_price_amt_kwh": 0.33340000000000003,
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
-      "hp1_planned_electric_w": 273.5870263974063,
-      "hp1_planned_heat_w": 905.2105980935505,
+      "hp1_planned_electric_w": 273.6441435346834,
+      "hp1_planned_heat_w": 905.40625,
       "hp1_presence_comfort_weight": 0.95,
       "hp1_presence_probability": 0.95,
-      "hp1_room_temperature_c": 20.000000000000007,
+      "hp1_room_temperature_c": 20.001013619672086,
       "loadforecast_energy_wh": 488.89,
       "pvforecast_ac_energy_wh": 0.0,
       "weather_air_temp_celcius": 4.0
@@ -274,11 +274,11 @@
       "date_time": "2026-09-17T06:00:00+02:00",
       "elec_price_amt_kwh": 0.32899999999999996,
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
-      "hp1_planned_electric_w": 280.1088195891755,
-      "hp1_planned_heat_w": 927.5468507544201,
+      "hp1_planned_electric_w": 280.16412287593107,
+      "hp1_planned_heat_w": 927.734375,
       "hp1_presence_comfort_weight": 0.95,
       "hp1_presence_probability": 0.95,
-      "hp1_room_temperature_c": 20.000000000000007,
+      "hp1_room_temperature_c": 20.00100362149767,
       "loadforecast_energy_wh": 506.91,
       "pvforecast_ac_energy_wh": 0.0,
       "weather_air_temp_celcius": 4.0
@@ -287,11 +287,11 @@
       "date_time": "2026-09-17T07:00:00+02:00",
       "elec_price_amt_kwh": 0.3302,
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
-      "hp1_planned_electric_w": 285.7283709400483,
-      "hp1_planned_heat_w": 946.7930480996898,
+      "hp1_planned_electric_w": 285.7750669227188,
+      "hp1_planned_heat_w": 946.953125,
       "hp1_presence_comfort_weight": 0.95,
       "hp1_presence_probability": 0.95,
-      "hp1_room_temperature_c": 20.00000000000001,
+      "hp1_room_temperature_c": 20.001012035677206,
       "loadforecast_energy_wh": 804.89,
       "pvforecast_ac_energy_wh": 5.04,
       "weather_air_temp_celcius": 4.0
@@ -300,11 +300,11 @@
       "date_time": "2026-09-17T08:00:00+02:00",
       "elec_price_amt_kwh": 0.3042,
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
-      "hp1_planned_electric_w": 290.57049893407134,
-      "hp1_planned_heat_w": 963.376676422536,
+      "hp1_planned_electric_w": 290.6161145542365,
+      "hp1_planned_heat_w": 963.53125,
       "hp1_presence_comfort_weight": 0.95,
       "hp1_presence_probability": 0.95,
-      "hp1_room_temperature_c": 20.00000000000001,
+      "hp1_room_temperature_c": 20.00100145394599,
       "loadforecast_energy_wh": 1141.98,
       "pvforecast_ac_energy_wh": 335.59,
       "weather_air_temp_celcius": 4.0
@@ -313,11 +313,11 @@
       "date_time": "2026-09-17T09:00:00+02:00",
       "elec_price_amt_kwh": 0.243,
       "feed_in_tariff_amt_kwh": 0.06999999999999999,
-      "hp1_planned_electric_w": 481.0638157505102,
-      "hp1_planned_heat_w": 1611.5306729266433,
+      "hp1_planned_electric_w": 480.885531599162,
+      "hp1_planned_heat_w": 1610.90625,
       "hp1_presence_comfort_weight": 0.95,
       "hp1_presence_probability": 0.95,
-      "hp1_room_temperature_c": 20.000000000000014,
+      "hp1_room_temperature_c": 20.00100665976413,
       "loadforecast_energy_wh": 1056.97,
       "pvforecast_ac_energy_wh": 705.32,
       "weather_air_temp_celcius": 4.0
@@ -380,8 +380,8 @@
       "genetic_ev_charge_factor": 0.0,
       "grid_consumption_energy_wh": 0.0,
       "grid_feedin_energy_wh": 0.0,
-      "load_energy_wh": 1863.071557152098,
-      "losses_energy_wh": 105.99727341403658,
+      "load_energy_wh": 1862.8552653631284,
+      "losses_energy_wh": 105.9845272598993,
       "revenue_amt": 0.0
      },
      "2026-09-16T11:00:00+02:00": {
@@ -411,7 +411,7 @@
       "bat1_reserve_backup_op_mode": 0.0,
       "bat1_self_consumption_op_factor": 1.0,
       "bat1_self_consumption_op_mode": 1.0,
-      "bat1_soc_factor": 0.37015139617923315,
+      "bat1_soc_factor": 0.37018002592212157,
       "costs_amt": 0.0,
       "date_time": "2026-09-16T11:00:00+02:00",
       "genetic_ac_charge_factor": 0.0,
@@ -421,8 +421,8 @@
       "genetic_ev_charge_factor": 0.0,
       "grid_consumption_energy_wh": 0.0,
       "grid_feedin_energy_wh": 0.0,
-      "load_energy_wh": 1616.4514558947103,
-      "losses_energy_wh": 90.39628404460271,
+      "load_energy_wh": 1616.3541340782124,
+      "losses_energy_wh": 90.39187379744709,
       "revenue_amt": 0.0
      },
      "2026-09-16T12:00:00+02:00": {
@@ -452,18 +452,18 @@
       "bat1_reserve_backup_op_mode": 0.0,
       "bat1_self_consumption_op_factor": 1.0,
       "bat1_self_consumption_op_mode": 1.0,
-      "bat1_soc_factor": 0.2872016786868191,
-      "costs_amt": 2.3794655135134234e-17,
+      "bat1_soc_factor": 0.2872430249376641,
+      "costs_amt": 0.0,
       "date_time": "2026-09-16T12:00:00+02:00",
       "genetic_ac_charge_factor": 0.0,
       "genetic_battery_grid_export_allowed_factor": 0.0,
       "genetic_dc_charge_factor": 1.0,
       "genetic_discharge_allowed_factor": 1.0,
       "genetic_ev_charge_factor": 0.0,
-      "grid_consumption_energy_wh": 1.1368683772161603e-13,
+      "grid_consumption_energy_wh": 0.0,
       "grid_feedin_energy_wh": 0.0,
-      "load_energy_wh": 1849.0680324228247,
-      "losses_energy_wh": 99.86131867893394,
+      "load_energy_wh": 1848.9817877094972,
+      "losses_energy_wh": 99.85843621701338,
       "revenue_amt": 0.0
      },
      "2026-09-16T13:00:00+02:00": {
@@ -493,7 +493,7 @@
       "bat1_reserve_backup_op_mode": 0.0,
       "bat1_self_consumption_op_factor": 1.0,
       "bat1_self_consumption_op_mode": 1.0,
-      "bat1_soc_factor": 0.18192800979909926,
+      "bat1_soc_factor": 0.18198049694685028,
       "costs_amt": 0.0,
       "date_time": "2026-09-16T13:00:00+02:00",
       "genetic_ac_charge_factor": 0.0,
@@ -534,7 +534,7 @@
       "bat1_reserve_backup_op_mode": 0.0,
       "bat1_self_consumption_op_factor": 0.0,
       "bat1_self_consumption_op_mode": 0.0,
-      "bat1_soc_factor": 0.17535700023552528,
+      "bat1_soc_factor": 0.17540948738327627,
       "costs_amt": 0.0,
       "date_time": "2026-09-16T14:00:00+02:00",
       "genetic_ac_charge_factor": 0.0,
@@ -563,8 +563,8 @@
       "bat1_grid_support_import_op_mode": 0.0,
       "bat1_idle_op_factor": 0.0,
       "bat1_idle_op_mode": 0.0,
-      "bat1_non_export_op_factor": 1.0,
-      "bat1_non_export_op_mode": 1.0,
+      "bat1_non_export_op_factor": 0.0,
+      "bat1_non_export_op_mode": 0.0,
       "bat1_outage_supply_op_factor": 0.0,
       "bat1_outage_supply_op_mode": 0.0,
       "bat1_peak_shaving_op_factor": 0.0,
@@ -573,21 +573,21 @@
       "bat1_ramp_rate_control_op_mode": 0.0,
       "bat1_reserve_backup_op_factor": 0.0,
       "bat1_reserve_backup_op_mode": 0.0,
-      "bat1_self_consumption_op_factor": 0.0,
-      "bat1_self_consumption_op_mode": 0.0,
-      "bat1_soc_factor": 0.7547983580480253,
+      "bat1_self_consumption_op_factor": 1.0,
+      "bat1_self_consumption_op_mode": 1.0,
+      "bat1_soc_factor": 0.7548508451957763,
       "costs_amt": 0.0,
       "date_time": "2026-09-16T15:00:00+02:00",
       "genetic_ac_charge_factor": 0.0,
       "genetic_battery_grid_export_allowed_factor": 0.0,
       "genetic_dc_charge_factor": 1.0,
-      "genetic_discharge_allowed_factor": 0.0,
+      "genetic_discharge_allowed_factor": 1.0,
       "genetic_ev_charge_factor": 0.0,
       "grid_consumption_energy_wh": 0.0,
-      "grid_feedin_energy_wh": 1379.0204289265023,
-      "load_energy_wh": 2103.068121835909,
-      "losses_energy_wh": 75.36831362179078,
-      "revenue_amt": 0.09653143002485515
+      "grid_feedin_energy_wh": 1379.5846439148002,
+      "load_energy_wh": 2102.939937150838,
+      "losses_energy_wh": 75.35218050057149,
+      "revenue_amt": 0.096570925074036
      },
      "2026-09-16T16:00:00+02:00": {
       "bat1_fault_op_factor": 0.0,
@@ -625,10 +625,10 @@
       "genetic_discharge_allowed_factor": 1.0,
       "genetic_ev_charge_factor": 0.0,
       "grid_consumption_energy_wh": 3.552713678800501e-15,
-      "grid_feedin_energy_wh": 2227.9607998314614,
-      "load_energy_wh": 1735.7958579606125,
-      "losses_energy_wh": 6.123342207926054,
-      "revenue_amt": 0.1559572559882023
+      "grid_feedin_energy_wh": 2228.029034447245,
+      "load_energy_wh": 1735.7294273743018,
+      "losses_energy_wh": 6.121538178453324,
+      "revenue_amt": 0.15596203241130713
      },
      "2026-09-16T17:00:00+02:00": {
       "bat1_fault_op_factor": 0.0,
@@ -666,10 +666,10 @@
       "genetic_discharge_allowed_factor": 1.0,
       "genetic_ev_charge_factor": 0.0,
       "grid_consumption_energy_wh": 0.0,
-      "grid_feedin_energy_wh": 1397.1810428375488,
-      "load_energy_wh": 1603.8829810886782,
-      "losses_energy_wh": 16.895976073773298,
-      "revenue_amt": 0.09780267299862841
+      "grid_feedin_energy_wh": 1397.2435446531435,
+      "load_energy_wh": 1603.8236452513966,
+      "losses_energy_wh": 16.892810095459566,
+      "revenue_amt": 0.09780704812572004
      },
      "2026-09-16T18:00:00+02:00": {
       "bat1_fault_op_factor": 0.0,
@@ -707,10 +707,10 @@
       "genetic_discharge_allowed_factor": 1.0,
       "genetic_ev_charge_factor": 0.0,
       "grid_consumption_energy_wh": 0.0,
-      "grid_feedin_energy_wh": 255.2253687522404,
-      "load_energy_wh": 1612.4440326747408,
-      "losses_energy_wh": 75.4005985730189,
-      "revenue_amt": 0.017865775812656828
+      "grid_feedin_energy_wh": 255.28587049529216,
+      "load_energy_wh": 1612.3907751396646,
+      "losses_energy_wh": 75.39335436504354,
+      "revenue_amt": 0.01787001093467045
      },
      "2026-09-16T19:00:00+02:00": {
       "bat1_fault_op_factor": 0.0,
@@ -749,8 +749,8 @@
       "genetic_ev_charge_factor": 0.0,
       "grid_consumption_energy_wh": 0.0,
       "grid_feedin_energy_wh": 0.0,
-      "load_energy_wh": 1204.0082669856783,
-      "losses_energy_wh": 85.13889552152636,
+      "load_energy_wh": 1204.2539915037244,
+      "losses_energy_wh": 85.13730528790808,
       "revenue_amt": 0.0
      },
      "2026-09-16T20:00:00+02:00": {
@@ -780,18 +780,18 @@
       "bat1_reserve_backup_op_mode": 0.0,
       "bat1_self_consumption_op_factor": 0.0,
       "bat1_self_consumption_op_mode": 0.0,
-      "bat1_soc_factor": 0.9647528546865994,
-      "costs_amt": 0.24135259771001433,
+      "bat1_soc_factor": 0.964722337901046,
+      "costs_amt": 0.24142573977658247,
       "date_time": "2026-09-16T20:00:00+02:00",
       "genetic_ac_charge_factor": 0.0,
       "genetic_battery_grid_export_allowed_factor": 0.0,
       "genetic_dc_charge_factor": 1.0,
       "genetic_discharge_allowed_factor": 0.0,
       "genetic_ev_charge_factor": 0.0,
-      "grid_consumption_energy_wh": 783.3579932165346,
+      "grid_consumption_energy_wh": 783.5953903816373,
       "grid_feedin_energy_wh": 0.0,
-      "load_energy_wh": 1076.2782669856783,
-      "losses_energy_wh": 0.6687431557714092,
+      "load_energy_wh": 1076.5239915037243,
+      "losses_energy_wh": 0.6685349719478246,
       "revenue_amt": 0.0
      },
      "2026-09-16T21:00:00+02:00": {
@@ -821,18 +821,18 @@
       "bat1_reserve_backup_op_mode": 0.0,
       "bat1_self_consumption_op_factor": 0.0,
       "bat1_self_consumption_op_mode": 0.0,
-      "bat1_soc_factor": 0.9680129775709851,
-      "costs_amt": 0.3431592878260625,
+      "bat1_soc_factor": 0.9679814458892918,
+      "costs_amt": 0.3432014847684618,
       "date_time": "2026-09-16T21:00:00+02:00",
       "genetic_ac_charge_factor": 0.0,
       "genetic_battery_grid_export_allowed_factor": 0.0,
       "genetic_dc_charge_factor": 1.0,
       "genetic_discharge_allowed_factor": 0.0,
       "genetic_ev_charge_factor": 0.0,
-      "grid_consumption_energy_wh": 1155.807638349823,
+      "grid_consumption_energy_wh": 1155.949763450528,
       "grid_feedin_energy_wh": 0.0,
-      "load_energy_wh": 1163.6815421812953,
-      "losses_energy_wh": 0.00015240421319329123,
+      "load_energy_wh": 1163.8236762395252,
+      "losses_energy_wh": 0.0001521802750739324,
       "revenue_amt": 0.0
      },
      "2026-09-16T22:00:00+02:00": {
@@ -862,17 +862,17 @@
       "bat1_reserve_backup_op_mode": 0.0,
       "bat1_self_consumption_op_factor": 0.0,
       "bat1_self_consumption_op_mode": 0.0,
-      "bat1_soc_factor": 0.9680137205415246,
-      "costs_amt": 0.3249404095743356,
+      "bat1_soc_factor": 0.9679821877681327,
+      "costs_amt": 0.32497769328878606,
       "date_time": "2026-09-16T22:00:00+02:00",
       "genetic_ac_charge_factor": 0.0,
       "genetic_battery_grid_export_allowed_factor": 0.0,
       "genetic_dc_charge_factor": 1.0,
       "genetic_discharge_allowed_factor": 0.0,
       "genetic_ev_charge_factor": 0.0,
-      "grid_consumption_energy_wh": 1112.428653113097,
+      "grid_consumption_energy_wh": 1112.556293354283,
       "grid_feedin_energy_wh": 0.0,
-      "load_energy_wh": 1112.428653113097,
+      "load_energy_wh": 1112.556293354283,
       "losses_energy_wh": 13.0,
       "revenue_amt": 0.0
      },
@@ -903,17 +903,17 @@
       "bat1_reserve_backup_op_mode": 0.0,
       "bat1_self_consumption_op_factor": 0.0,
       "bat1_self_consumption_op_mode": 0.0,
-      "bat1_soc_factor": 0.9680137205415246,
-      "costs_amt": 0.25663636443436655,
+      "bat1_soc_factor": 0.9679821877681327,
+      "costs_amt": 0.25666861992231144,
       "date_time": "2026-09-16T23:00:00+02:00",
       "genetic_ac_charge_factor": 0.0,
       "genetic_battery_grid_export_allowed_factor": 0.0,
       "genetic_dc_charge_factor": 1.0,
       "genetic_discharge_allowed_factor": 0.0,
       "genetic_ev_charge_factor": 0.0,
-      "grid_consumption_energy_wh": 923.1523900516784,
+      "grid_consumption_energy_wh": 923.2684169867318,
       "grid_feedin_energy_wh": 0.0,
-      "load_energy_wh": 923.1523900516784,
+      "load_energy_wh": 923.2684169867318,
       "losses_energy_wh": 13.0,
       "revenue_amt": 0.0
      },
@@ -944,7 +944,7 @@
       "bat1_reserve_backup_op_mode": 0.0,
       "bat1_self_consumption_op_factor": 1.0,
       "bat1_self_consumption_op_mode": 1.0,
-      "bat1_soc_factor": 0.9680137205415246,
+      "bat1_soc_factor": 0.9679821877681327,
       "costs_amt": 0.0,
       "date_time": "2026-09-17T00:00:00+02:00",
       "genetic_ac_charge_factor": 0.0,
@@ -954,8 +954,8 @@
       "genetic_ev_charge_factor": 0.0,
       "grid_consumption_energy_wh": 0.0,
       "grid_feedin_energy_wh": 0.0,
-      "load_energy_wh": 737.8476552985211,
-      "losses_energy_wh": 82.87540137357553,
+      "load_energy_wh": 737.9503232658287,
+      "losses_energy_wh": 82.87551071682412,
       "revenue_amt": 0.0
      },
      "2026-09-17T01:00:00+02:00": {
@@ -985,7 +985,7 @@
       "bat1_reserve_backup_op_mode": 0.0,
       "bat1_self_consumption_op_factor": 1.0,
       "bat1_self_consumption_op_mode": 1.0,
-      "bat1_soc_factor": 0.8654233384575124,
+      "bat1_soc_factor": 0.8653789585203012,
       "costs_amt": 0.0,
       "date_time": "2026-09-17T01:00:00+02:00",
       "genetic_ac_charge_factor": 0.0,
@@ -995,8 +995,8 @@
       "genetic_ev_charge_factor": 0.0,
       "grid_consumption_energy_wh": 0.0,
       "grid_feedin_energy_wh": 0.0,
-      "load_energy_wh": 1103.2583944850116,
-      "losses_energy_wh": 103.45447483354064,
+      "load_energy_wh": 1103.3488514024673,
+      "losses_energy_wh": 103.45932598912145,
       "revenue_amt": 0.0
      },
      "2026-09-17T02:00:00+02:00": {
@@ -1026,7 +1026,7 @@
       "bat1_reserve_backup_op_mode": 0.0,
       "bat1_self_consumption_op_factor": 1.0,
       "bat1_self_consumption_op_mode": 1.0,
-      "bat1_soc_factor": 0.7145842297926933,
+      "bat1_soc_factor": 0.7145279363463526,
       "costs_amt": 0.0,
       "date_time": "2026-09-17T02:00:00+02:00",
       "genetic_ac_charge_factor": 0.0,
@@ -1036,8 +1036,8 @@
       "genetic_ev_charge_factor": 0.0,
       "grid_consumption_energy_wh": 0.0,
       "grid_feedin_energy_wh": 0.0,
-      "load_energy_wh": 941.3795874828675,
-      "losses_energy_wh": 92.96339473550984,
+      "load_energy_wh": 941.4595756226723,
+      "losses_energy_wh": 92.96852658527621,
       "revenue_amt": 0.0
      },
      "2026-09-17T03:00:00+02:00": {
@@ -1067,7 +1067,7 @@
       "bat1_reserve_backup_op_mode": 0.0,
       "bat1_self_consumption_op_factor": 1.0,
       "bat1_self_consumption_op_mode": 1.0,
-      "bat1_soc_factor": 0.5852913570153963,
+      "bat1_soc_factor": 0.585224423570359,
       "costs_amt": 0.0,
       "date_time": "2026-09-17T03:00:00+02:00",
       "genetic_ac_charge_factor": 0.0,
@@ -1077,8 +1077,8 @@
       "genetic_ev_charge_factor": 0.0,
       "grid_consumption_energy_wh": 0.0,
       "grid_feedin_energy_wh": 0.0,
-      "load_energy_wh": 866.0240224547476,
-      "losses_energy_wh": 87.59958420571468,
+      "load_energy_wh": 866.0972269262104,
+      "losses_energy_wh": 87.60464819483695,
       "revenue_amt": 0.0
      },
      "2026-09-17T04:00:00+02:00": {
@@ -1108,7 +1108,7 @@
       "bat1_reserve_backup_op_mode": 0.0,
       "bat1_self_consumption_op_factor": 1.0,
       "bat1_self_consumption_op_mode": 1.0,
-      "bat1_soc_factor": 0.4660884061828384,
+      "bat1_soc_factor": 0.4660116891802282,
       "costs_amt": 0.0,
       "date_time": "2026-09-17T04:00:00+02:00",
       "genetic_ac_charge_factor": 0.0,
@@ -1118,8 +1118,8 @@
       "genetic_ev_charge_factor": 0.0,
       "grid_consumption_energy_wh": 0.0,
       "grid_feedin_energy_wh": 0.0,
-      "load_energy_wh": 822.3281327650704,
-      "losses_energy_wh": 84.35312587947021,
+      "load_energy_wh": 822.3949118365922,
+      "losses_energy_wh": 84.35794281572782,
       "revenue_amt": 0.0
      },
      "2026-09-17T05:00:00+02:00": {
@@ -1149,7 +1149,7 @@
       "bat1_reserve_backup_op_mode": 0.0,
       "bat1_self_consumption_op_factor": 1.0,
       "bat1_self_consumption_op_mode": 1.0,
-      "bat1_soc_factor": 0.3527532488522709,
+      "bat1_soc_factor": 0.35266758234868817,
       "costs_amt": 0.0,
       "date_time": "2026-09-17T05:00:00+02:00",
       "genetic_ac_charge_factor": 0.0,
@@ -1159,8 +1159,8 @@
       "genetic_ev_charge_factor": 0.0,
       "grid_consumption_energy_wh": 0.0,
       "grid_feedin_energy_wh": 0.0,
-      "load_energy_wh": 762.4770263974062,
-      "losses_energy_wh": 82.81994044216492,
+      "load_energy_wh": 762.5341435346834,
+      "losses_energy_wh": 82.81962177530556,
       "revenue_amt": 0.0
      },
      "2026-09-17T06:00:00+02:00": {
@@ -1190,17 +1190,17 @@
       "bat1_reserve_backup_op_mode": 0.0,
       "bat1_self_consumption_op_factor": 0.0,
       "bat1_self_consumption_op_mode": 0.0,
-      "bat1_soc_factor": 0.2470911279973244,
-      "costs_amt": 0.2632061916448387,
+      "bat1_soc_factor": 0.24699836168493955,
+      "costs_amt": 0.26322438642618134,
       "date_time": "2026-09-17T06:00:00+02:00",
       "genetic_ac_charge_factor": 0.0,
       "genetic_battery_grid_export_allowed_factor": 0.0,
       "genetic_dc_charge_factor": 1.0,
       "genetic_discharge_allowed_factor": 0.0,
       "genetic_ev_charge_factor": 0.0,
-      "grid_consumption_energy_wh": 800.0188195891756,
+      "grid_consumption_energy_wh": 800.0741228759312,
       "grid_feedin_energy_wh": 0.0,
-      "load_energy_wh": 800.0188195891756,
+      "load_energy_wh": 800.0741228759312,
       "losses_energy_wh": 13.0,
       "revenue_amt": 0.0
      },
@@ -1231,18 +1231,18 @@
       "bat1_reserve_backup_op_mode": 0.0,
       "bat1_self_consumption_op_factor": 1.0,
       "bat1_self_consumption_op_mode": 1.0,
-      "bat1_soc_factor": 0.2470911279973244,
-      "costs_amt": 0.003425250553567809,
+      "bat1_soc_factor": 0.24699836168493955,
+      "costs_amt": 0.003672887034515374,
       "date_time": "2026-09-17T07:00:00+02:00",
       "genetic_ac_charge_factor": 0.0,
       "genetic_battery_grid_export_allowed_factor": 0.0,
       "genetic_dc_charge_factor": 1.0,
       "genetic_discharge_allowed_factor": 1.0,
       "genetic_ev_charge_factor": 0.0,
-      "grid_consumption_energy_wh": 10.373260307594819,
+      "grid_consumption_energy_wh": 11.1232193655826,
       "grid_feedin_energy_wh": 0.0,
-      "load_energy_wh": 1090.6183709400484,
-      "losses_energy_wh": 101.51959463026444,
+      "load_energy_wh": 1090.6650669227188,
+      "losses_energy_wh": 101.48072886088305,
       "revenue_amt": 0.0
      },
      "2026-09-17T08:00:00+02:00": {
@@ -1272,18 +1272,18 @@
       "bat1_reserve_backup_op_mode": 0.0,
       "bat1_self_consumption_op_factor": 1.0,
       "bat1_self_consumption_op_mode": 1.0,
-      "bat1_soc_factor": 0.10000053983948465,
-      "costs_amt": 0.33974829695831593,
+      "bat1_soc_factor": 0.10000053963268712,
+      "costs_amt": 0.33976091380933815,
       "date_time": "2026-09-17T08:00:00+02:00",
       "genetic_ac_charge_factor": 0.0,
       "genetic_battery_grid_export_allowed_factor": 0.0,
       "genetic_dc_charge_factor": 1.0,
       "genetic_discharge_allowed_factor": 1.0,
       "genetic_ev_charge_factor": 0.0,
-      "grid_consumption_energy_wh": 1116.8583068978169,
+      "grid_consumption_energy_wh": 1116.8997824107105,
       "grid_feedin_energy_wh": 0.0,
-      "load_energy_wh": 1432.5504989340714,
-      "losses_energy_wh": 0.4981510932037631,
+      "load_energy_wh": 1432.5961145542365,
+      "losses_energy_wh": 0.49804732011353336,
       "revenue_amt": 0.0
      },
      "2026-09-17T09:00:00+02:00": {
@@ -1313,18 +1313,18 @@
       "bat1_reserve_backup_op_mode": 0.0,
       "bat1_self_consumption_op_factor": 1.0,
       "bat1_self_consumption_op_mode": 1.0,
-      "bat1_soc_factor": 0.10242549694830239,
-      "costs_amt": 0.22875778565139293,
+      "bat1_soc_factor": 0.10242499219973218,
+      "costs_amt": 0.22871580500643973,
       "date_time": "2026-09-17T09:00:00+02:00",
       "genetic_ac_charge_factor": 0.0,
       "genetic_battery_grid_export_allowed_factor": 0.0,
       "genetic_dc_charge_factor": 1.0,
       "genetic_discharge_allowed_factor": 1.0,
       "genetic_ev_charge_factor": 0.0,
-      "grid_consumption_energy_wh": 941.3900644090244,
+      "grid_consumption_energy_wh": 941.21730455325,
       "grid_feedin_energy_wh": 0.0,
-      "load_energy_wh": 1538.0338157505103,
-      "losses_energy_wh": 5.888486026063049,
+      "load_energy_wh": 1537.855531599162,
+      "losses_energy_wh": 5.887964124222005,
       "revenue_amt": 0.0
      }
     },
@@ -1374,9 +1374,9 @@
     },
     "tz": "Europe/Berlin"
    },
-   "total_costs_amt": 2.0012261843528947,
-   "total_losses_energy_wh": 1528.6702649236915,
-   "total_revenues_amt": 0.36815713482434265,
+   "total_costs_amt": 2.001647530032616,
+   "total_losses_energy_wh": 1528.6002432449213,
+   "total_revenues_amt": 0.3682100165457336,
    "valid_from": "2026-09-16T10:00:00+02:00",
    "valid_until": "<masked>"
   },
@@ -1412,7 +1412,7 @@
     {
      "abnormal_condition": false,
      "actuator_id": "bat1",
-     "execution_time": "2026-09-16T16:00:00+02:00",
+     "execution_time": "2026-09-16T15:00:00+02:00",
      "id": "bat1@<uuid>",
      "operation_mode_factor": 1.0,
      "operation_mode_id": "SELF_CONSUMPTION",
@@ -1485,7 +1485,7 @@
      1.0,
      1.0,
      0.0,
-     0.0,
+     1.0,
      1.0,
      1.0,
      1.0,
@@ -1584,30 +1584,30 @@
      1.0
     ],
     "hp1_heat_w": [
-     2810.305574604511,
-     1888.5984121030626,
-     1802.5587560737129,
+     2809.53125,
+     1888.25,
+     1802.25,
      0.0,
      0.0,
-     3119.0682761725543,
-     1770.581571498992,
-     1700.8686722974678,
-     1640.8000369755728,
-     68.57608915576755,
-     68.57608915576755,
-     535.3206796128887,
-     608.8284661089842,
-     672.1669941422156,
-     726.7431053903703,
-     773.7690153927022,
-     814.2892386363847,
-     849.2037887564493,
-     879.2881691596706,
-     905.2105980935505,
-     927.5468507544201,
-     946.7930480996898,
-     963.376676422536,
-     1611.5306729266433
+     3118.609375,
+     1770.34375,
+     1700.65625,
+     1640.609375,
+     69.40625,
+     69.40625,
+     535.828125,
+     609.265625,
+     672.5625,
+     727.09375,
+     774.078125,
+     814.5625,
+     849.453125,
+     879.515625,
+     905.40625,
+     927.734375,
+     946.953125,
+     963.53125,
+     1610.90625
     ]
    },
    "energy_management_plan_id": "plan-ohmrakel42@<now>",
@@ -1617,14 +1617,14 @@
    "interval_seconds": 3600,
    "objective": {
     "ac_break_even_penalty_eur": 0.0,
-    "balance_eur": 1.633069049528552,
-    "comfort_penalty_eur": 0.0039315764948053555,
+    "balance_eur": 1.6334375134868826,
+    "comfort_penalty_eur": 0.003936399501273939,
     "full_charge_penalty_eur": 0.0,
-    "heat_terminal_eur": 0.08793446823187329,
+    "heat_terminal_eur": 0.08781012731148181,
     "import_limit_penalty_eur": 0.0,
     "protection_penalty_eur": 0.0,
     "terminal_value_eur": 0.0,
-    "total_eur": 1.7249350942552306,
+    "total_eur": 1.7251840402996383,
     "vehicle_target_penalty_eur": 0.0,
     "vehicle_value_eur": 0.0
    },
@@ -1669,7 +1669,7 @@
     }
    },
    "terminal_value": {
-    "battery_energy_wh": 104.40062113420262,
+    "battery_energy_wh": 104.40233694784692,
     "continuation_curve": null,
     "continuation_mode": "FIXED",
     "continuation_value_euro": 0.0,
@@ -1706,7 +1706,7 @@
       "max_temperature_c": 23.0,
       "min_temperature_c": 14.0,
       "start_datetime": "2026-09-16T08:00:00Z",
-      "target_temperature_c": 23.0
+      "target_temperature_c": 22.998992185699723
      },
      {
       "defrost_extra_electric_w": null,
@@ -1717,7 +1717,7 @@
       "max_temperature_c": 23.0,
       "min_temperature_c": 14.0,
       "start_datetime": "2026-09-16T09:00:00Z",
-      "target_temperature_c": 23.0
+      "target_temperature_c": 22.998996976457246
      },
      {
       "defrost_extra_electric_w": null,
@@ -1728,7 +1728,7 @@
       "max_temperature_c": 23.0,
       "min_temperature_c": 14.0,
       "start_datetime": "2026-09-16T10:00:00Z",
-      "target_temperature_c": 23.0
+      "target_temperature_c": 22.998999903114075
      },
      {
       "defrost_extra_electric_w": null,
@@ -1739,7 +1739,7 @@
       "max_temperature_c": 23.0,
       "min_temperature_c": 14.0,
       "start_datetime": "2026-09-16T11:00:00Z",
-      "target_temperature_c": 20.75038988984217
+      "target_temperature_c": 20.74974928833648
      },
      {
       "defrost_extra_electric_w": null,
@@ -1750,7 +1750,7 @@
       "max_temperature_c": 23.0,
       "min_temperature_c": 14.0,
       "start_datetime": "2026-09-16T12:00:00Z",
-      "target_temperature_c": 19.606842350519464
+      "target_temperature_c": 19.606360049872606
      },
      {
       "defrost_extra_electric_w": null,
@@ -1761,7 +1761,7 @@
       "max_temperature_c": 23.0,
       "min_temperature_c": 14.0,
       "start_datetime": "2026-09-16T13:00:00Z",
-      "target_temperature_c": 23.0
+      "target_temperature_c": 22.998992531082948
      },
      {
       "defrost_extra_electric_w": null,
@@ -1772,7 +1772,7 @@
       "max_temperature_c": 23.0,
       "min_temperature_c": 14.0,
       "start_datetime": "2026-09-16T14:00:00Z",
-      "target_temperature_c": 23.0
+      "target_temperature_c": 22.99898971955612
      },
      {
       "defrost_extra_electric_w": null,
@@ -1783,7 +1783,7 @@
       "max_temperature_c": 23.0,
       "min_temperature_c": 14.0,
       "start_datetime": "2026-09-16T15:00:00Z",
-      "target_temperature_c": 23.0
+      "target_temperature_c": 22.99899090527392
      },
      {
       "defrost_extra_electric_w": null,
@@ -1794,7 +1794,7 @@
       "max_temperature_c": 23.0,
       "min_temperature_c": 14.0,
       "start_datetime": "2026-09-16T16:00:00Z",
-      "target_temperature_c": 23.0
+      "target_temperature_c": 22.998993588603305
      },
      {
       "defrost_extra_electric_w": null,
@@ -1805,7 +1805,7 @@
       "max_temperature_c": 23.0,
       "min_temperature_c": 14.0,
       "start_datetime": "2026-09-16T17:00:00Z",
-      "target_temperature_c": 21.02105379603981
+      "target_temperature_c": 21.021354900933463
      },
      {
       "defrost_extra_electric_w": null,
@@ -1816,7 +1816,7 @@
       "max_temperature_c": 23.0,
       "min_temperature_c": 14.0,
       "start_datetime": "2026-09-16T18:00:00Z",
-      "target_temperature_c": 20.000000000000004
+      "target_temperature_c": 20.00099475387508
      },
      {
       "defrost_extra_electric_w": null,
@@ -1827,7 +1827,7 @@
       "max_temperature_c": 23.0,
       "min_temperature_c": 14.0,
       "start_datetime": "2026-09-16T19:00:00Z",
-      "target_temperature_c": 20.000000000000007
+      "target_temperature_c": 20.001002868692375
      },
      {
       "defrost_extra_electric_w": null,
@@ -1838,7 +1838,7 @@
       "max_temperature_c": 23.0,
       "min_temperature_c": 14.0,
       "start_datetime": "2026-09-16T20:00:00Z",
-      "target_temperature_c": 20.000000000000007
+      "target_temperature_c": 20.000994119212358
      },
      {
       "defrost_extra_electric_w": null,
@@ -1849,7 +1849,7 @@
       "max_temperature_c": 23.0,
       "min_temperature_c": 14.0,
       "start_datetime": "2026-09-16T21:00:00Z",
-      "target_temperature_c": 20.000000000000007
+      "target_temperature_c": 20.00100302135422
      },
      {
       "defrost_extra_electric_w": null,
@@ -1860,7 +1860,7 @@
       "max_temperature_c": 23.0,
       "min_temperature_c": 14.0,
       "start_datetime": "2026-09-16T22:00:00Z",
-      "target_temperature_c": 20.000000000000007
+      "target_temperature_c": 20.0010075362119
      },
      {
       "defrost_extra_electric_w": null,
@@ -1871,7 +1871,7 @@
       "max_temperature_c": 23.0,
       "min_temperature_c": 14.0,
       "start_datetime": "2026-09-16T23:00:00Z",
-      "target_temperature_c": 20.000000000000007
+      "target_temperature_c": 20.00100641041081
      },
      {
       "defrost_extra_electric_w": null,
@@ -1882,7 +1882,7 @@
       "max_temperature_c": 23.0,
       "min_temperature_c": 14.0,
       "start_datetime": "2026-09-17T00:00:00Z",
-      "target_temperature_c": 20.000000000000007
+      "target_temperature_c": 20.00100285777751
      },
      {
       "defrost_extra_electric_w": null,
@@ -1893,7 +1893,7 @@
       "max_temperature_c": 23.0,
       "min_temperature_c": 14.0,
       "start_datetime": "2026-09-17T01:00:00Z",
-      "target_temperature_c": 20.000000000000007
+      "target_temperature_c": 20.001007394707052
      },
      {
       "defrost_extra_electric_w": null,
@@ -1904,7 +1904,7 @@
       "max_temperature_c": 23.0,
       "min_temperature_c": 14.0,
       "start_datetime": "2026-09-17T02:00:00Z",
-      "target_temperature_c": 20.000000000000007
+      "target_temperature_c": 20.001013619672086
      },
      {
       "defrost_extra_electric_w": null,
@@ -1915,7 +1915,7 @@
       "max_temperature_c": 23.0,
       "min_temperature_c": 14.0,
       "start_datetime": "2026-09-17T03:00:00Z",
-      "target_temperature_c": 20.000000000000007
+      "target_temperature_c": 20.00100362149767
      },
      {
       "defrost_extra_electric_w": null,
@@ -1926,7 +1926,7 @@
       "max_temperature_c": 23.0,
       "min_temperature_c": 14.0,
       "start_datetime": "2026-09-17T04:00:00Z",
-      "target_temperature_c": 20.00000000000001
+      "target_temperature_c": 20.001012035677206
      },
      {
       "defrost_extra_electric_w": null,
@@ -1937,7 +1937,7 @@
       "max_temperature_c": 23.0,
       "min_temperature_c": 14.0,
       "start_datetime": "2026-09-17T05:00:00Z",
-      "target_temperature_c": 20.00000000000001
+      "target_temperature_c": 20.00100145394599
      },
      {
       "defrost_extra_electric_w": null,
@@ -1948,7 +1948,7 @@
       "max_temperature_c": 23.0,
       "min_temperature_c": 14.0,
       "start_datetime": "2026-09-17T06:00:00Z",
-      "target_temperature_c": 20.000000000000014
+      "target_temperature_c": 20.00100665976413
      },
      {
       "defrost_extra_electric_w": null,
@@ -1959,7 +1959,7 @@
       "max_temperature_c": 23.0,
       "min_temperature_c": 14.0,
       "start_datetime": "2026-09-17T07:00:00Z",
-      "target_temperature_c": 20.825000000000017
+      "target_temperature_c": 20.8250106942211
      }
     ],
     "issued_at": "<masked>",

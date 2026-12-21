@@ -14,7 +14,11 @@ import numpy as np
 
 from aeoz.core.pydantic import Field
 from aeoz.measurement.quality import MeasurementSample
-from aeoz.thermal.thermalmatrix import matrix_exponential, matrix_vector_product
+from aeoz.thermal.thermalmatrix import (
+    exponential,
+    matrix_exponential,
+    matrix_vector_product,
+)
 from aeoz.thermal.thermalmodels import (
     FiniteNumber,
     ThermalBuildingRC2Parameters,
@@ -245,7 +249,7 @@ def estimate_thermal_state(
     mass = float(first.value)
     segment_start = first.date_time.timestamp()
     restarted_after_gap = False
-    step = math.exp(-model.room_mass_exchange_per_hour / model.mass_capacity_ratio / 60)
+    step = exponential(-model.room_mass_exchange_per_hour / model.mass_capacity_ratio / 60)
     covered, count, last_good = 0, 0, first.date_time.timestamp()
     long_gap_open = False
     cursor = float(math.ceil(first.date_time.timestamp() / 60) * 60)

@@ -34,6 +34,8 @@ from typing import Any, Optional
 import numpy as np
 
 from aeoz.optimization.ohmrakel42.ohmrakel42jit import njit
+from aeoz.thermal.thermalmatrix import exponential
+from aeoz.utils.interpolation import interpolate
 
 # Heat below this power counts as "not running" [W]; also the tolerance at the support limits.
 RUN_TOLERANCE_W = 1e-5
@@ -304,9 +306,9 @@ class ThermalParams:
         if heat_w < first:
             rate, extra = float(rates[0]), float(extras[0]) * share
         else:
-            rate = float(np.interp(heat_w, heat, rates))
-            extra = float(np.interp(heat_w, heat, extras))
-        probability = 1.0 - math.exp(-rate * share * float(self.slot_hours[slot]))
+            rate = float(interpolate(heat_w, heat, rates))
+            extra = float(interpolate(heat_w, heat, extras))
+        probability = 1.0 - exponential(-rate * share * float(self.slot_hours[slot]))
         return rate, extra, probability
 
     def unsupported_heat(self, heat_w: np.ndarray) -> np.ndarray:

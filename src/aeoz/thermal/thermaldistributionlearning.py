@@ -11,6 +11,7 @@ from datetime import datetime
 from aeoz.core.pydantic import Field
 from aeoz.measurement.quality import MeasurementSample
 from aeoz.thermal.thermallearning import latest_measurement, measured_samples
+from aeoz.thermal.thermalmatrix import exponential
 from aeoz.thermal.thermalmodels import FiniteNumber, ThermalModel, UTCDatetime
 from aeoz.utils.datetimeutil import to_datetime
 
@@ -143,7 +144,7 @@ def estimate_emitter_temperature(
         if known_since is None:
             known_since = at
         equilibrium = (water_conductance_w_per_k * tw + room_conductance_w_per_k * tr) / conductance
-        decay = math.exp(-conductance * (until - at) / capacity_j_per_k)
+        decay = exponential(-conductance * (until - at) / capacity_j_per_k)
         lower, upper = (
             equilibrium + (lower - equilibrium) * decay,
             equilibrium + (upper - equilibrium) * decay,

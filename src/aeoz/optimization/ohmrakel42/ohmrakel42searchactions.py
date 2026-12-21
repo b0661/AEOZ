@@ -47,6 +47,7 @@ from aeoz.optimization.ohmrakel42.ohmrakel42simulate import (
     SimulationResult,
     simulate,
 )
+from aeoz.utils.interpolation import interpolate
 
 COL_GRID = 0
 COL_DISCHARGE = 1
@@ -717,7 +718,7 @@ def battery_actions(
                 points, efficiencies = zip(*inverter.ac_to_dc_efficiency_curve)
                 rated_wh = inverter.max_power_w * slot_h * scale
                 load = np.divide(headroom, rated_wh, out=np.ones(slots), where=rated_wh > 0.0)
-                ac_to_dc = np.interp(load, points, efficiencies)
+                ac_to_dc = interpolate(load, points, efficiencies)
             level_fill = _fill_step(
                 planned_levels(problem, unit),
                 unit.max_charge_power_w * slot_h * scale,

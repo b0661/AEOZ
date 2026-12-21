@@ -196,8 +196,8 @@ held at 0 W and an error is logged.
 persists for `hold_s`. The limit is a persistent inverter parameter: it is written rarely (at most
 every `min_write_interval_s`, in steps of `step_percent`) and released to 100 % when leaving
 `NON_EXPORT`, when the battery can take the surplus again, in the safe state and on shutdown. If
-EOS stops without releasing it, the inverter's own fallback timeout for a missing plant control
-applies.
+the AEOZ application stops without releasing it, the inverter's own fallback timeout for a missing
+plant control applies.
 
 ## Diagnostics tool
 

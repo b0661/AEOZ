@@ -12,9 +12,9 @@ server, allowing for seamless integration with a wide range of home automation s
 
 The AEOZ application can announce itself on the local network via
 mDNS/DNS-SD (Zeroconf), the protocol that Home Assistant, `avahi-browse` and `dns-sd` use to find
-devices. Clients then find the EOS without a configured address.
+devices. Clients then find the AEOZ application without a configured address.
 
-The announcement is **off by default**: the EOS opens no mDNS socket and tells nobody on the
+The announcement is **off by default**: the AEOZ application opens no mDNS socket and tells nobody on the
 network about itself. Switch it on with the settings `server.aeoz.mdns_enabled` and
 `server.aeoz.mdns_host`, the environment variable `AEOZ_SERVER__AEOZ__MDNS_ENABLED=true`, or the
 command line options `--mdns_enabled true` and `--mdns_host <ip>`.
@@ -31,7 +31,7 @@ hosts with the same name apart, e.g. two containers. Its TXT record holds:
 | `aeozdash_port` | The port of AEOZdash, only if the AEOZ application starts it (`server.aeoz.startup_aeozdash`). |
 | `id` | A random instance id. It stays the same across restarts and address changes. |
 
-The EOS creates the instance id on the first announcement and keeps it in the file `instance_id`
+The AEOZ application creates the instance id on the first announcement and keeps it in the file `instance_id`
 in `general.data_folder_path`. It is a random UUID without any personal data. Delete the file to
 get a new id.
 
@@ -60,7 +60,7 @@ The announcement opens as little as possible to the network:
 - `mdns_host` is set: this IP address is announced instead, e.g. of a local reverse proxy on the
   same port. The announced port is always the port of the server.
 
-The EOS checks the address every 5 minutes and announces changes, e.g. after a new DHCP lease.
+The AEOZ application checks the address every 5 minutes and announces changes, e.g. after a new DHCP lease.
 If there is no address yet, or the announcement fails, it tries again every 30 seconds. Changes
 of the settings take effect after a restart.
 
@@ -82,28 +82,28 @@ also receives multicast queries from another interface if another program on the
 has joined the mDNS group there. Allow UDP port 5353 in a host firewall only on the interface of the
 announced address.
 
-If the announcement fails, for example because no multicast socket can be opened, the EOS logs a
+If the announcement fails, for example because no multicast socket can be opened, the AEOZ application logs a
 warning, runs without it and tries again later.
 
 ### Where discovery works
 
 mDNS uses multicast, which does not cross routers and network bridges. Discovery works for:
 
-- The EOS installed from source or as a systemd service on a host in the same network as the
+- The AEOZ application installed from source or as a systemd service on a host in the same network as the
   client.
-- The EOS in Docker with the host network (`network_mode: host` in `docker-compose.yaml`,
+- The AEOZ application in Docker with the host network (`network_mode: host` in `docker-compose.yaml`,
   `--network host` for `docker run`) on Linux. The shipped Docker setup uses a bridge network
-  with port mapping; switch it to the host network to make the EOS discoverable.
+  with port mapping; switch it to the host network to make the AEOZ application discoverable.
 
-Discovery does not work for the EOS in a Docker bridge network: the bridge does not forward
+Discovery does not work for the AEOZ application in a Docker bridge network: the bridge does not forward
 multicast to the local network. `mdns_host` does not change that, it only sets the announced
 address. Docker Desktop on macOS and Windows runs containers in a virtual machine, so multicast
 does not reach the local network there either, even with host networking. In these cases enter
-the address of the EOS in the client by hand.
+the address of the AEOZ application in the client by hand.
 
 ## AEOZdash
 
-`AEOZdash` is a lightweight support dashboard for the EOS. It is pre-integrated with the EOS. When
+`AEOZdash` is a lightweight support dashboard for the EOS. The AEOZ application starts it. When
 enabled, it can be accessed by navigating to [http://localhost:8604](http://localhost:8604) in your
 browser.
 
@@ -187,7 +187,7 @@ Andreas Schmitz uses [Node-RED](https://nodered.org/) as part of his home automa
 ### Validate prices before requesting a plan
 
 A flow that starts a price check and optimization in parallel can read the previous check's
-result. After an EOS restart this can block a valid new plan, even when the price request
+result. After a restart of the AEOZ application this can block a valid new plan, even when the price request
 finishes successfully a moment later. Wire the optimization trigger **after** price validation.
 
 The [importable preflight example](../_static/nodered-price-preflight.json) uses only core
@@ -244,5 +244,5 @@ Run its Function-node regression tests with `node --test tests/nodered_price_pre
 [Home Assistant](https://www.home-assistant.io/) is an open-source home automation platform that
 emphasizes local control and user privacy.
 
-Switched on, the EOS announces itself via mDNS as `_aeoz._tcp`, see
+Switched on, the AEOZ application announces itself via mDNS as `_aeoz._tcp`, see
 [Network Discovery](#network-discovery).

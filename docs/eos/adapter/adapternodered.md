@@ -143,9 +143,9 @@ With `max_soc_percentage = 100`, a target of `min_soc_percentage = 100` is valid
 Remove an obsolete client-side restriction to values below 100 rather than lowering
 the requested target before sending it to EOS.
 
-### Recover missing forecasts after an EOS restart
+### Recover missing forecasts after a restart of the AEOZ application
 
-Prediction retrieval can fail or return no data while EOS is restarting or a provider
+Prediction retrieval can fail or return no data while the AEOZ application is restarting or a provider
 is unavailable. An external scheduler that waits for complete raw price coverage
 should route both unsuccessful HTTP reads and empty successful reads through its
 existing prediction-recovery path. That path calls `POST /v1/prediction/update`, waits

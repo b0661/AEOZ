@@ -35,6 +35,8 @@ AEOZ_SERVER__AEOZDASH__HOST=0.0.0.0 \
 
 In a container use the environment variables `AEOZ_SERVER__AEOZ__HOST`, `AEOZ_SERVER__AEOZ__PORT`,
 `AEOZ_SERVER__AEOZDASH__HOST`, `AEOZ_SERVER__AEOZDASH__PORT` and `AEOZ_SERVER__AEOZDASH_SESSKEY`.
+`AEOZ_SERVER__AEOZDASH_SESSKEY` is not a setting: AEOZdash reads it directly as the key that signs
+its sessions. Set it to a random secret, e.g. the output of `openssl rand -hex 32`.
 
 AEOZdash alone, for an AEOZ application that is already running:
 

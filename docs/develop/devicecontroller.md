@@ -100,7 +100,7 @@ section.
 ## Hard rules
 
 A controller acts on real devices: a battery, an inverter, the grid connection of a house. The
-rules below make sure a failure of EOS, of the network or of another device leaves the
+rules below make sure a failure of the AEOZ application, of the network or of another device leaves the
 installation in a safe and understandable state.
 
 **DC1 Safe state.** A controller that controls implements `_enter_safe_state()` so the device
@@ -108,7 +108,7 @@ runs safely without EOS: it regulates itself, or the battery is held at 0 W. The
 enters the safe state when no command of the plan is valid and on shutdown; the controller also
 enters it when an input the active command needs is missing. Where shutdown should leave the
 device otherwise, `_on_shutdown()` does so, and the device page states both.
-*Why:* EOS can stop, lose its plan or lose the network at any time; the device must not keep the
+*Why:* the AEOZ application can stop, lose its plan or lose the network at any time; the device must not keep the
 last command forever. *Example:* the SMA STP-SE hands the battery back to the inverter's own
 self-consumption control. Without a grid connection point meter in the inverter, its safe state
 holds the battery at 0 W, and its shutdown only deactivates the external setpoint.
@@ -140,8 +140,8 @@ meter of the inverter from the grid power the inverter reports, with the setting
 its value changes, with a rate limit, and released to its neutral value when the controller leaves
 the mode that needs it, in the safe state and on shutdown. The device page names the device's own
 fallback if the controller vanishes without releasing it.
-*Why:* persistent memory wears out under cyclic writes, and a forgotten limit stays after EOS has
-gone. *Example:* the PV limit of the STP-SE (`pv_curtailment`).
+*Why:* persistent memory wears out under cyclic writes, and a forgotten limit stays after the
+AEOZ application has gone. *Example:* the PV limit of the STP-SE (`pv_curtailment`).
 
 **DC5 Report-only controllers.** A controller that only reports readings writes nothing but the
 requests its protocol needs to read, through one guarded method.

@@ -20,7 +20,7 @@ The `EOS` also maintains internal configuration backups that can be restored aft
 If you need to update instead, see the [Update Guideline](update-page).
 :::
 
-## Revert to a Previous Version of the EOS
+## Revert to a Previous Version of AEOZ
 
 You can revert to a previous version using the same installation method you originally selected.
 See: [Installation Guideline](install-page)
@@ -59,7 +59,7 @@ uv sync
 Download and extract the desired ZIP or TAR release.
 Refer to **Method 2** in the [Installation Guideline](install-page).
 
-### 3) Restart EOS (M1/M2)
+### 3) Restart the AEOZ application (M1/M2)
 
 ```bash
 uv run python -m aeoz.applications.aeoz.main
@@ -106,7 +106,7 @@ docker rm aeoz
 
 ### 3) Start a container with the selected version (M3/M4)
 
-Start the `EOS` as usual, using your existing `docker run` or `docker compose` setup
+Start the AEOZ application as usual, using your existing `docker run` or `docker compose` setup
 (see Method 3 or Method 4 in the [Installation Guideline](install-page)).
 
 ### 4) Restore configuration (optional) (M3/M4)

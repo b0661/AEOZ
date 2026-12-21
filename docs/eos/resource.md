@@ -229,7 +229,7 @@ The `EOS` ships the profile `generic-lfp` for a generic LFP home battery. Profil
 name first in the user data directory `<general/data_folder_path>/profile/battery/` and then in the
 packaged profiles. Saving a profile always writes to the user data directory; a user profile with
 the name of a packaged profile replaces it until the user profile is deleted. Changed profiles are
-used on their next access, without a restart of the `EOS`. A profile name is the file name without
+used on their next access, without a restart of the AEOZ application. A profile name is the file name without
 `.json`: letters, digits, `.`, `_` and `-`, starting with a letter or digit, at most 100
 characters. `schema` is reserved.
 

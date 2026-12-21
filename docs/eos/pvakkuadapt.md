@@ -193,7 +193,7 @@ Missing readings stay missing. Use the `linear` integration method instead of
 
 ### Update an existing source installation
 
-Stop the `EOS` and back up its configuration and data directory. In your existing
+Stop the AEOZ application and back up its configuration and data directory. In your existing
 `AEOZ` checkout, update to the PR branch and synchronize dependencies:
 
 ```bash
@@ -217,13 +217,13 @@ and configure the per-plane measurement channels above.
 
 To retain an existing adaptive instance's learning, transfer its configuration
 and SQLite archive together. Stop the source instance while copying, or use
-SQLite's backup API for a consistent live copy. With the target `EOS` stopped,
+SQLite's backup API for a consistent live copy. With the target AEOZ application stopped,
 back up any existing target archive and copy the transferred `learning.sqlite3`
 to `<data_folder_path>/<data_output_subpath>/adaptive-pv/learning.sqlite3`.
 The default output subpath is `output`; the destination must be writable by
-the user running the `EOS`. A configuration patch alone does not transfer learning.
+the user running the AEOZ application. A configuration patch alone does not transfer learning.
 
-Restart the `EOS` with your existing service or launcher. For a manual LAN start
+Restart the AEOZ application with your existing service or launcher. For a manual LAN start
 from the checkout, using the same configuration environment as before:
 
 ```bash
@@ -234,9 +234,9 @@ AEOZ_SERVER__AEOZDASH__HOST=0.0.0.0 \
 Retain your existing port options if customized. Check the adaptive `status`
 and `latest` endpoints below, including tomorrow's forecast, then redirect
 Node-RED's `EOS` measurement delivery, optimizer requests and diagnostic export
-to the NUC's `EOS` host and port. Remove any external `pv_forecast_wh` override
+to the host and port of the AEOZ application on the NUC. Remove any external `pv_forecast_wh` override
 from optimizer requests so the native provider supplies the PV forecast.
-Switch control and export delivery to one `EOS` instance when activating it.
+Switch control and export delivery to one AEOZ application instance when activating it.
 Check that a valid optimization plan is produced using the adaptive provider.
 This provider does not require changing battery or optimizer settings.
 
@@ -342,7 +342,7 @@ through the `EOS` frontend. Forecast IDs, issue times, first measurement availab
 physical signatures and fitted models are preserved. A completion marker is written
 after all migrated records are flushed. Interrupted migration can be retried.
 Keep the original file as a rollback backup; subsequent writes use the common `EOS`
-backend. For later migrations between computers, stop the `EOS` and copy the configured
+backend. For later migrations between computers, stop the AEOZ application and copy the configured
 `EOS` data directory (including `db/`) together with its configuration. Instructions
 above mentioning the legacy SQLite archive apply to old installations only.
 

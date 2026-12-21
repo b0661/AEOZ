@@ -13,13 +13,13 @@ The EOS stores configuration data in a `nested structure`.
 Some `configuration keys` are read-only and cannot be altered. These keys are either set up by other
 means, such as environment variables, or determined from other information.
 
-Several endpoints of the `EOS` REST server allow for the management and retrieval of configuration
+Several endpoints of the EOS REST API allow for the management and retrieval of configuration
 data.
 
 :::{admonition} Note
 :class: note
-Configuration changes inside the EOS are updated in memory, meaning all changes will be lost upon
-restarting the `EOS` REST server unless the configuration is saved to the `EOS configuration file`.
+Configuration changes are kept in the memory of the AEOZ application, meaning all changes will be lost upon
+restarting the AEOZ application unless the configuration is saved to the `EOS configuration file`.
 This can be done manually or is done automatically by default.
 :::
 
@@ -97,7 +97,7 @@ All `configuration keys` can be set by environment variables prefixed with `AEOZ
 The `EOS` recognizes the following special environment variables (case sensitive):
 
 - `AEOZ_CONFIG_DIR`: The directory to search for an EOS configuration file.
-- `AEOZ_DIR`: The directory used by the EOS for data, which will also be searched for an EOS
+- `AEOZ_DIR`: The directory used by the AEOZ application for data, which will also be searched for an EOS
              configuration file.
 
 ### EOS Configuration File
@@ -146,7 +146,7 @@ paths with the old key follow. Two entries with the same id stop the migration.
 If the configuration file cannot be loaded, e.g. because of a JSON syntax error or a failed
 migration, the `EOS` logs an error and runs with the default configuration. It then does not save
 the configuration automatically, so the defaults never replace the file. Fix the file and reload it
-with `POST /v1/config/reset` or a restart of the EOS. `PUT /v1/config/file` saves the current
+with `POST /v1/config/reset` or a restart of the AEOZ application. `PUT /v1/config/file` saves the current
 configuration anyway; it keeps a copy of the file that could not be loaded as
 `EOS.config.unreadable.<timestamp>`.
 

@@ -31,9 +31,9 @@ label or Sunny Portal).
 
 ## Connection
 
-- UDP multicast group 239.12.255.254, port 9522. EOS must be in the same network segment as the
+- UDP multicast group 239.12.255.254, port 9522. The AEOZ application must be in the same network segment as the
   meter, or multicast must be routed to it. In a Docker container, use the host network.
-- Any number of receivers: an inverter, a Sunny Home Manager and EOS can read the same meter.
+- Any number of receivers: an inverter, a Sunny Home Manager and the AEOZ application can read the same meter.
 - With several network interfaces, set `interface_ip` to the address of the interface in the
   meter's network.
 
@@ -109,7 +109,7 @@ No output: the multicast telegrams do not reach the host. Check with
 ## Troubleshooting
 
 - **No readings, the log says "no telegram ... re-joining multicast group".** The telegrams do
-  not reach EOS: network segment, Docker network mode, or the wrong interface (`interface_ip`).
+  not reach the AEOZ application: network segment, Docker network mode, or the wrong interface (`interface_ip`).
 - **The log says "ignoring telegrams of meter ...".** Another meter is in the network; check
   `serial`.
 - **"telegram lacks required values".** The meter's telegrams have no grid power or energy

@@ -259,7 +259,7 @@ that are independent of the locks on each provider. See
 
 ### Problem
 
-The `EOS` runs under FastAPI with an async event loop. Multiple HTTP requests are handled
+The AEOZ application runs under FastAPI with an async event loop. Multiple HTTP requests are handled
 concurrently as coroutines on a single thread. Because coroutines yield at `await` points,
 two coroutines can interleave between a read and a subsequent write, producing a
 **check-then-act race condition**:

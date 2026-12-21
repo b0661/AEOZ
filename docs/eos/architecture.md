@@ -46,13 +46,13 @@ Predictions provide predicted future data to be used by the optimization.
 Measurements are utilized to refine predictions using real data from your system, thereby enhancing
 accuracy.
 
-### EOS Server
+### AEOZ application
 
-The EOS operates as a [REST](https://en.wikipedia.org/wiki/REST) [API](https://restfulapi.net/)
-server.
+The AEOZ application operates as a [REST](https://en.wikipedia.org/wiki/REST)
+[API](https://restfulapi.net/) server.
 
 ### AEOZdash
 
-`AEOZdash` is a lightweight support dashboard for the EOS. It is pre-integrated with the EOS. When
+`AEOZdash` is a lightweight support dashboard for the EOS. The AEOZ application starts it. When
 enabled, it can be accessed by navigating to [http://localhost:8604](http://localhost:8604) in your
 browser.

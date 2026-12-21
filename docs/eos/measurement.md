@@ -15,7 +15,7 @@ accuracy.
 The `EOS` stores measurements in a **key-value store**, where the term `measurement key` refers to
 the unique identifier used to store and retrieve specific measurement data.
 
-Several endpoints of the `EOS` REST server allow for the management and retrieval of these
+Several endpoints of the EOS REST API allow for the management and retrieval of these
 measurements.
 
 The measurement data must be or is provided in one of the following formats:
@@ -64,7 +64,7 @@ Creates a dictionary like this:
 
 A time without a UTC offset, in the data as well as in the query parameters, is local time at the
 configured location (`general.latitude`, `general.longitude`). The time zone of the computer or the
-container that runs EOS does not matter. Add the offset to be independent of the location.
+container that runs the AEOZ application does not matter. Add the offset to be independent of the location.
 
 ## Load Measurement
 
@@ -103,7 +103,7 @@ without a value.
 
 The energy between two readings of a `*_emr_keys` meter (load, grid import/export, PV production)
 is spread evenly over the time between them. A gap longer than `measurement.emr_max_gap_seconds`
-(default 10800 s, 3 hours) has no energy value instead: an outage of the `EOS` or of the meter does
+(default 10800 s, 3 hours) has no energy value instead: an outage of the AEOZ application or of the meter does
 not turn into invented, even consumption or production, nights included.
 
 ```json

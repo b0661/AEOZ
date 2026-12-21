@@ -440,7 +440,7 @@ The usual commands work:
 | Check file names | `uv run --frozen python scripts/lint_filenames.py` |
 | Check commit messages since `main` | `uv run --frozen cz check --rev-range main..HEAD` |
 | Generate the documentation | `make gen-docs` |
-| Start the `EOS` server for development | `make run-dev` (see [](#ai-sandbox-servers)) |
+| Start the AEOZ application for development | `make run-dev` (see [](#ai-sandbox-servers)) |
 | Start AEOZdash for development | `make run-dash-dev` (see [](#ai-sandbox-servers)) |
 
 Do not run `pre-commit run --all-files` in the sandbox: some hooks open every file for writing,

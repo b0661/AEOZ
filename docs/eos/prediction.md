@@ -136,7 +136,7 @@ refreshes the prices of `ElecPriceEnergyCharts`, `FeedInTariffEnergyCharts` and
 Prediction data can be accessed using the `EOS` **REST API** via the `/v1/prediction/<...>`
 endpoints.
 
-In a standard configuration, the [**REST API**](http://localhost:8603/docs) of a running the `EOS`
+In a standard configuration, the [**REST API**](http://localhost:8603/docs) of a running AEOZ application
 instance is available at [http://localhost:8603/docs](http://localhost:8603/docs). This link
 provides access to the API documentation and allows you to explore available endpoints interactively.
 

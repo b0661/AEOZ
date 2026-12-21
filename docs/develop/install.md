@@ -113,7 +113,7 @@ Recommended for developers or users wanting the latest updates.
 
 ```
 
-### 3) Run the EOS (M1)
+### 3) Run the AEOZ application (M1)
 
 ```{eval-rst}
 .. tabs::
@@ -132,12 +132,12 @@ Recommended for developers or users wanting the latest updates.
 
 ```
 
-The `EOS` is now available at:
+The AEOZ application is now available at:
 
 - API: [http://localhost:8603/docs](http://localhost:8603/docs)
 - AEOZdash: [http://localhost:8604](http://localhost:8604)
 
-If you want to make the `EOS` and AEOZdash accessible from outside of your machine or container at
+If you want to make the AEOZ application and AEOZdash accessible from outside of your machine or container at
 this stage of the installation provide appropriate IP addresses on startup.
 
 <!-- pyml disable line-length -->
@@ -183,7 +183,7 @@ unzip eos-v0.2.0.zip  # For .zip
 cd eos-v0.2.0
 ```
 
-### 3) Create a virtual environment and run and configure EOS (M2)
+### 3) Create a virtual environment, run the AEOZ application and configure EOS (M2)
 
 Follow Step 2), 3) and 4) of method M1. Start at
 `2) Create a Virtual Environment and install dependencies`
@@ -239,7 +239,7 @@ docker ps
 docker logs aeoz
 ```
 
-The `EOS` should now be accessible at [http://localhost:8603/docs](http://localhost:8603/docs) and
+The AEOZ application should now be accessible at [http://localhost:8603/docs](http://localhost:8603/docs) and
 AEOZdash should be available at [http://localhost:8604](http://localhost:8604).
 
 ### 4) Configure the EOS (M3)
@@ -283,7 +283,7 @@ docker ps
 docker logs aeoz
 ```
 
-The `EOS` should now be accessible at [http://localhost:8603/docs](http://localhost:8603/docs) and
+The AEOZ application should now be accessible at [http://localhost:8603/docs](http://localhost:8603/docs) and
 AEOZdash should be available at [http://localhost:8604](http://localhost:8604).
 
 The configuration file is in `${HOME}/.local/share/AEOZ/config/EOS.config.json`.
@@ -353,8 +353,8 @@ settings, because AEOZdash runs on its own port:
    `server.aeozdash.host` to `0.0.0.0`, so AEOZdash accepts connections from the proxy.
 
 2. Set `server.aeozdash.public_url` to the address the browser uses, for example
-   `https://eos.example.com:8604`. The `EOS` redirects to that address instead of guessing one
-   from the request. Without it, the `EOS` only redirects to hosts it knows, such as
+   `https://eos.example.com:8604`. The AEOZ application redirects to that address instead of guessing one
+   from the request. Without it, the AEOZ application only redirects to hosts it knows, such as
    `localhost` or its own IP address, and answers with an error page otherwise.
 
 ## Helpful Docker Commands

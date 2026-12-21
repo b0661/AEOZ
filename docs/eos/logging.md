@@ -16,7 +16,7 @@ happening and to troubleshoot problems.
 
 ### 1. Command-Line Option
 
-Set the amount of log detail shown on the console by using `--log-level` when starting the `EOS`.
+Set the amount of log detail shown on the console by using `--log_level` when starting the AEOZ application.
 
 Example:
 

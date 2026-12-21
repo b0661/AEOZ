@@ -72,10 +72,10 @@ logged them as component and without parameter and consequence.
 
 The **Plan** page of AEOZdash shows the log in the collapsible section **Parameter Preparation
 Log**, with the number of errors and warnings in its title. `GET
-/v1/energy-management/optimization/preparation-log` of the AEOZ application returns it; the EOS
-server does not serve it. Each optimization run replaces the log; it is kept even if the
-optimization fails after the preparation, so it can explain the failure. The problems are also
-written to the EOS log, as before.
+/v1/energy-management/optimization/preparation-log` of the AEOZ application returns it. Each
+optimization run replaces the log; it is kept even if the optimization fails after the
+preparation, so it can explain the failure. The problems are also
+written to the log of the AEOZ application, as before.
 
 The REST API has no authentication, so the log masks secrets in its texts as `***`: the password
 of a URL, tokens, API keys and passwords given as `key=value` or `key: value`, and bearer tokens.

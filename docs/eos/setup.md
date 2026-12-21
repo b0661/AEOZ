@@ -3,7 +3,7 @@
 
 # First Setup with the Setup Assistant
 
-A freshly installed `EOS` runs, but it does not know your home yet: where it is, what your PV system
+A freshly installed AEOZ application runs, but it does not know your home yet: where it is, what your PV system
 looks like, what electricity costs and which devices it may plan for. The **setup assistant** of
 AEOZdash takes you through these settings step by step.
 
@@ -93,10 +93,10 @@ system, the **PV system** step explains how to provide a forecast of zeros.
   no source for the state of charge is known - you can ignore this. The other way round, a step
   without a warning does not prove that the state of charge arrives: the **Home Assistant** step
   only checks that an entity is mapped, not that it delivers a value. Look at the **Parameter
-  Preparation Log** of the **Plan** page of AEOZdash or the EOS log to see whether the `EOS` plans
+  Preparation Log** of the **Plan** page of AEOZdash or the log of the AEOZ application to see whether the `EOS` plans
   with the real state of charge.
-- **The Home Assistant adapter needs the add-on.** It reaches Home Assistant only when EOS runs as
-  a Home Assistant add-on; there is no setting for an address or a token. If the `EOS` runs
+- **The Home Assistant adapter needs the add-on.** It reaches Home Assistant only when the AEOZ application runs as
+  a Home Assistant add-on; there is no setting for an address or a token. If the AEOZ application runs
   elsewhere, let Home Assistant send the measurements with `PUT /v1/measurement/value`, e.g. with a
   `rest_command`.
 - **The EOS does not switch your devices.** With the Home Assistant adapter the `EOS` writes its

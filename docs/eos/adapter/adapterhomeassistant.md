@@ -37,7 +37,7 @@ Typical use cases in Home Assistant:
 
 #### 1. Enable and configure the Home Assistant adapter
 
-The EOS must be configured with access to the Home Assistant API. It must be run
+The EOS must be configured with access to the Home Assistant API. The AEOZ application must run
 as a Home Assistant add-on.
 
 #### 2. Define source entity IDs
@@ -158,7 +158,7 @@ These values are typically consumed by the EOS **device simulations** during opt
 The configuration key is the `/`-separated path of the setting. Devices are addressed by their
 `device_id`, e.g. `devices/batteries/battery1/profile_adjustment/nominal_capacity_wh`. Only
 existing settings are updated: a path that names no setting, e.g. a device that is not configured,
-is reported as an error in the EOS log. An entity that is unavailable or unknown leaves the
+is reported as an error in the log of the AEOZ application. An entity that is unavailable or unknown leaves the
 configured value unchanged.
 
 ### 3.2 Device measurement entity IDs
@@ -221,7 +221,7 @@ EOS value:
 
 A measurement entity (device, load, grid export, grid import or PV production) that is
 `None` (unavailable, unknown or none) is skipped for this run without an error. Any non-numeric
-state, including the boolean ones, is reported as an error in the EOS log.
+state, including the boolean ones, is reported as an error in the log of the AEOZ application.
 
 ### Recommendation: value conversion in Home Assistant
 

@@ -11,7 +11,7 @@ This guide explains how to update `AEOZ` to a newer version.
 - Updating Docker Compose Installation (M4)
 - Updating Home Assistant Add-on Installation (M5)
 
-Choose the section based on how you originally [installed EOS](install-page).
+Choose the section based on how you originally [installed AEOZ](install-page).
 
 :::{admonition} Tip
 :class: Note
@@ -38,7 +38,7 @@ If you need to revert instead, see the see the [Revert Guideline](revert-page).
         uv sync --extra dev
 ```
 
-Restart the `EOS` normally.
+Restart the AEOZ application normally.
 
 ## Updating from Release Package (M2)
 
@@ -95,7 +95,7 @@ Then visit:
 3. If an update is available, click 'Update'.
 4. Wait for the update process to finish, then restart the add-on if prompted.
 
-If you installed EOS from a custom repository and no update appears, open the Add-on
+If you installed AEOZ from a custom repository and no update appears, open the Add-on
 Store, click the '⋮' menu in the top right, and choose 'Reload' to refresh the repository.
 
 ## Backup Recommendation

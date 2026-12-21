@@ -51,7 +51,7 @@ configuration effort needed for the integration you should better use other solu
 
 ### Start with Docker
 
-Run the EOS with Docker (access dashboard at `http://localhost:8604`):
+Run the AEOZ application with Docker (access dashboard at `http://localhost:8604`):
 
 ```bash
 docker run -d \
@@ -132,6 +132,8 @@ services:
     image: b0661/aeoz:latest
     container_name: aeoz
     restart: unless-stopped
+    env_file:
+      - .env  # holds AEOZ_SERVER__AEOZDASH_SESSKEY, see step 2
     environment:
       - OPENBLAS_NUM_THREADS=1
       - OMP_NUM_THREADS=1
@@ -140,8 +142,6 @@ services:
       - AEOZ_SERVER__AEOZ__PORT=8603
       - AEOZ_SERVER__AEOZDASH__HOST=0.0.0.0
       - AEOZ_SERVER__AEOZDASH__PORT=8604
-      # Change this to a random secret, e.g. output of: openssl rand -hex 32
-      - AEOZ_SERVER__AEOZDASH_SESSKEY=change-me
     ports:
       - "8603:8603"   # EOS API
       - "8604:8604"   # AEOZdash
@@ -152,7 +152,7 @@ services:
 2. **create a .env file with the secret**:
 
 ```bash
-echo "AEOZ_SESSKEY=$(openssl rand -hex 16)" > .env
+echo "AEOZ_SERVER__AEOZDASH_SESSKEY=$(openssl rand -hex 32)" > .env
 ```
 
 3. **pull image and start**:
@@ -162,7 +162,7 @@ docker pull b0661/aeoz:latest
 docker compose up -d
 ```
 
-4. **Access the EOS**:
+4. **Access the AEOZ application**:
 
    - API: http://localhost:8603
    - API docs: http://localhost:8603/docs
@@ -203,7 +203,7 @@ cd AEOZ
 uv sync --extra dev
 ```
 
-#### Run the EOS
+#### Run the AEOZ application
 
 ```bash
 uv run python -m aeoz.applications.aeoz.main
@@ -211,7 +211,7 @@ uv run python -m aeoz.applications.aeoz.main
 
 ## Configuration
 
-The EOS uses `EOS.config.json` for configuration. If the file doesn't exist, a default configuration
+The AEOZ application uses `EOS.config.json` for configuration. If the file doesn't exist, a default configuration
 is created automatically.
 
 ### Custom Configuration Directory

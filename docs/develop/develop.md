@@ -118,9 +118,9 @@ Our code style and commit message checks use [`pre-commit`](https://pre-commit.c
         pre-commit install --hook-type commit-msg --hook-type pre-push
 ```
 
-## Step 3 - Run EOS
+## Step 3 - Run the AEOZ application
 
-Make `EOS` accessible at [http://localhost:8603/docs](http://localhost:8603/docs) and AEOZdash at
+Make the AEOZ application accessible at [http://localhost:8603/docs](http://localhost:8603/docs) and AEOZdash at
 [http://localhost:8604](http://localhost:8604).
 
 ### Option 1 – Using Python Virtual Environment
@@ -772,13 +772,13 @@ Click **Install** to begin installation.
 
 After installation completes, click **Start** in the add-on panel.
 
-#### 6.4 Open the EOS Web Interface
+#### 6.4 Open AEOZdash
 
-In the add-on panel, click **Open Web UI** to access the EOS dashboard.
+In the add-on panel, click **Open Web UI** to open AEOZdash.
 
 #### 6.5 Configure the EOS (Optional)
 
-In the the `EOS` dashboard, navigate to:
+In AEOZdash, navigate to:
 
 ```text
 Config

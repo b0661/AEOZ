@@ -119,7 +119,7 @@ temptation to put control logic inside a lock.
 
 ## Device controller
 
-The device controller is two split, the EOS-server side of the device controller and the thread
+The device controller is two split, the application side of the device controller and the thread
 running the control loop for one device controller. The device controller owns the thread and
 starts and stops it.
 

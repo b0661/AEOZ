@@ -1,6 +1,6 @@
 # Asynchronous Design of the EOS
 
-The `EOS` server is built on **FastAPI** and is transitioning to a fully asynchronous
+The AEOZ application is built on **FastAPI** and is transitioning to a fully asynchronous
 design to improve scalability, responsiveness, and resource utilisation, especially for
 long‑running or I/O‑bound operations.
 The server manages a variety of background tasks through a central **Retention Manager**, which
@@ -67,7 +67,7 @@ A run goes through these stages (`EnergyManagementStage`):
 
 Example with `ems.mode` `OPTIMIZATION` and the default timing settings (outside the Home
 Assistant add-on the default mode is `DISABLED`, and in `PREDICTION` mode a run ends after the
-forecasts): EOS starts at 14:00:00. The first run starts at about 14:00:05 and ends
+forecasts): the AEOZ application starts at 14:00:00. The first run starts at about 14:00:05 and ends
 at 14:00:20. The next run starts at about 14:05:20, the one after that about five minutes after
 the end of the second run.
 

@@ -36,6 +36,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   at startup. Unless SciPy is used otherwise, memory use falls by about 37 MB after the first
   run; a run takes about 2.5 % longer. Older replay files that still hold the setting can be read
   ([#70](https://github.com/b0661/AEOZ/issues/70)).
+- **Breaking: the AEOZdash command line names the AEOZ application.** The options `--eos-host`
+  and `--eos-port` of `python -m aeoz.applications.aeozdash.main` are now `--aeoz-host` and
+  `--aeoz-port`; the former names are gone. The AEOZ application starts AEOZdash with the new
+  names ([#65](https://github.com/b0661/AEOZ/issues/65)).
 - **Breaking: the slug of the Home Assistant add-on changed from `eos` to `aeoz`.** Home
   Assistant treats it as a new add-on and does not take over the data of an add-on installed
   with the old slug.

@@ -334,17 +334,17 @@ async def supervise_aeozdash() -> None:
 
     host = config_eos.server.aeozdash.host
     port = config_eos.server.aeozdash.port
-    eos_host = config_eos.server.aeoz.host
-    eos_port = config_eos.server.aeoz.port
+    aeoz_host = config_eos.server.aeoz.host
+    aeoz_port = config_eos.server.aeoz.port
 
-    if host is None or port is None or eos_host is None or eos_port is None:
+    if host is None or port is None or aeoz_host is None or aeoz_port is None:
         logger.error("AEOZdash supervisor skipped: invalid configuration")
         return
 
     # Check host validity
     try:
         validate_ip_or_hostname(host)
-        validate_ip_or_hostname(eos_host)
+        validate_ip_or_hostname(aeoz_host)
     except Exception as ex:
         logger.error(f"AEOZdash supervisor: invalid host configuration: {ex}")
         return
@@ -370,10 +370,10 @@ async def supervise_aeozdash() -> None:
         str(host),
         "--port",
         str(port),
-        "--eos-host",
-        str(eos_host),
-        "--eos-port",
-        str(eos_port),
+        "--aeoz-host",
+        str(aeoz_host),
+        "--aeoz-port",
+        str(aeoz_port),
         "--log_level",
         str(getattr(config_eos.logging, "console_level", "info")),
         "--access_log",

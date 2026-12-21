@@ -169,13 +169,13 @@ prevent the automatic restart interfere with the AEOZ application trying to star
 
      .. code-block:: powershell
 
-        uv run python -m aeoz.applications.aeozdash.main --host localhost --port 8604 --eos-host localhost --eos-port 8603 --log_level DEBUG --reload true
+        uv run python -m aeoz.applications.aeozdash.main --host localhost --port 8604 --aeoz-host localhost --aeoz-port 8603 --log_level DEBUG --reload true
 
   .. tab:: Linux
 
      .. code-block:: bash
 
-        uv run python -m aeoz.applications.aeozdash.main --host localhost --port 8604 --eos-host localhost --eos-port 8603 --log_level DEBUG --reload true
+        uv run python -m aeoz.applications.aeozdash.main --host localhost --port 8604 --aeoz-host localhost --aeoz-port 8603 --log_level DEBUG --reload true
 
   .. tab:: Linux Make
 

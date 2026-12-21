@@ -42,5 +42,5 @@ AEOZdash alone, for an AEOZ application that is already running:
 
 ```bash
 uv run python -m aeoz.applications.aeozdash.main \
-  --eos-host localhost --eos-port 8603
+  --aeoz-host localhost --aeoz-port 8603
 ```

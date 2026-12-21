@@ -85,12 +85,12 @@ parser.add_argument(
     help="Port for the AEOZdash server (default: value from config)",
 )
 parser.add_argument(
-    "--eos-host",
+    "--aeoz-host",
     type=str,
     help="Host of the AEOZ application (default: value from config)",
 )
 parser.add_argument(
-    "--eos-port",
+    "--aeoz-port",
     type=int,
     help="Port of the AEOZ application (default: value from config)",
 )
@@ -152,20 +152,20 @@ if config_aeozdash["log_level"] in LOGGING_LEVELS:
     )
 
 # Setup AEOZ application host
-if args and args.eos_host:
-    config_aeozdash["eos_host"] = args.eos_host
+if args and args.aeoz_host:
+    config_aeozdash["aeoz_host"] = args.aeoz_host
 elif config_eos.server.aeoz.host:
-    config_aeozdash["eos_host"] = str(config_eos.server.aeoz.host)
+    config_aeozdash["aeoz_host"] = str(config_eos.server.aeoz.host)
 else:
-    config_aeozdash["eos_host"] = get_default_host()
+    config_aeozdash["aeoz_host"] = get_default_host()
 
 # Setup AEOZ application port
-if args and args.eos_port:
-    config_aeozdash["eos_port"] = args.eos_port
+if args and args.aeoz_port:
+    config_aeozdash["aeoz_port"] = args.aeoz_port
 elif config_eos.server.aeoz.port:
-    config_aeozdash["eos_port"] = config_eos.server.aeoz.port
+    config_aeozdash["aeoz_port"] = config_eos.server.aeoz.port
 else:
-    config_aeozdash["eos_port"] = 8603
+    config_aeozdash["aeoz_port"] = 8603
 
 # - AEOZdash host
 if args and args.host:
@@ -274,7 +274,7 @@ def eos_server() -> tuple[str, int]:
             - `eos_host` (str): The AEOZ application hostname or IP.
             - `eos_port` (int): The AEOZ application port.
     """
-    return config_aeozdash["eos_host"], config_aeozdash["eos_port"]
+    return config_aeozdash["aeoz_host"], config_aeozdash["aeoz_port"]
 
 
 # -------------------------------------------------------------------
@@ -770,8 +770,8 @@ def main() -> None:
     Command-line Arguments:
     --host (str): Host for the AEOZdash server (default: value from config).
     --port (int): Port for the AEOZdash server (default: value from config).
-    --eos-host (str): Host for the AEOZ application (default: value from config).
-    --eos-port (int): Port for the AEOZ application (default: value from config).
+    --aeoz-host (str): Host for the AEOZ application (default: value from config).
+    --aeoz-port (int): Port for the AEOZ application (default: value from config).
     --log_level (str): Log level for the server. Options: "critical", "error", "warning", "info", "debug", "trace" (default: "info").
     --access_log (bool): Enable or disable access log. Options: True or False (default: False).
     --reload (bool): Enable or disable auto-reload. Useful for development. Options: True or False (default: False).

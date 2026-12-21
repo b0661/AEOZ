@@ -126,7 +126,7 @@ run-dash:
 
 run-dash-dev:
 	@echo "Starting AEOZdash development server, please wait..."
-	$(PYTHON) -m aeoz.applications.aeozdash.main --host localhost --port 8604 --eos-host localhost --eos-port 8603 --log_level DEBUG --reload true
+	$(PYTHON) -m aeoz.applications.aeozdash.main --host localhost --port 8604 --aeoz-host localhost --aeoz-port 8603 --log_level DEBUG --reload true
 
 # Target to setup tests.
 test-setup: install

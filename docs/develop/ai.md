@@ -483,7 +483,7 @@ To open the AEOZ application and AEOZdash in the browser on the host:
        --host 0.0.0.0 --port 8603 --log_level DEBUG \
        --startup_aeozdash false --reload true &
    uv run --frozen python -m aeoz.applications.aeozdash.main \
-       --host 0.0.0.0 --port 8604 --eos-host localhost --eos-port 8603 \
+       --host 0.0.0.0 --port 8604 --aeoz-host localhost --aeoz-port 8603 \
        --log_level DEBUG --reload true
    ```
 

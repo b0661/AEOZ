@@ -36,7 +36,7 @@ Do it before the first start of the new version:
 3. Change environment variables and scripts that set the old paths, for example
    `AEOZ_OPTIMIZATION__HORIZON_HOURS` becomes `AEOZ_OPTIMIZATION__OHMRAKEL42__HORIZON_HOURS`, and a
    REST call that writes `optimization/horizon_hours` writes `optimization/ohmrakel42/horizon_hours`.
-4. Start the `EOS` and check `optimization` in EOSdash.
+4. Start the `EOS` and check `optimization` in AEOZdash.
 
 If you start the new version with the old file unchanged, the automatic energy management plans
 with GENETIC, and OHMRAKEL42 has its defaults when you select it later. Some flat keys

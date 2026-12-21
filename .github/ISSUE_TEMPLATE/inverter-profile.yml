@@ -8,7 +8,7 @@ body:
 - type: markdown
   attributes:
     value: >
-      Thank you for sharing an inverter profile. EOSdash fills this form for you:
+      Thank you for sharing an inverter profile. AEOZdash fills this form for you:
       open **Profiles**, choose the inverter profiles, select the profile and press
       **Share**.
       The profile is reviewed before it is packaged with AEOZ. See the
@@ -54,7 +54,7 @@ body:
     label: "Profile document"
     description: >
       The profile as JSON. If the field is empty, copy the JSON from the profile
-      page of EOSdash and paste it here.
+      page of AEOZdash and paste it here.
     render: json
   validations:
     required: true

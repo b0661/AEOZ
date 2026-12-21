@@ -12,12 +12,13 @@ _Avoid_: Bobby's EOS
 Python distribution and import package.
 
 **EOS**:
-Generic application name, domain concepts, APIs, settings and architecture. Also more specifically
-the application and server that provides the energy optimization functionality.
+Name of the domain concepts, settings, REST API and architecture.
+_Avoid_: EOS (for the AEOZ application)
 
 **EOSdash**:
-Dashboard for EOS. Also more specifically the application and server that provides the dashboard
-functionality.
+The dashboard application of the parent project. Not part of AEOZ; ports of its changes go to
+AEOZdash.
+_Avoid_: EOSdash (for AEOZdash)
 
 **AEOZ application**:
 The independent EOS server of AEOZ, evolved on its own and free of the parent project's code
@@ -41,8 +42,9 @@ Describes the project, its development, contribution processes and distribution.
 **EOS documentation**:
 Describes the application, its functionality, domain concepts and architecture.
 
-**EOSdash documentation**:
+**AEOZdash documentation**:
 Describes the dashboard application, its functionality and architecture.
+_Avoid_: EOSdash documentation
 
 ## Repositories
 

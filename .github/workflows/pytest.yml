@@ -11,7 +11,7 @@ on:
 # The tests run in several jobs at the same time, and every test runs exactly once:
 #   test-shard   the tests without a real server, in four shards of about equal runtime
 #                (scripts/shard_test_files.py), each on all cores with pytest-xdist
-#   test-server  the tests that start an EOS or EOSdash server on the fixed ports
+#   test-server  the tests that start an AEOZ or AEOZdash server on the fixed ports
 #                (marker 'eos_server'), one after the other
 #   test-count   checks that these parts add up to the tests of one plain run
 #   test         prints the coverage report of all parts and fails if one of the jobs above,
@@ -281,7 +281,7 @@ jobs:
           uv run pytest --finalize --check-config-side-effect -m docker -vs
 
   browser-test:
-    # EOSdash in headless Chromium (tests marked 'browser', enabled by --browser-test).
+    # AEOZdash in headless Chromium (tests marked 'browser', enabled by --browser-test).
     runs-on: ubuntu-latest
 
     steps:

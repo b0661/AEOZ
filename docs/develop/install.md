@@ -122,23 +122,23 @@ Recommended for developers or users wanting the latest updates.
 
      .. code-block:: powershell
 
-        uv run python -m aeoz.server.eos
+        uv run python -m aeoz.applications.aeoz.main
 
   .. tab:: Linux
 
      .. code-block:: bash
 
-        uv run python -m aeoz.server.eos
+        uv run python -m aeoz.applications.aeoz.main
 
 ```
 
 The `EOS` is now available at:
 
 - API: [http://localhost:8603/docs](http://localhost:8603/docs)
-- EOSdash: [http://localhost:8604](http://localhost:8604)
+- AEOZdash: [http://localhost:8604](http://localhost:8604)
 
-If you want to make the `EOS` and EOSdash accessible from outside of your machine or container at this
-stage of the installation provide appropriate IP addresses on startup.
+If you want to make the `EOS` and AEOZdash accessible from outside of your machine or container at
+this stage of the installation provide appropriate IP addresses on startup.
 
 <!-- pyml disable line-length -->
 ```{eval-rst}
@@ -148,20 +148,21 @@ stage of the installation provide appropriate IP addresses on startup.
 
      .. code-block:: powershell
 
-        uv run python -m aeoz.server.eos --host 0.0.0.0 --eosdash-host 0.0.0.0
+        $env:AEOZ_SERVER__AEOZDASH__HOST = "0.0.0.0"
+        uv run python -m aeoz.applications.aeoz.main --host 0.0.0.0
 
   .. tab:: Linux
 
      .. code-block:: bash
 
-        uv run python -m aeoz.server.eos --host 0.0.0.0 --eosdash-host 0.0.0.0
+        AEOZ_SERVER__AEOZDASH__HOST=0.0.0.0 uv run python -m aeoz.applications.aeoz.main --host 0.0.0.0
 
 ```
 <!-- pyml enable line-length -->
 
 ### 4) Configure the EOS (M1)
 
-Use EOSdash at [http://localhost:8604](http://localhost:8604) to configure the `EOS`.
+Use AEOZdash at [http://localhost:8604](http://localhost:8604) to configure the `EOS`.
 
 ## Installation from Release Package (GitHub) (M2)
 
@@ -239,11 +240,11 @@ docker logs aeoz
 ```
 
 The `EOS` should now be accessible at [http://localhost:8603/docs](http://localhost:8603/docs) and
-EOSdash should be available at [http://localhost:8604](http://localhost:8604).
+AEOZdash should be available at [http://localhost:8604](http://localhost:8604).
 
 ### 4) Configure the EOS (M3)
 
-Use EOSdash at [http://localhost:8604](http://localhost:8604) to configure the `EOS`. In the
+Use AEOZdash at [http://localhost:8604](http://localhost:8604) to configure the `EOS`. In the
 dashboard, go to:
 
 ```bash
@@ -283,13 +284,13 @@ docker logs aeoz
 ```
 
 The `EOS` should now be accessible at [http://localhost:8603/docs](http://localhost:8603/docs) and
-EOSdash should be available at [http://localhost:8604](http://localhost:8604).
+AEOZdash should be available at [http://localhost:8604](http://localhost:8604).
 
 The configuration file is in `${HOME}/.local/share/AEOZ/config/EOS.config.json`.
 
 ### 4) Configure EOS (M4)
 
-Use EOSdash at [http://localhost:8604](http://localhost:8604) to configure the `EOS`. In the
+Use AEOZdash at [http://localhost:8604](http://localhost:8604) to configure the `EOS`. In the
 dashboard, go to:
 
 ```bash
@@ -337,10 +338,10 @@ In the dashboard, go to:
 Config
 ```
 
-### 6) Access EOSdash through an external reverse proxy (M5)
+### 6) Access AEOZdash through an external reverse proxy (M5)
 
 Home Assistant Ingress needs no further setup. An external reverse proxy needs two
-settings, because EOSdash runs on its own port:
+settings, because AEOZdash runs on its own port:
 
 1. Map the optional add-on port `8604` in:
 
@@ -349,9 +350,9 @@ settings, because EOSdash runs on its own port:
    ```
 
    The port is unpublished by default. Route the proxy to it and set
-   `server.eosdash_host` to `0.0.0.0`, so EOSdash accepts connections from the proxy.
+   `server.aeozdash.host` to `0.0.0.0`, so AEOZdash accepts connections from the proxy.
 
-2. Set `server.eosdash_public_url` to the address the browser uses, for example
+2. Set `server.aeozdash.public_url` to the address the browser uses, for example
    `https://eos.example.com:8604`. The `EOS` redirects to that address instead of guessing one
    from the request. Without it, the `EOS` only redirects to hosts it knows, such as
    `localhost` or its own IP address, and answers with an error page otherwise.

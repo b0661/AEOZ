@@ -41,15 +41,15 @@ Load the `rest-api` skill when adding or modifying REST endpoints.
 
 The supported application entrypoint is:
 
-`aeoz.server.eos:run_eos`
+`aeoz.applications.aeoz.main:run_eos`
 
 Run EOS normally with:
 
 ```bash
-uv run python -m aeoz.server.eos
+uv run python -m aeoz.applications.aeoz.main
 ```
 
-The `main()` function in `server/eos.py` delegates to `run_eos()`.
+The `main()` function in `applications/aeoz/main.py` delegates to `run_eos()`.
 
 Do not start EOS by directly importing its `app` through the generic FastAPI CLI:
 
@@ -214,7 +214,7 @@ EOS uses RFC 7807 problem details.
 
 The implementation is in:
 
-`src/aeoz/server/rest/error.py`
+`src/aeoz/applications/aeoz/api/error.py`
 
 Use:
 
@@ -300,7 +300,7 @@ In particular:
 - Preserve configured host and port behavior.
 - Preserve privilege dropping and data directory permissions.
 - Preserve container port publication and health checks.
-- Respect the existing EOS and EOSdash deployment architecture.
+- Respect the existing deployment architecture of the AEOZ application and AEOZdash.
 
 Do not introduce additional deployment platforms or infrastructure dependencies without an explicit architectural requirement.
 

@@ -20,7 +20,8 @@ git log --reverse --format='%h %s' <pin> -- src/aeoz/adapter/control.py \
 ```
 
 The EOS-side files (`aeoz/server/rest/control.py`, `aeoz/server/dash/control.py`) froze in
-November 2026. The AEOZ application and AEOZdash versions add the controller types, the device
+November 2026 and were removed with the EOS server and EOSdash in December 2026; read them at the
+pin. The AEOZ application and AEOZdash versions add the controller types, the device
 pictures and documentation links, and the meter badge.
 
 ## Mapping
@@ -47,8 +48,8 @@ pictures and documentation links, and the meter badge.
 | device pages `docs/eos/adapter/control/*.md` | `docs/akkudoktoreos/adapter/control/*.md` | decision D3 |
 | `docs/develop/devicecontroller.md`, `ai/skills/device-controller/` | same paths | decision D4 |
 | ADRs 0012 (measurement mapping), 0013 (BYD Battery-Box), 0018 (device pictures) | the numbers after the parent's highest | adapt with their code |
-| `tests/test_adaptcontrol*.py`, `test_serverrestcontrol.py`, `test_eosdashcontrol.py`, test data `tests/testdata/bydbatterybox_*` | same names | adapt |
-| tests of the supporting changes: `test_adapter.py`, `test_configmigrate.py`, `test_measurement.py`, `test_emplan.py`, `test_eosdashconfig.py`, others the commits touch | same names | adapt |
+| `tests/test_adaptcontrol*.py`, `test_aeozapicontrol.py` (`test_serverrestcontrol.py` before the removal), `test_eosdashcontrol.py` (removed, read it at the pin), test data `tests/testdata/bydbatterybox_*` | same names | adapt |
+| tests of the supporting changes: `test_adapter.py`, `test_configmigrate.py`, `test_measurement.py`, `test_emplan.py`, `test_eosdashconfig.py` (`test_aeozdashconfig.py` after the removal), others the commits touch | same names | adapt |
 | `tests/test_aeozdashcontrol.py`, `test_aeozcontroltypes.py` | `test_eosdashcontrol.py`, `test_serverrestcontrol.py` | adapt; merge with the EOS-side tests |
 
 The parent already has `adapter/adapterabc.py`, `core/pydantic.py`, `core/emplan.py`,

@@ -80,7 +80,7 @@ The associated `measurement key`s can be configured by:
 }
 ```
 
-In the Config tab of EOSdash, a key is typed into the field of the list (here
+In the Config tab of AEOZdash, a key is typed into the field of the list (here
 `measurement.load_emr_keys`) or picked from the measurement keys already defined. The same holds
 for the other energy meter reading lists below.
 

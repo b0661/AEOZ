@@ -12,19 +12,19 @@
 ## Dashboard redirects behind a reverse proxy
 
 For direct access, the `EOS` redirects to the request host with the configured
-`server.eosdash_port`. IPv4, hostnames and bracketed IPv6 addresses are supported.
+`server.aeozdash.port`. IPv4, hostnames and bracketed IPv6 addresses are supported.
 
-If a reverse proxy exposes EOSdash through HTTPS, another public port or a path
-prefix, set `server.eosdash_public_url` to the externally reachable dashboard base
+If a reverse proxy exposes AEOZdash through HTTPS, another public port or a path
+prefix, set `server.aeozdash.public_url` to the externally reachable dashboard base
 URL, for example `https://energy.example.com` or
 `https://energy.example.com:9443/dashboard`. The `EOS` preserves this scheme, port and
 prefix for redirects and the dashboard link on error pages. Configure the proxy
-to route that base URL to EOSdash; this setting does not configure the proxy or
+to route that base URL to AEOZdash; this setting does not configure the proxy or
 change the dashboard's bind address.
 
 The base URL must not include credentials, a query or a fragment. A request for
-`/eosdash/health` with the second example redirects to
-`https://energy.example.com:9443/dashboard/eosdash/health`. Raw
+`/aeozdash/health` with the second example redirects to
+`https://energy.example.com:9443/dashboard/aeozdash/health`. Raw
 `X-Forwarded-Host` and `X-Forwarded-Proto` headers do not override the configured
 URL. Without an explicit public URL, scheme handling follows the ASGI server's
 trusted-proxy configuration; The `EOS` cannot infer an external dashboard route from

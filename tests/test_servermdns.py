@@ -515,7 +515,7 @@ class TestMdnsAnnouncement:
 
     @pytest.mark.asyncio
     async def test_disabled(self, fake_zeroconf: type[FakeAsyncZeroconf], tmp_path: Path) -> None:
-        """server.mdns_enabled false starts nothing."""
+        """server.aeoz.mdns_enabled false starts nothing."""
         announcement = make(tmp_path, mdns_host=LAN_ADDRESS, enabled=False)
         announcement.start()
         assert announcement._task is None

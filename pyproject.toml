@@ -94,7 +94,7 @@ dev = [
     "pytest-xprocess==1.0.2",
     "coverage==7.18.0",
     "pypdf==7.4.0",
-    # Browser tests of EOSdash (pytest --browser-test). The browser itself is installed
+    # Browser tests of AEOZdash (pytest --browser-test). The browser itself is installed
     # separately: uv run playwright install chromium
     "playwright==1.66.0",
     "time-machine==3.6.0",
@@ -185,8 +185,8 @@ tmp_path_retention_count = 3
 markers = [
     "docker: marks tests that require a local Docker engine",
     "docs: marks the Sphinx documentation build test",
-    "browser: marks EOSdash tests that run in a headless browser (enable with --browser-test)",
-    "eos_server: marks tests that start an EOS or EOSdash server on the fixed ports (set for all tests using the xprocess fixture)",
+    "browser: marks AEOZdash tests that run in a headless browser (enable with --browser-test)",
+    "eos_server: marks tests that start an AEOZ or AEOZdash server on the fixed ports (set for all tests using the xprocess fixture)",
 ]
 filterwarnings = [
     # Treat pandas 4 deprecations in AEOZ code as errors; third-party callers remain visible.

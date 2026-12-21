@@ -22,11 +22,12 @@ parent project (see `GLOSSARY.md`).
 - Avoid introducing unnecessary dependencies.
 - Use descriptive, domain-meaningful names.
 - Name the project and its distribution **AEOZ**, the Python package `aeoz`,
-  environment variables `AEOZ_...`, and the application and its concepts
-  **EOS** (classes, settings, API, EOS and EOSdash documentation), except
-  the independent applications in `aeoz.applications`: the **AEOZ
-  application** and **AEOZdash** (ADR 0017). Name **Akkudoktor-EOS** only
-  for the parent project. See `GLOSSARY.md`.
+  environment variables `AEOZ_...`, the domain concepts **EOS** (classes,
+  settings, API, EOS documentation), and the applications in
+  `aeoz.applications` the **AEOZ application** and **AEOZdash** (ADR 0017),
+  also in the AEOZdash documentation. Name **Akkudoktor-EOS** only for the
+  parent project, and the **EOS server** and **EOSdash** only for its
+  applications. See `GLOSSARY.md`.
 - Never use production `assert` for input validation or runtime error
   handling; use explicit exceptions.
 - Use existing logging facilities and conventions.

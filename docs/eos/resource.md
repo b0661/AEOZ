@@ -244,7 +244,7 @@ Profiles can be managed with the REST API:
 | **PUT** `/v1/profile/{kind}/{name}`    | Validate a profile document and save it as user profile.         |
 | **DELETE** `/v1/profile/{kind}/{name}` | Delete a user profile. Returns the profile that applies instead. |
 
-The **Profiles** page of EOSdash edits battery and inverter profiles as JSON and plots them as the
+The **Profiles** page of AEOZdash edits battery and inverter profiles as JSON and plots them as the
 `EOS` evaluates them: for a battery the limit maps and efficiency curves, for an inverter the
 efficiency curves and the power derating. Edits can be previewed before they are saved.
 
@@ -454,7 +454,7 @@ power (set `profile_adjustment.nominal_power_w`) and full power up to 45 °C. Th
 derating at the ambient temperature measured as `<device_id>-temperature-degc`, or at 45 °C
 without a measurement. Inverter profiles are stored, looked up and managed like battery profiles
 (kind `inverter`, user directory `<general/data_folder_path>/profile/inverter/`), with the same
-REST API and the **Profiles** page of EOSdash.
+REST API and the **Profiles** page of AEOZdash.
 
 EOS also ships profiles of battery-capable SMA inverters, named after the model in lower case:
 Sunny Boy Storage (`sbs2.5-1vl-10`, `sbs3.7-10`, `sbs5.0-10`, `sbs6.0-10`), Sunny Tripower Smart

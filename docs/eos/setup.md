@@ -5,12 +5,12 @@
 
 A freshly installed `EOS` runs, but it does not know your home yet: where it is, what your PV system
 looks like, what electricity costs and which devices it may plan for. The **setup assistant** of
-EOSdash takes you through these settings step by step.
+AEOZdash takes you through these settings step by step.
 
-Open EOSdash - by default at [http://localhost:8604](http://localhost:8604), or with **Open Web UI**
+Open AEOZdash - by default at [http://localhost:8604](http://localhost:8604), or with **Open Web UI**
 in the Home Assistant add-on - and select **Setup** in the menu.
 
-![EOSdash setup assistant](../_static/eosdash_setup.png)
+![AEOZdash setup assistant](../_static/eosdash_setup.png)
 
 ## How the Assistant Works
 
@@ -21,7 +21,7 @@ Each step consists of
 - a **status** that tells you what is still to do in the step,
 - the **configuration cards** of the settings of the step.
 
-The configuration cards are the same as on the **Config** page of EOSdash:
+The configuration cards are the same as on the **Config** page of AEOZdash:
 
 - Click a card to open it. It shows the description, the type and the default of the setting.
 - Type the new value into the **update** field and press Enter, or choose a value and press **Set**.
@@ -78,7 +78,7 @@ system, the **PV system** step explains how to provide a forecast of zeros.
   fees per kWh and the VAT with the electricity fee provider in the step **Prices and fees**.
 - **The packaged device profiles know no size.** Batteries, electric vehicles and inverters take
   their technical data from a profile (`generic-lfp`, `generic-hybrid` by default), which the
-  **Profiles** page of EOSdash shows and edits. These generic profiles have no capacity and no
+  **Profiles** page of AEOZdash shows and edits. These generic profiles have no capacity and no
   nominal power, so set `profile_adjustment.nominal_capacity_wh` for each battery and electric
   vehicle and `profile_adjustment.nominal_power_w` for each inverter. The step **Devices** reports
   a unit without a size.
@@ -105,6 +105,6 @@ system, the **PV system** step explains how to provide a forecast of zeros.
 
 ## After the Setup
 
-Look at the **Prediction** page of EOSdash to check the forecasts and at the **Plan** page for the
+Look at the **Prediction** page of AEOZdash to check the forecasts and at the **Plan** page for the
 result of the optimization. All settings, including those the assistant does not show, are on the
 **Config** page and described in the [configuration guideline](#configuration-page).

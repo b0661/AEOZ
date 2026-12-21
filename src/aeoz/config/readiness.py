@@ -3,11 +3,11 @@
 The checks are pure functions of the configuration as the EOS server reports it
 (``GET /v1/config``): a nested dictionary of JSON values, including the computed values such as
 ``general.timezone`` or the effective size of a device. They neither read nor change the
-configuration object, so EOSdash, the REST API and the tests see the same result.
+configuration object, so AEOZdash, the REST API and the tests see the same result.
 
 Each check reports what is still to do in one area, one sentence per item. An empty list means
 the area is done. ``config_readiness`` runs all checks; the area ids are the ids of the steps of
-the setup wizard in EOSdash. The configuration is ready when no area has anything left to do.
+the setup wizard in AEOZdash. The configuration is ready when no area has anything left to do.
 Hints are advice for optional settings, e.g. a feed-in tariff; they do not count against ready.
 
 The settings a provider needs are listed in ``PROVIDER_REQUIREMENTS``. Every provider of a

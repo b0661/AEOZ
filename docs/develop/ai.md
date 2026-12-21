@@ -441,7 +441,7 @@ The usual commands work:
 | Check commit messages since `main` | `uv run --frozen cz check --rev-range main..HEAD` |
 | Generate the documentation | `make gen-docs` |
 | Start the `EOS` server for development | `make run-dev` (see [](#ai-sandbox-servers)) |
-| Start EOSdash for development | `make run-dash-dev` (see [](#ai-sandbox-servers)) |
+| Start AEOZdash for development | `make run-dash-dev` (see [](#ai-sandbox-servers)) |
 
 Do not run `pre-commit run --all-files` in the sandbox: some hooks open every file for writing,
 which fails on the read-only `ai/` directory. Run it on the host. For the same reason
@@ -455,13 +455,13 @@ edits. Do not run `make clean` in the sandbox either. It deletes the host's `.ve
 
 (ai-sandbox-servers)=
 
-### Run the EOS and EOSdash in the sandbox
+### Run the AEOZ application and AEOZdash in the sandbox
 
 A server started in the sandbox can always be tested from within the same container, e.g. let the
 agent start it in the background and query it with `curl http://localhost:8603/v1/health`. A second
 `./ai/run.sh` starts a separate container, which cannot reach it.
 
-To open the `EOS` and EOSdash in the browser on the host:
+To open the AEOZ application and AEOZdash in the browser on the host:
 
 1. Start the sandbox with published ports:
 
@@ -470,7 +470,7 @@ To open the `EOS` and EOSdash in the browser on the host:
    ```
 
    On Windows, set the variable first: `$env:AI_SANDBOX_PORTS = "1"` in PowerShell or
-   `set AI_SANDBOX_PORTS=1` in CMD. The ports 8603 (EOS) and 8604 (EOSdash) are published on the
+   `set AI_SANDBOX_PORTS=1` in CMD. The ports 8603 (EOS) and 8604 (AEOZdash) are published on the
    host's loopback interface only, so they are not reachable from the network. Only one sandbox at a
    time can publish them. That's why publishing is off by default.
 
@@ -479,15 +479,15 @@ To open the `EOS` and EOSdash in the browser on the host:
    ports:
 
    ```bash
-   uv run --frozen python -m aeoz.server.eos \
+   uv run --frozen python -m aeoz.applications.aeoz.main \
        --host 0.0.0.0 --port 8603 --log_level DEBUG \
        --startup_eosdash false --reload true &
-   uv run --frozen python -m aeoz.server.eosdash \
+   uv run --frozen python -m aeoz.applications.aeozdash.main \
        --host 0.0.0.0 --port 8604 --eos-host localhost --eos-port 8603 \
        --log_level DEBUG --reload true
    ```
 
-3. Open <http://localhost:8604> (EOSdash) or <http://localhost:8603/docs> (EOS REST API) in the
+3. Open <http://localhost:8604> (AEOZdash) or <http://localhost:8603/docs> (EOS REST API) in the
    browser on the host.
 
 (ai-sandbox-github)=

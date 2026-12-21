@@ -144,7 +144,7 @@ services:
       - AEOZ_SERVER__AEOZDASH_SESSKEY=change-me
     ports:
       - "8603:8603"   # EOS API
-      - "8604:8604"   # EOSdash
+      - "8604:8604"   # AEOZdash
     volumes:
       - ./data:/data
 ```
@@ -166,7 +166,7 @@ docker compose up -d
 
    - API: http://localhost:8603
    - API docs: http://localhost:8603/docs
-   - EOSdash: http://localhost:8604
+   - AEOZdash: http://localhost:8604
 
 Configuration and data are stored in `./data`.
 
@@ -206,7 +206,7 @@ uv sync --extra dev
 #### Run the EOS
 
 ```bash
-uv run python -m aeoz.server.eos
+uv run python -m aeoz.applications.aeoz.main
 ```
 
 ## Configuration
@@ -222,7 +222,7 @@ export AEOZ_DIR=/path/to/your/config
 
 ### Configuration Methods
 
-1. **EOSdash** (Recommended) - Web interface at `http://localhost:8604`, with a setup assistant
+1. **AEOZdash** (Recommended) - Web interface at `http://localhost:8604`, with a setup assistant
    for the first configuration (menu **Setup**)
 2. **Manual** - Edit `EOS.config.json` directly
 3. **API** - Use the [Server API](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json)

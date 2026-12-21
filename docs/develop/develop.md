@@ -120,7 +120,7 @@ Our code style and commit message checks use [`pre-commit`](https://pre-commit.c
 
 ## Step 3 - Run EOS
 
-Make `EOS` accessible at [http://localhost:8603/docs](http://localhost:8603/docs) and EOSdash at
+Make `EOS` accessible at [http://localhost:8603/docs](http://localhost:8603/docs) and AEOZdash at
 [http://localhost:8604](http://localhost:8604).
 
 ### Option 1 – Using Python Virtual Environment
@@ -132,13 +132,13 @@ Make `EOS` accessible at [http://localhost:8603/docs](http://localhost:8603/docs
 
      .. code-block:: powershell
 
-        uv run python -m aeoz.server.eos
+        uv run python -m aeoz.applications.aeoz.main
 
   .. tab:: Linux
 
      .. code-block:: bash
 
-        uv run python -m aeoz.server.eos
+        uv run python -m aeoz.applications.aeoz.main
 
   .. tab:: Linux Make
 
@@ -158,8 +158,8 @@ processes. It may take more than 60 seconds until the ports are released.
 :::
 
 You may add the `--reload true` parameter to have the servers automatically restarted on source code
-changes. It is best to also add `--startup_eosdash false` to the `EOS` server arguments to prevent
-the automatic restart interfere with the `EOS` server trying to start EOSdash.
+changes. It is best to also add `--startup_eosdash false` to the AEOZ application arguments to
+prevent the automatic restart interfere with the AEOZ application trying to start AEOZdash.
 
 <!-- pyml disable line-length -->
 ```{eval-rst}
@@ -169,13 +169,13 @@ the automatic restart interfere with the `EOS` server trying to start EOSdash.
 
      .. code-block:: powershell
 
-        uv run python -m aeoz.server.eosdash --host localhost --port 8604 --log_level DEBUG --reload true
+        uv run python -m aeoz.applications.aeozdash.main --host localhost --port 8604 --eos-host localhost --eos-port 8603 --log_level DEBUG --reload true
 
   .. tab:: Linux
 
      .. code-block:: bash
 
-        uv run python -m aeoz.server.eosdash --host localhost --port 8604 --log_level DEBUG --reload true
+        uv run python -m aeoz.applications.aeozdash.main --host localhost --port 8604 --eos-host localhost --eos-port 8603 --log_level DEBUG --reload true
 
   .. tab:: Linux Make
 
@@ -191,13 +191,13 @@ the automatic restart interfere with the `EOS` server trying to start EOSdash.
 
      .. code-block:: powershell
 
-        uv run python -m aeoz.server.eos --host localhost --port 8603 --log_level DEBUG --startup_eosdash false --reload true
+        uv run python -m aeoz.applications.aeoz.main --host localhost --port 8603 --log_level DEBUG --startup_eosdash false --reload true
 
   .. tab:: Linux
 
      .. code-block:: bash
 
-        uv run python -m aeoz.server.eos --host localhost --port 8603 --log_level DEBUG --startup_eosdash false --reload true
+        uv run python -m aeoz.applications.aeoz.main --host localhost --port 8603 --log_level DEBUG --startup_eosdash false --reload true
 
   .. tab:: Linux Make
 
@@ -243,10 +243,10 @@ the automatic restart interfere with the `EOS` server trying to start EOSdash.
           -e OPENBLAS_NUM_THREADS=1 `
           -e OMP_NUM_THREADS=1 `
           -e MKL_NUM_THREADS=1 `
-          -e AEOZ_SERVER__HOST=0.0.0.0 `
-          -e AEOZ_SERVER__PORT=8603 `
-          -e AEOZ_SERVER__EOSDASH_HOST=0.0.0.0 `
-          -e AEOZ_SERVER__EOSDASH_PORT=8604 `
+          -e AEOZ_SERVER__AEOZ__HOST=0.0.0.0 `
+          -e AEOZ_SERVER__AEOZ__PORT=8603 `
+          -e AEOZ_SERVER__AEOZDASH__HOST=0.0.0.0 `
+          -e AEOZ_SERVER__AEOZDASH__PORT=8604 `
           --ulimit nproc=65535:65535 `
           --ulimit nofile=65535:65535 `
           --security-opt seccomp=unconfined `
@@ -263,10 +263,10 @@ the automatic restart interfere with the `EOS` server trying to start EOSdash.
             -e OPENBLAS_NUM_THREADS=1 \
             -e OMP_NUM_THREADS=1 \
             -e MKL_NUM_THREADS=1 \
-            -e AEOZ_SERVER__HOST=0.0.0.0 \
-            -e AEOZ_SERVER__PORT=8603 \
-            -e AEOZ_SERVER__EOSDASH_HOST=0.0.0.0 \
-            -e AEOZ_SERVER__EOSDASH_PORT=8604 \
+            -e AEOZ_SERVER__AEOZ__HOST=0.0.0.0 \
+            -e AEOZ_SERVER__AEOZ__PORT=8603 \
+            -e AEOZ_SERVER__AEOZDASH__HOST=0.0.0.0 \
+            -e AEOZ_SERVER__AEOZDASH__PORT=8604 \
             --ulimit nproc=65535:65535 \
             --ulimit nofile=65535:65535 \
             --security-opt seccomp=unconfined \
@@ -403,7 +403,7 @@ resources:
         make test-system
 ```
 
-If you change EOSdash, also run the browser tests. They start the `EOS` and EOSdash and check the
+If you change AEOZdash, also run the browser tests. They start the AEOZ application and AEOZdash and check the
 pages in a headless Chromium browser, e.g. that every page renders in light and dark mode without
 JavaScript errors. The browser has to be installed once:
 
@@ -662,7 +662,7 @@ time. Set the variable for local coverage runs as well. On Python 3.13 this core
 branch coverage: with `--cov-branch`, coverage.py falls back to the default tracer.
 
 Run the tests in parallel with `uv run pytest -n auto --dist loadgroup` (pytest-xdist). The tests
-that start a real `EOS` or EOSdash server listen on fixed ports and must not run next to each
+that start a real AEOZ application or AEOZdash server listen on fixed ports and must not run next to each
 other. They carry the `eos_server` marker, set automatically for every test that uses the
 `xprocess` fixture, and share one xdist group, which `--dist loadgroup` keeps on one worker.
 Without `--dist loadgroup` these tests collide. Give a test that binds the ports without the

@@ -62,14 +62,14 @@ Refer to **Method 2** in the [Installation Guideline](install-page).
 ### 3) Restart EOS (M1/M2)
 
 ```bash
-uv run python -m aeoz.server.eos
+uv run python -m aeoz.applications.aeoz.main
 ```
 
 ### 4) Restore configuration (optional) (M1/M2)
 
 If your configuration changed since the downgrade, you may restore a previous backup:
 
-- via **EOSdash**
+- via **AEOZdash**
 
     Admin → configuration → Revert to backup
 
@@ -114,7 +114,7 @@ Start the `EOS` as usual, using your existing `docker run` or `docker compose` s
 In many cases configuration will migrate automatically.
 If needed, you may restore a configuration backup:
 
-- via **EOSdash**
+- via **AEOZdash**
 
     Admin → configuration → Revert to backup
 
@@ -134,7 +134,7 @@ The `EOS` keeps configuration backup files next to your active `EOS.config.json`
 
 You can list and restore backups:
 
-- via **EOSdash UI**
+- via **AEOZdash UI**
 - via **REST API**
 
 ### List available backups

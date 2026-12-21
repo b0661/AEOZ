@@ -13,6 +13,8 @@ from aeoz.adapter.homeassistant import (
     HomeAssistantAdapterCommonSettings,
 )
 from aeoz.adapter.nodered import NodeREDAdapter
+from aeoz.applications.aeoz import main as aeoz_main
+from aeoz.applications.aeoz.api.error import EOSProblem
 from aeoz.config.config import ConfigEOS, GeneralSettings
 from aeoz.config.configabc import TimeWindow, TimeWindowSequence
 from aeoz.core.cachesettings import CacheCommonSettings
@@ -28,8 +30,6 @@ from aeoz.measurement.measurement import Measurement, MeasurementDataRecord
 from aeoz.prediction.elecpricefixed import ElecPriceFixed
 from aeoz.prediction.pvforecastforecastsolar import PVForecastForecastSolar
 from aeoz.prediction.pvforecastpvnode import PVForecastPVNode
-from aeoz.server import eos
-from aeoz.server.rest.error import EOSProblem
 from aeoz.utils.datetimeutil import to_datetime
 
 
@@ -177,7 +177,7 @@ def test_energy_management_initializes_its_start_datetime_once(
 def test_dashboard_details_accept_top_level_settings_and_nested_eos_models(
     config_eos: ConfigEOS,
 ) -> None:
-    from aeoz.server.dash.configuration import create_config_details
+    from aeoz.applications.aeozdash.configuration import create_config_details
 
     values = config_eos.model_dump(mode="json")
     top_level = create_config_details(ConfigEOS, values)
@@ -205,9 +205,9 @@ async def test_prediction_import_rejects_a_provider_without_import_support(
     provider.enabled.return_value = True
     prediction = MagicMock()
     prediction.provider_by_id.return_value = provider
-    monkeypatch.setattr(eos, "get_prediction", lambda: prediction)
+    monkeypatch.setattr(aeoz_main, "get_prediction", lambda: prediction)
     with pytest.raises(EOSProblem, match="does not support data imports") as exc_info:
-        await eos.fastapi_prediction_import_provider(
+        await aeoz_main.fastapi_prediction_import_provider(
             provider_id="ElecPriceFixed", data={"values": [1]}
         )
     assert exc_info.value.status == 400

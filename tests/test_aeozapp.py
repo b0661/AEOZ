@@ -1,6 +1,6 @@
 """Tests of the AEOZ application (``aeoz.applications.aeoz``), see ADR 0017.
 
-The EOS server (``aeoz.server.eos``) is tested in ``tests/test_server.py``.
+The shared server functions (``aeoz.server``) are tested in ``tests/test_server.py``.
 """
 
 import asyncio
@@ -8,16 +8,21 @@ import importlib
 import os
 import re
 import signal
+import socket
+import subprocess
 import sys
 import time
 from http import HTTPStatus
+from pathlib import Path
 
 import psutil
 import pytest
 import requests
+from conftest import cleanup_aeoz_aeozdash, is_owned_pid
 from loguru import logger
 
-from aeoz.server.server import get_host_ip
+from aeoz.core.version import __version__
+from aeoz.server.server import get_default_host, get_host_ip, wait_for_port_free
 
 
 @pytest.fixture
@@ -246,7 +251,6 @@ class TestAeozdashRedirect:
 class TestAeozServer:
     """The AEOZ application starts AEOZdash and redirects to it (separate server processes)."""
 
-    eos_application = "aeoz"
 
     def test_health_has_no_last_run_datetime_before_the_first_run(self, server_setup_for_class):
         """An AEOZ application that started without a run answers no last run time."""
@@ -259,7 +263,7 @@ class TestAeozServer:
     def test_aeoz_and_aeozdash_alive(self, server_setup_for_class):
         """Both servers answer their health endpoints."""
         server = server_setup_for_class["server"]
-        eosdash_server = server_setup_for_class["eosdash_server"]
+        aeozdash_server = server_setup_for_class["aeozdash_server"]
         timeout = server_setup_for_class["timeout"]
 
         result = requests.get(f"{server}/v1/health", timeout=10)
@@ -271,19 +275,46 @@ class TestAeozServer:
         error = None
         while time.monotonic() < deadline:
             try:
-                result = requests.get(f"{eosdash_server}/aeozdash/health", timeout=2)
+                result = requests.get(f"{aeozdash_server}/aeozdash/health", timeout=2)
                 if result.status_code == HTTPStatus.OK:
                     break
             except requests.RequestException as e:
                 error = e
             time.sleep(1)
         else:
-            pytest.fail(f"AEOZdash did not start at {eosdash_server}: {error}")
+            pytest.fail(f"AEOZdash did not start at {aeozdash_server}: {error}")
         assert result.json()["status"] == "alive"
 
         result = requests.get(f"{server}/aeozdash/health", allow_redirects=False, timeout=10)
         assert result.status_code == HTTPStatus.SEE_OTHER
-        assert result.headers["location"] == f"{eosdash_server}/aeozdash/health"
+        assert result.headers["location"] == f"{aeozdash_server}/aeozdash/health"
+
+    def test_works_in_the_test_directory(self, server_setup_for_class, is_in_test_dir):
+        """The server uses the configuration and data folders of the test."""
+        server = server_setup_for_class["server"]
+        eos_dir = server_setup_for_class["eos_dir"]
+
+        # Assure server is running
+        result = requests.get(f"{server}/v1/health", timeout=2)
+        assert result.status_code == HTTPStatus.OK
+        health = result.json()
+        assert health["status"] == "alive"
+        assert health["version"] == __version__
+
+        result = requests.get(f"{server}/v1/config", timeout=2)
+        assert result.status_code == HTTPStatus.OK
+
+        # Get testing config
+        config_json = result.json()
+        config_folder_path = Path(config_json["general"]["config_folder_path"])
+        config_file_path = Path(config_json["general"]["config_file_path"])
+        data_folder_path = Path(config_json["general"]["data_folder_path"])
+        data_ouput_path = Path(config_json["general"]["data_output_path"])
+        # Assure we are working in test environment
+        assert is_in_test_dir(config_folder_path, eos_dir)
+        assert is_in_test_dir(config_file_path, eos_dir)
+        assert is_in_test_dir(data_folder_path, eos_dir)
+        assert is_in_test_dir(data_ouput_path, eos_dir)
 
 
 def wait_for_aeozdash(aeozdash_server: str, timeout: float) -> int:
@@ -306,7 +337,6 @@ def wait_for_aeozdash(aeozdash_server: str, timeout: float) -> int:
 class TestAeozdashStop:
     """The AEOZ application stops the AEOZdash it started (Akkudoktor-EOS/EOS#1659)."""
 
-    eos_application = "aeoz"
 
     @pytest.mark.skipif(os.name == "nt", reason="Needs POSIX signals")
     @pytest.mark.asyncio
@@ -378,7 +408,7 @@ class TestAeozdashStop:
     def test_server_shutdown_stops_aeozdash(self, server_setup_for_function, stop):
         """The AEOZdash that the AEOZ application started ends with it, its port is closed."""
         server = server_setup_for_function["server"]
-        aeozdash_server = server_setup_for_function["eosdash_server"]
+        aeozdash_server = server_setup_for_function["aeozdash_server"]
         timeout = server_setup_for_function["timeout"]
 
         aeozdash = psutil.Process(wait_for_aeozdash(aeozdash_server, timeout))
@@ -400,7 +430,7 @@ class TestAeozdashStop:
     def test_server_restart_stops_the_old_aeozdash(self, server_setup_for_function):
         """After a restart the AEOZdash of the new AEOZ application serves the dashboard."""
         server = server_setup_for_function["server"]
-        aeozdash_server = server_setup_for_function["eosdash_server"]
+        aeozdash_server = server_setup_for_function["aeozdash_server"]
         timeout = server_setup_for_function["timeout"]
 
         old_aeozdash = psutil.Process(wait_for_aeozdash(aeozdash_server, timeout))
@@ -415,6 +445,127 @@ class TestAeozdashStop:
         aeozdash_pid = wait_for_aeozdash(aeozdash_server, timeout)
         assert aeozdash_pid != old_aeozdash.pid
         assert psutil.Process(aeozdash_pid).ppid() == new_pid
+
+    @pytest.mark.skipif(os.name == "nt", reason="Server restart not supported on Windows")
+    def test_server_restart(self, server_setup_for_function, is_system_test, is_in_test_dir):
+        """Test server restart."""
+        server = server_setup_for_function["server"]
+        eos_dir = server_setup_for_function["eos_dir"]
+        timeout = server_setup_for_function["timeout"]
+
+        result = requests.get(f"{server}/v1/config")
+        assert result.status_code == HTTPStatus.OK
+
+        # Get testing config
+        config_json = result.json()
+        config_folder_path = Path(config_json["general"]["config_folder_path"])
+        config_file_path = Path(config_json["general"]["config_file_path"])
+        data_folder_path = Path(config_json["general"]["data_folder_path"])
+        data_ouput_path = Path(config_json["general"]["data_output_path"])
+        cache_file_path = data_folder_path.joinpath(config_json["cache"]["subpath"]).joinpath(
+            "cachefilestore.json"
+        )
+        # Assure we are working in test environment
+        assert is_in_test_dir(config_folder_path, eos_dir)
+        assert is_in_test_dir(config_file_path, eos_dir)
+        assert is_in_test_dir(data_folder_path, eos_dir)
+        assert is_in_test_dir(data_ouput_path, eos_dir)
+
+        if is_system_test:
+            # Prepare cache entry and get cached data
+            result = requests.put(f"{server}/v1/config/weather/provider", json="BrightSky")
+            assert result.status_code == HTTPStatus.OK
+
+            result = requests.post(f"{server}/v1/prediction/update/BrightSky")
+            assert result.status_code == HTTPStatus.OK
+
+            result = requests.get(f"{server}/v1/prediction/series?key=weather_temp_air")
+            assert result.status_code == HTTPStatus.OK
+            data = result.json()
+            assert data["data"] != {}
+
+            result = requests.put(f"{server}/v1/config/file")
+            assert result.status_code == HTTPStatus.OK
+
+        # Save cache
+        result = requests.post(f"{server}/v1/admin/cache/save")
+        assert result.status_code == HTTPStatus.OK
+        cache = result.json()
+
+        assert cache_file_path.exists()
+
+        result = requests.get(f"{server}/v1/admin/cache")
+        assert result.status_code == HTTPStatus.OK
+        cache = result.json()
+
+        result = requests.get(f"{server}/v1/health")
+        assert result.status_code == HTTPStatus.OK
+        pid = result.json()["pid"]
+
+        result = requests.post(f"{server}/v1/admin/server/restart")
+        assert result.status_code == HTTPStatus.OK
+        assert "Restarting the EOS.." in result.json()["message"]
+        new_pid = result.json()["pid"]
+
+        # Wait for server to shut down
+        for retries in range(10):
+            try:
+                result = requests.get(f"{server}/v1/health", timeout=2)
+                if result.status_code == HTTPStatus.OK:
+                    pid = result.json()["pid"]
+                    if pid == new_pid:
+                        # Already started
+                        break
+                else:
+                    break
+            except Exception as ex:
+                break
+            time.sleep(3)
+
+        # Assure the AEOZ application is up again
+        startup = False
+        error = ""
+        for retries in range(int(timeout / 5)):
+            try:
+                result = requests.get(f"{server}/v1/health", timeout=2)
+                if result.status_code == HTTPStatus.OK:
+                    startup = True
+                    break
+                error = f"{result.status_code}, {str(result.content)}"
+            except Exception as ex:
+                error = str(ex)
+            time.sleep(5)
+
+        assert startup, f"Connection to {server}/v1/health failed: {error}"
+        assert result.json()["status"] == "alive"
+        pid = result.json()["pid"]
+        assert pid == new_pid
+        # No run happened since the start of the new AEOZ application.
+        assert result.json()["energy-management"]["last_run_datetime"] is None
+
+        result = requests.get(f"{server}/v1/admin/cache")
+        assert result.status_code == HTTPStatus.OK
+        new_cache = result.json()
+
+        assert cache.items() <= new_cache.items()
+
+        if is_system_test:
+            result = requests.get(f"{server}/v1/config")
+            assert result.status_code == HTTPStatus.OK
+            assert result.json()["weather"]["provider"] == "BrightSky"
+
+            # Wait for initialisation task to have finished
+            time.sleep(5)
+
+            result = requests.get(f"{server}/v1/prediction/series?key=weather_temp_air")
+            assert result.status_code == HTTPStatus.OK
+            assert result.json() == data
+
+        # Shutdown the newly created server
+        result = requests.post(f"{server}/v1/admin/server/shutdown")
+        assert result.status_code == HTTPStatus.OK
+        assert "Stopping the EOS.." in result.json()["message"]
+        new_pid = result.json()["pid"]
 
 
 class TestAeozSwitchUser:
@@ -480,6 +631,107 @@ class TestAeozdashLogStream:
         assert messages[0].startswith("XXX")
         assert messages[0].endswith("[TRUNCATED]")
         assert messages[1:] == ["second", "last"]
+
+    @pytest.mark.asyncio
+    async def test_forward_stream_truncates_very_long_line(self, monkeypatch, tmp_path):
+        """Test logging from AEOZdash can also handle very long lines."""
+
+        eos_dir = tmp_path
+        monkeypatch.setenv("AEOZ_DIR", str(eos_dir))
+        monkeypatch.setenv("AEOZ_CONFIG_DIR", str(eos_dir))
+
+        # Import after env vars are set
+        from aeoz.applications.aeoz.api import starteosdash
+        from aeoz.applications.aeoz.api.starteosdash import (
+            AEOZDASH_LOG_MAX_LINE_BYTES,
+            _eosdash_log_worker,
+            forward_stream,
+        )
+
+        # ---- Queue + worker of this test ----
+        # A queue left behind by an earlier test of this process (test_supervisor_starts_aeozdash)
+        # has no worker and belongs to a closed event loop. monkeypatch restores the value.
+        log_queue: asyncio.Queue = asyncio.Queue(maxsize=10)
+        monkeypatch.setattr(starteosdash, "eosdash_log_queue", log_queue)
+        worker_task = asyncio.create_task(_eosdash_log_worker())
+
+        long_message = "X" * (AEOZDASH_LOG_MAX_LINE_BYTES + 10_000)
+        raw_line = f"INFO some.module:123 some_func - {long_message}\n"
+        raw_bytes = raw_line.encode()
+
+        reader = asyncio.StreamReader()
+        reader.feed_data(raw_bytes)
+        reader.feed_eof()
+
+        # ---- Capture Loguru output ----
+        records = []
+
+        def sink(message):
+            records.append(message.record)
+
+        logger_id = logger.add(sink, level="INFO")
+
+        try:
+            await forward_stream(reader)
+
+            # Allow log worker to flush queue
+            await asyncio.sleep(0)
+
+        finally:
+            logger.remove(logger_id)
+
+            # Clean shutdown of worker (important for pytest)
+            log_queue.put_nowait(None)
+            await worker_task
+
+        # ---- Assert ----
+        assert len(records) == 1, "Expected exactly one log record"
+
+        record = records[0]
+        msg = record["message"]
+
+        assert msg.endswith("[TRUNCATED]"), "Expected truncation marker"
+        assert len(msg) <= AEOZDASH_LOG_MAX_LINE_BYTES + 20
+
+    @pytest.mark.asyncio
+    async def test_forward_stream_drops_lines_when_queue_is_full(self, monkeypatch, tmp_path):
+        """Lines that do not fit into the log queue are dropped with a single warning."""
+
+        eos_dir = tmp_path
+        monkeypatch.setenv("AEOZ_DIR", str(eos_dir))
+        monkeypatch.setenv("AEOZ_CONFIG_DIR", str(eos_dir))
+
+        # Import after env vars are set
+        from aeoz.applications.aeoz.api import starteosdash
+        from aeoz.applications.aeoz.api.starteosdash import forward_stream
+
+        # A queue for one entry and no worker: the second and the third line find it full.
+        log_queue: asyncio.Queue = asyncio.Queue(maxsize=1)
+        monkeypatch.setattr(starteosdash, "eosdash_log_queue", log_queue)
+        monkeypatch.setattr(starteosdash, "eosdash_last_drop_warning", float("-inf"))
+
+        reader = asyncio.StreamReader()
+        reader.feed_data(
+            b"INFO | some/module.py:123 | some_func | first\n"
+            b"INFO | some/module.py:124 | some_func | second\n"
+            b"a line without log metadata\n"
+        )
+        reader.feed_eof()
+
+        records = []
+
+        def sink(message):
+            records.append(message.record)
+
+        logger_id = logger.add(sink, level="WARNING")
+        try:
+            await forward_stream(reader)
+        finally:
+            logger.remove(logger_id)
+
+        assert log_queue.qsize() == 1
+        drop_warnings = [record for record in records if "queue full" in record["message"]]
+        assert len(drop_warnings) == 1, "Expected one rate-limited warning for two dropped lines"
 
 
 class TestAeozShutdownTask:
@@ -549,3 +801,226 @@ class TestAeozShutdownTask:
         await asyncio.sleep(0)
         await asyncio.sleep(0)
         assert not eos.background_shutdown_tasks
+
+
+class TestAeozdashStart:
+    """The AEOZ application starts AEOZdash."""
+
+    @pytest.mark.eos_server
+    @pytest.mark.asyncio
+    async def test_supervisor_starts_aeozdash(self, config_eos, monkeypatch, tmp_path):
+        """Test the AEOZdash startup from the AEOZ application.
+
+        Do not use any fixture as this will make pytest the owner of the AEOZdash port.
+        The test binds the fixed AEOZdash port itself, hence the ``eos_server`` marker.
+
+        Tests that:
+        1. AEOZdash starts via the supervisor
+        2. The /aeozdash/health endpoint returns OK
+        3. AEOZdash reports correct status and version
+        4. AEOZdash can be terminated cleanly
+        """
+        eos_dir = tmp_path
+        monkeypatch.setenv("AEOZ_DIR", str(eos_dir))
+        monkeypatch.setenv("AEOZ_CONFIG_DIR", str(eos_dir))
+
+        # Import with environment vars set to prevent creation of EOS.config.json in wrong dir.
+        from aeoz.applications.aeoz.api import starteosdash
+
+        # The supervisor creates the log queue in this test's event loop. monkeypatch
+        # removes it again, so no later test of the process finds a queue of a closed loop.
+        monkeypatch.setattr(starteosdash, "eosdash_log_queue", None)
+
+        config_eos.server.aeoz.host = get_default_host()
+        config_eos.server.aeoz.port = 8603
+        config_eos.server.aeozdash.host = config_eos.server.aeoz.host
+        config_eos.server.aeozdash.port = 8604
+        timeout = 120
+
+        aeozdash_server = f"http://{config_eos.server.aeozdash.host}:{config_eos.server.aeozdash.port}"
+
+        # Port may be blocked
+        assert wait_for_port_free(
+            config_eos.server.aeozdash.port, timeout=120, waiting_app_name="AEOZdash"
+        )
+
+        owned_processes: list[psutil.Process] = []
+        try:
+            await starteosdash.supervise_eosdash()
+            process = starteosdash.eosdash_proc
+            assert process is not None, "EOSdash supervisor did not start a process"
+            owned_processes.append(psutil.Process(process.pid))
+
+            startup = False
+            error = ""
+            for _ in range(int(timeout / 3)):
+                try:
+                    resp = requests.get(f"{aeozdash_server}/aeozdash/health", timeout=2)
+                    if resp.status_code == HTTPStatus.OK:
+                        startup = True
+                        break
+                    error = f"{resp.status_code}, {str(resp.content)}"
+                except requests.RequestException as ex:
+                    error = str(ex)
+                await asyncio.sleep(3)
+
+            assert startup, f"Connection to {aeozdash_server}/aeozdash/health failed: {error}"
+            health = resp.json()
+            assert health.get("status") == "alive"
+            assert health.get("version") == __version__
+            assert is_owned_pid(owned_processes[0], health.get("pid"))
+
+            # Terminate the process started by this test, then reap it via asyncio.
+            process.terminate()
+            await asyncio.wait_for(process.wait(), timeout=timeout)
+            try:
+                resp = requests.get(f"{aeozdash_server}/aeozdash/health", timeout=2)
+            except requests.RequestException:
+                pass
+            else:
+                assert resp.status_code != HTTPStatus.OK
+        finally:
+            cleanup_aeoz_aeozdash(
+                host=config_eos.server.aeoz.host,
+                port=config_eos.server.aeoz.port,
+                aeozdash_host=config_eos.server.aeozdash.host,
+                aeozdash_port=config_eos.server.aeozdash.port,
+                server_timeout=timeout,
+                owned_processes=owned_processes,
+                config_dir=str(config_eos.general.config_folder_path),
+            )
+            if starteosdash.eosdash_proc is not None:
+                await asyncio.wait_for(starteosdash.eosdash_proc.wait(), timeout=timeout)
+
+
+class TestAeozServerWithEnv:
+    eos_env = {
+        "AEOZ_SERVER__AEOZDASH__PORT": "8555",
+    }
+
+    def test_server_setup_for_class(self, server_setup_for_class):
+        """Ensure server is started with environment passed to configuration."""
+        server = server_setup_for_class["server"]
+
+        assert server_setup_for_class["aeozdash_port"] == int(
+            self.eos_env["AEOZ_SERVER__AEOZDASH__PORT"]
+        )
+
+        result = requests.get(f"{server}/v1/config")
+        assert result.status_code == HTTPStatus.OK
+
+        # Get testing config
+        config_json = result.json()
+
+        # Assure config got configuration from environment
+        assert config_json["server"]["aeozdash"]["port"] == int(
+            self.eos_env["AEOZ_SERVER__AEOZDASH__PORT"]
+        )
+
+
+class TestAeozServerReload:
+    """The AEOZ application with uvicorn's auto-reload (``server.aeoz.reload``, ``make run-dev``)."""
+
+    STARTUP_TIMEOUT_S = 90
+
+    @staticmethod
+    def free_port() -> int:
+        """Return a free TCP port on the default host that EOS accepts (1024..49151).
+
+        Starts above the ports of the other server tests (8603, 8604, 8555).
+        """
+        for port in range(8613, 8700):
+            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+                try:
+                    sock.bind((get_default_host(), port))
+                except OSError:
+                    continue
+                return port
+        pytest.fail("No free port for the EOS reload test in 8613..8699")
+
+    @staticmethod
+    def stop_process_tree(process: subprocess.Popen) -> None:
+        """Stop a process and all of its descendants (reloader, worker)."""
+        try:
+            parent = psutil.Process(process.pid)
+            processes = [*parent.children(recursive=True), parent]
+        except psutil.NoSuchProcess:
+            return
+        for proc in processes:
+            try:
+                proc.terminate()
+            except psutil.NoSuchProcess:
+                pass
+        _, alive = psutil.wait_procs(processes, timeout=15)
+        for proc in alive:
+            try:
+                proc.kill()
+            except psutil.NoSuchProcess:
+                pass
+        process.wait(timeout=15)
+
+    def test_server_starts_with_reload(self, tmp_path: Path) -> None:
+        """The reload worker initializes the singletons that run_aeoz() set up in the parent.
+
+        The worker process imports the app afresh. Without initialization in the
+        app's lifespan, the startup fails with 'access before init'.
+        """
+        eos_dir = tmp_path / "eos"
+        eos_dir.mkdir()
+        # An empty config file, so EOS does not fall back to the user's config file.
+        (eos_dir / "EOS.config.json").write_text("{}", encoding="utf-8")
+        host = get_default_host()
+        port = self.free_port()
+        env = os.environ.copy()
+        env.update(
+            {
+                "AEOZ_DIR": str(eos_dir),
+                "AEOZ_CONFIG_DIR": str(eos_dir),
+                "PYTHONIOENCODING": "utf-8",
+            }
+        )
+        log_path = tmp_path / "eos.log"
+        with log_path.open("w", encoding="utf-8") as log_file:
+            # cwd: the reloader watches the working directory, not the repository.
+            process = subprocess.Popen(
+                [
+                    sys.executable,
+                    "-m",
+                    "aeoz.applications.aeoz.main",
+                    "--host",
+                    host,
+                    "--port",
+                    str(port),
+                    "--reload",
+                    "true",
+                    "--startup_eosdash",
+                    "false",
+                ],
+                cwd=tmp_path,
+                env=env,
+                stdout=log_file,
+                stderr=subprocess.STDOUT,
+            )
+            try:
+                health: dict = {}
+                deadline = time.monotonic() + self.STARTUP_TIMEOUT_S
+                while time.monotonic() < deadline and process.poll() is None:
+                    try:
+                        response = requests.get(f"http://{host}:{port}/v1/health", timeout=2)
+                        if response.status_code == HTTPStatus.OK:
+                            health = response.json()
+                            break
+                    except requests.RequestException:
+                        pass
+                    time.sleep(1)
+                worker_pids = {
+                    child.pid for child in psutil.Process(process.pid).children(recursive=True)
+                } if process.poll() is None else set()
+            finally:
+                self.stop_process_tree(process)
+
+        log = log_path.read_text(encoding="utf-8", errors="replace")
+        assert health.get("status") == "alive", f"The AEOZ application with --reload did not start:\n{log}"
+        assert "before init" not in log, log
+        # The app runs in the reload worker, a child of the started process.
+        assert health.get("pid") in worker_pids

@@ -22,7 +22,6 @@ from typing import (
     Callable,
     Generator,
     Iterator,
-    NamedTuple,
     Optional,
     TextIO,
     Union,
@@ -180,8 +179,8 @@ def mark_server_tests(items: Sequence[pytest.Item]) -> None:
 
 
 SERVER_TESTS_NEED_CACHE = (
-    "Tests that start an EOS or EOSdash server need the pytest cache (pytest-xprocess keeps its "
-    "processes there). Run without '-p no:cacheprovider', or deselect them with "
+    "Tests that start the AEOZ application or AEOZdash need the pytest cache (pytest-xprocess "
+    "keeps its processes there). Run without '-p no:cacheprovider', or deselect them with "
     "'-m \"not eos_server\"'."
 )
 
@@ -677,54 +676,23 @@ def is_owned_pid(owned: psutil.Process, pid: object) -> bool:
         return False
 
 
-class ServerApplication(NamedTuple):
-    """The server and dashboard applications started by the server fixtures.
-
-    Attributes:
-        server_module: Module of the EOS server application, started by the fixtures.
-        dash_module: Module of the dashboard application, started by the server.
-        dash_health_path: Health endpoint path of the dashboard.
-        dash_host_env: Environment variable of the dashboard host.
-        dash_port_env: Environment variable of the dashboard port.
-    """
-
-    server_module: str
-    dash_module: str
-    dash_health_path: str
-    dash_host_env: str
-    dash_port_env: str
+#: The AEOZ application that the server fixtures start, and AEOZdash, which it starts.
+SERVER_MODULE = "aeoz.applications.aeoz.main"
+DASH_MODULE = "aeoz.applications.aeozdash.main"
+DASH_HEALTH_PATH = "/aeozdash/health"
+DASH_HOST_ENV = "AEOZ_SERVER__AEOZDASH__HOST"
+DASH_PORT_ENV = "AEOZ_SERVER__AEOZDASH__PORT"
 
 
-#: Applications the server fixtures can start: EOS with EOSdash, or the AEOZ application with
-#: AEOZdash (ADR 0017). A test class selects one with the class attribute ``eos_application``.
-SERVER_APPLICATIONS: dict[str, ServerApplication] = {
-    "eos": ServerApplication(
-        server_module="aeoz.server.eos",
-        dash_module="aeoz.server.eosdash",
-        dash_health_path="/eosdash/health",
-        dash_host_env="AEOZ_SERVER__EOSDASH_HOST",
-        dash_port_env="AEOZ_SERVER__EOSDASH_PORT",
-    ),
-    "aeoz": ServerApplication(
-        server_module="aeoz.applications.aeoz.main",
-        dash_module="aeoz.applications.aeozdash.main",
-        dash_health_path="/aeozdash/health",
-        dash_host_env="AEOZ_SERVER__AEOZDASH__HOST",
-        dash_port_env="AEOZ_SERVER__AEOZDASH__PORT",
-    ),
-}
-
-
-def cleanup_eos_eosdash(
+def cleanup_aeoz_aeozdash(
     host: str,
     port: int,
-    eosdash_host: str,
-    eosdash_port: int,
+    aeozdash_host: str,
+    aeozdash_port: int,
     server_timeout: float = 10.0,
     *,
     owned_processes: Sequence[psutil.Process] = (),
     config_dir: Optional[str] = None,
-    application: str = "eos",
 ) -> None:
     """Stop owned test processes and verified servers using the test configuration.
 
@@ -733,24 +701,22 @@ def cleanup_eos_eosdash(
     neither a port match nor a reported PID alone authorizes termination.
 
     Args:
-        host: EOS server host.
-        port: EOS server port.
-        eosdash_host: EOSdash server host.
-        eosdash_port: EOSdash server port.
+        host: AEOZ application host.
+        port: AEOZ application port.
+        aeozdash_host: AEOZdash host.
+        aeozdash_port: AEOZdash port.
         server_timeout: Maximum time allowed for HTTP probes and termination waits.
         owned_processes: Process handles captured by the test that started them.
         config_dir: Unique test configuration directory required for fallback cleanup.
-        application: Key of the started applications in ``SERVER_APPLICATIONS``.
     """
     deadline = time.monotonic() + server_timeout
     processes = list(owned_processes)
-    apps = SERVER_APPLICATIONS[application]
     servers = (
-        (f"http://{host}:{port}/v1/health", port, apps.server_module),
+        (f"http://{host}:{port}/v1/health", port, SERVER_MODULE),
         (
-            f"http://{eosdash_host}:{eosdash_port}{apps.dash_health_path}",
-            eosdash_port,
-            apps.dash_module,
+            f"http://{aeozdash_host}:{aeozdash_port}{DASH_HEALTH_PATH}",
+            aeozdash_port,
+            DASH_MODULE,
         ),
     )
 
@@ -827,22 +793,19 @@ def is_in_test_dir() -> Callable[[Path, str], bool]:
 def server_base(
     xprocess: XProcess,
     extra_env: Optional[dict[str, str]] = None,
-    application: str = "aeoz",
 ) -> Generator[dict[str, Union[str, int]], None, None]:
-    """Fixture to start the server with temporary AEOZ_DIR and default config.
+    """Start the AEOZ application with a temporary AEOZ_DIR and the default configuration.
 
     Args:
         xprocess (XProcess): The pytest-xprocess fixture to manage the server process.
         extra_env (Optional[dict[str, str]]): Environment variables to set before server startup.
-        application (str): Key of the applications to start in ``SERVER_APPLICATIONS``:
-            ``"eos"`` (EOS and EOSdash, default) or ``"aeoz"`` (AEOZ application and AEOZdash).
 
     Yields:
         dict[str, str]: A dictionary containing:
             - "server" (str): URL of the server.
             - "port": port
-            - "eosdash_server": eosdash_server
-            - "eosdash_port": eosdash_port
+            - "aeozdash_server": URL of AEOZdash.
+            - "aeozdash_port": port of AEOZdash.
             - "eos_dir" (str): Path to the temporary AEOZ_DIR.
             - "timeout": server_timeout
     """
@@ -854,16 +817,15 @@ def server_base(
     # shut down. CLOSE_WAIT, TIME_WAIT may typically take up to 120 seconds.
     server_timeout = 120
 
-    apps = SERVER_APPLICATIONS[application]
-    if extra_env and extra_env.get(apps.dash_host_env, None):
-        eosdash_host = extra_env[apps.dash_host_env]
+    if extra_env and extra_env.get(DASH_HOST_ENV, None):
+        aeozdash_host = extra_env[DASH_HOST_ENV]
     else:
-        eosdash_host = host
-    if extra_env and extra_env.get(apps.dash_port_env, None):
-        eosdash_port: int = int(extra_env[apps.dash_port_env])
+        aeozdash_host = host
+    if extra_env and extra_env.get(DASH_PORT_ENV, None):
+        aeozdash_port: int = int(extra_env[DASH_PORT_ENV])
     else:
-        eosdash_port = 8604
-    eosdash_server = f"http://{eosdash_host}:{eosdash_port}"
+        aeozdash_port = 8604
+    aeozdash_server = f"http://{aeozdash_host}:{aeozdash_port}"
 
     eos_tmp_dir = tempfile.TemporaryDirectory()
     eos_dir = str(Path(eos_tmp_dir.name).resolve())
@@ -889,7 +851,7 @@ def server_base(
             """Ensure 'aeoz' is importable in this Python environment."""
             try:
                 subprocess.run(
-                    [sys.executable, "-c", f"import {apps.server_module}"],
+                    [sys.executable, "-c", f"import {SERVER_MODULE}"],
                     check=True,
                     env=env,
                     stdout=subprocess.PIPE,
@@ -912,7 +874,7 @@ def server_base(
                     )
                 else:
                     raise RuntimeError(
-                        f"Cannot import '{apps.server_module}' in the system Python. "
+                        f"Cannot import '{SERVER_MODULE}' in the system Python. "
                         "Activate a virtual environment first."
                     )
 
@@ -922,7 +884,7 @@ def server_base(
         args = [
             sys.executable,
             "-m",
-            apps.server_module,
+            SERVER_MODULE,
             "--host",
             host,
             "--port",
@@ -983,29 +945,30 @@ def server_base(
     try:
         # A unique name prevents xprocess from reusing a different test's server.
         pid, logfile = xprocess.ensure(process_name, Starter)
-        logger.info(f"Started EOS ({pid}). This may take up to {server_timeout} seconds.")
+        logger.info(
+            f"Started the AEOZ application ({pid}). This may take up to {server_timeout} seconds."
+        )
         logger.info(f"AEOZ_DIR: {eos_dir}, AEOZ_CONFIG_DIR: {eos_dir}")
         logger.info(f"View xprocess logfile at: {logfile}")
 
         yield {
             "server": server,
             "port": port,
-            "eosdash_server": eosdash_server,
-            "eosdash_port": eosdash_port,
+            "aeozdash_server": aeozdash_server,
+            "aeozdash_port": aeozdash_port,
             "eos_dir": eos_dir,
             "timeout": server_timeout,
         }
     finally:
         try:
-            cleanup_eos_eosdash(
+            cleanup_aeoz_aeozdash(
                 host,
                 port,
-                eosdash_host,
-                eosdash_port,
+                aeozdash_host,
+                aeozdash_port,
                 server_timeout,
                 owned_processes=owned_processes,
                 config_dir=eos_dir,
-                application=application,
             )
         finally:
             eos_tmp_dir.cleanup()
@@ -1015,13 +978,11 @@ def server_base(
 def server_setup_for_class(request, xprocess) -> Generator[dict[str, Union[str, int]], None, None]:
     """A fixture to start the server for a test class.
 
-    Get env vars from the test class attribute `eos_env` and the applications to start from
-    `eos_application` (see ``SERVER_APPLICATIONS``), if defined.
+    Get env vars from the test class attribute `eos_env`, if defined.
     """
     extra_env = getattr(request.cls, "eos_env", None)
-    application = getattr(request.cls, "eos_application", "eos")
 
-    with server_base(xprocess, extra_env=extra_env, application=application) as result:
+    with server_base(xprocess, extra_env=extra_env) as result:
         yield result
 
 
@@ -1029,14 +990,8 @@ def server_setup_for_class(request, xprocess) -> Generator[dict[str, Union[str, 
 def server_setup_for_function(
     request, xprocess
 ) -> Generator[dict[str, Union[str, int]], None, None]:
-    """A fixture to start the server for a test function.
-
-    Get the applications to start from the test class attribute `eos_application` (see
-    ``SERVER_APPLICATIONS``), if defined.
-    """
-    application = getattr(request.cls, "eos_application", "eos")
-
-    with server_base(xprocess, application=application) as result:
+    """A fixture to start the server for a test function."""
+    with server_base(xprocess) as result:
         yield result
 
 

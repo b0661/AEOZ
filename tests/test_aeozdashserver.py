@@ -138,7 +138,6 @@ def collect_testable_routes(app):
 
 
 class TestAEOZdash:
-    eos_application = "aeoz"
 
 
     def _assert_server_alive(self, base_url: str, timeout: int):
@@ -164,9 +163,9 @@ class TestAEOZdash:
 
     def test_aeozdash_started(self, server_setup_for_class, is_system_test):
         """Test the AEOZdash server is started by EOS server."""
-        eosdash_server = server_setup_for_class["eosdash_server"]
+        aeozdash_server = server_setup_for_class["aeozdash_server"]
         timeout = server_setup_for_class["timeout"]
-        self._assert_server_alive(eosdash_server, timeout)
+        self._assert_server_alive(aeozdash_server, timeout)
 
     def test_aeozdash_proxied_by_aeoz(self, server_setup_for_class, is_system_test):
         """Test the AEOZdash server proxied by EOS server."""
@@ -175,7 +174,7 @@ class TestAEOZdash:
         self._assert_server_alive(server, timeout)
 
     def test_ingress_safe_links(self, server_setup_for_class, monkeypatch, tmp_path):
-        base = server_setup_for_class["eosdash_server"]
+        base = server_setup_for_class["aeozdash_server"]
         # The fixture waits for EOS only; EOS starts AEOZdash after its own startup.
         self._assert_server_alive(base, server_setup_for_class["timeout"])
 
@@ -212,7 +211,7 @@ class TestAEOZdash:
         """No page relies on htmx 2's implicit attribute inheritance (htmx 4 has none)."""
         from aeoz.applications.aeozdash.wizard import WIZARD_STEPS
 
-        base = server_setup_for_class["eosdash_server"]
+        base = server_setup_for_class["aeozdash_server"]
         self._assert_server_alive(base, server_setup_for_class["timeout"])
 
         home = requests.get(f"{base}/", timeout=30)

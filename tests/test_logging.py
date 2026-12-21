@@ -18,7 +18,6 @@ from aeoz.core.logging import (
     logging_track_config,
     read_file_log,
 )
-from aeoz.server import eos
 from aeoz.utils.datetimeutil import to_datetime
 
 # -----------------------------
@@ -197,9 +196,9 @@ class TestIterLinesReverse:
 
 
 class TestLoggingGetLogEndpoint:
-    """GET /v1/logging/log of EOS; the subclass runs the tests for the AEOZ application."""
+    """GET /v1/logging/log of the AEOZ application."""
 
-    application: Any = eos
+    application: Any = aeoz_main
 
     @classmethod
     def _client(cls, monkeypatch, file_path):
@@ -249,10 +248,6 @@ class TestLoggingGetLogEndpoint:
         assert len(response.json()) == 1
 
 
-class TestAeozLoggingGetLogEndpoint(TestLoggingGetLogEndpoint):
-    """GET /v1/logging/log of the AEOZ application."""
-
-    application: Any = aeoz_main
 class TestCredentialsInLogs:
     """The log handlers must not add request URLs or variable values."""
 

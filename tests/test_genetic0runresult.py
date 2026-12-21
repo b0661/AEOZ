@@ -355,12 +355,12 @@ async def test_legacy_optimize_explicitly_uses_genetic0(monkeypatch, start_hour)
     """
     from httpx import ASGITransport, AsyncClient
 
-    from aeoz.server import eos
+    from aeoz.applications.aeoz import main as aeoz_main
 
     fake = SimpleNamespace(
         run=AsyncMock(return_value=None), optimizer_run=Mock(return_value=None)
     )
-    monkeypatch.setattr(eos, "get_ems", lambda: fake)
+    monkeypatch.setattr(aeoz_main, "get_ems", lambda: fake)
     body = {
         "ems": {
             "pv_prognose_wh": [0.0, 100.0],
@@ -375,7 +375,7 @@ async def test_legacy_optimize_explicitly_uses_genetic0(monkeypatch, start_hour)
     }
     query = "ngen=2" + ("" if start_hour is None else f"&start_hour={start_hour}")
     async with AsyncClient(
-        transport=ASGITransport(app=eos.app, raise_app_exceptions=False), base_url="http://test"
+        transport=ASGITransport(app=aeoz_main.app, raise_app_exceptions=False), base_url="http://test"
     ) as client:
         response = await client.post(f"/optimize?{query}", json=body)
     assert response.status_code == 404
@@ -404,8 +404,8 @@ async def test_failed_legacy_http_run_never_reports_previous_solution(
 
     from httpx import ASGITransport, AsyncClient
 
+    from aeoz.applications.aeoz import main as aeoz_main
     from aeoz.optimization.genetic0.genetic0api import Genetic0Solution
-    from aeoz.server import eos
 
     cls = ems_module.EnergyManagement
     data = json.loads(
@@ -429,9 +429,9 @@ async def test_failed_legacy_http_run_never_reports_previous_solution(
     _patch_optimizer(monkeypatch, "Genetic0", constructor)
     offline_ems.run = MethodType(cls.run, offline_ems)
     offline_ems.optimizer_result = cls.optimizer_result
-    monkeypatch.setattr(eos, "get_ems", lambda: offline_ems)
+    monkeypatch.setattr(aeoz_main, "get_ems", lambda: offline_ems)
     async with AsyncClient(
-        transport=ASGITransport(app=eos.app, raise_app_exceptions=False), base_url="http://test"
+        transport=ASGITransport(app=aeoz_main.app, raise_app_exceptions=False), base_url="http://test"
     ) as client:
         response = await client.post("/optimize?ngen=1", json=data["parameters"])
     constructor.return_value.optimize_ems.assert_called_once()
@@ -497,8 +497,8 @@ async def test_legacy_endpoint_uses_run_return_value_not_last_cached_solution(mo
     from httpx import ASGITransport, AsyncClient
     from test_genetic0optimize import result_of
 
+    from aeoz.applications.aeoz import main as aeoz_main
     from aeoz.optimization.genetic0.genetic0api import Genetic0Solution
-    from aeoz.server import eos
 
     data = json.loads(
         (Path(__file__).parent / "testdata/genetic0/optimize_result_1.json").read_text()
@@ -508,9 +508,9 @@ async def test_legacy_endpoint_uses_run_return_value_not_last_cached_solution(mo
         run=AsyncMock(return_value=result_of(produced)),
         optimizer_run=Mock(side_effect=AssertionError("must use this run's result")),
     )
-    monkeypatch.setattr(eos, "get_ems", lambda: fake)
+    monkeypatch.setattr(aeoz_main, "get_ems", lambda: fake)
     async with AsyncClient(
-        transport=ASGITransport(app=eos.app), base_url="http://test"
+        transport=ASGITransport(app=aeoz_main.app), base_url="http://test"
     ) as client:
         response = await client.post("/optimize?ngen=1", json=data["parameters"])
     assert response.status_code == 200

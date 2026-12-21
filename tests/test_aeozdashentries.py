@@ -1,4 +1,4 @@
-"""EOSdash and AEOZdash add and delete one entry of a group without losing changes made elsewhere."""
+"""AEOZdash adds and deletes one entry of a group without losing changes made elsewhere."""
 
 import importlib
 import json
@@ -20,7 +20,6 @@ PLANE_C: dict[str, Any] = {"surface_tilt": 10.0, "surface_azimuth": 270.0, "peak
 
 # The REST server and the dashboard that talks to it, by application.
 APPLICATIONS: dict[str, tuple[str, str]] = {
-    "eos": ("aeoz.server.eos", "aeoz.server.dash"),
     "aeoz": ("aeoz.applications.aeoz.main", "aeoz.applications.aeozdash"),
 }
 
@@ -38,7 +37,7 @@ class Application(NamedTuple):
 
 @pytest.fixture(params=sorted(APPLICATIONS))
 def application(request: pytest.FixtureRequest) -> Application:
-    """EOS with EOSdash, or the AEOZ application with AEOZdash."""
+    """The AEOZ application with AEOZdash."""
     server, dash = APPLICATIONS[request.param]
 
     def module(name: str) -> ModuleType:

@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from aeoz.applications.aeoz.api.error import register_problem_handlers
 from aeoz.config.config import ConfigEOS
 from aeoz.measurement.quality import MeasurementSample
 from aeoz.prediction.pvakkuadapt import (
@@ -16,7 +17,6 @@ from aeoz.prediction.pvakkuadapt import (
     PVForecastAdaptiveAkkudoktorCommonSettings,
 )
 from aeoz.prediction.pvakkuadaptstore import PVLearningStore
-from aeoz.server.rest.error import register_problem_handlers
 from aeoz.utils.datetimeutil import to_datetime
 
 
@@ -305,8 +305,8 @@ def adaptive_client(provider, monkeypatch):
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
 
-    from aeoz.server.rest import pvakkuadaptrest
-    from aeoz.server.rest.error import register_problem_handlers
+    from aeoz.applications.aeoz.api import pvakkuadaptrest
+    from aeoz.applications.aeoz.api.error import register_problem_handlers
 
     monkeypatch.setattr(pvakkuadaptrest, "provider", lambda: provider)
     app = FastAPI()

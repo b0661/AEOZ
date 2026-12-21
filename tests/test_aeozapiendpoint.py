@@ -8,7 +8,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from aeoz.applications.aeoz import main as aeoz_main
-from aeoz.applications.aeoz.api.error import EOSProblem as AeozProblem
+from aeoz.applications.aeoz.api.error import EOSProblem
+from aeoz.applications.aeoz.main import app
 from aeoz.config.config import ConfigEOS
 from aeoz.core import ems
 from aeoz.core.cache import CacheFileStore
@@ -24,18 +25,15 @@ from aeoz.prediction.elecpriceakkudoktor import (
     ElecPriceAkkudoktor,
 )
 from aeoz.prediction.predictionabc import PredictionProvider
-from aeoz.server import eos
-from aeoz.server.eos import app
-from aeoz.server.rest.error import EOSProblem
 from aeoz.utils.datetimeutil import DateTime, to_datetime, to_duration
 
 BERLIN = "Europe/Berlin"
 KEY = "gesamtlast_emr"
 
 
-@pytest.fixture(params=["eos", "aeoz"])
-def client(request: pytest.FixtureRequest, config_eos: ConfigEOS) -> TestClient:
-    """Client of an EOS or of the AEOZ application in Berlin with a meter."""
+@pytest.fixture
+def client(config_eos: ConfigEOS) -> TestClient:
+    """Client of the AEOZ application in Berlin with a meter."""
     config_eos.merge_settings_from_dict(
         {
             "general": {"latitude": 52.52, "longitude": 13.405},
@@ -43,7 +41,7 @@ def client(request: pytest.FixtureRequest, config_eos: ConfigEOS) -> TestClient:
         }
     )
     assert config_eos.general.timezone == BERLIN
-    http = TestClient(app if request.param == "eos" else aeoz_main.app)
+    http = TestClient(app)
     assert http.delete("/v1/measurement/range", params={"key": KEY}).status_code == 200
     return http
 
@@ -286,12 +284,11 @@ class TestDeprecatedForecasts:
         """Every endpoint answers with the 48 hours from midnight, not with two days."""
         now = to_datetime(f"{day}T12:00:00", in_timezone=BERLIN)
         midnight = now.start_of("day")
-        for module in (eos, aeoz_main):
-            monkeypatch.setattr(
-                module,
-                "to_datetime",
-                lambda *args, **kwargs: to_datetime(*(args or (now,)), **kwargs),
-            )
+        monkeypatch.setattr(
+            aeoz_main,
+            "to_datetime",
+            lambda *args, **kwargs: to_datetime(*(args or (now,)), **kwargs),
+        )
         hours = [float(hour) for hour in range(48)]
         for provider_id, keys in (
             ("ElecPriceAkkudoktor", ["elecprice_marketprice_wh"]),
@@ -402,7 +399,7 @@ class TestStrompreisFees:
             ],
         )
         monkeypatch.setattr(ElecPriceAkkudoktor, "_request_forecast", lambda self, **kwargs: prices)
-        for module in (eos, aeoz_main, ems):
+        for module in (aeoz_main, ems):
             monkeypatch.setattr(
                 module,
                 "to_datetime",
@@ -571,15 +568,15 @@ class TestAdmin:
     @pytest.mark.parametrize(
         "method, path, callee, asynchronous",
         [
-            ("post", "/v1/admin/cache/clear", "aeoz.server.eos.cache_clear", False),
+            ("post", "/v1/admin/cache/clear", "aeoz.applications.aeoz.main.cache_clear", False),
             (
                 "post",
                 "/v1/admin/cache/clear-expired",
-                "aeoz.server.eos.cache_clear",
+                "aeoz.applications.aeoz.main.cache_clear",
                 False,
             ),
-            ("post", "/v1/admin/cache/save", "aeoz.server.eos.cache_save", False),
-            ("post", "/v1/admin/cache/load", "aeoz.server.eos.cache_load", False),
+            ("post", "/v1/admin/cache/save", "aeoz.applications.aeoz.main.cache_save", False),
+            ("post", "/v1/admin/cache/load", "aeoz.applications.aeoz.main.cache_load", False),
             (
                 "get",
                 "/v1/admin/cache",
@@ -602,7 +599,6 @@ class TestAdmin:
     )
     def test_a_failure_of_eos_is_a_server_error_with_a_traceback(
         self,
-        request: pytest.FixtureRequest,
         client: TestClient,
         caplog: pytest.LogCaptureFixture,
         monkeypatch: pytest.MonkeyPatch,
@@ -612,9 +608,6 @@ class TestAdmin:
         asynchronous: bool,
     ) -> None:
         """The routes take no input from the client, so only EOS can fail."""
-        if request.node.callspec.params["client"] == "aeoz":
-            # The AEOZ application has its own references to the cache functions.
-            callee = callee.replace("aeoz.server.eos.", "aeoz.applications.aeoz.main.")
         monkeypatch.setattr(callee, self.fail_async if asynchronous else self.fail)
         caplog.clear()
 
@@ -660,9 +653,9 @@ class _FakeDataframePrediction:
 
 
 class TestPredictionDataframeEndpoint:
-    """GET /v1/prediction/dataframe of EOS; the subclass tests the AEOZ application."""
+    """GET /v1/prediction/dataframe of the AEOZ application."""
 
-    application: Any = eos
+    application: Any = aeoz_main
     problem: Any = EOSProblem
 
     def _monkeypatch_prediction(self, monkeypatch, prediction):
@@ -922,7 +915,7 @@ class TestClientErrorsWithoutTraceback:
             raise failure
 
         monkeypatch.setattr(prediction, "keys_to_dataframe", failing_query)
-        monkeypatch.setattr("aeoz.server.eos.get_prediction", lambda: prediction)
+        monkeypatch.setattr("aeoz.applications.aeoz.main.get_prediction", lambda: prediction)
         caplog.clear()
 
         response = TestClient(app, raise_server_exceptions=False).get(
@@ -961,7 +954,7 @@ class TestClientErrorsWithoutTraceback:
         "target",
         [
             "aeoz.config.config.ConfigEOS.get_nested_value",
-            "aeoz.server.eos._config_value_response",
+            "aeoz.applications.aeoz.main._config_value_response",
         ],
     )
     def test_unexpected_error_of_a_config_value_read_logs_a_traceback(
@@ -988,18 +981,10 @@ class TestClientErrorsWithoutTraceback:
         assert "Traceback" in caplog.text
 
 
-class TestAeozPredictionDataframeEndpoint(TestPredictionDataframeEndpoint):
-    """GET /v1/prediction/dataframe of the AEOZ application."""
+class TestMeasurementKeysOfThermalPlanning:
+    """The sensors of heat sources and thermal zones are measurement keys of the AEOZ app."""
 
     application: Any = aeoz_main
-    problem: Any = AeozProblem
-class TestMeasurementKeysOfThermalPlanning:
-    """The sensors of heat sources and thermal zones are measurement keys of EOS.
-
-    The subclass tests the AEOZ application.
-    """
-
-    application: Any = eos
 
     HEAT_SOURCE_KEYS = [
         "hp_electric_power_w",
@@ -1097,9 +1082,3 @@ class TestMeasurementKeysOfThermalPlanning:
         other = {**zone, "room_temperature_measurement_key": "b"}
         config_eos.merge_settings_from_dict({"thermal": {"zones": {"a": zone, "b": other}}})
         assert config_eos.thermal.measurement_keys == ["room", "outdoor", "b"]
-
-
-class TestAeozMeasurementKeysOfThermalPlanning(TestMeasurementKeysOfThermalPlanning):
-    """The sensors of heat sources and thermal zones are measurement keys of the AEOZ app."""
-
-    application: Any = aeoz_main

@@ -16,9 +16,9 @@ from aeoz.adapter.controllers.controlabc import (
 )
 from aeoz.adapter.controllers.controldiagnostics import DiagnosticGraph
 from aeoz.adapter.controllers.sma.smastpe import SmaCommand
+from aeoz.applications.aeoz.api import control as rest
+from aeoz.applications.aeoz.api.error import register_problem_handlers
 from aeoz.devices.devicesabc import BatteryOperationMode
-from aeoz.server.rest import control as rest
-from aeoz.server.rest.error import register_problem_handlers
 from aeoz.utils.datetimeutil import to_datetime
 
 NOW = to_datetime("2026-11-12 12:00:00+00:00")

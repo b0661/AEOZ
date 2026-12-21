@@ -1,6 +1,6 @@
 """Heavy optional dependencies must not be imported by a plain server start.
 
-A GENETIC server with external (import) providers and EOSdash disabled should not
+A GENETIC AEOZ application with external (import) providers and AEOZdash disabled should not
 load the PDF report stack, the price fallback forecast, pvlib-based providers,
 the HTML scraper, the GENETIC0 optimizer or the timezone polygon lookup. Each of
 these costs several to tens of MB of resident memory on small devices.
@@ -34,7 +34,7 @@ PROBE = """
 import json
 import sys
 
-import aeoz.server.eos  # noqa: F401
+import aeoz.applications.aeoz.main  # noqa: F401
 from aeoz.core.coreabc import get_config, get_prediction, singletons_init
 
 config = get_config(init=True)
@@ -61,7 +61,7 @@ def _loaded_modules(tmp_path: Path, extra_env: dict[str, str]) -> list[str]:
             "AEOZ_DIR": str(tmp_path),
             "AEOZ_CONFIG_DIR": str(tmp_path),
             "AEOZ_GENERAL__DATA_FOLDER_PATH": str(tmp_path / "data"),
-            "AEOZ_SERVER__STARTUP_EOSDASH": "false",
+            "AEOZ_SERVER__AEOZ__STARTUP_EOSDASH": "false",
             "AEOZ_OPTIMIZATION__ALGORITHM": "GENETIC",
             "AEOZ_LOGGING__CONSOLE_LEVEL": "ERROR",
         }

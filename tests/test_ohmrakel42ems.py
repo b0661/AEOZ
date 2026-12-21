@@ -380,14 +380,14 @@ class TestOhmrakel42Api:
         self, ems_world: EnergyManagement, config_eos: ConfigEOS
     ) -> None:
         """A run with runtime values is published and reproducible from its parameters."""
+        from aeoz.applications.aeoz import main as aeoz_main
         from aeoz.optimization.ohmrakel42.ohmrakel42parameters import (
             parameters_from_dict,
             parameters_to_dict,
         )
-        from aeoz.server import eos
 
         configure(config_eos, SIMPLE_DEVICES)
-        client = TestClient(eos.app)
+        client = TestClient(aeoz_main.app)
         body = {"soc": SIMPLE_SOC, "forecasts": forecast_series("optimize_input_1.json", 3600)}
 
         response = client.post(self.RUN_PATH, json=body)
@@ -415,10 +415,10 @@ class TestOhmrakel42Api:
         self, ems_world: EnergyManagement, config_eos: ConfigEOS
     ) -> None:
         """Settings belong in the configuration; a body that does not validate is rejected."""
-        from aeoz.server import eos
+        from aeoz.applications.aeoz import main as aeoz_main
 
         configure(config_eos, SIMPLE_DEVICES)
-        client = TestClient(eos.app)
+        client = TestClient(aeoz_main.app)
         query = client.post(f"{self.RUN_PATH}?horizon_hours=6", json={})
         assert query.status_code == 422
         assert query.json()["title"] == "Invalid optimization query"
@@ -434,17 +434,17 @@ class TestOhmrakel42Api:
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         """A run that produces no solution answers 503; the cause is in the log."""
+        from aeoz.applications.aeoz import main as aeoz_main
         from aeoz.optimization.ohmrakel42.ohmrakel42optimizer import (
             Ohmrakel42Optimizer,
         )
-        from aeoz.server import eos
 
         def broken(self: Any, parameters: Any) -> Any:
             raise RuntimeError("solver crashed")
 
         monkeypatch.setattr(Ohmrakel42Optimizer, "run", broken)
         configure(config_eos, SIMPLE_DEVICES)
-        response = TestClient(eos.app).post(self.RUN_PATH, json={})
+        response = TestClient(aeoz_main.app).post(self.RUN_PATH, json={})
         assert response.status_code == 503
         assert response.json()["title"] == "OHMRAKEL42 optimization failed"
 
@@ -452,10 +452,10 @@ class TestOhmrakel42Api:
     async def test_the_endpoints_deliver_the_types(
         self, ems_world: EnergyManagement, config_eos: ConfigEOS, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        from aeoz.server import eos
+        from aeoz.applications.aeoz import main as aeoz_main
 
         configure(config_eos, SIMPLE_DEVICES)
-        client = TestClient(eos.app)
+        client = TestClient(aeoz_main.app)
         notify = Mock()
         monkeypatch.setattr(ems_module, "notify_optimization_completed", notify)
         solution_path = "/v1/energy-management/optimization/solution/OHMRAKEL42"
@@ -492,12 +492,12 @@ class TestOhmrakel42Api:
     async def test_the_thermal_plan_endpoint(
         self, ems_world: EnergyManagement, config_eos: ConfigEOS, thermal_world: dict[str, Any]
     ) -> None:
-        from aeoz.server import eos
+        from aeoz.applications.aeoz import main as aeoz_main
 
         devices = {k: THERMAL_DEVICES[k] for k in THERMAL_DEVICES}
         configure(config_eos, devices, extra=THERMAL)
         assert await run(ems_world, THERMAL_NOW, request_for(3600, {"bat1": 50})) is not None
-        response = TestClient(eos.app).get(
+        response = TestClient(aeoz_main.app).get(
             "/v1/energy-management/optimization/solution/OHMRAKEL42/thermal-plan"
         )
         assert response.status_code == 200

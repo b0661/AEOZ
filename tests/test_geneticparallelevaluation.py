@@ -185,7 +185,7 @@ def server_signal_handlers():
     uvicorn's handler only asks the server to shut down; the evaluation workers
     are forked from that process and inherit it.
     """
-    server = uvicorn.Server(uvicorn.Config("aeoz.server.eos:app"))
+    server = uvicorn.Server(uvicorn.Config("aeoz.applications.aeoz.main:app"))
     with server.capture_signals():
         assert signal.getsignal(signal.SIGTERM) == server.handle_exit
         yield

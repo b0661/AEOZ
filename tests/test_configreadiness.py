@@ -26,7 +26,6 @@ from aeoz.config.readiness import (
 )
 from aeoz.core.coreabc import get_adapter
 from aeoz.optimization.optimization import OptimizationAlgorithm
-from aeoz.server import eos
 
 DEFAULT_LOCATION = (
     GeneralSettings.model_fields["latitude"].default,
@@ -592,10 +591,10 @@ class TestReadiness:
 class TestReadinessEndpoint:
     """GET /v1/config/readiness reports the checks of the server's configuration."""
 
-    @pytest.fixture(params=["eos", "aeoz"])
-    def server(self, request: pytest.FixtureRequest) -> ModuleType:
+    @pytest.fixture
+    def server(self) -> ModuleType:
         """The module of the application that serves the endpoint."""
-        return eos if request.param == "eos" else aeoz_main
+        return aeoz_main
 
     @pytest.fixture
     def client(self, config_eos: ConfigEOS, server: ModuleType) -> TestClient:

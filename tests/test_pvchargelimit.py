@@ -953,8 +953,8 @@ class TestInterfaces:
         self, config_eos: ConfigEOS, monkeypatch: pytest.MonkeyPatch, setting: dict[str, bool]
     ) -> tuple[TestClient, dict[str, Any]]:
         """Plan a sunny day with OHMRAKEL42; return the client and the stored solution."""
+        from aeoz.applications.aeoz import main as aeoz_main
         from aeoz.core import ems as ems_module
-        from aeoz.server import eos
 
         monkeypatch.setattr(ems_module, "notify_optimization_completed", MagicMock())
         clock = ems_module.to_datetime
@@ -967,7 +967,7 @@ class TestInterfaces:
         grid = {"export_limit_w": 2000.0}
         devices = {"batteries": batteries, "inverters": SIMPLE_DEVICES["inverters"]}
         configure(config_eos, {**devices, "grid_connection": grid})
-        client = TestClient(eos.app)
+        client = TestClient(aeoz_main.app)
         body = {
             "soc": {"bat1": 20},
             "forecasts": {

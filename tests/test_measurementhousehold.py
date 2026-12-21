@@ -9,12 +9,12 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from aeoz.applications.aeoz.api.error import register_problem_handlers
+from aeoz.applications.aeoz.api.measurement import router
 from aeoz.core.coreabc import get_database, get_measurement
 from aeoz.core.pydantic import ValidationError
 from aeoz.measurement.measurement import Measurement, MeasurementCommonSettings
 from aeoz.measurement.quality import MeasurementSample
-from aeoz.server.rest.error import register_problem_handlers
-from aeoz.server.rest.measurement import router
 
 START = datetime(2026, 9, 10, tzinfo=timezone.utc)
 END = START + timedelta(seconds=900)
@@ -331,7 +331,7 @@ async def test_query_passes_bounded_storage_window(setup_measurement, monkeypatc
 @pytest.mark.asyncio
 async def test_actual_server_routes_and_legacy_value_api(setup_measurement):
     setup_measurement()
-    from aeoz.server.eos import app
+    from aeoz.applications.aeoz.main import app
 
     # No lifespan: this test must not start schedulers or write application state.
     client = TestClient(app)

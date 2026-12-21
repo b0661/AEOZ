@@ -135,9 +135,9 @@ class TestSolutionColumns:
         """The only export level is 0.5, and a high tariff in the evening makes it pay."""
         from aeoz.adapter.homeassistant import HomeAssistantAdapter
         from aeoz.adapter.nodered import NodeREDAdapter
+        from aeoz.applications.aeoz import main as aeoz_main
         from aeoz.core import ems as ems_module
         from aeoz.core.ems import EnergyManagementStage
-        from aeoz.server import eos
 
         # Other tests leave an adapter with a mocked energy management.
         for adapter_class in (HomeAssistantAdapter, NodeREDAdapter):
@@ -162,7 +162,7 @@ class TestSolutionColumns:
             2e-3 if slot in evening else 1e-5 for slot in range(len(series["total_load"]))
         ]
         body = {"soc": {"bat1": 80}, "forecasts": series}
-        client = TestClient(eos.app)
+        client = TestClient(aeoz_main.app)
         answer = client.post("/v1/energy-management/optimization/run/OHMRAKEL42", json=body)
         assert answer.status_code == 200, answer.text
 

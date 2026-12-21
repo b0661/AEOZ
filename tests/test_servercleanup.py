@@ -7,7 +7,7 @@ from unittest.mock import Mock
 import psutil
 import pytest
 import requests
-from conftest import cleanup_eos_eosdash, server_base
+from conftest import cleanup_aeoz_aeozdash, server_base
 from xprocess import ProcessStarter
 
 
@@ -17,7 +17,7 @@ def cleanup_environment(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Simp
     processes: dict[int, Mock] = {}
     process_type = psutil.Process
 
-    def make_process(pid: int, module: str = "aeoz.server.eos") -> Mock:
+    def make_process(pid: int, module: str = "aeoz.applications.aeoz.main") -> Mock:
         process = Mock(spec=process_type)
         # Track either platform's termination method with the same mock.
         process.terminate = process.kill
@@ -52,7 +52,7 @@ def cleanup_environment(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Simp
 
 
 def run_cleanup(environment: SimpleNamespace, *processes: psutil.Process) -> None:
-    cleanup_eos_eosdash(
+    cleanup_aeoz_aeozdash(
         "127.0.0.1",
         8603,
         "127.0.0.1",
@@ -73,7 +73,7 @@ def test_cleanup_owned_tree_when_enumeration_is_denied(
     """Protected system processes must not prevent termination of owned servers."""
     env = cleanup_environment
     parent = env.make_process(101)
-    child = env.make_process(102, "aeoz.server.eosdash")
+    child = env.make_process(102, "aeoz.applications.aeozdash.main")
     parent.children.return_value = [child]
     env.connections.side_effect = error
 
@@ -92,8 +92,8 @@ def test_cleanup_uses_verified_health_pid_without_connection_inspection(
     """A restarted test server can be found without system-wide connections."""
     env = cleanup_environment
     restarted = env.make_process(103)
-    # EOS restarts using the script path rather than `python -m`.
-    script = Path(__file__).parent.parent / "src/aeoz/server/eos.py"
+    # The AEOZ application restarts using the script path rather than `python -m`.
+    script = Path(__file__).parent.parent / "src/aeoz/applications/aeoz/main.py"
     restarted.cmdline.return_value = ["python", str(script)]
     response = Mock(status_code=200)
     response.json.return_value = {"pid": restarted.pid}
@@ -111,12 +111,12 @@ def test_cleanup_connection_fallback_is_limited_to_verified_test_servers(
     """Port matches alone must not kill other applications or another EOS instance."""
     env = cleanup_environment
     eos = env.make_process(101)
-    dashboard = env.make_process(102, "aeoz.server.eosdash")
+    dashboard = env.make_process(102, "aeoz.applications.aeozdash.main")
     other_application = env.make_process(103, "unrelated.application")
     other_test = env.make_process(104)
     other_test.environ.return_value = {"AEOZ_CONFIG_DIR": "/another/test"}
-    misleading_module = env.make_process(105, "aeoz.server.eos_extra")
-    wrong_port = env.make_process(106, "aeoz.server.eosdash")
+    misleading_module = env.make_process(105, "aeoz.applications.aeoz.main_extra")
+    wrong_port = env.make_process(106, "aeoz.applications.aeozdash.main")
     env.connections.return_value = [
         connection(101, 8603),
         connection(101, 8603),
@@ -288,7 +288,7 @@ def test_cleanup_terminates_real_owned_subprocess(
     )
     try:
         owned = psutil.Process(process.pid)
-        cleanup_eos_eosdash(
+        cleanup_aeoz_aeozdash(
             "127.0.0.1",
             8603,
             "127.0.0.1",

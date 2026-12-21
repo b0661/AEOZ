@@ -6,10 +6,10 @@ from unittest.mock import Mock
 import pytest
 from fastapi.testclient import TestClient
 
+from aeoz.applications.aeoz.main import app
 from aeoz.core.coreabc import get_measurement, get_prediction
 from aeoz.core.pydantic import ValidationError
 from aeoz.prediction.presence import PresenceHistory
-from aeoz.server.eos import app
 from aeoz.thermal.thermalabsences import AbsenceInput, AbsenceStore
 from aeoz.utils.datetimeutil import Duration, to_datetime
 
@@ -66,7 +66,7 @@ class TestAbsenceErrors:
         title: str,
     ) -> None:
         log_exception = Mock()
-        monkeypatch.setattr("aeoz.server.rest.error.logger.exception", log_exception)
+        monkeypatch.setattr("aeoz.applications.aeoz.api.error.logger.exception", log_exception)
         url = "/v1/thermal/absences" + suffix
         response = TestClient(app).request(method, url, json=body)
         assert response.status_code == status
@@ -81,7 +81,7 @@ class TestAbsenceErrors:
     ) -> None:
         prediction = Mock()
         prediction.provider_by_id.side_effect = ValueError("provider missing")
-        monkeypatch.setattr("aeoz.server.rest.presence.get_prediction", lambda: prediction)
+        monkeypatch.setattr("aeoz.applications.aeoz.api.presence.get_prediction", lambda: prediction)
         url = "/v1/thermal/absences"
         response = TestClient(app).get(url)
         assert response.status_code == 503
@@ -282,7 +282,7 @@ class TestAbsenceRestApi:
         assert response.json()["title"] == "Unknown absence"
 
     def test_without_the_presence_provider_the_absences_are_a_problem_503(self, monkeypatch):
-        from aeoz.server.rest import presence as rest
+        from aeoz.applications.aeoz.api import presence as rest
 
         class NoProvider:
             def provider_by_id(self, provider_id):

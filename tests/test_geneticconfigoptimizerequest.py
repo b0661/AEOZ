@@ -496,11 +496,11 @@ def test_old_feature_config_migrates_without_changing_explicit_nested_values(con
 
 
 def test_http_empty_body_is_configuration_request_and_failure_cannot_return_cache(monkeypatch):
-    from aeoz.server import eos
+    from aeoz.applications.aeoz import main as aeoz_main
 
     run = AsyncMock(return_value=None)
-    monkeypatch.setattr(eos, "get_ems", lambda: SimpleNamespace(run=run))
-    client = TestClient(eos.app)
+    monkeypatch.setattr(aeoz_main, "get_ems", lambda: SimpleNamespace(run=run))
+    client = TestClient(aeoz_main.app)
     response = client.post("/v1/optimize")
     assert response.status_code == 503
     assert isinstance(run.call_args.kwargs["request"], GeneticRequest)
@@ -512,11 +512,11 @@ def test_http_empty_body_is_configuration_request_and_failure_cannot_return_cach
 
 @pytest.mark.parametrize("query", ["start_hour=4", "ngen=1", "interval=3600", "unknown="])
 def test_http_configuration_request_rejects_query_overrides(monkeypatch, query):
-    from aeoz.server import eos
+    from aeoz.applications.aeoz import main as aeoz_main
 
     run = AsyncMock()
-    monkeypatch.setattr(eos, "get_ems", lambda: SimpleNamespace(run=run))
-    response = TestClient(eos.app).post(f"/v1/optimize?{query}", json={})
+    monkeypatch.setattr(aeoz_main, "get_ems", lambda: SimpleNamespace(run=run))
+    response = TestClient(aeoz_main.app).post(f"/v1/optimize?{query}", json={})
     assert response.status_code == 422
     assert response.headers["content-type"] == "application/problem+json"
     assert response.json()["title"] == "HTTP Error"
@@ -601,7 +601,7 @@ async def test_automatic_run_reads_real_resolver_provider_units_and_measured_soc
 async def test_http_real_genetic_result_serializes_native_quarter_hour_contract(
     configured_request, monkeypatch, missing_soc
 ):
-    from aeoz.server import eos
+    from aeoz.applications.aeoz import main as aeoz_main
 
     _, fake, _, data = configured_request
     if missing_soc:
@@ -614,9 +614,9 @@ async def test_http_real_genetic_result_serializes_native_quarter_hour_contract(
     async def run(**kwargs):
         return await ems.run(start_datetime=fake.start_datetime, **kwargs)
 
-    monkeypatch.setattr(eos, "get_ems", lambda: SimpleNamespace(run=run))
+    monkeypatch.setattr(aeoz_main, "get_ems", lambda: SimpleNamespace(run=run))
     async with httpx.AsyncClient(
-        transport=httpx.ASGITransport(app=eos.app), base_url="http://test"
+        transport=httpx.ASGITransport(app=aeoz_main.app), base_url="http://test"
     ) as client:
         response = await client.post("/v1/optimize", json=data)
     assert response.status_code == 200, response.text
@@ -631,18 +631,14 @@ async def test_http_real_genetic_result_serializes_native_quarter_hour_contract(
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("server", ["eos", "aeoz"])
 async def test_http_genetic_solution_names_the_start_of_the_plan_with_its_offset(
-    configured_request, monkeypatch, server
+    configured_request, monkeypatch
 ):
     """``start_hour`` is a local hour: the time stamp gives it with the offset of the location.
 
     Clients outside UTC compare the time stamp with the UTC time stamps of ``GET /v1/health``.
-    Both EOS and the AEOZ application serve the GENETIC endpoints.
     """
-    eos = importlib.import_module(
-        "aeoz.server.eos" if server == "eos" else "aeoz.applications.aeoz.main"
-    )
+    aeoz_main = importlib.import_module("aeoz.applications.aeoz.main")
 
     config, fake, _, data = configured_request
     # A run starts in the time zone of the location, like the energy management does.
@@ -656,9 +652,9 @@ async def test_http_genetic_solution_names_the_start_of_the_plan_with_its_offset
         return await ems.run(start_datetime=run_start, **kwargs)
 
     stand_in = SimpleNamespace(run=run, optimizer_run=ems.optimizer_run)
-    monkeypatch.setattr(eos, "get_ems", lambda: stand_in)
+    monkeypatch.setattr(aeoz_main, "get_ems", lambda: stand_in)
     async with httpx.AsyncClient(
-        transport=httpx.ASGITransport(app=eos.app), base_url="http://test"
+        transport=httpx.ASGITransport(app=aeoz_main.app), base_url="http://test"
     ) as client:
         posted = await client.post("/v1/optimize", json=data)
         assert posted.status_code == 200, posted.text
@@ -721,7 +717,7 @@ async def test_missing_ev_soc_does_not_replace_explicit_battery_soc(configured_r
 @pytest.mark.parametrize("soc", [70, 100])
 async def test_http_config_and_real_optimizer_allow_full_ev_target(configured_request,
                                                                   monkeypatch, soc):
-    from aeoz.server import eos
+    from aeoz.applications.aeoz import main as aeoz_main
 
     config, fake, _, data = configured_request
     config.merge_settings_from_dict({"devices": {"max_electric_vehicles": 1,
@@ -738,9 +734,9 @@ async def test_http_config_and_real_optimizer_allow_full_ev_target(configured_re
         return await ems.run(start_datetime=fake.start_datetime, **kwargs)
 
     from types import SimpleNamespace
-    monkeypatch.setattr(eos, "get_ems", lambda: SimpleNamespace(run=run))
-    monkeypatch.setattr(eos, "get_config", lambda: config)
-    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=eos.app),
+    monkeypatch.setattr(aeoz_main, "get_ems", lambda: SimpleNamespace(run=run))
+    monkeypatch.setattr(aeoz_main, "get_config", lambda: config)
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=aeoz_main.app),
                                 base_url="http://test") as client:
         updated = await client.put("/v1/config/devices/electric_vehicles/ev/min_soc_percentage",
                                    json=100)

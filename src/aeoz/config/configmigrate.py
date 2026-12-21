@@ -495,18 +495,6 @@ def _migrate_config_entity_device_positions(config_data: Dict[str, Any]) -> Dict
     return {**config_data, "adapter": {**adapter, "homeassistant": homeassistant}}
 
 
-# -----------------------------
-# Global migration copy map constant
-# -----------------------------
-# key: JSON path of an existing setting, value: model path the setting is copied to.
-# Unlike the migration map, the setting also stays at its own path. It is copied (after its own
-# migration) only if the configuration data has no value at the new path yet.
-MIGRATION_COPY_MAP: Dict[str, str] = {
-    # AEOZdash starts with the plan page settings of EOSdash, EOSdash keeps them (ADR 0017).
-    "eosdash/plan": "applications/aeozdash/plan",
-}
-
-
 # Maps that are keyed by the id of their entries, see `DevicesCommonSettings.validate_device_ids`
 # and `ThermalCommonSettings.validate_zone_ids`: (section, map name, id field).
 _ID_KEYED_MAPS = (
@@ -694,6 +682,12 @@ MIGRATION_MAP: Dict[
     "elecprice/provider_settings/ElecPriceImport/import_json": "elecprice/elecpriceimport/import_json",
     "elecprice/provider_settings/import_file_path": "elecprice/elecpriceimport/import_file_path",
     "elecprice/provider_settings/import_json": "elecprice/elecpriceimport/import_json",
+    # eosdash
+    # =======
+    # EOSdash was removed; AEOZdash takes over its plan page settings (ADR 0017). Settings that
+    # are also set at the new path keep the value there.
+    "eosdash/plan": "applications/aeozdash/plan",
+    "eosdash": None,
     # feedintariff
     # ============
     # - FeedInTariffFixed
@@ -779,6 +773,23 @@ MIGRATION_MAP: Dict[
     "pvforecast/provider_settings/PVForecastImport/import_json": "pvforecast/pvforecastimport/import_json",
     "pvforecast/provider_settings/import_file_path": "pvforecast/pvforecastimport/import_file_path",
     "pvforecast/provider_settings/import_json": "pvforecast/pvforecastimport/import_json",
+    # server
+    # ======
+    # The EOS server and EOSdash were removed; the AEOZ application and AEOZdash take over their
+    # settings (ADR 0017). Settings that are also set at the new path keep the value there:
+    # step 2 copies the values at paths of the current model after this map is applied.
+    "server/host": "server/aeoz/host",
+    "server/port": "server/aeoz/port",
+    "server/verbose": "server/aeoz/verbose",
+    "server/startup_eosdash": "server/aeoz/startup_eosdash",
+    "server/eosdash_supervise_interval_sec": "server/aeoz/eosdash_supervise_interval_sec",
+    "server/run_as_user": "server/aeoz/run_as_user",
+    "server/reload": "server/aeoz/reload",
+    "server/mdns_enabled": "server/aeoz/mdns_enabled",
+    "server/mdns_host": "server/aeoz/mdns_host",
+    "server/eosdash_host": "server/aeozdash/host",
+    "server/eosdash_port": "server/aeozdash/port",
+    "server/eosdash_public_url": "server/aeozdash/public_url",
     # weather
     # =======
     # - WeatherImport
@@ -969,24 +980,6 @@ def _migrate_config_data(config_data: Dict[str, Any]) -> "SettingsEOSDefaults":
         config_data, new_config, migrated_source_paths, skipped_paths
     )
 
-    # 3) Copy settings that are also used at a new path
-    for old_path, new_path in MIGRATION_COPY_MAP.items():
-        if _get_json_nested_value(config_data, old_path) is None:
-            continue
-        if _get_json_nested_value(config_data, new_path) is not None:
-            logger.debug(f"Migration copy: '{new_path}' is already set, not copying '{old_path}'")
-            continue
-        try:
-            value = new_config.get_nested_value(old_path)
-            if isinstance(value, BaseModel):
-                value = value.model_dump()
-            new_config.set_nested_value(new_path, value)
-            mapped_count += 1
-            logger.debug(f"✅ Migrated copy '{old_path}' → '{new_path}' = {value!r}")
-        except Exception as e:
-            logger.opt(exception=True).warning(
-                f"Failed copy migration '{old_path}' -> '{new_path}': {e}"
-            )
     SettingsEOSDefaults.model_validate(new_config)
 
     # The controllers' former measurement_sources need the migrated devices and measurement lists
@@ -995,13 +988,13 @@ def _migrate_config_data(config_data: Dict[str, Any]) -> "SettingsEOSDefaults":
     except Exception as e:
         logger.opt(exception=True).error(f"Failed to migrate measurement_sources: {e}")
 
-    # 4) Ensure version
+    # 3) Ensure version
     try:
         new_config.set_nested_value("general/version", __version__)
     except Exception as e:
         logger.warning(f"Could not set version on new configuration model: {e}")
 
-    # 5) Log final migration summary
+    # 4) Log final migration summary
     logger.info(
         f"Migration summary: "
         f"mapped fields: {mapped_count}, automatically migrated: {auto_count}, skipped: {len(skipped_paths)}"

@@ -282,21 +282,6 @@
            "mode": "OPTIMIZATION",
            "notify_url": null
        },
-       "eosdash": {
-           "plan": {
-               "visible": {},
-               "alias": {},
-               "color": {},
-               "style": {},
-               "width": {},
-               "line_dash": {},
-               "device_alias": {},
-               "plan_table_open": false,
-               "energy_kwh": true,
-               "factor_percent": true,
-               "price_minor_unit": true
-           }
-       },
        "feedintariff": {
            "direct_marketing_enabled": false,
            "provider": "FeedInTariffFixed",
@@ -645,19 +630,7 @@
                "host": "127.0.0.1",
                "port": 8604,
                "public_url": null
-           },
-           "host": "127.0.0.1",
-           "port": 8603,
-           "verbose": false,
-           "startup_eosdash": true,
-           "eosdash_host": "127.0.0.1",
-           "eosdash_port": 8604,
-           "eosdash_public_url": "https://energy.example.com/dashboard",
-           "eosdash_supervise_interval_sec": 10,
-           "run_as_user": null,
-           "reload": true,
-           "mdns_enabled": false,
-           "mdns_host": null
+           }
        },
        "thermal": {
            "mode": "off",

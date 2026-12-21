@@ -14,7 +14,11 @@
         "provider": "ElecPriceImport"
     },
     "server": {
-        "host": "0.0.0.0",
-        "eosdash_host": "0.0.0.0"
+        "aeoz": {
+            "host": "0.0.0.0"
+        },
+        "aeozdash": {
+            "host": "0.0.0.0"
+        }
     }
 }

@@ -24,8 +24,6 @@ OLD_NAMES_ALLOWED = {
     "ai/skills/backport-to-parent/CONTROL.md",
     "ai/skills/backport-to-parent/SKILL.md",
     "ai/skills/parent-project-port/SKILL.md",
-    # EOSdash is the dashboard of the parent project and links to its documentation.
-    "src/aeoz/server/dash/about.py",
     "tests/test_aeozlayout.py",
 }
 
@@ -58,7 +56,7 @@ OLD_NAMES: dict[str, tuple[str, re.Pattern[str]]] = {
 AEOZ_SETTINGS: list[tuple[str, str]] = [
     ("pyproject.toml", r'(?m)^name = "AEOZ"$'),
     ("pyproject.toml", r'(?m)^include = \["aeoz\*"\]$'),
-    ("pyproject.toml", r'(?m)^entrypoint = "aeoz\.server\.eos:run_eos"$'),
+    ("pyproject.toml", r'(?m)^entrypoint = "aeoz\.applications\.aeoz\.main:run_eos"$'),
     ("src/aeoz/config/config.py", r'env_prefix="AEOZ_"'),
     ("src/aeoz/config/config.py", r'APP_PACKAGE: ClassVar\[str\] = "AEOZ"'),
     ("src/aeoz/config/config.py", r'APP_ENV_DIR: ClassVar\[str\] = "AEOZ_DIR"'),

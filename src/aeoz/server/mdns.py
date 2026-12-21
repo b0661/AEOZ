@@ -1,11 +1,11 @@
-"""Announcement of the EOS server and the AEOZ application via mDNS/DNS-SD (Zeroconf).
+"""Announcement of the AEOZ application via mDNS/DNS-SD (Zeroconf).
 
 The application registers the service type ``_aeoz._tcp.local.`` so that clients find it on the
 local network without a configured address. The announcement is a convenience: any failure is
 logged as a warning and never stops the application.
 
-It is off by default (``server.mdns_enabled``, ``server.aeoz.mdns_enabled``). Switched on, it
-opens as little as possible to the network:
+It is off by default (``server.aeoz.mdns_enabled``). Switched on, it opens as little as possible
+to the network:
 
 - It announces only an address the server listens on (``host``), or the configured
   ``mdns_host``; for a server bound to ``0.0.0.0`` or ``::`` only the address of the default
@@ -22,8 +22,7 @@ The TXT record carries:
 
 - ``version``: the AEOZ version.
 - ``path``: the base path of the REST API.
-- ``eosdash_port`` (EOS server) or ``aeozdash_port`` (AEOZ application): the port of the
-  dashboard, if the application starts it.
+- ``aeozdash_port``: the port of AEOZdash, if the application starts it.
 - ``id``: a random instance id that stays the same across restarts and address changes, so
   that clients recognize an instance they already know. It contains no personal data.
 
@@ -58,7 +57,7 @@ if TYPE_CHECKING:
     from psutil._ntuples import snicaddr
 
 SERVICE_TYPE = "_aeoz._tcp.local."
-"""DNS-SD service type of the EOS REST API of the EOS server and the AEOZ application."""
+"""DNS-SD service type of the EOS REST API of the AEOZ application."""
 
 API_BASE_PATH = "/v1"
 """Base path of the REST API, announced in the TXT record ``path``."""
@@ -312,7 +311,7 @@ def txt_properties(
 
     Args:
         instance_id: The persistent instance id.
-        dashboard_key: TXT key of the dashboard port, ``eosdash_port`` or ``aeozdash_port``.
+        dashboard_key: TXT key of the dashboard port, e.g. ``aeozdash_port``.
         dashboard_port: The port of the dashboard, None if the application does not start it.
 
     Returns:
@@ -384,7 +383,7 @@ class MdnsAnnouncement:
         port: The port of the server.
         enabled: Whether the announcement is switched on (``mdns_enabled``).
         mdns_host: The address to announce instead of the detected one (``mdns_host``).
-        dashboard_key: TXT key of the dashboard port, ``eosdash_port`` or ``aeozdash_port``.
+        dashboard_key: TXT key of the dashboard port, e.g. ``aeozdash_port``.
         dashboard_port: The port of the dashboard, None if the application does not start it.
         data_folder: The data folder that keeps the instance id.
     """

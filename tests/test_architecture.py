@@ -110,7 +110,7 @@ def _discover_optimizers(src_dir: Path = SRC_DIR) -> dict[str, tuple[str, ...]]:
 OPTIMIZERS: dict[str, tuple[str, ...]] = _discover_optimizers()
 
 # Modules an optimizer reads only during parameter preparation: configuration,
-# predictions, measurements, EMS state, the server, and the shared device
+# predictions, measurements, EMS state, the server and the applications, and the shared device
 # configuration (device settings, profiles, operation-mode enums).
 WORLD_MODULES: tuple[str, ...] = (
     "aeoz.config",
@@ -126,6 +126,7 @@ WORLD_MODULES: tuple[str, ...] = (
     "aeoz.core.cache",
     "aeoz.adapter",
     "aeoz.server",
+    "aeoz.applications",
     "aeoz.devices.settings",
     "aeoz.devices.profile",
     "aeoz.devices.devices",
@@ -193,13 +194,14 @@ CONTRACT_ROLES: dict[str, tuple[str, ...]] = {
     "aeoz.config.configabc": ("request", "convert", "visualize", "api"),
 }
 
-# EMS state and the server, banned in parameter preparation too: the energy
-# management passes the run start and the warm start as arguments (ADR 0006),
-# and the optimizer never imports server code (ADR 0011).
+# EMS state, the server and the applications, banned in parameter preparation too: the
+# energy management passes the run start and the warm start as arguments (ADR 0006), and
+# the optimizer never imports server code (ADR 0011).
 PREPARATION_BANNED_MODULES: tuple[str, ...] = (
     "aeoz.core.ems",
     "aeoz.core.cache",
     "aeoz.server",
+    "aeoz.applications",
 )
 PREPARATION_BANNED_NAMES: dict[str, frozenset[str]] = {
     "aeoz.core.coreabc": frozenset(
@@ -523,7 +525,7 @@ class TestOptimizerArchitecture:
             # The API or visualization reaching configuration through a server helper.
             (
                 "aeoz.optimization.alpha.alphaapi",
-                "aeoz.server.rest.error",
+                "aeoz.applications.aeoz.api.error",
                 "world-access",
             ),
             # Configuration settings next to the output contract.
@@ -586,7 +588,7 @@ class TestOptimizerArchitecture:
             # The parameter preparation reaching the server.
             (
                 "aeoz.optimization.alpha.alphaprepare",
-                "aeoz.server.rest.error",
+                "aeoz.applications.aeoz.api.error",
                 "world-access",
             ),
             # The package may re-export the preparation.
@@ -870,10 +872,10 @@ class TestPydanticImport:
         ("module", "source"),
         [
             ("aeoz.prediction.pvforecast", "from pydantic import Field\n"),
-            ("aeoz.server.dash.carditems", "from pydantic_core import PydanticUndefined\n"),
+            ("aeoz.applications.aeozdash.carditems", "from pydantic_core import PydanticUndefined\n"),
             ("aeoz.config.config", "import pydantic_settings\n"),
             ("aeoz.core.dataabc", "from numpydantic import NDArray\n"),
-            ("aeoz.server.dash.configuration", "from pydantic.fields import FieldInfo\n"),
+            ("aeoz.applications.aeozdash.configuration", "from pydantic.fields import FieldInfo\n"),
             ("aeoz.core.emplan", "from pydantic_extra_types.pendulum_dt import Date\n"),
             ("tests.test_presence", "from pydantic import ValidationError\n"),
             ("aeoz.thermal.thermalmodels", "def f():\n    import pydantic\n"),

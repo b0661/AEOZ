@@ -33,16 +33,16 @@ help:
 	@echo "  read-docs     - Read HTML documentation in your browser."
 	@echo "  gen-docs      - Generate openapi.json and docs/_generated/*."
 	@echo "  clean-docs    - Remove generated documentation."
-	@echo "  run           - Run EOS production server in virtual environment."
-	@echo "  run-dev       - Run EOS development server in virtual environment (automatically reloads)."
-	@echo "  run-dash      - Run EOSdash production server in virtual environment."
-	@echo "  run-dash-dev  - Run EOSdash development server in virtual environment (automatically reloads)."
+	@echo "  run           - Run the AEOZ application with AEOZdash in virtual environment."
+	@echo "  run-dev       - Run the AEOZ application development server in virtual environment (automatically reloads)."
+	@echo "  run-dash      - Run AEOZdash production server in virtual environment."
+	@echo "  run-dash-dev  - Run AEOZdash development server in virtual environment (automatically reloads)."
 	@echo "  test          - Run tests."
 	@echo "  test-finalize - Run all tests (e.g. to finalize a commit)."
 	@echo "  test-system   - Run tests with system tests enabled."
 	@echo "  test-ci       - Run tests as CI does (server tests, other tests in parallel, docs, Docker)."
 	@echo "                  No user config file allowed."
-	@echo "  test-browser  - Run the EOSdash browser tests in headless Chromium (installs Chromium)."
+	@echo "  test-browser  - Run the AEOZdash browser tests in headless Chromium (installs Chromium)."
 	@echo "  test-profile  - Run single test optimization with profiling."
 	@echo "  dist          - Create distribution (in dist/)."
 	@echo "  clean         - Remove generated documentation, distribution and virtual environment."
@@ -128,14 +128,6 @@ run-dash-dev:
 	@echo "Starting AEOZdash development server, please wait..."
 	$(PYTHON) -m aeoz.applications.aeozdash.main --host localhost --port 8604 --eos-host localhost --eos-port 8603 --log_level DEBUG --reload true
 
-run-eosdash:
-	@echo "Starting EOSdash production server, please wait..."
-	$(PYTHON) -m aeoz.server.eosdash --host localhost --port 8504 --eos-host localhost --eos-port 8603
-
-run-eosdash-dev:
-	@echo "Starting EOSdash development server, please wait..."
-	$(PYTHON) -m aeoz.server.eosdash --host localhost --port 8504 --eos-host localhost --eos-port 8603 --log_level DEBUG --reload true
-
 # Target to setup tests.
 test-setup: install
 	@echo "Setup tests"
@@ -161,11 +153,11 @@ test-ci:
 	$(PYTEST) --finalize --check-config-side-effect -m docs -vs
 	$(PYTEST) --finalize --check-config-side-effect -m docker -vs
 
-# Target to run the EOSdash browser tests in headless Chromium.
+# Target to run the AEOZdash browser tests in headless Chromium.
 # The browser is installed for the user (~/.cache/ms-playwright), not in the virtual environment.
 # --extra dev installs playwright even if the environment was synced without it.
 test-browser:
-	@echo "Running EOSdash browser tests..."
+	@echo "Running AEOZdash browser tests..."
 	$(UV) run --extra dev playwright install chromium
 	$(UV) run --extra dev pytest --browser-test -m browser -vs
 

@@ -221,7 +221,7 @@ def run_settings(
         self_consumption_interpolator=GridInterpolatorBackend(
             config.optimization.self_consumption_interpolator
         ),
-        verbose=bool(config.server.verbose),
+        verbose=bool(config.server.aeoz.verbose),
     )
 
 

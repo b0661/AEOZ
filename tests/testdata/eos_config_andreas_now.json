@@ -79,8 +79,12 @@
         "provider": "WeatherImport"
     },
     "server": {
-        "host": "0.0.0.0",
-        "verbose": true,
-        "eosdash_host": "0.0.0.0"
+        "aeoz": {
+            "host": "0.0.0.0",
+            "verbose": true
+        },
+        "aeozdash": {
+            "host": "0.0.0.0"
+        }
     }
 }

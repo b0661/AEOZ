@@ -91,7 +91,6 @@ from aeoz.prediction.presence import PresenceCommonSettings
 from aeoz.prediction.pvforecast import PVForecastCommonSettings
 from aeoz.prediction.weather import WeatherCommonSettings
 from aeoz.server.cli import cli_argument_parser
-from aeoz.server.dash.dashsettings import EOSdashCommonSettings
 from aeoz.server.serversettings import ServerCommonSettings
 from aeoz.thermal.thermalsettings import ThermalCommonSettings
 from aeoz.utils.datetimeutil import (
@@ -544,9 +543,9 @@ class GeneralSettings(SettingsBaseModel):
 def cli_server_settings_paths(program: str) -> dict[str, Optional[str]]:
     """Return the settings the server command line options of a program set.
 
-    The EOS server and EOSdash use the ``server`` settings, the independent AEOZ applications
-    their own ``server.aeoz`` and ``server.aeozdash`` settings (ADR 0017). An option without
-    a setting (``None``) is handled by the program itself.
+    AEOZdash uses its ``server.aeozdash`` settings, any other program the ``server.aeoz``
+    settings of the AEOZ application (ADR 0017). An option without a setting (``None``) is
+    handled by the program itself.
 
     Args:
         program (str): Path of the running program, ``sys.argv[0]``.
@@ -566,35 +565,14 @@ def cli_server_settings_paths(program: str) -> dict[str, Optional[str]]:
             "mdns_enabled": None,
             "mdns_host": None,
         }
-    if "/applications/aeoz/" in path:
-        return {
-            "host": "server.aeoz.host",
-            "port": "server.aeoz.port",
-            "startup_eosdash": "server.aeoz.startup_eosdash",
-            "run_as_user": "server.aeoz.run_as_user",
-            "reload": "server.aeoz.reload",
-            "mdns_enabled": "server.aeoz.mdns_enabled",
-            "mdns_host": "server.aeoz.mdns_host",
-        }
-    if "dash" in path:
-        # Config is read from EOSdash
-        return {
-            "host": "server.eosdash_host",
-            "port": "server.eosdash_port",
-            "startup_eosdash": "server.startup_eosdash",
-            "run_as_user": "server.run_as_user",
-            "reload": "server.reload",
-            "mdns_enabled": None,
-            "mdns_host": None,
-        }
     return {
-        "host": "server.host",
-        "port": "server.port",
-        "startup_eosdash": "server.startup_eosdash",
-        "run_as_user": "server.run_as_user",
-        "reload": "server.reload",
-        "mdns_enabled": "server.mdns_enabled",
-        "mdns_host": "server.mdns_host",
+        "host": "server.aeoz.host",
+        "port": "server.aeoz.port",
+        "startup_eosdash": "server.aeoz.startup_eosdash",
+        "run_as_user": "server.aeoz.run_as_user",
+        "reload": "server.aeoz.reload",
+        "mdns_enabled": "server.aeoz.mdns_enabled",
+        "mdns_host": "server.aeoz.mdns_host",
     }
 
 
@@ -672,9 +650,6 @@ class SettingsEOS(BaseSettings, PydanticModelNestedValueMixin):
     adapter: Optional[AdapterCommonSettings] = Field(
         default=None, json_schema_extra={"description": "Adapter Settings"}
     )
-    eosdash: Optional[EOSdashCommonSettings] = Field(
-        default=None, json_schema_extra={"description": "EOS-Dash Settings"}
-    )
     applications: Optional[ApplicationsCommonSettings] = Field(
         default=None, json_schema_extra={"description": "AEOZ Applications Settings"}
     )
@@ -735,7 +710,6 @@ class SettingsEOSDefaults(SettingsEOS):
     server: ServerCommonSettings = Field(default_factory=ServerCommonSettings)
     utils: UtilsCommonSettings = Field(default_factory=UtilsCommonSettings)
     adapter: AdapterCommonSettings = Field(default_factory=AdapterCommonSettings)
-    eosdash: EOSdashCommonSettings = Field(default_factory=EOSdashCommonSettings)
     applications: ApplicationsCommonSettings = Field(default_factory=ApplicationsCommonSettings)
 
     @model_validator(mode="after")

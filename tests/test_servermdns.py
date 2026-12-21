@@ -1,4 +1,4 @@
-"""Tests of the mDNS/DNS-SD announcement of the EOS server and the AEOZ application.
+"""Tests of the mDNS/DNS-SD announcement of the AEOZ application.
 
 AsyncZeroconf is replaced by a fake: the tests send no multicast.
 """
@@ -155,14 +155,14 @@ def make(
     mdns_host: Optional[str] = None,
     enabled: bool = True,
 ) -> MdnsAnnouncement:
-    """An announcement of the EOS server on port 8603 with EOSdash on 8604."""
+    """An announcement of the AEOZ application on port 8603 with AEOZdash on 8604."""
     return MdnsAnnouncement(
-        name="EOS",
+        name="AEOZ application",
         host=host,
         port=8603,
         enabled=enabled,
         mdns_host=mdns_host,
-        dashboard_key="eosdash_port",
+        dashboard_key="aeozdash_port",
         dashboard_port=8604,
         data_folder=data_folder,
     )
@@ -283,17 +283,16 @@ class TestServiceInfo:
     """The DNS-SD record of the service."""
 
     @pytest.mark.parametrize("dashboard_port", [9604, None])
-    @pytest.mark.parametrize("dashboard_key", ["eosdash_port", "aeozdash_port"])
-    def test_txt_properties(self, dashboard_key: str, dashboard_port: Optional[int]) -> None:
+    def test_txt_properties(self, dashboard_port: Optional[int]) -> None:
         """The TXT record holds version, API path, instance id and the port of a started dashboard."""
         expected = {"version": __version__, "path": "/v1", "id": INSTANCE_ID}
         if dashboard_port is not None:
-            expected[dashboard_key] = str(dashboard_port)
-        assert txt_properties(INSTANCE_ID, dashboard_key, dashboard_port) == expected
+            expected["aeozdash_port"] = str(dashboard_port)
+        assert txt_properties(INSTANCE_ID, "aeozdash_port", dashboard_port) == expected
 
     def test_record(self) -> None:
         """The service record carries type, name, port, SRV target and addresses."""
-        properties = txt_properties(INSTANCE_ID, "eosdash_port", 9604)
+        properties = txt_properties(INSTANCE_ID, "aeozdash_port", 9604)
         info = build_service_info(
             9603, properties, INSTANCE_ID, ["198.51.100.20"], "eoshost.example.com"
         )

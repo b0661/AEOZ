@@ -6,7 +6,7 @@
   "feedintariff": {
     "provider": "FeedInTariffFixed",
     "feedintarifffixed": {
-      "feed_in_tariff_kwh": 0.00007
+      "feed_in_tariff_kwh": 7e-05
     }
   },
   "general": {
@@ -80,11 +80,15 @@
     "provider": "PVForecastImport"
   },
   "server": {
-    "startup_eosdash": true,
-    "host": "127.0.0.1",
-    "port": 8603,
-    "eosdash_host": "127.0.0.1",
-    "eosdash_port": 8604
+    "aeoz": {
+      "host": "127.0.0.1",
+      "port": 8603,
+      "startup_eosdash": true
+    },
+    "aeozdash": {
+      "host": "127.0.0.1",
+      "port": 8604
+    }
   },
   "weather": {
     "provider": "WeatherImport"

@@ -20,6 +20,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   already set at its new path keeps its value there. Environment variables of the removed
   settings, e.g. `AEOZ_SERVER__PORT` or `AEOZ_SERVER__EOSDASH_PORT`, are ignored with a warning
   at startup: use `AEOZ_SERVER__AEOZ__...` and `AEOZ_SERVER__AEOZDASH__...` instead.
+- **Breaking: the slug of the Home Assistant add-on changed from `eos` to `aeoz`.** Home
+  Assistant treats it as a new add-on and does not take over the data of an add-on installed
+  with the old slug.
 
 These changes of the behavior, from the sync of the parent project's `main` branch to `c397a90b`
 ([#59](https://github.com/b0661/AEOZ/issues/59)), can need an adjustment of a configuration,

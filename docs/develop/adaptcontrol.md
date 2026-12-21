@@ -128,8 +128,8 @@ How to add a new controller type, and the rules every controller follows, is des
 
 ## Status REST API
 
-The REST API `/v1/control` (`server/rest/control.py`) provides the read-only status of the device
-controllers, e.g. for the Control tab of EOSdash:
+The REST API `/v1/control` (`applications/aeoz/api/control.py`) provides the read-only status of
+the device controllers, e.g. for the Control tab of AEOZdash:
 
 | Endpoint | Content |
 |---|---|
@@ -150,7 +150,7 @@ restarts.
 What a controller provides for the status:
 
 - Readings: the data its thread publishes (`ControlStatus.data`). Keys with a unit suffix
-  (`_w`, `_kwh`, `_percent`, `_c`, `_factor`) are shown with their unit by EOSdash.
+  (`_w`, `_kwh`, `_percent`, `_c`, `_factor`) are shown with their unit by AEOZdash.
 - Active command: the command dataclass. The fields of `ControlCommand` are shown as command data,
   the fields a subclass adds (e.g. `mode`, `operation_factor`) as its payload; enums are shown by
   their value.

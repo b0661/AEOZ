@@ -51,8 +51,8 @@ accuracy.
 The EOS operates as a [REST](https://en.wikipedia.org/wiki/REST) [API](https://restfulapi.net/)
 server.
 
-### EOSdash
+### AEOZdash
 
-`EOSdash` is a lightweight support dashboard for the EOS. It is pre-integrated with the EOS. When
-enabled, it can be accessed by navigating to [http://localhost:8603](http://localhost:8603) in your
+`AEOZdash` is a lightweight support dashboard for the EOS. It is pre-integrated with the EOS. When
+enabled, it can be accessed by navigating to [http://localhost:8604](http://localhost:8604) in your
 browser.

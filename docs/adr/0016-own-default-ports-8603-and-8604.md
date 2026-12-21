@@ -34,3 +34,6 @@ descriptions, the server and EOSdash fallbacks, `Dockerfile`, `docker-compose.ya
   must follow. The change is listed as breaking in its pull request.
 - The Home Assistant add-on publishes 8603 and serves its ingress on 8604, so the add-ons of both
   projects can run on one Home Assistant host.
+
+Note: since the EOS server and EOSdash were removed (ADR 0017), 8603 is the port of the AEOZ
+application (`server/aeoz/port`) and 8604 that of AEOZdash (`server/aeozdash/port`).

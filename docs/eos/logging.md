@@ -27,13 +27,13 @@ Example:
 
      .. code-block:: powershell
 
-        uv run python src/aeoz/server/eos.py --log-level DEBUG
+        uv run python -m aeoz.applications.aeoz.main --log_level DEBUG
 
   .. tab:: Linux
 
      .. code-block:: bash
 
-        uv run python src/aeoz/server/eos.py --log-level DEBUG
+        uv run python -m aeoz.applications.aeoz.main --log_level DEBUG
 
 ```
 

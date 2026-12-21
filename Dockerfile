@@ -123,7 +123,7 @@ EXPOSE 8604
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
     CMD ["python", "-m", "aeoz.server.containerhealthcheck"]
 
-# Ensure EOS and EOSdash bind to 0.0.0.0
+# Ensure the AEOZ application binds to 0.0.0.0
 # EOS is started with root privileges. EOS will drop root privileges and switch to user eos.
 CMD ["python", "-m", "aeoz.applications.aeoz.main", "--host", "0.0.0.0", "--run_as_user", "eos"]
 

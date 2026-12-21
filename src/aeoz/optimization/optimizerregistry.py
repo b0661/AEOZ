@@ -1,6 +1,6 @@
 """The registry of optimizers (ADR 0005).
 
-The energy management, the server and EOSdash find an optimizer only here, by its name (the
+The energy management, the server and AEOZdash find an optimizer only here, by its name (the
 value of ``optimization.algorithm``). Optimizers are imported on first use, so a server that runs
 one optimizer never loads another.
 """

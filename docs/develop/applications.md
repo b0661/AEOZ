@@ -3,18 +3,17 @@
 
 # Run the AEOZ applications
 
-AEOZ ships two pairs of applications (see ADR 0017):
+AEOZ ships two applications (see ADR 0017):
 
 <!-- pyml disable line-length -->
 | Server | Dashboard | Started by | Server settings |
 | ------ | --------- | ---------- | --------------- |
 | AEOZ application (`aeoz.applications.aeoz.main`) | AEOZdash (`aeoz.applications.aeozdash.main`) | Docker image, Home Assistant add-on, `make run` | `server/aeoz`, `server/aeozdash` |
-| EOS server (`aeoz.server.eos`) | EOSdash (`aeoz.server.eosdash`) | `make run-eosdash` and the commands below | `server` |
 <!-- pyml enable line-length -->
 
-Both pairs serve the same EOS REST API and read the same configuration file. The AEOZ
-application starts AEOZdash, the EOS server starts EOSdash. The settings of the AEOZ applications
-that are not server settings are in `applications/aeoz` and `applications/aeozdash`.
+The AEOZ application serves the EOS REST API and starts AEOZdash. The settings of the
+applications that are not server settings are in `applications/aeoz` and `applications/aeozdash`.
+The EOS server and EOSdash of the parent project Akkudoktor-EOS are not part of AEOZ.
 
 ## AEOZ application and AEOZdash
 
@@ -43,13 +42,3 @@ AEOZdash alone, for an AEOZ application that is already running:
 uv run python -m aeoz.applications.aeozdash.main \
   --eos-host localhost --eos-port 8603
 ```
-
-## EOS server and EOSdash
-
-```bash
-uv run python -m aeoz.server.eos
-```
-
-The command line options set the settings in `server` (`server/host`, `server/port`,
-`server/eosdash_host`, `server/eosdash_port`, ...). `make run-eosdash` starts EOSdash alone on
-port 8504, so it can run next to AEOZdash.

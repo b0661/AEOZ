@@ -48,7 +48,7 @@ export AEOZ_DIR=/path/to/your/config
 
 There are three ways to configure the `EOS`:
 
-1. **EOSdash (Recommended)** - The easiest method is to use the web-based dashboard at
+1. **AEOZdash (Recommended)** - The easiest method is to use the web-based dashboard at
    [http://localhost:8604](http://localhost:8604). Its [setup assistant](#setup-page) takes you
    through the first configuration step by step.
 

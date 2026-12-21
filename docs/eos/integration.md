@@ -10,31 +10,25 @@ server, allowing for seamless integration with a wide range of home automation s
 
 ## Network Discovery (mDNS)
 
-The EOS server and the AEOZ application can announce themselves on the local network via
+The AEOZ application can announce itself on the local network via
 mDNS/DNS-SD (Zeroconf), the protocol that Home Assistant, `avahi-browse` and `dns-sd` use to find
 devices. Clients then find the EOS without a configured address.
 
 The announcement is **off by default**: the EOS opens no mDNS socket and tells nobody on the
-network about itself. Switch it on with the setting or the command line option:
-
-- EOS server (`aeoz.server.eos`): the settings `server.mdns_enabled` and `server.mdns_host`, the
-  environment variable `AEOZ_SERVER__MDNS_ENABLED=true`, or the command line options
-  `--mdns_enabled true` and `--mdns_host <ip>`.
-- AEOZ application (`aeoz.applications.aeoz.main`): the settings `server.aeoz.mdns_enabled` and
-  `server.aeoz.mdns_host`, the environment variable `AEOZ_SERVER__AEOZ__MDNS_ENABLED=true`, or the
-  same command line options.
+network about itself. Switch it on with the settings `server.aeoz.mdns_enabled` and
+`server.aeoz.mdns_host`, the environment variable `AEOZ_SERVER__AEOZ__MDNS_ENABLED=true`, or the
+command line options `--mdns_enabled true` and `--mdns_host <ip>`.
 
 The service has the type `_aeoz._tcp`, the instance name
 `AEOZ (<host name>) <first 4 characters of the instance id>` and the port of the server
-(`server.port` or `server.aeoz.port`, default 8603). The id characters tell installations on
+(`server.aeoz.port`, default 8603). The id characters tell installations on
 hosts with the same name apart, e.g. two containers. Its TXT record holds:
 
 | Key | Value |
 |---|---|
 | `version` | The AEOZ version. |
 | `path` | The base path of the REST API, `/v1`. |
-| `eosdash_port` | EOS server: the port of EOSdash, only if it starts EOSdash (`server.startup_eosdash`). |
-| `aeozdash_port` | AEOZ application: the port of AEOZdash, only if it starts AEOZdash. |
+| `aeozdash_port` | The port of AEOZdash, only if the AEOZ application starts it (`server.aeoz.startup_eosdash`). |
 | `id` | A random instance id. It stays the same across restarts and address changes. |
 
 The EOS creates the instance id on the first announcement and keeps it in the file `instance_id`
@@ -107,10 +101,10 @@ address. Docker Desktop on macOS and Windows runs containers in a virtual machin
 does not reach the local network there either, even with host networking. In these cases enter
 the address of the EOS in the client by hand.
 
-## EOSdash
+## AEOZdash
 
-`EOSdash` is a lightweight support dashboard for the EOS. It is pre-integrated with the EOS. When
-enabled, it can be accessed by navigating to [http://localhost:8603](http://localhost:8603) in your
+`AEOZdash` is a lightweight support dashboard for the EOS. It is pre-integrated with the EOS. When
+enabled, it can be accessed by navigating to [http://localhost:8604](http://localhost:8604) in your
 browser.
 
 ### Control tab
@@ -133,7 +127,7 @@ The diagnostic graphs and events are only collected while the diagnostic log of 
 switched on: set `diagnostic_log_capacity` of the controller (e.g. `1000`) in the Config tab.
 
 The Config tab also takes its search from the URL, e.g.
-`/eosdash/configuration?search=latitude`; `open=<name>` expands the card of a setting or of a map
+`/aeozdash/configuration?search=latitude`; `open=<name>` expands the card of a setting or of a map
 entry, e.g. `open=adapter.control.controllers.inverter1`.
 
 ### Configure device controllers
@@ -203,9 +197,9 @@ Node-RED nodes and EOS's raw price series API. Import the JSON through the edito
 1. Move the example nodes into your existing optimizer tab so they share its flow context.
    Use cut and paste: copied nodes get new IDs, and the Catch node **Price/update errors**
    only handles the preflight nodes it lists by ID, so the tab's own error handlers stay
-   in charge of all other nodes. Set the flow environment variable `AEOZ_BASE_URL` to your
-   EOS server URL. Run Node-RED in the same timezone as EOS. This example requires
-   15-minute raw price records.
+   in charge of all other nodes. Set the flow environment variable `AEOZ_BASE_URL` to the
+   URL of the AEOZ application. Run Node-RED in the same timezone as the AEOZ application.
+   This example requires 15-minute raw price records.
 2. Send messages with `topic: "rc_optimize"` from your optimization timer to
    **Price check requests**, removing any direct timer connection to the optimizer.
 3. Connect **Validated: build fresh optimize request** to the function that reads current

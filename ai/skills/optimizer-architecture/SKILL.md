@@ -185,8 +185,8 @@ classes `<Name><Role>`. This table is the one maintained copy; ADR 0010 links he
 
 Its package holds everything specific to it: the settings model `optimization.<name>` and the
 validation of its horizons, parameter preparation, run, simulation, simulation devices, solution
-conversion, visualization, its REST endpoints (contributed as a router) and its EOSdash wizard
-steps. The energy management, the server and EOSdash use only the registry and the interface;
+conversion, visualization, its REST endpoints (contributed as a router) and its AEOZdash wizard
+steps. The energy management, the server and AEOZdash use only the registry and the interface;
 never add a branch per optimizer there.
 
 None of these gets an exception from the hard rule (ADR 0011):
@@ -202,8 +202,8 @@ None of these gets an exception from the hard rule (ADR 0011):
   renders like its own RFC 7807 problems. It imports FastAPI, Pydantic and its
   request, never configuration, EMS state or `aeoz.server`. The public
   response models live there and are built from the parameters and the result.
-- Wizard steps are field metadata in `<name>settings.py` that EOSdash reads;
-  no EOSdash code inside an optimizer.
+- Wizard steps are field metadata in `<name>settings.py` that AEOZdash reads;
+  no AEOZdash code inside an optimizer.
 
 Removing an optimizer touches exactly four places in the production code: its directory, its
 registry entry, its static settings field in `OptimizationCommonSettings`, and a configuration

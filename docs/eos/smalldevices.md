@@ -50,7 +50,7 @@ Environment=OPENBLAS_NUM_THREADS=1
 ### Memory, all settings combined
 
 Linux arm64 (Debian 13, glibc, Python 3.13), one CPU per container, server-like process
-(EOSdash off), 48 h horizon, 77 kWh battery with direct marketing; "with EV" adds an
+(AEOZdash off), 48 h horizon, 77 kWh battery with direct marketing; "with EV" adds an
 electric vehicle and a dynamic tariff.
 
 | | Idle | Peak during a run | Peak with EV |

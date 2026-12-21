@@ -165,11 +165,8 @@ convention. Status values that are not readings (DC3) are not published.
 The unit suffix lets AEOZdash show the unit.
 
 **DC8 User interface.** Views of a controller go into AEOZdash and the AEOZ application API
-(`aeoz.applications`,
-[ADR 0017](../adr/0017-independent-aeoz-applications-next-to-eos-and-eosdash.md)); EOSdash and
-the EOS REST API stay as they are.
-*Why:* EOSdash and the EOS server follow the parent project, new views would collide with every
-port from it.
+(`aeoz.applications`, [ADR 0017](../adr/0017-independent-aeoz-applications.md)).
+*Why:* they are the only applications of AEOZ.
 
 ## Device page template
 

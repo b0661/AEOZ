@@ -114,4 +114,4 @@ shared data keys, modes, fallbacks, and the "Prepare the device" section.
   `_kwh`, `_percent`, `_c`, `_factor`, ...), and its sign convention is stated on the device
   page.
 - **DC8 User interface.** Views of a controller go into AEOZdash and the AEOZ application API
-  (`aeoz.applications`, ADR 0017); EOSdash and the EOS REST API stay as they are.
+  (`aeoz.applications`, ADR 0017).

@@ -53,7 +53,7 @@ from aeoz.applications.aeoz.api.measurement import router as measurement_router
 from aeoz.applications.aeoz.api.presence import router as presence_router
 from aeoz.applications.aeoz.api.profile import router as profile_router
 from aeoz.applications.aeoz.api.pvakkuadaptrest import router as pvadaptive_router
-from aeoz.applications.aeoz.api.starteosdash import stop_eosdash, supervise_eosdash
+from aeoz.applications.aeoz.api.startaeozdash import stop_aeozdash, supervise_aeozdash
 from aeoz.config.config import (
     ConfigEOS,
     GeneralSettings,
@@ -208,7 +208,7 @@ async def server_shutdown_task() -> None:
     # Give the EOS time to finish some work
     await asyncio.sleep(5)
 
-    await stop_eosdash()
+    await stop_aeozdash()
     terminate_eos()
 
 
@@ -261,9 +261,9 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         shutdown_timeout=10,
     )
     manager.register(
-        name="supervise_eosdash",
-        func=supervise_eosdash,
-        interval_attr="server/aeoz/eosdash_supervise_interval_sec",
+        name="supervise_aeozdash",
+        func=supervise_aeozdash,
+        interval_attr="server/aeoz/aeozdash_supervise_interval_sec",
         fallback_interval=5.0,
     )
     manager.register(
@@ -300,7 +300,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         enabled=server.aeoz.mdns_enabled,
         mdns_host=server.aeoz.mdns_host,
         dashboard_key="aeozdash_port",
-        dashboard_port=server.aeozdash.port if server.aeoz.startup_eosdash else None,
+        dashboard_port=server.aeozdash.port if server.aeoz.startup_aeozdash else None,
         data_folder=get_config().general.data_folder_path,
     )
     mdns_announcement.start()
@@ -318,7 +318,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     await save_eos_state()
     await device_control_clear()
     # Every stop ends here, also the one of the admin endpoints (after server_shutdown_task()).
-    await stop_eosdash()
+    await stop_aeozdash()
 
 
 app = FastAPI(
@@ -2598,7 +2598,7 @@ def _trusted_request_hosts() -> set[str]:
     return hosts
 
 
-def _eosdash_base_url(request: Request) -> Optional[str]:
+def _aeozdash_base_url(request: Request) -> Optional[str]:
     """Return the configured public AEOZdash URL or a direct-access URL.
 
     A proxy's public dashboard route cannot be inferred from its EOS API route.
@@ -2635,7 +2635,7 @@ def _eosdash_base_url(request: Request) -> Optional[str]:
     return f"{scheme}://{trusted_host}:{port}"
 
 
-def _eosdash_unknown_page(request: Request, status_code: int) -> HTMLResponse:
+def _aeozdash_unknown_page(request: Request, status_code: int) -> HTMLResponse:
     """Error page for a request that can not be answered with an AEOZdash address."""
     error_page = create_error_page(
         status_code=str(status_code),
@@ -2651,12 +2651,12 @@ def _eosdash_unknown_page(request: Request, status_code: int) -> HTMLResponse:
 
 
 def redirect(request: Request, path: str) -> Union[HTMLResponse, RedirectResponse]:
-    base_url = _eosdash_base_url(request)
+    base_url = _aeozdash_base_url(request)
 
     # Path is not for AEOZdash
     if not (path.startswith("aeozdash") or path == ""):
         if base_url is None:
-            return _eosdash_unknown_page(request, 404)
+            return _aeozdash_unknown_page(request, 404)
         error_page = create_error_page(
             status_code="404",
             error_title="Page Not Found",
@@ -2669,10 +2669,10 @@ def redirect(request: Request, path: str) -> Union[HTMLResponse, RedirectRespons
 
     if get_config().server.aeozdash.port:
         if base_url is None:
-            return _eosdash_unknown_page(request, 404)
+            return _aeozdash_unknown_page(request, 404)
         safe_path = _sanitize_redirect_path(path)
         if safe_path is None:
-            return _eosdash_unknown_page(request, 404)
+            return _aeozdash_unknown_page(request, 404)
         # Append an encoded path to the selected base so the request cannot supply URL delimiters.
         url = f"{base_url}/" + quote(safe_path, safe="/")
         return RedirectResponse(url=url, status_code=303)
@@ -2761,7 +2761,7 @@ def run_eos() -> None:
     logger.info(
         f"Starting AEOZ application on {config_eos.server.aeoz.host}:{config_eos.server.aeoz.port}"
     )
-    if config_eos.server.aeoz.startup_eosdash:
+    if config_eos.server.aeoz.startup_aeozdash:
         logger.info(
             f"AEOZdash will be available at {config_eos.server.aeozdash.host}:{config_eos.server.aeozdash.port}"
         )

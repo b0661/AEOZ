@@ -24,8 +24,8 @@
                "host": "127.0.0.1",
                "port": 8603,
                "verbose": false,
-               "startup_eosdash": true,
-               "eosdash_supervise_interval_sec": 10,
+               "startup_aeozdash": true,
+               "aeozdash_supervise_interval_sec": 10,
                "run_as_user": null,
                "reload": false,
                "mdns_enabled": false,
@@ -89,14 +89,14 @@
 
 | Name | Type | Read-Only | Default | Description |
 | ---- | ---- | --------- | ------- | ----------- |
-| eosdash_supervise_interval_sec | `int` | `rw` | `10` | Supervision interval of the AEOZ application to supervise AEOZdash [seconds]. |
+| aeozdash_supervise_interval_sec | `int` | `rw` | `10` | Supervision interval of the AEOZ application to supervise AEOZdash [seconds]. |
 | host | `str` | `rw` | `127.0.0.1` | AEOZ application IP address. Defaults to 127.0.0.1. |
 | mdns_enabled | `bool` | `rw` | `False` | Announce the AEOZ application via mDNS/DNS-SD (Zeroconf) as `_aeoz._tcp`, so clients on the local network find it. Defaults to False: nothing is announced and no mDNS socket (UDP port 5353) is opened. Switched on, the AEOZ application announces only an address it listens on, never the loopback address (127.0.0.1, the default `host`): with `host` 0.0.0.0 or :: only the address of the network interface of the default route. It joins the mDNS multicast group and multicasts only on the interface of the announced address; its socket on UDP port 5353 is bound to all addresses, so allow that port in a host firewall only on that interface. A failing announcement is logged, retried and does not stop the AEOZ application. Changes take effect after a restart of the AEOZ application. |
 | mdns_host | `Optional[str]` | `rw` | `None` | IP address to announce via mDNS instead of the detected one. Defaults to None: the address the AEOZ application listens on (`host`), or for 0.0.0.0 and :: the address of the default route. Set it if clients reach the AEOZ application on another address, e.g. a local reverse proxy on the same port. If it is not an address of this host, mDNS uses only the interface of `host` (of the default route for 0.0.0.0 and ::), and announces nothing if `host` is a loopback address. Multicast still has to reach the network: a Docker bridge network does not forward it. Changes take effect after a restart of the AEOZ application. |
 | port | `int` | `rw` | `8603` | AEOZ application IP port number. Defaults to 8603. |
 | reload | `Optional[bool]` | `rw` | `False` | Enable server auto-reload for debugging or development. Default is False. Monitors the package directory for changes and reloads the server. |
 | run_as_user | `Optional[str]` | `rw` | `None` | The name of the target user to switch to. If ``None`` (default), the current effective user is used and no privilege change is attempted. |
-| startup_eosdash | `Optional[bool]` | `rw` | `True` | AEOZ application starts AEOZdash. Defaults to True. |
+| startup_aeozdash | `Optional[bool]` | `rw` | `True` | AEOZ application starts AEOZdash. Defaults to True. |
 | verbose | `Optional[bool]` | `rw` | `False` | Enable debug output |
 :::
 <!-- pyml enable line-length -->
@@ -113,8 +113,8 @@
                "host": "127.0.0.1",
                "port": 8603,
                "verbose": false,
-               "startup_eosdash": true,
-               "eosdash_supervise_interval_sec": 10,
+               "startup_aeozdash": true,
+               "aeozdash_supervise_interval_sec": 10,
                "run_as_user": null,
                "reload": true,
                "mdns_enabled": false,

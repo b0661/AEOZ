@@ -28,7 +28,7 @@ hosts with the same name apart, e.g. two containers. Its TXT record holds:
 |---|---|
 | `version` | The AEOZ version. |
 | `path` | The base path of the REST API, `/v1`. |
-| `aeozdash_port` | The port of AEOZdash, only if the AEOZ application starts it (`server.aeoz.startup_eosdash`). |
+| `aeozdash_port` | The port of AEOZdash, only if the AEOZ application starts it (`server.aeoz.startup_aeozdash`). |
 | `id` | A random instance id. It stays the same across restarts and address changes. |
 
 The EOS creates the instance id on the first announcement and keeps it in the file `instance_id`

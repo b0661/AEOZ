@@ -83,7 +83,7 @@
     "aeoz": {
       "host": "127.0.0.1",
       "port": 8603,
-      "startup_eosdash": true
+      "startup_aeozdash": true
     },
     "aeozdash": {
       "host": "127.0.0.1",

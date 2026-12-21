@@ -781,8 +781,8 @@ MIGRATION_MAP: Dict[
     "server/host": "server/aeoz/host",
     "server/port": "server/aeoz/port",
     "server/verbose": "server/aeoz/verbose",
-    "server/startup_eosdash": "server/aeoz/startup_eosdash",
-    "server/eosdash_supervise_interval_sec": "server/aeoz/eosdash_supervise_interval_sec",
+    "server/startup_eosdash": "server/aeoz/startup_aeozdash",
+    "server/eosdash_supervise_interval_sec": "server/aeoz/aeozdash_supervise_interval_sec",
     "server/run_as_user": "server/aeoz/run_as_user",
     "server/reload": "server/aeoz/reload",
     "server/mdns_enabled": "server/aeoz/mdns_enabled",
@@ -790,6 +790,9 @@ MIGRATION_MAP: Dict[
     "server/eosdash_host": "server/aeozdash/host",
     "server/eosdash_port": "server/aeozdash/port",
     "server/eosdash_public_url": "server/aeozdash/public_url",
+    # The AEOZ application names AEOZdash in its settings.
+    "server/aeoz/startup_eosdash": "server/aeoz/startup_aeozdash",
+    "server/aeoz/eosdash_supervise_interval_sec": "server/aeoz/aeozdash_supervise_interval_sec",
     # weather
     # =======
     # - WeatherImport

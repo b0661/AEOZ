@@ -1278,13 +1278,13 @@ class TestApplicationsMigration:
         )
 
         aeoz = migrated.server.aeoz
-        assert (aeoz.host, aeoz.port, aeoz.verbose, aeoz.startup_eosdash) == (
+        assert (aeoz.host, aeoz.port, aeoz.verbose, aeoz.startup_aeozdash) == (
             "0.0.0.0",
             8613,
             True,
             False,
         )
-        assert (aeoz.eosdash_supervise_interval_sec, aeoz.reload) == (30, True)
+        assert (aeoz.aeozdash_supervise_interval_sec, aeoz.reload) == (30, True)
         assert (aeoz.mdns_enabled, aeoz.mdns_host) == (True, "192.168.1.20")
         aeozdash = migrated.server.aeozdash
         assert (aeozdash.host, aeozdash.port) == ("0.0.0.0", 8614)
@@ -1306,3 +1306,17 @@ class TestApplicationsMigration:
 
         assert migrated.server.aeoz.port == 8623
         assert migrated.server.aeozdash.port == 8624
+
+    def test_migration_renames_aeozdash_settings_of_the_aeoz_application(self):
+        """The AEOZ application settings named after EOSdash get their AEOZdash names."""
+        migrated = migrate_config_data(
+            {
+                "server": {
+                    "aeoz": {"startup_eosdash": False, "eosdash_supervise_interval_sec": 30},
+                }
+            }
+        )
+
+        assert migrated.server.aeoz.startup_aeozdash is False
+        assert migrated.server.aeoz.aeozdash_supervise_interval_sec == 30
+        assert "startup_eosdash" not in migrated.model_dump()["server"]["aeoz"]

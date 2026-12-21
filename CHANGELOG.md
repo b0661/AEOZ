@@ -20,6 +20,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   already set at its new path keeps its value there. Environment variables of the removed
   settings, e.g. `AEOZ_SERVER__PORT` or `AEOZ_SERVER__EOSDASH_PORT`, are ignored with a warning
   at startup: use `AEOZ_SERVER__AEOZ__...` and `AEOZ_SERVER__AEOZDASH__...` instead.
+- **Breaking: the AEOZ application names AEOZdash in its settings.** `server/aeoz/startup_eosdash`
+  is now `server/aeoz/startup_aeozdash` and `server/aeoz/eosdash_supervise_interval_sec` is
+  `server/aeoz/aeozdash_supervise_interval_sec`; the configuration file is migrated, and the
+  former `server/startup_eosdash` and `server/eosdash_supervise_interval_sec` move to the new
+  names directly. Use `AEOZ_SERVER__AEOZ__STARTUP_AEOZDASH` and
+  `AEOZ_SERVER__AEOZ__AEOZDASH_SUPERVISE_INTERVAL_SEC`; the former variables are ignored with a
+  warning at startup. The command line option `--startup_eosdash` is now `--startup_aeozdash`;
+  the former name still works but is deprecated and will be removed in a later release
+  ([#62](https://github.com/b0661/AEOZ/issues/62)).
 - **Breaking: the slug of the Home Assistant add-on changed from `eos` to `aeoz`.** Home
   Assistant treats it as a new add-on and does not take over the data of an add-on installed
   with the old slug.

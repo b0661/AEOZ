@@ -226,18 +226,18 @@ DEVICE_ALIAS_MAX_LEN = AEOZDASH_ALIAS_MAX_LEN
 # dark theme this hover callback adds a dark style sheet to the tooltips of the page.
 DARK_TOOLTIP_JS = """
 const now = Date.now();
-if (window.eosdashDarkTooltip && now - window.eosdashDarkTooltip < 100) return;
-window.eosdashDarkTooltip = now;
+if (window.aeozdashDarkTooltip && now - window.aeozdashDarkTooltip < 100) return;
+window.aeozdashDarkTooltip = now;
 const css = ":host { --tooltip-color: #262626; --tooltip-text: #e5e5e5; "
     + "--tooltip-border: #555555; --tooltip-arrow-color: #555555; }";
 function walk(root) {
     root.querySelectorAll("*").forEach((e) => {
         if (!e.shadowRoot) return;
-        if (e.classList.contains("bk-Tooltip") && !e.shadowRoot.eosdashDark) {
+        if (e.classList.contains("bk-Tooltip") && !e.shadowRoot.aeozdashDark) {
             const sheet = new CSSStyleSheet();
             sheet.replaceSync(css);
             e.shadowRoot.adoptedStyleSheets = [...e.shadowRoot.adoptedStyleSheets, sheet];
-            e.shadowRoot.eosdashDark = true;
+            e.shadowRoot.aeozdashDark = true;
         }
         walk(e.shadowRoot);
     });
@@ -287,8 +287,8 @@ PLAN_TABLE_STYLE = f"#{PLAN_TABLE_ID}:not([open]) + .plan-table-options {{ displ
 # Close open popover menus (details marked with data-popover) on a click outside of them.
 # Registered once per browser page, the plan page content is rendered again and again.
 PLAN_POPOVER_SCRIPT = """
-if (!window.eosdashPopoverClose) {
-    window.eosdashPopoverClose = true;
+if (!window.aeozdashPopoverClose) {
+    window.aeozdashPopoverClose = true;
     document.addEventListener("click", (evt) => {
         document.querySelectorAll("details[data-popover][open]").forEach((menu) => {
             if (!menu.contains(evt.target)) menu.open = false;
@@ -299,7 +299,7 @@ if (!window.eosdashPopoverClose) {
 
 
 # Charts of the plan page with a common time axis (Bokeh figure name)
-TIME_AXIS_FIGURE_NAME = "eosdash-time-axis"
+TIME_AXIS_FIGURE_NAME = "aeozdash-time-axis"
 
 # Align the time axes of the plan page charts: the frames (plot areas) of all figures
 # named TIME_AXIS_FIGURE_NAME get the same left and right edge on the page, by
@@ -309,7 +309,7 @@ TIME_AXIS_FIGURE_NAME = "eosdash-time-axis"
 # Zoom and pan of the solution chart are applied to the other charts.
 PLAN_ALIGN_SCRIPT = (
     """
-if (!window.eosdashAlign) {
+if (!window.aeozdashAlign) {
     const figures = () => {
         const views = [];
         if (window.Bokeh && Bokeh.index) {
@@ -321,7 +321,7 @@ if (!window.eosdashAlign) {
         }
         return views;
     };
-    window.eosdashAlign = (pass = 0) => {
+    window.aeozdashAlign = (pass = 0) => {
         const views = figures();
         if (!views.length) return;
         const edges = views.map((view) => {
@@ -351,7 +351,7 @@ if (!window.eosdashAlign) {
         });
         // Check again after Bokeh has done the new layout
         if (changed && pass < 4) {
-            setTimeout(() => window.eosdashAlign(pass + 1), 150);
+            setTimeout(() => window.aeozdashAlign(pass + 1), 150);
             return;
         }
         for (const view of views) {
@@ -375,7 +375,7 @@ if (!window.eosdashAlign) {
             el.style.marginRight = Math.max(0, Math.round(inner_right - right)) + "px";
         });
     };
-    window.eosdashSyncRange = (range) => {
+    window.aeozdashSyncRange = (range) => {
         for (const view of figures()) {
             if (view.model.x_range !== range) {
                 view.model.x_range.start = range.start;
@@ -384,7 +384,7 @@ if (!window.eosdashAlign) {
         }
     };
     // Wait until the charts are rendered
-    window.eosdashAlignSchedule = () => {
+    window.aeozdashAlignSchedule = () => {
         let tries = 0;
         const timer = setInterval(() => {
             tries += 1;
@@ -393,21 +393,21 @@ if (!window.eosdashAlign) {
             // Both charts, or only one if the other one is missing (e.g. no plan)
             if (rendered && (views.length >= 2 || (views.length && tries > 12))) {
                 clearInterval(timer);
-                window.eosdashAlign();
+                window.aeozdashAlign();
             } else if (tries > 40) {
                 clearInterval(timer);
             }
         }, 250);
     };
     // Elements that become visible (totals view) are aligned too
-    document.addEventListener("toggle", () => window.eosdashAlign(), true);
+    document.addEventListener("toggle", () => window.aeozdashAlign(), true);
     let resize_timer = null;
     window.addEventListener("resize", () => {
         clearTimeout(resize_timer);
-        resize_timer = setTimeout(() => window.eosdashAlign(), 250);
+        resize_timer = setTimeout(() => window.aeozdashAlign(), 250);
     });
 }
-window.eosdashAlignSchedule();
+window.aeozdashAlignSchedule();
 """
     % TIME_AXIS_FIGURE_NAME
 )
@@ -1035,7 +1035,7 @@ def SolutionCard(solution: OptimizationSolution, config: SettingsEOS, data: Opti
     time_axis.apply(plot)
 
     # Zoom and pan also move the plan timeline
-    sync_range = CustomJS(code="if (window.eosdashSyncRange) window.eosdashSyncRange(cb_obj);")
+    sync_range = CustomJS(code="if (window.aeozdashSyncRange) window.aeozdashSyncRange(cb_obj);")
     plot.x_range.js_on_change("start", sync_range)
     plot.x_range.js_on_change("end", sync_range)
 

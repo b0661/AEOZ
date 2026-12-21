@@ -1648,7 +1648,7 @@ class TestCliServerSettingsPaths:
                 "0.0.0.0",  # noqa: S104
                 "--port",
                 "8653",
-                "--startup_eosdash",
+                "--startup_aeozdash",
                 "false",
             ],
         )
@@ -1657,7 +1657,20 @@ class TestCliServerSettingsPaths:
 
         assert config.server.aeoz.host == "0.0.0.0"  # noqa: S104
         assert config.server.aeoz.port == 8653
-        assert config.server.aeoz.startup_eosdash is False
+        assert config.server.aeoz.startup_aeozdash is False
+
+    def test_deprecated_startup_eosdash_option(self, config_eos, config_default_dirs, monkeypatch):
+        """The former option --startup_eosdash still sets server.aeoz.startup_aeozdash."""
+        config_eos.reset_instance()
+        monkeypatch.setenv("AEOZ_CONFIG_DIR", str(config_default_dirs[0]))
+        monkeypatch.setattr(
+            "sys.argv",
+            ["/x/src/aeoz/applications/aeoz/main.py", "--startup_eosdash", "false"],
+        )
+
+        config = ConfigEOS()
+
+        assert config.server.aeoz.startup_aeozdash is False
 
     def test_aeoz_server_settings_from_env(self, config_eos, config_default_dirs, monkeypatch):
         """The environment variables of the AEOZ application servers reach their settings."""

@@ -45,6 +45,22 @@ class TestOutdatedEnvironmentVariables:
             "'AEOZ_SERVER__AEOZ__PORT' instead.",
         ]
 
+    @pytest.mark.parametrize(
+        ("old", "new"),
+        [
+            ("AEOZ_SERVER__AEOZ__STARTUP_EOSDASH", "AEOZ_SERVER__AEOZ__STARTUP_AEOZDASH"),
+            (
+                "AEOZ_SERVER__AEOZ__EOSDASH_SUPERVISE_INTERVAL_SEC",
+                "AEOZ_SERVER__AEOZ__AEOZDASH_SUPERVISE_INTERVAL_SEC",
+            ),
+        ],
+    )
+    def test_renamed_setting_of_the_aeoz_application(self, old: str, new: str) -> None:
+        messages = outdated_environment_variables({old: "1"}, SettingsEOS)
+        assert messages == [
+            f"Environment variable '{old}' is ignored: its setting moved, use '{new}' instead."
+        ]
+
     def test_variable_below_a_moved_section(self) -> None:
         messages = outdated_environment_variables(
             {"AEOZ_EOSDASH__PLAN__PLAN_TABLE_OPEN": "true"}, SettingsEOS

@@ -158,7 +158,7 @@ processes. It may take more than 60 seconds until the ports are released.
 :::
 
 You may add the `--reload true` parameter to have the servers automatically restarted on source code
-changes. It is best to also add `--startup_eosdash false` to the AEOZ application arguments to
+changes. It is best to also add `--startup_aeozdash false` to the AEOZ application arguments to
 prevent the automatic restart interfere with the AEOZ application trying to start AEOZdash.
 
 <!-- pyml disable line-length -->
@@ -191,13 +191,13 @@ prevent the automatic restart interfere with the AEOZ application trying to star
 
      .. code-block:: powershell
 
-        uv run python -m aeoz.applications.aeoz.main --host localhost --port 8603 --log_level DEBUG --startup_eosdash false --reload true
+        uv run python -m aeoz.applications.aeoz.main --host localhost --port 8603 --log_level DEBUG --startup_aeozdash false --reload true
 
   .. tab:: Linux
 
      .. code-block:: bash
 
-        uv run python -m aeoz.applications.aeoz.main --host localhost --port 8603 --log_level DEBUG --startup_eosdash false --reload true
+        uv run python -m aeoz.applications.aeoz.main --host localhost --port 8603 --log_level DEBUG --startup_aeozdash false --reload true
 
   .. tab:: Linux Make
 

@@ -108,6 +108,9 @@ a client or an automation.
     plane is deleted only if it is still the one shown at that position. Their list, map and
     time window forms change nothing if the value was changed elsewhere after the page was
     shown, and show it as it is instead of overwriting it.
+  - An AEOZ wheel built without a `version.txt` starts: it takes its version from its package
+    metadata instead of the source tree, which it does not have, and includes the PV module
+    and inverter tables, the interpolator data and the EOSdash and AEOZdash assets.
 - The OpenAPI description (`openapi.json` and the Server API page of the documentation) is
   generated from the AEOZ application, the server of the Docker image and the Home Assistant
   add-on, instead of the EOS server. It now also lists the endpoints only the AEOZ application

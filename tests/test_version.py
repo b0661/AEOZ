@@ -260,6 +260,50 @@ def test_version_non_dev(monkeypatch):
     assert result == "0.2.0"
 
 
+class TestInstalledVersion:
+    """Tests for the version of an installed wheel or an unpacked sdist."""
+
+    @pytest.fixture(autouse=True)
+    def no_source_version(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """Fail if the version is calculated from the source files."""
+
+        def _fail() -> None:
+            raise AssertionError("The version must come from the package metadata.")
+
+        monkeypatch.setattr("aeoz.core.version._version_date_hash", _fail)
+        monkeypatch.setattr("aeoz.core.version.VERSION_BASE", "0.2.0.dev")
+
+    def test_wheel_uses_dist_info_version(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        """A wheel installed in site-packages takes the version of its dist-info."""
+        site_packages = tmp_path / "site-packages"
+        (site_packages / "aeoz").mkdir(parents=True)
+        dist_info = site_packages / "aeoz-0.2.0.dev25022209123.dist-info"
+        dist_info.mkdir()
+        (dist_info / "METADATA").write_text(
+            "Metadata-Version: 2.4\nName: aeoz\nVersion: 0.2.0.dev25022209123\n",
+            encoding="utf-8",
+        )
+        monkeypatch.setattr("aeoz.core.version.DIR_PACKAGE_ROOT", site_packages / "aeoz")
+
+        assert _version_calculate() == "0.2.0.dev25022209123"
+
+    def test_sdist_uses_pkg_info_version(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        """An unpacked sdist takes the version of its PKG-INFO."""
+        source_root = tmp_path / "aeoz-0.2.0.dev25022209123"
+        (source_root / "src" / "aeoz").mkdir(parents=True)
+        (source_root / "PKG-INFO").write_text(
+            "Metadata-Version: 2.4\nName: aeoz\nVersion: 0.2.0.dev25022209123\n",
+            encoding="utf-8",
+        )
+        monkeypatch.setattr("aeoz.core.version.DIR_PACKAGE_ROOT", source_root / "src" / "aeoz")
+
+        assert _version_calculate() == "0.2.0.dev25022209123"
+
+
 def test_version_dev_precision_8(monkeypatch):
     """Test that a dev version appends exactly 8 digits derived from the hash."""
     fake_hash = "abcdef1234567890"

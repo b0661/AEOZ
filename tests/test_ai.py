@@ -726,6 +726,61 @@ class TestDeviceControllerSkill:
         assert skill_ids == guideline_ids
         assert skill_ids == {f"DC{n}" for n in range(1, len(skill_ids) + 1)}
 
+    @staticmethod
+    def rules(path: Path) -> dict[str, tuple[str, set[str]]]:
+        """Return the title and the references of each hard rule of a file.
+
+        A rule runs from its bold ``DC<n>`` to the next blank line that no indented line
+        follows. Its references are its code names (backticked text) and its ADR numbers.
+
+        Returns:
+            The title (e.g. ``Safe state.``) and the references, by rule id.
+        """
+        parts = re.split(
+            r"^(?:- )?\*\*(DC\d+)\b", path.read_text(encoding="utf-8"), flags=re.MULTILINE
+        )
+        rules: dict[str, tuple[str, set[str]]] = {}
+        for rule_id, text in zip(parts[1::2], parts[2::2]):
+            body = re.split(r"\n\s*\n(?!  )|\n#", text)[0]
+            title = body.partition("**")[0].strip()
+            references = set(re.findall(r"`([^`]+)`", body))
+            references.update(f"ADR {n}" for n in re.findall(r"ADR (\d{4})", body))
+            rules[rule_id] = (title, references)
+        return rules
+
+    def test_guideline_covers_each_rule_of_the_skill(self) -> None:
+        """A rule keeps its title, and the guideline names what the skill's rule names.
+
+        The two texts are written for different readers and may word a rule differently, and
+        the guideline may add examples. A change of a rule in the skill that brings a new code
+        name or ADR (DC8 gained ``AeozClient`` and ADR 0019) changes the guideline, too.
+        """
+        skill_rules = self.rules(self.SKILL)
+        guideline_rules = self.rules(self.GUIDELINE)
+
+        for rule_id, (title, references) in skill_rules.items():
+            guideline_title, guideline_references = guideline_rules[rule_id]
+            assert title == guideline_title, rule_id
+            assert references <= guideline_references, (rule_id, references - guideline_references)
+
+    def test_rules_detect_a_reference_missing_in_the_guideline(self, tmp_path: Path) -> None:
+        """A name the skill's rule adds shows up as missing from the guideline's rule."""
+        skill = tmp_path / "skill.md"
+        skill.write_text(
+            "- **DC1 Client.** Use `AeozClient` (ADR 0019).\n  More `text`.\n\n"
+            "- **DC2 Other.** Plain.\n",
+            encoding="utf-8",
+        )
+        guideline = tmp_path / "guideline.md"
+        guideline.write_text(
+            "**DC1 Client.** Use the client.\n*Why:* `text`.\n\n**DC2 Other.** Plain.\n",
+            encoding="utf-8",
+        )
+
+        assert self.rules(skill)["DC1"] == ("Client.", {"AeozClient", "text", "ADR 0019"})
+        assert self.rules(guideline)["DC1"] == ("Client.", {"text"})
+        assert self.rules(skill)["DC2"] == self.rules(guideline)["DC2"] == ("Other.", set())
+
     def test_rule_ids_ignore_references(self, tmp_path: Path) -> None:
         """Only rule definitions count, not mentions of a rule in the text."""
         page = tmp_path / "page.md"

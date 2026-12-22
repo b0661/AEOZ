@@ -56,8 +56,6 @@ The dashboard for the **EOS** provided by **AEOZ**.
 
 
 def About(aeoz: AeozClient, data: Optional[dict] = None, **kwargs: Any) -> Div:
-    global about_md
-
     data = data or {}
     dark = str(data.get("dark", "")).lower() == "true"
     if dark:

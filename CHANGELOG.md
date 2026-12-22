@@ -139,6 +139,10 @@ a client or an automation.
   application and the documentation stay English (ADR 0021,
   [#77](https://github.com/b0661/AEOZ/issues/77)). Ported from the parent project
   (Akkudoktor-EOS/EOS#1759), as gettext catalogues and a display language per request.
+- **Translation coverage on the Admin page.** The section "Translations" shows how far each
+  language of AEOZdash is translated, lists the texts a language still misses and offers the
+  translation template and the catalogues for download
+  ([#78](https://github.com/b0661/AEOZ/issues/78)).
 - `GET /v1/config/readiness` gives each readiness message also as an item with its English
   template and values (`area_items`, `hint_items`), so a client can translate it.
 

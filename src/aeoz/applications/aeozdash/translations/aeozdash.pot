@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2026-12-22 18:16+0000\n"
-"PO-Revision-Date: 2026-12-22 18:16+0000\n"
+"POT-Creation-Date: 2026-12-22 20:46+0000\n"
+"PO-Revision-Date: 2026-12-22 20:46+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
@@ -73,6 +73,10 @@ msgstr ""
 
 #: aeoz/applications/aeozdash/admin.py
 msgid "Database"
+msgstr ""
+
+#: aeoz/applications/aeozdash/admin.py
+msgid "Translations"
 msgstr ""
 
 #: aeoz/applications/aeozdash/admin.py
@@ -254,6 +258,88 @@ msgstr ""
 
 #: aeoz/applications/aeozdash/admin.py
 msgid "Remove old data records from database on the AEOZ application."
+msgstr ""
+
+#: aeoz/applications/aeozdash/admin.py
+msgid "source language"
+msgstr ""
+
+#: aeoz/applications/aeozdash/admin.py
+#, python-brace-format
+msgid "{n} guess needs a check"
+msgid_plural "{n} guesses need a check"
+msgstr[0] ""
+msgstr[1] ""
+
+#: aeoz/applications/aeozdash/admin.py
+#, python-brace-format
+msgid "{translated} of {total} ({percent} %)"
+msgstr ""
+
+#: aeoz/applications/aeozdash/admin.py
+msgid "All texts are translated."
+msgstr ""
+
+#: aeoz/applications/aeozdash/admin.py
+msgid "English text"
+msgstr ""
+
+#: aeoz/applications/aeozdash/admin.py
+msgid "Guess to check"
+msgstr ""
+
+#: aeoz/applications/aeozdash/admin.py
+msgid "Used in"
+msgstr ""
+
+#: aeoz/applications/aeozdash/admin.py
+msgid "Comment"
+msgstr ""
+
+#: aeoz/applications/aeozdash/admin.py
+#, python-brace-format
+msgid "{n} more text is not shown: download the catalogue for all of them."
+msgid_plural "{n} more texts are not shown: download the catalogue for all of them."
+msgstr[0] ""
+msgstr[1] ""
+
+#: aeoz/applications/aeozdash/admin.py
+#, python-brace-format
+msgid "Languages: {languages}"
+msgstr ""
+
+#: aeoz/applications/aeozdash/admin.py aeoz/applications/aeozdash/components.py
+msgid "Language"
+msgstr ""
+
+#: aeoz/applications/aeozdash/admin.py
+msgid "Translated"
+msgstr ""
+
+#: aeoz/applications/aeozdash/admin.py
+msgid "State"
+msgstr ""
+
+#: aeoz/applications/aeozdash/admin.py
+msgid "Download"
+msgstr ""
+
+#: aeoz/applications/aeozdash/admin.py
+msgid ""
+"Translations are edited outside AEOZdash: download a catalogue, translate it with a gettext "
+"editor such as Poedit and send it back."
+msgstr ""
+
+#: aeoz/applications/aeozdash/admin.py
+msgid "Translation guide"
+msgstr ""
+
+#: aeoz/applications/aeozdash/admin.py
+msgid "Send a translation"
+msgstr ""
+
+#: aeoz/applications/aeozdash/admin.py
+msgid "Texts without translation"
 msgstr ""
 
 #: aeoz/applications/aeozdash/admin.py aeoz/applications/aeozdash/configuration.py
@@ -495,10 +581,6 @@ msgstr ""
 
 #: aeoz/applications/aeozdash/components.py
 msgid "Color mode"
-msgstr ""
-
-#: aeoz/applications/aeozdash/components.py
-msgid "Language"
 msgstr ""
 
 #: aeoz/applications/aeozdash/components.py

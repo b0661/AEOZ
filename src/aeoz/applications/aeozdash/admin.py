@@ -8,7 +8,7 @@ import json
 import re
 from typing import Any, Optional, Union
 
-from fasthtml.common import Select
+from fasthtml.common import A, Option, Select, Table, Tbody, Td, Th, Thead, Tr
 from loguru import logger
 from monsterui.franken import (  # Select, TODO: Select from FrankenUI does not work - using Select from FastHTML instead
     H3,
@@ -29,7 +29,13 @@ from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
 from aeoz.applications.aeozdash.components import ConfigButton, Error, Success
 from aeoz.applications.aeozdash.configuration import get_nested_value
 from aeoz.applications.aeozdash.context import export_import_directory, request_url_for
-from aeoz.applications.aeozdash.translation import N_, tr
+from aeoz.applications.aeozdash.translation import N_, SOURCE_LANGUAGE, tr, trn
+from aeoz.applications.aeozdash.translationcoverage import (
+    LanguageCoverage,
+    MissingText,
+    language_coverage,
+    missing_texts,
+)
 from aeoz.utils.datetimeutil import to_datetime
 
 # Tag in the name of an exported configuration file, it must not lead to another directory
@@ -40,7 +46,15 @@ CATEGORY_TITLES = {
     "cache": N_("Cache"),
     "configuration": N_("Configuration"),
     "database": N_("Database"),
+    "translations": N_("Translations"),
 }
+
+# Where translators find help and send their work (docs/develop/translation.md)
+TRANSLATION_GUIDE_URL = "https://aeoz.readthedocs.io/en/latest/develop/translation.html"
+TRANSLATION_ISSUE_URL = "https://github.com/b0661/AEOZ/issues/new?template=translation.yml"
+
+# Rows of the missing texts table at most; the downloads have all texts
+MISSING_TEXTS_SHOWN = 200
 
 
 def AdminCache(
@@ -522,6 +536,204 @@ def AdminDatabase(
     )
 
 
+def _coverage_row(coverage: LanguageCoverage) -> Tr:
+    """One language of the translation coverage table, with the download of its catalogue."""
+    if coverage.code == SOURCE_LANGUAGE:
+        download = A(
+            "aeozdash.pot",
+            href=request_url_for("/aeozdash/translations/aeozdash.pot"),
+            download=True,
+        )
+        state = tr("source language")
+    else:
+        download = A(
+            f"{coverage.code}.po",
+            href=request_url_for(f"/aeozdash/translations/{coverage.code}.po"),
+            download=True,
+        )
+        state = (
+            trn("{n} guess needs a check", "{n} guesses need a check", coverage.fuzzy)
+            if coverage.fuzzy
+            else ""
+        )
+    return Tr(
+        Td(f"{coverage.name} ({coverage.code})"),
+        Td(
+            tr(
+                "{translated} of {total} ({percent} %)",
+                translated=coverage.translated,
+                total=coverage.total,
+                percent=coverage.percent,
+            )
+        ),
+        Td(state),
+        Td(download),
+    )
+
+
+def _missing_row(text: MissingText) -> Tr:
+    """One untranslated or fuzzy text of the missing texts table."""
+    source: list[Any] = [P(text.singular, cls="whitespace-pre-wrap")]
+    if text.plural is not None:
+        source.append(P(text.plural, cls="whitespace-pre-wrap text-muted-foreground"))
+    return Tr(
+        Td(*source),
+        Td(P(text.guess, cls="whitespace-pre-wrap") if text.guess else ""),
+        Td(", ".join(text.files)),
+        Td(text.comment),
+    )
+
+
+def MissingTexts(code: str) -> Div:
+    """The texts a language has no translation for yet, at most ``MISSING_TEXTS_SHOWN``.
+
+    Args:
+        code: Code of a shipped language.
+
+    Returns:
+        The table, or a note that all texts are translated.
+    """
+    missing = missing_texts(code)
+    if not missing:
+        return Div(P(tr("All texts are translated.")))
+    shown = missing[:MISSING_TEXTS_SHOWN]
+    rows: list[Any] = [
+        Div(
+            Table(
+                Thead(
+                    Tr(
+                        Th(tr("English text")),
+                        Th(tr("Guess to check")),
+                        Th(tr("Used in")),
+                        Th(tr("Comment")),
+                    )
+                ),
+                Tbody(*(_missing_row(text) for text in shown)),
+                cls="text-xs",
+            ),
+            cls="overflow-x-auto",
+        )
+    ]
+    if len(missing) > len(shown):
+        rows.append(
+            P(
+                trn(
+                    "{n} more text is not shown: download the catalogue for all of them.",
+                    "{n} more texts are not shown: download the catalogue for all of them.",
+                    len(missing) - len(shown),
+                ),
+                cls="text-sm",
+            )
+        )
+    return Div(*rows, cls="space-y-2")
+
+
+def AdminTranslations(data: Optional[dict]) -> tuple[str, list[Card]]:
+    """Creates the cards that show how far each language of AEOZdash is translated.
+
+    Read-only: the catalogues are only shown and offered for download (ADR 0021).
+
+    Args:
+        data: Incoming data; ``{"category": "translations", "action": "missing",
+            "language": <code>}`` selects the language of the missing texts.
+
+    Returns:
+        The category and its cards.
+    """
+    category = "translations"
+    coverage = language_coverage()
+    translatable = [entry.code for entry in coverage if entry.code != SOURCE_LANGUAGE]
+    selected = translatable[0] if translatable else SOURCE_LANGUAGE
+    requested = data is not None and data.get("category") == category
+    if requested and data is not None and data.get("language") in translatable:
+        selected = str(data["language"])
+
+    coverage_card = Card(
+        Details(
+            Summary(
+                DivHStacked(
+                    UkIcon(icon="languages"),
+                    P(
+                        tr(
+                            "Languages: {languages}",
+                            languages=", ".join(
+                                f"{entry.name} {entry.percent} %" for entry in coverage
+                            ),
+                        )
+                    ),
+                ),
+                cls="list-none",
+            ),
+            Div(
+                Table(
+                    Thead(
+                        Tr(
+                            Th(tr("Language")),
+                            Th(tr("Translated")),
+                            Th(tr("State")),
+                            Th(tr("Download")),
+                        )
+                    ),
+                    Tbody(*(_coverage_row(entry) for entry in coverage)),
+                    cls="text-sm",
+                ),
+                cls="overflow-x-auto",
+            ),
+            P(
+                tr(
+                    "Translations are edited outside AEOZdash: download a catalogue, translate "
+                    "it with a gettext editor such as Poedit and send it back."
+                ),
+                " ",
+                A(tr("Translation guide"), href=TRANSLATION_GUIDE_URL, target="_blank"),
+                " · ",
+                A(tr("Send a translation"), href=TRANSLATION_ISSUE_URL, target="_blank"),
+                cls="text-sm",
+            ),
+        ),
+    )
+    cards = [coverage_card]
+    if translatable:
+        cards.append(
+            Card(
+                Details(
+                    Summary(
+                        DivHStacked(
+                            UkIcon(icon="list-todo"),
+                            P(tr("Texts without translation")),
+                        ),
+                        cls="list-none",
+                    ),
+                    Div(
+                        Select(
+                            *(
+                                Option(
+                                    f"{entry.name} ({entry.code})",
+                                    value=entry.code,
+                                    selected=entry.code == selected,
+                                )
+                                for entry in coverage
+                                if entry.code != SOURCE_LANGUAGE
+                            ),
+                            name="language",
+                            cls="border rounded px-3 py-2 mr-2",
+                            aria_label=tr("Language"),
+                            hx_post=request_url_for("/aeozdash/admin"),
+                            hx_trigger="change",
+                            hx_target="#page-content",
+                            hx_swap="innerHTML",
+                            hx_vals='{"category": "translations", "action": "missing"}',
+                        ),
+                        MissingTexts(selected),
+                        cls="space-y-2",
+                    ),
+                    open=requested,
+                ),
+            )
+        )
+    return category, cards
+
+
 def Admin(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
     """Generates the administrative dashboard layout.
 
@@ -554,6 +766,7 @@ def Admin(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
         AdminCache(aeoz, data, config),
         AdminConfig(aeoz, data, config, config_backup),
         AdminDatabase(aeoz, data, config),
+        AdminTranslations(data),
     ]:
         if category != last_category:
             rows.append(H3(tr(CATEGORY_TITLES[category])))

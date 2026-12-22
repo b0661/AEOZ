@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2026-12-22 18:16+0000\n"
-"PO-Revision-Date: 2026-12-22 18:16+0000\n"
+"POT-Creation-Date: 2026-12-22 20:46+0000\n"
+"PO-Revision-Date: 2026-12-22 20:46+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
 "Language-Team: de <LL@li.org>\n"
@@ -120,6 +120,10 @@ msgstr "Konfiguration"
 #: aeoz/applications/aeozdash/admin.py
 msgid "Database"
 msgstr "Datenbank"
+
+#: aeoz/applications/aeozdash/admin.py
+msgid "Translations"
+msgstr "Übersetzungen"
 
 #: aeoz/applications/aeozdash/admin.py
 msgid "AEOZdash server"
@@ -307,6 +311,90 @@ msgstr "Alte Datensätze aus der Datenbank der AEOZ-Anwendung entfernen"
 #: aeoz/applications/aeozdash/admin.py
 msgid "Remove old data records from database on the AEOZ application."
 msgstr "Alte Datensätze aus der Datenbank der AEOZ-Anwendung entfernen."
+
+#: aeoz/applications/aeozdash/admin.py
+msgid "source language"
+msgstr "Ausgangssprache"
+
+#: aeoz/applications/aeozdash/admin.py
+#, python-brace-format
+msgid "{n} guess needs a check"
+msgid_plural "{n} guesses need a check"
+msgstr[0] "{n} Vorschlag muss geprüft werden"
+msgstr[1] "{n} Vorschläge müssen geprüft werden"
+
+#: aeoz/applications/aeozdash/admin.py
+#, python-brace-format
+msgid "{translated} of {total} ({percent} %)"
+msgstr "{translated} von {total} ({percent} %)"
+
+#: aeoz/applications/aeozdash/admin.py
+msgid "All texts are translated."
+msgstr "Alle Texte sind übersetzt."
+
+#: aeoz/applications/aeozdash/admin.py
+msgid "English text"
+msgstr "Englischer Text"
+
+#: aeoz/applications/aeozdash/admin.py
+msgid "Guess to check"
+msgstr "Zu prüfender Vorschlag"
+
+#: aeoz/applications/aeozdash/admin.py
+msgid "Used in"
+msgstr "Verwendet in"
+
+#: aeoz/applications/aeozdash/admin.py
+msgid "Comment"
+msgstr "Kommentar"
+
+#: aeoz/applications/aeozdash/admin.py
+#, python-brace-format
+msgid "{n} more text is not shown: download the catalogue for all of them."
+msgid_plural "{n} more texts are not shown: download the catalogue for all of them."
+msgstr[0] "{n} weiterer Text wird nicht angezeigt: Lade den Katalog herunter, um alle zu sehen."
+msgstr[1] "{n} weitere Texte werden nicht angezeigt: Lade den Katalog herunter, um alle zu sehen."
+
+#: aeoz/applications/aeozdash/admin.py
+#, python-brace-format
+msgid "Languages: {languages}"
+msgstr "Sprachen: {languages}"
+
+#: aeoz/applications/aeozdash/admin.py aeoz/applications/aeozdash/components.py
+msgid "Language"
+msgstr "Sprache"
+
+#: aeoz/applications/aeozdash/admin.py
+msgid "Translated"
+msgstr "Übersetzt"
+
+#: aeoz/applications/aeozdash/admin.py
+msgid "State"
+msgstr "Stand"
+
+#: aeoz/applications/aeozdash/admin.py
+msgid "Download"
+msgstr "Herunterladen"
+
+#: aeoz/applications/aeozdash/admin.py
+msgid ""
+"Translations are edited outside AEOZdash: download a catalogue, translate it with a gettext "
+"editor such as Poedit and send it back."
+msgstr ""
+"Übersetzungen werden außerhalb von AEOZdash bearbeitet: Lade einen Katalog herunter, übersetze "
+"ihn mit einem gettext-Editor wie Poedit und schicke ihn zurück."
+
+#: aeoz/applications/aeozdash/admin.py
+msgid "Translation guide"
+msgstr "Übersetzungsanleitung"
+
+#: aeoz/applications/aeozdash/admin.py
+msgid "Send a translation"
+msgstr "Übersetzung einsenden"
+
+#: aeoz/applications/aeozdash/admin.py
+msgid "Texts without translation"
+msgstr "Texte ohne Übersetzung"
 
 #: aeoz/applications/aeozdash/admin.py aeoz/applications/aeozdash/configuration.py
 #: aeoz/applications/aeozdash/prediction.py
@@ -550,10 +638,6 @@ msgstr "Dunkel"
 #: aeoz/applications/aeozdash/components.py
 msgid "Color mode"
 msgstr "Farbmodus"
-
-#: aeoz/applications/aeozdash/components.py
-msgid "Language"
-msgstr "Sprache"
 
 #: aeoz/applications/aeozdash/components.py
 msgid "Apply"

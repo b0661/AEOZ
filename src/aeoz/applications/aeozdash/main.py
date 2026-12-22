@@ -1,4 +1,5 @@
 import argparse
+import asyncio
 import os
 import sys
 import traceback
@@ -8,16 +9,19 @@ from urllib.parse import urlencode
 
 import psutil
 import uvicorn
-from fasthtml.common import Base, Div, FileResponse, JSONResponse, Script
+from fasthtml.common import Base, Div, FileResponse, JSONResponse, Script, to_xml
 from loguru import logger
 from monsterui.core import FastHTML
+from starlette.datastructures import UploadFile
 from starlette.middleware import Middleware
 from starlette.requests import Request
-from starlette.responses import RedirectResponse, Response
+from starlette.responses import HTMLResponse, RedirectResponse, Response
+from starlette.routing import Route
 
 # Pages
 from aeoz.applications.aeozdash.about import About
 from aeoz.applications.aeozdash.admin import Admin
+from aeoz.applications.aeozdash.admintranslations import TranslationForm
 from aeoz.applications.aeozdash.aeozclient import AeozClient
 
 # helpers
@@ -46,12 +50,25 @@ from aeoz.applications.aeozdash.theme import aeozdash_headers
 from aeoz.applications.aeozdash.translation import (
     COOKIE_MAX_AGE,
     COOKIE_NAME,
-    LANGUAGES,
     N_,
     LanguageMiddleware,
+    languages,
     tr,
+    trn,
 )
-from aeoz.applications.aeozdash.translationcoverage import catalogue_files
+from aeoz.applications.aeozdash.translationcoverage import (
+    UPLOAD_MAX_BYTES,
+    TranslatorInputError,
+    build_catalogue,
+    catalogue_files,
+    check_language,
+    delete_user_catalogue,
+    entered_catalogue,
+    entered_texts,
+    import_user_catalogue,
+    save_user_catalogue,
+    user_languages,
+)
 from aeoz.applications.aeozdash.viewstate import VisitorView, VisitorViews
 from aeoz.applications.aeozdash.wizard import Wizard
 from aeoz.core.coreabc import get_config
@@ -323,6 +340,11 @@ DASHBOARD_ITEMS: dict[str, str] = {
 }
 START_PAGE = "/aeozdash/about"
 
+# Fields of a translation form with all texts: a few per text, of about 500 texts
+TRANSLATION_FORM_MAX_FIELDS = 10000
+
+GETTEXT_MEDIA_TYPE = "text/x-gettext; charset=utf-8"
+
 
 @app.get("/")
 def get_aeozdash(request: Request, page: str = ""):  # type: ignore
@@ -369,7 +391,7 @@ def post_aeozdash_language(request: Request, language: str = "", page: str = "")
     Returns:
         Response: A redirect to the dashboard, or 400 for a language that is not shipped.
     """
-    if language not in LANGUAGES:
+    if language not in languages():
         return Response(tr("Unsupported language"), status_code=400, media_type="text/plain")
     root = str(request.scope.get("root_path", "")).rstrip("/") + "/"
     target = root if page not in DASHBOARD_ITEMS.values() else f"{root}?{urlencode({'page': page})}"
@@ -441,19 +463,150 @@ def post_aeozdash_admin(request: Request, data: dict):  # type: ignore
 
 @app.get("/aeozdash/translations/{filename}")
 def get_aeozdash_translation_file(request: Request, filename: str):  # type: ignore
-    """Download the translation template or the catalogue of a shipped language.
+    """Download the translation template or the catalogue of a language.
+
+    The catalogue of a language the user has translated holds the packaged texts with those of
+    the user, as AEOZdash shows them; otherwise it is the packaged file.
 
     Args:
         request (Request): The incoming FastHTML request.
-        filename (str): ``aeozdash.pot`` or ``<code>.po`` of a shipped language.
+        filename (str): ``aeozdash.pot``, or ``<code>.po`` of a shipped language or one the user
+            has a catalogue of.
 
     Returns:
-        FileResponse: The file as an attachment; 404 for any other name.
+        Response: The file as an attachment; 404 for any other name.
     """
+    code = filename.removesuffix(".po")
+    if code != filename and code in user_languages():
+        return Response(
+            build_catalogue(code, {}, set()),
+            media_type=GETTEXT_MEDIA_TYPE,
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        )
     path = catalogue_files().get(filename)
     if path is None:
         return JSONResponse({"error": "File not found"}, status_code=404)
-    return FileResponse(path=path, filename=filename, media_type="text/x-gettext; charset=utf-8")
+    return FileResponse(path=path, filename=filename, media_type=GETTEXT_MEDIA_TYPE)
+
+
+async def post_aeozdash_translations(request: Request) -> HTMLResponse:
+    """Answer the controls of the translation form of the Admin page.
+
+    The form fields are ``action``, ``language``, ``show_all``, for ``import`` the file
+    ``catalogue``, and the translations entered so far (see ``entered_texts()``) with
+    ``entered_language``, the language they were entered for. The actions:
+
+    - ``show`` (default) and ``new``: show the form for ``language``. Unsaved entered texts of
+      that language are shown again, so switching "Show all texts" or a refused input loses no
+      work.
+    - ``save``: save the entered texts in the catalogue of the user (``entered_language``).
+    - ``delete``: remove the catalogue of the user for ``entered_language``.
+    - ``import``: save the texts of the uploaded catalogue in the catalogue of the user.
+
+    The catalogues of the user live in the user data directory of AEOZdash; AEOZdash shows them
+    at once.
+
+    A plain Starlette route, like ``post_aeozdash_translation_file()``.
+
+    Args:
+        request (Request): The incoming request.
+
+    Returns:
+        HTMLResponse: The translation form for the chosen language or uploaded catalogue.
+    """
+    form = await request.form(max_fields=TRANSLATION_FORM_MAX_FIELDS)
+    action = str(form.get("action", "show"))
+    show_all = form.get("show_all") == "true"
+    entered_language = str(form.get("entered_language", ""))
+    values, needs_check = entered_texts(form.multi_items())
+    try:
+        entered_code = check_language(entered_language) if entered_language else None
+    except TranslatorInputError:
+        entered_code = None
+    entered = entered_catalogue(entered_code, values, needs_check) if entered_code else None
+    try:
+        if action == "import":
+            upload = form.get("catalogue")
+            content = (
+                await upload.read(UPLOAD_MAX_BYTES + 1) if isinstance(upload, UploadFile) else b""
+            )
+            code, count = await asyncio.to_thread(import_user_catalogue, content)
+            notice = trn(
+                "Imported: {n} text of yours is saved.",
+                "Imported: {n} texts of yours are saved.",
+                count,
+            )
+            component = TranslationForm(code, show_all=show_all, notice=notice)
+        elif action == "save":
+            code = check_language(entered_language)
+            count = await asyncio.to_thread(save_user_catalogue, code, values, needs_check)
+            notice = trn(
+                "Saved: AEOZdash shows your translations now ({n} text of yours).",
+                "Saved: AEOZdash shows your translations now ({n} texts of yours).",
+                count,
+            )
+            component = TranslationForm(code, show_all=show_all, notice=notice)
+        elif action == "delete":
+            code = check_language(entered_language)
+            await asyncio.to_thread(delete_user_catalogue, code)
+            component = TranslationForm(
+                code,
+                show_all=show_all,
+                notice=tr("Deleted: AEOZdash shows the packaged texts again."),
+            )
+        else:
+            code = check_language(str(form.get("language", "")).strip())
+            # Entered texts belong to their language; the page asks before switching
+            unsaved = entered if code == entered_code else None
+            component = TranslationForm(code, show_all=show_all, entered=unsaved)
+    except TranslatorInputError as exc:
+        component = TranslationForm(
+            entered_code, show_all=show_all, entered=entered, error=tr(exc.template, **exc.values)
+        )
+    return HTMLResponse(to_xml(component))
+
+
+async def post_aeozdash_translation_file(request: Request) -> Response:
+    """Download the catalogue of a language with the texts entered in the translation form.
+
+    The path parameter ``filename`` is ``<code>.po`` of the language; the form fields are the
+    entered translations, see ``entered_texts()``. The catalogue holds the packaged texts, those
+    of the user and the entered ones; nothing is saved.
+
+    A plain Starlette route: FastHTML parses forms with at most 1000 fields before the handler
+    runs, and a form with all texts has more.
+
+    Args:
+        request (Request): The incoming request.
+
+    Returns:
+        Response: The catalogue as an attachment; 404 for a file name that names no language.
+    """
+    filename = str(request.path_params["filename"])
+    code = filename.removesuffix(".po")
+    try:
+        if code == filename:
+            raise ValueError(f"No catalogue file name: {filename}")
+        check_language(code)
+    except ValueError:
+        return JSONResponse({"error": "File not found"}, status_code=404)
+    form = await request.form(max_fields=TRANSLATION_FORM_MAX_FIELDS)
+    values, needs_check = entered_texts(form.multi_items())
+    return Response(
+        build_catalogue(code, values, needs_check),
+        media_type=GETTEXT_MEDIA_TYPE,
+        headers={"Content-Disposition": f'attachment; filename="{code}.po"'},
+    )
+
+
+app.add_route(Route("/aeozdash/translations", post_aeozdash_translations, methods=["POST"]))
+app.add_route(
+    Route(
+        "/aeozdash/translations/{filename}",
+        post_aeozdash_translation_file,
+        methods=["POST"],
+    )
+)
 
 
 @app.get("/aeozdash/configuration/options/{options_source:path}")

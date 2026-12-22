@@ -39,9 +39,9 @@ from aeoz.applications.aeozdash.carditems import (
 from aeoz.applications.aeozdash.context import request_url_for
 from aeoz.applications.aeozdash.markdown import Markdown
 from aeoz.applications.aeozdash.translation import (
-    LANGUAGES,
     day_names,
     display_language,
+    languages,
     month_names,
     tr,
 )
@@ -1587,7 +1587,7 @@ def LanguageSelect() -> Form:
         Select(
             *(
                 Option(name, value=code, selected=code == language, lang=code)
-                for code, name in LANGUAGES.items()
+                for code, name in languages().items()
             ),
             name="language",
             cls="uk-select",

@@ -1,11 +1,14 @@
 """Requests to the AEOZdash application in this process, without servers."""
 
+import io
 import json
 from pathlib import Path
 from typing import Any
 from unittest.mock import MagicMock
 
 import pytest
+from babel.messages.catalog import Catalog, Message
+from babel.messages.pofile import read_po
 from fasthtml.common import to_xml
 from starlette.testclient import TestClient
 
@@ -15,6 +18,13 @@ from aeoz.applications.aeozdash.viewstate import VisitorView
 from aeoz.config.config import ConfigEOS
 
 INGRESS = "/api/hassio_ingress/visitor"
+
+
+def _entry(catalog: Catalog, message_id: str) -> Message:
+    """The entry of a text in a catalogue, which must be there."""
+    entry = catalog.get(message_id)
+    assert entry is not None
+    return entry
 
 
 @pytest.fixture
@@ -286,3 +296,195 @@ class TestTranslationFiles:
     @pytest.mark.parametrize("filename", ["fr.po", "en.po", "aeozdash.po", "..%2Fmain.py"])
     def test_other_files_are_not_served(self, client: TestClient, filename: str) -> None:
         assert client.get(f"/aeozdash/translations/{filename}").status_code == 404
+
+
+class TestTranslationForm:
+    """Translators translate in a form of the Admin page and download the result."""
+
+    @staticmethod
+    def two_texts() -> tuple[tuple[int, str], tuple[int, str]]:
+        """Two texts without placeholders or plural forms: their fields and English texts."""
+        from aeoz.applications.aeozdash.translationcoverage import form_texts
+
+        texts = [
+            (row.index, row.singular)
+            for row in form_texts("fr", show_all=True)
+            if row.plural is None and not row.placeholders and not row.multiline
+        ]
+        return texts[0], texts[1]
+
+    def test_shipped_language(self, client: TestClient) -> None:
+        answer = client.post("/aeozdash/translations", data={"action": "show", "language": "de"})
+
+        assert answer.status_code == 200
+        assert "All texts are translated." in answer.text
+
+    def test_new_language(self, client: TestClient) -> None:
+        answer = client.post("/aeozdash/translations", data={"action": "new", "language": "fr"})
+
+        assert 'action="/aeozdash/translations/fr.po"' in answer.text
+
+    def test_refused_language_in_the_display_language(self, client: TestClient) -> None:
+        answer = client.post(
+            "/aeozdash/translations",
+            data={"action": "new", "language": "xx"},
+            headers={"Accept-Language": "de"},
+        )
+
+        assert "'xx' ist keine bekannte Sprache." in answer.text
+
+    def test_import_saves_the_file(
+        self, client: TestClient, aeozdash_user_data_directory: Path
+    ) -> None:
+        catalogue = (
+            'msgid ""\nmsgstr ""\n"Language: fr\\n"\n"Content-Type: text/plain; charset=utf-8\\n"\n\n'
+            'msgid "Save"\nmsgstr "Sauvegarder"\n'
+        )
+
+        answer = client.post(
+            "/aeozdash/translations",
+            data={"action": "import", "show_all": "true"},
+            files={"catalogue": ("fr.po", catalogue.encode(), "text/x-gettext")},
+        )
+
+        assert "Imported: 1 text of yours is saved." in answer.text
+        assert 'action="/aeozdash/translations/fr.po"' in answer.text
+        assert 'value="Sauvegarder"' in answer.text
+        assert (aeozdash_user_data_directory / "translations" / "fr.po").is_file()
+
+    def test_save_shows_the_texts_at_once(
+        self, client: TestClient, aeozdash_user_data_directory: Path
+    ) -> None:
+        from aeoz.applications.aeozdash.translation import tr, using_display_language
+
+        (first, first_text), _ = self.two_texts()
+
+        answer = client.post(
+            "/aeozdash/translations",
+            data={"action": "save", "entered_language": "fr", f"t{first}_0": "Premier"},
+        )
+
+        assert "Saved: AEOZdash shows your translations now (1 text of yours)." in answer.text
+        assert "Share" in answer.text and "Delete your translations" in answer.text
+        assert (aeozdash_user_data_directory / "translations" / "fr.po").is_file()
+        with using_display_language("fr"):
+            assert tr(first_text) == "Premier"
+        # The new language can be chosen
+        chosen = client.post(
+            "/aeozdash/language", data={"language": "fr"}, follow_redirects=False
+        )
+        assert chosen.status_code == 303
+
+        # The download holds the saved text
+        catalog = read_po(io.BytesIO(client.get("/aeozdash/translations/fr.po").content), "fr")
+        assert _entry(catalog, first_text).string == "Premier"
+
+        # Deleted, the packaged texts apply again
+        answer = client.post(
+            "/aeozdash/translations", data={"action": "delete", "entered_language": "fr"}
+        )
+        assert "Deleted: AEOZdash shows the packaged texts again." in answer.text
+        assert not (aeozdash_user_data_directory / "translations" / "fr.po").exists()
+        with using_display_language("fr"):
+            assert tr(first_text) == first_text
+        assert client.get("/aeozdash/translations/fr.po").status_code == 404
+
+    def test_save_of_nothing_writes_no_file(
+        self, client: TestClient, aeozdash_user_data_directory: Path
+    ) -> None:
+        answer = client.post(
+            "/aeozdash/translations", data={"action": "save", "entered_language": "fr"}
+        )
+
+        assert "(0 texts of yours)" in answer.text
+        assert not (aeozdash_user_data_directory / "translations").exists()
+
+    def test_save_that_fails_keeps_the_entered_texts(
+        self, client: TestClient, aeozdash_user_data_directory: Path
+    ) -> None:
+        (first, _), _ = self.two_texts()
+        aeozdash_user_data_directory.parent.mkdir(parents=True, exist_ok=True)
+        aeozdash_user_data_directory.write_text("no directory")
+
+        answer = client.post(
+            "/aeozdash/translations",
+            data={"action": "save", "entered_language": "fr", f"t{first}_0": "Premier"},
+        )
+
+        assert "The translation cannot be saved in" in answer.text
+        assert 'value="Premier"' in answer.text
+
+    def test_show_all_keeps_the_entered_texts(self, client: TestClient) -> None:
+        (first, _), _ = self.two_texts()
+
+        answer = client.post(
+            "/aeozdash/translations",
+            data={
+                "action": "show",
+                "language": "fr",
+                "show_all": "true",
+                "entered_language": "fr",
+                f"t{first}_0": "Premier",
+            },
+        )
+
+        assert 'value="Premier"' in answer.text
+        assert 'data-entered="true"' in answer.text
+
+    def test_refused_input_keeps_the_entered_texts(self, client: TestClient) -> None:
+        (first, _), _ = self.two_texts()
+
+        answer = client.post(
+            "/aeozdash/translations",
+            data={"action": "new", "language": "xx", "entered_language": "fr", f"t{first}_0": "Premier"},
+        )
+
+        assert "'xx' is no known language." in answer.text
+        assert 'action="/aeozdash/translations/fr.po"' in answer.text
+        assert 'value="Premier"' in answer.text
+
+    def test_other_language_drops_the_entered_texts(self, client: TestClient) -> None:
+        (first, _), _ = self.two_texts()
+
+        answer = client.post(
+            "/aeozdash/translations",
+            data={"action": "show", "language": "pl", "entered_language": "fr", f"t{first}_0": "Premier"},
+        )
+
+        assert 'action="/aeozdash/translations/pl.po"' in answer.text
+        assert 'value="Premier"' not in answer.text
+
+    def test_import_without_a_file(self, client: TestClient) -> None:
+        answer = client.post("/aeozdash/translations", data={"action": "import"})
+
+        assert "Choose a catalogue file (.po) to import." in answer.text
+
+    def test_download(self, client: TestClient) -> None:
+        (first, first_text), (second, second_text) = self.two_texts()
+
+        answer = client.post(
+            "/aeozdash/translations/fr.po",
+            data={
+                f"t{first}_0": "Premier",
+                f"t{second}_0": "Deux\r\nlignes",
+                f"t{second}_check": "on",
+            },
+        )
+
+        assert answer.status_code == 200
+        assert answer.headers["content-type"].startswith("text/x-gettext")
+        assert 'filename="fr.po"' in answer.headers["content-disposition"]
+        catalog = read_po(io.BytesIO(answer.content), locale="fr")
+        assert _entry(catalog, first_text).string == "Premier"
+        assert _entry(catalog, second_text).string == "Deux\nlignes"
+        assert _entry(catalog, second_text).fuzzy
+
+    def test_download_with_all_texts(self, client: TestClient) -> None:
+        """A form with all texts has more fields than Starlette takes by default."""
+        data = {f"t{index}_{form}": "" for index in range(600) for form in range(2)}
+
+        assert client.post("/aeozdash/translations/fr.po", data=data).status_code == 200
+
+    @pytest.mark.parametrize("filename", ["en.po", "xx.po", "fr.txt", "fr"])
+    def test_download_names_a_language(self, client: TestClient, filename: str) -> None:
+        assert client.post(f"/aeozdash/translations/{filename}", data={}).status_code == 404

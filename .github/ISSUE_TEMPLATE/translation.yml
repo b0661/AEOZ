@@ -8,11 +8,15 @@ body:
 - type: markdown
   attributes:
     value: >
-      The [translation guide](https://aeoz.readthedocs.io/en/latest/develop/translation.html)
-      explains how to edit a catalogue, e.g. with Poedit. Attach the edited `.po` file to this
-      issue (drag it into the field below; zip it if GitHub refuses the file type).
+      Translate in AEOZdash (Admin page, section Translations, card Translate), save, and press
+      **Share**: AEOZdash fills this form with your translations. Or edit a catalogue with
+      Poedit; the
+      [translation guide](https://aeoz.readthedocs.io/en/latest/develop/translation.html)
+      explains both. If the translations are not filled in, attach the `.po` file to this issue
+      (drag it into the field below; zip it if GitHub refuses the file type).
 
 - type: input
+  id: language
   attributes:
     label: "Language"
     description: >
@@ -21,6 +25,7 @@ body:
     required: true
 
 - type: dropdown
+  id: kind
   attributes:
     label: "Kind of contribution"
     options:
@@ -31,15 +36,17 @@ body:
     required: true
 
 - type: textarea
+  id: catalogue
   attributes:
     label: "Catalogue or corrections"
     description: >
-      Attach the `.po` file, or list the texts to correct: the English text, the current
+      The translations AEOZdash filled in, the attached `.po` file, or the texts to correct: the English text, the current
       translation and the corrected one.
   validations:
     required: true
 
 - type: textarea
+  id: notes
   attributes:
     label: "Notes"
     description: >

@@ -143,6 +143,13 @@ a client or an automation.
   language of AEOZdash is translated, lists the texts a language still misses and offers the
   translation template and the catalogues for download
   ([#78](https://github.com/b0661/AEOZ/issues/78)).
+- **Translate in AEOZdash.** The card "Translate" of the Admin page is a form to translate the
+  texts of a language, or start a new one. "Save" keeps the translations in the user data
+  directory of AEOZdash (`/data/aeozdash/translations/` in the container and in Home Assistant)
+  and AEOZdash shows them at once; per text they win over the packaged catalogue. "Share" opens a
+  GitHub issue with the saved translations, so that AEOZ ships them; "Download translation" and
+  "Import a file" exchange catalogues. Each shipped language also links to GitHub's web editor
+  ([#81](https://github.com/b0661/AEOZ/issues/81)).
 - `GET /v1/config/readiness` gives each readiness message also as an item with its English
   template and values (`area_items`, `hint_items`), so a client can translate it.
 

@@ -269,3 +269,31 @@ class TestAEOZdashInBrowser:
         assert dash.page.locator("#wizard[data-aeozdash-wizard-step='location']").count() == 1
         assert "Step 2 of" in dash.page_content()
         assert dash.errors == []
+
+    def test_translation_form_keeps_entered_texts(self, dash: DashPage) -> None:
+        """The controls of the translation form keep entered texts, and a switch asks first."""
+        page = dash.page
+        assert dash.open_page("/aeozdash/admin") == 200
+        page.click("summary:has-text('Translate')")
+        page.fill("#translation-form input[name='language'][type='text']", "fr")
+        page.click("#translation-form button:has-text('Start a new language')")
+        page.wait_for_selector("#translation-texts[data-language='fr']")
+        first = "#translation-texts input[type='text']"
+        page.locator(first).first.fill("Premier")
+
+        # "Show all texts" sends the entered texts along and shows them again
+        page.check("#translation-form input[name='show_all']")
+        page.wait_for_selector("#translation-texts[data-language='fr'][data-entered='true']")
+        assert page.locator(first).first.input_value() == "Premier"
+
+        # Switching the language asks first; cancelled, nothing changes
+        page.once("dialog", lambda dialog: dialog.dismiss())
+        page.select_option("#translation-form select[name='language']", "de")
+        assert page.eval_on_selector("#translation-form select", "s => s.value") == "fr"
+        assert page.locator(first).first.input_value() == "Premier"
+
+        # Confirmed, the other language is shown
+        page.once("dialog", lambda dialog: dialog.accept())
+        page.select_option("#translation-form select[name='language']", "de")
+        page.wait_for_selector("#translation-texts[data-language='de']")
+        assert dash.errors == []

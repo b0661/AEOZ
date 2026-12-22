@@ -51,6 +51,19 @@ The language in which AEOZdash shows its own texts to one visitor, chosen by the
 taken from the browser.
 _Avoid_: locale, language setting, UI language
 
+**AEOZdash user data directory**:
+The directory where AEOZdash keeps the data of its users itself, e.g. the translation catalogues
+of the user: `aeozdash/` in the data directory, `/data/aeozdash/` in the container and in Home
+Assistant (`aeoz.applications.aeozdash.context.user_data_directory`, ADR 0021). The AEOZ
+application does not handle it.
+_Avoid_: AEOZdash config dir, dashboard settings
+
+**User translation catalogue**:
+A catalogue in the AEOZdash user data directory with the texts a user translated in AEOZdash
+and saved. It holds only the texts that differ from the packaged catalogue and wins per text
+where AEOZdash shows it.
+_Avoid_: custom translation, translation override
+
 **Akkudoktor-EOS**:
 The parent project that AEOZ is a fork of (https://github.com/Akkudoktor-EOS/EOS).
 

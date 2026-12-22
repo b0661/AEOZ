@@ -2,7 +2,6 @@
 
 import importlib.util
 import io
-import re
 from pathlib import Path
 from types import ModuleType
 
@@ -19,8 +18,9 @@ from starlette.testclient import TestClient
 from aeoz.applications.aeozdash import translation
 from aeoz.applications.aeozdash.translation import (
     COOKIE_NAME,
-    LANGUAGES,
+    TRANSLATIONS_DIRECTORY,
     LanguageMiddleware,
+    catalogue_codes,
     display_language,
     language_name,
     load_catalogues,
@@ -29,6 +29,7 @@ from aeoz.applications.aeozdash.translation import (
     trn,
     using_display_language,
 )
+from aeoz.applications.aeozdash.translationcoverage import fits_placeholders
 
 
 def _load_script() -> ModuleType:
@@ -48,9 +49,6 @@ def _load_script() -> ModuleType:
 
 update_translations = _load_script()
 # Placeholders of a text, e.g. {"device_id"} for "{device_id} is offline."
-_PLACEHOLDER = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)[^{}]*\}")
-
-
 def _write_catalogue(directory: Path, code: str, *messages: tuple[object, object, bool]) -> None:
     """Write a catalogue of (id, translation, fuzzy) entries."""
     catalog = Catalog(locale=code)
@@ -78,9 +76,7 @@ def french(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
             False,
         ),
     )
-    catalogues = load_catalogues(tmp_path)
-    monkeypatch.setattr(translation, "CATALOGUES", catalogues)
-    monkeypatch.setattr(translation, "LANGUAGES", {"en": "English", "fr": "Français"})
+    monkeypatch.setattr(translation, "CATALOGUES", translation.Catalogues(tmp_path))
 
 
 class TestLanguageName:
@@ -96,6 +92,72 @@ class TestLoadCatalogues:
         for code in ("fr", "xx", "de_AT", "en"):
             _write_catalogue(tmp_path, code, ("Apply", "x", False))
         assert list(load_catalogues(tmp_path)) == ["fr"]
+
+    def test_user_texts_win_per_text_where_shown(self, tmp_path: Path) -> None:
+        packaged, user = tmp_path / "packaged", tmp_path / "user"
+        packaged.mkdir()
+        user.mkdir()
+        _write_catalogue(
+            packaged, "fr", ("Apply", "Appliquer", False), ("Cancel", "Annuler", False)
+        )
+        _write_catalogue(
+            user,
+            "fr",
+            ("Apply", "Valider", False),  # shown: wins
+            ("Cancel", "Abandonner", True),  # needs a check: the packaged text applies
+            ("Close", "Fermer", False),  # not packaged: added
+        )
+
+        french = load_catalogues(packaged, user)["fr"]
+
+        assert french.gettext("Apply") == "Valider"
+        assert french.gettext("Cancel") == "Annuler"
+        assert french.gettext("Close") == "Fermer"
+
+    def test_user_catalogue_adds_a_language(self, tmp_path: Path) -> None:
+        _write_catalogue(tmp_path, "pl", ("Apply", "Zastosuj", False))
+
+        assert load_catalogues(tmp_path / "none", tmp_path)["pl"].gettext("Apply") == "Zastosuj"
+
+    def test_unreadable_user_catalogue_is_skipped(self, tmp_path: Path) -> None:
+        packaged, user = tmp_path / "packaged", tmp_path / "user"
+        packaged.mkdir()
+        user.mkdir()
+        _write_catalogue(packaged, "fr", ("Apply", "Appliquer", False))
+        (user / "fr.po").write_bytes(b'msgid "Apply"\nmsgstr "unterminated\n\xff')
+
+        assert load_catalogues(packaged, user)["fr"].gettext("Apply") == "Appliquer"
+
+
+class TestUserCatalogues:
+    """The catalogues of the user, in the user data directory of AEOZdash, apply at once."""
+
+    def test_change_by_hand_applies_after_the_recheck(
+        self, french: None, aeozdash_user_data_directory: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        clock = [100.0]
+        monkeypatch.setattr(translation.time, "monotonic", lambda: clock[0])
+        with using_display_language("fr"):
+            assert tr("Apply") == "Appliquer"
+            directory = aeozdash_user_data_directory / "translations"
+            directory.mkdir(parents=True)
+            _write_catalogue(directory, "fr", ("Apply", "Valider", False))
+
+            clock[0] += translation.USER_CATALOGUE_RECHECK_S / 2
+            assert tr("Apply") == "Appliquer"
+            clock[0] += translation.USER_CATALOGUE_RECHECK_S
+            assert tr("Apply") == "Valider"
+
+    def test_changed_applies_at_once(self, french: None, aeozdash_user_data_directory: Path) -> None:
+        with using_display_language("fr"):
+            assert tr("Apply") == "Appliquer"
+            directory = aeozdash_user_data_directory / "translations"
+            directory.mkdir(parents=True)
+            _write_catalogue(directory, "pl", ("Apply", "Zastosuj", False))
+            translation.CATALOGUES.changed()
+
+            assert "pl" in translation.languages()
+            assert preferred_language("pl", "") == "pl"
 
 
 class TestTr:
@@ -198,11 +260,11 @@ class TestCatalogueFiles:
         )
 
     def test_shipped_languages(self) -> None:
-        assert set(LANGUAGES) == {"en"} | {
+        assert set(translation.languages()) == {"en"} | {
             path.stem for path in update_translations.TRANSLATIONS_DIRECTORY.glob("*.po")
         }
 
-    @pytest.mark.parametrize("code", sorted(set(LANGUAGES) - {"en"}))
+    @pytest.mark.parametrize("code", catalogue_codes(TRANSLATIONS_DIRECTORY))
     def test_catalogue_is_up_to_date(self, template: Catalog, code: str) -> None:
         path = update_translations.TRANSLATIONS_DIRECTORY / f"{code}.po"
         packaged = update_translations.read_catalog(path, code)
@@ -211,7 +273,7 @@ class TestCatalogueFiles:
             "Run make translations"
         )
 
-    @pytest.mark.parametrize("code", sorted(set(LANGUAGES) - {"en"}))
+    @pytest.mark.parametrize("code", catalogue_codes(TRANSLATIONS_DIRECTORY))
     def test_translations_keep_the_placeholders(self, code: str) -> None:
         path = update_translations.TRANSLATIONS_DIRECTORY / f"{code}.po"
         wrong = []
@@ -220,12 +282,8 @@ class TestCatalogueFiles:
                 continue
             ids = message.id if isinstance(message.id, tuple) else (message.id,)
             strings = message.string if isinstance(message.string, tuple) else (message.string,)
-            expected = set().union(*(_PLACEHOLDER.findall(text) for text in ids))
             for string in strings:
-                found = set(_PLACEHOLDER.findall(string))
-                # A plural form may name its number in words, e.g. "one device"
-                plural_in_words = len(ids) > 1 and found == expected - {"n"}
-                if string and found != expected and not plural_in_words:
+                if not fits_placeholders(ids, string):
                     wrong.append(f"{ids[0]!r}: {string!r}")
         assert not wrong
 

@@ -76,6 +76,17 @@ class TestServerMarker:
         called_first = implementations[implementations.index(marking[0]) :]
         assert all(implementation.tryfirst for implementation in called_first)
 
+    def test_parallel_runs_keep_the_group_on_one_worker(
+        self, request: pytest.FixtureRequest
+    ) -> None:
+        """``addopts`` sets ``--dist loadgroup``: a plain ``pytest -n ...`` honours the group.
+
+        pytest-xdist distributes ``-n`` runs by ``load`` otherwise, which ignores
+        ``xdist_group``. A worker gets ``dist = "no"`` and the decision as ``loadgroup``.
+        """
+        config = request.config
+        assert config.getoption("dist") == "loadgroup" or config.getoption("loadgroup", False)
+
     def test_no_unmarked_server_test_is_selected(self, request: pytest.FixtureRequest) -> None:
         """Every selected test of this session that uses xprocess carries both markers.
 

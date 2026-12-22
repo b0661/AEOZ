@@ -35,6 +35,11 @@ export_import_directory = (
     else Path("/data")
 )
 
+# Directory of the user data AEOZdash keeps itself, e.g. the translation catalogues of the user:
+# /data/aeozdash in the container and in Home Assistant, where /data persists. The AEOZ
+# application does not handle it.
+user_data_directory = export_import_directory / "aeozdash"
+
 
 class IngressMiddleware(BaseHTTPMiddleware):
     """Middleware to handle Home Assistant Ingress path prefixes.

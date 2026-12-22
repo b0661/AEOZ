@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import uuid
 from collections.abc import Sequence
 from contextlib import contextmanager
 from datetime import datetime
@@ -284,6 +285,24 @@ def chromium() -> Iterator["Browser"]:
 @pytest.fixture
 def is_finalize(request):
     yield bool(request.config.getoption("--finalize"))
+
+
+@pytest.fixture(autouse=True)
+def aeozdash_user_data_directory(
+    tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch
+) -> Iterator[Path]:
+    """Keep the user data of AEOZdash, e.g. user translation catalogues, out of the real one.
+
+    The directory is a fresh path per test; it is created only by the code that writes to it.
+    """
+    from aeoz.applications.aeozdash import context
+    from aeoz.applications.aeozdash.translation import CATALOGUES
+
+    directory = tmp_path_factory.getbasetemp() / "aeozdash-user" / uuid.uuid4().hex
+    monkeypatch.setattr(context, "user_data_directory", directory)
+    CATALOGUES.changed()
+    yield directory
+    CATALOGUES.changed()
 
 
 @pytest.fixture(autouse=True)

@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2026-12-22 20:46+0000\n"
-"PO-Revision-Date: 2026-12-22 20:46+0000\n"
+"POT-Creation-Date: 2026-12-23 03:20+0000\n"
+"PO-Revision-Date: 2026-12-23 03:20+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
 "Language-Team: de <LL@li.org>\n"
@@ -312,95 +312,189 @@ msgstr "Alte Datensätze aus der Datenbank der AEOZ-Anwendung entfernen"
 msgid "Remove old data records from database on the AEOZ application."
 msgstr "Alte Datensätze aus der Datenbank der AEOZ-Anwendung entfernen."
 
-#: aeoz/applications/aeozdash/admin.py
+#: aeoz/applications/aeozdash/admin.py aeoz/applications/aeozdash/configuration.py
+#: aeoz/applications/aeozdash/prediction.py
+#, python-brace-format
+msgid "Can not retrieve configuration from {url}: {error}"
+msgstr "Die Konfiguration kann nicht von {url} abgerufen werden: {error}"
+
+#: aeoz/applications/aeozdash/admintranslations.py
 msgid "source language"
 msgstr "Ausgangssprache"
 
-#: aeoz/applications/aeozdash/admin.py
+#: aeoz/applications/aeozdash/admintranslations.py
 #, python-brace-format
 msgid "{n} guess needs a check"
 msgid_plural "{n} guesses need a check"
 msgstr[0] "{n} Vorschlag muss geprüft werden"
 msgstr[1] "{n} Vorschläge müssen geprüft werden"
 
-#: aeoz/applications/aeozdash/admin.py
+#: aeoz/applications/aeozdash/admintranslations.py
+#, python-brace-format
+msgid "{n} text of yours"
+msgid_plural "{n} texts of yours"
+msgstr[0] "{n} Text von dir"
+msgstr[1] "{n} Texte von dir"
+
+#: aeoz/applications/aeozdash/admintranslations.py
+msgid "Edit on GitHub"
+msgstr "Auf GitHub bearbeiten"
+
+#: aeoz/applications/aeozdash/admintranslations.py
 #, python-brace-format
 msgid "{translated} of {total} ({percent} %)"
 msgstr "{translated} von {total} ({percent} %)"
 
-#: aeoz/applications/aeozdash/admin.py
-msgid "All texts are translated."
-msgstr "Alle Texte sind übersetzt."
-
-#: aeoz/applications/aeozdash/admin.py
-msgid "English text"
-msgstr "Englischer Text"
-
-#: aeoz/applications/aeozdash/admin.py
-msgid "Guess to check"
-msgstr "Zu prüfender Vorschlag"
-
-#: aeoz/applications/aeozdash/admin.py
-msgid "Used in"
-msgstr "Verwendet in"
-
-#: aeoz/applications/aeozdash/admin.py
-msgid "Comment"
-msgstr "Kommentar"
-
-#: aeoz/applications/aeozdash/admin.py
-#, python-brace-format
-msgid "{n} more text is not shown: download the catalogue for all of them."
-msgid_plural "{n} more texts are not shown: download the catalogue for all of them."
-msgstr[0] "{n} weiterer Text wird nicht angezeigt: Lade den Katalog herunter, um alle zu sehen."
-msgstr[1] "{n} weitere Texte werden nicht angezeigt: Lade den Katalog herunter, um alle zu sehen."
-
-#: aeoz/applications/aeozdash/admin.py
+#: aeoz/applications/aeozdash/admintranslations.py
 #, python-brace-format
 msgid "Languages: {languages}"
 msgstr "Sprachen: {languages}"
 
-#: aeoz/applications/aeozdash/admin.py aeoz/applications/aeozdash/components.py
+#: aeoz/applications/aeozdash/admintranslations.py aeoz/applications/aeozdash/components.py
 msgid "Language"
 msgstr "Sprache"
 
-#: aeoz/applications/aeozdash/admin.py
+#: aeoz/applications/aeozdash/admintranslations.py
 msgid "Translated"
 msgstr "Übersetzt"
 
-#: aeoz/applications/aeozdash/admin.py
+#: aeoz/applications/aeozdash/admintranslations.py
 msgid "State"
 msgstr "Stand"
 
-#: aeoz/applications/aeozdash/admin.py
+#: aeoz/applications/aeozdash/admintranslations.py
 msgid "Download"
 msgstr "Herunterladen"
 
-#: aeoz/applications/aeozdash/admin.py
+#: aeoz/applications/aeozdash/admintranslations.py
 msgid ""
-"Translations are edited outside AEOZdash: download a catalogue, translate it with a gettext "
-"editor such as Poedit and send it back."
+"Translate in the card below: AEOZdash shows the texts you save at once. Share them on GitHub so "
+"that AEOZ ships them, or edit a catalogue with GitHub's web editor or a gettext editor such as "
+"Poedit."
 msgstr ""
-"Übersetzungen werden außerhalb von AEOZdash bearbeitet: Lade einen Katalog herunter, übersetze "
-"ihn mit einem gettext-Editor wie Poedit und schicke ihn zurück."
+"Übersetze in der Karte unten: AEOZdash zeigt die Texte, die du speicherst, sofort an. Teile sie "
+"auf GitHub, damit AEOZ sie mitliefert, oder bearbeite einen Katalog mit dem Web-Editor von GitHub"
+" oder einem gettext-Editor wie Poedit."
 
-#: aeoz/applications/aeozdash/admin.py
+#: aeoz/applications/aeozdash/admintranslations.py
 msgid "Translation guide"
 msgstr "Übersetzungsanleitung"
 
-#: aeoz/applications/aeozdash/admin.py
+#: aeoz/applications/aeozdash/admintranslations.py
 msgid "Send a translation"
 msgstr "Übersetzung einsenden"
 
-#: aeoz/applications/aeozdash/admin.py
-msgid "Texts without translation"
-msgstr "Texte ohne Übersetzung"
-
-#: aeoz/applications/aeozdash/admin.py aeoz/applications/aeozdash/configuration.py
-#: aeoz/applications/aeozdash/prediction.py
+#: aeoz/applications/aeozdash/admintranslations.py
 #, python-brace-format
-msgid "Can not retrieve configuration from {url}: {error}"
-msgstr "Die Konfiguration kann nicht von {url} abgerufen werden: {error}"
+msgid "Keep the placeholders {names}."
+msgstr "Behalte die Platzhalter {names} bei."
+
+#: aeoz/applications/aeozdash/admintranslations.py
+msgid "Translation"
+msgstr "Übersetzung"
+
+#: aeoz/applications/aeozdash/admintranslations.py
+#, python-brace-format
+msgid "n = {n}"
+msgstr "n = {n}"
+
+#: aeoz/applications/aeozdash/admintranslations.py
+msgid "Needs a check"
+msgstr "Muss geprüft werden"
+
+#: aeoz/applications/aeozdash/admintranslations.py
+msgid "Show all texts"
+msgstr "Alle Texte anzeigen"
+
+#: aeoz/applications/aeozdash/admintranslations.py
+msgid "Language code, e.g. fr"
+msgstr "Sprachcode, z. B. fr"
+
+#: aeoz/applications/aeozdash/admintranslations.py
+msgid "Language code"
+msgstr "Sprachcode"
+
+#: aeoz/applications/aeozdash/admintranslations.py
+msgid "Start a new language"
+msgstr "Neue Sprache beginnen"
+
+#: aeoz/applications/aeozdash/admintranslations.py
+msgid "Catalogue file"
+msgstr "Katalogdatei"
+
+#: aeoz/applications/aeozdash/admintranslations.py
+msgid "Import a file"
+msgstr "Datei importieren"
+
+#: aeoz/applications/aeozdash/admintranslations.py
+msgid "Leave the texts you entered? Texts you did not save are lost."
+msgstr "Die eingegebenen Texte verlassen? Nicht gespeicherte Texte gehen verloren."
+
+#: aeoz/applications/aeozdash/admintranslations.py
+msgid "Opens a GitHub issue containing your saved translations."
+msgstr "Öffnet ein GitHub-Issue mit deinen gespeicherten Übersetzungen."
+
+#: aeoz/applications/aeozdash/admintranslations.py
+msgid ""
+"Your translations are too large to include automatically. Download the translation and attach the"
+" file to the GitHub issue."
+msgstr ""
+"Deine Übersetzungen sind für die automatische Übernahme zu groß. Lade die Übersetzung herunter "
+"und hänge die Datei an das GitHub-Issue an."
+
+#: aeoz/applications/aeozdash/admintranslations.py aeoz/applications/aeozdash/profile.py
+msgid "Share"
+msgstr "Teilen"
+
+#: aeoz/applications/aeozdash/admintranslations.py aeoz/applications/aeozdash/profile.py
+#, python-brace-format
+msgid "Share on GitHub. {hint}"
+msgstr "Auf GitHub teilen. {hint}"
+
+#: aeoz/applications/aeozdash/admintranslations.py
+#, python-brace-format
+msgid ""
+"Save keeps your texts in AEOZdash ({path}) and shows them at once. Share sends them to the AEOZ "
+"project on GitHub, so that AEOZ ships them for everyone. Tick \"Needs a check\" for a translation"
+" you are not sure about: AEOZdash does not show it."
+msgstr ""
+"Speichern behält deine Texte in AEOZdash ({path}) und zeigt sie sofort an. Teilen schickt sie an "
+"das AEOZ-Projekt auf GitHub, damit AEOZ sie für alle mitliefert. Kreuze „Muss geprüft werden“ bei"
+" einer Übersetzung an, bei der du unsicher bist: AEOZdash zeigt sie nicht an."
+
+#: aeoz/applications/aeozdash/admintranslations.py aeoz/applications/aeozdash/components.py
+#: aeoz/applications/aeozdash/plan.py aeoz/applications/aeozdash/profile.py
+msgid "Save"
+msgstr "Speichern"
+
+#: aeoz/applications/aeozdash/admintranslations.py
+msgid "Download translation"
+msgstr "Übersetzung herunterladen"
+
+#: aeoz/applications/aeozdash/admintranslations.py
+msgid "Delete your translations"
+msgstr "Deine Übersetzungen löschen"
+
+#: aeoz/applications/aeozdash/admintranslations.py
+#, python-brace-format
+msgid "Delete your translations into {language}? AEOZdash shows the packaged texts again."
+msgstr "Deine Übersetzungen für {language} löschen? AEOZdash zeigt wieder die mitgelieferten Texte."
+
+#: aeoz/applications/aeozdash/admintranslations.py
+msgid "All texts are translated."
+msgstr "Alle Texte sind übersetzt."
+
+#: aeoz/applications/aeozdash/admintranslations.py
+msgid "English text"
+msgstr "Englischer Text"
+
+#: aeoz/applications/aeozdash/admintranslations.py
+msgid "Used in"
+msgstr "Verwendet in"
+
+#: aeoz/applications/aeozdash/admintranslations.py
+msgid "Translate"
+msgstr "Übersetzen"
 
 #: aeoz/applications/aeozdash/components.py
 msgid "Scrollable content"
@@ -499,11 +593,6 @@ msgstr "{start}  ·  +{duration}  oder  bis {end}"
 #: aeoz/applications/aeozdash/mapcard.py
 msgid "Confirm delete"
 msgstr "Löschen bestätigen"
-
-#: aeoz/applications/aeozdash/components.py aeoz/applications/aeozdash/plan.py
-#: aeoz/applications/aeozdash/profile.py
-msgid "Save"
-msgstr "Speichern"
 
 #: aeoz/applications/aeozdash/components.py
 msgid "e.g. 08:00"
@@ -1007,6 +1096,24 @@ msgstr "Über"
 #: aeoz/applications/aeozdash/main.py
 msgid "Unsupported language"
 msgstr "Diese Sprache wird nicht unterstützt"
+
+#: aeoz/applications/aeozdash/main.py
+#, python-brace-format
+msgid "Imported: {n} text of yours is saved."
+msgid_plural "Imported: {n} texts of yours are saved."
+msgstr[0] "Importiert: {n} Text von dir ist gespeichert."
+msgstr[1] "Importiert: {n} Texte von dir sind gespeichert."
+
+#: aeoz/applications/aeozdash/main.py
+#, python-brace-format
+msgid "Saved: AEOZdash shows your translations now ({n} text of yours)."
+msgid_plural "Saved: AEOZdash shows your translations now ({n} texts of yours)."
+msgstr[0] "Gespeichert: AEOZdash zeigt jetzt deine Übersetzungen ({n} Text von dir)."
+msgstr[1] "Gespeichert: AEOZdash zeigt jetzt deine Übersetzungen ({n} Texte von dir)."
+
+#: aeoz/applications/aeozdash/main.py
+msgid "Deleted: AEOZdash shows the packaged texts again."
+msgstr "Gelöscht: AEOZdash zeigt wieder die mitgelieferten Texte."
 
 #: aeoz/applications/aeozdash/mapcard.py
 msgid "name (required)"
@@ -1827,15 +1934,6 @@ msgid "Opens a GitHub issue containing this profile."
 msgstr "Öffnet ein GitHub-Issue mit diesem Profil."
 
 #: aeoz/applications/aeozdash/profile.py
-msgid "Share"
-msgstr "Teilen"
-
-#: aeoz/applications/aeozdash/profile.py
-#, python-brace-format
-msgid "Share on GitHub. {hint}"
-msgstr "Auf GitHub teilen. {hint}"
-
-#: aeoz/applications/aeozdash/profile.py
 #, python-brace-format
 msgid "The profile name '{name}' is reserved."
 msgstr "Der Profilname „{name}“ ist reserviert."
@@ -1927,6 +2025,48 @@ msgstr "Profil {label}"
 #, python-brace-format
 msgid "No {label} profiles available."
 msgstr "Keine Profile dieses Typs verfügbar ({label})."
+
+#: aeoz/applications/aeozdash/translationcoverage.py
+msgid "English is the source language, choose another one."
+msgstr "Englisch ist die Ausgangssprache, wähle eine andere."
+
+#: aeoz/applications/aeozdash/translationcoverage.py
+#, python-brace-format
+msgid "'{code}' is no lowercase ISO 639 language code, such as 'fr'."
+msgstr "'{code}' ist kein kleingeschriebener ISO-639-Sprachcode wie 'fr'."
+
+#: aeoz/applications/aeozdash/translationcoverage.py
+#, python-brace-format
+msgid "'{code}' is no known language."
+msgstr "'{code}' ist keine bekannte Sprache."
+
+#: aeoz/applications/aeozdash/translationcoverage.py
+msgid "Choose a catalogue file (.po) to import."
+msgstr "Wähle eine Katalogdatei (.po) zum Importieren."
+
+#: aeoz/applications/aeozdash/translationcoverage.py
+#, python-brace-format
+msgid "The file is larger than {size} KiB."
+msgstr "Die Datei ist größer als {size} KiB."
+
+#: aeoz/applications/aeozdash/translationcoverage.py
+#, python-brace-format
+msgid "The file is no gettext catalogue: {error}"
+msgstr "Die Datei ist kein gettext-Katalog: {error}"
+
+#: aeoz/applications/aeozdash/translationcoverage.py
+msgid "The file names no language in its header."
+msgstr "Die Datei nennt in ihrem Kopf keine Sprache."
+
+#: aeoz/applications/aeozdash/translationcoverage.py
+#, python-brace-format
+msgid "The translation cannot be saved in {path}: {error}"
+msgstr "Die Übersetzung kann nicht in {path} gespeichert werden: {error}"
+
+#: aeoz/applications/aeozdash/translationcoverage.py
+#, python-brace-format
+msgid "The translation cannot be removed from {path}: {error}"
+msgstr "Die Übersetzung kann nicht aus {path} entfernt werden: {error}"
 
 #: aeoz/applications/aeozdash/viewstate.py
 msgid "Configuration (read-only)"

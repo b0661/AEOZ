@@ -42,6 +42,7 @@ from aeoz.applications.aeozdash.plan import Plan
 from aeoz.applications.aeozdash.prediction import Prediction
 from aeoz.applications.aeozdash.profile import Profile
 from aeoz.applications.aeozdash.theme import aeozdash_headers
+from aeoz.applications.aeozdash.viewstate import VisitorView, VisitorViews
 from aeoz.applications.aeozdash.wizard import Wizard
 from aeoz.core.coreabc import get_config
 from aeoz.core.logabc import LOGGING_LEVELS
@@ -268,6 +269,18 @@ logger.info(
 # Client of the AEOZ application, shared by all pages
 aeoz_client = AeozClient(config_aeozdash["aeoz_host"], config_aeozdash["aeoz_port"])
 
+# View state of the visitors, by the visitor id in their session
+visitor_views = VisitorViews()
+
+
+def visitor_view(request: Request) -> VisitorView:
+    """View state of the visitor of a request.
+
+    Args:
+        request (Request): The incoming FastHTML request, with its session.
+    """
+    return visitor_views.view(request.session)
+
 
 # -------------------------------------------------------------------
 # Routes
@@ -406,7 +419,9 @@ def get_aeozdash_configuration(
     Returns:
         Div: The Config page component.
     """
-    return Configuration(aeoz_client, {"search": search, "dark": dark, "open": open})
+    return Configuration(
+        aeoz_client, {"search": search, "dark": dark, "open": open}, view=visitor_view(request)
+    )
 
 
 @app.put("/aeozdash/configuration")
@@ -422,8 +437,8 @@ def put_aeozdash_configuration(request: Request, data: dict):  # type: ignore
             setup wizard if the update was sent from the wizard.
     """
     if data.get("wizard_step"):
-        return Wizard(aeoz_client, data)
-    return Configuration(aeoz_client, data)
+        return Wizard(aeoz_client, data, view=visitor_view(request))
+    return Configuration(aeoz_client, data, view=visitor_view(request))
 
 
 @app.post("/aeozdash/configuration")
@@ -437,7 +452,7 @@ def post_aeozdash_configuration(request: Request, data: dict):  # type: ignore
     Returns:
         Configuration: The Configuration page component with updated configuration.
     """
-    return Configuration(aeoz_client, data)
+    return Configuration(aeoz_client, data, view=visitor_view(request))
 
 
 @app.get("/aeozdash/profile")
@@ -479,7 +494,7 @@ def get_aeozdash_wizard(request: Request, data: dict):  # type: ignore
     Returns:
         Wizard: The setup wizard page component.
     """
-    return Wizard(aeoz_client, display_parameters(data, "wizard_step"))
+    return Wizard(aeoz_client, display_parameters(data, "wizard_step"), view=visitor_view(request))
 
 
 @app.post("/aeozdash/wizard")
@@ -493,7 +508,7 @@ def post_aeozdash_wizard(request: Request, data: dict):  # type: ignore
     Returns:
         Wizard: The setup wizard page component.
     """
-    return Wizard(aeoz_client, data)
+    return Wizard(aeoz_client, data, view=visitor_view(request))
 
 
 @app.get("/aeozdash/plan")

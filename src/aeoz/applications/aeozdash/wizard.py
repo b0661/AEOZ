@@ -48,6 +48,7 @@ from aeoz.applications.aeozdash.configuration import (
 )
 from aeoz.applications.aeozdash.context import request_url_for
 from aeoz.applications.aeozdash.markdown import Markdown
+from aeoz.applications.aeozdash.viewstate import VisitorView
 from aeoz.config.config import ConfigEOS
 from aeoz.config.readiness import ConfigReadiness
 
@@ -891,6 +892,8 @@ def WizardSteps(current: WizardStep, readiness: Optional[ConfigReadiness]) -> Ca
 def Wizard(
     aeoz: AeozClient,
     data: Optional[dict] = None,
+    *,
+    view: VisitorView,
 ) -> Div:
     """Create the setup wizard page.
 
@@ -899,6 +902,7 @@ def Wizard(
         data (Optional[dict], optional): Request data: the step to show in ``wizard_step`` and
             optionally an ``action`` (``update`` a configuration value, ``add_entry`` or
             ``delete_entry`` of a group, ``save_to_file``).
+        view (VisitorView): View state of the visitor.
 
     Returns:
         Div: The wizard page showing one step.
@@ -910,9 +914,9 @@ def Wizard(
     action = data.get("action")
     try:
         if action == "update":
-            config_update(aeoz, data)
+            config_update(aeoz, data, view)
         elif action in ("add_entry", "delete_entry"):
-            config_entry_change(aeoz, data)
+            config_entry_change(aeoz, data, view)
         elif action == "save_to_file":
             save_status = save_config(aeoz)
 
@@ -941,7 +945,7 @@ def Wizard(
         content.append(Card(_todo_list(step, readiness), header=H3("Status")))
 
     for name in step_config_names(step, config_details):
-        card = config_card(config_details[name], config_details)
+        card = config_card(config_details[name], config_details, view=view)
         if card is not None:
             content.append(card)
 

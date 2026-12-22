@@ -20,7 +20,11 @@ from aeoz.applications.aeozdash.aeozclient import (
 )
 from aeoz.config.config import ConfigEOS, SettingsEOS
 from aeoz.config.readiness import ConfigReadiness
+from aeoz.core.emplan import EnergyManagementPlan
+from aeoz.core.pydantic import PydanticDateTimeDataFrame
+from aeoz.optimization.optimization import OptimizationSolution
 from aeoz.optimization.preparationlog import NO_PREPARATION_LOG_TITLE
+from aeoz.utils.datetimeutil import to_datetime
 
 
 def answer(status: int, body: Any = None, text: str = "", headers: Optional[dict] = None) -> Any:
@@ -268,3 +272,122 @@ class TestAeozClientControl:
     def test_no_picture(self, result: Any) -> None:
         aeoz, _ = client_answering(result)
         assert aeoz.controller_type_picture("sma:energy-meter") is None
+
+
+RUN = "2100-01-01T00:00:00Z"
+LATER_RUN = "2100-01-01T01:00:00Z"
+SNAPSHOT_PARTS = (
+    "/v1/config",
+    "/v1/energy-management/optimization/solution",
+    "/v1/energy-management/plan",
+)
+
+
+def _solution() -> OptimizationSolution:
+    """Optimization solution with one row."""
+    frame = PydanticDateTimeDataFrame(data={RUN: {"load": 1.0}}, dtypes={"load": "float64"})
+    return OptimizationSolution(
+        id="solution",
+        generated_at=to_datetime(RUN),
+        total_losses_energy_wh=0.0,
+        total_revenues_amt=0.0,
+        total_costs_amt=0.0,
+        fitness_score={0.0},
+        prediction=frame,
+        solution=frame,
+    )
+
+
+class SnapshotTransport:
+    """Stand-in for the AEOZ application: the health names the runs in turn."""
+
+    def __init__(self, *runs: Optional[str]) -> None:
+        self.runs = list(runs)
+        self.paths: list[str] = []
+        self.fail: Optional[str] = None
+        self.answers = {
+            "/v1/config": SettingsEOS().model_dump(mode="json"),
+            "/v1/energy-management/optimization/solution": _solution().model_dump(mode="json"),
+            "/v1/energy-management/plan": EnergyManagementPlan(
+                id="plan", generated_at=to_datetime(RUN), instructions=[]
+            ).model_dump(mode="json"),
+        }
+
+    def request(self, method: str, url: str, **kwargs: Any) -> Any:
+        """Answer the request; record its path."""
+        path = url.removeprefix("http://localhost:8603")
+        self.paths.append(path)
+        if path == self.fail:
+            return answer(500, {"detail": "boom"})
+        if path == "/v1/health":
+            return answer(
+                200, {"status": "alive", "energy-management": {"last_run_datetime": self.runs.pop(0)}}
+            )
+        if path.startswith("/v1/config/"):
+            return answer(200, {"general": {"latitude": 1.5}})
+        return answer(200, self.answers[path])
+
+    def taken(self) -> list[str]:
+        """Paths requested since the last call."""
+        paths, self.paths = self.paths, []
+        return paths
+
+
+class TestAeozClientSnapshot:
+    def test_first_snapshot_reads_everything(self) -> None:
+        transport = SnapshotTransport(RUN)
+        snapshot = AeozClient("localhost", 8603, transport).snapshot()
+        assert transport.taken() == ["/v1/health", *SNAPSHOT_PARTS]
+        assert isinstance(snapshot.config, SettingsEOS)
+        assert isinstance(snapshot.solution, OptimizationSolution)
+        assert isinstance(snapshot.plan, EnergyManagementPlan)
+        assert snapshot.last_run_datetime == RUN
+        assert snapshot.refreshed_at.timezone_name == "UTC"
+
+    def test_same_run_reads_only_the_health(self) -> None:
+        transport = SnapshotTransport(RUN, RUN)
+        aeoz = AeozClient("localhost", 8603, transport)
+        first = aeoz.snapshot()
+        transport.taken()
+        second = aeoz.snapshot()
+        assert transport.taken() == ["/v1/health"]
+        assert second.plan is first.plan
+        assert second.refreshed_at == first.refreshed_at
+
+    @pytest.mark.parametrize("runs", [(RUN, LATER_RUN), (None, None)], ids=["new-run", "no-run"])
+    def test_new_run_or_no_run_reads_again(self, runs: tuple[Optional[str], ...]) -> None:
+        transport = SnapshotTransport(*runs)
+        aeoz = AeozClient("localhost", 8603, transport)
+        aeoz.snapshot()
+        transport.taken()
+        aeoz.snapshot()
+        assert transport.taken() == ["/v1/health", *SNAPSHOT_PARTS]
+
+    def test_a_configuration_change_is_taken_over(self) -> None:
+        transport = SnapshotTransport(RUN, RUN)
+        aeoz = AeozClient("localhost", 8603, transport)
+        aeoz.snapshot()
+        aeoz.set_config("general.latitude", 1.5)
+        transport.taken()
+        snapshot = aeoz.snapshot()
+        assert transport.taken() == ["/v1/health"]
+        assert snapshot.config.general is not None and snapshot.config.general.latitude == 1.5
+
+    @pytest.mark.parametrize(
+        "path, part",
+        [
+            ("/v1/config", "configuration"),
+            ("/v1/energy-management/optimization/solution", "optimization solution"),
+            ("/v1/energy-management/plan", "plan"),
+        ],
+    )
+    def test_an_error_names_the_part(self, path: str, part: str) -> None:
+        transport = SnapshotTransport(RUN)
+        transport.fail = path
+        with pytest.raises(AeozClientError, match=f"Can not retrieve the {part}: 500: boom") as info:
+            AeozClient("localhost", 8603, transport).snapshot()
+        assert info.value.status_code == 500
+
+    def test_unreachable(self, aeoz_offline: AeozClient) -> None:
+        with pytest.raises(AeozClientError, match="not reachable"):
+            aeoz_offline.snapshot()

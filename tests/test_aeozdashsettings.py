@@ -1,14 +1,12 @@
 """Tests for the AEOZdash settings in the EOS configuration (applications/aeozdash/plan)."""
 
 import re
-from collections.abc import Iterator
 from typing import Optional
 from unittest.mock import MagicMock, patch
 
 import pytest
 from fasthtml.common import to_xml
 
-import aeoz.applications.aeozdash.eosstatus as eosstatus
 from aeoz.applications.aeozdash import plan
 from aeoz.applications.aeozdash.aeozclient import AeozClient
 from aeoz.applications.aeozdash.aeozdashsettings import (
@@ -90,10 +88,9 @@ class TestAEOZdashConfig:
 
 
 @pytest.fixture
-def eosdash_config():
-    """AEOZdash copy of the EOS configuration, restored after the test."""
-    saved = eosstatus.eos_config
-    eosstatus.eos_config = SettingsEOS(
+def plan_settings_config() -> SettingsEOS:
+    """EOS configuration with plan page settings."""
+    return SettingsEOS(
         applications=ApplicationsCommonSettings(
             aeozdash=AEOZdashCommonSettings(
                 plan=AEOZdashPlanSettings(
@@ -105,8 +102,6 @@ def eosdash_config():
             )
         )
     )
-    yield eosstatus.eos_config
-    eosstatus.eos_config = saved
 
 
 def put_response(config: SettingsEOS) -> MagicMock:
@@ -118,42 +113,46 @@ def put_response(config: SettingsEOS) -> MagicMock:
 
 class TestPlanSettings:
     def test_defaults_without_config(self):
-        saved = eosstatus.eos_config
-        eosstatus.eos_config = None
-        try:
-            assert plan.plan_settings().model_dump() == AEOZdashPlanSettings().model_dump()
-            assert plan.plan_option("price_minor_unit") is True
-        finally:
-            eosstatus.eos_config = saved
+        settings = plan.plan_settings(None)
+        assert settings.model_dump() == AEOZdashPlanSettings().model_dump()
+        assert plan.plan_option("price_minor_unit", settings) is True
 
-    def test_settings_from_config(self, eosdash_config):
-        assert plan.solution_column_color("battery1_soc_factor") == "#00FF00"
-        assert plan.plan_mode_label("IDLE") == "Idle"
-        assert plan.device_alias("battery1") == "House battery"
-        assert plan.device_alias("ev11") == "ev11"
-        assert plan.column_label("battery1_soc_factor", ["battery1"]) == "House battery soc_factor"
-        assert plan.plan_option("price_minor_unit") is False
-        assert plan.plan_option("energy_kwh") is True
+    def test_settings_from_config(self, plan_settings_config):
+        settings = plan.plan_settings(plan_settings_config)
+        assert plan.solution_column_color("battery1_soc_factor", settings) == "#00FF00"
+        assert plan.plan_mode_label("IDLE", settings) == "Idle"
+        assert plan.device_alias("battery1", settings) == "House battery"
+        assert plan.device_alias("ev11", settings) == "ev11"
+        assert (
+            plan.column_label("battery1_soc_factor", ["battery1"], settings)
+            == "House battery soc_factor"
+        )
+        assert plan.plan_option("price_minor_unit", settings) is False
+        assert plan.plan_option("energy_kwh", settings) is True
 
-    def test_put_replaces_config(self, eosdash_config):
-        updated = eosdash_config.model_copy(deep=True)
+    def test_put_returns_the_changed_config(self, plan_settings_config):
+        updated = plan_settings_config.model_copy(deep=True)
         updated.applications.aeozdash.plan.price_minor_unit = True
         transport = MagicMock()
         transport.request.return_value = put_response(updated)
-        plan.plan_settings_put(AeozClient("127.0.0.1", 8603, transport), "price_minor_unit", True)
+        changed = plan.plan_settings_put(
+            AeozClient("127.0.0.1", 8603, transport), "price_minor_unit", True
+        )
         transport.request.assert_called_once_with(
             "PUT",
             f"{SERVER}/v1/config/applications/aeozdash/plan/price_minor_unit",
             timeout=10,
             json=True,
         )
-        assert plan.plan_option("price_minor_unit") is True
+        assert plan.plan_option("price_minor_unit", plan.plan_settings(changed)) is True
 
-    def test_put_failure_keeps_config(self, eosdash_config):
+    def test_put_failure_changes_nothing(self, plan_settings_config):
         transport = MagicMock()
         transport.request.side_effect = OSError("no connection")
-        plan.plan_settings_put(AeozClient("127.0.0.1", 8603, transport), "price_minor_unit", True)
-        assert plan.plan_option("price_minor_unit") is False
+        assert (
+            plan.plan_settings_put(AeozClient("127.0.0.1", 8603, transport), "price_minor_unit", True)
+            is None
+        )
 
     @pytest.mark.parametrize(
         "data, key, value",
@@ -177,9 +176,9 @@ class TestPlanSettings:
             ({"action": "alias", "renderer": "mode_IDLE", "alias": ""}, "alias", {}),
         ],
     )
-    def test_solution_settings_action(self, eosdash_config, data, key, value):
+    def test_solution_settings_action(self, plan_settings_config, data, key, value):
         with patch.object(plan, "plan_settings_put") as put:
-            plan.solution_settings_action(AEOZ, data)
+            plan.solution_settings_action(AEOZ, data, plan.plan_settings(plan_settings_config))
         put.assert_called_once_with(AEOZ, key, value)
 
     @pytest.mark.parametrize(
@@ -192,9 +191,9 @@ class TestPlanSettings:
             {"action": "color", "color": "#ABCDEF"},
         ],
     )
-    def test_solution_settings_action_invalid(self, eosdash_config, data):
+    def test_solution_settings_action_invalid(self, plan_settings_config, data):
         with patch.object(plan, "plan_settings_put") as put:
-            plan.solution_settings_action(AEOZ, data)
+            plan.solution_settings_action(AEOZ, data, plan.plan_settings(plan_settings_config))
         put.assert_not_called()
 
 
@@ -275,79 +274,99 @@ def _plan_without_instructions() -> EnergyManagementPlan:
 class TestPlanLastRun:
     """The Plan page with the last run time that the health answer of the AEOZ application names."""
 
-    @pytest.fixture
-    def plan_cache(self) -> Iterator[None]:
-        """Cached configuration, solution and plan of the Plan page, without a health answer."""
-        saved = (
-            eosstatus.eos_config,
-            eosstatus.eos_solution,
-            eosstatus.eos_plan,
-            eosstatus.eos_health,
-        )
-        eosstatus.eos_config = SettingsEOS()
-        eosstatus.eos_solution = _three_row_solution()
-        eosstatus.eos_plan = _plan_without_instructions()
-        eosstatus.eos_health = None
-        yield
-        (
-            eosstatus.eos_config,
-            eosstatus.eos_solution,
-            eosstatus.eos_plan,
-            eosstatus.eos_health,
-        ) = saved
-
     @pytest.mark.parametrize(
-        "health, expected",
+        "last_run, expected",
         [
-            pytest.param(None, "unknown", id="no-health-answer"),
-            pytest.param(_health(None), "unknown", id="no-run"),
-            pytest.param(_health("2100-01-01T01:00:00Z"), "2100-01-01T01:00:00Z", id="run"),
+            pytest.param(None, "unknown", id="no-run"),
+            pytest.param("2100-01-01T01:00:00Z", "2100-01-01T01:00:00Z", id="run"),
         ],
     )
-    def test_chart_title(
-        self, plan_cache: None, health: Optional[HealthAnswer], expected: str
-    ) -> None:
+    def test_chart_title(self, last_run: Optional[str], expected: str) -> None:
         """The title of the solution chart names the last run, or `unknown`."""
-        eosstatus.eos_health = health
-        xml = to_xml(plan.SolutionCard(_three_row_solution(), SettingsEOS(), None))
+        xml = to_xml(
+            plan.SolutionCard(
+                _three_row_solution(),
+                SettingsEOS(),
+                None,
+                view=plan.PlanView(),
+                plan=None,
+                last_run_datetime=last_run,
+            )
+        )
         title = re.search(r'Optimization Solution - last run: ([^"<]*)', xml)
         assert title is not None
         assert title.group(1) == expected
 
     @pytest.mark.parametrize(
-        "health, fetches",
+        "first, second, fetches",
         [
-            pytest.param(None, True, id="no-health-answer"),
-            pytest.param(_health(None), True, id="no-run"),
-            pytest.param(_health("2099-12-31T23:00:00Z"), False, id="run-before-plan"),
-            pytest.param(_health(GENERATED_AT), False, id="run-with-plan"),
-            pytest.param(_health("2100-01-01T01:00:00Z"), True, id="run-after-plan"),
+            pytest.param(None, None, True, id="no-run"),
+            pytest.param(GENERATED_AT, GENERATED_AT, False, id="same-run"),
+            pytest.param(GENERATED_AT, "2100-01-01T01:00:00Z", True, id="later-run"),
         ],
     )
-    def test_fetches_again(
-        self, plan_cache: None, health: Optional[HealthAnswer], fetches: bool
+    def test_reads_the_plan_again_for_a_new_run(
+        self, first: Optional[str], second: Optional[str], fetches: bool
     ) -> None:
-        """The page asks the AEOZ application again without a health answer, without a run, or for a later run."""
-        eosstatus.eos_health = health
-        responses = {
-            f"{SERVER}/v1/config": _get_response(SettingsEOS()),
-            f"{SERVER}/v1/energy-management/optimization/solution": _get_response(
-                _three_row_solution()
-            ),
-            f"{SERVER}/v1/energy-management/plan": _get_response(_plan_without_instructions()),
-        }
-        # The page always reads the parameter preparation log; it is not part of the plan.
-        preparation_log = f"{SERVER}/v1/energy-management/optimization/preparation-log"
-        no_log = MagicMock(status_code=404)
-        no_log.json.return_value = {"title": NO_PREPARATION_LOG_TITLE}
-        transport = MagicMock()
-        transport.request.side_effect = lambda method, url, **_: (
-            no_log if url == preparation_log else responses[url]
-        )
-        to_xml(plan.Plan(AeozClient("127.0.0.1", 8603, transport), None))
-        fetched = [
-            call.args[1]
-            for call in transport.request.call_args_list
-            if call.args[1] != preparation_log
-        ]
-        assert fetched == (list(responses) if fetches else [])
+        """Without the footer polled before, the page reads the plan; again only for a new run."""
+        transport, responses, preparation_log = _plan_transport(_health(first), _health(second))
+        aeoz = AeozClient("127.0.0.1", 8603, transport)
+
+        def fetched() -> list[str]:
+            urls = [
+                call.args[1]
+                for call in transport.request.call_args_list
+                if call.args[1] != preparation_log
+            ]
+            transport.request.reset_mock()
+            return urls
+
+        html = to_xml(plan.Plan(aeoz, None))
+        assert "Optimization Solution" in html
+        assert fetched() == list(responses)
+        to_xml(plan.Plan(aeoz, None))
+        assert fetched() == (list(responses) if fetches else [f"{SERVER}/v1/health"])
+
+    def test_open_sections_belong_to_the_request(self) -> None:
+        """An element is open only while the request says so; nothing is kept for others."""
+        transport, _, _ = _plan_transport(_health(GENERATED_AT), _health(GENERATED_AT))
+        aeoz = AeozClient("127.0.0.1", 8603, transport)
+        opened = to_xml(plan.Plan(aeoz, {"open": plan.SOLUTION_TOTALS_ID}))
+        # A page load sends no open state; the earlier request must not leak into it.
+        closed = to_xml(plan.Plan(aeoz, None))
+        assert _is_open(opened, plan.SOLUTION_TOTALS_ID)
+        assert not _is_open(closed, plan.SOLUTION_TOTALS_ID)
+
+
+def _is_open(html: str, element_id: str) -> bool:
+    """Whether the element with the id is an open ``details`` element."""
+    tag = re.search(rf'<details[^>]*id="{element_id}"[^>]*>', html)
+    assert tag is not None, element_id
+    return re.search(r"\sopen(\s|=|>)", tag.group(0)) is not None
+
+
+def _plan_transport(*health: HealthAnswer) -> tuple[MagicMock, dict[str, MagicMock], str]:
+    """Transport for the Plan page: the health answers in turn, no preparation log.
+
+    Returns:
+        The transport, the answers of the snapshot by URL, and the URL of the preparation log.
+    """
+    health_answer = MagicMock(status_code=200)
+    health_answer.json.side_effect = list(health)
+    responses = {
+        f"{SERVER}/v1/health": health_answer,
+        f"{SERVER}/v1/config": _get_response(SettingsEOS()),
+        f"{SERVER}/v1/energy-management/optimization/solution": _get_response(
+            _three_row_solution()
+        ),
+        f"{SERVER}/v1/energy-management/plan": _get_response(_plan_without_instructions()),
+    }
+    # The page always reads the parameter preparation log; it is not part of the plan.
+    preparation_log = f"{SERVER}/v1/energy-management/optimization/preparation-log"
+    no_log = MagicMock(status_code=404)
+    no_log.json.return_value = {"title": NO_PREPARATION_LOG_TITLE}
+    transport = MagicMock()
+    transport.request.side_effect = lambda method, url, **_: (
+        no_log if url == preparation_log else responses[url]
+    )
+    return transport, responses, preparation_log

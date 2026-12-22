@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 from fasthtml.common import to_xml
 
 from aeoz.applications.aeozdash.aeozclient import AeozClient
+from aeoz.applications.aeozdash.viewstate import VisitorView
 from aeoz.config.config import ConfigEOS
 
 BATTERY: dict[str, Any] = {"device_id": "bat1", "min_soc_percentage": 10}
@@ -102,14 +103,15 @@ def dashboard(
     """The dashboard talking to the in-process EOS: returns the remembered result of a change."""
     configuration = application.configuration
     aeoz = AeozClient("localhost", 8603, transport)
-    monkeypatch.setattr(configuration, "config_update_latest", {})
+    view = VisitorView()
 
     def change(data: dict[str, Any]) -> dict[str, Any]:
-        configuration.config_entry_change(aeoz, data)
-        return dict(configuration.config_update_latest[data["key"]])
+        configuration.config_entry_change(aeoz, data, view)
+        return dict(view.config_update_latest[data["key"]])
 
     change.sent = transport.sent  # type: ignore[attr-defined]
     change.aeoz = aeoz  # type: ignore[attr-defined]
+    change.view = view  # type: ignore[attr-defined]
     return change
 
 
@@ -122,8 +124,9 @@ def update(
     configuration = application.configuration
 
     def change(data: dict[str, Any]) -> dict[str, Any]:
-        configuration.config_update(dashboard.aeoz, data)  # type: ignore[attr-defined]
-        return dict(configuration.config_update_latest[data["key"]])
+        view = dashboard.view  # type: ignore[attr-defined]
+        configuration.config_update(dashboard.aeoz, data, view)  # type: ignore[attr-defined]
+        return dict(view.config_update_latest[data["key"]])
 
     change.sent = dashboard.sent  # type: ignore[attr-defined]
     return change
@@ -370,11 +373,11 @@ class TestEdgeCases:
     ) -> None:
         wizard = application.wizard
         changes: list[dict[str, Any]] = []
-        monkeypatch.setattr(wizard, "config_entry_change", lambda aeoz, data: changes.append(data))
+        monkeypatch.setattr(wizard, "config_entry_change", lambda aeoz, data, view: changes.append(data))
         monkeypatch.setattr(wizard, "get_config", lambda aeoz: {})
         data = {"wizard_step": "pv", "action": "add_entry", "key": "pvforecast.planes", "entry": "{}"}
 
-        wizard.Wizard(aeoz_offline, data)
+        wizard.Wizard(aeoz_offline, data, view=VisitorView())
 
         assert changes == [data]
 

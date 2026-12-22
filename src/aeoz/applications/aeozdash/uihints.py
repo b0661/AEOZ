@@ -11,13 +11,13 @@ Typical usage in ``configuration.py``::
 
     hint = UI_HINTS.get(config["name"])
     if hint and hint.form == "items":
-        rows.append(ConfigItemsCard(config, hint, config_details, config_update_latest))
+        rows.append(ConfigItemsCard(config, hint, config_details, view.config_update_latest))
     elif not config["deprecated"]:
         update_form_factory = resolve_form_factory(hint, config_details) if hint else None
         rows.append(ConfigCard(..., update_form_factory))
 
 ``ConfigItemsCard`` must live in ``configuration.py`` because it depends on
-``create_config_details`` and ``config_update_latest``.  This module only
+``create_config_details`` and the latest change results of the visitor.  This module only
 carries the *data* that drives it.
 """
 

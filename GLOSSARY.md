@@ -34,6 +34,18 @@ The module of AEOZdash through which AEOZdash, as a client of the AEOZ applicati
 REST API (`aeoz.applications.aeozdash.aeozclient`, ADR 0019).
 _Avoid_: EOS client, EOS server, dash requests
 
+**AEOZ application snapshot**:
+What AEOZdash knows about the AEOZ application at one moment: health, configuration,
+optimization solution and plan (`AeozClient.snapshot()`, ADR 0020). It is read again only for a
+new energy management run.
+_Avoid_: EOS status, eosstatus
+
+**Visitor view state**:
+What one visitor of AEOZdash has open, shown or just changed. AEOZdash keeps it on the server
+for each visitor; the session cookie carries only the visitor id
+(`aeoz.applications.aeozdash.viewstate`, ADR 0020).
+_Avoid_: global UI state, session state
+
 **Akkudoktor-EOS**:
 The parent project that AEOZ is a fork of (https://github.com/Akkudoktor-EOS/EOS).
 

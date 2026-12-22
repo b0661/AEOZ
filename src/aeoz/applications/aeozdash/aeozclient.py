@@ -12,7 +12,8 @@ REST routes of the AEOZ application, so they cover the client and the API togeth
 """
 
 import threading
-from typing import Any, Callable, Optional, Protocol, Union
+from dataclasses import dataclass, replace
+from typing import Any, Callable, Optional, Protocol, TypeVar, Union
 from urllib.parse import quote
 
 import httpx
@@ -26,6 +27,9 @@ from aeoz.core.emplan import EnergyManagementPlan
 from aeoz.core.pydantic import PydanticDateTimeSeries, ValidationError
 from aeoz.optimization.optimization import OptimizationSolution
 from aeoz.optimization.preparationlog import NO_PREPARATION_LOG_TITLE, PreparationLog
+from aeoz.utils.datetimeutil import DateTime, to_datetime
+
+T = TypeVar("T")
 
 #: Seconds to wait for an answer of the AEOZ application.
 DEFAULT_TIMEOUT_S = 10.0
@@ -118,6 +122,54 @@ def _problem_title(response: Any) -> Optional[str]:
     return body.get("title") if isinstance(body, dict) else None
 
 
+@dataclass(frozen=True)
+class AeozSnapshot:
+    """What AEOZdash knows about the AEOZ application at one moment.
+
+    Attributes:
+        health: Health of the AEOZ application, e.g. ``status`` and ``energy-management``.
+        config: The whole configuration.
+        solution: Solution of the latest optimization run.
+        plan: The energy management plan of the latest run.
+        refreshed_at: When configuration, solution and plan were read, in UTC.
+    """
+
+    health: dict[str, Any]
+    config: SettingsEOS
+    solution: OptimizationSolution
+    plan: EnergyManagementPlan
+    refreshed_at: DateTime
+
+    @property
+    def last_run_datetime(self) -> Optional[str]:
+        """Time of the latest energy management run, as given by the health; None before one."""
+        return last_run_datetime(self.health)
+
+
+def last_run_datetime(health: dict[str, Any]) -> Optional[str]:
+    """Time of the latest energy management run in a health answer, None if there was none."""
+    energy_management = health.get("energy-management")
+    if not isinstance(energy_management, dict):
+        return None
+    value = energy_management.get("last_run_datetime")
+    return None if value is None else str(value)
+
+
+def _part(what: str, read: Callable[[], T]) -> T:
+    """Read one part of a snapshot; an error names the part.
+
+    Args:
+        what: Name of the part, for people.
+        read: Reads the part.
+    """
+    try:
+        return read()
+    except AeozClientError as exc:
+        raise AeozClientError(
+            f"Can not retrieve the {what}: {exc}", status_code=exc.status_code, detail=exc.detail
+        ) from exc
+
+
 def config_path(key: str) -> str:
     """REST path of a configuration value below ``/v1/config``, from its name.
 
@@ -149,6 +201,8 @@ class AeozClient:
         self._transport: AeozTransport = transport if transport is not None else RequestsTransport()
         self._cec_names: dict[str, tuple[str, ...]] = {}
         self._cec_lock = threading.Lock()
+        self._snapshot: Optional[AeozSnapshot] = None
+        self._snapshot_lock = threading.Lock()
 
     @property
     def base_url(self) -> str:
@@ -156,6 +210,7 @@ class AeozClient:
         return f"http://{self.host}:{self.port}"
 
     def __repr__(self) -> str:
+        """Name the client by the URL of the AEOZ application."""
         return f"AeozClient({self.base_url})"
 
     # ------------------------------------------------------------------
@@ -218,10 +273,19 @@ class AeozClient:
             ) from exc
 
     def _settings(self, response: Any) -> SettingsEOS:
-        """The configuration in an answer, as settings."""
-        return self._model(SettingsEOS, self._json(response))
+        """The configuration in the answer to a change, as settings.
+
+        The snapshot takes it over, so the next snapshot shows the change without reading the
+        configuration again.
+        """
+        settings = self._model(SettingsEOS, self._json(response))
+        with self._snapshot_lock:
+            if self._snapshot is not None:
+                self._snapshot = replace(self._snapshot, config=settings)
+        return settings
 
     def _get(self, path: str, **kwargs: Any) -> Any:
+        """Decoded JSON answer of a GET request."""
         return self._json(self._send("GET", path, **kwargs))
 
     # ------------------------------------------------------------------
@@ -374,6 +438,35 @@ class AeozClient:
     def plan(self) -> EnergyManagementPlan:
         """The current energy management plan."""
         return self._model(EnergyManagementPlan, self._get("/v1/energy-management/plan"))
+
+    def snapshot(self) -> AeozSnapshot:
+        """What the AEOZ application knows now: health, configuration, solution and plan.
+
+        The health is read on every call. Configuration, solution and plan are read again only
+        when the latest energy management run changed since they were read, or while there was
+        no run yet; a configuration change through this client is taken over from its answer.
+        Concurrent calls read them once.
+
+        Raises:
+            AeozClientError: The AEOZ application does not answer, or one of the parts can not
+                be read; the message names the part.
+        """
+        health = self.health()
+        last_run = last_run_datetime(health)
+        with self._snapshot_lock:
+            cached = self._snapshot
+            if cached is not None and last_run is not None and cached.last_run_datetime == last_run:
+                cached = replace(cached, health=health)
+                self._snapshot = cached
+                return cached
+            self._snapshot = AeozSnapshot(
+                health=health,
+                config=_part("configuration", self.settings),
+                solution=_part("optimization solution", self.solution),
+                plan=_part("plan", self.plan),
+                refreshed_at=to_datetime(in_timezone="UTC"),
+            )
+            return self._snapshot
 
     def preparation_log(self) -> Optional[PreparationLog]:
         """Parameter preparation log of the latest optimization run, None while there is none."""

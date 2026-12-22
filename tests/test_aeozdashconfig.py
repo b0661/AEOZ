@@ -8,7 +8,7 @@ import json
 import re
 from html.parser import HTMLParser
 from pathlib import Path
-from typing import Iterator, Literal, Optional, Union
+from typing import Any, Iterator, Literal, Optional, Union
 from unittest.mock import patch
 
 import pytest
@@ -21,7 +21,7 @@ from aeoz.adapter.control import ControlAdapterCommonSettings
 from aeoz.adapter.controllers.byd.bydbatterybox import BydBatteryBoxSettings
 from aeoz.adapter.controllers.sma.smaenergymeter import SmaEnergyMeterSettings
 from aeoz.adapter.controllers.sma.smastpe import SmaStpeSettings
-from aeoz.applications.aeozdash.aeozclient import AeozClient
+from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
 from aeoz.applications.aeozdash.carditems import optional_model_is_on
 from aeoz.applications.aeozdash.components import make_config_update_optional_model_form
 from aeoz.applications.aeozdash.configuration import (
@@ -42,6 +42,7 @@ from aeoz.applications.aeozdash.uihints import (
     resolve_form_factory,
     resolve_item_model,
 )
+from aeoz.applications.aeozdash.viewstate import VisitorView
 from aeoz.config.config import ConfigEOS
 from aeoz.core.pydantic import FieldInfo, PydanticBaseModel, ValidationError
 from aeoz.prediction.pvforecast import PVForecastPlaneSetting
@@ -198,8 +199,11 @@ def _eosdash_app() -> FastHTML:
     return eosdash.app
 
 
-def _render_controllers(config_details: dict[str, dict]) -> str:
-    card = config_card(config_details[CONTROLLERS], config_details)
+def _render_controllers(
+    config_details: dict[str, dict], latest: Optional[dict[str, dict[str, Any]]] = None
+) -> str:
+    view = VisitorView(config_update_latest=latest or {})
+    card = config_card(config_details[CONTROLLERS], config_details, view=view)
     return to_xml(card)
 
 
@@ -341,7 +345,12 @@ class TestControllerConfigCard:
             config_eos, {"inv1": STPE_SETTINGS, "meter1": METER_SETTINGS}
         )
         html = to_xml(
-            config_card(config_details[CONTROLLERS], config_details, f"{CONTROLLERS}.inv1")
+            config_card(
+                config_details[CONTROLLERS],
+                config_details,
+                f"{CONTROLLERS}.inv1",
+                view=VisitorView(),
+            )
         )
         assert _details_is_open(html, f"{CONTROLLERS}.inv1")
         assert not _details_is_open(html, f"{CONTROLLERS}.meter1")
@@ -432,10 +441,7 @@ class TestControllerConfigCard:
     def test_advanced_section_opens_after_a_failed_update(self, config_eos):
         config_details = _controller_config_details(config_eos, {"meter1": METER_SETTINGS})
         latest = {CONTROLLERS: {"error": "Can not set: boom", "value": "{}", "open": True}}
-        with patch.dict(
-            "aeoz.applications.aeozdash.configuration.config_update_latest", latest, clear=True
-        ):
-            html = _render_controllers(config_details)
+        html = _render_controllers(config_details, latest)
         advanced = _details_html_by_id(html, "adapter-control-controllers-advanced")
         assert " open" in advanced.split(">", 1)[0]
         # The error is shown above the section, visible while it is collapsed, too.
@@ -443,14 +449,11 @@ class TestControllerConfigCard:
 
     def test_advanced_section_stays_closed_after_a_later_update(self, config_eos):
         config_details = _controller_config_details(config_eos, {"meter1": METER_SETTINGS})
-        latest = {
+        latest: dict[str, dict[str, Any]] = {
             CONTROLLERS: {"error": "Can not set: boom", "value": "{}", "open": False},
             "general.latitude": {"error": None, "value": "52.5", "open": True},
         }
-        with patch.dict(
-            "aeoz.applications.aeozdash.configuration.config_update_latest", latest, clear=True
-        ):
-            html = _render_controllers(config_details)
+        html = _render_controllers(config_details, latest)
         advanced = _details_html_by_id(html, "adapter-control-controllers-advanced")
         assert " open" not in advanced.split(">", 1)[0]
         assert "boom" in html  # the error is still shown
@@ -459,10 +462,7 @@ class TestControllerConfigCard:
         config_details = _controller_config_details(config_eos, {"inv1": STPE_SETTINGS})
         name = f"{CONTROLLERS}.inv1.pv_curtailment"
         latest = {name: {"error": "Can not set: boom", "value": '{"hold_s": 60}', "open": True}}
-        with patch.dict(
-            "aeoz.applications.aeozdash.configuration.config_update_latest", latest, clear=True
-        ):
-            html = _render_controllers(config_details)
+        html = _render_controllers(config_details, latest)
         # Still off: switching on can be retried, the fields stay hidden.
         assert "adapter-control-controllers-inv1-pv_curtailment-switch-on" in html
         assert "adapter-control-controllers-inv1-pv_curtailment-switch-off" not in html
@@ -546,7 +546,7 @@ class TestOptionalModelSwitch:
                 "optional-model": SampleModel,
             }
         }
-        html = to_xml(config_card(details["a.b"], details))
+        html = to_xml(config_card(details["a.b"], details, view=VisitorView()))
         assert "a-b-switch-on" in html
         assert "default_value" in html  # defaults of the model are written
 
@@ -662,7 +662,7 @@ class TestEmrKeyLists:
             {"measurement": {"grid_import_emr_keys": current, "load_emr_keys": ["load0_emr"]}}
         )
         details = _controller_config_details(config_eos, {"meter1": METER_SETTINGS})
-        return to_xml(config_card(details[self.NAME], details))
+        return to_xml(config_card(details[self.NAME], details, view=VisitorView()))
 
     def test_add_field_takes_any_key_and_suggests_the_known_ones(self, config_eos):
         html = self._render(config_eos, ["grid_import_emr"])
@@ -697,7 +697,7 @@ class TestEmrKeyLists:
     def test_controller_readings_are_picked_from_the_shared_data_keys(self, config_eos):
         details = _controller_config_details(config_eos, {"meter1": METER_SETTINGS})
         name = "adapter.control.grid_import_emr_data_keys"
-        html = to_xml(config_card(details[name], details))
+        html = to_xml(config_card(details[name], details, view=VisitorView()))
         select = _select_html(html, "adapter-control-grid_import_emr_data_keys-add-value-select")
         assert 'value="meter1:grid_import_kwh"' in select  # a pick-list, no free text
         assert "add-value-input" not in html
@@ -873,11 +873,6 @@ class TestAeozConfigurationPage:
         """
         from aeoz.applications.aeozdash import main as aeozdash
 
-        # The page changes these module values. Restore them after the test.
-        monkeypatch.setattr(configuration, "config_update_latest", {})
-        monkeypatch.setitem(
-            configuration.config_visible["config-visible-read-only"], "visible", False
-        )
         values = config_eos.model_dump(mode="json")
         with patch.object(configuration, "get_config", return_value=values):
             yield TestClient(aeozdash.app)
@@ -956,6 +951,30 @@ class TestAeozConfigurationPage:
         response = client.post("/aeozdash/configuration", data=self.VISIBLE_DATA)
         assert response.status_code == 200
         assert ConfigPage(response.text).card_count > hidden_count
+
+    def test_visitors_do_not_share_what_is_shown(self, client: TestClient) -> None:
+        """One visitor showing the read-only cards does not show them to another visitor."""
+        from aeoz.applications.aeozdash import main as aeozdash
+
+        other = TestClient(aeozdash.app)
+        hidden_count = config_page(other).card_count
+        client.post("/aeozdash/configuration", data=self.VISIBLE_DATA)
+        assert config_page(client).card_count > hidden_count
+        assert config_page(other).card_count == hidden_count
+
+    def test_visitors_do_not_share_update_results(self, client: TestClient) -> None:
+        """The result of one visitor's change is shown to that visitor only."""
+        from aeoz.applications.aeozdash import main as aeozdash
+
+        other = TestClient(aeozdash.app)
+        data = {"action": "update", "key": "general.latitude", "value": "north"}
+        with patch.object(
+            AeozClient, "set_config", side_effect=AeozClientError("400: Not a number")
+        ):
+            changed = client.post("/aeozdash/configuration", data=data).text
+        assert "Not a number" in changed
+        assert "Not a number" in client.get("/aeozdash/configuration").text
+        assert "Not a number" not in other.get("/aeozdash/configuration").text
 
     def test_post_with_update_data_updates_eos(self, client: TestClient) -> None:
         """The same data in a POST request sends the update to EOS.

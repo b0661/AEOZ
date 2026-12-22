@@ -11,6 +11,7 @@ from starlette.testclient import TestClient
 
 from aeoz.applications.aeozdash import admin, configuration, context
 from aeoz.applications.aeozdash.aeozclient import AeozClient
+from aeoz.applications.aeozdash.viewstate import VisitorView
 from aeoz.config.config import ConfigEOS
 
 INGRESS = "/api/hassio_ingress/visitor"
@@ -80,7 +81,7 @@ class TestGetRequests:
     ) -> None:
         received: list[dict] = []
 
-        def render(aeoz: Any, data: dict) -> str:
+        def render(aeoz: Any, data: dict, **kwargs: Any) -> str:
             received.append(data)
             return ""
 
@@ -161,7 +162,7 @@ class TestConfigExport:
 
 
 class TestSubmittedSecrets:
-    """All visitors share the remembered updates, so there must not be a secret in them."""
+    """The remembered updates are shown again, so there must not be a secret in them."""
 
     SECRET = "dummy-credential"
 
@@ -195,13 +196,13 @@ class TestSubmittedSecrets:
 
         transport = MagicMock()
         transport.request.side_effect = put
-        monkeypatch.setattr(configuration, "config_update_latest", {})
+        view = VisitorView()
 
         configuration.config_update(
-            AeozClient("localhost", 8603, transport), {"key": key, "value": value}
+            AeozClient("localhost", 8603, transport), {"key": key, "value": value}, view
         )
 
-        latest = configuration.config_update_latest[key]
+        latest = view.config_update_latest[key]
         assert remembered in str(latest["value"])
         assert (latest["error"] is None) == (status == 200)
         if self.SECRET in value:

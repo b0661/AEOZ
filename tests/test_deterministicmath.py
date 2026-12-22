@@ -13,7 +13,7 @@ import scipy.linalg
 from test_thermaldistribution import air, buffered, building, water
 
 from aeoz.thermal.thermaldistribution import _continuous_dynamics
-from aeoz.utils.deterministicmathjit import interpolate_at
+from aeoz.utils.deterministicmathjit import interpolate_at, ordered_matrix_vector_product
 from aeoz.utils import deterministicmath
 from aeoz.utils.deterministicmath import (
     exponential,
@@ -365,3 +365,30 @@ class TestInterpolateAt:
     def test_is_compiled(self) -> None:
         """Numba kernels can only call compiled functions."""
         assert isinstance(interpolate_at, numba.core.registry.CPUDispatcher)
+
+
+class TestOrderedMatrixVectorProduct:
+    """``ordered_matrix_vector_product`` sums each row from the first column to the last."""
+
+    def test_sums_each_row_in_order(self) -> None:
+        rng = np.random.default_rng(67)
+        for rows, columns in [(1, 1), (4, 4), (3, 7)]:
+            matrix = rng.uniform(-1.0e3, 1.0e3, (rows, columns))
+            vector = rng.uniform(-1.0e-3, 1.0e3, columns)
+            out = np.full(rows, np.nan)
+            ordered_matrix_vector_product(matrix, vector, out)
+            expected = []
+            for row in matrix:
+                value = 0.0
+                for factor, element in zip(row, vector):
+                    value += float(factor) * float(element)
+                expected.append(value)
+            assert out.tolist() == expected
+
+    def test_takes_a_column_of_a_matrix(self) -> None:
+        """The warm start multiplies columns of a gain matrix, which are not contiguous."""
+        matrix = np.array([[1.0, 2.0], [3.0, 4.0]])
+        gains = np.array([[1.0, 5.0], [2.0, 6.0]])
+        out = np.zeros(2)
+        ordered_matrix_vector_product(matrix, gains[:, 1], out)
+        assert out.tolist() == [17.0, 39.0]

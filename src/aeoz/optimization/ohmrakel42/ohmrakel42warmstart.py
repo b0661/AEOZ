@@ -9,6 +9,7 @@ from aeoz.optimization.ohmrakel42.devices.ohmrakel42thermal import (
     ThermalParams,
     fit_electric_limit,
 )
+from aeoz.utils.deterministicmathjit import ordered_matrix_vector_product
 from aeoz.utils.jit import njit
 from aeoz.optimization.ohmrakel42.ohmrakel42objective import (
     VS_EUR_PER_WH,
@@ -279,8 +280,9 @@ def _trim_heat_window(
     return heat
 
 
-# The products of the heat seed are loops that sum in a fixed order, as ``thermal_step``: the
-# ``@`` operator and ``np.einsum`` call BLAS, whose kernels sum in other orders on other CPUs.
+# The products of the heat seed sum in a fixed order (``ordered_matrix_vector_product``), as
+# ``thermal_step``: the ``@`` operator and ``np.einsum`` call BLAS, whose kernels sum in other
+# orders on other CPUs.
 
 
 @njit
@@ -302,11 +304,9 @@ def _advance_added_temperature(
     current = added_temperature.copy()
     following = np.empty(states)
     for slot in range(heat.shape[0]):
+        ordered_matrix_vector_product(dynamics_a[slot], current, following)
         for i in range(states):
-            value = 0.0
-            for j in range(states):
-                value += dynamics_a[slot, i, j] * current[j]
-            following[i] = value + dynamics_b[slot, i] * heat[slot]
+            following[i] = following[i] + dynamics_b[slot, i] * heat[slot]
         current, following = following, current
     return current
 
@@ -335,19 +335,11 @@ def _window_room_gain(
     current = added_temperature.copy()
     column = np.empty(states)
     for slot in range(slots):
-        for i in range(states):
-            value = 0.0
-            for j in range(states):
-                value += dynamics_a[slot, i, j] * current[j]
-            column[i] = value
+        ordered_matrix_vector_product(dynamics_a[slot], current, column)
         current[:] = column
         added_room_c[slot] = current[0]
         for earlier in range(slot):
-            for i in range(states):
-                value = 0.0
-                for j in range(states):
-                    value += dynamics_a[slot, i, j] * gain[j, earlier]
-                column[i] = value
+            ordered_matrix_vector_product(dynamics_a[slot], gain[:, earlier], column)
             gain[:, earlier] = column
         gain[:, slot] = dynamics_b[slot]
         room_gain[slot, : slot + 1] = gain[0, : slot + 1]

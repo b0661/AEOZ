@@ -1,4 +1,4 @@
-"""Architecture test: import rules between the parts of the code base (ADR 0007).
+"""Architecture test: import and state rules between the parts of the code base (ADR 0007).
 
 Parses the imports of ``src/aeoz`` and checks the optimizer boundaries
 (ADR 0003 to 0011):
@@ -32,6 +32,14 @@ base:
   its companion packages (``PYDANTIC_PACKAGES``); every other module imports
   their names from there (ADR 0015). ``aeoz.utils.datetimeutil`` is
   exempt, ``core.pydantic`` depends on it.
+
+It parses the functions of AEOZdash and checks:
+
+- ``aeozdash-state``: no function of ``aeoz.applications.aeozdash`` writes module
+  state (a ``global`` statement, or an item, attribute or mutating method of a
+  module-level name). State of the AEOZ application comes from its snapshot, view
+  state from the request or the visitor's view (ADR 0020). ``AEOZDASH_STATE_ALLOWED``
+  lists the state that is the same for every visitor, with the reason.
 
 The output contract and the public request schema partly live in modules these
 rules ban; from them the roles in ``CONTRACT_ROLES`` may import the names in
@@ -244,7 +252,7 @@ class Violation(NamedTuple):
 
     rule: str
     module: str
-    imported: str
+    imported: str  # the imported module, or for "aeozdash-state" the written name
 
 
 def _within(module: str, package: str) -> bool:
@@ -410,6 +418,124 @@ def _check_pydantic_import(module: str, imported: str) -> Iterator[Violation]:
         yield Violation("pydantic-import", module, source)
 
 
+AEOZDASH_PACKAGE = "aeoz.applications.aeozdash"
+
+# Module state of AEOZdash that functions may write: the same for every visitor.
+AEOZDASH_STATE_ALLOWED: Mapping[tuple[str, str], str] = {
+    (f"{AEOZDASH_PACKAGE}.uihints", "LAZY_OPTIONS_SOURCES"): "registry filled on import",
+    (f"{AEOZDASH_PACKAGE}.uihints", "_item_models_resolved"): "item models resolved once",
+}
+
+# Methods that change a list, dict, set, deque or OrderedDict in place.
+MUTATING_METHODS = frozenset(
+    {
+        "add",
+        "append",
+        "appendleft",
+        "clear",
+        "discard",
+        "extend",
+        "insert",
+        "move_to_end",
+        "pop",
+        "popitem",
+        "remove",
+        "reverse",
+        "setdefault",
+        "sort",
+        "update",
+    }
+)
+
+
+def _module_level_names(tree: ast.Module) -> set[str]:
+    """Names a module binds at its top level by assignment."""
+    names: set[str] = set()
+    for node in tree.body:
+        targets: list[ast.expr] = []
+        if isinstance(node, ast.Assign):
+            targets = node.targets
+        elif isinstance(node, (ast.AnnAssign, ast.AugAssign)):
+            targets = [node.target]
+        names.update(target.id for target in targets if isinstance(target, ast.Name))
+    return names
+
+
+Function = ast.FunctionDef | ast.AsyncFunctionDef
+
+
+def _scope_nodes(function: Function) -> Iterator[ast.AST]:
+    """The nodes of a function's own scope, without the bodies of the functions it defines."""
+    pending: list[ast.AST] = list(ast.iter_child_nodes(function))
+    while pending:
+        node = pending.pop()
+        yield node
+        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+            pending.extend(ast.iter_child_nodes(node))
+
+
+def _local_names(function: Function) -> set[str]:
+    """Names a function binds itself: its parameters and the names it assigns."""
+    arguments = function.args
+    names = {
+        argument.arg
+        for argument in [*arguments.posonlyargs, *arguments.args, *arguments.kwonlyargs]
+    }
+    names.update(a.arg for a in (arguments.vararg, arguments.kwarg) if a is not None)
+    names.update(
+        node.id
+        for node in _scope_nodes(function)
+        if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store)
+    )
+    declared = {name for node in _scope_nodes(function) if isinstance(node, ast.Global) for name in node.names}
+    return names - declared
+
+
+def _written_targets(node: ast.AST) -> Iterator[ast.expr]:
+    """The expressions a statement assigns to or deletes."""
+    if isinstance(node, (ast.Assign, ast.Delete)):
+        yield from node.targets
+    elif isinstance(node, (ast.AugAssign, ast.AnnAssign)):
+        yield node.target
+
+
+def _module_state_writes(path: Path) -> Iterator[str]:
+    """Module-level names the functions of a file write; ``global`` counts as a write."""
+    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    module_names = _module_level_names(tree)
+    for function in ast.walk(tree):
+        if not isinstance(function, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        shared = module_names - _local_names(function)
+        for node in _scope_nodes(function):
+            if isinstance(node, ast.Global):
+                yield from node.names
+            for target in _written_targets(node):
+                if (
+                    isinstance(target, (ast.Subscript, ast.Attribute))
+                    and isinstance(target.value, ast.Name)
+                    and target.value.id in shared
+                ):
+                    yield target.value.id
+            if (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Attribute)
+                and node.func.attr in MUTATING_METHODS
+                and isinstance(node.func.value, ast.Name)
+                and node.func.value.id in shared
+            ):
+                yield node.func.value.id
+
+
+def _check_aeozdash_state(module: str, path: Path) -> Iterator[Violation]:
+    """AEOZdash keeps no state of the AEOZ application or of a visitor in modules (ADR 0020)."""
+    if not _within(module, AEOZDASH_PACKAGE):
+        return
+    for name in _module_state_writes(path):
+        if (module, name) not in AEOZDASH_STATE_ALLOWED:
+            yield Violation("aeozdash-state", module, name)
+
+
 @functools.cache
 def collect_violations() -> frozenset[Violation]:
     """All architecture rule violations in the source tree and the tests."""
@@ -419,6 +545,7 @@ def collect_violations() -> frozenset[Violation]:
         for imported in _imports(path, module):
             violations.update(_check(module, imported, OPTIMIZERS))
             violations.update(_check_pydantic_import(module, imported))
+        violations.update(_check_aeozdash_state(module, path))
     for path in sorted(TESTS_DIR.rglob("*.py")):
         module = _module_name(path, ROOT_DIR)
         for imported in _imports(path, module):
@@ -455,8 +582,9 @@ class TestArchitecture:
     def test_no_new_violations(self) -> None:
         new = collect_violations() - BASELINE
         assert not new, (
-            "Imports break architecture rules (see tests/test_architecture.py, the "
-            "optimizer-architecture skill, ADR 0003 to 0011 and ADR 0015). Fix the code; "
+            "Imports or module state break architecture rules (see tests/test_architecture.py, "
+            "the optimizer-architecture skill, ADR 0003 to 0011, ADR 0015 and ADR 0020). Fix "
+            "the code; "
             "do not extend BASELINE for new code:\n" + _format(new)
         )
 
@@ -895,3 +1023,59 @@ class TestPydanticImport:
         path = tmp_path / "module.py"
         _write(path, source)
         assert [v for i in _imports(path, module) for v in _check_pydantic_import(module, i)] == []
+
+
+class TestAeozdashState:
+    """AEOZdash functions write no module state (ADR 0020)."""
+
+    @pytest.mark.parametrize(
+        ("source", "written"),
+        [
+            # The solution_color cache of plan.py before ADR 0020.
+            ("cache = {}\ndef f(col):\n    cache[col] = 'red'\n", ["cache"]),
+            ("seen = set()\ndef f(key):\n    seen.discard(key)\n", ["seen"]),
+            ("latest = {}\nasync def f(key):\n    latest.update({key: 1})\n", ["latest"]),
+            ("state = None\ndef f():\n    global state\n    state = 1\n", ["state"]),
+            ("state = None\ndef f():\n    state.value = 1\n", ["state"]),
+            ("cache = {}\ndef f(key):\n    del cache[key]\n", ["cache"]),
+            ("counts = {}\ndef f(key):\n    counts[key] += 1\n", ["counts"]),
+            ("cache = {}\ndef f():\n    def g(key):\n        cache[key] = 1\n", ["cache"]),
+        ],
+    )
+    def test_detects_write(self, tmp_path: Path, source: str, written: list[str]) -> None:
+        path = tmp_path / "plan.py"
+        _write(path, source)
+        assert list(_module_state_writes(path)) == written
+
+    @pytest.mark.parametrize(
+        "source",
+        [
+            "COLORS = {'a': 'red'}\ndef f(key):\n    return COLORS.get(key)\n",
+            "cache = {}\ndef f(cache):\n    cache['a'] = 1\n",
+            "cache = {}\ndef f():\n    cache = {}\n    cache['a'] = 1\n",
+            "def f():\n    values = []\n    values.append(1)\n",
+            "items = []\nitems.append(1)\n",
+        ],
+    )
+    def test_allows(self, tmp_path: Path, source: str) -> None:
+        """Reads, parameters, locals and writes at import time are no module state."""
+        path = tmp_path / "plan.py"
+        _write(path, source)
+        assert list(_module_state_writes(path)) == []
+
+    def test_other_packages_are_not_checked(self, tmp_path: Path) -> None:
+        path = tmp_path / "cache.py"
+        _write(path, "cache = {}\ndef f(key):\n    cache[key] = 1\n")
+        assert list(_check_aeozdash_state("aeoz.core.cache", path)) == []
+        assert [v.imported for v in _check_aeozdash_state(f"{AEOZDASH_PACKAGE}.plan", path)] == [
+            "cache"
+        ]
+
+    def test_allowed_state_still_occurs(self) -> None:
+        """An entry of AEOZDASH_STATE_ALLOWED that no function writes any more is removed."""
+        written = {
+            (_module_name(path), name)
+            for path in sorted((SRC_DIR / PACKAGE / "applications" / "aeozdash").rglob("*.py"))
+            for name in _module_state_writes(path)
+        }
+        assert set(AEOZDASH_STATE_ALLOWED) <= written, set(AEOZDASH_STATE_ALLOWED) - written

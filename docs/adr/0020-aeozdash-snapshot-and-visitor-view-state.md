@@ -42,3 +42,6 @@ AEOZdash therefore keeps no module-level state about the AEOZ application or the
 - Changes of the configuration made elsewhere (another client, the API) show on the Plan page
   with the next energy management run; the Configuration page reads the configuration on every
   request.
+- The architecture test (`tests/test_architecture.py`, rule `aeozdash-state`) fails when a
+  function of AEOZdash writes module state; state that is the same for every visitor is listed
+  there with its reason.

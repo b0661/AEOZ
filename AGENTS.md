@@ -131,17 +131,23 @@ Load these only when the user asks for them by name:
   against the base branch (usually `main`). The spec is the GitHub issue the
   commits reference, if any, otherwise the task plan.
 - The coding standards for the review are `CONTRIBUTING.md`, this file and the
-  project skills in `ai/skills/` (not `ai/skills/engineering/`).
+  project skills in `ai/skills/` (not `ai/skills/engineering/`). Give both
+  review sub-agents the check commands with their current result
+  (`uv run --frozen pre-commit run --files <changed files>`, the tests of the
+  changed modules), so they verify tool findings instead of guessing them.
 - Fix every **hard violation** (breach of a documented project rule) yourself,
-  rerun the checks and the self-review. Report **judgement calls** (code
-  smells, possible scope creep) to the user without acting on them.
+  rerun the tests of the changed modules and the self-review; run the full
+  suite (`make test-ci`) once the self-review reports 0 hard violations.
+  Report **judgement calls** (code smells, possible scope creep) to the user
+  without acting on them.
 - Write the pull request body to `.scratch/<branch>/pr.md` with the `pr` skill,
   in the structure of `.github/pull_request_template.md`: the skill's
   `## Summary`, `## Evidence` and `## Merge Danger` (with optional
   **Breaking:** and **Security:** lines), then `## Checklist` with the
   "AI-assisted" box ticked. It ends with a `## Self-review` section in
   exactly this format. CI requires the `Reviewed:` line and notes problems
-  with the others, see `docs/develop/ai.md`:
+  with the others; `make check-pr-body` runs that check locally, see
+  `docs/develop/ai.md`:
 
   ```markdown
   ## Self-review

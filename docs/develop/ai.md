@@ -175,9 +175,16 @@ against the base branch, usually `main`. The review has two separate parts:
 - **Standards**: does the change follow `CONTRIBUTING.md`, `AGENTS.md` and the project skills?
 - **Spec**: does it do what the task plan or the issue asked for, and nothing else?
 
+The agent gives both review sub-agents the commands of the checks (the pre-commit hooks on the
+changed files, the tests of the changed modules) and their current result. The sub-agents then
+verify a tool finding, such as a line too long, instead of guessing it without the project
+environment.
+
 The agent fixes every **hard violation** (a breach of a documented project rule) itself, then
-reruns the checks and the self-review. It reports **judgement calls** (code smells, possible scope
-creep) to you and leaves the decision to you. The self-review is advisory: it catches cheap
+reruns the tests of the changed modules and the self-review. It runs the full suite
+(`make test-ci`) once, when the self-review reports no hard violation: a full run takes about half
+an hour, and each review round with a finding would repeat it. It reports **judgement calls**
+(code smells, possible scope creep) to you and leaves the decision to you. The self-review is advisory: it catches cheap
 mistakes before you spend time on them. It does not replace your author review, and it is no
 security control, because a misled agent reviews its own change (see [](#ai-review-checklist)).
 
@@ -212,6 +219,9 @@ Assisted-by: Claude Code (claude-opus-5-5)
 `Reviewed:` is the full SHA of the commit the review ran on. `Spec:` names the source of the spec:
 an issue (`#123`), the task plan, or `none`.
 
+`make check-pr-body` checks `.scratch/<branch>/pr.md` of the current branch against the local
+commits since `origin/main`, as the CI job does (`PR_BASE=<ref>` for another base).
+
 Open the pull request from the host with that body. Before every further push, let the agent
 rerun the self-review and rewrite `pr.md`, not just edit the SHA; replace the body right after the
 push:
@@ -224,6 +234,25 @@ gh pr edit <number> --repo b0661/AEOZ --body-file .scratch/<branch>/pr.md
 Without `gh`, do it by hand on GitHub: paste the content of `pr.md` as the description when you
 open the pull request. To replace it later, open the "..." menu of the pull request description,
 choose "Edit", replace the whole text with the content of `pr.md` and click "Update comment".
+
+### Stacked pull requests
+
+A pull request can build on another one that is not merged yet: its branch starts at the head of
+the lower branch, and it is opened against that branch. When the lower pull request is merged
+with "Rebase and merge" or "Squash and merge", GitHub deletes the lower branch, and the commits of
+the upper branch no longer match those in `main`:
+
+- Before opening the upper pull request, check that the lower one is still open:
+  `gh pr view <number> --repo b0661/AEOZ --json state`. `gh pr create` against a deleted branch
+  fails with "Base ref must be a branch".
+- After the lower pull request is merged, move the upper branch onto `main`:
+  `git fetch origin && git rebase --onto origin/main <old head of the lower branch>`. The tree of
+  the new head equals the old one when the merge did not change the lower commits; then the test
+  results still apply.
+- The rebased branch replaces a branch that was already pushed: that needs
+  `git push --force-with-lease=<branch>:<old SHA>`, which the agent runs only with your consent.
+- The `Reviewed:` SHA changes with the rebase: rerun the self-review on the new head, rewrite
+  `pr.md` with `Base: main` and open the pull request against `main`.
 
 ### The pull request check
 

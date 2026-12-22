@@ -1,7 +1,8 @@
 # Define the targets
 .PHONY: help install dist test test-system test-ci test-browser test-profile \
         docker-run docker-build docs read-docs clean format gitlint mypy \
-        run run-dev run-dash run-dash-dev prepare-version test-version uv-update
+        run run-dev run-dash run-dash-dev prepare-version test-version uv-update \
+        check-pr-body
 
 # Use uv for all program actions
 UV := uv
@@ -47,6 +48,8 @@ help:
 	@echo "  dist          - Create distribution (in dist/)."
 	@echo "  clean         - Remove generated documentation, distribution and virtual environment."
 	@echo "  prepare-version - Prepare a version defined in setup.py."
+	@echo "  check-pr-body - Check .scratch/<branch>/pr.md like the ai-self-review CI job"
+	@echo "                  (PR_BRANCH, default: current branch; PR_BASE, default: origin/main)."
 
 # Target to create a version.txt
 # Uses pure python write to version.txt to circumvent Windows specific echo handling (which fails).
@@ -152,6 +155,15 @@ test-ci:
 	$(PYTEST) --finalize --check-config-side-effect -m "not eos_server and not docs and not docker" -n auto --maxprocesses=$(TEST_CI_MAX_WORKERS) -v --durations=25 --cov src --cov-append --cov-report term-missing
 	$(PYTEST) --finalize --check-config-side-effect -m docs -vs
 	$(PYTEST) --finalize --check-config-side-effect -m docker -vs
+
+# Target to check the pull request body an agent wrote to .scratch/<branch>/pr.md, as the
+# ai-self-review CI job does, against the local commits PR_BASE..HEAD. The script uses only the
+# standard library, so it runs without the project environment, like in CI.
+PR_BRANCH ?= $(shell git branch --show-current)
+PR_BASE ?= origin/main
+check-pr-body:
+	$(UV_PYTHON) scripts/check_pr_self_review.py --body-file .scratch/$(PR_BRANCH)/pr.md \
+		--git-base $(PR_BASE)
 
 # Target to run the AEOZdash browser tests in headless Chromium.
 # The browser is installed for the user (~/.cache/ms-playwright), not in the virtual environment.

@@ -207,5 +207,6 @@ as shown above.)
 □ No emoji, no asterisk-prefixed headings.
 □ If more than one body heading would be needed, split the commit instead.
 □ Agent-written commits end with `Assisted-by: <tool> (<model id>)`.
-□ Run uv run --frozen cz check --rev-range main..HEAD (or rely on the pre-commit hook) to confirm the
-  message passes the project's check.
+□ Commit with `uv run --frozen python scripts/agent_commit.py -F <message file> [--amend] <path> ...`:
+  it stages only the given paths, runs the pre-commit hooks and `cz check`, checks the
+  `Assisted-by:` trailer, and commits only when every check passes.

@@ -439,6 +439,8 @@ The usual commands work:
 | Pre-commit hooks on changed files | `uv run --frozen pre-commit run --files <file> ...` |
 | Check file names | `uv run --frozen python scripts/lint_filenames.py` |
 | Check commit messages since `main` | `uv run --frozen cz check --rev-range main..HEAD` |
+| Commit after the hook checks | `uv run --frozen python scripts/agent_commit.py -F <msg file> [--amend] <path> ...` |
+| Check the pull request body | `make check-pr-body` (`.scratch/<branch>/pr.md` against `origin/main..HEAD`) |
 | Generate the documentation | `make gen-docs` |
 | Start the AEOZ application for development | `make run-dev` (see [](#ai-sandbox-servers)) |
 | Start AEOZdash for development | `make run-dash-dev` (see [](#ai-sandbox-servers)) |
@@ -452,6 +454,13 @@ they keep the old content and show as modified. Review the commit on the host. T
 `git diff -- <file>` that each of its files holds no edit of yours, and restore them with
 `git checkout -- <file> ...`: `git checkout -- ai/` would also discard your own uncommitted
 edits. Do not run `make clean` in the sandbox either. It deletes the host's `.venv`.
+
+The git hooks installed in `.git/hooks` belong to your checkout on the host: they name its
+interpreter, and pre-commit's stash of unstaged changes fails on the read-only `ai/` directory.
+Agents commit with `scripts/agent_commit.py`, which stages only the given paths, runs the
+pre-commit hooks on the staged files (with `--amend` also on those of `HEAD`), checks the message
+with Commitizen and for the `Assisted-by:` trailer, and commits without the hooks only when all
+checks pass.
 
 (ai-sandbox-servers)=
 

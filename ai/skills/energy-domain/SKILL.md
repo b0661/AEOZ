@@ -22,6 +22,22 @@ description: Use when working on optimization logic, adapters, controllers, devi
   semantics.** Verify them before changing power, energy, or charging
   behavior.
 
+## Deterministic math
+
+The optimizers compare costs exactly: one changed last bit can give another plan. In new and
+changed code of the optimizers, their parameter preparation and the thermal models:
+
+- Use `aeoz.utils.deterministicmath` (NumPy only) or, in numba kernels,
+  `aeoz.utils.deterministicmathjit` instead of `numpy.interp`, `scipy.interpolate`,
+  `math.exp`/`np.exp`/`log`/`pow`, `@`, `np.dot`, `np.einsum`, `np.linalg` and
+  `scipy.linalg`. Add a missing function there, with its test in
+  `tests/test_deterministicmath.py`.
+- Sum in a fixed order (explicit loops in numba kernels), and round a solver's solution to a
+  grid before it reaches the plan.
+- Do not import numba outside the numba kernels and `deterministicmathjit`.
+
+See `docs/develop/deterministicmath.md` for the reasons and the known exceptions.
+
 ## Optimization parameters are always valid
 
 The preparation of the **optimization parameters** (see `GLOSSARY.md`) always

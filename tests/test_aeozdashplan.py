@@ -1,6 +1,7 @@
 """Tests of the AEOZdash plan page controls."""
 
 import json
+import re
 from typing import Any, Optional
 from unittest.mock import MagicMock, patch
 
@@ -11,9 +12,9 @@ from bs4 import BeautifulSoup
 from fastapi.encoders import jsonable_encoder
 from fasthtml.common import to_xml
 
-from aeoz.applications.aeozdash import eosstatus, plan
+from aeoz.applications.aeozdash import plan
 from aeoz.applications.aeozdash.aeozclient import AeozClient
-from aeoz.applications.aeozdash.plan import AliasMenu, column_axis
+from aeoz.applications.aeozdash.plan import AliasMenu, PlanView, column_axis
 from aeoz.config.config import SettingsEOS
 from aeoz.core.emplan import EnergyManagementPlan, FRBCInstruction
 from aeoz.core.pydantic import PydanticDateTimeDataFrame
@@ -30,7 +31,7 @@ class TestAliasMenu:
         """
         vals = {"category": "device_alias", "action": "alias", "device": "battery1"}
         menu = BeautifulSoup(
-            to_xml(AliasMenu("battery1-alias-menu", "battery1", "Home battery", vals)),
+            to_xml(AliasMenu("battery1-alias-menu", "battery1", "Home battery", vals, view=PlanView())),
             "html.parser",
         )
         remove = menu.find("button", string="Remove")
@@ -208,10 +209,13 @@ def plots(monkeypatch: pytest.MonkeyPatch, config: SettingsEOS) -> list[Any]:
         return ""
 
     monkeypatch.setattr(plan, "Bokeh", render)
-    monkeypatch.setattr(eosstatus, "eos_health", None)
-    monkeypatch.setattr(eosstatus, "eos_plan", None)
-    monkeypatch.setattr(eosstatus, "eos_config", config)
     return rendered
+
+
+@pytest.fixture
+def view(config: SettingsEOS) -> PlanView:
+    """Plan page settings of the configuration, nothing open."""
+    return PlanView(settings=plan.plan_settings(config))
 
 
 @pytest.fixture
@@ -232,7 +236,7 @@ class TestPlanChartCard:
         hours = (pd.DatetimeIndex(data["end"]) - pd.DatetimeIndex(data["start"])).total_seconds()
         return list(zip(data["mode"], hours / 3600, data["period"]))
 
-    def test_repeated_hour(self, plots: list[Any], config: SettingsEOS) -> None:
+    def test_repeated_hour(self, plots: list[Any], config: SettingsEOS, view: PlanView) -> None:
         """Both hours from 02:00 to 03:00 have a bar when the clock is set back."""
         start = to_datetime("2026-10-25T01:00:00+02:00", in_timezone=BERLIN)
         steps = make_plan(
@@ -241,7 +245,9 @@ class TestPlanChartCard:
             (start.add(hours=2), "IDLE"),
         )
 
-        plan.PlanChartCard(steps, make_solution(start, {"grid_energy_wh": [1.0] * 4}), config, None)
+        plan.PlanChartCard(
+            steps, make_solution(start, {"grid_energy_wh": [1.0] * 4}), config, None, view=view
+        )
 
         assert self.bars(plots[0]) == [
             ("SELF_CONSUMPTION", 1, "25.10. 01:00 +02:00 - 25.10. 02:00 +02:00"),
@@ -256,7 +262,7 @@ class TestPlanChartCard:
             "shift": -3_600_000,
         }
 
-    def test_usual_day(self, plots: list[Any], config: SettingsEOS) -> None:
+    def test_usual_day(self, plots: list[Any], config: SettingsEOS, view: PlanView) -> None:
         start = to_datetime("2026-10-20T01:00:00+02:00", in_timezone=BERLIN)
 
         plan.PlanChartCard(
@@ -264,6 +270,7 @@ class TestPlanChartCard:
             make_solution(start, {"grid_energy_wh": [1.0] * 4}),
             config,
             None,
+            view=view,
         )
 
         assert self.bars(plots[0]) == [("IDLE", 4, "20.10. 01:00 - 20.10. 05:00")]
@@ -272,7 +279,9 @@ class TestPlanChartCard:
 
 
 class TestSolutionCard:
-    def test_unknown_optional_values(self, plots: list[Any], config: SettingsEOS) -> None:
+    def test_unknown_optional_values(
+        self, plots: list[Any], config: SettingsEOS, view: PlanView
+    ) -> None:
         """Values EOS does not know, e.g. of the presence, do not hide the solution."""
         start = to_datetime("2026-10-20T01:00:00+02:00", in_timezone=BERLIN)
         solution = make_solution(
@@ -282,7 +291,9 @@ class TestSolutionCard:
             flat_presence_probability=[None, 0.5, 1.0],
         )
 
-        card = plan.SolutionCard(solution, config, None)
+        card = plan.SolutionCard(
+            solution, config, None, view=view, plan=None, last_run_datetime=None
+        )
 
         data = plots[0].renderers[0].data_source.data
         assert list(data["grid_energy_wh"]) == pytest.approx([0.001, 0.002, 0.003])
@@ -290,10 +301,17 @@ class TestSolutionCard:
         assert "flat_presence_probability" in data
         assert "Not known: house_presence_probability" in to_xml(card)
 
-    def test_repeated_hour(self, plots: list[Any], config: SettingsEOS) -> None:
+    def test_repeated_hour(self, plots: list[Any], config: SettingsEOS, view: PlanView) -> None:
         start = to_datetime("2026-10-25T01:00:00+02:00", in_timezone=BERLIN)
 
-        plan.SolutionCard(make_solution(start, {"grid_energy_wh": [1.0] * 4}), config, None)
+        plan.SolutionCard(
+            make_solution(start, {"grid_energy_wh": [1.0] * 4}),
+            config,
+            None,
+            view=view,
+            plan=None,
+            last_run_datetime=None,
+        )
 
         data = plots[0].renderers[0].data_source.data
         assert data["time_label"] == [
@@ -303,6 +321,36 @@ class TestSolutionCard:
             "25.10. 03:00 +01:00",
         ]
         assert pd.Series(data["date_time_local"]).is_unique
+
+
+    @staticmethod
+    def column_colors(card: Any) -> dict[str, str]:
+        """Color of each column control, by column."""
+        controls = BeautifulSoup(to_xml(card), "html.parser").find_all("input", type="color")
+        colors: dict[str, str] = {}
+        for control in controls:
+            renderer = re.search(r'"renderer": "([^"]+)"', str(control["hx-vals"]))
+            assert renderer is not None
+            colors[renderer.group(1)] = str(control["value"])
+        return colors
+
+    def card_with(self, view: PlanView, config: SettingsEOS, *columns: str) -> Any:
+        """Solution card of a solution with the given columns."""
+        start = to_datetime("2026-10-20T01:00:00+02:00", in_timezone=BERLIN)
+        solution = make_solution(start, {column: [1.0] * 2 for column in columns})
+        return plan.SolutionCard(
+            solution, config, None, view=view, plan=None, last_run_datetime=None
+        )
+
+    def test_an_earlier_request_does_not_change_the_colors(
+        self, plots: list[Any], config: SettingsEOS, view: PlanView
+    ) -> None:
+        """The default colors belong to the request, not to the first one that showed a column."""
+        # A process-wide cache would keep the color zzz got alone, the one aaa gets now.
+        self.card_with(view, config, "zzz_energy_wh")
+        both = self.column_colors(self.card_with(view, config, "aaa_energy_wh", "zzz_energy_wh"))
+        assert both["aaa_energy_wh"] != both["zzz_energy_wh"]
+        assert self.column_colors(self.card_with(view, config, "aaa_energy_wh", "zzz_energy_wh")) == both
 
 
 class TestPlanTimezone:
@@ -319,13 +367,13 @@ class TestPlanTimezone:
         return config
 
     def test_without_a_location_the_plan_is_shown_in_utc_like_the_backend(
-        self, plots: list[Any], config: SettingsEOS
+        self, plots: list[Any], config: SettingsEOS, view: PlanView
     ) -> None:
         start = to_datetime("2026-10-20T01:00:00+02:00", in_timezone=BERLIN)
         solution = make_solution(start, {"grid_energy_wh": [1.0] * 2})
 
-        plan.SolutionCard(solution, config, None)
-        plan.PlanChartCard(make_plan((start, "IDLE")), solution, config, None)
+        plan.SolutionCard(solution, config, None, view=view, plan=None, last_run_datetime=None)
+        plan.PlanChartCard(make_plan((start, "IDLE")), solution, config, None, view=view)
 
         assert plots[0].renderers[0].data_source.data["time_label"] == [
             "19.10. 23:00",
@@ -347,22 +395,19 @@ class TestInstructionCard:
         )
         instruction = make_plan((to_datetime("2026-10-20T01:00:00Z"), mode)).instructions[0]
 
-        card = to_xml(plan.InstructionCard(instruction, config_eos, None))
+        card = to_xml(plan.InstructionCard(instruction, config_eos, None, view=PlanView()))
 
         assert f'icon="{icon}"' in card
 
 
 def test_the_plan_page_reports_an_unreachable_aeoz_application(
-    monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     aeoz_offline: AeozClient,
 ) -> None:
     """The page shows the error and logs with the logger, not on standard output."""
-    monkeypatch.setattr(eosstatus, "eos_config", None)
-
     html = to_xml(plan.Plan(aeoz_offline, {"dark": "true"}))
 
-    assert "Can not retrieve configuration from http://localhost:8603" in html
+    assert "Can not read from http://localhost:8603" in html
     assert "AEOZ application not reachable" in html
     assert capsys.readouterr().out == ""
 

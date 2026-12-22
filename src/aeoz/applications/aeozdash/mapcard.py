@@ -514,7 +514,7 @@ def ConfigMapCard(
             ``resolve_item_model``) and ``item_path`` values.
         config_details: The full config detail dict for the current page
             render, used to look up per-entry field update state.
-        config_update_latest: The module-level dict that tracks the most
+        config_update_latest: The dict of the visitor (``VisitorView``) that tracks the most
             recent update attempt for each config key, with sub-keys
             ``"error"``, ``"value"``, and ``"open"``.
         create_config_details: The ``create_config_details`` callable from

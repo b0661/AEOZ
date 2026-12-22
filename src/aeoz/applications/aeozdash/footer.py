@@ -4,7 +4,6 @@ from fasthtml.common import Span
 from loguru import logger
 from monsterui.franken import A, DivFullySpaced, P
 
-import aeoz.applications.aeozdash.eosstatus as eosstatus
 from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
 
 
@@ -18,12 +17,11 @@ def get_alive(aeoz: AeozClient) -> str:
         str: ``alive``, or why the AEOZ application is not alive.
     """
     try:
-        eosstatus.eos_health = aeoz.health()
+        health = aeoz.health()
     except AeozClientError as e:
-        eosstatus.eos_health = None
         logger.warning(f"{e}")
         return str(e)
-    return str(eosstatus.eos_health["status"])
+    return str(health.get("status"))
 
 
 def Footer(aeoz: AeozClient, request_host: str) -> DivFullySpaced:

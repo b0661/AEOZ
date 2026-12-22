@@ -165,6 +165,13 @@ a client or an automation.
 - The Configuration and Plan pages of AEOZdash show an error instead of failing when the AEOZ
   application cannot be reached or answers something that is not valid
   ([#65](https://github.com/b0661/AEOZ/issues/65)).
+- Visitors of AEOZdash no longer change each other's view, e.g. under Home Assistant Ingress:
+  the open sections of the Plan page, the shown read-only values and the results of changes on
+  the Configuration page belong to each visitor. The Plan page shows the plan of the latest run
+  without the footer having asked the AEOZ application before. The default colors of the solution
+  columns follow from the columns of each page; before, the first page that showed a column fixed
+  its color for everybody, and two columns could get the same color
+  ([#66](https://github.com/b0661/AEOZ/issues/66)).
 - From the sync of the parent project's `main` branch to `c397a90b`
   ([#59](https://github.com/b0661/AEOZ/issues/59)):
   - EOS no longer logs a traceback for a client error (4xx), for example an invalid parameter,

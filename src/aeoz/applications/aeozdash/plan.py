@@ -1,8 +1,8 @@
 import html
 import json
 import re
-from dataclasses import dataclass
-from typing import Any, Optional
+from dataclasses import dataclass, field, replace
+from typing import Any, Mapping, Optional
 
 import pandas as pd
 from babel.core import get_global
@@ -36,7 +36,6 @@ from monsterui.franken import (
     UkIcon,
 )
 
-import aeoz.applications.aeozdash.eosstatus as eosstatus
 from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
 from aeoz.applications.aeozdash.aeozdashsettings import (
     AEOZDASH_ALIAS_MAX_LEN,
@@ -65,7 +64,7 @@ from aeoz.optimization.preparationlog import (
     PreparationIssue,
     PreparationLog,
 )
-from aeoz.utils.datetimeutil import compare_datetimes, to_datetime
+from aeoz.utils.datetimeutil import to_datetime
 
 # bar width for 1 hour bars (time given in millseconds)
 BAR_WIDTH_1HOUR = 1000 * 60 * 60
@@ -130,7 +129,6 @@ SOLUTION_LINE_DASHES = ("solid", "dashed", "dotted")
 solution_dash_default: dict[str, str] = {
     "loadforecast_energy_wh": "solid",
 }
-solution_color: dict[str, str] = {}
 
 # Default colors of solution columns, following the openWB colors in Home Assistant
 solution_color_default: dict[str, str] = {
@@ -262,9 +260,24 @@ def tooltip_text(text: str) -> str:
 # solution chart.
 MODE_KEY_PREFIX = AEOZDASH_MODE_KEY_PREFIX
 
-# Collapsible elements of the plan page (marked with data-keep-open); their open state
-# is sent with every action so they stay open when the page is rendered again.
-plan_open_sections: set[str] = set()
+
+@dataclass(frozen=True)
+class PlanView:
+    """What one request of the Plan page shows, besides the data of the AEOZ application.
+
+    Attributes:
+        settings: Plan page settings of the configuration.
+        open_sections: Ids of the open collapsible elements (marked with data-keep-open);
+            their open state is sent with every action so they stay open when the page is
+            rendered again.
+        default_colors: Default colors of the solution columns, chosen by the solution card
+            for its columns.
+    """
+
+    settings: AEOZdashPlanSettings = field(default_factory=AEOZdashPlanSettings)
+    open_sections: frozenset[str] = frozenset()
+    default_colors: Mapping[str, str] = field(default_factory=dict)
+
 
 # EMS plan table with the instruction cards, collapsed by default. The user can choose
 # to have it open by default (option in the gear menu of the table). The units of the
@@ -424,24 +437,25 @@ def plan_hx_vals(**vals: str) -> str:
     )
 
 
-def plan_settings() -> AEOZdashPlanSettings:
+def plan_settings(config: Optional[SettingsEOS]) -> AEOZdashPlanSettings:
     """Plan page settings from the EOS configuration, defaults if there are none."""
-    config = eosstatus.eos_config
     if config is None or config.applications is None:
         return AEOZdashPlanSettings()
     return config.applications.aeozdash.plan
 
 
-def plan_settings_put(aeoz: AeozClient, key: str, value: Any) -> None:
+def plan_settings_put(aeoz: AeozClient, key: str, value: Any) -> Optional[SettingsEOS]:
     """Store a plan page setting in the EOS configuration (applications/aeozdash/plan/<key>).
 
-    The configuration returned by EOS replaces the one of AEOZdash, so the setting
-    applies at once.
+    Returns:
+        The configuration after the change, so the setting applies at once; None if it could
+        not be stored.
     """
     try:
-        eosstatus.eos_config = aeoz.set_config(f"applications/aeozdash/plan/{key}", value)
+        return aeoz.set_config(f"applications/aeozdash/plan/{key}", value)
     except AeozClientError as e:
         logger.warning(f"Can not store plan setting {key}: {e}")
+        return None
 
 
 def solution_default_color(col: str, config: Optional[SettingsEOS]) -> Optional[str]:
@@ -469,29 +483,37 @@ def mode_key(mode: str) -> str:
     return f"{MODE_KEY_PREFIX}{mode}"
 
 
-def solution_column_color(col: str) -> str:
-    """Color of a solution column or mode key, user choice first."""
-    color = plan_settings().color.get(col)
+def solution_column_color(
+    col: str, settings: AEOZdashPlanSettings, default_colors: Optional[Mapping[str, str]] = None
+) -> str:
+    """Color of a solution column or mode key, user choice first.
+
+    Args:
+        col: The column name or a mode key.
+        settings: Plan page settings.
+        default_colors: Default colors of the solution columns of the request.
+    """
+    color = settings.color.get(col)
     if color:
         return color
     if col.startswith(MODE_KEY_PREFIX):
         return plan_mode_color.get(col[len(MODE_KEY_PREFIX) :], plan_mode_color_default)
-    return solution_color.get(col, plan_mode_color_default)
+    return (default_colors or {}).get(col, plan_mode_color_default)
 
 
-def solution_column_style(col: str) -> str:
+def solution_column_style(col: str, settings: AEOZdashPlanSettings) -> str:
     """Style of a solution column: "line" or "bar", user choice first."""
-    return plan_settings().style.get(col) or solution_style_default.get(col, "line")
+    return settings.style.get(col) or solution_style_default.get(col, "line")
 
 
-def solution_column_width(col: str) -> int:
+def solution_column_width(col: str, settings: AEOZdashPlanSettings) -> int:
     """Line width of a solution column, user choice first."""
-    return int(plan_settings().width.get(col) or SOLUTION_LINE_WIDTH)
+    return int(settings.width.get(col) or SOLUTION_LINE_WIDTH)
 
 
-def solution_column_dash(col: str, is_prediction: bool) -> str:
+def solution_column_dash(col: str, is_prediction: bool, settings: AEOZdashPlanSettings) -> str:
     """Line dash of a solution column: "solid", "dashed" or "dotted", user choice first."""
-    dash = plan_settings().line_dash.get(col) or solution_dash_default.get(col)
+    dash = settings.line_dash.get(col) or solution_dash_default.get(col)
     if dash:
         return dash
     if col.endswith("_soc_factor"):
@@ -602,14 +624,14 @@ def column_axis(col: str) -> Optional[str]:
     return None
 
 
-def plan_option(option: str) -> bool:
+def plan_option(option: str, settings: AEOZdashPlanSettings) -> bool:
     """Value of a plan page option, user choice first."""
-    return bool(getattr(plan_settings(), option))
+    return bool(getattr(settings, option))
 
 
-def solution_column_visible(col: str) -> bool:
+def solution_column_visible(col: str, settings: AEOZdashPlanSettings) -> bool:
     """Visibility of a solution column, user choice first."""
-    visible = plan_settings().visible.get(col)
+    visible = settings.visible.get(col)
     if visible is not None:
         return bool(visible)
     return solution_visible_default.get(col, False) or col.endswith(
@@ -623,9 +645,9 @@ def alias_clean(alias: str) -> str:
     return " ".join(alias.split())[:DEVICE_ALIAS_MAX_LEN].strip()
 
 
-def device_alias(device_id: str) -> str:
+def device_alias(device_id: str, settings: AEOZdashPlanSettings) -> str:
     """Display name of a device: the user chosen alias or the device id."""
-    return alias_clean(plan_settings().device_alias.get(device_id, "")) or device_id
+    return alias_clean(settings.device_alias.get(device_id, "")) or device_id
 
 
 def config_device_ids(config: Optional[SettingsEOS]) -> list[str]:
@@ -664,27 +686,29 @@ def column_key(col: str, device_ids: list[str]) -> str:
     return mode_key(device_mode[1]) if device_mode else col
 
 
-def plan_mode_label(mode: str) -> str:
+def plan_mode_label(mode: str, settings: AEOZdashPlanSettings) -> str:
     """Display name of an EMS plan command: the user chosen alias or the mode."""
-    return alias_clean(plan_settings().alias.get(mode_key(mode), "")) or mode
+    return alias_clean(settings.alias.get(mode_key(mode), "")) or mode
 
 
-def column_label(col: str, device_ids: list[str]) -> str:
+def column_label(col: str, device_ids: list[str], settings: AEOZdashPlanSettings) -> str:
     """Display name of a solution column.
 
     The user chosen alias first. Otherwise the device id prefix is replaced by the
     device alias, operation mode factors are named "<device> <mode>".
     """
-    alias = alias_clean(plan_settings().alias.get(col, ""))
+    alias = alias_clean(settings.alias.get(col, ""))
     if alias:
         return alias
     device_mode = op_factor_device_mode(col, device_ids)
     if device_mode:
-        return f"{device_alias(device_mode[0])} {plan_mode_label(device_mode[1])}"
+        return (
+            f"{device_alias(device_mode[0], settings)} {plan_mode_label(device_mode[1], settings)}"
+        )
     # Longest id first, so "ev11" is not taken for "ev1"
     for device_id in sorted(device_ids, key=len, reverse=True):
         if col.startswith(f"{device_id}_"):
-            alias = alias_clean(plan_settings().device_alias.get(device_id, ""))
+            alias = alias_clean(settings.device_alias.get(device_id, ""))
             if alias:
                 return f"{alias} {col[len(device_id) + 1 :]}"
             break
@@ -781,53 +805,78 @@ def validate_source(source: ColumnDataSource, x_col: str = "date_time") -> None:
             raise ValueError(f"Column '{col}' contains only None/NaN or is empty.")
 
 
-def solution_settings_action(aeoz: AeozClient, data: dict) -> None:
-    """Store a setting changed with the controls of a solution column or command."""
+def solution_settings_action(
+    aeoz: AeozClient, data: dict, settings: AEOZdashPlanSettings
+) -> Optional[SettingsEOS]:
+    """Store a setting changed with the controls of a solution column or command.
+
+    Args:
+        aeoz: Client of the AEOZ application.
+        data: The action and its values.
+        settings: Plan page settings before the change.
+
+    Returns:
+        The configuration after the change; None if nothing was changed.
+    """
     action = data.get("action", None)
     col = data.get("renderer", None)
     if not col:
-        return
-    settings = plan_settings()
+        return None
     if action == "visible":
-        plan_settings_put(
+        return plan_settings_put(
             aeoz, "visible", {**settings.visible, col: bool(data.get(f"{col}-visible", False))}
         )
     elif action == "color":
         color = str(data.get("color", ""))
         if HEX_COLOR_RE.match(color):
-            plan_settings_put(aeoz, "color", {**settings.color, col: color.upper()})
+            return plan_settings_put(aeoz, "color", {**settings.color, col: color.upper()})
     elif action == "style":
         style = str(data.get("style", ""))
         if style in ("line", "bar"):
-            plan_settings_put(aeoz, "style", {**settings.style, col: style})
+            return plan_settings_put(aeoz, "style", {**settings.style, col: style})
     elif action == "width":
         try:
             width = int(data.get("width", 0))
         except (TypeError, ValueError):
             width = 0
         if width in SOLUTION_LINE_WIDTHS:
-            plan_settings_put(aeoz, "width", {**settings.width, col: width})
+            return plan_settings_put(aeoz, "width", {**settings.width, col: width})
     elif action == "dash":
         dash = str(data.get("dash", ""))
         if dash in SOLUTION_LINE_DASHES:
-            plan_settings_put(aeoz, "line_dash", {**settings.line_dash, col: dash})
+            return plan_settings_put(aeoz, "line_dash", {**settings.line_dash, col: dash})
     elif action == "alias":
         alias = alias_clean(str(data.get("alias", "")))
         aliases = {k: v for k, v in settings.alias.items() if k != col}
         if alias:
             aliases[col] = alias
-        plan_settings_put(aeoz, "alias", aliases)
+        return plan_settings_put(aeoz, "alias", aliases)
     elif action == "reset":
-        plan_settings_put(aeoz, "color", {k: v for k, v in settings.color.items() if k != col})
+        return plan_settings_put(
+            aeoz, "color", {k: v for k, v in settings.color.items() if k != col}
+        )
+    return None
 
 
-def SolutionCard(solution: OptimizationSolution, config: SettingsEOS, data: Optional[dict]) -> Grid:
+def SolutionCard(
+    solution: OptimizationSolution,
+    config: SettingsEOS,
+    data: Optional[dict],
+    *,
+    view: PlanView,
+    plan: Optional[EnergyManagementPlan],
+    last_run_datetime: Optional[str],
+) -> Grid:
     """Creates a optimization solution card.
 
     Args:
+        solution: Solution of the latest optimization run.
+        config: The configuration.
         data (Optional[dict]): Incoming data containing action and category for processing.
+        view: Plan page settings and open sections of the request.
+        plan: The energy management plan, for its commands and devices.
+        last_run_datetime: Time of the latest energy management run, None if unknown.
     """
-    global colors, color_palette
     dark = False
     if data and data.get("dark", None) == "true":
         dark = True
@@ -894,12 +943,12 @@ def SolutionCard(solution: OptimizationSolution, config: SettingsEOS, data: Opti
     df["date_time_local"] = pd.to_datetime(df["date_time"], utc=True).map(time_axis.place)
 
     # Units chosen in the gear menu of the chart
-    energy_kwh = plan_option("energy_kwh")
-    factor_percent = plan_option("factor_percent")
+    energy_kwh = plan_option("energy_kwh", view.settings)
+    factor_percent = plan_option("factor_percent", view.settings)
     currency = config_currency(config)
     currency_unit = currency or "Amount"
     minor_unit = currency_minor_unit(currency)
-    price_minor = minor_unit if plan_option("price_minor_unit") else None
+    price_minor = minor_unit if plan_option("price_minor_unit", view.settings) else None
     for col in df.columns:
         if energy_kwh and col.endswith("energy_wh"):
             df[col] = df[col] / 1000.0
@@ -927,13 +976,7 @@ def SolutionCard(solution: OptimizationSolution, config: SettingsEOS, data: Opti
     source = ColumnDataSource(df)
     validate_source(source)
 
-    last_run_datetime = None
-    if eosstatus.eos_health is not None:
-        last_run_datetime = eosstatus.eos_health["energy-management"]["last_run_datetime"]
-        if last_run_datetime is None:
-            last_run_datetime = "unknown"
-    else:
-        last_run_datetime = "unknown"
+    last_run_text = last_run_datetime or "unknown"
 
     # Step of the solution, bars cover the interval that starts at date_time
     step = df["date_time_local"].diff().median()
@@ -946,6 +989,8 @@ def SolutionCard(solution: OptimizationSolution, config: SettingsEOS, data: Opti
     renderer_colors: dict[str, str] = {}
     column_settings: dict[str, tuple[str, Optional[str], bool]] = {}
 
+    # Default colors of the columns of this request
+    default_colors: dict[str, str] = {}
     # Have an index for the colors of predictions, solutions and instructions.
     prediction_color_idx = 0
     solution_color_idx = int(len(colors) * 0.33) + 1
@@ -954,26 +999,32 @@ def SolutionCard(solution: OptimizationSolution, config: SettingsEOS, data: Opti
         # Exclude some columns that are currently not used or are covered by others
         if any(exclude in col for exclude in excludes):
             continue
-        if col not in solution_color:
-            if col in prediction_columns:
-                color = colors[prediction_color_idx % len(colors)]
-                prediction_color_idx += 3
-            elif col in solution_columns:
-                color = colors[solution_color_idx % len(colors)]
-                solution_color_idx += 3
-            else:
-                color = colors[instruction_color_idx % len(colors)]
-                instruction_color_idx += 3
-            # Remember the default color of this column
-            solution_color[col] = solution_default_color(col, config) or color_palette[color]
+        if col in prediction_columns:
+            color = colors[prediction_color_idx % len(colors)]
+            prediction_color_idx += 3
+        elif col in solution_columns:
+            color = colors[solution_color_idx % len(colors)]
+            solution_color_idx += 3
+        else:
+            color = colors[instruction_color_idx % len(colors)]
+            instruction_color_idx += 3
+        default_colors[col] = solution_default_color(col, config) or color_palette[color]
         # Operation mode factors share the settings of their EMS plan command
         key = column_key(col, device_ids)
         axis = column_axis(col)
         if axis is None:
             # Skip columns with unrecognized suffix rather than raising
             logger.warning(f"Skipping column with unrecognized suffix: {col}")
-        renderer_colors[col] = theme_color(solution_column_color(key), dark)
-        column_settings[col] = (key, axis, axis is not None and solution_column_visible(key))
+        renderer_colors[col] = theme_color(
+            solution_column_color(key, view.settings, default_colors), dark
+        )
+        column_settings[col] = (
+            key,
+            axis,
+            axis is not None and solution_column_visible(key, view.settings),
+        )
+    # The column controls show the same default colors
+    view = replace(view, default_colors=default_colors)
 
     # Only the axes of the displayed columns. The zero line is at the same height on all
     # axes, so values below zero (feed-in) read correctly on every axis.
@@ -1000,7 +1051,7 @@ def SolutionCard(solution: OptimizationSolution, config: SettingsEOS, data: Opti
     main_axis = shown_axes[0]
 
     plot = create_figure(
-        title=f"Optimization Solution - last run: {last_run_datetime}",
+        title=f"Optimization Solution - last run: {last_run_text}",
         name=TIME_AXIS_FIGURE_NAME,
         x_range=Range1d(
             start=df["date_time_local"].min(),
@@ -1040,11 +1091,11 @@ def SolutionCard(solution: OptimizationSolution, config: SettingsEOS, data: Opti
     # Create line renderers for each column
     renderers = {}
     for col, (key, axis, visible) in column_settings.items():
-        label = column_label(col, device_ids)
+        label = column_label(col, device_ids, view.settings)
         color = renderer_colors[col]
         r: Optional[GlyphRenderer[Any]]
         if visible and axis is not None:
-            if solution_column_style(key) == "bar":
+            if solution_column_style(key, view.settings) == "bar":
                 r = plot.vbar(
                     x="date_time_bar",
                     top=col,
@@ -1064,8 +1115,8 @@ def SolutionCard(solution: OptimizationSolution, config: SettingsEOS, data: Opti
                     source=source,
                     legend_label=label,
                     color=color,
-                    line_dash=solution_column_dash(key, col in prediction_columns),
-                    line_width=solution_column_width(key),
+                    line_dash=solution_column_dash(key, col in prediction_columns, view.settings),
+                    line_width=solution_column_width(key, view.settings),
                     y_range_name=range_names[axis],
                 )
         else:
@@ -1108,7 +1159,7 @@ def SolutionCard(solution: OptimizationSolution, config: SettingsEOS, data: Opti
             '<div style="opacity: 0.7;">@time_label</div>'
             + "".join(
                 f'<div><span style="color: {renderer_colors[col]};">'
-                f"{tooltip_text(column_label(col, device_ids))}</span>: "
+                f"{tooltip_text(column_label(col, device_ids, view.settings))}</span>: "
                 f"{tooltip_value(col)}</div>"
                 for col in visible_columns
             )
@@ -1168,12 +1219,21 @@ def SolutionCard(solution: OptimizationSolution, config: SettingsEOS, data: Opti
             value_text = f"{total:.2f} {currency}" if currency else f"{total:.2f}"
         percent = abs(total) / total_max[axis] * 100.0 if total_max[axis] else 0.0
         total_rows.append(
-            (icon, column_label(col, device_ids), renderer_colors[col], value_text, percent)
+            (
+                icon,
+                column_label(col, device_ids, view.settings),
+                renderer_colors[col],
+                value_text,
+                percent,
+            )
         )
     period_start = df["date_time_local"].min()
     period_end = df["date_time_local"].max() + pd.Timedelta(milliseconds=step_ms)
     totals_view = SolutionTotals(
-        total_rows, f"{time_axis.label(period_start)} - {time_axis.label(period_end)}", dark
+        total_rows,
+        f"{time_axis.label(period_start)} - {time_axis.label(period_end)}",
+        dark,
+        view=view,
     )
 
     def amount(value: Any, scale: float = 1.0) -> str:
@@ -1212,7 +1272,13 @@ def SolutionCard(solution: OptimizationSolution, config: SettingsEOS, data: Opti
     # --- Collapsible sections to toggle, name, color and style the datasets ---
     def column_rows(columns: list[str]) -> list[Div]:
         return [
-            SolutionColumnRow(col, column_label(col, device_ids), dark, col in prediction_columns)
+            SolutionColumnRow(
+                col,
+                column_label(col, device_ids, view.settings),
+                dark,
+                col in prediction_columns,
+                view=view,
+            )
             for col in renderers
             if col in columns
         ]
@@ -1228,7 +1294,7 @@ def SolutionCard(solution: OptimizationSolution, config: SettingsEOS, data: Opti
         str(mode)
         for mode in (
             getattr(instruction, "operation_mode_id", None)
-            for instruction in (eosstatus.eos_plan.instructions if eosstatus.eos_plan else [])
+            for instruction in (plan.instructions if plan else [])
         )
         if mode
     ]
@@ -1238,11 +1304,12 @@ def SolutionCard(solution: OptimizationSolution, config: SettingsEOS, data: Opti
     def mode_row(mode: str) -> Div:
         return SolutionColumnRow(
             mode_key(mode),
-            plan_mode_label(mode),
+            plan_mode_label(mode, view.settings),
             dark,
             False,
             name=mode,
             enabled=mode in mode_columns,
+            view=view,
         )
 
     instruction_rows: list[Any] = [mode_row(mode) for mode in modes]
@@ -1252,7 +1319,7 @@ def SolutionCard(solution: OptimizationSolution, config: SettingsEOS, data: Opti
                 Summary("More commands", cls="cursor-pointer text-xs opacity-70"),
                 Div(*[mode_row(mode) for mode in other_modes], cls="space-y-2 mt-2"),
                 id="solution-more-modes",
-                open="solution-more-modes" in plan_open_sections,
+                open="solution-more-modes" in view.open_sections,
                 data_keep_open="true",
             )
         )
@@ -1264,10 +1331,10 @@ def SolutionCard(solution: OptimizationSolution, config: SettingsEOS, data: Opti
         instruction_rows += optimizer_rows
 
     devices = config_device_ids(config)
-    if eosstatus.eos_plan:
+    if plan:
         devices += [
             instruction.resource_id
-            for instruction in eosstatus.eos_plan.instructions
+            for instruction in plan.instructions
             if instruction.id is not None
         ]
     devices = list(dict.fromkeys(devices))
@@ -1276,7 +1343,7 @@ def SolutionCard(solution: OptimizationSolution, config: SettingsEOS, data: Opti
         ("solution-prediction", "Prediction", column_rows(prediction_columns)),
         ("solution-solution", "Solution", column_rows(solution_columns)),
         ("solution-instruction", "Instruction", instruction_rows),
-        ("solution-devices", "Devices", [DeviceRow(device_id) for device_id in devices]),
+        ("solution-devices", "Devices", [DeviceRow(device_id, view=view) for device_id in devices]),
     ]
     # Commands under "More commands" are not counted
     counts = {"solution-instruction": len(modes) + len(optimizer_rows)}
@@ -1284,7 +1351,7 @@ def SolutionCard(solution: OptimizationSolution, config: SettingsEOS, data: Opti
     chart_option_items = [("energy_kwh", "Energy in kWh"), ("factor_percent", "Factors in %")]
     if minor_unit:
         chart_option_items.append(("price_minor_unit", f"Electricity Price in {minor_unit[0]}/kWh"))
-    chart_options = PlanOptionsMenu("solution-chart-options", chart_option_items)
+    chart_options = PlanOptionsMenu("solution-chart-options", chart_option_items, view=view)
     return Div(
         totals,
         Div(
@@ -1302,7 +1369,7 @@ def SolutionCard(solution: OptimizationSolution, config: SettingsEOS, data: Opti
                 ConfigSection(
                     f"{title} ({counts.get(section_id, len(rows))})",
                     *rows,
-                    open=section_id in plan_open_sections,
+                    open=section_id in view.open_sections,
                 )(id=section_id, data_keep_open="true")
                 for section_id, title, rows in sections
             ],
@@ -1315,7 +1382,7 @@ def SolutionCard(solution: OptimizationSolution, config: SettingsEOS, data: Opti
 
 
 def SolutionTotals(
-    rows: list[tuple[str, str, str, str, float]], period: str, dark: bool
+    rows: list[tuple[str, str, str, str, float]], period: str, dark: bool, *, view: PlanView
 ) -> Details:
     """Totals of the solution chart as bars, shown instead of the chart.
 
@@ -1374,17 +1441,17 @@ def SolutionTotals(
         ),
         Style(SOLUTION_TOTALS_STYLE),
         id=SOLUTION_TOTALS_ID,
-        open=SOLUTION_TOTALS_ID in plan_open_sections,
+        open=SOLUTION_TOTALS_ID in view.open_sections,
         data_keep_open="true",
         style="border: none;",
     )
 
 
-def SolutionStyleMenu(col: str, is_prediction: bool) -> Details:
+def SolutionStyleMenu(col: str, is_prediction: bool, *, view: PlanView) -> Details:
     """Icon of the current display style; a click opens a menu for style, width and dash."""
-    style = solution_column_style(col)
-    width = solution_column_width(col)
-    dash = solution_column_dash(col, is_prediction)
+    style = solution_column_style(col, view.settings)
+    width = solution_column_width(col, view.settings)
+    dash = solution_column_dash(col, is_prediction, view.settings)
     menu_id = f"{col}-style-menu"
 
     def option(action: str, value: Any, content: Any, selected: bool, title: str) -> FhButton:
@@ -1441,14 +1508,16 @@ def SolutionStyleMenu(col: str, is_prediction: bool) -> Details:
             cls="absolute right-0 top-full z-50 mt-1 p-2 rounded-md border shadow-lg bg-background",
         ),
         id=menu_id,
-        open=menu_id in plan_open_sections,
+        open=menu_id in view.open_sections,
         data_keep_open="true",
         data_popover="true",
         cls="relative shrink-0",
     )
 
 
-def AliasMenu(menu_id: str, name: str, alias: str, vals: dict[str, str]) -> Details:
+def AliasMenu(
+    menu_id: str, name: str, alias: str, vals: dict[str, str], *, view: PlanView
+) -> Details:
     """Alias icon; a click opens a dialog to enter the display name.
 
     Args:
@@ -1500,16 +1569,16 @@ def AliasMenu(menu_id: str, name: str, alias: str, vals: dict[str, str]) -> Deta
             "shadow-lg bg-background",
         ),
         id=menu_id,
-        open=menu_id in plan_open_sections,
+        open=menu_id in view.open_sections,
         data_keep_open="true",
         data_popover="true",
         cls="relative shrink-0",
     )
 
 
-def DeviceRow(device_id: str) -> Div:
+def DeviceRow(device_id: str, *, view: PlanView) -> Div:
     """Creates the alias control of one device."""
-    alias = plan_settings().device_alias.get(device_id, "")
+    alias = view.settings.device_alias.get(device_id, "")
     return Div(
         P(alias or device_id, title=device_id, cls="text-xs flex-1 min-w-0 truncate"),
         P(device_id, cls="text-xs opacity-50 shrink-0") if alias else None,
@@ -1518,6 +1587,7 @@ def DeviceRow(device_id: str) -> Div:
             device_id,
             alias,
             {"category": "device_alias", "action": "alias", "device": device_id},
+            view=view,
         ),
         cls="flex items-center gap-2",
     )
@@ -1530,6 +1600,8 @@ def SolutionColumnRow(
     is_prediction: bool,
     name: Optional[str] = None,
     enabled: bool = True,
+    *,
+    view: PlanView,
 ) -> Div:
     """Creates the controls of one solution column or EMS plan command.
 
@@ -1544,14 +1616,14 @@ def SolutionColumnRow(
         enabled (bool): Whether there is something to display in the solution chart.
     """
     name = name or col
-    is_user_color = col in plan_settings().color
-    color = solution_column_color(col)
+    is_user_color = col in view.settings.color
+    color = solution_column_color(col, view.settings, view.default_colors)
     return Div(
         CheckboxX(
             id=f"{col}-visible",
             name=f"{col}-visible",
             value="true",
-            checked=enabled and solution_column_visible(col),
+            checked=enabled and solution_column_visible(col, view.settings),
             disabled=not enabled,
             title=None if enabled else "Not in the current solution",
             hx_post=request_url_for("/aeozdash/plan"),
@@ -1569,8 +1641,9 @@ def SolutionColumnRow(
         AliasMenu(
             f"{col}-alias-menu",
             name,
-            plan_settings().alias.get(col, ""),
+            view.settings.alias.get(col, ""),
             {"category": "solution", "action": "alias", "renderer": col},
+            view=view,
         ),
         Input(
             type="color",
@@ -1584,7 +1657,7 @@ def SolutionColumnRow(
             hx_vals=plan_hx_vals(category="solution", action="color", renderer=col),
             cls="h-6 w-8 shrink-0 cursor-pointer border-0 bg-transparent p-0",
         ),
-        SolutionStyleMenu(col, is_prediction),
+        SolutionStyleMenu(col, is_prediction, view=view),
         FhButton(
             UkIcon(icon="refresh-ccw", height=14, width=14),
             title="Reset color to default",
@@ -1598,9 +1671,9 @@ def SolutionColumnRow(
     )
 
 
-def plan_color(mode: str) -> str:
+def plan_color(mode: str, settings: AEOZdashPlanSettings) -> str:
     """Color of an operation mode, user choice first."""
-    return solution_column_color(mode_key(mode))
+    return solution_column_color(mode_key(mode), settings)
 
 
 def PlanChartCard(
@@ -1608,6 +1681,8 @@ def PlanChartCard(
     solution: OptimizationSolution,
     config: SettingsEOS,
     data: Optional[dict],
+    *,
+    view: PlanView,
 ) -> Div:
     """Creates a timeline chart of the plan instructions, one row per resource.
 
@@ -1659,7 +1734,7 @@ def PlanChartCard(
     # Rows are named by alias, the names must be unique
     resource_labels: dict[str, str] = {}
     for resource_id in resources:
-        label = device_alias(resource_id)
+        label = device_alias(resource_id, view.settings)
         if label in resource_labels.values():
             label = f"{label} ({resource_id})"
         resource_labels[resource_id] = label
@@ -1689,7 +1764,7 @@ def PlanChartCard(
                 continue
             mode = str(getattr(instruction, "operation_mode_id", None) or instruction.type)
             factor = getattr(instruction, "operation_mode_factor", None)
-            mode_label = plan_mode_label(mode)
+            mode_label = plan_mode_label(mode, view.settings)
             label = mode_label if mode_label != mode else mode.lower()
             if factor is not None and 0.0 < factor < 1.0:
                 label += f" {factor * 100:.0f}%"
@@ -1703,7 +1778,7 @@ def PlanChartCard(
             bars["mode"].append(mode)
             bars["mode_label"].append(mode_label)
             bars["text"].append(text)
-            bars["color"].append(theme_color(plan_color(mode), dark))
+            bars["color"].append(theme_color(plan_color(mode, view.settings), dark))
             bars["factor"].append("" if factor is None else f"{factor:.2f}")
     source = ColumnDataSource(pd.DataFrame(bars))
 
@@ -1779,7 +1854,7 @@ def PlanChartCard(
     return Div(Bokeh(plot), cls="w-full")
 
 
-def PlanOptionsMenu(menu_id: str, options: list[tuple[str, str]]) -> Details:
+def PlanOptionsMenu(menu_id: str, options: list[tuple[str, str]], *, view: PlanView) -> Details:
     """Gear icon; a click opens a menu with plan page options.
 
     Args:
@@ -1801,7 +1876,7 @@ def PlanOptionsMenu(menu_id: str, options: list[tuple[str, str]]) -> Details:
                         id=option,
                         name=option,
                         value="true",
-                        checked=plan_option(option),
+                        checked=plan_option(option, view.settings),
                         hx_post=request_url_for("/aeozdash/plan"),
                         hx_target="#page-content",
                         hx_swap="innerHTML",
@@ -1816,14 +1891,14 @@ def PlanOptionsMenu(menu_id: str, options: list[tuple[str, str]]) -> Details:
             "shadow-lg bg-background",
         ),
         id=menu_id,
-        open=menu_id in plan_open_sections,
+        open=menu_id in view.open_sections,
         data_keep_open="true",
         data_popover="true",
         cls="relative",
     )
 
 
-def PlanTable(cards: list[Any], open: bool) -> Div:
+def PlanTable(cards: list[Any], open: bool, *, view: PlanView) -> Div:
     """Creates the collapsible EMS plan table with the instruction cards.
 
     While the table is open a gear menu at the top right offers the table options.
@@ -1835,7 +1910,9 @@ def PlanTable(cards: list[Any], open: bool) -> Div:
     Returns:
         Div: The collapsible plan table with its options menu.
     """
-    options = PlanOptionsMenu(f"{PLAN_TABLE_ID}-options", [("plan_table_open", "Open by default")])
+    options = PlanOptionsMenu(
+        f"{PLAN_TABLE_ID}-options", [("plan_table_open", "Open by default")], view=view
+    )
     return Div(
         Style(PLAN_TABLE_STYLE),
         ConfigSection(f"Energy Management Plan ({len(cards)})", *cards, open=open)(
@@ -1975,7 +2052,11 @@ def battery_icon(operation_mode_id: Optional[str]) -> str:
 
 
 def InstructionCard(
-    instruction: EnergyManagementInstruction, config: SettingsEOS, data: Optional[dict]
+    instruction: EnergyManagementInstruction,
+    config: SettingsEOS,
+    data: Optional[dict],
+    *,
+    view: PlanView,
 ) -> Card:
     """Creates a styled instruction card for displaying instruction details.
 
@@ -2037,11 +2118,11 @@ def InstructionCard(
     mode = ""
     if isinstance(instruction, OMBCInstruction):
         mode = f"{instruction.operation_mode_id}"
-        summary = plan_mode_label(mode)
+        summary = plan_mode_label(mode, view.settings)
         summary_detail = f"{instruction.operation_mode_factor:.2f}"
     elif isinstance(instruction, (DDBCInstruction, FRBCInstruction)):
         mode = f"{instruction.operation_mode_id}"
-        summary = plan_mode_label(mode)
+        summary = plan_mode_label(mode, view.settings)
         summary_detail = f"{instruction.operation_mode_factor}"
 
     return Card(
@@ -2054,7 +2135,7 @@ def InstructionCard(
                             P(execution_time),
                         ),
                         DivLAligned(
-                            P(device_alias(resource_id), title=resource_id),
+                            P(device_alias(resource_id, view.settings), title=resource_id),
                         ),
                     ),
                     P(summary, title=mode or None),
@@ -2074,112 +2155,101 @@ def InstructionCard(
 def Plan(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
     """Generates the plan dashboard layout.
 
+    Reads one snapshot of the AEOZ application per request; the open sections come from the
+    request only.
+
     Args:
         aeoz (AeozClient): Client of the AEOZ application.
         data (Optional[dict], optional): Incoming data to trigger plan actions. Defaults to None.
 
     Returns:
-        Div: A `Div` component containing the assembled admin interface.
+        Div: A `Div` component containing the assembled plan page.
     """
-    global plan_open_sections
-
     logger.debug(f"Plan request: {data}")
 
     # Collapsible elements that the user has open (sent by the plan page controls).
     # Without (page load) the elements get their default open state.
     keep_open_state = bool(data and "open" in data)
+    open_sections: set[str] = set()
     if data and "open" in data:
-        plan_open_sections = {s for s in str(data["open"]).split(",") if s}
-    elif data:
-        plan_open_sections = set()
+        open_sections = {s for s in str(data["open"]).split(",") if s}
     if data and data.get("close"):
-        plan_open_sections.discard(str(data["close"]))
+        open_sections.discard(str(data["close"]))
 
     # Shown even without a plan: it may explain why a run failed.
     preparation_log, preparation_log_error = fetch_preparation_log(aeoz)
-    log_open = keep_open_state and PREPARATION_LOG_ID in plan_open_sections
+    log_open = keep_open_state and PREPARATION_LOG_ID in open_sections
 
-    def preparation_log_card() -> Details:
+    def preparation_log_card(config: Optional[SettingsEOS]) -> Details:
         return PreparationLogCard(
             preparation_log,
             preparation_log_error,
             open=log_open,
-            timezone=config_timezone(eosstatus.eos_config),
+            timezone=config_timezone(config),
         )
 
-    def failed(message: str) -> Div:
-        return Div(Error(message), preparation_log_card(), cls="space-y-4")
-
-    if (
-        eosstatus.eos_config is None
-        or eosstatus.eos_solution is None
-        or eosstatus.eos_plan is None
-        or eosstatus.eos_health is None
-        # No successful run since the start of EOS.
-        or eosstatus.eos_health["energy-management"]["last_run_datetime"] is None
-        or compare_datetimes(
-            to_datetime(eosstatus.eos_plan.generated_at),
-            to_datetime(eosstatus.eos_health["energy-management"]["last_run_datetime"]),
-        ).lt
-    ):
-        # Get current configuration, the optimization solution and the plan from the server
-        what = "configuration"
-        try:
-            eosstatus.eos_config = aeoz.settings()
-            what = "optimization solution"
-            eosstatus.eos_solution = aeoz.solution()
-            what = "plan"
-            eosstatus.eos_plan = aeoz.plan()
-        except AeozClientError as e:
-            warning_msg = f"Can not retrieve {what} from {aeoz.base_url}: {e}"
-            logger.warning(warning_msg)
-            return failed(warning_msg)
+    try:
+        snapshot = aeoz.snapshot()
+    except AeozClientError as e:
+        warning_msg = f"Can not read from {aeoz.base_url}: {e}"
+        logger.warning(warning_msg)
+        return Div(Error(warning_msg), preparation_log_card(None), cls="space-y-4")
+    config = snapshot.config
+    settings = plan_settings(config)
+    changed: Optional[SettingsEOS] = None
 
     # Device alias changed in the plan settings menu
     if data and data.get("category", None) == "device_alias" and data.get("action") == "alias":
         device_id = str(data.get("device", ""))
-        known = set(config_device_ids(eosstatus.eos_config)) | {
-            i.resource_id for i in eosstatus.eos_plan.instructions if i.id is not None
+        known = set(config_device_ids(config)) | {
+            i.resource_id for i in snapshot.plan.instructions if i.id is not None
         }
         if device_id in known:
             alias = alias_clean(str(data.get("alias", "")))
-            aliases = {k: v for k, v in plan_settings().device_alias.items() if k != device_id}
+            aliases = {k: v for k, v in settings.device_alias.items() if k != device_id}
             if alias and alias != device_id:
                 aliases[device_id] = alias
-            plan_settings_put(aeoz, "device_alias", aliases)
+            changed = plan_settings_put(aeoz, "device_alias", aliases)
 
     # Setting of a solution column or command changed
     if data and data.get("category", None) == "solution":
-        solution_settings_action(aeoz, data)
+        changed = solution_settings_action(aeoz, data, settings)
 
     # Option changed in a gear menu
     if data and data.get("category", None) == "plan_option":
         option = str(data.get("option", ""))
         if option in PLAN_OPTIONS:
-            plan_settings_put(aeoz, option, bool(data.get(option, False)))
+            changed = plan_settings_put(aeoz, option, bool(data.get(option, False)))
+
+    # The changed configuration applies at once
+    if changed is not None:
+        config = changed
+        settings = plan_settings(config)
+    view = PlanView(settings=settings, open_sections=frozenset(open_sections))
 
     rows = [
-        SolutionCard(eosstatus.eos_solution, eosstatus.eos_config, data=data),
+        SolutionCard(
+            snapshot.solution,
+            config,
+            data=data,
+            view=view,
+            plan=snapshot.plan,
+            last_run_datetime=snapshot.last_run_datetime,
+        ),
     ]
     try:
-        rows.append(
-            PlanChartCard(
-                eosstatus.eos_plan, eosstatus.eos_solution, eosstatus.eos_config, data=data
-            )
-        )
+        rows.append(PlanChartCard(snapshot.plan, snapshot.solution, config, data=data, view=view))
     except Exception as e:
         logger.warning(f"Can not create plan chart: {e}")
         rows.append(Error(f"Can not create plan chart: {e}"))
-    rows.append(preparation_log_card())
+    rows.append(preparation_log_card(config))
     if keep_open_state:
-        table_open = PLAN_TABLE_ID in plan_open_sections
+        table_open = PLAN_TABLE_ID in open_sections
     else:
-        table_open = plan_option("plan_table_open")
+        table_open = plan_option("plan_table_open", settings)
     cards = [
-        InstructionCard(instruction, eosstatus.eos_config, data=data)
-        for instruction in eosstatus.eos_plan.instructions
+        InstructionCard(instruction, config, data=data, view=view)
+        for instruction in snapshot.plan.instructions
     ]
-    rows.append(PlanTable(cards, table_open))
+    rows.append(PlanTable(cards, table_open, view=view))
     return Div(*rows, cls="space-y-4")
-
-    # return Div(f"Plan:\n{json.dumps(plan_json, indent=4)}")

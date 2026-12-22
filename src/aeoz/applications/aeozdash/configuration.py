@@ -49,6 +49,7 @@ from aeoz.applications.aeozdash.uihints import (
     register_lazy_options_source,
     resolve_form_factory,
 )
+from aeoz.applications.aeozdash.viewstate import CONFIG_RENDERERS, VisitorView
 from aeoz.config.config import ConfigEOS
 from aeoz.config.configsecrets import is_secret_key, mask_value, redact
 from aeoz.core.pydantic import (
@@ -59,18 +60,6 @@ from aeoz.core.pydantic import (
 )
 
 T = TypeVar("T")
-
-# Latest configuration update results
-# Dictionary of config names and associated dictionary with keys "value", "result", "error", "open".
-config_update_latest: dict[str, dict[str, Optional[Union[str, bool]]]] = {}
-
-# Current state of config displayed
-config_visible: dict[str, dict] = {
-    "config-visible-read-only": {
-        "label": "Configuration (read-only)",
-        "visible": False,
-    },
-}
 
 
 def get_nested_value(
@@ -539,12 +528,12 @@ class EntryChanged(AeozConfigChanged):
     """The value or entry to change is not the one shown any more: it changed meanwhile."""
 
 
-def config_update(aeoz: AeozClient, data: dict) -> None:
+def config_update(aeoz: AeozClient, data: dict, view: VisitorView) -> None:
     """Set a configuration value on the AEOZ application.
 
-    The result is remembered in ``config_update_latest``, so that the configuration card of the
-    value shows the error, if any, and stays open when the page is rendered again. All visitors
-    share it, so secrets are never remembered.
+    The result is remembered in the view state of the visitor, so that the configuration card of
+    the value shows the error, if any, and stays open when the page is rendered again. Secrets
+    are never remembered.
 
     A form that builds the new value from the value it shows, e.g. a list with one item more,
     also sends that shown value as JSON text in ``shown``. The value is then set only if it is
@@ -555,6 +544,7 @@ def config_update(aeoz: AeozClient, data: dict) -> None:
         aeoz (AeozClient): Client of the AEOZ application.
         data (dict): Request data with the config name in ``key``, the new value in ``value`` and
             optionally the value the form showed in ``shown``.
+        view (VisitorView): View state of the visitor.
     """
     key = data["key"]
     value_json_str: str = data.get("value", "")
@@ -594,7 +584,7 @@ def config_update(aeoz: AeozClient, data: dict) -> None:
         error = _update_error(key, aeoz, err, value, secret)
     except ValueError as exc:
         error = f"Can not set {key}: {exc}"
-    _remember_update(key, error, config, shown_value)
+    _remember_update(view, key, error, shown_value)
 
 
 def changed_group(
@@ -648,7 +638,7 @@ def changed_group(
     return listed[:index] + listed[index + 1 :]
 
 
-def config_entry_change(aeoz: AeozClient, data: dict) -> None:
+def config_entry_change(aeoz: AeozClient, data: dict, view: VisitorView) -> None:
     """Add or delete one entry of a group of configuration values on the AEOZ application.
 
     The group is read as it is now and changed by this one entry, so entries that were added or
@@ -693,7 +683,7 @@ def config_entry_change(aeoz: AeozClient, data: dict) -> None:
         error = _update_error(key, aeoz, err, None, secret)
     except ValueError as exc:
         error = f"Can not change {key}: {exc}"
-    _remember_update(key, error, config, "")
+    _remember_update(view, key, error, "")
 
 
 def _update_error(
@@ -727,29 +717,32 @@ def _update_error(
     return f"Can not set {key} on {aeoz.base_url}: {reason}"
 
 
-def _remember_update(key: str, error: Optional[str], config: Any, shown_value: str) -> None:
+def _remember_update(view: VisitorView, key: str, error: Optional[str], shown_value: str) -> None:
     """Remember the result of a configuration change for the card of the value.
 
     Args:
+        view (VisitorView): View state of the visitor.
         key (str): Name of the configuration value.
         error (Optional[str]): The error, if any.
-        config (Any): The configuration after the change, if it succeeded.
-        shown_value (str): The value as it may be shown to every visitor.
+        shown_value (str): The value as it may be shown, without secrets.
     """
     # Mark all updates as closed
-    for k in config_update_latest:
-        config_update_latest[k]["open"] = False
+    for k in view.config_update_latest:
+        view.config_update_latest[k]["open"] = False
     # Remember this update as latest one
-    config_update_latest[key] = {
+    view.config_update_latest[key] = {
         "error": error,
-        "result": config,
         "value": shown_value,
         "open": True,
     }
 
 
 def config_card(
-    config: dict[str, Any], config_details: dict[str, dict], open_name: Optional[str] = None
+    config: dict[str, Any],
+    config_details: dict[str, dict],
+    open_name: Optional[str] = None,
+    *,
+    view: VisitorView,
 ) -> Optional[Card]:
     """Create the card to show and update a configuration value.
 
@@ -759,6 +752,7 @@ def config_card(
         config_details (dict[str, dict]): Configuration details of all values.
         open_name (Optional[str]): Dotted name of a configuration value or map entry to show
             expanded, e.g. ``"adapter.control.controllers.inverter1"``.
+        view (VisitorView): View state of the visitor, for the latest change results.
 
     Returns:
         Optional[Card]: The card, or None if the configuration value is deprecated or is an
@@ -771,9 +765,9 @@ def config_card(
     if optional_model is not None and hint is not None and not hint.optional_switch:
         return None
 
-    update_error = config_update_latest.get(config["name"], {}).get("error")
-    update_value = config_update_latest.get(config["name"], {}).get("value")
-    update_open = config_update_latest.get(config["name"], {}).get("open")
+    update_error = view.config_update_latest.get(config["name"], {}).get("error")
+    update_value = view.config_update_latest.get(config["name"], {}).get("value")
+    update_open = view.config_update_latest.get(config["name"], {}).get("open")
     if open_name == config["name"]:
         update_open = True
 
@@ -792,7 +786,7 @@ def config_card(
             config=config,
             hint=hint,
             config_details=config_details,
-            config_update_latest=config_update_latest,
+            config_update_latest=view.config_update_latest,
             create_config_details=create_config_details,
         )
     if hint and hint.form == "map_items":
@@ -800,7 +794,7 @@ def config_card(
             config=config,
             hint=hint,
             config_details=config_details,
-            config_update_latest=config_update_latest,
+            config_update_latest=view.config_update_latest,
             create_config_details=create_config_details,
             open_name=open_name,
         )
@@ -830,6 +824,8 @@ def config_card(
 def Configuration(
     aeoz: AeozClient,
     data: Optional[dict] = None,
+    *,
+    view: VisitorView,
 ) -> Div:
     """Create a visual representation of the configuration.
 
@@ -837,11 +833,11 @@ def Configuration(
         aeoz (AeozClient): Client of the AEOZ application.
         data (Optional[dict], optional): The search text in ``search``, and the data of a
             config action (``visible`` or ``update``). Defaults to None.
+        view (VisitorView): View state of the visitor.
 
     Returns:
         Div: The Config page with its sections and cards.
     """
-    global config_visible
     dark = False
 
     if data and data.get("action", None):
@@ -849,12 +845,12 @@ def Configuration(
             dark = True
         if data["action"] == "visible":
             renderer = data.get("renderer", None)
-            if renderer:
-                config_visible[renderer]["visible"] = bool(data.get(f"{renderer}-visible", False))
+            if renderer in CONFIG_RENDERERS:
+                view.config_visible[renderer] = bool(data.get(f"{renderer}-visible", False))
         elif data["action"] == "update":
-            config_update(aeoz, data)
+            config_update(aeoz, data, view)
         elif data["action"] in ("add_entry", "delete_entry"):
-            config_entry_change(aeoz, data)
+            config_entry_change(aeoz, data, view)
 
     # (Re-)read configuration details to be shure we display actual data
     try:
@@ -891,11 +887,11 @@ def Configuration(
         Grid(
             *[
                 LabelCheckboxX(
-                    label=config_visible[renderer]["label"],
+                    label=label,
                     id=f"{renderer}-visible",
                     name=f"{renderer}-visible",
                     value="true",
-                    checked=config_visible[renderer]["visible"],
+                    checked=view.config_visible.get(renderer, False),
                     hx_post=request_url_for("/aeozdash/configuration"),
                     hx_target="#page-content",
                     hx_swap="innerHTML",
@@ -908,7 +904,7 @@ def Configuration(
                     hx_include=HTMX_INCLUDE,
                     # lbl_cls=f"text-{solution_color[renderer]}",
                 )
-                for renderer in list(config_visible.keys())
+                for renderer, label in CONFIG_RENDERERS.items()
             ],
             cols=4,
         ),
@@ -970,7 +966,7 @@ def Configuration(
 
         if (
             # Do not display read only values
-            not config_visible["config-visible-read-only"]["visible"]
+            not view.config_visible.get("config-visible-read-only", False)
             and config["read-only"] != "rw"
         ):
             continue
@@ -978,7 +974,7 @@ def Configuration(
         if not config_matches_search(config, search_text):
             continue
 
-        card = config_card(config, config_details, open_name)
+        card = config_card(config, config_details, open_name, view=view)
         if card is None:
             continue
 
@@ -1000,7 +996,7 @@ def Configuration(
         if not open_section:
             open_section = any(
                 info.get("open")
-                for key, info in config_update_latest.items()
+                for key, info in view.config_update_latest.items()
                 if key == category or key.startswith(f"{category}.")
             )
 

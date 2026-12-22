@@ -18,7 +18,7 @@ import numpy as np
 
 from aeoz.optimization.ohmrakel42 import ohmrakel42kernel as core
 from aeoz.optimization.ohmrakel42.devices import ohmrakel42thermal as thm
-from aeoz.optimization.ohmrakel42.ohmrakel42jit import njit
+from aeoz.utils.jit import njit
 from aeoz.optimization.ohmrakel42.ohmrakel42objective import stored_energy_value
 from aeoz.optimization.ohmrakel42.ohmrakel42terminalvalue import interpolate
 

@@ -1,4 +1,4 @@
-"""Compilation switch for the numeric device and kernel functions.
+"""Compilation switch for numba-compiled functions.
 
 ``njit`` compiles a function with numba (nopython mode, cached on disk). With the
 environment variable ``NUMBA_DISABLE_JIT=1`` numba leaves the functions as plain
@@ -118,7 +118,7 @@ def _read_sources(folder: Path) -> Optional[_Sources]:
 
 
 # The sources on import. None: nothing is cached.
-_sources = _read_sources(Path(__file__).resolve().parents[2])
+_sources = _read_sources(Path(__file__).resolve().parents[1])
 
 
 def _source_digest() -> str:

@@ -24,7 +24,7 @@ from aeoz.optimization.ohmrakel42.devices.ohmrakel42inverter import (
 from aeoz.optimization.ohmrakel42.devices.ohmrakel42storage import (
     StorageParams,
 )
-from aeoz.optimization.ohmrakel42.ohmrakel42jit import njit
+from aeoz.utils.jit import njit
 
 
 @dataclass(frozen=True, slots=True)

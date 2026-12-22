@@ -20,7 +20,7 @@ from aeoz.optimization.ohmrakel42 import ohmrakel42kernel as core
 from aeoz.optimization.ohmrakel42.devices import ohmrakel42thermal as thm
 from aeoz.utils.jit import njit
 from aeoz.optimization.ohmrakel42.ohmrakel42objective import stored_energy_value
-from aeoz.optimization.ohmrakel42.ohmrakel42terminalvalue import interpolate
+from aeoz.optimization.ohmrakel42.ohmrakel42terminalvalue import curve_value
 
 # Entries of the ``kern`` tuple.
 K_CONSTANTS_FIRST = 0
@@ -358,7 +358,7 @@ def solve_single(
                 total = (
                     cost
                     + extra[slot, action]
-                    + interpolate(nodes, value[slot + 1], soc[storage], False)
+                    + curve_value(nodes, value[slot + 1], soc[storage], False)
                 )
                 if total < best:
                     best = total
@@ -369,7 +369,7 @@ def solve_single(
                         total_open = (
                             cost
                             + extra[slot, action]
-                            + interpolate(nodes, open_value[slot + 1], soc[storage], False)
+                            + curve_value(nodes, open_value[slot + 1], soc[storage], False)
                         )
                     if total_open < best_open:
                         best_open = total_open
@@ -426,11 +426,11 @@ def solve_single(
             cost = _run_slot(kern, slot, soc, one, batteries, import_penalty_per_wh)
             cost += extra[slot, action]
             if reached or slot >= flag_last:
-                total = cost + interpolate(nodes, value[slot + 1], soc[storage], False)
+                total = cost + curve_value(nodes, value[slot + 1], soc[storage], False)
             elif soc[storage] >= flag_target_wh - 1e-6:
-                total = cost + interpolate(nodes, value[slot + 1], soc[storage], False)
+                total = cost + curve_value(nodes, value[slot + 1], soc[storage], False)
             else:
-                total = cost + interpolate(nodes, open_value[slot + 1], soc[storage], False)
+                total = cost + curve_value(nodes, open_value[slot + 1], soc[storage], False)
             if total < best:
                 best = total
                 best_action = action

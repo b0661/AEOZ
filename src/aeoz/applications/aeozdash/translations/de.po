@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2026-12-22 17:38+0000\n"
-"PO-Revision-Date: 2026-12-22 17:38+0000\n"
+"POT-Creation-Date: 2026-12-22 17:50+0000\n"
+"PO-Revision-Date: 2026-12-22 17:50+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
 "Language-Team: de <LL@li.org>\n"
@@ -73,3 +73,230 @@ msgstr "Über"
 #: aeoz/applications/aeozdash/main.py
 msgid "Unsupported language"
 msgstr "Diese Sprache wird nicht unterstützt"
+
+#: aeoz/config/readiness.py
+#, python-brace-format
+msgid "{name} is not set."
+msgstr "{name} fehlt noch."
+
+#: aeoz/config/readiness.py
+#, python-brace-format
+msgid "{name} is still the example value."
+msgstr "Für {name} ist noch der Beispielwert eingetragen."
+
+#: aeoz/config/readiness.py
+#, python-brace-format
+msgid "{provider} needs at least one plane in {planes}."
+msgstr "{provider} benötigt mindestens eine Modulfläche in {planes}."
+
+#: aeoz/config/readiness.py
+#, python-brace-format
+msgid "{provider} needs at least one plane with a peakpower in {planes}."
+msgstr "{provider} benötigt mindestens eine Modulfläche mit peakpower in {planes}."
+
+#: aeoz/config/readiness.py
+msgid "Latitude and longitude are not set."
+msgstr "Breiten- und Längengrad sind nicht eingestellt."
+
+#: aeoz/config/readiness.py
+#, python-brace-format
+msgid ""
+"Latitude and longitude are still the default values ({latitude}, {longitude}). Set the location "
+"of your home."
+msgstr ""
+"Breiten- und Längengrad stehen noch auf den Standardwerten ({latitude}, {longitude}). Stelle "
+"deinen Standort ein."
+
+#: aeoz/config/readiness.py
+#, python-brace-format
+msgid "EOS has no time zone for this location. Check latitude and longitude or set {setting}."
+msgstr ""
+"EOS kann diesem Standort keine Zeitzone zuordnen. Prüfe Breiten- und Längengrad oder setze "
+"{setting}."
+
+#: aeoz/config/readiness.py
+#, python-brace-format
+msgid ""
+"prediction.hours ({prediction}) is shorter than {horizon_name} ({horizon}). Optimization runs "
+"fail until the predictions cover the optimization horizon."
+msgstr ""
+"prediction.hours ({prediction}) ist kürzer als {horizon_name} ({horizon}). Die Optimierung "
+"schlägt fehl, bis die Prognosen den Optimierungszeitraum abdecken."
+
+#: aeoz/config/readiness.py
+msgid ""
+"ems.mode is DISABLED: EOS does not run the energy management. Set it to OPTIMIZATION to get a "
+"plan, or to PREDICTION to only update the predictions."
+msgstr ""
+"EOS ist pausiert. Wähle „Energiepläne automatisch berechnen“ für einen Plan oder „Nur Prognosen "
+"aktualisieren“ für Vorhersagen."
+
+#: aeoz/config/readiness.py
+msgid ""
+"No PV forecast provider is selected, but EOS can not plan without a PV forecast. If you have no "
+"PV system, select PVForecastImport and import a forecast of zeros."
+msgstr ""
+"Es ist kein PV-Prognoseanbieter ausgewählt. Ohne Prognose kann EOS nicht planen. Wähle ohne PV-"
+"Anlage PVForecastImport und importiere eine Nullprognose."
+
+#: aeoz/config/readiness.py
+#, python-brace-format
+msgid "Plane {index} of {planes} has no {fields}."
+msgstr "Modulfläche {index} in {planes} fehlt: {fields}."
+
+#: aeoz/config/readiness.py
+#, python-brace-format
+msgid ""
+"PVForecastAdaptiveAkkudoktor needs pvforecast.adaptive.total_measurement_key, or a "
+"measurement_key for each plane of {planes}."
+msgstr ""
+"PVForecastAdaptiveAkkudoktor benötigt pvforecast.adaptive.total_measurement_key oder einen "
+"measurement_key für jede Modulfläche in {planes}."
+
+#: aeoz/config/readiness.py
+#, python-brace-format
+msgid ""
+"The measurement keys of the planes in {planes} and pvforecast.adaptive.total_measurement_key must"
+" be distinct."
+msgstr ""
+"Die Messwertschlüssel der Modulflächen in {planes} und pvforecast.adaptive.total_measurement_key "
+"müssen sich unterscheiden."
+
+#: aeoz/config/readiness.py
+#, python-brace-format
+msgid ""
+"PVForecastPVNode needs pvforecast.pvnode.site_id, or a plane with peakpower, surface_tilt and "
+"surface_azimuth in {planes}."
+msgstr ""
+"PVForecastPVNode benötigt pvforecast.pvnode.site_id oder eine Modulfläche mit peakpower, "
+"surface_tilt und surface_azimuth in {planes}."
+
+#: aeoz/config/readiness.py
+msgid ""
+"EOS does not run as a Home Assistant add-on: set pvforecast.homeassistant.base_url and "
+"pvforecast.homeassistant.token."
+msgstr ""
+"EOS läuft außerhalb des Home-Assistant-Add-ons. Setze pvforecast.homeassistant.base_url und "
+"pvforecast.homeassistant.token."
+
+#: aeoz/config/readiness.py
+msgid "No weather provider is selected."
+msgstr "Es ist kein Wetteranbieter ausgewählt."
+
+#: aeoz/config/readiness.py
+msgid ""
+"No electricity price provider is selected. EOS needs the price of electricity from the grid to "
+"optimize."
+msgstr "Es ist kein Strompreisanbieter ausgewählt. Für die Optimierung benötigt EOS den Netzbezugspreis."
+
+#: aeoz/config/readiness.py
+msgid "ElecFeeFixed is selected, but no fee is set."
+msgstr "ElecFeeFixed ist ausgewählt, aber es ist kein Entgelt eingestellt."
+
+#: aeoz/config/readiness.py
+msgid ""
+"No feed-in tariff provider is selected, so EOS plans with a feed-in tariff of 0. Select one if "
+"you are paid for the energy you feed into the grid."
+msgstr ""
+"Es ist kein Anbieter für die Einspeisevergütung ausgewählt. EOS plant daher mit einer Vergütung "
+"von 0. Wähle einen Anbieter aus, wenn du für die Einspeisung bezahlt wirst."
+
+#: aeoz/config/readiness.py
+msgid "No load provider is selected. EOS needs a forecast of your consumption to optimize."
+msgstr ""
+"Es ist kein Anbieter für Verbrauchsprognosen ausgewählt. EOS benötigt für die Optimierung eine "
+"Verbrauchsprognose."
+
+#: aeoz/config/readiness.py
+msgid ""
+"No load meter readings are configured (measurement.load_emr_keys or "
+"adapter.control.load_emr_data_keys)."
+msgstr ""
+"Es sind keine Zählerstände des Verbrauchs eingestellt (measurement.load_emr_keys oder "
+"adapter.control.load_emr_data_keys)."
+
+#: aeoz/config/readiness.py
+msgid ""
+"No battery, electric vehicle or home appliance is configured, so there is nothing EOS can "
+"schedule."
+msgstr ""
+"Es ist kein Speicher, Elektroauto oder Haushaltsgerät konfiguriert. EOS kann daher keine Geräte "
+"einplanen."
+
+#: aeoz/config/readiness.py
+#, python-brace-format
+msgid ""
+"{device_id} has no {setting}: its profile does not give one. Set profile_adjustment.{setting}, or"
+" select a profile that has it."
+msgstr ""
+"Bei {device_id} fehlt {setting} im Geräteprofil. Ergänze profile_adjustment.{setting} oder wähle "
+"ein passendes Profil."
+
+#: aeoz/config/readiness.py
+msgid "No inverter is configured. EOS needs one to plan the energy flows of PV, battery and grid."
+msgstr ""
+"Es ist kein Wechselrichter konfiguriert. EOS benötigt einen, um die Energieflüsse zwischen PV, "
+"Speicher und Netz zu planen."
+
+#: aeoz/config/readiness.py
+#, python-brace-format
+msgid "{inverter_id} refers to battery {battery_id}, which is not configured in devices.batteries."
+msgstr ""
+"{inverter_id} verweist auf den Speicher {battery_id}, der in devices.batteries nicht konfiguriert"
+" ist."
+
+#: aeoz/config/readiness.py
+#, python-brace-format
+msgid "{battery_id} has no inverter: set battery_id of an inverter to it."
+msgstr ""
+"{battery_id} ist keinem Wechselrichter zugeordnet. Trage den Speicher als battery_id eines "
+"Wechselrichters ein."
+
+#: aeoz/config/readiness.py
+#, python-brace-format
+msgid "{battery_id} has more than one inverter ({inverters})."
+msgstr "{battery_id} ist mehreren Wechselrichtern zugeordnet ({inverters})."
+
+#: aeoz/config/readiness.py
+#, python-brace-format
+msgid ""
+"No adapter is selected, so no source for the state of charge of {devices} is known. Select an "
+"adapter, or make sure your own system sends the state of charge with PUT /v1/measurement/value."
+msgstr ""
+"Es ist kein Adapter ausgewählt. Daher ist keine Quelle für den Ladezustand von {devices} bekannt."
+" Wähle einen Adapter oder übermittle den Ladezustand über PUT /v1/measurement/value."
+
+#: aeoz/config/readiness.py
+msgid ""
+"No adapter is selected, so no source for the state of charge is known. Select an adapter, or make"
+" sure your own system sends the state of charge with PUT /v1/measurement/value."
+msgstr ""
+"Es ist kein Adapter ausgewählt. Daher ist keine Quelle für den Ladezustand bekannt. Wähle einen "
+"Adapter oder übermittle den Ladezustand über PUT /v1/measurement/value."
+
+#: aeoz/config/readiness.py
+msgid ""
+"The AEOZ application does not run as a Home Assistant add-on, so the Home Assistant adapter "
+"cannot reach Home Assistant. Run it as an add-on, or remove HomeAssistant from adapter.provider "
+"and send the measurements with PUT /v1/measurement/value."
+msgstr ""
+"Die AEOZ-Anwendung läuft nicht als Home-Assistant-Add-on, daher erreicht der Home-Assistant-"
+"Adapter Home Assistant nicht. Betreibe sie als Add-on oder entferne HomeAssistant aus "
+"adapter.provider und sende die Messwerte über PUT /v1/measurement/value."
+
+#: aeoz/config/readiness.py
+#, python-brace-format
+msgid ""
+"No Home Assistant entity is set for the state of charge of {device_id} ({key}) in "
+"adapter.homeassistant.device_measurement_entity_ids."
+msgstr ""
+"Für den Ladezustand von {device_id} ({key}) ist keine Home-Assistant-Entität in "
+"adapter.homeassistant.device_measurement_entity_ids hinterlegt."
+
+#: aeoz/config/readiness.py
+msgid ""
+"adapter.homeassistant.device_instruction_entity_ids is not set, so EOS writes no instructions to "
+"Home Assistant and your automations get nothing to act on."
+msgstr ""
+"adapter.homeassistant.device_instruction_entity_ids ist nicht gesetzt. EOS schreibt daher keine "
+"Anweisungen an Home Assistant und deine Automationen erhalten keine Befehle."

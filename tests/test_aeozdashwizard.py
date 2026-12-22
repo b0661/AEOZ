@@ -11,6 +11,7 @@ from fasthtml.common import to_xml
 from aeoz.applications.aeozdash import configuration, wizard
 from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
 from aeoz.applications.aeozdash.configuration import create_config_details
+from aeoz.applications.aeozdash.translation import using_display_language
 from aeoz.applications.aeozdash.viewstate import VisitorView
 from aeoz.applications.aeozdash.wizard import (
     WIZARD_STEPS,
@@ -32,6 +33,11 @@ from aeoz.optimization.optimization import OptimizationAlgorithm
 
 # Client of an AEOZ application the tests never reach: they replace its access in the wizard.
 AEOZ = AeozClient("localhost", 8603, MagicMock())
+
+DEFAULT_LOCATION = (
+    GeneralSettings.model_fields["latitude"].default,
+    GeneralSettings.model_fields["longitude"].default,
+)
 
 
 @pytest.fixture
@@ -191,6 +197,32 @@ class TestWizardStatus:
         assert step_todo(wizard_step("pv"), readiness) == []
         assert wizard.step_hints(wizard_step("pv"), readiness) == ["hint"]
         assert wizard.step_hints(wizard_step("location"), readiness) == []
+
+    def test_step_shows_its_area_in_the_display_language(self, config):
+        without_latitude = {**config, "general": {**config["general"], "latitude": None}}
+        readiness = config_readiness(
+            without_latitude, default_location=DEFAULT_LOCATION, addon=False
+        )
+        with using_display_language("de"):
+            assert step_todo(wizard_step("location"), readiness) == [
+                "Breiten- und Längengrad sind nicht eingestellt."
+            ]
+            # Sentences without matching items, e.g. from another version, stay English
+            readiness.area_items["location"] = []
+            assert step_todo(wizard_step("location"), readiness) == [
+                "Latitude and longitude are not set."
+            ]
+
+    def test_values_are_not_translated(self, config):
+        devices = {**config["devices"], "batteries": {"Plan": {}}}
+        readiness = config_readiness(
+            {**config, "devices": devices, "adapter": {**config["adapter"], "provider": []}},
+            default_location=DEFAULT_LOCATION,
+            addon=False,
+        )
+        with using_display_language("de"):
+            (todo,) = step_todo(wizard_step("measurements"), readiness)
+        assert "Ladezustand von Plan bekannt" in todo
 
     def test_step_without_check_has_nothing_to_do(self):
         readiness = ConfigReadiness(ready=False, areas={"start": ["x"]}, hints={"start": ["y"]})

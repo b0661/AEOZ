@@ -48,9 +48,10 @@ from aeoz.applications.aeozdash.configuration import (
 )
 from aeoz.applications.aeozdash.context import request_url_for
 from aeoz.applications.aeozdash.markdown import Markdown
+from aeoz.applications.aeozdash.translation import tr
 from aeoz.applications.aeozdash.viewstate import VisitorView
 from aeoz.config.config import ConfigEOS
-from aeoz.config.readiness import ConfigReadiness
+from aeoz.config.readiness import ConfigReadiness, ReadinessItem
 
 WIZARD_PATH = "/aeozdash/wizard"
 
@@ -762,6 +763,22 @@ def wizard_step(step_id: Optional[str]) -> WizardStep:
     return WIZARD_STEPS[0]
 
 
+def translated_messages(messages: list[str], items: list[ReadinessItem]) -> list[str]:
+    """Show the sentences of the readiness check in the display language.
+
+    Args:
+        messages: The English sentences.
+        items: The same sentences with their templates and values; if they do not match the
+            sentences, the English sentences are shown.
+
+    Returns:
+        The sentences, translated where the catalogue has the template.
+    """
+    if [item.text for item in items] != messages:
+        return messages
+    return [tr(item.template, **item.values) for item in items]
+
+
 def step_todo(step: WizardStep, readiness: Optional[ConfigReadiness]) -> list[str]:
     """Return what is still to do in a step, as the AEOZ application reports it.
 
@@ -771,7 +788,9 @@ def step_todo(step: WizardStep, readiness: Optional[ConfigReadiness]) -> list[st
     """
     if not step.checked or readiness is None:
         return []
-    return readiness.areas.get(step.id, [])
+    return translated_messages(
+        readiness.areas.get(step.id, []), readiness.area_items.get(step.id, [])
+    )
 
 
 def step_hints(step: WizardStep, readiness: Optional[ConfigReadiness]) -> list[str]:
@@ -783,7 +802,9 @@ def step_hints(step: WizardStep, readiness: Optional[ConfigReadiness]) -> list[s
     """
     if not step.checked or readiness is None:
         return []
-    return readiness.hints.get(step.id, [])
+    return translated_messages(
+        readiness.hints.get(step.id, []), readiness.hint_items.get(step.id, [])
+    )
 
 
 def get_readiness(aeoz: AeozClient) -> Optional[ConfigReadiness]:

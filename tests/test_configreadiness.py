@@ -12,6 +12,8 @@ from aeoz.config.config import ConfigEOS, GeneralSettings
 from aeoz.config.readiness import (
     PROVIDER_REQUIREMENTS,
     PV_PLANES,
+    ReadinessItem,
+    ReadinessMessage,
     check_devices,
     check_homeassistant,
     check_horizon,
@@ -588,6 +590,46 @@ class TestReadiness:
         assert hints == {area: [] for area in hints}
 
 
+class TestReadinessItems:
+    """Each sentence comes with its template and values, so AEOZdash can translate it."""
+
+    def test_message_keeps_template_and_values(self):
+        message = ReadinessMessage("{device_id} has {count} inverters.", device_id="b1", count=2)
+        assert message == "b1 has 2 inverters."
+        assert message.template == "{device_id} has {count} inverters."
+        assert message.values == {"device_id": "b1", "count": "2"}
+        assert ReadinessItem.from_message(message).model_dump() == {
+            "template": "{device_id} has {count} inverters.",
+            "values": {"device_id": "b1", "count": "2"},
+            "text": "b1 has 2 inverters.",
+        }
+
+    def test_plain_text_is_its_own_template(self):
+        assert ReadinessItem.from_message("Done {soon}.").model_dump() == {
+            "template": "Done {soon}.",
+            "values": {},
+            "text": "Done {soon}.",
+        }
+
+    def test_items_match_the_sentences(self, config):
+        set_value(config, "devices.batteries", {"battery1": {}, "battery2": {}})
+        set_value(config, "adapter.provider", [])
+        readiness = config_readiness(config, default_location=DEFAULT_LOCATION, addon=False)
+        assert set(readiness.area_items) == set(readiness.areas)
+        assert set(readiness.hint_items) == set(readiness.hints)
+        for sentences, items in (
+            *zip(readiness.areas.values(), readiness.area_items.values()),
+            *zip(readiness.hints.values(), readiness.hint_items.values()),
+        ):
+            assert [item.text for item in items] == sentences
+            for item in items:
+                assert item.template.format(**item.values) == item.text
+        # Values are names and ids, never parts of a sentence
+        (measurement,) = readiness.area_items["measurements"]
+        assert measurement.values == {"devices": "battery1, battery2"}
+        assert "{devices}" in measurement.template
+
+
 class TestReadinessEndpoint:
     """GET /v1/config/readiness reports the checks of the server's configuration."""
 
@@ -618,6 +660,9 @@ class TestReadinessEndpoint:
             "homeassistant",
         }
         assert "still the default values" in body["areas"]["location"][0]
+        location = body["area_items"]["location"][0]
+        assert location["text"] == body["areas"]["location"][0]
+        assert set(location["values"]) == {"latitude", "longitude"}
 
     def test_follows_the_configuration(self, client, server, config_eos, monkeypatch):
         monkeypatch.setattr(server, "is_home_assistant_addon", lambda: False)

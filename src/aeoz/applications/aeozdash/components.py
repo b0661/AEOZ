@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Any, Callable, Literal, Optional, Union
 from urllib.parse import quote
 
-from fasthtml.common import H1, A, Button, Datalist, Div, Img, Li, Select, Span
+from fasthtml.common import H1, A, Button, Datalist, Div, Img, Li, Script, Select, Span
 from monsterui.foundations import stringify
 from monsterui.franken import (  # Select: Does not work - using Select from FastHTML instead;; Button: Does not pass hx_vals - using Button from FastHTML instead
     FT,
@@ -38,6 +38,7 @@ from aeoz.applications.aeozdash.carditems import (
 )
 from aeoz.applications.aeozdash.context import request_url_for
 from aeoz.applications.aeozdash.markdown import Markdown
+from aeoz.applications.aeozdash.translation import LANGUAGES, display_language, tr
 from aeoz.core.pydantic import BaseModel
 
 # ---------------------------------------------------------------------------
@@ -1518,6 +1519,7 @@ def DashboardTabs(dashboard_items: dict[str, str], active: Optional[str] = None)
                 hx_vals='js:{ "dark": document.documentElement.classList.contains("dark") }',
                 hx_include=HTMX_INCLUDE,
                 data_page_title=menu,
+                data_page_path=path,
                 cls="uk-active" if menu == active else None,
             )
         )
@@ -1536,6 +1538,29 @@ def DashboardContent(content: Any) -> Div:
         Div: The dashboard content region.
     """
     return Div(content, id="page-content", cls="aeozdash-content")
+
+
+def DashboardPageLoader(path: str) -> Div:
+    """Creates a placeholder that loads a page into the content region as soon as it is shown.
+
+    Used when the dashboard opens on another page than the start page, e.g. after the visitor
+    changed the display language on that page.
+
+    Args:
+        path (str): Path of the page, e.g. ``/aeozdash/plan``.
+
+    Returns:
+        Div: The placeholder.
+    """
+    return Div(
+        hx_get=request_url_for(path),
+        hx_trigger="load",
+        hx_target="#page-content",
+        hx_swap="innerHTML",
+        hx_indicator="#aeozdash-page-loading",
+        hx_vals='js:{ "dark": document.documentElement.classList.contains("dark") }',
+        hx_include=HTMX_INCLUDE,
+    )
 
 
 def DashboardLoadingOverlay() -> Div:
@@ -1570,6 +1595,35 @@ def ColorModeSelect() -> Select:
         title="Color mode",
         aria_label="Color mode",
         data_aeozdash_mode_select=True,
+    )
+
+
+def LanguageSelect() -> Form:
+    """Creates the selector of the display language.
+
+    A plain form: the AEOZdash script adds the page the visitor is on, so the dashboard opens
+    there again in the chosen language. Every shipped language is listed by its own name.
+
+    Returns:
+        Form: The selector with its apply button.
+    """
+    language = display_language()
+    return Form(
+        Select(
+            *(
+                Option(name, value=code, selected=code == language, lang=code)
+                for code, name in LANGUAGES.items()
+            ),
+            name="language",
+            cls="uk-select",
+            title=tr("Language"),
+            aria_label=tr("Language"),
+        ),
+        Input(type="hidden", name="page", value="", data_aeozdash_language_page=True),
+        Button(tr("Apply"), type="submit", cls=f"uk-btn {ButtonT.default}"),
+        action=request_url_for("/aeozdash/language"),
+        method="post",
+        cls="aeozdash-language-form",
     )
 
 
@@ -1610,7 +1664,7 @@ def Page(
                 ),
                 Div(
                     DashboardTabs(dashboard_items, active=title),
-                    Div(ColorModeSelect(), cls="aeozdash-header-tools"),
+                    Div(ColorModeSelect(), LanguageSelect(), cls="aeozdash-header-tools"),
                     cls="aeozdash-nav-panel",
                 ),
                 cls="aeozdash-header-row",
@@ -1624,5 +1678,11 @@ def Page(
             DashboardFooter(footer_content, path=footer_path),
             cls="aeozdash-main",
         ),
+        # The page is rendered on the server: tell the browser and the scripts its language
+        Script(f"document.documentElement.lang = {json.dumps(display_language())};"),
         cls="aeozdash-shell",
+        # Texts of the copy buttons that highlight.js adds in the browser
+        data_aeozdash_copy=tr("Copy"),
+        data_aeozdash_copied=tr("Copied!"),
+        data_aeozdash_copied_alert=tr("Copied to clipboard"),
     )

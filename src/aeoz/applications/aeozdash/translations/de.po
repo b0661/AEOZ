@@ -1,0 +1,75 @@
+# German translations for AEOZdash.
+# Copyright (C) 2026 AEOZ contributors
+# This file is distributed under the same license as the AEOZdash project.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: AEOZdash VERSION\n"
+"Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
+"POT-Creation-Date: 2026-12-22 17:38+0000\n"
+"PO-Revision-Date: 2026-12-22 17:38+0000\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: de\n"
+"Language-Team: de <LL@li.org>\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#: aeoz/applications/aeozdash/components.py
+msgid "Language"
+msgstr "Sprache"
+
+#: aeoz/applications/aeozdash/components.py
+msgid "Apply"
+msgstr "Übernehmen"
+
+#: aeoz/applications/aeozdash/components.py
+msgid "Copy"
+msgstr "Kopieren"
+
+#: aeoz/applications/aeozdash/components.py
+msgid "Copied!"
+msgstr "Kopiert!"
+
+#: aeoz/applications/aeozdash/components.py
+msgid "Copied to clipboard"
+msgstr "In die Zwischenablage kopiert"
+
+#: aeoz/applications/aeozdash/main.py
+msgid "Plan"
+msgstr "Plan"
+
+#: aeoz/applications/aeozdash/main.py
+msgid "Prediction"
+msgstr "Prognose"
+
+#: aeoz/applications/aeozdash/main.py
+msgid "Config"
+msgstr "Konfiguration"
+
+#: aeoz/applications/aeozdash/main.py
+msgid "Profiles"
+msgstr "Profile"
+
+#: aeoz/applications/aeozdash/main.py
+msgid "Control"
+msgstr "Steuerung"
+
+#: aeoz/applications/aeozdash/main.py
+msgid "Setup"
+msgstr "Einrichtung"
+
+#: aeoz/applications/aeozdash/main.py
+msgid "Admin"
+msgstr "Verwaltung"
+
+#: aeoz/applications/aeozdash/main.py
+msgid "About"
+msgstr "Über"
+
+#: aeoz/applications/aeozdash/main.py
+msgid "Unsupported language"
+msgstr "Diese Sprache wird nicht unterstützt"

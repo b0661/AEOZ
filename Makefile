@@ -2,7 +2,7 @@
 .PHONY: help install dist test test-system test-ci test-browser test-profile \
         docker-run docker-build docs read-docs clean format gitlint mypy \
         run run-dev run-dash run-dash-dev prepare-version test-version uv-update \
-        check-pr-body
+        check-pr-body translations
 
 # Use uv for all program actions
 UV := uv
@@ -48,6 +48,8 @@ help:
 	@echo "  dist          - Create distribution (in dist/)."
 	@echo "  clean         - Remove generated documentation, distribution and virtual environment."
 	@echo "  prepare-version - Prepare a version defined in setup.py."
+	@echo "  translations  - Update the AEOZdash translation template and catalogues from the marked"
+	@echo "                  texts (LANGUAGE=<code> also starts the catalogue of a new language)."
 	@echo "  check-pr-body - Check .scratch/<branch>/pr.md like the ai-self-review CI job"
 	@echo "                  (PR_BRANCH, default: current branch; PR_BASE, default: origin/main)."
 
@@ -83,6 +85,10 @@ gen-docs: version-txt
 	$(PYTHON) ./scripts/generate_openapi_md.py --output-file docs/_generated/openapi.md
 	$(PYTHON) ./scripts/generate_openapi.py --output-file openapi.json
 	@echo "Documentation generated to openapi.json and docs/_generated."
+
+# Target to update the AEOZdash translation template and catalogues (ADR 0021)
+translations:
+	$(PYTHON) ./scripts/update_translations.py $(if $(LANGUAGE),--init $(LANGUAGE))
 
 # Target to build HTML documentation
 docs: install

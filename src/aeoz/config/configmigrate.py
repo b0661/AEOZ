@@ -751,6 +751,9 @@ MIGRATION_MAP: Dict[
     ),
     "optimization/hours": "optimization/genetic0/horizon_hours",
     "optimization/penalty": ("optimization/genetic0/penalties/ev_soc_miss", lambda v: float(v)),
+    # The self-consumption tables are always evaluated with LinearGridInterpolator, the same on
+    # every CPU (#70).
+    "optimization/self_consumption_interpolator": None,
     # pvforecast
     # ==========
     # - PVForecastAkkudoktor

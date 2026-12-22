@@ -398,8 +398,7 @@
                    "time_budget_seconds": null,
                    "effort": "NORMAL"
                }
-           },
-           "self_consumption_interpolator": "scipy"
+           }
        },
        "prediction": {
            "hours": 48,

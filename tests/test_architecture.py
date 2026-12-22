@@ -156,7 +156,6 @@ WORLD_NAMES: dict[str, frozenset[str]] = {
         }
     ),
     "aeoz.optimization.optimizationabc": frozenset({"OptimizationBase"}),
-    "aeoz.utils.gridinterpolator": frozenset({"configured_grid_interpolator_backend"}),
 }
 
 # Modules that mix the output contract or the public request schema with
@@ -566,12 +565,6 @@ class TestOptimizerArchitecture:
             (
                 "aeoz.optimization.alpha.alphaprepare",
                 "aeoz.core.cache",
-                "world-access",
-            ),
-            # Configuration read through a utility.
-            (
-                "aeoz.optimization.alpha.alphainterpolator",
-                "aeoz.utils.gridinterpolator:configured_grid_interpolator_backend",
                 "world-access",
             ),
             # Configuration reached through the parameter preparation.

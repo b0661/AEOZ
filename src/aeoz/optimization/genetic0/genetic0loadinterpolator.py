@@ -1,46 +1,32 @@
 #!/usr/bin/env python
 """Self-consumption probability of the GENETIC0 inverter simulation.
 
-The backend comes from the run settings (``optimization.self_consumption_interpolator``, read by
-the parameter preparation), never from the configuration directly (ADR 0003).
+The table is evaluated with ``LinearGridInterpolator``, which gives the same result on every CPU.
 """
 
 import functools
 import threading
 from pathlib import Path
+from typing import Optional
 
 import numpy as np
 
-from aeoz.utils.gridinterpolator import (
-    GridInterpolatorBackend,
-    SwitchableGridInterpolator,
-    load_grid_interpolator,
-)
+from aeoz.utils.gridinterpolator import load_grid_interpolator
 
 # Distinct (load, PV) pairs remembered per interpolator; the values never change.
 _CACHE_SIZE = 1 << 16
 
 
 class SelfConsumptionProbabilityInterpolator:
-    def __init__(
-        self,
-        filepath: str | Path,
-        backend: GridInterpolatorBackend = GridInterpolatorBackend.SCIPY,
-    ) -> None:
+    def __init__(self, filepath: str | Path) -> None:
         """Load the self-consumption table.
 
         Args:
             filepath: Pickled table.
-            backend: How the table is evaluated.
         """
         self.filepath = filepath
-        self.backend = backend
-        # The table is a pickled SciPy RegularGridInterpolator. It is read
-        # without SciPy; the backend decides whether SciPy (default) or NumPy
-        # evaluates it.
-        self.interpolator = SwitchableGridInterpolator(
-            load_grid_interpolator(self.filepath), lambda: self.backend
-        )
+        # The table is a pickled SciPy RegularGridInterpolator, read without SciPy.
+        self.interpolator = load_grid_interpolator(self.filepath)
         # The table is static, so results can be kept across runs.
         self.calculate_self_consumption = functools.lru_cache(maxsize=_CACHE_SIZE)(
             self._calculate_self_consumption
@@ -112,41 +98,30 @@ class SelfConsumptionProbabilityInterpolator:
 class Genetic0LoadInterpolator(SelfConsumptionProbabilityInterpolator):
     """The self-consumption table shipped with AEOZ."""
 
-    def __init__(self, backend: GridInterpolatorBackend = GridInterpolatorBackend.SCIPY) -> None:
-        """Load the shipped table.
-
-        Args:
-            backend: How the table is evaluated.
-        """
+    def __init__(self) -> None:
+        """Load the shipped table."""
         filename = (
             Path(__file__).parent.parent.parent.resolve()
             / "data"
             / "genetic0_load_interpolator.pkl"
         )
-        super().__init__(filename, backend)
+        super().__init__(filename)
 
 
-# One interpolator per backend, created on first use.
-_genetic0_load_interpolators: dict[GridInterpolatorBackend, Genetic0LoadInterpolator] = {}
+# The interpolator, created on first use.
+_genetic0_load_interpolator: Optional[Genetic0LoadInterpolator] = None
 _genetic0_load_interpolator_lock = threading.Lock()
 
 
-def get_genetic0_load_interpolator(
-    backend: GridInterpolatorBackend = GridInterpolatorBackend.SCIPY,
-) -> Genetic0LoadInterpolator:
-    """Return the shared interpolator for ``backend``.
-
-    Args:
-        backend: How the table is evaluated.
+def get_genetic0_load_interpolator() -> Genetic0LoadInterpolator:
+    """Return the shared interpolator.
 
     Returns:
         The interpolator, loaded on first use.
     """
-    interpolator = _genetic0_load_interpolators.get(backend)
-    if interpolator is None:
+    global _genetic0_load_interpolator
+    if _genetic0_load_interpolator is None:
         with _genetic0_load_interpolator_lock:
-            interpolator = _genetic0_load_interpolators.get(backend)
-            if interpolator is None:
-                interpolator = Genetic0LoadInterpolator(backend)
-                _genetic0_load_interpolators[backend] = interpolator
-    return interpolator
+            if _genetic0_load_interpolator is None:
+                _genetic0_load_interpolator = Genetic0LoadInterpolator()
+    return _genetic0_load_interpolator

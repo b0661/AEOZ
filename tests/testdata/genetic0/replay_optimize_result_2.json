@@ -461,7 +461,6 @@
                 1.0
             ],
             "battery_charge_rates": null,
-            "self_consumption_interpolator": "scipy",
             "verbose": false
         },
         "presentation": {

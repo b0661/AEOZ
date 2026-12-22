@@ -76,6 +76,15 @@ class TestOutdatedEnvironmentVariables:
             "Environment variable 'AEOZ_ELECPRICE__VAT_RATE' is ignored: its setting was removed."
         ]
 
+    def test_removed_self_consumption_interpolator(self) -> None:
+        messages = outdated_environment_variables(
+            {"AEOZ_OPTIMIZATION__SELF_CONSUMPTION_INTERPOLATOR": "numpy"}, SettingsEOS
+        )
+        assert messages == [
+            "Environment variable 'AEOZ_OPTIMIZATION__SELF_CONSUMPTION_INTERPOLATOR' is ignored: "
+            "its setting was removed."
+        ]
+
     def test_renamed_prefix(self) -> None:
         messages = outdated_environment_variables({"EOS_DIR": "/data"}, SettingsEOS)
         assert messages == [

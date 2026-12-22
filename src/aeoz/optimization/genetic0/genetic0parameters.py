@@ -29,7 +29,6 @@ from aeoz.optimization.genetic0.genetic0energymanagement import (
 )
 from aeoz.optimization.genetic0.genetic0request import Genetic0Request
 from aeoz.utils.datetimeutil import DateTime, to_datetime
-from aeoz.utils.gridinterpolator import GridInterpolatorBackend
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,7 +46,6 @@ class Genetic0RunSettings:
             request has none.
         battery_charge_rates: Charge rates of the first configured battery, used when the
             request has none.
-        self_consumption_interpolator: How the inverter's self-consumption table is evaluated.
         verbose: Log the progress of the run.
     """
 
@@ -59,7 +57,6 @@ class Genetic0RunSettings:
     penalties: Mapping[str, Union[float, int, str]]
     ev_charge_rates: Optional[tuple[float, ...]]
     battery_charge_rates: Optional[tuple[float, ...]]
-    self_consumption_interpolator: GridInterpolatorBackend
     verbose: bool
 
 
@@ -179,7 +176,6 @@ def parameters_to_dict(parameters: Genetic0Parameters) -> dict[str, Any]:
             "penalties": dict(settings.penalties),
             "ev_charge_rates": _list_or_none(settings.ev_charge_rates),
             "battery_charge_rates": _list_or_none(settings.battery_charge_rates),
-            "self_consumption_interpolator": settings.self_consumption_interpolator.value,
             "verbose": settings.verbose,
         },
         "presentation": {
@@ -199,6 +195,9 @@ def parameters_to_dict(parameters: Genetic0Parameters) -> dict[str, Any]:
 
 def parameters_from_dict(data: Mapping[str, Any]) -> Genetic0Parameters:
     """Deserialize parameters written by ``parameters_to_dict()``.
+
+    Keys of former settings, e.g. ``self_consumption_interpolator`` in older replay files, are
+    ignored.
 
     Args:
         data: The serialized parameters.
@@ -220,9 +219,6 @@ def parameters_from_dict(data: Mapping[str, Any]) -> Genetic0Parameters:
             penalties=dict(settings["penalties"]),
             ev_charge_rates=_tuple_or_none(settings["ev_charge_rates"]),
             battery_charge_rates=_tuple_or_none(settings["battery_charge_rates"]),
-            self_consumption_interpolator=GridInterpolatorBackend(
-                settings["self_consumption_interpolator"]
-            ),
             verbose=settings["verbose"],
         ),
         presentation=Genetic0Presentation(

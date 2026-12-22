@@ -7,11 +7,7 @@ import numpy as np
 
 from aeoz.core.cache import CacheEnergyManagementStore, cache_energy_management
 from aeoz.core.coreabc import SingletonMixin
-from aeoz.utils.gridinterpolator import (
-    SwitchableGridInterpolator,
-    configured_grid_interpolator_backend,
-    load_grid_interpolator,
-)
+from aeoz.utils.gridinterpolator import load_grid_interpolator
 
 
 def fixed_order_dot(a: np.ndarray, b: np.ndarray) -> float:
@@ -43,19 +39,15 @@ class SelfConsumptionProbabilityInterpolator:
 
     def __init__(self, filepath: str | Path):
         self.filepath = filepath
-        # The table is a pickled SciPy RegularGridInterpolator. It is read
-        # without SciPy; optimization.self_consumption_interpolator decides
-        # whether SciPy (default) or NumPy evaluates it.
-        self.interpolator = SwitchableGridInterpolator(
-            load_grid_interpolator(self.filepath), configured_grid_interpolator_backend
-        )
+        # The table is a pickled SciPy RegularGridInterpolator, read without SciPy.
+        self.interpolator = load_grid_interpolator(self.filepath)
         self.load_power_min_w = float(self.interpolator.grid[0][0])
         self.load_power_max_w = float(self.interpolator.grid[0][-1])
         self.minute_load_levels_w = np.asarray(self.interpolator.grid[1], dtype=float)
         self.minute_load_max_w = float(self.interpolator.grid[1][-1])
-        # _load_distribution() per (backend, bounded mean load). The table is
+        # _load_distribution() per bounded mean load. The table is
         # static, so an entry never goes stale; the size is bounded.
-        self._load_distributions: dict[tuple[str, float], tuple[np.ndarray, np.ndarray]] = {}
+        self._load_distributions: dict[float, tuple[np.ndarray, np.ndarray]] = {}
         # calculate_expected_direct_consumption() per (mean load, PV power),
         # valid for one energy management run (see there).
         self._direct_consumption: dict[tuple[float, float], float] = {}
@@ -77,8 +69,7 @@ class SelfConsumptionProbabilityInterpolator:
         bounded_mean_load_w = min(
             max(float(mean_load_power_w), self.load_power_min_w), self.load_power_max_w
         )
-        key = (str(configured_grid_interpolator_backend()), bounded_mean_load_w)
-        cached = self._load_distributions.get(key)
+        cached = self._load_distributions.get(bounded_mean_load_w)
         if cached is not None:
             return cached
         points = np.column_stack(
@@ -96,7 +87,7 @@ class SelfConsumptionProbabilityInterpolator:
         if bounded_mean_load_w == bounded_mean_load_w:  # not NaN: NaN never matches a key
             if len(self._load_distributions) >= self.LOAD_DISTRIBUTION_CACHE_SIZE:
                 self._load_distributions.clear()
-            self._load_distributions[key] = distribution
+            self._load_distributions[bounded_mean_load_w] = distribution
         return distribution
 
     def _generate_points(

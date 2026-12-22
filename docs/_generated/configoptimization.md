@@ -13,7 +13,6 @@
 | genetic0 | `AEOZ_OPTIMIZATION__GENETIC0` | `Genetic0Settings` | `rw` | `required` | GENETIC0 optimization algorithm configuration. |
 | keys | | `list[str]` | `ro` | `N/A` | The keys of the solution. |
 | ohmrakel42 | `AEOZ_OPTIMIZATION__OHMRAKEL42` | `Ohmrakel42Settings` | `rw` | `required` | OHMRAKEL42 optimization algorithm configuration. |
-| self_consumption_interpolator | `AEOZ_OPTIMIZATION__SELF_CONSUMPTION_INTERPOLATOR` | `<enum 'GridInterpolatorBackend'>` | `rw` | `scipy` | How the inverter's self-consumption probability table is evaluated [scipy | numpy]. 'scipy' (default) uses scipy.interpolate. 'numpy' gives the same values without importing SciPy, which saves about 35 MB RSS after the first optimization run (useful on devices with little RAM); a run takes about 2.5 % longer. |
 :::
 <!-- pyml enable line-length -->
 
@@ -71,8 +70,7 @@
                    "time_budget_seconds": null,
                    "effort": "NORMAL"
                }
-           },
-           "self_consumption_interpolator": "scipy"
+           }
        }
    }
 ```
@@ -137,7 +135,6 @@
                },
                "horizon": 96
            },
-           "self_consumption_interpolator": "scipy",
            "algorithms": [
                "GENETIC",
                "GENETIC0",

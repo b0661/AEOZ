@@ -51,7 +51,6 @@ from aeoz.utils.datetimeutil import (
     to_datetime,
     to_duration,
 )
-from aeoz.utils.gridinterpolator import configured_grid_interpolator_backend
 
 # Settings that a run can override.
 OVERRIDE_KEYS = ("generations", "seed")
@@ -207,7 +206,6 @@ def _run_settings(overrides: Optional[Mapping[str, Any]], start_hour: int) -> Ge
         penalties=dict(genetic0.penalties),
         ev_charge_rates=ev_charge_rates,
         battery_charge_rates=battery_charge_rates,
-        self_consumption_interpolator=configured_grid_interpolator_backend(),
         verbose=bool(config.server.aeoz.verbose),
     )
 

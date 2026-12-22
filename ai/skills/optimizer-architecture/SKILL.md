@@ -21,7 +21,7 @@ and flag any conflict.
 
 - **Hard rule:** outside parameter preparation, an optimizer never reads
   configuration, predictions, measurements or EMS state, directly or through a
-  helper that does (e.g. `configured_grid_interpolator_backend()`, the EMS run
+  helper that does (e.g. `get_config()` behind a utility function, the EMS run
   cache in `core.cache`). This includes data only needed to present the
   solution: time zone, device IDs, run start and the prediction series the run
   used travel in the optimization parameters. The modules and names this

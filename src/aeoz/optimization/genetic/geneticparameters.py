@@ -18,7 +18,6 @@ from aeoz.optimization.genetic.geneticrequest import (
 )
 from aeoz.optimization.genetic.geneticsettings import TerminalValueMode
 from aeoz.utils.datetimeutil import DateTime, to_datetime
-from aeoz.utils.gridinterpolator import GridInterpolatorBackend
 
 
 @dataclass(frozen=True, slots=True)
@@ -49,7 +48,6 @@ class GeneticRunSettings:
         start_datetime: Start of the run's first slot.
         observation_datetime: Unrounded moment of the run that measurements refer to.
         timezone: Site time zone of the appliance start times; ``None`` is the local time zone.
-        self_consumption_interpolator: How the inverter's self-consumption table is evaluated.
         verbose: Log the progress of the run.
     """
 
@@ -73,7 +71,6 @@ class GeneticRunSettings:
     start_datetime: DateTime
     observation_datetime: DateTime
     timezone: Optional[str]
-    self_consumption_interpolator: GridInterpolatorBackend
     verbose: bool
 
 
@@ -137,7 +134,6 @@ def parameters_to_dict(parameters: GeneticParameters) -> dict[str, Any]:
             "start_datetime": _datetime_to_dict(settings.start_datetime),
             "observation_datetime": _datetime_to_dict(settings.observation_datetime),
             "timezone": settings.timezone,
-            "self_consumption_interpolator": settings.self_consumption_interpolator.value,
             "verbose": settings.verbose,
         },
         "start_solution_datetime": (
@@ -150,6 +146,9 @@ def parameters_to_dict(parameters: GeneticParameters) -> dict[str, Any]:
 
 def parameters_from_dict(data: Mapping[str, Any]) -> GeneticParameters:
     """Deserialize parameters written by ``parameters_to_dict()``.
+
+    Keys of former settings, e.g. ``self_consumption_interpolator`` in older replay files, are
+    ignored.
 
     Args:
         data: The serialized parameters.
@@ -187,9 +186,6 @@ def parameters_from_dict(data: Mapping[str, Any]) -> GeneticParameters:
             start_datetime=_datetime_from_dict(settings["start_datetime"]),
             observation_datetime=_datetime_from_dict(settings["observation_datetime"]),
             timezone=settings["timezone"],
-            self_consumption_interpolator=GridInterpolatorBackend(
-                settings["self_consumption_interpolator"]
-            ),
             verbose=settings["verbose"],
         ),
         start_solution_datetime=(

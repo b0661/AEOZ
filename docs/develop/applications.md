@@ -44,3 +44,16 @@ AEOZdash alone, for an AEOZ application that is already running:
 uv run python -m aeoz.applications.aeozdash.main \
   --aeoz-host localhost --aeoz-port 8603
 ```
+
+### Display language
+
+AEOZdash shows its pages in English or German. Each visitor picks the language with the selector
+next to the color mode in the header; AEOZdash remembers the choice in a cookie of that browser
+for a year. Without a choice it takes the first language of the browser settings that it ships,
+otherwise English. The choice is per browser, not a setting of the AEOZ application, so several
+visitors may use different languages at the same time.
+
+Only AEOZdash's own texts are translated. Configuration names, the descriptions of the settings,
+error messages of the AEOZ application, log output and the documentation stay English. Numbers
+and dates keep their format. To improve a translation or add a language, see
+{ref}`develop-translation-page`.

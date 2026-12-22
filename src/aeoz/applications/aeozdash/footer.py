@@ -5,6 +5,7 @@ from loguru import logger
 from monsterui.franken import A, DivFullySpaced, P
 
 from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
+from aeoz.applications.aeozdash.translation import tr
 
 
 def get_alive(aeoz: AeozClient) -> str:
@@ -51,7 +52,7 @@ def Footer(aeoz: AeozClient, request_host: str) -> DivFullySpaced:
         ),
         P(
             A(
-                "Documentation",
+                tr("Documentation"),
                 href="https://aeoz.readthedocs.io/en/latest/",
                 target="_blank",
                 cls="uk-link",
@@ -59,7 +60,7 @@ def Footer(aeoz: AeozClient, request_host: str) -> DivFullySpaced:
         ),
         P(
             A(
-                "Issues",
+                tr("Issues"),
                 href="https://github.com/b0661/AEOZ/issues",
                 target="_blank",
                 cls="uk-link",
@@ -67,7 +68,7 @@ def Footer(aeoz: AeozClient, request_host: str) -> DivFullySpaced:
         ),
         P(
             A(
-                "GitHub",
+                tr("GitHub"),
                 href="https://github.com/b0661/AEOZ/",
                 target="_blank",
                 cls="uk-link",

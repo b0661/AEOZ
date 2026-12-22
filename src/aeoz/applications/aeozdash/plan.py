@@ -50,6 +50,7 @@ from aeoz.applications.aeozdash.bokeh import (
 )
 from aeoz.applications.aeozdash.components import ConfigSection, Error
 from aeoz.applications.aeozdash.context import request_url_for
+from aeoz.applications.aeozdash.translation import tr, trn
 from aeoz.config.config import SettingsEOS
 from aeoz.core.emplan import (
     DDBCInstruction,
@@ -946,7 +947,7 @@ def SolutionCard(
     energy_kwh = plan_option("energy_kwh", view.settings)
     factor_percent = plan_option("factor_percent", view.settings)
     currency = config_currency(config)
-    currency_unit = currency or "Amount"
+    currency_unit = currency or tr("Amount")
     minor_unit = currency_minor_unit(currency)
     price_minor = minor_unit if plan_option("price_minor_unit", view.settings) else None
     for col in df.columns:
@@ -958,11 +959,11 @@ def SolutionCard(
             df[col] = df[col] * price_minor[1]
     price_unit = f"{price_minor[0] if price_minor else currency_unit}/kWh"
     axis_labels = {
-        "energy": "Energy [kWh]" if energy_kwh else "Energy [Wh]",
-        "power": "Power [W]",
-        "factor": "Factor [%]" if factor_percent else "Factor [0.0..1.0]",
-        "amt_kwh": f"Electricity Price [{price_unit}]",
-        "amt": f"Amount [{currency_unit}]",
+        "energy": tr("Energy [kWh]") if energy_kwh else tr("Energy [Wh]"),
+        "power": tr("Power [W]"),
+        "factor": tr("Factor [%]") if factor_percent else tr("Factor [0.0..1.0]"),
+        "amt_kwh": tr("Electricity Price [{unit}]", unit=price_unit),
+        "amt": tr("Amount [{unit}]", unit=currency_unit),
     }
     # Unit and number format in the mouseover
     axis_units = {
@@ -976,7 +977,7 @@ def SolutionCard(
     source = ColumnDataSource(df)
     validate_source(source)
 
-    last_run_text = last_run_datetime or "unknown"
+    last_run_text = last_run_datetime or tr("unknown")
 
     # Step of the solution, bars cover the interval that starts at date_time
     step = df["date_time_local"].diff().median()
@@ -1051,7 +1052,10 @@ def SolutionCard(
     main_axis = shown_axes[0]
 
     plot = create_figure(
-        title=f"Optimization Solution - last run: {last_run_text}",
+        title=tr(
+            "Optimization Solution - last run: {last_run_datetime}",
+            last_run_datetime=last_run_text,
+        ),
         name=TIME_AXIS_FIGURE_NAME,
         x_range=Range1d(
             start=df["date_time_local"].min(),
@@ -1257,10 +1261,13 @@ def SolutionCard(
                     cls="uk-text-center",
                 )
                 for label, value in (
-                    ("Total revenues", money(solution.total_revenues_amt)),
-                    ("Total costs", money(solution.total_costs_amt)),
-                    ("Total losses", f"{amount(solution.total_losses_energy_wh, 0.001)} kWh"),
-                    ("Fitness score", amount(solution.fitness_score)),
+                    (tr("Total revenues"), money(solution.total_revenues_amt)),
+                    (tr("Total costs"), money(solution.total_costs_amt)),
+                    (
+                        tr("Total losses"),
+                        f"{amount(solution.total_losses_energy_wh, 0.001)} kWh",
+                    ),
+                    (tr("Fitness score"), amount(solution.fitness_score)),
                 )
             ],
             # Spans the time axis of the chart (PLAN_ALIGN_SCRIPT)
@@ -1316,7 +1323,7 @@ def SolutionCard(
     if other_modes:
         instruction_rows.append(
             Details(
-                Summary("More commands", cls="cursor-pointer text-xs opacity-70"),
+                Summary(tr("More commands"), cls="cursor-pointer text-xs opacity-70"),
                 Div(*[mode_row(mode) for mode in other_modes], cls="space-y-2 mt-2"),
                 id="solution-more-modes",
                 open="solution-more-modes" in view.open_sections,
@@ -1327,7 +1334,7 @@ def SolutionCard(
         [col for col in instruction_columns if not op_factor_device_mode(col, device_ids)]
     )
     if optimizer_rows:
-        instruction_rows += [P("Optimizer", cls="text-xs font-bold opacity-70 pt-2")]
+        instruction_rows += [P(tr("Optimizer"), cls="text-xs font-bold opacity-70 pt-2")]
         instruction_rows += optimizer_rows
 
     devices = config_device_ids(config)
@@ -1340,17 +1347,26 @@ def SolutionCard(
     devices = list(dict.fromkeys(devices))
 
     sections = [
-        ("solution-prediction", "Prediction", column_rows(prediction_columns)),
-        ("solution-solution", "Solution", column_rows(solution_columns)),
-        ("solution-instruction", "Instruction", instruction_rows),
-        ("solution-devices", "Devices", [DeviceRow(device_id, view=view) for device_id in devices]),
+        ("solution-prediction", tr("Prediction"), column_rows(prediction_columns)),
+        ("solution-solution", tr("Solution"), column_rows(solution_columns)),
+        ("solution-instruction", tr("Instruction"), instruction_rows),
+        (
+            "solution-devices",
+            tr("Devices"),
+            [DeviceRow(device_id, view=view) for device_id in devices],
+        ),
     ]
     # Commands under "More commands" are not counted
     counts = {"solution-instruction": len(modes) + len(optimizer_rows)}
 
-    chart_option_items = [("energy_kwh", "Energy in kWh"), ("factor_percent", "Factors in %")]
+    chart_option_items = [
+        ("energy_kwh", tr("Energy in kWh")),
+        ("factor_percent", tr("Factors in %")),
+    ]
     if minor_unit:
-        chart_option_items.append(("price_minor_unit", f"Electricity Price in {minor_unit[0]}/kWh"))
+        chart_option_items.append(
+            ("price_minor_unit", tr("Electricity Price in {unit}/kWh", unit=minor_unit[0]))
+        )
     chart_options = PlanOptionsMenu("solution-chart-options", chart_option_items, view=view)
     return Div(
         totals,
@@ -1361,7 +1377,7 @@ def SolutionCard(
             Div(chart_options, style="position: absolute; top: 21px; right: 48px; z-index: 20;"),
             cls="relative",
         ),
-        P(f"Not known: {', '.join(unknown_columns)}", cls="text-xs opacity-70")
+        P(tr("Not known: {columns}", columns=", ".join(unknown_columns)), cls="text-xs opacity-70")
         if unknown_columns
         else None,
         Div(
@@ -1418,18 +1434,21 @@ def SolutionTotals(
     background = "#1e1e1e" if dark else "white"
     return Details(
         Summary(
-            UkIcon(icon="chart-bar", title="Show totals", cls="totals-show"),
-            UkIcon(icon="chart-line", title="Show chart", cls="totals-hide"),
+            UkIcon(icon="chart-bar", title=tr("Show totals"), cls="totals-show"),
+            UkIcon(icon="chart-line", title=tr("Show chart"), cls="totals-hide"),
             # Top left corner of the chart background
             style="position: absolute; top: 21px; left: 21px; z-index: 20; padding: 6px;",
             cls="list-none cursor-pointer opacity-70 hover:opacity-100 border border-secondary "
             "rounded-lg",
         ),
         Div(
-            P(f"Totals {period}", cls="text-xs font-bold opacity-70 uk-text-center"),
+            P(
+                tr("Totals {period}", period=period),
+                cls="text-xs font-bold opacity-70 uk-text-center",
+            ),
             Div(
                 *[total_row(*row) for row in rows]
-                or [P("No energy or amount values displayed.", cls="text-xs uk-text-center")],
+                or [P(tr("No energy or amount values displayed."), cls="text-xs uk-text-center")],
                 # Spans the time axis of the chart (PLAN_ALIGN_SCRIPT)
                 data_time_axis="true",
                 cls="space-y-3",
@@ -1473,22 +1492,22 @@ def SolutionStyleMenu(col: str, is_prediction: bool, *, view: PlanView) -> Detai
 
     rows = [
         DivLAligned(
-            option("style", "line", UkIcon(icon="chart-line"), style == "line", "Line"),
-            option("style", "bar", UkIcon(icon="chart-column"), style == "bar", "Bar"),
+            option("style", "line", UkIcon(icon="chart-line"), style == "line", tr("Line")),
+            option("style", "bar", UkIcon(icon="chart-column"), style == "bar", tr("Bar")),
             cls="gap-1",
         )
     ]
     if style == "line":
         rows += [
-            P("Width", cls="text-xs opacity-70 mt-2"),
+            P(tr("Width"), cls="text-xs opacity-70 mt-2"),
             DivLAligned(
                 *[
-                    option("width", w, str(w), w == width, f"Width {w}")
+                    option("width", w, str(w), w == width, tr("Width {w}", w=w))
                     for w in SOLUTION_LINE_WIDTHS
                 ],
                 cls="gap-1",
             ),
-            P("Line", cls="text-xs opacity-70 mt-2"),
+            P(tr("Line"), cls="text-xs opacity-70 mt-2"),
             DivLAligned(
                 *[
                     option("dash", d, dash_sample(d), d == dash, d.capitalize())
@@ -1500,7 +1519,7 @@ def SolutionStyleMenu(col: str, is_prediction: bool, *, view: PlanView) -> Detai
     return Details(
         Summary(
             UkIcon(icon="chart-line" if style == "line" else "chart-column"),
-            title="Display style",
+            title=tr("Display style"),
             cls="list-none cursor-pointer opacity-80 hover:opacity-100",
         ),
         Div(
@@ -1529,12 +1548,12 @@ def AliasMenu(
     return Details(
         Summary(
             UkIcon(icon="tag", height=16, width=16),
-            title=f"Alias: {alias}" if alias else "Alias",
+            title=tr("Alias: {alias}", alias=alias) if alias else "Alias",
             cls="list-none cursor-pointer "
             + ("opacity-100" if alias else "opacity-50 hover:opacity-100"),
         ),
         Div(
-            P(f"Alias for {name}", cls="text-xs opacity-70 truncate"),
+            P(tr("Alias for {name}", name=name), cls="text-xs opacity-70 truncate"),
             Form(
                 Input(
                     type="text",
@@ -1546,7 +1565,7 @@ def AliasMenu(
                 ),
                 DivLAligned(
                     FhButton(
-                        "Remove",
+                        tr("Remove"),
                         type="button",
                         hx_post=request_url_for("/aeozdash/plan"),
                         hx_target="#page-content",
@@ -1556,7 +1575,7 @@ def AliasMenu(
                         cls="text-xs underline opacity-70 hover:opacity-100"
                         + ("" if alias else " invisible"),
                     ),
-                    FhButton("Save", type="submit", cls="uk-btn uk-btn-primary uk-btn-sm"),
+                    FhButton(tr("Save"), type="submit", cls="uk-btn uk-btn-primary uk-btn-sm"),
                     cls="justify-between",
                 ),
                 hx_post=request_url_for("/aeozdash/plan"),
@@ -1625,7 +1644,7 @@ def SolutionColumnRow(
             value="true",
             checked=enabled and solution_column_visible(col, view.settings),
             disabled=not enabled,
-            title=None if enabled else "Not in the current solution",
+            title=None if enabled else tr("Not in the current solution"),
             hx_post=request_url_for("/aeozdash/plan"),
             hx_target="#page-content",
             hx_swap="innerHTML",
@@ -1649,7 +1668,7 @@ def SolutionColumnRow(
             type="color",
             name="color",
             value=color,
-            title="Color",
+            title=tr("Color"),
             hx_post=request_url_for("/aeozdash/plan"),
             hx_trigger="change",
             hx_target="#page-content",
@@ -1660,7 +1679,7 @@ def SolutionColumnRow(
         SolutionStyleMenu(col, is_prediction, view=view),
         FhButton(
             UkIcon(icon="refresh-ccw", height=14, width=14),
-            title="Reset color to default",
+            title=tr("Reset color to default"),
             hx_post=request_url_for("/aeozdash/plan"),
             hx_target="#page-content",
             hx_swap="innerHTML",
@@ -1784,7 +1803,7 @@ def PlanChartCard(
 
     background = "#1e1e1e" if dark else "white"
     plot = create_figure(
-        title="EMS Plan",
+        title=tr("EMS Plan"),
         name=TIME_AXIS_FIGURE_NAME,
         x_axis_type="datetime",
         y_range=FactorRange(factors=[resource_labels[r] for r in reversed(resources)]),
@@ -1864,12 +1883,12 @@ def PlanOptionsMenu(menu_id: str, options: list[tuple[str, str]], *, view: PlanV
     return Details(
         Summary(
             UkIcon(icon="settings", height=16, width=16),
-            title="Options",
+            title=tr("Options"),
             style="padding: 6px;",
             cls="list-none cursor-pointer opacity-70 hover:opacity-100",
         ),
         Div(
-            P("Options", cls="text-sm font-bold"),
+            P(tr("Options"), cls="text-sm font-bold"),
             *[
                 DivLAligned(
                     CheckboxX(
@@ -1911,11 +1930,11 @@ def PlanTable(cards: list[Any], open: bool, *, view: PlanView) -> Div:
         Div: The collapsible plan table with its options menu.
     """
     options = PlanOptionsMenu(
-        f"{PLAN_TABLE_ID}-options", [("plan_table_open", "Open by default")], view=view
+        f"{PLAN_TABLE_ID}-options", [("plan_table_open", tr("Open by default"))], view=view
     )
     return Div(
         Style(PLAN_TABLE_STYLE),
-        ConfigSection(f"Energy Management Plan ({len(cards)})", *cards, open=open)(
+        ConfigSection(tr("Energy Management Plan ({count})", count=len(cards)), *cards, open=open)(
             id=PLAN_TABLE_ID, data_keep_open="true"
         ),
         Div(
@@ -1939,9 +1958,12 @@ def fetch_preparation_log(aeoz: AeozClient) -> tuple[Optional[PreparationLog], O
     try:
         return aeoz.preparation_log(), None
     except AeozClientError as e:
-        warning_msg = f"Can not retrieve the parameter preparation log from {aeoz.base_url}: {e}"
-        logger.warning(warning_msg)
-        return None, warning_msg
+        logger.warning(f"Can not retrieve the parameter preparation log from {aeoz.base_url}: {e}")
+        return None, tr(
+            "Can not retrieve the parameter preparation log from {url}: {error}",
+            url=aeoz.base_url,
+            error=e,
+        )
 
 
 def PreparationIssueRow(issue: PreparationIssue) -> Tr:
@@ -1989,28 +2011,40 @@ def PreparationLogCard(
         The collapsible log.
     """
     if error is not None:
-        title = "Parameter Preparation Log"
+        title = tr("Parameter Preparation Log")
         content: list[Any] = [Error(error)]
     elif log is None:
-        title = "Parameter Preparation Log"
+        title = tr("Parameter Preparation Log")
         content = [
             P(
-                "No preparation log: no optimization run has prepared its parameters yet, the "
-                "latest run stopped before its preparation, or a run is preparing them now.",
+                tr(
+                    "No preparation log: no optimization run has prepared its parameters yet, "
+                    "the latest run stopped before its preparation, or a run is preparing them "
+                    "now."
+                ),
                 cls="text-sm",
             )
         ]
     else:
-        errors = f"{log.errors} error" + ("" if log.errors == 1 else "s")
-        warnings = f"{log.warnings} warning" + ("" if log.warnings == 1 else "s")
-        title = f"Parameter Preparation Log ({errors}, {warnings})"
+        errors = trn("{n} error", "{n} errors", log.errors)
+        warnings = trn("{n} warning", "{n} warnings", log.warnings)
+        title = tr(
+            "Parameter Preparation Log ({errors}, {warnings})", errors=errors, warnings=warnings
+        )
         run = to_datetime(log.start_datetime, in_timezone=timezone, as_string=True)
-        content = [P(f"{log.algorithm} run starting {run}.", cls="text-xs opacity-70")]
+        content = [
+            P(
+                tr("{algorithm} run starting {run}.", algorithm=log.algorithm, run=run),
+                cls="text-xs opacity-70",
+            )
+        ]
         if not log.issues:
             content.append(
                 P(
-                    "The parameter preparation met no problems: the optimization uses the "
-                    "configuration, measurements and forecasts as they are.",
+                    tr(
+                        "The parameter preparation met no problems: the optimization uses the "
+                        "configuration, measurements and forecasts as they are."
+                    ),
                     cls="text-sm",
                 )
             )
@@ -2020,11 +2054,11 @@ def PreparationLogCard(
                     Table(
                         Thead(
                             Tr(
-                                Th("Severity"),
-                                Th("Component"),
-                                Th("Parameter"),
-                                Th("Description"),
-                                Th("Consequence"),
+                                Th(tr("Severity")),
+                                Th(tr("Component")),
+                                Th(tr("Parameter")),
+                                Th(tr("Description")),
+                                Th(tr("Consequence")),
                             )
                         ),
                         Tbody(*(PreparationIssueRow(issue) for issue in log.issues)),
@@ -2034,9 +2068,15 @@ def PreparationLogCard(
                 )
             )
         if log.omitted:
-            further = "problem was" if log.omitted == 1 else "problems were"
             content.append(
-                P(f"{log.omitted} further {further} not listed: the log is full.", cls="text-sm")
+                P(
+                    trn(
+                        "{n} further problem was not listed: the log is full.",
+                        "{n} further problems were not listed: the log is full.",
+                        log.omitted,
+                    ),
+                    cls="text-sm",
+                )
             )
     return ConfigSection(title, *content, open=open)(id=PREPARATION_LOG_ID, data_keep_open="true")
 
@@ -2072,7 +2112,7 @@ def InstructionCard(
         Card: A styled Card component containing the instruction details.
     """
     if instruction.id is None:
-        return Error("Instruction without id encountered. Can not handle")
+        return Error(tr("Instruction without id encountered. Can not handle"))
     resource_id = instruction.resource_id
     execution_time = to_datetime(instruction.execution_time, as_string=True)
     description = instruction.type
@@ -2145,7 +2185,7 @@ def InstructionCard(
             ),
             Grid(
                 P(description),
-                P("TBD"),
+                P(tr("TBD")),
             ),
         ),
         cls="w-full",
@@ -2191,9 +2231,9 @@ def Plan(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
     try:
         snapshot = aeoz.snapshot()
     except AeozClientError as e:
-        warning_msg = f"Can not read from {aeoz.base_url}: {e}"
-        logger.warning(warning_msg)
-        return Div(Error(warning_msg), preparation_log_card(None), cls="space-y-4")
+        logger.warning(f"Can not read from {aeoz.base_url}: {e}")
+        message = tr("Can not read from {url}: {error}", url=aeoz.base_url, error=e)
+        return Div(Error(message), preparation_log_card(None), cls="space-y-4")
     config = snapshot.config
     settings = plan_settings(config)
     changed: Optional[SettingsEOS] = None
@@ -2241,7 +2281,7 @@ def Plan(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
         rows.append(PlanChartCard(snapshot.plan, snapshot.solution, config, data=data, view=view))
     except Exception as e:
         logger.warning(f"Can not create plan chart: {e}")
-        rows.append(Error(f"Can not create plan chart: {e}"))
+        rows.append(Error(tr("Can not create plan chart: {e}", e=e)))
     rows.append(preparation_log_card(config))
     if keep_open_state:
         table_open = PLAN_TABLE_ID in open_sections

@@ -75,6 +75,7 @@ develop/async.md
 develop/deterministicmath.md
 develop/adaptcontrol.md
 develop/devicecontroller.md
+develop/translation.md
 adr/index.md
 develop/GLOSSARY.md
 develop/CHANGELOG.md

@@ -42,6 +42,7 @@ from aeoz.applications.aeozdash.components import (
 from aeoz.applications.aeozdash.context import request_url_for
 from aeoz.applications.aeozdash.itemscard import ConfigItemsCard
 from aeoz.applications.aeozdash.mapcard import ConfigMapCard
+from aeoz.applications.aeozdash.translation import tr
 from aeoz.applications.aeozdash.uihints import (
     LAZY_OPTIONS_SOURCES,
     UI_HINTS,
@@ -528,6 +529,17 @@ class EntryChanged(AeozConfigChanged):
     """The value or entry to change is not the one shown any more: it changed meanwhile."""
 
 
+def _conflict_text(exc: AeozConfigChanged) -> str:
+    """Why a change was refused as a conflict, in the display language.
+
+    AEOZdash's own conflicts (``EntryChanged``) are already translated; the client's message
+    is English, as it is also logged, so the same sentence is shown translated instead.
+    """
+    if isinstance(exc, EntryChanged):
+        return str(exc)
+    return tr("It was changed meanwhile, nothing was changed. Check it and try again.")
+
+
 def config_update(aeoz: AeozClient, data: dict, view: VisitorView) -> None:
     """Set a configuration value on the AEOZ application.
 
@@ -569,7 +581,7 @@ def config_update(aeoz: AeozClient, data: dict, view: VisitorView) -> None:
     def unless_changed(current: Any) -> Any:
         if current != json.loads(str(shown_text)):
             raise EntryChanged(
-                "It was changed meanwhile, nothing was changed. Check it and try again."
+                tr("It was changed meanwhile, nothing was changed. Check it and try again.")
             )
         return value
 
@@ -579,11 +591,11 @@ def config_update(aeoz: AeozClient, data: dict, view: VisitorView) -> None:
         else:
             config = aeoz.change_config(key, unless_changed)
     except AeozConfigChanged as exc:
-        error = f"Can not set {key}: {exc}"
+        error = tr("Can not set {key}: {error}", key=key, error=_conflict_text(exc))
     except AeozClientError as err:
         error = _update_error(key, aeoz, err, value, secret)
     except ValueError as exc:
-        error = f"Can not set {key}: {exc}"
+        error = tr("Can not set {key}: {error}", key=key, error=exc)
     _remember_update(view, key, error, shown_value)
 
 
@@ -612,28 +624,31 @@ def changed_group(
     if not items:
         entries = dict(group or {})
         if not entry_key:
-            raise ValueError("The name of the entry is missing.")
+            raise ValueError(tr("The name of the entry is missing."))
         if action == "add_entry":
             entries[entry_key] = entry
         elif action == "delete_entry":
             if entry_key not in entries:
                 raise EntryChanged(
-                    f"'{entry_key}' is not there any more, nothing was deleted. "
-                    "Check the current entries."
+                    tr(
+                        "'{entry_key}' is not there any more, nothing was deleted. "
+                        "Check the current entries.",
+                        entry_key=entry_key,
+                    )
                 )
             del entries[entry_key]
         else:
-            raise ValueError(f"Unknown change '{action}'.")
+            raise ValueError(tr("Unknown change '{action}'.", action=action))
         return entries
     listed = list(group or [])
     if action == "add_entry":
         return [*listed, entry]
     if action != "delete_entry":
-        raise ValueError(f"Unknown change '{action}'.")
+        raise ValueError(tr("Unknown change '{action}'.", action=action))
     index = int(entry_key) if entry_key is not None and entry_key.isdigit() else -1
     if not 0 <= index < len(listed) or listed[index] != entry:
         raise EntryChanged(
-            "The list was changed meanwhile, nothing was deleted. Check the current items."
+            tr("The list was changed meanwhile, nothing was deleted. Check the current items.")
         )
     return listed[:index] + listed[index + 1 :]
 
@@ -678,11 +693,11 @@ def config_entry_change(aeoz: AeozClient, data: dict, view: VisitorView) -> None
     try:
         config = aeoz.change_config(key, changed)
     except AeozConfigChanged as exc:
-        error = f"Can not change {key}: {exc}"
+        error = tr("Can not change {key}: {error}", key=key, error=_conflict_text(exc))
     except AeozClientError as err:
         error = _update_error(key, aeoz, err, None, secret)
     except ValueError as exc:
-        error = f"Can not change {key}: {exc}"
+        error = tr("Can not change {key}: {error}", key=key, error=exc)
     _remember_update(view, key, error, "")
 
 
@@ -709,12 +724,17 @@ def _update_error(
         reason = str(err)
     elif secret:
         # The details may contain the value
-        reason = f"{err.status_code}: the details are not shown, as the value contains a secret"
+        reason = tr(
+            "{status}: the details are not shown, as the value contains a secret",
+            status=err.status_code,
+        )
     elif err.detail:
         reason = str(err)
     else:
-        reason = f"{err.status_code}: No error details for value '{value}'"
-    return f"Can not set {key} on {aeoz.base_url}: {reason}"
+        reason = tr(
+            "{status}: No error details for value '{value}'", status=err.status_code, value=value
+        )
+    return tr("Can not set {key} on {url}: {reason}", key=key, url=aeoz.base_url, reason=reason)
 
 
 def _remember_update(view: VisitorView, key: str, error: Optional[str], shown_value: str) -> None:
@@ -856,7 +876,15 @@ def Configuration(
     try:
         config = get_config(aeoz)
     except AeozClientError as e:
-        return Div(Error(f"Can not retrieve configuration from {aeoz.base_url}: {e}"))
+        return Div(
+            Error(
+                tr(
+                    "Can not retrieve configuration from {url}: {error}",
+                    url=aeoz.base_url,
+                    error=e,
+                )
+            )
+        )
 
     # Process configuration data
     config_details = create_config_details(ConfigEOS, config)
@@ -868,7 +896,7 @@ def Configuration(
 
     SearchBar = Card(
         Input(
-            placeholder="Search configuration… (name, description, type)",
+            placeholder=tr("Search configuration… (name, description, type)"),
             id="config-search",  # included in the requests of the page, see HTMX_INCLUDE
             name="search",
             value=search_text,
@@ -887,7 +915,7 @@ def Configuration(
         Grid(
             *[
                 LabelCheckboxX(
-                    label=label,
+                    label=tr(label),
                     id=f"{renderer}-visible",
                     name=f"{renderer}-visible",
                     value="true",
@@ -908,7 +936,7 @@ def Configuration(
             ],
             cols=4,
         ),
-        header=CardTitle("Choose What's Shown"),
+        header=CardTitle(tr("Choose What's Shown")),
     )
 
     # find some special configuration values

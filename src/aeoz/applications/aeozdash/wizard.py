@@ -48,7 +48,7 @@ from aeoz.applications.aeozdash.configuration import (
 )
 from aeoz.applications.aeozdash.context import request_url_for
 from aeoz.applications.aeozdash.markdown import Markdown
-from aeoz.applications.aeozdash.translation import tr
+from aeoz.applications.aeozdash.translation import N_, tr
 from aeoz.applications.aeozdash.viewstate import VisitorView
 from aeoz.config.config import ConfigEOS
 from aeoz.config.readiness import ConfigReadiness, ReadinessItem
@@ -139,8 +139,8 @@ def step_config_names(step: WizardStep, config_details: dict[str, dict]) -> list
 WIZARD_STEPS: tuple[WizardStep, ...] = (
     WizardStep(
         id="start",
-        title="Start",
-        intro="""
+        title=N_("Start"),
+        intro=N_("""
 This assistant takes you through the settings the EOS needs before it can predict and optimize.
 
 Each step explains a few settings, gives an example and shows the configuration cards of
@@ -159,12 +159,12 @@ and come back later: it reads the state from the EOS configuration.
 
 If the EOS is already configured, save a copy of the configuration on the **Admin** page before
 you change it.
-""",
+"""),
     ),
     WizardStep(
         id="location",
-        title="Location",
-        intro="""
+        title=N_("Location"),
+        intro=N_("""
 The EOS needs to know where your home is. The weather forecast and the PV forecast are made for
 this location, and the EOS looks up your **time zone** from it. All times in the predictions and
 in the plan are local times of this time zone.
@@ -173,20 +173,20 @@ in the plan are local times of this time zone.
 - `general.longitude` - decimal degrees, east is positive.
 - `general.timezone_override` - only needed if the time zone the EOS looks up is not the one you
   want. Leave it at `null` otherwise.
-""",
-        example="""
+"""),
+        example=N_("""
 A house in Munich: latitude `48.137`, longitude `11.575`. The EOS looks up the time zone
 `Europe/Berlin`. Three decimal places are precise enough (about 100 m).
 
 To set the time zone yourself use an IANA name such as `Europe/Vienna`.
-""",
+"""),
         config_names=("general.latitude", "general.longitude", "general.timezone_override"),
         checked=True,
     ),
     WizardStep(
         id="horizon",
-        title="Horizons and energy management",
-        intro="""
+        title=N_("Horizons and energy management"),
+        intro=N_("""
 Two horizons decide how far the EOS looks ahead, and the energy management decides whether and
 how often the EOS works on its own.
 
@@ -198,15 +198,15 @@ how often the EOS works on its own.
   calculates a new plan. Outside of Home Assistant the default is `DISABLED`, so EOS stays
   idle until you change it.
 - `ems.interval` - seconds between two energy management runs.
-""",
-        example="""
+"""),
+        example=N_("""
 A common setup: `prediction.hours` = `48`, `horizon_hours` = `24`, `ems.mode` =
 `OPTIMIZATION` and `ems.interval` = `300`. EOS then predicts two days ahead and calculates
 a plan for the next 24 hours every five minutes.
 
 Use `PREDICTION` while you are still setting up the forecasts and want to look at them on the
 **Prediction** page before EOS optimizes.
-""",
+"""),
         config_names=(
             "prediction.hours",
             "optimization.algorithm",
@@ -227,8 +227,8 @@ Use `PREDICTION` while you are still setting up the forecasts and want to look a
     ),
     WizardStep(
         id="pv",
-        title="PV system",
-        intro="""
+        title=N_("PV system"),
+        intro=N_("""
 The EOS predicts the yield of your PV system. Select who makes the forecast with
 `pvforecast.provider`; the settings the selected provider needs appear below it.
 
@@ -252,15 +252,15 @@ If you have no PV system, EOS needs a forecast of zeros: select `PVForecastImpor
 `pvforecast.pvforecastimport.import_json` to `{"pvforecast_ac_power": [0, 0, 0]}`, with a zero
 for every hour of `prediction.hours`. EOS also needs an inverter in the step **Devices** to plan
 the energy flows of the grid.
-""",
-        example="""
+"""),
+        example=N_("""
 A south-facing roof with 8 kWp, 30° tilt and an 8 kW inverter: select
 `PVForecastAkkudoktor`, open `pvforecast.planes`, add a plane and set `peakpower` = `8`,
 `surface_azimuth` = `180`, `surface_tilt` = `30` and `inverter_paco` = `8000`.
 
 An east/west roof is two planes, one with `surface_azimuth` = `90` and one with `270`, each
 with the peak power of its side.
-""",
+"""),
         config_names=("pvforecast.provider",),
         choices=(
             WizardChoice(
@@ -299,19 +299,19 @@ with the peak power of its side.
     ),
     WizardStep(
         id="weather",
-        title="Weather",
-        intro="""
+        title=N_("Weather"),
+        intro=N_("""
 The weather forecast gives the EOS the outside temperature, the irradiance and the cloud cover
 at your location. You see it on the **Prediction** page, and `PVForecastPVLib` calculates
 the PV forecast from it.
 
 Select the service with `weather.provider`: `BrightSky`, `ClearOutside` or `OpenMeteo`
 retrieve the forecast for your location, `WeatherImport` takes a forecast you provide.
-""",
-        example="""
+"""),
+        example=N_("""
 To use Open-Meteo set `weather.provider` to `OpenMeteo`. The provider needs no further
 settings; it takes the location from the **Location** step.
-""",
+"""),
         config_names=("weather.provider",),
         choices=(
             WizardChoice(
@@ -328,8 +328,8 @@ settings; it takes the location from the **Location** step.
     ),
     WizardStep(
         id="prices",
-        title="Prices and fees",
-        intro="""
+        title=N_("Prices and fees"),
+        intro=N_("""
 The EOS optimizes costs, so it needs to know what electricity from the grid costs and what you
 get for the energy you feed in. Three predictions work together:
 
@@ -347,8 +347,8 @@ get for the energy you feed in. Three predictions work together:
   the tariff you set; the other providers use market prices, for direct marketing.
 
 Prices and fees are amounts of your currency per kWh, e.g. `0.30` for 30 ct/kWh.
-""",
-        example="""
+"""),
+        example=N_("""
 A dynamic tariff in Germany: `elecprice.provider` = `ElecPriceEnergyCharts` with bidding zone
 `DE-LU`, `elecfee.provider` = `ElecFeeFixed` with `consumption_amt_kwh` = `0.15` (all fees
 per kWh without VAT) and `consumption_percent_amt` = `19` (VAT), each in one time window
@@ -359,7 +359,7 @@ with one time window of `0.32`, and no `elecfee.provider`.
 
 A fixed feed-in tariff of 7.86 ct/kWh: `feedintariff.provider` = `FeedInTariffFixed` with one
 time window of `0.0786`.
-""",
+"""),
         config_names=("elecprice.provider", "elecfee.provider", "feedintariff.provider"),
         choices=(
             WizardChoice(
@@ -419,8 +419,8 @@ time window of `0.0786`.
     ),
     WizardStep(
         id="load",
-        title="Load",
-        intro="""
+        title=N_("Load"),
+        intro=N_("""
 The EOS needs a forecast of the electricity your household consumes. Select it with
 `load.provider`:
 
@@ -429,12 +429,12 @@ The EOS needs a forecast of the electricity your household consumes. Select it w
   needs load measurements, see the **Measurements** step.
 - `LoadVrm` - the forecast of the Victron Remote Management (VRM) portal.
 - `LoadImport` - a forecast you provide as a file or as JSON.
-""",
-        example="""
+"""),
+        example=N_("""
 A household that consumes 4500 kWh per year: `load.provider` = `LoadAkkudoktor` and
 `load.loadakkudoktor.loadakkudoktor_year_energy_kwh` = `4500`. You find the yearly
 consumption on your electricity bill.
-""",
+"""),
         config_names=("load.provider",),
         choices=(
             WizardChoice(
@@ -456,8 +456,8 @@ consumption on your electricity bill.
     ),
     WizardStep(
         id="devices",
-        title="Devices",
-        intro="""
+        title=N_("Devices"),
+        intro=N_("""
 Tell the EOS which devices it plans for. Each kind of device has its own card; open it to add a
 device or to change one.
 
@@ -485,8 +485,8 @@ packaged profiles are generic and know no size, so set it there:
 
 Also important for a battery: `min_soc_percentage` and `max_soc_percentage` - the range of
 the state of charge EOS may use.
-""",
-        example="""
+"""),
+        example=N_("""
 **Battery** - a 10 kWh battery that charges with up to 5 kW and shall never go below 10 %:
 add a battery with `device_id` = `battery1`, in `profile_adjustment`
 `nominal_capacity_wh` = `10000` and `max_charge_power_w` = `5000`, and
@@ -507,7 +507,7 @@ an electric vehicle this is the state of charge to reach) and
 between 10:00 and 16:00: add a home appliance with `device_id` = `dishwasher`,
 `consumption_wh` = `1500`, `duration_h` = `3` and
 `time_windows` = `{"windows": [{"start_time": "10:00", "duration": "6 hours"}]}`.
-""",
+"""),
         config_names=(
             "devices.batteries",
             "devices.inverters",
@@ -518,8 +518,8 @@ between 10:00 and 16:00: add a home appliance with `device_id` = `dishwasher`,
     ),
     WizardStep(
         id="measurements",
-        title="Measurements",
-        intro="""
+        title=N_("Measurements"),
+        intro=N_("""
 To plan a battery or an electric vehicle the EOS must know its **current state of charge**. The
 measurement is named `<device_id>-soc-factor` and is a factor from `0.0` (empty) to `1.0`
 (full) - not a percentage. It must be fresh: the GENETIC and OHMRAKEL42 optimizations do not
@@ -541,14 +541,14 @@ the load forecast to your household; list their measurement keys in
 `measurement.load_emr_keys`. The Home Assistant adapter does this on its own for the
 entities it reads; the readings of a device controller are picked in
 `adapter.control.load_emr_data_keys`.
-""",
-        example="""
+"""),
+        example=N_("""
 Your own system, e.g. a Node-RED flow or a script, at least every five minutes:
 `PUT /v1/measurement/value?datetime=2026-01-31T12:00:00&key=battery1-soc-factor&value=0.55`
 
 Home Assistant: select `HomeAssistant` in `adapter.provider` and continue with the next
 step.
-""",
+"""),
         config_names=(
             "adapter.provider",
             "measurement.load_emr_keys",
@@ -573,8 +573,8 @@ step.
     ),
     WizardStep(
         id="homeassistant",
-        title="Home Assistant",
-        intro="""
+        title=N_("Home Assistant"),
+        intro=N_("""
 Skip this step if you do not use Home Assistant.
 
 **The AEOZ application must run as a Home Assistant add-on.** The Home Assistant adapter talks to Home
@@ -617,8 +617,8 @@ instruction names appear after the first optimization.
 `sensor.eos_<device_id>` and controls your inverter, wallbox or appliance. The entities EOS
 writes have no unique ID: to use them in dashboards or the history, wrap them in template
 sensors.
-""",
-        example="""
+"""),
+        example=N_("""
 A battery `battery1` whose integration reports the state of charge in percent as
 `sensor.battery_soc`. Create a template sensor in Home Assistant that converts it:
 
@@ -721,7 +721,7 @@ automation:
 
 This is only the basis of a control: also decide what your inverter shall do when EOS does not
 send new instructions, e.g. because it is stopped.
-""",
+"""),
         config_names=(
             "adapter.homeassistant.device_measurement_entity_ids",
             "adapter.homeassistant.load_emr_entity_ids",
@@ -736,8 +736,8 @@ send new instructions, e.g. because it is stopped.
     ),
     WizardStep(
         id="finish",
-        title="Finish",
-        intro="""
+        title=N_("Finish"),
+        intro=N_("""
 Below is what the steps of this assistant found. Go back to a step to complete it.
 
 The AEOZ application saves changes of the configuration to the configuration file on its own if
@@ -749,7 +749,7 @@ All other settings of the EOS are on the **Config** page.
 
 Then look at the **Prediction** page to check the forecasts and at the **Plan** page for the
 result of the optimization.
-""",
+"""),
         config_names=("general.config_save_mode",),
     ),
 )
@@ -833,8 +833,16 @@ def save_config(aeoz: AeozClient) -> Any:
     try:
         config_file_path = aeoz.save_config_file()
     except AeozClientError as e:
-        return Error(f"Can not save the configuration on '{aeoz.host}': {e}")
-    return Success(f"Saved the configuration to '{config_file_path}' on '{aeoz.host}'.")
+        return Error(
+            tr("Can not save the configuration on '{host}': {error}", host=aeoz.host, error=e)
+        )
+    return Success(
+        tr(
+            "Saved the configuration to '{path}' on '{host}'.",
+            path=config_file_path,
+            host=aeoz.host,
+        )
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -860,13 +868,13 @@ def _todo_list(step: WizardStep, readiness: Optional[ConfigReadiness]) -> Any:
     Hints for optional settings follow; they do not make the step undone.
     """
     if readiness is None:
-        return Error("Can not read from EOS what is still to do.")
+        return Error(tr("Can not read from EOS what is still to do."))
     todo = step_todo(step, readiness)
     items: list[Any] = [
         DivLAligned(UkIcon("triangle-alert", cls="shrink-0"), P(item)) for item in todo
     ]
     if not todo:
-        items.append(DivLAligned(UkIcon("circle-check"), P("Nothing left to do in this step.")))
+        items.append(DivLAligned(UkIcon("circle-check"), P(tr("Nothing left to do in this step."))))
     items += [
         DivLAligned(UkIcon("info", cls="shrink-0"), P(item)) for item in step_hints(step, readiness)
     ]
@@ -887,7 +895,9 @@ def WizardSteps(current: WizardStep, readiness: Optional[ConfigReadiness]) -> Ca
         badges.append(
             Div(
                 Badge(
-                    icon, f"{number + 1}. {step.title}", "accent" if step is current else "muted"
+                    icon,
+                    f"{number + 1}. {tr(step.title)}",
+                    "accent" if step is current else "muted",
                 ),
                 hx_get=request_url_for(WIZARD_PATH),
                 hx_target="#page-content",
@@ -900,13 +910,22 @@ def WizardSteps(current: WizardStep, readiness: Optional[ConfigReadiness]) -> Ca
     return Card(
         Div(*badges, cls="flex flex-wrap gap-2"),
         DivHStacked(
-            _step_button("Back", WIZARD_STEPS[index - 1], id="wizard-back") if index > 0 else None,
-            _step_button("Next", WIZARD_STEPS[index + 1], id="wizard-next")
+            _step_button(tr("Back"), WIZARD_STEPS[index - 1], id="wizard-back")
+            if index > 0
+            else None,
+            _step_button(tr("Next"), WIZARD_STEPS[index + 1], id="wizard-next")
             if index + 1 < len(WIZARD_STEPS)
             else None,
             cls="gap-2 mt-4",
         ),
-        header=H3(f"Step {index + 1} of {len(WIZARD_STEPS)}: {current.title}"),
+        header=H3(
+            tr(
+                "Step {step} of {total}: {title}",
+                step=index + 1,
+                total=len(WIZARD_STEPS),
+                title=tr(current.title),
+            )
+        ),
     )
 
 
@@ -947,7 +966,13 @@ def Wizard(
         # The navigation stays, so the user can go on once EOS answers again
         return Div(
             WizardSteps(step, None),
-            Error(f"Can not read the configuration from '{aeoz.host}': {e}"),
+            Error(
+                tr(
+                    "Can not read the configuration from '{host}': {error}",
+                    host=aeoz.host,
+                    error=e,
+                )
+            ),
             hx_vals=json.dumps({"wizard_step": step.id}),
             id="wizard",
             cls="space-y-4",
@@ -957,13 +982,13 @@ def Wizard(
 
     content: list[Any] = [
         WizardSteps(step, readiness),
-        Card(Markdown(step.intro)),
+        Card(Markdown(tr(step.intro))),
     ]
     if step.example:
-        content.append(Card(Markdown(step.example), header=H3("Example")))
+        content.append(Card(Markdown(tr(step.example)), header=H3(tr("Example"))))
 
     if step.checked:
-        content.append(Card(_todo_list(step, readiness), header=H3("Status")))
+        content.append(Card(_todo_list(step, readiness), header=H3(tr("Status"))))
 
     for name in step_config_names(step, config_details):
         card = config_card(config_details[name], config_details, view=view)
@@ -973,20 +998,20 @@ def Wizard(
     if step is WIZARD_STEPS[-1]:
         summary = [
             Div(
-                P(f"{WIZARD_STEPS.index(other) + 1}. {other.title}", cls="font-bold"),
+                P(f"{WIZARD_STEPS.index(other) + 1}. {tr(other.title)}", cls="font-bold"),
                 _todo_list(other, readiness),
                 cls="space-y-2",
             )
             for other in WIZARD_STEPS
             if other.checked
         ]
-        content.append(Card(*summary, header=H3("Status"), cls="space-y-4"))
+        content.append(Card(*summary, header=H3(tr("Status")), cls="space-y-4"))
         content.append(
             Card(
                 DivHStacked(
                     Div(
                         ConfigButton(
-                            "Save configuration",
+                            tr("Save configuration"),
                             hx_post=request_url_for(WIZARD_PATH),
                             hx_target="#page-content",
                             hx_swap="innerHTML",

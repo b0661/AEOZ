@@ -61,8 +61,6 @@ In new and changed code of the optimizers, their parameter preparation and the t
 
 Known exceptions:
 
-- The self-consumption tables are evaluated with SciPy by default
-  (`optimization.self_consumption_interpolator`); `numpy` selects `LinearGridInterpolator`.
 - `aeoz.thermal.thermallearning.fit_room_model` uses `np.exp`, `np.log` and `@`; nothing calls
   it on the way to a plan.
 - The predictions interpolate with `interpolate` too, but are not free of the C math library:

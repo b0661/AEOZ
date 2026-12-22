@@ -17,10 +17,14 @@ All figures below were measured with GENETIC at 300 individuals × 400 generatio
 |---|---|---|
 | `optimization.genetic.fitness_cache_max_entries: 0` | −110 to −160 MB peak per run | identical |
 | `general.timezone_override` | −28 MB at startup (no timezone lookup) | identical |
-| `optimization.self_consumption_interpolator: numpy` | −37 MB after the first run (no SciPy) | identical |
 | `database.autosave_interval_sec: null` | storage writes from ~13 MB/min to ~1 KiB/min | identical, see notes |
 | `PYTHONMALLOC=malloc` (environment) | memory is returned after each run (glibc) | identical |
 | `OPENBLAS_NUM_THREADS=1` (environment) | no per-core BLAS buffers | identical |
+
+The self-consumption tables of GENETIC and GENETIC0 are now always evaluated without SciPy. The
+figures above were measured before, when SciPy was the default; leaving SciPy out saved about
+37 MB after the first run (the former setting `optimization.self_consumption_interpolator:
+numpy`).
 
 Example configuration:
 
@@ -28,7 +32,6 @@ Example configuration:
 {
   "general": { "timezone_override": "Europe/Berlin" },
   "optimization": {
-    "self_consumption_interpolator": "numpy",
     "genetic": { "fitness_cache_max_entries": 0 }
   },
   "database": { "autosave_interval_sec": null }

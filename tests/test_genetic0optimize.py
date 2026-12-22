@@ -609,7 +609,6 @@ def test_replay(golden_stem: str, config_eos: ConfigEOS, is_finalize: bool):
                     "seed": 1,
                     "penalties": {"ev_soc_miss": 99, "ac_charge_break_even": 3},
                 },
-                "self_consumption_interpolator": "numpy",
             },
             "devices": {"max_electric_vehicles": 0, "max_home_appliances": 0},
         }
@@ -622,3 +621,13 @@ def test_replay(golden_stem: str, config_eos: ConfigEOS, is_finalize: bool):
     )
     assert result.result.Gesamtbilanz_Euro == pytest.approx(expected.result.Gesamtbilanz_Euro)
     compare_nested(result.model_dump(), expected.model_dump())
+
+
+def test_replay_of_a_former_setting_is_read() -> None:
+    """Older replay files hold the removed setting ``self_consumption_interpolator`` (#70)."""
+    replay = json.loads((DIR_TESTDATA / "replay_optimize_result_1.json").read_text())
+    current = parameters_from_dict(replay["parameters"])
+    replay["parameters"]["settings"]["self_consumption_interpolator"] = "scipy"
+    restored = parameters_to_dict(parameters_from_dict(replay["parameters"]))
+    assert json.dumps(restored) == json.dumps(parameters_to_dict(current))
+    assert "self_consumption_interpolator" not in parameters_to_dict(current)["settings"]

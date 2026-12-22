@@ -14986,15 +14986,6 @@
         "title": "GridConnectionSettings",
         "description": "Limits of the grid connection point, shared by all devices of the installation.\n\nBoth limits are electrical power at the connection point. They stand next to the\ninverter and battery settings because they are a physical property of the installation\n(fuse, network operator limit), not of a tariff or of an algorithm."
       },
-      "GridInterpolatorBackend": {
-        "type": "string",
-        "enum": [
-          "scipy",
-          "numpy"
-        ],
-        "title": "GridInterpolatorBackend",
-        "description": "How the self-consumption tables are evaluated."
-      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -19841,15 +19832,6 @@
                 "tail_horizon_hours": 48
               }
             ]
-          },
-          "self_consumption_interpolator": {
-            "$ref": "#/components/schemas/GridInterpolatorBackend",
-            "description": "How the inverter's self-consumption probability table is evaluated [scipy | numpy]. 'scipy' (default) uses scipy.interpolate. 'numpy' gives the same values without importing SciPy, which saves about 35 MB RSS after the first optimization run (useful on devices with little RAM); a run takes about 2.5 % longer.",
-            "default": "scipy",
-            "examples": [
-              "scipy",
-              "numpy"
-            ]
           }
         },
         "type": "object",
@@ -19900,15 +19882,6 @@
                 "interval_sec": 900,
                 "tail_horizon_hours": 48
               }
-            ]
-          },
-          "self_consumption_interpolator": {
-            "$ref": "#/components/schemas/GridInterpolatorBackend",
-            "description": "How the inverter's self-consumption probability table is evaluated [scipy | numpy]. 'scipy' (default) uses scipy.interpolate. 'numpy' gives the same values without importing SciPy, which saves about 35 MB RSS after the first optimization run (useful on devices with little RAM); a run takes about 2.5 % longer.",
-            "default": "scipy",
-            "examples": [
-              "scipy",
-              "numpy"
             ]
           },
           "algorithms": {

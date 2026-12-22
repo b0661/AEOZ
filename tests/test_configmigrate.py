@@ -1222,6 +1222,17 @@ class TestControllerMigration:
         assert config.adapter.control.grid_import_emr_data_keys == ["meter1:grid_import_kwh"]
 
 
+class TestRemovedSettingsMigration:
+    """Settings that were removed are dropped from the configuration file."""
+
+    def test_migration_drops_the_self_consumption_interpolator(self) -> None:
+        """The tables are always evaluated with LinearGridInterpolator (#70)."""
+        migrated = migrate_config_data(
+            {"optimization": {"self_consumption_interpolator": "numpy", "horizon_hours": 24}}
+        )
+        assert "self_consumption_interpolator" not in migrated.model_dump()["optimization"]
+
+
 class TestApplicationsMigration:
     """Migration of the settings of the removed EOS server and EOSdash (ADR 0017)."""
 

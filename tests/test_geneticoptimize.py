@@ -794,7 +794,6 @@ def test_replay(stem: str, config_eos: ConfigEOS, is_finalize: bool) -> None:
             "devices": {"max_electric_vehicles": 0, "max_home_appliances": 0},
         }
     )
-    config_eos.merge_settings_from_dict({"optimization": {"self_consumption_interpolator": "numpy"}})
     ems_eos.set_start_datetime(to_datetime("2027-01-05T03:00:00+00:00", in_timezone="UTC"))
 
     result = GeneticOptimizer().run(parameters)
@@ -813,3 +812,13 @@ def test_replay_keeps_a_forecast_gap() -> None:
     parameters = parameters_from_dict(replay["parameters"])
     assert math.isnan(parameters.request.ems.total_load[3])
     assert parameters_to_dict(parameters)["request"]["ems"]["total_load"][3] is None
+
+
+def test_replay_of_a_former_setting_is_read() -> None:
+    """Older replay files hold the removed setting ``self_consumption_interpolator`` (#70)."""
+    replay = json.loads((DIR_TESTDATA / "replay_golden_1.json").read_text())
+    current = parameters_from_dict(replay["parameters"])
+    replay["parameters"]["settings"]["self_consumption_interpolator"] = "scipy"
+    restored = parameters_to_dict(parameters_from_dict(replay["parameters"]))
+    assert json.dumps(restored) == json.dumps(parameters_to_dict(current))
+    assert "self_consumption_interpolator" not in parameters_to_dict(current)["settings"]

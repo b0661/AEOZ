@@ -755,7 +755,6 @@ class Genetic0Optimization:
             inverter = Genetic0Inverter(
                 parameters.inverter,
                 battery=battery,
-                self_consumption_interpolator=self.settings.self_consumption_interpolator,
             )
 
         # Prepare device simulation

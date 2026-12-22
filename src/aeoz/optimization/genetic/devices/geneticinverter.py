@@ -15,7 +15,6 @@ from aeoz.optimization.genetic.geneticefficiency import (
 from aeoz.optimization.genetic.geneticloadinterpolator import (
     get_genetic_load_interpolator,
 )
-from aeoz.utils.gridinterpolator import GridInterpolatorBackend
 
 
 @dataclass(frozen=True, slots=True)
@@ -57,7 +56,6 @@ class GeneticInverter:
         battery: Optional[GeneticBattery] = None,
         slot_duration_h: float = 1.0,
         first_slot_fraction: float = 1.0,
-        self_consumption_backend: GridInterpolatorBackend = GridInterpolatorBackend.SCIPY,
     ):
         # `first_slot_fraction` is the part of slot 0 still ahead when the
         # optimization runs within that slot; slot 0 then moves only that part
@@ -66,7 +64,6 @@ class GeneticInverter:
             raise ValueError(f"first_slot_fraction must be in (0, 1], got {first_slot_fraction}.")
         self.parameters: GeneticInverterParameters = parameters
         self.battery: Optional[GeneticBattery] = battery
-        self.self_consumption_backend = self_consumption_backend
         self.slot_duration_h: float = slot_duration_h
         self.first_slot_fraction: float = first_slot_fraction
         self._setup()
@@ -83,9 +80,7 @@ class GeneticInverter:
             error_msg = f"Battery ID mismatch - {self.parameters.battery_id} is configured; got {self.battery.parameters.device_id}."
             logger.error(error_msg)
             raise ValueError(error_msg)
-        self.self_consumption_predictor = get_genetic_load_interpolator(
-            self.self_consumption_backend
-        )
+        self.self_consumption_predictor = get_genetic_load_interpolator()
         # max_power_wh is supplied as power [W] but used as the maximum energy
         # the inverter can move during one optimization slot.
         self.max_power_wh = self.parameters.max_power_wh * self.slot_duration_h

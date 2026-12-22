@@ -3834,7 +3834,6 @@ class GeneticOptimization:
                 battery=akku,
                 slot_duration_h=self.slot_duration_h,
                 first_slot_fraction=self.first_slot_fraction,
-                self_consumption_backend=self.settings.self_consumption_interpolator,
             )
 
         # Prepare device simulation

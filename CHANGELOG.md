@@ -29,6 +29,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   warning at startup. The command line option `--startup_eosdash` is now `--startup_aeozdash`;
   the former name still works but is deprecated and will be removed in a later release
   ([#62](https://github.com/b0661/AEOZ/issues/62)).
+- **Breaking: the setting `optimization.self_consumption_interpolator` is removed.** GENETIC
+  and GENETIC0 always evaluate the inverter's self-consumption table without SciPy, with the
+  same result on every CPU (on Linux the same values as SciPy). The configuration
+  file is migrated; `AEOZ_OPTIMIZATION__SELF_CONSUMPTION_INTERPOLATOR` is ignored with a warning
+  at startup. Unless SciPy is used otherwise, memory use falls by about 37 MB after the first
+  run; a run takes about 2.5 % longer. Older replay files that still hold the setting can be read
+  ([#70](https://github.com/b0661/AEOZ/issues/70)).
 - **Breaking: the slug of the Home Assistant add-on changed from `eos` to `aeoz`.** Home
   Assistant treats it as a new add-on and does not take over the data of an add-on installed
   with the old slug.

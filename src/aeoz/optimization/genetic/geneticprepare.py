@@ -63,7 +63,6 @@ from aeoz.optimization.genetic.geneticsettings import TerminalValueMode
 from aeoz.optimization.optimizer import RunClock
 from aeoz.optimization.preparationlog import report_preparation_issue
 from aeoz.utils.datetimeutil import DateTime, to_datetime, to_duration
-from aeoz.utils.gridinterpolator import GridInterpolatorBackend
 
 # Problems the preparation meets go to the preparation log and to the application log.
 _report = partial(report_preparation_issue, log_prefix="GENETIC: ")
@@ -218,9 +217,6 @@ def run_settings(
         start_datetime=start_datetime,
         observation_datetime=observation_datetime,
         timezone=config.general.timezone,
-        self_consumption_interpolator=GridInterpolatorBackend(
-            config.optimization.self_consumption_interpolator
-        ),
         verbose=bool(config.server.aeoz.verbose),
     )
 

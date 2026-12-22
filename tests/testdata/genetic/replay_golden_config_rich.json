@@ -2784,7 +2784,6 @@
                 "timezone": "Europe/Berlin"
             },
             "timezone": "Europe/Berlin",
-            "self_consumption_interpolator": "scipy",
             "verbose": false
         },
         "start_solution_datetime": {

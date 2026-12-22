@@ -17,7 +17,6 @@ from aeoz.optimization.genetic import (
 from aeoz.optimization.genetic0 import Genetic0Settings
 from aeoz.optimization.ohmrakel42 import Ohmrakel42Settings
 from aeoz.utils.datetimeutil import DateTime
-from aeoz.utils.gridinterpolator import GridInterpolatorBackend
 
 
 class OptimizationAlgorithm(StrEnum):
@@ -75,20 +74,6 @@ class OptimizationCommonSettings(SettingsBaseModel):
         json_schema_extra={
             "description": "OHMRAKEL42 optimization algorithm configuration.",
             "examples": [{"interval_sec": 900, "horizon_hours": 24, "tail_horizon_hours": 48}],
-        },
-    )
-
-    self_consumption_interpolator: GridInterpolatorBackend = Field(
-        default=GridInterpolatorBackend.SCIPY,
-        json_schema_extra={
-            "description": (
-                "How the inverter's self-consumption probability table is evaluated "
-                "[scipy | numpy]. 'scipy' (default) uses scipy.interpolate. 'numpy' gives "
-                "the same values without importing SciPy, which saves about 35 MB RSS "
-                "after the first optimization run (useful on devices with little RAM); "
-                "a run takes about 2.5 % longer."
-            ),
-            "examples": ["scipy", "numpy"],
         },
     )
 

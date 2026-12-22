@@ -1,20 +1,16 @@
 """Expected direct PV-to-load power of the GENETIC inverter simulation.
 
-GENETIC's own copy of the self-consumption probability table evaluation (ADR 0004). The backend
-comes from the run settings (``optimization.self_consumption_interpolator``, read by the
-parameter preparation), never from the configuration directly (ADR 0003).
+GENETIC's own copy of the self-consumption probability table evaluation (ADR 0004). The table
+is evaluated with ``LinearGridInterpolator``, which gives the same result on every CPU.
 """
 
 import threading
 from pathlib import Path
+from typing import Optional
 
 import numpy as np
 
-from aeoz.utils.gridinterpolator import (
-    GridInterpolatorBackend,
-    SwitchableGridInterpolator,
-    load_grid_interpolator,
-)
+from aeoz.utils.gridinterpolator import load_grid_interpolator
 
 # The table shipped with AEOZ: minute-load probabilities per one-hour mean load.
 _TABLE_FILE = (
@@ -49,20 +45,14 @@ class GeneticLoadInterpolator:
     LOAD_DISTRIBUTION_CACHE_SIZE = 4096
     DIRECT_CONSUMPTION_CACHE_SIZE = 8192
 
-    def __init__(self, backend: GridInterpolatorBackend) -> None:
-        """Load the table.
-
-        Args:
-            backend: How the table is evaluated.
-        """
-        self.interpolator = SwitchableGridInterpolator(
-            load_grid_interpolator(_TABLE_FILE), lambda: backend
-        )
+    def __init__(self) -> None:
+        """Load the table."""
+        self.interpolator = load_grid_interpolator(_TABLE_FILE)
         self.load_power_min_w = float(self.interpolator.grid[0][0])
         self.load_power_max_w = float(self.interpolator.grid[0][-1])
         self.minute_load_levels_w = np.asarray(self.interpolator.grid[1], dtype=float)
-        # The table is static and the backend fixed, so a cached value never goes stale; the
-        # caches are only bounded in size.
+        # The table is static, so a cached value never goes stale; the caches are only bounded
+        # in size.
         self._load_distributions: dict[float, tuple[np.ndarray, np.ndarray]] = {}
         self._direct_consumption: dict[tuple[float, float], float] = {}
 
@@ -142,25 +132,20 @@ class GeneticLoadInterpolator:
         return min(max(expected_direct_power_w, 0.0), min(mean_load_power_w, pv_power_w))
 
 
-# One interpolator per backend, created on first use.
-_interpolators: dict[GridInterpolatorBackend, GeneticLoadInterpolator] = {}
-_interpolators_lock = threading.Lock()
+# The interpolator, created on first use.
+_interpolator: Optional[GeneticLoadInterpolator] = None
+_interpolator_lock = threading.Lock()
 
 
-def get_genetic_load_interpolator(backend: GridInterpolatorBackend) -> GeneticLoadInterpolator:
-    """Return the shared interpolator for ``backend``.
-
-    Args:
-        backend: How the table is evaluated.
+def get_genetic_load_interpolator() -> GeneticLoadInterpolator:
+    """Return the shared interpolator.
 
     Returns:
         The interpolator, loaded on first use.
     """
-    interpolator = _interpolators.get(backend)
-    if interpolator is None:
-        with _interpolators_lock:
-            interpolator = _interpolators.get(backend)
-            if interpolator is None:
-                interpolator = GeneticLoadInterpolator(backend)
-                _interpolators[backend] = interpolator
-    return interpolator
+    global _interpolator
+    if _interpolator is None:
+        with _interpolator_lock:
+            if _interpolator is None:
+                _interpolator = GeneticLoadInterpolator()
+    return _interpolator

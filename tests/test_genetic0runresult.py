@@ -21,7 +21,6 @@ from aeoz.optimization.ohmrakel42.prepare import ohmrakel42prepareclock
 from aeoz.optimization.optimization import OptimizationAlgorithm
 from aeoz.optimization.optimizer import OptimizerRun
 from aeoz.utils.datetimeutil import to_datetime
-from aeoz.utils.gridinterpolator import GridInterpolatorBackend
 
 
 def _patch_optimizer(monkeypatch, prefix: str, constructor: Any) -> None:
@@ -119,7 +118,6 @@ def offline_ems(monkeypatch):
             ems=SimpleNamespace(mode=EnergyManagementMode.OPTIMIZATION),
             optimization=SimpleNamespace(
                 algorithm=OptimizationAlgorithm.GENETIC,
-                self_consumption_interpolator="scipy",
                 genetic=SimpleNamespace(
                     generations=3,
                     seed=17,
@@ -160,11 +158,6 @@ def offline_ems(monkeypatch):
     monkeypatch.setattr(ohmrakel42prepareclock, "get_config", lambda: ems.config)
     monkeypatch.setattr(
         genetic0prepare, "get_prediction", lambda: SimpleNamespace(record_keys=[])
-    )
-    monkeypatch.setattr(
-        genetic0prepare,
-        "configured_grid_interpolator_backend",
-        lambda: GridInterpolatorBackend.SCIPY,
     )
     # Stand-in results carry their own conversion methods.
     async def optimization_solution(parameters: Any, result: Any) -> Any:

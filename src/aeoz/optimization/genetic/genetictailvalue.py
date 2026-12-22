@@ -140,7 +140,6 @@ class TailValueCurve(TerminalValueCurve):
             context["inverter_parameters"],
             battery=bat,
             slot_duration_h=context["slot_duration_h"],
-            self_consumption_backend=context["self_consumption_backend"],
         )
         conversion = bat.discharging_efficiency * inv.reference_dc_to_ac_efficiency
         state_wh = bat.min_soc_wh + (energy_wh / conversion if conversion > 0 else 0.0)
@@ -249,7 +248,6 @@ def build_tail_value_curve(
         inverter.parameters,
         battery=bat,
         slot_duration_h=battery.slot_duration_h,
-        self_consumption_backend=inverter.self_consumption_backend,
     )
     states = np.linspace(bat.min_soc_wh, bat.max_soc_wh, grid_points)
     usable = (
@@ -311,7 +309,6 @@ def build_tail_value_curve(
         trace_context={
             "battery_parameters": battery.parameters,
             "inverter_parameters": inverter.parameters,
-            "self_consumption_backend": inverter.self_consumption_backend,
             "slot_duration_h": battery.slot_duration_h,
             "states": states,
             "future_values": future_values,

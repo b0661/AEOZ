@@ -556,7 +556,6 @@ def _run_evaluate_with_mocked_sim(
     from aeoz.optimization.genetic0.genetic0parameters import (
         Genetic0RunSettings,
     )
-    from aeoz.utils.gridinterpolator import GridInterpolatorBackend
 
     optim = Genetic0Optimization.__new__(Genetic0Optimization)
     # Minimal __init__ state expected by evaluate()
@@ -569,7 +568,6 @@ def _run_evaluate_with_mocked_sim(
         penalties={"ev_soc_miss": 10, "ac_charge_break_even": ac_charge_break_even},
         ev_charge_rates=None,
         battery_charge_rates=None,
-        self_consumption_interpolator=GridInterpolatorBackend.SCIPY,
         verbose=False,
     )
     optim.optimize_ev = False

@@ -73,7 +73,7 @@ from aeoz.optimization.ohmrakel42.ohmrakel42terminalvalue import (
     interpolate,
     trailing_window,
 )
-from aeoz.utils.interpolation import interpolate as interpolate_linear
+from aeoz.utils.deterministicmath import interpolate as interpolate_linear
 
 # The default price of exceeding the import limit [EUR/kWh]. It has to exceed any gain from
 # price arbitrage so that the limit behaves as a hard one; the largest price on the European

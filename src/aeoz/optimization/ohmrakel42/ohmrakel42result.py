@@ -31,7 +31,7 @@ from aeoz.optimization.ohmrakel42.ohmrakel42tailvalue import (
 )
 from aeoz.optimization.ohmrakel42.ohmrakel42terminalvalue import ValueCurve
 from aeoz.utils.datetimeutil import DateTime, to_datetime
-from aeoz.utils.interpolation import interpolate
+from aeoz.utils.deterministicmath import interpolate
 
 # Shortfall of a vehicle target below which it counts as reached [percentage points].
 VEHICLE_TARGET_TOLERANCE_PCT = 0.1

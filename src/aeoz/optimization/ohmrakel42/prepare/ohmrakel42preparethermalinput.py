@@ -56,12 +56,11 @@ from aeoz.thermal.thermaldistribution import (
     distribution_capacities_j_per_k,
     distribution_electric_power_w,
 )
-from aeoz.thermal.thermalmatrix import solve_linear_system
 from aeoz.thermal.thermalmodels import (
     ThermalBuildingRC2Parameters,
     ThermalComfortBand,
 )
-from aeoz.utils.interpolation import interpolate
+from aeoz.utils.deterministicmath import interpolate, solve_linear_system
 
 # Number of operating points per slot that the table has room for.
 MAX_OPERATING_POINTS = 16

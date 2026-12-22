@@ -18,7 +18,7 @@ import numpy as np
 import numpy.typing as npt
 
 from aeoz.core.pydantic import Field, model_validator
-from aeoz.thermal.thermalmatrix import matrix_exponential, matrix_vector_product
+from aeoz.utils.deterministicmath import matrix_exponential, matrix_vector_product
 from aeoz.thermal.thermalmodels import (
     FiniteNumber,
     NonemptyText,

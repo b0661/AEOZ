@@ -21,7 +21,7 @@ from typing import Optional
 import numpy as np
 
 from aeoz.utils.jit import njit
-from aeoz.utils.interpolation import interpolate
+from aeoz.utils.deterministicmath import interpolate
 
 # Resolution of the dense tables: one value per percent, index 0 ... 100.
 TABLE_POINTS = 101

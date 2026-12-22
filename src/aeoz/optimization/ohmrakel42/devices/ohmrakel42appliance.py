@@ -10,7 +10,7 @@ from typing import Optional
 
 import numpy as np
 
-from aeoz.optimization.ohmrakel42.ohmrakel42jit import njit
+from aeoz.utils.jit import njit
 
 
 @dataclass(frozen=True, slots=True)

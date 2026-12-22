@@ -27,7 +27,7 @@ from aeoz.optimization.ohmrakel42.devices.ohmrakel42storage import (
     StorageParams,
     pack_storages,
 )
-from aeoz.optimization.ohmrakel42.ohmrakel42jit import njit
+from aeoz.utils.jit import njit
 from aeoz.optimization.ohmrakel42.ohmrakel42report import (
     TailDiagnostics,
     TailPlanSlot,

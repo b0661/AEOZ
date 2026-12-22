@@ -9,7 +9,7 @@ from aeoz.optimization.ohmrakel42.devices.ohmrakel42thermal import (
     ThermalParams,
     fit_electric_limit,
 )
-from aeoz.optimization.ohmrakel42.ohmrakel42jit import njit
+from aeoz.utils.jit import njit
 from aeoz.optimization.ohmrakel42.ohmrakel42objective import (
     VS_EUR_PER_WH,
     VS_LOWER_WH,

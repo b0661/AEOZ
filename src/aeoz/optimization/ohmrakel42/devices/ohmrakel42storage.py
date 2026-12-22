@@ -20,7 +20,7 @@ from typing import Optional
 
 import numpy as np
 
-from aeoz.optimization.ohmrakel42.ohmrakel42jit import njit
+from aeoz.utils.jit import njit
 from aeoz.utils.interpolation import interpolate
 
 # Resolution of the dense tables: one value per percent, index 0 ... 100.

@@ -29,7 +29,7 @@ from aeoz.optimization.ohmrakel42.ohmrakel42grid import (
     build_time_grid,
     slice_forecasts,
 )
-from aeoz.optimization.ohmrakel42.ohmrakel42jit import set_cache_folder
+from aeoz.utils.jit import set_cache_folder
 from aeoz.optimization.ohmrakel42.ohmrakel42objective import (
     ObjectiveSettings,
     TerminalValueSettings,

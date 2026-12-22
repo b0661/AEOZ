@@ -47,7 +47,7 @@ from aeoz.optimization.ohmrakel42.devices.ohmrakel42thermal import (
     ThermalParams,
     base_electric_w,
 )
-from aeoz.optimization.ohmrakel42.ohmrakel42jit import njit
+from aeoz.utils.jit import njit
 from aeoz.optimization.ohmrakel42.ohmrakel42problem import (
     Plan,
     PlanningProblem,

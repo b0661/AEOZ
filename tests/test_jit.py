@@ -1,4 +1,4 @@
-"""The compile cache of the numeric functions of OHMRAKEL42 (``ohmrakel42jit.py``).
+"""The compile cache of the numba-compiled functions (``aeoz/utils/jit.py``).
 
 The cache cases run in their own processes, as it matters only across processes. Their compiled
 functions are two small modules: ``outer`` calls ``inner``, which uses a constant of a third one.
@@ -17,21 +17,21 @@ import pytest
 
 import aeoz
 from aeoz.config.config import ConfigEOS
-from aeoz.optimization.ohmrakel42 import ohmrakel42jit as jit
+from aeoz.utils import jit
 
 AEOZ_SRC_DIR = Path(aeoz.__file__).resolve().parents[1]
 
 MODULES = {
     "jitconstants.py": "FACTOR = 1.0\n",
     "jitinner.py": (
-        "from aeoz.optimization.ohmrakel42.ohmrakel42jit import njit\n"
+        "from aeoz.utils.jit import njit\n"
         "from jitconstants import FACTOR\n\n\n"
         "@njit\n"
         "def inner(x):\n"
         "    return x * FACTOR\n"
     ),
     "jitouter.py": (
-        "from aeoz.optimization.ohmrakel42.ohmrakel42jit import njit\n"
+        "from aeoz.utils.jit import njit\n"
         "from jitinner import inner\n\n\n"
         "@njit\n"
         "def outer(x):\n"
@@ -44,7 +44,7 @@ RUN_OUTER = """
 import json, sys
 from pathlib import Path
 sys.path.insert(0, sys.argv[1])
-import aeoz.optimization.ohmrakel42.ohmrakel42jit as jit
+import aeoz.utils.jit as jit
 jit._sources = jit._read_sources(Path(sys.argv[1]))
 from jitouter import outer
 value = outer(10.0)
@@ -118,6 +118,12 @@ class TestCacheFollowsTheSources:
         assert jit_program.run(cache_dir=cache_dir)[0] == {"value": 20.5, "hits": 0}
         assert jit_program.run(cache_dir=cache_dir)[0] == {"value": 20.5, "hits": 1}
 
+    def test_the_sources_are_the_aeoz_package(self) -> None:
+        """The digest covers every module a compiled function may use, not only the optimizers."""
+        assert jit._sources is not None
+        assert jit._sources.folder == Path(aeoz.__file__).resolve().parent
+        assert "utils/jit.py" in [name for name, _, _ in jit._sources.state]
+
     def test_a_checkout_keeps_one_cache(self, jit_program: JitProgram) -> None:
         """The cache next to the source is overwritten, it does not grow with every edit."""
         for factor in (1.0, 2.0, 3.0):
@@ -153,7 +159,7 @@ RUN_AFTER_STEP = """
 import json, os, sys
 from pathlib import Path
 sys.path.insert(0, sys.argv[1])
-import aeoz.optimization.ohmrakel42.ohmrakel42jit as jit
+import aeoz.utils.jit as jit
 jit._sources = jit._read_sources(Path(sys.argv[1]))
 from jitouter import outer
 exec(sys.argv[2])

@@ -19,7 +19,7 @@ from typing import Optional
 
 import numpy as np
 
-from aeoz.optimization.ohmrakel42.ohmrakel42jit import njit
+from aeoz.utils.jit import njit
 
 # Columns of the ``fields`` array.
 F_MAX_POWER_W = 0

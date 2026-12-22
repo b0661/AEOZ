@@ -32,7 +32,7 @@ from aeoz.optimization.ohmrakel42.devices import ohmrakel42storage as sto
 from aeoz.optimization.ohmrakel42.devices.ohmrakel42appliance import (
     appliance_load_wh,
 )
-from aeoz.optimization.ohmrakel42.ohmrakel42jit import njit
+from aeoz.utils.jit import njit
 from aeoz.optimization.ohmrakel42.ohmrakel42selfconsumption import (
     expected_direct_power_w,
 )

@@ -166,7 +166,8 @@ def mark_server_tests(items: Sequence[pytest.Item]) -> None:
     belongs to them if it uses the ``xprocess`` fixture, directly or through the server fixtures,
     or if it already carries the ``eos_server`` marker (a test that binds the ports without a
     fixture). Each of them gets the marker, which ``-m eos_server`` selects, and the same
-    ``xdist_group``, which keeps them on one worker under ``pytest -n ... --dist loadgroup``.
+    ``xdist_group``, which keeps them on one worker under ``pytest -n ...`` (``--dist loadgroup``
+    is set in ``addopts``).
 
     Args:
         items: The collected test items.

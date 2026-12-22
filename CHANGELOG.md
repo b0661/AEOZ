@@ -140,6 +140,11 @@ a client or an automation.
   operations. Heat pump plans can heat a little more than before (the costs of the test houses
   rose by up to 0.015 %)
   ([#30](https://github.com/b0661/AEOZ/issues/30)).
+- GENETIC (tail and terminal value, battery efficiency table) and the PV forecast (user
+  horizon and azimuth factors of `PVForecastAkkudoktorLocal`, hour-of-day scales of the PV
+  calibration model) interpolate with separately rounded operations instead of `numpy.interp`,
+  whose macOS arm64 build fuses multiply-add. The results are unchanged on Linux and Windows
+  ([#67](https://github.com/b0661/AEOZ/issues/67)).
 - Texts of the AEOZ application and AEOZdash name the AEOZ application instead of the removed
   EOS server, among them the command line help, the setup wizard, the Admin page and the
   `message` of `POST /v1/admin/server/restart` and `POST /v1/admin/server/shutdown`

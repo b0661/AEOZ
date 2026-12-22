@@ -29,6 +29,8 @@ from typing import Optional
 import numpy as np
 from loguru import logger
 
+from aeoz.utils.deterministicmath import interpolate
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class TerminalValueCurve:
@@ -72,7 +74,7 @@ class TerminalValueCurve:
         """
         if not self.energy_wh or energy_wh <= 0.0:
             return 0.0
-        return float(np.interp(energy_wh, self.energy_wh, self.value_euro))
+        return float(interpolate(energy_wh, self.energy_wh, self.value_euro))
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

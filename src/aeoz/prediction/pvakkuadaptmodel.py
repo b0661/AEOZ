@@ -5,6 +5,8 @@ from dataclasses import dataclass, field
 import numpy as np
 import pandas as pd
 
+from aeoz.utils.deterministicmath import interpolate
+
 
 @dataclass
 class AdaptivePVModel:
@@ -132,7 +134,7 @@ class AdaptivePVModel:
         local = _aware_index(raw_power.index).tz_convert(self.timezone)
         hours = local.hour.to_numpy() + local.minute.to_numpy() / 60 + resolution_minutes / 120
         centers = np.arange(12) * 2 + 1
-        scales = np.interp(
+        scales = interpolate(
             hours,
             np.r_[centers[-1] - 24, centers, centers[0] + 24],
             np.r_[self.shape[-1], self.shape, self.shape[0]],

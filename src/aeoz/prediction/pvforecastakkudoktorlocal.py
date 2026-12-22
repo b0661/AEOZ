@@ -61,6 +61,7 @@ from aeoz.utils.datetimeutil import (
     to_datetime,
     to_duration,
 )
+from aeoz.utils.deterministicmath import interpolate
 
 OPENMETEO_URL = "https://api.open-meteo.com/v1/forecast"
 
@@ -819,7 +820,7 @@ class PVForecastAkkudoktorLocal(PVForecastProvider[PVForecastDataRecordT]):
         horizon = np.asarray(userhorizon, dtype=float)
         count = len(horizon)
         azimuths = np.arange(count, dtype=float) * (360.0 / count)
-        return np.interp(
+        return interpolate(
             np.asarray(solar_azimuth, dtype=float) % 360.0,
             np.append(azimuths, 360.0),
             np.append(horizon, horizon[0]),
@@ -1651,7 +1652,7 @@ class PVForecastAkkudoktorLocal(PVForecastProvider[PVForecastDataRecordT]):
             ([centers[-1] - 360.0], centers, [centers[0] + 360.0])
         )
         interpolation_factors = np.concatenate(([factors[-1]], factors, [factors[0]]))
-        return np.interp(
+        return interpolate(
             np.nan_to_num(azimuth % 360.0),
             interpolation_azimuths,
             interpolation_factors,

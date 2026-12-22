@@ -1,5 +1,9 @@
 """Tests of the CPU-independent linear interpolation."""
 
+import bisect
+import platform
+import sys
+
 import numpy as np
 import pytest
 
@@ -9,9 +13,11 @@ from aeoz.utils.interpolation import interpolate
 class TestInterpolate:
     """``interpolate`` gives what ``numpy.interp`` gives on a build that does not fuse."""
 
-    def test_agrees_with_numpy_bit_for_bit(self) -> None:
-        """The Linux x86-64 NumPy wheels do not fuse multiply-add: the results are identical."""
+    @staticmethod
+    def _cases() -> list[tuple[np.ndarray, np.ndarray, np.ndarray]]:
+        """Random points, values and arguments, with repeated points, infinities and nan."""
         rng = np.random.default_rng(30)
+        cases = []
         for _ in range(2000):
             count = int(rng.integers(1, 12))
             xp = np.sort(rng.uniform(-5.0, 5.0, count))
@@ -21,7 +27,46 @@ class TestInterpolate:
             if rng.random() < 0.05:
                 fp[rng.integers(count)] = np.inf
             x = np.concatenate([rng.uniform(-7.0, 7.0, 20), xp, [np.nan, np.inf, -np.inf]])
-            with np.errstate(all="ignore"):
+            cases.append((x, xp, fp))
+        return cases
+
+    @staticmethod
+    def _reference(at: float, xp: np.ndarray, fp: np.ndarray) -> float:
+        """The algorithm of ``numpy.interp``, one separately rounded scalar operation at a time."""
+        if np.isnan(at):
+            return float(fp[0]) if len(xp) == 1 else np.nan
+        if len(xp) == 1 or at <= xp[0]:
+            return float(fp[0])
+        if at >= xp[-1]:
+            return float(fp[-1])
+        j = bisect.bisect_right(xp.tolist(), at) - 1
+        if at == xp[j]:
+            return float(fp[j])
+        x0, x1, f0, f1 = (np.float64(v) for v in (xp[j], xp[j + 1], fp[j], fp[j + 1]))
+        at64 = np.float64(at)
+        slope = (f1 - f0) / (x1 - x0)
+        result = slope * (at64 - x0) + f0
+        if np.isnan(result):
+            result = slope * (at64 - x1) + f1
+            if np.isnan(result) and f0 == f1:
+                result = f0
+        return float(result)
+
+    def test_agrees_with_separately_rounded_operations(self) -> None:
+        """Each NumPy scalar operation rounds on its own: the reference is the same on every CPU."""
+        with np.errstate(all="ignore"):
+            for x, xp, fp in self._cases():
+                expected = np.array([self._reference(float(a), xp, fp) for a in x])
+                assert np.array_equal(interpolate(x, xp, fp), expected, equal_nan=True)
+
+    @pytest.mark.skipif(
+        sys.platform == "darwin" and platform.machine() == "arm64",
+        reason="numpy.interp fuses multiply-add in the macOS arm64 NumPy wheels",
+    )
+    def test_agrees_with_numpy_bit_for_bit(self) -> None:
+        """The NumPy wheels that do not fuse multiply-add give identical results."""
+        with np.errstate(all="ignore"):
+            for x, xp, fp in self._cases():
                 expected = np.interp(x, xp, fp)
                 assert np.array_equal(interpolate(x, xp, fp), expected, equal_nan=True)
 

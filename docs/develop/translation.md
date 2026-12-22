@@ -25,6 +25,11 @@ The catalogues are in `src/aeoz/applications/aeozdash/translations/`:
 AEOZdash ships every language that has a catalogue. German (`de`) must be complete; other
 languages may be partial: a text without a translation is shown in English.
 
+The section **Translations** of the **Admin** page shows how far each language is translated and
+lists the texts a language still misses, with the files that use them and the comments for
+translators. It also offers the template and every catalogue for download, so you can start
+without a copy of the repository.
+
 ## Improve a language
 
 1. Open `translations/<code>.po` in Poedit or another gettext editor.

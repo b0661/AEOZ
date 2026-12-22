@@ -51,6 +51,7 @@ from aeoz.applications.aeozdash.translation import (
     LanguageMiddleware,
     tr,
 )
+from aeoz.applications.aeozdash.translationcoverage import catalogue_files
 from aeoz.applications.aeozdash.viewstate import VisitorView, VisitorViews
 from aeoz.applications.aeozdash.wizard import Wizard
 from aeoz.core.coreabc import get_config
@@ -436,6 +437,23 @@ def post_aeozdash_admin(request: Request, data: dict):  # type: ignore
         Admin: The Admin page component.
     """
     return Admin(aeoz_client, data)
+
+
+@app.get("/aeozdash/translations/{filename}")
+def get_aeozdash_translation_file(request: Request, filename: str):  # type: ignore
+    """Download the translation template or the catalogue of a shipped language.
+
+    Args:
+        request (Request): The incoming FastHTML request.
+        filename (str): ``aeozdash.pot`` or ``<code>.po`` of a shipped language.
+
+    Returns:
+        FileResponse: The file as an attachment; 404 for any other name.
+    """
+    path = catalogue_files().get(filename)
+    if path is None:
+        return JSONResponse({"error": "File not found"}, status_code=404)
+    return FileResponse(path=path, filename=filename, media_type="text/x-gettext; charset=utf-8")
 
 
 @app.get("/aeozdash/configuration/options/{options_source:path}")

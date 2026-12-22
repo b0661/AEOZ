@@ -269,3 +269,20 @@ class TestSubmittedSecrets:
             assert self.SECRET not in f"{latest['value']} {latest['error']}"
         elif status == 400:
             assert value in str(latest["error"])
+
+
+class TestTranslationFiles:
+    """Translators download the template and the catalogues from the Admin page."""
+
+    @pytest.mark.parametrize("filename", ["aeozdash.pot", "de.po"])
+    def test_download(self, client: TestClient, filename: str) -> None:
+        answer = client.get(f"/aeozdash/translations/{filename}")
+
+        assert answer.status_code == 200
+        assert answer.headers["content-type"].startswith("text/x-gettext")
+        assert f'filename="{filename}"' in answer.headers["content-disposition"]
+        assert b'msgid "' in answer.content
+
+    @pytest.mark.parametrize("filename", ["fr.po", "en.po", "aeozdash.po", "..%2Fmain.py"])
+    def test_other_files_are_not_served(self, client: TestClient, filename: str) -> None:
+        assert client.get(f"/aeozdash/translations/{filename}").status_code == 404

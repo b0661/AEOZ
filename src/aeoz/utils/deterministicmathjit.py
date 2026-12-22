@@ -1,8 +1,9 @@
 """numba-compiled twins of ``aeoz.utils.deterministicmath`` for numba kernels.
 
-A numba-compiled function can only call other numba-compiled functions. The functions here
-compute what their twins in ``aeoz.utils.deterministicmath`` compute, bit for bit, one value at a
-time. They are kept apart because importing numba costs about 57 MB of resident memory: the
+A numba-compiled function can only call other numba-compiled functions. ``interpolate_at``
+computes what its twin ``interpolate`` in ``aeoz.utils.deterministicmath`` computes, bit for bit,
+one value at a time; ``ordered_matrix_vector_product`` sums the rows of a product in a fixed
+order, as the kernels do. They are kept apart because importing numba costs about 57 MB of resident memory: the
 modules that only need NumPy (GENETIC, the predictions, the thermal models) import
 ``aeoz.utils.deterministicmath`` and never load numba.
 
@@ -61,3 +62,23 @@ def interpolate_at(x: float, xp: np.ndarray, fp: np.ndarray) -> float:
         if np.isnan(result) and fp[low] == fp[low + 1]:
             result = fp[low]
     return result
+
+
+@njit
+def ordered_matrix_vector_product(matrix: np.ndarray, vector: np.ndarray, out: np.ndarray) -> None:
+    """Write ``matrix @ vector`` to ``out``, each row summed from the first column to the last.
+
+    The ``@`` operator calls BLAS, whose kernels sum in other orders on other CPUs. Unlike
+    ``deterministicmath.matrix_vector_product`` (correctly rounded sums) each row is a plain
+    sum in a fixed order, which is what numba kernels need.
+
+    Args:
+        matrix: ``(rows, columns)`` matrix.
+        vector: ``(columns,)`` vector.
+        out: ``(rows,)`` result; may not alias ``vector``.
+    """
+    for row in range(matrix.shape[0]):
+        value = 0.0
+        for column in range(matrix.shape[1]):
+            value += matrix[row, column] * vector[column]
+        out[row] = value

@@ -524,9 +524,9 @@ class TestDelete:
 
 
 def test_page_is_served_by_aeozdash():
-    from aeoz.applications.aeozdash import main as eosdash
+    from aeoz.applications.aeozdash import main as aeozdash
 
-    paths = {getattr(route, "path", None) for route in eosdash.app.routes}
+    paths = {getattr(route, "path", None) for route in aeozdash.app.routes}
     assert "/aeozdash/profile" in paths
 
 

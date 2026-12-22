@@ -85,7 +85,7 @@ APPLICATIONS = {
 }
 
 START_TIMEOUT_S = 240
-EOSDASH_TIMEOUT_S = 120
+AEOZDASH_TIMEOUT_S = 120
 SHUTDOWN_TIMEOUT_S = 60
 LOG_TAIL_LINES = 80
 
@@ -255,7 +255,7 @@ def run_steps(app: Application, steps: Steps) -> None:
     steps.check("GET the OHMRAKEL42 solution", status == 200, f"HTTP {status}")
 
     health = f"{app.dashboard_path}/health"
-    ok, text = wait_for(f"{app.dashboard_url}{health}", EOSDASH_TIMEOUT_S)
+    ok, text = wait_for(f"{app.dashboard_url}{health}", AEOZDASH_TIMEOUT_S)
     steps.check(f"{app.dashboard} answers {health}", ok, text[:200])
     for page in DASHBOARD_PAGES:
         page = f"{app.dashboard_path}{page}" if page else "/"

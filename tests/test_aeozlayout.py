@@ -9,8 +9,10 @@ names back; these tests catch them in the tracked files. A changed row of the ta
 test in the same commit.
 """
 
+import io
 import re
 import subprocess
+import tokenize
 from pathlib import Path
 
 import pytest
@@ -68,6 +70,19 @@ AEOZ_SETTINGS: list[tuple[str, str]] = [
     ("Makefile", r"-m aeoz\.applications\.aeoz\.main\b"),
     ("Dockerfile", r'"-m", "aeoz\.applications\.aeoz\.main"'),
 ]
+
+# The parent project's application name in a Python identifier, e.g. TestEOSdashConfig or
+# "import main as eosdash"; AEOZ names it AEOZdash. Strings and comments may still name the
+# legacy configuration keys and options that the migration maps.
+EOSDASH_IDENTIFIER = re.compile(r"(?i)eos_?dash")
+
+# Python files whose identifiers name EOSdash on purpose: the tests of its deprecated option and
+# of the migration of its settings, and this test.
+EOSDASH_IDENTIFIERS_ALLOWED = {
+    "tests/test_aeozlayout.py",
+    "tests/test_config.py",
+    "tests/test_configmigrate.py",
+}
 
 COMPOSE_IMAGE = re.compile(r"(?m)^\s*image:\s*[\"']?([^\"'\s:]+)")
 COMPOSE_CONTAINER = re.compile(r"(?m)^\s*container_name:\s*[\"']?([^\"'\s]+)")
@@ -136,6 +151,22 @@ def find_hits(texts: dict[str, str], required_text: str, pattern: re.Pattern[str
     ]
 
 
+def eosdash_identifiers(text: str) -> list[str]:
+    """Return ``line: name`` for each Python identifier that names EOSdash.
+
+    Args:
+        text (str): Python source.
+
+    Returns:
+        list[str]: One entry per identifier; strings and comments are not identifiers.
+    """
+    return [
+        f"{token.start[0]}: {token.string}"
+        for token in tokenize.generate_tokens(io.StringIO(text).readline)
+        if token.type == tokenize.NAME and EOSDASH_IDENTIFIER.search(token.string)
+    ]
+
+
 @pytest.fixture(scope="module")
 def tracked_texts() -> dict[str, str]:
     """Text of the tracked files, read once per module."""
@@ -164,6 +195,18 @@ class TestAeozLayout:
         """No tracked file names the parent project's layout, except history and the mapping."""
         assert find_hits(without_allowed(tracked_texts), *OLD_NAMES[old_name]) == []
 
+    def test_no_eosdash_identifiers(self, tracked_texts: dict[str, str]) -> None:
+        """Python names call the application AEOZdash, not EOSdash (ADR 0017)."""
+        hits = [
+            f"{path}:{hit}"
+            for path, text in tracked_texts.items()
+            if path.endswith(".py")
+            and path not in EOSDASH_IDENTIFIERS_ALLOWED
+            and "dash" in text.lower()
+            for hit in eosdash_identifiers(text)
+        ]
+        assert hits == []
+
 
 class TestComposeFile:
     """The Docker compose file runs the AEOZ image."""
@@ -179,6 +222,21 @@ class TestComposeFile:
 
 class TestLayoutPatterns:
     """The patterns tell the parent project's names from AEOZ names and unrelated text."""
+
+    @pytest.mark.parametrize(
+        ("source", "hits"),
+        [
+            ("class TestEOSdashConfig:\n    pass\n", ["1: TestEOSdashConfig"]),
+            ("from x import main as eosdash\n", ["1: eosdash"]),
+            ("def _eos_dash_app():\n    pass\n", ["1: _eos_dash_app"]),
+            ("MIGRATION = {'eosdash/plan': 'applications/aeozdash/plan'}\n", []),
+            ("# EOSdash was removed (ADR 0017)\nx = 1\n", []),
+            ("def aeozdash_app():\n    pass\n", []),
+        ],
+    )
+    def test_eosdash_identifiers(self, source: str, hits: list[str]) -> None:
+        """Identifiers count; strings, comments and AEOZdash names do not."""
+        assert eosdash_identifiers(source) == hits
 
     @pytest.mark.parametrize(
         ("old_name", "line", "matches"),

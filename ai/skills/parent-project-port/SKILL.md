@@ -169,6 +169,7 @@ Git follows the renamed paths (`git diff --name-status -M30 <base> main`). Map e
 |---|---|
 | package `src/akkudoktoreos/`, imports `akkudoktoreos.<module>` | `src/aeoz/`, `aeoz.<module>` |
 | Parent EOS application entry point | AEOZ application entry point under `aeoz.applications.aeoz` |
+| EOSdash in Python names (`TestEOSdash...`, `import ... as eosdash`, `EOSDASH_...`) | AEOZdash (`TestAEOZdash...`, `aeozdash`, `AEOZDASH_...`); the legacy configuration keys and options that the migration maps keep their names |
 | environment prefix `EOS_` (`EOS_SERVER__PORT`, `EOS_DIR`, `EOS_DATA_DIR`, `EOS_CONFIG_DIR`, `EOS_BUILD_VERSION`, ...) | `AEOZ_` |
 | `ConfigEOS.EOS_DIR` / `EOS_DATA_DIR` / `EOS_CONFIG_DIR` | `ConfigEOS.APP_ENV_DIR` / `APP_ENV_DATA_DIR` / `APP_ENV_CONFIG_DIR` |
 | default directories from `APP_NAME` `net.akkudoktor.eos` and `APP_AUTHOR` | `APP_PACKAGE` `AEOZ`, no author |

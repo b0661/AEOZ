@@ -1,4 +1,4 @@
-"""Test suite for the EOS Dash configuration module.
+"""Test suite for the AEOZdash configuration module.
 
 This module contains tests for utility functions related to retrieving and processing
 configuration data using Pydantic models.
@@ -57,8 +57,8 @@ class SampleModel(PydanticBaseModel):
     field2: int = 10
 
 
-class TestEOSdashConfig:
-    """Test case for EOS Dash configuration utility functions.
+class TestAEOZdashConfig:
+    """Test case for AEOZdash configuration utility functions.
 
     This class tests functions for retrieving nested values, extracting default values,
     resolving nested types, and generating configuration details from Pydantic models.
@@ -184,19 +184,19 @@ class _KindNoLiteral(PydanticBaseModel):
     kind: str = "c"
 
 
-def _eosdash_app() -> FastHTML:
+def _aeozdash_app() -> FastHTML:
     """Return the AEOZdash app, imported lazily.
 
-    Importing ``eosdash`` initializes the configuration. At collection time no test
+    Importing ``aeozdash`` initializes the configuration. At collection time no test
     configuration directory is set yet, so the configuration file would be written to the
     working directory.
 
     Returns:
         FastHTML: The AEOZdash app.
     """
-    from aeoz.applications.aeozdash import main as eosdash
+    from aeoz.applications.aeozdash import main as aeozdash
 
-    return eosdash.app
+    return aeozdash.app
 
 
 def _render_controllers(
@@ -606,7 +606,7 @@ class TestConfigurationSearch:
     def client(self, config_eos: ConfigEOS) -> Iterator[TestClient]:
         values = json.loads(config_eos.model_dump_json())
         with patch("aeoz.applications.aeozdash.configuration.get_config", return_value=values):
-            yield TestClient(_eosdash_app())
+            yield TestClient(_aeozdash_app())
 
     def test_search_from_url_filters_the_cards(self, client: TestClient):
         html = client.get("/aeozdash/configuration", params={"search": "aeozdash.port"}).text
@@ -635,7 +635,7 @@ class TestConfigurationSearch:
         values["adapter"]["control"] = control.model_dump(mode="json")
         with patch("aeoz.applications.aeozdash.configuration.get_config", return_value=values):
             html = (
-                TestClient(_eosdash_app())
+                TestClient(_aeozdash_app())
                 .get(
                     "/aeozdash/configuration",
                     params={"search": CONTROLLERS, "open": f"{CONTROLLERS}.inv1"},
@@ -789,7 +789,7 @@ class ConfigPage(HTMLParser):
 
 
 def config_page(client: TestClient, search: str | None = None) -> ConfigPage:
-    """The Config page that EOSdash answers to a GET request.
+    """The Config page that AEOZdash answers to a GET request.
 
     A search text of ``None`` sends the request without a search.
     """

@@ -4,6 +4,7 @@ import sys
 import traceback
 from pathlib import Path
 from typing import cast
+from urllib.parse import urlencode
 
 import psutil
 import uvicorn
@@ -21,7 +22,7 @@ from aeoz.applications.aeozdash.aeozclient import AeozClient
 
 # helpers
 from aeoz.applications.aeozdash.bokeh import BokehJS
-from aeoz.applications.aeozdash.components import Page
+from aeoz.applications.aeozdash.components import DashboardPageLoader, Page
 from aeoz.applications.aeozdash.configuration import Configuration, config_options
 from aeoz.applications.aeozdash.context import (
     IngressMiddleware,
@@ -42,6 +43,14 @@ from aeoz.applications.aeozdash.plan import Plan
 from aeoz.applications.aeozdash.prediction import Prediction
 from aeoz.applications.aeozdash.profile import Profile
 from aeoz.applications.aeozdash.theme import aeozdash_headers
+from aeoz.applications.aeozdash.translation import (
+    COOKIE_MAX_AGE,
+    COOKIE_NAME,
+    LANGUAGES,
+    N_,
+    LanguageMiddleware,
+    tr,
+)
 from aeoz.applications.aeozdash.viewstate import VisitorView, VisitorViews
 from aeoz.applications.aeozdash.wizard import Wizard
 from aeoz.core.coreabc import get_config
@@ -254,7 +263,7 @@ app: FastHTML = FastHTML(
     htmx=False,  # htmx 4 and fasthtml-js are inlined from the vendored assets by aeozdash_headers()
     htmx4=True,
     surreal=False,  # surreal.js and css-scope-inline are not used and would load from a CDN
-    middleware=[Middleware(IngressMiddleware)],
+    middleware=[Middleware(IngressMiddleware), Middleware(LanguageMiddleware)],
     secret_key=os.getenv("AEOZ_SERVER__AEOZDASH_SESSKEY"),  # Signing key for sessions
 )
 
@@ -300,37 +309,80 @@ def get_aeozdash_favicon(request: Request):  # type: ignore
     return FileResponse(path=favicon_filepath)
 
 
+# Pages of the dashboard: name of the tab, path. The first page the dashboard opens is About.
+DASHBOARD_ITEMS: dict[str, str] = {
+    N_("Plan"): "/aeozdash/plan",
+    N_("Prediction"): "/aeozdash/prediction",
+    N_("Config"): "/aeozdash/configuration",
+    N_("Profiles"): "/aeozdash/profile",
+    N_("Control"): "/aeozdash/control",
+    N_("Setup"): "/aeozdash/wizard",
+    N_("Admin"): "/aeozdash/admin",
+    N_("About"): "/aeozdash/about",
+}
+START_PAGE = "/aeozdash/about"
+
+
 @app.get("/")
-def get_aeozdash(request: Request):  # type: ignore
+def get_aeozdash(request: Request, page: str = ""):  # type: ignore
     """Serve the main AEOZdash page with navigation links.
 
     Args:
         request (Request): The incoming FastHTML request.
+        page (str): Path of the page to open, one of ``DASHBOARD_ITEMS``; default the About
+            page. Another value is ignored.
 
     Returns:
         Page: The main dashboard page with navigation links and footer.
     """
     root_path: str = request.scope.get("root_path", "")
+    if page not in DASHBOARD_ITEMS.values():
+        page = START_PAGE
+    items = {tr(name): path for name, path in DASHBOARD_ITEMS.items()}
+    title = next(name for name, path in items.items() if path == page)
 
     return (
         Base(href=f"{root_path}/") if root_path else None,
         Page(
-            "About",
-            {
-                "Plan": "/aeozdash/plan",
-                "Prediction": "/aeozdash/prediction",
-                "Config": "/aeozdash/configuration",
-                "Profiles": "/aeozdash/profile",
-                "Control": "/aeozdash/control",
-                "Setup": "/aeozdash/wizard",
-                "Admin": "/aeozdash/admin",
-                "About": "/aeozdash/about",
-            },
-            About(aeoz_client),
+            title,
+            items,
+            About(aeoz_client) if page == START_PAGE else DashboardPageLoader(page),
             Footer(aeoz_client, request.url.hostname or "localhost"),
             "/aeozdash/footer",
         ),
     )
+
+
+@app.post("/aeozdash/language")
+def post_aeozdash_language(request: Request, language: str = "", page: str = "") -> Response:
+    """Keep the display language a visitor chose, and open the dashboard again in it.
+
+    The language is kept in a cookie of the browser, not in the configuration: under Home
+    Assistant Ingress several people with different languages use the same AEOZdash.
+
+    Args:
+        request (Request): The incoming request, with the Ingress path.
+        language (str): Code of the chosen language, one of the shipped languages.
+        page (str): Path of the page the visitor is on; the dashboard opens there again.
+
+    Returns:
+        Response: A redirect to the dashboard, or 400 for a language that is not shipped.
+    """
+    if language not in LANGUAGES:
+        return Response(tr("Unsupported language"), status_code=400, media_type="text/plain")
+    root = str(request.scope.get("root_path", "")).rstrip("/") + "/"
+    target = root if page not in DASHBOARD_ITEMS.values() else f"{root}?{urlencode({'page': page})}"
+    response = RedirectResponse(target, status_code=303)
+    response.set_cookie(
+        COOKIE_NAME,
+        language,
+        max_age=COOKIE_MAX_AGE,
+        path=root,
+        httponly=True,
+        samesite="lax",
+        secure=request.url.scheme == "https",
+    )
+    return response
 
 
 @app.get("/aeozdash/footer")

@@ -46,6 +46,11 @@ for each visitor; the session cookie carries only the visitor id
 (`aeoz.applications.aeozdash.viewstate`, ADR 0020).
 _Avoid_: global UI state, session state
 
+**Display language**:
+The language in which AEOZdash shows its own texts to one visitor, chosen by the visitor or
+taken from the browser.
+_Avoid_: locale, language setting, UI language
+
 **Akkudoktor-EOS**:
 The parent project that AEOZ is a fork of (https://github.com/Akkudoktor-EOS/EOS).
 

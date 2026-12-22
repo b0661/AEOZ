@@ -183,8 +183,10 @@ AEOZDASH_STYLES = Style(
     }
     .aeozdash-nav-link { border-bottom: 2px solid transparent; }
     .aeozdash-nav-link.uk-active { border-bottom-color: hsl(var(--ring)); }
-    .aeozdash-header-tools { flex: 0 0 auto; min-width: 9.5rem; }
-    .aeozdash-header-tools > select { display: block; width: 100%; min-width: 0; }
+    .aeozdash-header-tools { flex: 0 0 auto; display: flex; align-items: center; gap: .5rem; }
+    .aeozdash-header-tools > select { display: block; width: 7.5rem; min-width: 0; }
+    .aeozdash-language-form { display: flex; align-items: center; gap: .25rem; margin: 0; }
+    .aeozdash-language-form > select { width: 7.5rem; min-width: 0; }
     .aeozdash-main { min-height: calc(100vh - 4.25rem); }
     .aeozdash-topbar {
         width: 100%; max-width: 100rem; min-height: 3.5rem; margin: 0 auto; display: flex;
@@ -368,6 +370,12 @@ AEOZDASH_SCRIPT = Script(
           else editor.reportValidity();
         }
       });
+      // The language selector reopens the dashboard on the page the visitor is on.
+      document.addEventListener('submit', (event) => {
+        const page = event.target.querySelector?.('[data-aeozdash-language-page]');
+        const active = document.querySelector('.aeozdash-nav-link.uk-active');
+        if (page && active) page.value = active.dataset.pagePath || '';
+      });
       document.addEventListener('submit', (event) => {
         const editor = event.target.querySelector?.('[data-json-editor]');
         if (editor && !validateJson(editor)) {
@@ -435,6 +443,22 @@ AEOZDASH_HIGHLIGHT_SCRIPT = Script(
     NotStr(
         """
     hljs.addPlugin(new CopyButtonPlugin());
+    // The copy buttons are added in the browser: show them in the display language of the page.
+    const localizeCopyButtons = () => {
+      const texts = document.querySelector('.aeozdash-shell')?.dataset;
+      if (!texts) return;
+      document.querySelectorAll('.hljs-copy-button').forEach((button) => {
+        const text = button.dataset.copied === 'true' ? texts.aeozdashCopied : texts.aeozdashCopy;
+        if (text && button.textContent !== text) button.textContent = text;
+      });
+      document.querySelectorAll('.hljs-copy-alert').forEach((alert) => {
+        const text = texts.aeozdashCopiedAlert;
+        if (text && alert.textContent !== text) alert.textContent = text;
+      });
+    };
+    new MutationObserver(localizeCopyButtons).observe(document.body, {
+      childList: true, subtree: true, attributes: true, attributeFilter: ['data-copied'],
+    });
     hljs.configure({ cssSelector: 'pre code', languages: ['python'], ignoreUnescapedHTML: true });
     const updateHighlightStyle = () => {
       const dark = document.documentElement.classList.contains('dark');

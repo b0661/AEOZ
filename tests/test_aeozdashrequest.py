@@ -47,6 +47,65 @@ class TestIngress:
         assert context.request_url_for("footer") == "/aeozdash/footer"
 
 
+class TestDisplayLanguage:
+    """The language selector keeps the choice in a cookie and reopens the page in it."""
+
+    @pytest.fixture
+    def page(self, dash: Any, monkeypatch: pytest.MonkeyPatch) -> Any:
+        """The dashboard page, without the AEOZ application."""
+        monkeypatch.setattr(dash, "About", lambda *args, **kwargs: "About page")
+        monkeypatch.setattr(dash, "Footer", lambda *args, **kwargs: "Footer")
+
+        def get(client: TestClient, **params: str) -> str:
+            return client.get("/", params=params).text
+
+        return get
+
+    def test_choice_is_kept_under_ingress(self, client: TestClient) -> None:
+        response = client.post(
+            "/aeozdash/language",
+            data={"language": "de", "page": "/aeozdash/plan"},
+            headers={"X-Ingress-Path": INGRESS},
+            follow_redirects=False,
+        )
+        assert response.status_code == 303
+        assert response.headers["location"] == f"{INGRESS}/?page=%2Faeozdash%2Fplan"
+        cookie = response.headers["set-cookie"]
+        assert cookie.startswith("aeozdash_language=de;")
+        assert f"Path={INGRESS}/" in cookie
+        assert "HttpOnly" in cookie
+        assert "SameSite=lax" in cookie
+        assert "Secure" not in cookie
+
+    @pytest.mark.parametrize("page", ["", "https://evil.example/", "/aeozdash/assets/x.png"])
+    def test_only_dashboard_pages_are_reopened(self, client: TestClient, page: str) -> None:
+        response = client.post(
+            "/aeozdash/language", data={"language": "en", "page": page}, follow_redirects=False
+        )
+        assert response.headers["location"] == "/"
+
+    def test_language_not_shipped(self, client: TestClient) -> None:
+        response = client.post("/aeozdash/language", data={"language": "xx"})
+        assert response.status_code == 400
+        assert "set-cookie" not in response.headers
+
+    def test_page_in_the_chosen_language(self, client: TestClient, page: Any) -> None:
+        assert ">Über<" not in page(client)
+        client.cookies.set("aeozdash_language", "de")
+        german = page(client)
+        assert ">Über<" in german
+        assert ">Prognose<" in german
+        assert 'document.documentElement.lang = "de";' in german
+        assert '<option value="de" selected lang="de">Deutsch</option>' in german
+
+    def test_reopens_the_page(self, client: TestClient, page: Any) -> None:
+        plan = page(client, page="/aeozdash/plan")
+        assert 'hx-trigger="load"' in plan
+        assert 'hx-get="/aeozdash/plan"' in plan
+        assert "About page" not in plan
+        assert "About page" in page(client, page="https://evil.example/")
+
+
 class TestGetRequests:
     """A link to a page displays something, it never executes an action."""
 

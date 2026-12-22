@@ -126,7 +126,13 @@ aeoz = [
     "data/*.pkl",
     "data/profile/*/*.json",
 ]
-"aeoz.applications.aeozdash" = ["assets/*.png", "assets/favicon/*", "assets/vendor/*"]
+"aeoz.applications.aeozdash" = [
+    "assets/*.png",
+    "assets/favicon/*",
+    "assets/vendor/*",
+    "translations/*.po",
+    "translations/*.pot",
+]
 
 [tool.pyright]
 # used in Pylance extension for language server

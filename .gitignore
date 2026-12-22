@@ -74,6 +74,8 @@ _autosummary/
 # Translations
 *.mo
 *.pot
+# The template of the AEOZdash catalogues is committed (ADR 0021)
+!src/aeoz/applications/aeozdash/translations/aeozdash.pot
 
 # Django stuff:
 *.log

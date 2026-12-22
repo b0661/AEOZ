@@ -371,7 +371,7 @@ def test_get_version_prints_non_empty():
 
 
 def test_get_version_uses_home_assistant_build_version():
-    """The installed package and EOSdash use the add-on's advertised version."""
+    """The installed package and AEOZdash use the add-on's advertised version."""
     expected = "0.3.0.dev2608221553448643"
     env = {**os.environ, "AEOZ_BUILD_VERSION": expected}
     result = subprocess.run(

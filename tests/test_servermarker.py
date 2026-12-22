@@ -33,7 +33,7 @@ def marks_after_marking(
 
 
 class TestServerMarker:
-    """Marking of the tests that start an EOS or EOSdash server."""
+    """Marking of the tests that start an AEOZ application or AEOZdash server."""
 
     def test_test_using_xprocess_is_marked_and_grouped(self) -> None:
         """A test that uses the xprocess fixture starts a server on the fixed ports."""

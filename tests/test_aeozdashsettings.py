@@ -25,7 +25,7 @@ SERVER = "http://127.0.0.1:8603"
 AEOZ = AeozClient("127.0.0.1", 8603, MagicMock())
 
 
-class TestEOSdashPlanSettings:
+class TestAEOZdashPlanSettings:
     def test_defaults(self):
         settings = AEOZdashPlanSettings()
         assert settings.visible == {}

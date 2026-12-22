@@ -150,7 +150,7 @@ def pytest_addoption(parser):
         action="store_true",
         default=False,
         help=(
-            "Run the EOSdash browser tests (marker 'browser') in headless Chromium. "
+            "Run the AEOZdash browser tests (marker 'browser') in headless Chromium. "
             "Needs the browser: uv run playwright install chromium"
         ),
     )
@@ -160,7 +160,7 @@ SERVER_MARKER = "eos_server"
 
 
 def mark_server_tests(items: Sequence[pytest.Item]) -> None:
-    """Mark the tests that start a real EOS or EOSdash server.
+    """Mark the tests that start a real AEOZ application or AEOZdash server.
 
     The servers listen on fixed ports, so these tests must not run next to each other. A test
     belongs to them if it uses the ``xprocess`` fixture, directly or through the server fixtures,
@@ -256,7 +256,7 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
 
 @pytest.fixture(scope="class")
 def chromium() -> Iterator["Browser"]:
-    """Headless Chromium for the EOSdash browser tests, shared by a test class.
+    """Headless Chromium for the AEOZdash browser tests, shared by a test class.
 
     Class scope stops Playwright, and its event loop, right after the browser
     tests, before other (e.g. asyncio) tests of the session run.
@@ -657,7 +657,7 @@ def is_owned_pid(owned: psutil.Process, pid: object) -> bool:
     On Windows the virtual environment's ``python.exe`` is a launcher that runs the
     real interpreter as a child process, so a server reports the child's PID. On
     other platforms only the owned process itself matches, so a server that
-    reports the PID of a child (e.g. EOSdash started by EOS) is detected.
+    reports the PID of a child (e.g. AEOZdash started by the AEOZ application) is detected.
 
     Args:
         owned: Process handle captured by the test that started the process.

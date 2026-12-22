@@ -136,6 +136,8 @@ For documentation changes in a follow-up, repeat the documentation assessment. U
 
 - **Application layout and independence:** map parent EOS functionality to `applications/aeoz/` and parent EOSdash functionality to `applications/aeozdash/`. Adapt by responsibility rather than preserving the parent's application paths or organization. Do not recreate parent-compatible applications, duplicate shared logic into applications, or introduce cross-application imports.
 
+- **AEOZ application client:** an AEOZdash page reaches the AEOZ application only through `AeozClient` (`applications/aeozdash/aeozclient.py`, ADR 0019). A parent EOSdash change that sends `requests` calls from a page, builds `http://{eos_host}:{eos_port}` URLs, or catches `requests` exceptions becomes a call of an `AeozClient` method; add the method when the endpoint has none. The page takes `aeoz: AeozClient` instead of `eos_host, eos_port`, catches `AeozClientError`, and its tests use the `aeoz_client_for` or `aeoz_offline` fixtures instead of patching `requests`. Grep the ported diff for `requests` and `eos_host` under `applications/aeozdash/`.
+
 - **Documentation:** keep `docs/` as AEOZ's canonical documentation. Do not retain or synchronize parent documentation. Assess parent documentation changes for relevant technical information and adapt only what AEOZ documentation needs. Keep the existing AEOZ documentation organization unless there is an explicit reason to evolve it.
 
 - **Optimizer layout:** code lands in `optimization/<name>/` with `<name><role>.py` names (ADR 0010, `optimizer-architecture` skill). A new module of the pull request gets the `<name>` prefix (`reserve.py` → `geneticreserve.py`).

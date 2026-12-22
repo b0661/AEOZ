@@ -8,7 +8,6 @@ import json
 import re
 from typing import Any, Optional, Union
 
-import requests
 from fasthtml.common import Select
 from loguru import logger
 from monsterui.franken import (  # Select, TODO: Select from FrankenUI does not work - using Select from FastHTML instead
@@ -26,6 +25,7 @@ from monsterui.franken import (  # Select, TODO: Select from FrankenUI does not 
     UkIcon,
 )
 
+from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
 from aeoz.applications.aeozdash.components import ConfigButton, Error, Success
 from aeoz.applications.aeozdash.configuration import get_nested_value
 from aeoz.applications.aeozdash.context import export_import_directory, request_url_for
@@ -36,20 +36,17 @@ EXPORT_FILE_TAG = re.compile(r"[\w .-]+")
 
 
 def AdminCache(
-    eos_host: str, eos_port: Union[str, int], data: Optional[dict], config: Optional[dict[str, Any]]
+    aeoz: AeozClient, data: Optional[dict], config: Optional[dict[str, Any]]
 ) -> tuple[str, Union[Card, list[Card]]]:
     """Creates a cache management card.
 
     Args:
-        eos_host (str): The hostname of the AEOZ application.
-        eos_port (Union[str, int]): The port of the AEOZ application.
+        aeoz (AeozClient): Client of the AEOZ application.
         data (Optional[dict]): Incoming data containing action and category for processing.
 
     Returns:
         tuple[str, Union[Card, list[Card]]]: A tuple containing the cache category label and the `Card` UI component.
     """
-    server = f"http://{eos_host}:{eos_port}"
-    eos_hostname = "AEOZ application"
     aeozdash_hostname = "AEOZdash server"
 
     category = "cache"
@@ -61,30 +58,20 @@ def AdminCache(
         if data["action"] == "clear":
             # Clear all cache files
             try:
-                result = requests.post(f"{server}/v1/admin/cache/clear", timeout=10)
-                result.raise_for_status()
-                status_clear = Success(f"Cleared all cache files on '{eos_hostname}'")
-            except requests.exceptions.HTTPError as e:
-                detail = result.json()["detail"]
-                status_clear = Error(
-                    f"Can not clear all cache files on '{eos_hostname}': {e}, {detail}"
-                )
-            except Exception as e:
-                status_clear = Error(f"Can not clear all cache files on '{eos_hostname}': {e}")
+                aeoz.clear_cache()
+                status_clear = Success("Cleared all cache files on the AEOZ application")
+            except AeozClientError as e:
+                status_clear = Error(f"Can not clear all cache files on the AEOZ application: {e}")
         elif data["action"] == "clear-expired":
             # Clear expired cache files
             try:
-                result = requests.post(f"{server}/v1/admin/cache/clear-expired", timeout=10)
-                result.raise_for_status()
-                status_clear_expired = Success(f"Cleared expired cache files on '{eos_hostname}'")
-            except requests.exceptions.HTTPError as e:
-                detail = result.json()["detail"]
-                status_clear_expired = Error(
-                    f"Can not clear expired cache files on '{eos_hostname}': {e}, {detail}"
+                aeoz.clear_expired_cache()
+                status_clear_expired = Success(
+                    "Cleared expired cache files on the AEOZ application"
                 )
-            except Exception as e:
+            except AeozClientError as e:
                 status_clear_expired = Error(
-                    f"Can not clear expired cache files on '{eos_hostname}': {e}"
+                    f"Can not clear expired cache files on the AEOZ application: {e}"
                 )
 
     return (
@@ -103,13 +90,13 @@ def AdminCache(
                                     hx_swap="innerHTML",
                                     hx_vals='{"category": "cache", "action": "clear"}',
                                 ),
-                                P(f"cache files on '{eos_hostname}'"),
+                                P("cache files on the AEOZ application"),
                             ),
                             status_clear,
                         ),
                         cls="list-none",
                     ),
-                    P(f"Clear all cache files on '{eos_hostname}'."),
+                    P("Clear all cache files on the AEOZ application."),
                 ),
             ),
             Card(
@@ -125,13 +112,13 @@ def AdminCache(
                                     hx_swap="innerHTML",
                                     hx_vals='{"category": "cache", "action": "clear-expired"}',
                                 ),
-                                P(f"cache files on '{eos_hostname}'"),
+                                P("cache files on the AEOZ application"),
                             ),
                             status_clear_expired,
                         ),
                         cls="list-none",
                     ),
-                    P(f"Clear expired cache files on '{eos_hostname}'."),
+                    P("Clear expired cache files on the AEOZ application."),
                 ),
             ),
         ],
@@ -139,8 +126,7 @@ def AdminCache(
 
 
 def AdminConfig(
-    eos_host: str,
-    eos_port: Union[str, int],
+    aeoz: AeozClient,
     data: Optional[dict],
     config: Optional[dict[str, Any]],
     config_backup: Optional[dict[str, dict[str, Any]]],
@@ -148,15 +134,12 @@ def AdminConfig(
     """Creates a configuration management card with save-to-file functionality.
 
     Args:
-        eos_host (str): The hostname of the AEOZ application.
-        eos_port (Union[str, int]): The port of the AEOZ application.
+        aeoz (AeozClient): Client of the AEOZ application.
         data (Optional[dict]): Incoming data containing action and category for processing.
 
     Returns:
         tuple[str, Union[Card, list[Card]]]: A tuple containing the configuration category label and the `Card` UI component.
     """
-    server = f"http://{eos_host}:{eos_port}"
-    eos_hostname = "AEOZ application"
     aeozdash_hostname = "AEOZdash server"
 
     category = "configuration"
@@ -181,17 +164,12 @@ def AdminConfig(
         if data["action"] == "save_to_file":
             # Safe current configuration to file
             try:
-                result = requests.put(f"{server}/v1/config/file", timeout=10)
-                result.raise_for_status()
-                config_file_path = result.json()["general"]["config_file_path"]
-                status = Success(f"Saved configuration to '{config_file_path}' on '{eos_hostname}'")
-            except requests.exceptions.HTTPError as e:
-                detail = result.json()["detail"]
-                status = Error(
-                    f"Can not save actual config to file on '{eos_hostname}': {e}, {detail}"
+                config_file_path = aeoz.save_config_file()
+                status = Success(
+                    f"Saved configuration to '{config_file_path}' on the AEOZ application"
                 )
-            except Exception as e:
-                status = Error(f"Can not save actual config to file on '{eos_hostname}': {e}")
+            except AeozClientError as e:
+                status = Error(f"Can not save actual config to file on the AEOZ application: {e}")
         elif data["action"] == "revert_to_backup":
             # Revert configuration to backup file
             metadata = data.get("backup_metadata", None)
@@ -204,32 +182,21 @@ def AdminConfig(
                         break
                 if backup_id:
                     try:
-                        result = requests.put(
-                            f"{server}/v1/config/revert",
-                            params={"backup_id": backup_id},
-                            timeout=10,
-                        )
-                        result.raise_for_status()
-                        config_file_path = result.json()["general"]["config_file_path"]
+                        aeoz.revert_config(backup_id)
                         revert_to_backup_status = Success(
-                            f"Reverted configuration to backup `{backup_id}` on '{eos_hostname}'"
+                            f"Reverted configuration to backup `{backup_id}` on the AEOZ application"
                         )
-                    except requests.exceptions.HTTPError as e:
-                        detail = result.json()["detail"]
+                    except AeozClientError as e:
                         revert_to_backup_status = Error(
-                            f"Can not revert to backup `{backup_id}` on '{eos_hostname}': {e}, {detail}"
-                        )
-                    except Exception as e:
-                        revert_to_backup_status = Error(
-                            f"Can not revert to backup `{backup_id}` on '{eos_hostname}': {e}"
+                            f"Can not revert to backup `{backup_id}` on the AEOZ application: {e}"
                         )
                 else:
                     revert_to_backup_status = Error(
-                        f"Can not revert to backup `{backup_id}` on '{eos_hostname}': Invalid backup datetime {date_time}"
+                        f"Can not revert to backup `{backup_id}` on the AEOZ application: Invalid backup datetime {date_time}"
                     )
             else:
                 revert_to_backup_status = Error(
-                    f"Can not revert to backup configuration on '{eos_hostname}': No backup selected"
+                    "Can not revert to backup configuration on the AEOZ application: No backup selected"
                 )
         elif data["action"] == "export_to_file":
             # Export current configuration to file
@@ -239,7 +206,7 @@ def AdminConfig(
             )
             try:
                 if not config:
-                    raise ValueError(f"No config from '{eos_hostname}'")
+                    raise ValueError("No config from the AEOZ application")
                 if not EXPORT_FILE_TAG.fullmatch(export_to_file_tag):
                     raise ValueError(
                         "Only letters, digits, spaces and the characters _ . - are allowed "
@@ -252,11 +219,6 @@ def AdminConfig(
                     json.dump(config, fd, indent=4, sort_keys=True)
                 export_to_file_status = Success(
                     f"Exported to '{export_to_file_path}' on '{aeozdash_hostname}'"
-                )
-            except requests.exceptions.HTTPError as e:
-                detail = result.json()["detail"]
-                export_to_file_status = Error(
-                    f"Can not export actual config to '{export_to_file_path}' on '{aeozdash_hostname}': {e}, {detail}"
                 )
             except Exception as e:
                 export_to_file_status = Error(
@@ -275,15 +237,9 @@ def AdminConfig(
                 try:
                     with import_file_path.open("r", encoding="utf-8", newline=None) as fd:
                         import_config = json.load(fd)
-                    result = requests.put(f"{server}/v1/config", json=import_config, timeout=10)
-                    result.raise_for_status()
+                    aeoz.replace_config(import_config)
                     import_from_file_status = Success(
                         f"Config imported from '{import_file_path}' on '{aeozdash_hostname}'"
-                    )
-                except requests.exceptions.HTTPError as e:
-                    detail = result.json()["detail"]
-                    import_from_file_status = Error(
-                        f"Can not import config from '{import_file_name}' on '{aeozdash_hostname}' {e}, {detail}"
                     )
                 except Exception as e:
                     import_from_file_status = Error(
@@ -322,13 +278,15 @@ def AdminConfig(
                                     hx_swap="innerHTML",
                                     hx_vals='{"category": "configuration", "action": "save_to_file"}',
                                 ),
-                                P(f"'{config_file_path}' on '{eos_hostname}'"),
+                                P(f"'{config_file_path}' on the AEOZ application"),
                             ),
                             status,
                         ),
                         cls="list-none",
                     ),
-                    P(f"Safe actual configuration to '{config_file_path}' on '{eos_hostname}'."),
+                    P(
+                        f"Safe actual configuration to '{config_file_path}' on the AEOZ application."
+                    ),
                 ),
             ),
             Card(
@@ -422,20 +380,17 @@ def AdminConfig(
 
 
 def AdminDatabase(
-    eos_host: str, eos_port: Union[str, int], data: Optional[dict], config: Optional[dict[str, Any]]
+    aeoz: AeozClient, data: Optional[dict], config: Optional[dict[str, Any]]
 ) -> tuple[str, Union[Card, list[Card]]]:
     """Creates a cache management card.
 
     Args:
-        eos_host (str): The hostname of the AEOZ application.
-        eos_port (Union[str, int]): The port of the AEOZ application.
+        aeoz (AeozClient): Client of the AEOZ application.
         data (Optional[dict]): Incoming data containing action and category for processing.
 
     Returns:
         tuple[str, Union[Card, list[Card]]]: A tuple containing the cache category label and the `Card` UI component.
     """
-    server = f"http://{eos_host}:{eos_port}"
-    eos_hostname = "AEOZ application"
     aeozdash_hostname = "AEOZdash server"
 
     category = "database"
@@ -446,19 +401,13 @@ def AdminDatabase(
         if data["action"] == "vacuum":
             # Remove old records from database
             try:
-                result = requests.post(f"{server}/v1/admin/database/vacuum", timeout=30)
-                result.raise_for_status()
+                aeoz.vacuum_database()
                 status_vacuum = Success(
-                    f"Removed old data records from database on '{eos_hostname}'"
+                    "Removed old data records from database on the AEOZ application"
                 )
-            except requests.exceptions.HTTPError as e:
-                detail = result.json()["detail"]
+            except AeozClientError as e:
                 status_vacuum = Error(
-                    f"Can not remove old data records from database on '{eos_hostname}': {e}, {detail}"
-                )
-            except Exception as e:
-                status_vacuum = Error(
-                    f"Can not remove old data records from database on '{eos_hostname}': {e}"
+                    f"Can not remove old data records from database on the AEOZ application: {e}"
                 )
 
     return (
@@ -477,68 +426,46 @@ def AdminDatabase(
                                     hx_swap="innerHTML",
                                     hx_vals='{"category": "database", "action": "vacuum"}',
                                 ),
-                                P(f"Remove old data records from database on '{eos_hostname}'"),
+                                P("Remove old data records from database on the AEOZ application"),
                             ),
                             status_vacuum,
                         ),
                         cls="list-none",
                     ),
-                    P(f"Remove old data records from database on '{eos_hostname}'."),
+                    P("Remove old data records from database on the AEOZ application."),
                 ),
             ),
         ],
     )
 
 
-def Admin(eos_host: str, eos_port: Union[str, int], data: Optional[dict] = None) -> Div:
+def Admin(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
     """Generates the administrative dashboard layout.
 
     This includes configuration management and other administrative tools.
 
     Args:
-        eos_host (str): The hostname of the AEOZ application.
-        eos_port (Union[str, int]): The port of the AEOZ application.
+        aeoz (AeozClient): Client of the AEOZ application.
         data (Optional[dict], optional): Incoming data to trigger admin actions. Defaults to None.
 
     Returns:
         Div: A `Div` component containing the assembled admin interface.
     """
-    # Get current configuration from server
-    server = f"http://{eos_host}:{eos_port}"
+    # Get current configuration and its backups from server
     try:
-        result = requests.get(f"{server}/v1/config", timeout=10)
-        result.raise_for_status()
-        config = result.json()
-    except requests.exceptions.HTTPError as e:
-        detail = result.json()["detail"]
-        warning_msg = f"Can not retrieve configuration from {server}: {e}, {detail}"
-        logger.warning(warning_msg)
-        return Error(warning_msg)
-    except Exception as e:
-        warning_msg = f"Can not retrieve configuration from {server}: {e}"
-        logger.warning(warning_msg)
-        return Error(warning_msg)
-    # Get current configuration backups from server
-    try:
-        result = requests.get(f"{server}/v1/config/backup", timeout=10)
-        result.raise_for_status()
-        config_backup = result.json()
-    except requests.exceptions.HTTPError as e:
-        detail = result.json()["detail"]
-        warning_msg = f"Can not retrieve configuration from {server}: {e}, {detail}"
-        logger.warning(warning_msg)
-        return Error(warning_msg)
-    except Exception as e:
-        warning_msg = f"Can not retrieve configuration from {server}: {e}"
+        config = aeoz.config()
+        config_backup = aeoz.config_backups()
+    except AeozClientError as e:
+        warning_msg = f"Can not retrieve configuration from {aeoz.base_url}: {e}"
         logger.warning(warning_msg)
         return Error(warning_msg)
 
     rows = []
     last_category = ""
     for category, admin in [
-        AdminCache(eos_host, eos_port, data, config),
-        AdminConfig(eos_host, eos_port, data, config, config_backup),
-        AdminDatabase(eos_host, eos_port, data, config),
+        AdminCache(aeoz, data, config),
+        AdminConfig(aeoz, data, config, config_backup),
+        AdminDatabase(aeoz, data, config),
     ]:
         if category != last_category:
             rows.append(H3(category))

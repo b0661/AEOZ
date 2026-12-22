@@ -165,8 +165,12 @@ convention. Status values that are not readings (DC3) are not published.
 The unit suffix lets AEOZdash show the unit.
 
 **DC8 User interface.** Views of a controller go into AEOZdash and the AEOZ application API
-(`aeoz.applications`, [ADR 0017](../adr/0017-independent-aeoz-applications.md)).
-*Why:* they are the only applications of AEOZ.
+(`aeoz.applications`, [ADR 0017](../adr/0017-independent-aeoz-applications.md)). The AEOZdash
+view gets its data through a method of the AEOZ application client (`AeozClient`,
+[ADR 0019](../adr/0019-aeozdash-uses-the-aeoz-application-through-one-client.md)), never through
+`requests` calls of its own.
+*Why:* they are the only applications of AEOZ, and one client keeps REST paths and error
+handling in one place.
 
 ## Device page template
 

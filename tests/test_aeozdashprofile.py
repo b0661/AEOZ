@@ -1,7 +1,7 @@
 """Tests for the AEOZdash battery profile page.
 
-The page talks to EOS by REST. Its requests are sent to the real profile REST
-router (on a fresh profile store), so the tests cover page, API and store.
+The page talks to the AEOZ application through its client. The requests are sent to the real
+profile REST router (on a fresh profile store), so the tests cover page, client, API and store.
 """
 
 import json
@@ -18,55 +18,38 @@ from monsterui.franken import ButtonT
 from aeoz.applications.aeoz.api.error import register_problem_handlers
 from aeoz.applications.aeoz.api.profile import router
 from aeoz.applications.aeozdash import profile as page
+from aeoz.applications.aeozdash.aeozclient import AeozClient
 from aeoz.applications.aeozdash.bokeh import DARK_BACKGROUND, DARK_TEXT
 from aeoz.devices.profile.batteryprofile import BatteryProfileSettings
 from aeoz.devices.profile.inverterprofile import InverterProfileSettings
 from aeoz.devices.profile.profilestore import ProfileStore, get_profile_store
 
 
-class RestShim:
-    """Stands in for the ``requests`` module of the page, forwarding to a TestClient."""
+class Rest:
+    """AEOZ application client of the page and the requests it sent, as ``(method, path)``."""
 
-    def __init__(self, client: TestClient) -> None:
-        self.client = client
-        self.calls: list[tuple[str, str]] = []
-
-    def _send(self, method: str, url: str, **kwargs: Any) -> Any:
-        path = urlsplit(url).path
-        self.calls.append((method, path))
-        kwargs.pop("timeout", None)
-        return getattr(self.client, method)(path, **kwargs)
-
-    def get(self, url: str, **kwargs: Any) -> Any:
-        return self._send("get", url, **kwargs)
-
-    def put(self, url: str, **kwargs: Any) -> Any:
-        return self._send("put", url, **kwargs)
-
-    def delete(self, url: str, **kwargs: Any) -> Any:
-        return self._send("delete", url, **kwargs)
+    def __init__(self, aeoz: AeozClient, calls: list[tuple[str, str]]) -> None:
+        self.aeoz = aeoz
+        self.calls = calls
 
 
 @pytest.fixture
-def rest(config_eos, monkeypatch) -> Iterator[RestShim]:
+def rest(config_eos, aeoz_client_for) -> Iterator[Rest]:
     ProfileStore.reset_instance()
     app = FastAPI()
     register_problem_handlers(app)
     app.include_router(router)
-    with TestClient(app) as client:
-        shim = RestShim(client)
-        monkeypatch.setattr(page, "requests", shim)
-        yield shim
+    yield Rest(*aeoz_client_for(app))
     ProfileStore.reset_instance()
 
 
-def render(data: dict | None = None) -> str:
-    return to_xml(page.Profile("localhost", 8603, data))
+def render(rest: Rest, data: dict | None = None) -> str:
+    return to_xml(page.Profile(rest.aeoz, data))
 
 
-def render_editing(profile_name: str = "generic-lfp", **data: Any) -> str:
+def render_editing(rest: Rest, profile_name: str = "generic-lfp", **data: Any) -> str:
     """Render the page in edit mode (after the Edit button)."""
-    return render({"action": "edit", "profile_name": profile_name, **data})
+    return render(rest, {"action": "edit", "profile_name": profile_name, **data})
 
 
 def generic_lfp() -> dict[str, Any]:
@@ -80,7 +63,7 @@ def user_profile(name: str) -> Any:
 
 class TestView:
     def test_default_profile_is_shown(self, rest):
-        html = render()
+        html = render(rest)
         assert "Battery profiles" in html
         assert "generic-lfp (packaged)" in html
         assert "Generic LFP home battery" in html  # summary
@@ -88,29 +71,26 @@ class TestView:
         # The editor is shown only in edit mode.
         assert 'name="document"' not in html
         assert ">Edit<" in html
-        assert "read only" in render_editing()  # packaged hint of the editor
+        assert "read only" in render_editing(rest)  # packaged hint of the editor
 
     def test_packaged_profile_has_no_delete_button(self, rest):
-        assert ">Delete<" not in render()
-        assert "Revert to packaged" not in render()
+        assert ">Delete<" not in render(rest)
+        assert "Revert to packaged" not in render(rest)
 
     def test_select_shows_another_profile(self, rest):
         get_profile_store().save(
             "my-battery",
             BatteryProfileSettings.model_validate({**generic_lfp(), "battery_model": "Mine"}),
         )
-        html = render({"action": "select", "profile_name": "my-battery"})
+        html = render(rest, {"action": "select", "profile_name": "my-battery"})
         assert "my-battery (user)" in html
         assert "Mine" in html
-        assert ">Delete<" in render_editing("my-battery")
+        assert ">Delete<" in render_editing(rest, "my-battery")
 
-    def test_unreachable_eos_is_reported(self, rest, monkeypatch):
-        def fail(url: str, **kwargs: Any) -> Any:
-            raise ConnectionError("refused")
-
-        monkeypatch.setattr(rest, "get", fail)
-        html = render()
-        assert "Can not retrieve battery profiles" in html and "refused" in html
+    def test_unreachable_eos_is_reported(self, rest, aeoz_offline):
+        rest.aeoz = aeoz_offline
+        html = render(rest)
+        assert "Can not retrieve battery profiles" in html and "not reachable" in html
         # Same toolbar layout as the normal page: the kind selection stays usable.
         assert 'aria-label="Profile kind"' in html
         assert html.index('name="kind"') < html.index("Can not retrieve battery profiles")
@@ -119,7 +99,7 @@ class TestView:
 class TestSave:
     def test_save_of_a_packaged_profile_creates_a_user_override(self, rest):
         document = {**generic_lfp(), "nominal_capacity_wh": 10240.0}
-        html = render(
+        html = render(rest,
             {"action": "save", "profile_name": "generic-lfp", "document": json.dumps(document)}
         )
         assert "Saved battery profile &#x27;generic-lfp&#x27;" in html or "Saved battery profile 'generic-lfp'" in html
@@ -128,7 +108,7 @@ class TestSave:
         assert "Revert to packaged" in html
 
     def test_save_as_creates_a_new_profile_and_selects_it(self, rest):
-        html = render(
+        html = render(rest,
             {
                 "action": "save_as",
                 "profile_name": "generic-lfp",
@@ -141,7 +121,7 @@ class TestSave:
         assert "Edit &#x27;copy&#x27;" in html or "Edit 'copy'" in html
 
     def test_save_as_without_a_name_is_refused(self, rest):
-        html = render(
+        html = render(rest,
             {"action": "save_as", "profile_name": "generic-lfp", "document": "{}", "new_name": " "}
         )
         assert "Enter a name for the new profile." in html
@@ -154,7 +134,7 @@ class TestSave:
     )
     def test_save_as_with_an_invalid_name_is_reported_without_request(self, rest, new_name, message):
         """The name rule of the store is checked before EOS is asked to save."""
-        html = render(
+        html = render(rest,
             {
                 "action": "save_as",
                 "profile_name": "generic-lfp",
@@ -166,14 +146,14 @@ class TestSave:
         assert not any(method == "put" for method, _ in rest.calls)
 
     def test_invalid_json_keeps_the_edited_text(self, rest):
-        html = render({"action": "save", "profile_name": "generic-lfp", "document": '{"broken": '})
+        html = render(rest, {"action": "save", "profile_name": "generic-lfp", "document": '{"broken": '})
         assert "not valid JSON" in html
         assert "{&quot;broken&quot;: " in html or '{"broken": ' in html
         assert not any(method == "put" for method, _ in rest.calls)
 
     def test_invalid_document_is_refused_by_eos_and_kept(self, rest):
         document = {**generic_lfp(), "nominal_capacity_wh": -5}
-        html = render(
+        html = render(rest,
             {"action": "save", "profile_name": "generic-lfp", "document": json.dumps(document)}
         )
         assert "not saved" in html and "422" in html and "nominal_capacity_wh" in html
@@ -194,7 +174,7 @@ class TestJsonView:
         return html[start : html.index("</code>", start)]
 
     def test_stored_profile_is_shown_as_json(self, rest):
-        html = render()
+        html = render(rest)
         assert "Stored profile &#x27;generic-lfp&#x27; as JSON" in html or (
             "Stored profile 'generic-lfp' as JSON" in html
         )
@@ -204,7 +184,7 @@ class TestJsonView:
 
     def test_preview_shows_the_edited_document_as_json(self, rest):
         document = {**generic_lfp(), "battery_model": "Edited Model"}
-        html = render(
+        html = render(rest,
             {"action": "preview", "profile_name": "generic-lfp", "document": json.dumps(document)}
         )
         assert "as JSON (not saved)" in html
@@ -271,7 +251,7 @@ class TestShareOnGitHub:
         assert json.loads(self.query(url)["profile"]) == document
 
     def test_page_links_to_the_issue(self, rest):
-        html = render()
+        html = render(rest)
         link = html[html.rindex("<a ", 0, html.index(page.SHARE_ISSUE_URL)) :]
         link = link[: link.index("</a>")]
         assert ">Share" in link
@@ -279,7 +259,7 @@ class TestShareOnGitHub:
         assert 'title="Opens a GitHub issue' in link
 
     def test_inverter_page_shares_with_the_inverter_form(self, rest):
-        html = render({"action": "kind", "kind": "inverter"})
+        html = render(rest, {"action": "kind", "kind": "inverter"})
         assert "inverter-profile.yml" in html
         assert "battery-profile.yml" not in html
 
@@ -295,7 +275,7 @@ class TestLayout:
         return html[start : html.index(">", start) + 1]
 
     def test_share_button_is_in_the_profile_selection(self, rest):
-        html = render()
+        html = render(rest)
         share = html.index(page.SHARE_ISSUE_URL)
         assert html.index(">Edit<") < share
         assert share < html.index("as JSON")
@@ -305,13 +285,13 @@ class TestLayout:
 
     def test_no_editor_without_edit_mode(self, rest):
         """Without editing the editor takes no space, not even a collapsed line."""
-        html = render()
+        html = render(rest)
         assert 'name="document"' not in html
         assert 'data-profile-section="editor"' not in html
 
     @pytest.mark.parametrize("action", ["edit", "preview", "save"])
     def test_editor_is_shown_after_edit_preview_and_save(self, rest, action):
-        html = render(
+        html = render(rest,
             {
                 "action": action,
                 "profile_name": "generic-lfp",
@@ -323,20 +303,20 @@ class TestLayout:
         assert ">Close editor<" in html
 
     def test_editor_stays_open_on_a_profile_change(self, rest):
-        html = render({"action": "select", "profile_name": "generic-lfp", "open_sections": "editor"})
+        html = render(rest, {"action": "select", "profile_name": "generic-lfp", "open_sections": "editor"})
         assert 'name="document"' in html
 
     @pytest.mark.parametrize("open_sections", ["json", "editor,json"])
     def test_close_ends_edit_mode(self, rest, open_sections):
         """Close in the editor and Close editor in the toolbar end edit mode."""
-        html = render(
+        html = render(rest,
             {"action": "close", "profile_name": "generic-lfp", "open_sections": open_sections}
         )
         assert 'name="document"' not in html
         assert ">Edit<" in html
 
     def test_edit_button_sends_the_selected_profile(self, rest):
-        html = render()
+        html = render(rest)
         button = html[html.rindex("<button", 0, html.index(">Edit<")) :]
         button = button[: button.index(">")]
         assert f'hx-include="#{page.PROFILE_SELECT_ID}"' in button
@@ -344,13 +324,13 @@ class TestLayout:
 
     def test_editor_leaves_room_for_a_plot(self, rest):
         """The text area takes 40 % of the window height, not the whole window."""
-        html = render_editing()
+        html = render_editing(rest)
         area = html[html.rindex("<textarea", 0, html.index('name="document"')) :]
         assert "height: 40vh" in area[: area.index(">")]
 
     def test_summary_has_lines_between_all_cells(self, rest):
         """Cell borders draw lines also between wrapped rows, on the tab background."""
-        html = render()
+        html = render(rest)
         summary = html[: html.index("Charge temperature")]
         grid = summary[summary.rindex('<div class="grid') :]
         grid_tag = grid[: grid.index(">")]
@@ -363,34 +343,34 @@ class TestLayout:
         assert "bg-" not in grid_tag and "bg-" not in cell_tag
 
     def test_editor_action_bar_has_no_own_background(self, rest):
-        html = render_editing()
+        html = render_editing(rest)
         save = html.index("Save as")
         bar = html[html.rindex('<div class="flex flex-wrap items-center gap-2"', 0, save) :]
         assert "bg-" not in bar[: bar.index(">")]
 
     def test_selections_have_accessible_names(self, rest):
-        html = render()
+        html = render(rest)
         assert 'aria-label="Profile kind"' in html
         assert 'aria-label="Battery profile"' in html
 
     def test_large_profile_shows_the_paste_hint_as_text(self, rest, monkeypatch):
         """Tooltips are not shown on touch devices: the paste instruction is visible text."""
         monkeypatch.setattr(page, "SHARE_URL_MAX_LENGTH", 600)
-        html = render()
+        html = render(rest)
         assert f'<p class="{page.HINT_CLS}">The profile is too large to include' in html
 
     def test_saved_profiles_apply_at_once_is_explained(self, rest):
-        assert "saved profiles apply at once, also to running device controllers" in render_editing()
+        assert "saved profiles apply at once, also to running device controllers" in render_editing(rest)
 
     def test_toolbar_has_no_heading_and_starts_with_the_selection(self, rest):
         """The selections name the profile kind; no extra heading."""
-        html = render()
+        html = render(rest)
         assert "<h3" not in html
         assert html.index('name="kind"') < html.index('name="profile_name"')
         assert html.index('name="profile_name"') < html.index(page.SHARE_ISSUE_URL)
 
     def test_status_follows_the_share_button(self, rest):
-        html = render(
+        html = render(rest,
             {
                 "action": "preview",
                 "profile_name": "generic-lfp",
@@ -403,23 +383,23 @@ class TestLayout:
 
     @pytest.mark.parametrize("title", ["Charge and discharge limits", "Efficiency"])
     def test_plot_sections_are_open(self, rest, title):
-        assert " open" in self.section(render(), title)
+        assert " open" in self.section(render(rest), title)
 
     def test_hints_use_the_muted_text_color_of_the_theme(self, rest):
         """Readable in light and dark mode: no opacity on an inherited text color."""
-        html = render_editing()
+        html = render_editing(rest)
         assert "opacity-70" not in html
         hint = html.index("Preview updates the summary and plots without saving")
         assert "text-muted-foreground" in html[html.rindex("<p ", 0, hint) : hint]
 
     def test_json_section_is_last(self, rest):
-        html = render()
+        html = render(rest)
         assert html.index("as JSON") > html.index("Efficiency")
         assert html.index("as JSON") > html.index("Charge and discharge limits")
 
     def test_preview_keeps_closed_sections_closed(self, rest):
         """The page reports the open sections with the action; a preview keeps them."""
-        html = render(
+        html = render(rest,
             {
                 "action": "preview",
                 "profile_name": "generic-lfp",
@@ -432,7 +412,7 @@ class TestLayout:
         assert " open" not in self.section(html, "as JSON")
 
     def test_selection_keeps_the_open_sections(self, rest):
-        html = render(
+        html = render(rest,
             {"action": "select", "profile_name": "generic-lfp", "open_sections": "json,limits"}
         )
         assert " open" in self.section(html, "as JSON")
@@ -440,19 +420,19 @@ class TestLayout:
         assert " open" not in self.section(html, "Efficiency")
 
     def test_actions_report_the_open_sections(self, rest):
-        html = render()
+        html = render(rest)
         assert "open_sections" in html
         assert 'data-profile-section="limits"' in html
 
     def test_json_section_is_closed(self, rest):
-        assert " open" not in self.section(render(), "as JSON")
+        assert " open" not in self.section(render(rest), "as JSON")
 
 
 class TestEfficiencyHints:
     def test_missing_curve_is_reported_as_required(self, rest):
         document = {**generic_lfp()}
         del document["discharge_efficiency"]
-        html = render(
+        html = render(rest,
             {"action": "preview", "profile_name": "generic-lfp", "document": json.dumps(document)}
         )
         assert "the profile requires &#x27;discharge_efficiency&#x27;" in html or (
@@ -464,7 +444,7 @@ class TestEfficiencyHints:
 class TestPreview:
     def test_preview_draws_the_edited_text_without_saving(self, rest):
         document = {**generic_lfp(), "battery_model": "Edited Model", "nominal_capacity_wh": 7777.0}
-        html = render(
+        html = render(rest,
             {"action": "preview", "profile_name": "generic-lfp", "document": json.dumps(document)}
         )
         assert "Preview of unsaved changes" in html
@@ -478,7 +458,7 @@ class TestPreview:
         )
 
     def test_preview_of_invalid_json_is_reported_and_kept(self, rest):
-        html = render(
+        html = render(rest,
             {"action": "preview", "profile_name": "generic-lfp", "document": '{"broken": '}
         )
         assert "not valid JSON" in html
@@ -486,12 +466,12 @@ class TestPreview:
 
     @pytest.mark.parametrize("text", ["[1, 2]", "42", "null"])
     def test_preview_of_a_non_object_is_reported(self, rest, text):
-        html = render({"action": "preview", "profile_name": "generic-lfp", "document": text})
+        html = render(rest, {"action": "preview", "profile_name": "generic-lfp", "document": text})
         assert "must be a JSON object" in html
 
     def test_preview_of_an_invalid_document_is_reported_and_drawn(self, rest):
         document = {**generic_lfp(), "nominal_capacity_wh": -5}
-        html = render(
+        html = render(rest,
             {"action": "preview", "profile_name": "generic-lfp", "document": json.dumps(document)}
         )
         assert "the document is invalid" in html and "nominal_capacity_wh" in html
@@ -510,14 +490,14 @@ class TestPreview:
     )
     def test_preview_with_values_of_a_wrong_type_keeps_the_page(self, rest, change):
         document = {**generic_lfp(), **change, "description": "my unsaved text"}
-        html = render(
+        html = render(rest,
             {"action": "preview", "profile_name": "generic-lfp", "document": json.dumps(document)}
         )
         assert "the document is invalid" in html
         assert "my unsaved text" in html
 
     def test_editor_has_a_preview_button_and_explains_it(self, rest):
-        html = render_editing()
+        html = render_editing(rest)
         assert "&quot;preview&quot;" in html or '"preview"' in html
         assert "Preview updates the summary and plots without saving" in html
 
@@ -525,7 +505,7 @@ class TestPreview:
 class TestDelete:
     def test_delete_of_a_user_profile(self, rest):
         get_profile_store().save("my-battery", BatteryProfileSettings.model_validate(generic_lfp()))
-        html = render({"action": "delete", "profile_name": "my-battery"})
+        html = render(rest, {"action": "delete", "profile_name": "my-battery"})
         assert "Deleted battery profile" in html
         assert "my-battery (user)" not in html  # no longer in the selection
         assert "generic-lfp (packaged)" in html
@@ -533,13 +513,13 @@ class TestDelete:
     def test_delete_of_an_override_reverts_to_the_packaged_profile(self, rest):
         document = {**generic_lfp(), "nominal_capacity_wh": 10240.0}
         get_profile_store().save("generic-lfp", BatteryProfileSettings.model_validate(document))
-        html = render({"action": "delete", "profile_name": "generic-lfp"})
+        html = render(rest, {"action": "delete", "profile_name": "generic-lfp"})
         assert "Reverted" in html
         assert "generic-lfp (packaged)" in html
         assert get_profile_store().load(BatteryProfileSettings, "generic-lfp").nominal_capacity_wh is None
 
     def test_delete_of_a_packaged_profile_is_reported(self, rest):
-        html = render({"action": "delete", "profile_name": "generic-lfp"})
+        html = render(rest, {"action": "delete", "profile_name": "generic-lfp"})
         assert "not deleted" in html and "409" in html
 
 
@@ -622,7 +602,7 @@ class TestEfficiencyGlyphs:
 
 class TestEfficiencyPlot:
     def test_page_shows_the_efficiency_plot(self, rest):
-        html = render()
+        html = render(rest)
         assert "Battery efficiency versus C-rate" in html
         assert "Charge (linear, out of range clamped)" in html
         assert "Discharge (linear, out of range clamped)" in html
@@ -653,8 +633,8 @@ class TestEfficiencyPlot:
     def test_dark_theme(self, rest):
         from aeoz.applications.aeozdash.bokeh import DARK_BACKGROUND
 
-        assert DARK_BACKGROUND in render({"dark": "true"})
-        assert DARK_BACKGROUND not in render({"dark": "false"})
+        assert DARK_BACKGROUND in render(rest, {"dark": "true"})
+        assert DARK_BACKGROUND not in render(rest, {"dark": "false"})
 
 
 # --- limit map heat maps --------------------------------------------------
@@ -691,7 +671,7 @@ class TestLimitHeatMaps:
                     assert shown == pytest.approx(expected), (temperature, soc)
 
     def test_page_shows_both_heat_maps_and_the_breakpoint_table(self, rest):
-        html = render()
+        html = render(rest)
         assert "Charge limit [C-rate] (as evaluated by EOS)" in html
         assert "Discharge limit [C-rate] (as evaluated by EOS)" in html
         assert "Breakpoint values" in html and "degC \\ SoC %" in html
@@ -747,13 +727,13 @@ def generic_hybrid() -> dict[str, Any]:
 
 class TestInverterProfiles:
     def test_kind_selector_on_the_battery_page(self, rest):
-        html = render()
+        html = render(rest)
         assert 'name="kind"' in html
         assert "Inverter profiles" in html
         assert "Battery profiles" in html
 
     def test_inverter_kind_shows_the_generic_profile(self, rest):
-        html = render({"action": "kind", "kind": "inverter"})
+        html = render(rest, {"action": "kind", "kind": "inverter"})
         assert "Inverter profiles" in html
         assert "generic-hybrid (packaged)" in html
         assert "Generic hybrid inverter" in html
@@ -764,19 +744,19 @@ class TestInverterProfiles:
         assert "Charge and discharge limits" not in html
 
     def test_summary_shows_the_power_at_45_degc(self, rest):
-        html = render({"action": "kind", "kind": "inverter"})
+        html = render(rest, {"action": "kind", "kind": "inverter"})
         assert "Power at 45 degC" in html
         assert "100 %" in html
 
     def test_unknown_kind_falls_back_to_battery(self, rest):
-        html = render({"kind": "heatpump"})
+        html = render(rest, {"kind": "heatpump"})
         assert "Battery profiles" in html
         assert "generic-lfp (packaged)" in html
 
     def test_save_as_stores_an_inverter_profile(self, rest):
         document = generic_hybrid()
         document["nominal_power_w"] = 8000.0
-        html = render(
+        html = render(rest,
             {
                 "action": "save_as",
                 "kind": "inverter",
@@ -793,7 +773,7 @@ class TestInverterProfiles:
     def test_preview_validates_as_inverter_profile(self, rest):
         document = generic_hybrid()
         document["dc_to_ac_efficiency"]["efficiency"][0] = 1.5
-        html = render(
+        html = render(rest,
             {
                 "action": "preview",
                 "kind": "inverter",
@@ -805,7 +785,7 @@ class TestInverterProfiles:
         assert ("put", "/v1/profile/inverter/generic-hybrid") not in rest.calls
 
     def test_actions_carry_the_kind(self, rest):
-        html = render({"action": "kind", "kind": "inverter"})
+        html = render(rest, {"action": "kind", "kind": "inverter"})
         assert "&quot;kind&quot;: &quot;inverter&quot;" in html or '"kind": "inverter"' in html
 
     def test_without_derating_the_full_power_is_noted(self):
@@ -834,10 +814,10 @@ class TestInverterLayout:
         return html[start : html.index(">", start) + 1]
 
     def test_sections_are_collapsible_with_ids(self, rest):
-        html = render({"action": "kind", "kind": "inverter"})
+        html = render(rest, {"action": "kind", "kind": "inverter"})
         for section_id in ("efficiency", "derating", "json"):
             assert f'data-profile-section="{section_id}"' in html
-        editing = render(
+        editing = render(rest,
             {"action": "edit", "kind": "inverter", "profile_name": "generic-hybrid"}
         )
         assert 'data-profile-section="editor"' in editing
@@ -845,7 +825,7 @@ class TestInverterLayout:
         assert "opacity-70" not in html
 
     def test_closed_sections_stay_closed(self, rest):
-        html = render(
+        html = render(rest,
             {
                 "action": "select",
                 "kind": "inverter",

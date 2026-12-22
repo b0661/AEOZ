@@ -3,13 +3,14 @@
 import importlib
 import json
 from types import ModuleType
-from typing import Any, Callable, NamedTuple
+from typing import Any, Callable, NamedTuple, Optional
+from urllib.parse import urlsplit
 
 import pytest
-import requests
 from fastapi.testclient import TestClient
 from fasthtml.common import to_xml
 
+from aeoz.applications.aeozdash.aeozclient import AeozClient
 from aeoz.config.config import ConfigEOS
 
 BATTERY: dict[str, Any] = {"device_id": "bat1", "min_soc_percentage": 10}
@@ -66,44 +67,49 @@ def eos(config_eos: ConfigEOS, application: Application) -> TestClient:
     return http
 
 
-def _response(answer: Any) -> requests.Response:
-    """The answer of the in-process EOS as a response of ``requests``."""
-    response = requests.Response()
-    response.status_code = answer.status_code
-    response._content = answer.content
-    response.headers.update(answer.headers)
-    response.url = str(answer.url)
-    return response
+class EosTransport:
+    """Transport of the AEOZ application client to the in-process EOS.
+
+    It records the values sent with PUT and lets a test act after a GET, e.g. change the
+    configuration elsewhere between reading and writing.
+    """
+
+    def __init__(self, eos: TestClient) -> None:
+        self.eos = eos
+        self.sent: list[Any] = []
+        self.after_get: Optional[Callable[[Any], None]] = None
+
+    def request(self, method: str, url: str, **kwargs: Any) -> Any:
+        kwargs.pop("timeout", None)
+        if method == "PUT":
+            self.sent.append(kwargs.get("json"))
+        response = self.eos.request(method, urlsplit(url).path, **kwargs)
+        if method == "GET" and self.after_get is not None:
+            self.after_get(response)
+        return response
+
+
+@pytest.fixture
+def transport(eos: TestClient) -> EosTransport:
+    """The connection of the dashboard to the in-process EOS."""
+    return EosTransport(eos)
 
 
 @pytest.fixture
 def dashboard(
-    eos: TestClient, application: Application, monkeypatch: pytest.MonkeyPatch
+    transport: EosTransport, application: Application, monkeypatch: pytest.MonkeyPatch
 ) -> Callable[[dict[str, Any]], dict[str, Any]]:
     """The dashboard talking to the in-process EOS: returns the remembered result of a change."""
     configuration = application.configuration
-
-    def path(url: str) -> str:
-        return "/" + url.split("/", 3)[3]
-
-    def get(url: str, timeout: float) -> requests.Response:
-        return _response(eos.get(path(url)))
-
-    def put(url: str, json: Any, timeout: float, headers: Any = None) -> requests.Response:
-        sent.append(json)
-        return _response(eos.put(path(url), json=json, headers=headers or {}))
-
-    sent: list[Any] = []
-
-    monkeypatch.setattr(configuration.requests, "get", get)
-    monkeypatch.setattr(configuration.requests, "put", put)
+    aeoz = AeozClient("localhost", 8603, transport)
     monkeypatch.setattr(configuration, "config_update_latest", {})
 
     def change(data: dict[str, Any]) -> dict[str, Any]:
-        configuration.config_entry_change("localhost", 8603, data)
+        configuration.config_entry_change(aeoz, data)
         return dict(configuration.config_update_latest[data["key"]])
 
-    change.sent = sent  # type: ignore[attr-defined]
+    change.sent = transport.sent  # type: ignore[attr-defined]
+    change.aeoz = aeoz  # type: ignore[attr-defined]
     return change
 
 
@@ -116,7 +122,7 @@ def update(
     configuration = application.configuration
 
     def change(data: dict[str, Any]) -> dict[str, Any]:
-        configuration.config_update("localhost", 8603, data)
+        configuration.config_update(dashboard.aeoz, data)  # type: ignore[attr-defined]
         return dict(configuration.config_update_latest[data["key"]])
 
     change.sent = dashboard.sent  # type: ignore[attr-defined]
@@ -300,18 +306,11 @@ class TestPrecondition:
         assert batteries(eos) == ["bat3"]
 
     def test_a_change_between_reading_and_writing_is_not_overwritten(
-        self, application, eos, dashboard, monkeypatch: pytest.MonkeyPatch
+        self, eos, dashboard, transport
     ) -> None:
-        read = application.configuration.requests.get
-
-        def read_then_changed_elsewhere(url: str, timeout: float) -> requests.Response:
-            response = read(url, timeout=timeout)
-            put_elsewhere(
-                eos, "devices/batteries", {"bat1": battery("bat1"), "bat2": battery("bat2")}
-            )
-            return response
-
-        monkeypatch.setattr(application.configuration.requests, "get", read_then_changed_elsewhere)
+        transport.after_get = lambda response: put_elsewhere(
+            eos, "devices/batteries", {"bat1": battery("bat1"), "bat2": battery("bat2")}
+        )
 
         result = dashboard(
             {
@@ -339,17 +338,11 @@ class TestEdgeCases:
         assert result["error"] is None
         assert planes(eos) == [PLANE_A]
 
-    def test_nothing_is_changed_without_an_entity_tag(
-        self, application, eos, dashboard, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        read = application.configuration.requests.get
-
-        def read_from_an_older_eos(url: str, timeout: float) -> requests.Response:
-            response = read(url, timeout=timeout)
+    def test_nothing_is_changed_without_an_entity_tag(self, eos, dashboard, transport) -> None:
+        def read_from_an_older_eos(response: Any) -> None:
             del response.headers["ETag"]
-            return response
 
-        monkeypatch.setattr(application.configuration.requests, "get", read_from_an_older_eos)
+        transport.after_get = read_from_an_older_eos
 
         result = dashboard(
             {"action": "delete_entry", "key": "devices.batteries", "entry_key": "bat1"}
@@ -359,16 +352,11 @@ class TestEdgeCases:
         assert batteries(eos) == ["bat1"]
 
     def test_a_refused_change_leaves_no_stale_group_for_the_editor(
-        self, application, eos, dashboard, monkeypatch: pytest.MonkeyPatch
+        self, eos, dashboard, transport
     ) -> None:
-        read = application.configuration.requests.get
-
-        def read_then_changed_elsewhere(url: str, timeout: float) -> requests.Response:
-            response = read(url, timeout=timeout)
-            put_elsewhere(eos, "devices/batteries", {"bat2": battery("bat2")})
-            return response
-
-        monkeypatch.setattr(application.configuration.requests, "get", read_then_changed_elsewhere)
+        transport.after_get = lambda response: put_elsewhere(
+            eos, "devices/batteries", {"bat2": battery("bat2")}
+        )
 
         result = dashboard(
             {"action": "delete_entry", "key": "devices.batteries", "entry_key": "bat1"}
@@ -378,15 +366,15 @@ class TestEdgeCases:
         assert result["error"] and not result["value"]
 
     def test_the_wizard_passes_entry_changes_on(
-        self, application, monkeypatch: pytest.MonkeyPatch
+        self, application, monkeypatch: pytest.MonkeyPatch, aeoz_offline
     ) -> None:
         wizard = application.wizard
         changes: list[dict[str, Any]] = []
-        monkeypatch.setattr(wizard, "config_entry_change", lambda host, port, data: changes.append(data))
-        monkeypatch.setattr(wizard, "get_config", lambda host, port: {})
+        monkeypatch.setattr(wizard, "config_entry_change", lambda aeoz, data: changes.append(data))
+        monkeypatch.setattr(wizard, "get_config", lambda aeoz: {})
         data = {"wizard_step": "pv", "action": "add_entry", "key": "pvforecast.planes", "entry": "{}"}
 
-        wizard.Wizard("localhost", 8603, data)
+        wizard.Wizard(aeoz_offline, data)
 
         assert changes == [data]
 

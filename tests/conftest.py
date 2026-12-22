@@ -50,6 +50,7 @@ from aeoz.utils.datetimeutil import Duration, to_datetime
 if TYPE_CHECKING:
     from playwright.sync_api import Browser
 
+    from aeoz.applications.aeozdash.aeozclient import AeozClient
     from aeoz.optimization.genetic.geneticalgorithm import GeneticOptimization
 
 # -----------------------------------------------
@@ -1264,3 +1265,65 @@ def ohmrakel42_views(outcome: Any, plan_ttl_seconds: int = 1800) -> Any:
         ),
         thermal_plans=ohmrakel42api.thermal_plans(parameters, result),
     )
+
+
+# ------------------------------------------------------
+# AEOZ application client of AEOZdash against a TestClient
+# ------------------------------------------------------
+
+
+class AeozTestTransport:
+    """Transport of the AEOZ application client that sends to a ``TestClient``.
+
+    The client of AEOZdash then talks to the real REST routes of the AEOZ application in this
+    process. The calls are recorded as ``(method, path)``, method in lower case.
+    """
+
+    def __init__(self, http: Any) -> None:
+        self.http = http
+        self.calls: list[tuple[str, str]] = []
+
+    def request(self, method: str, url: str, **kwargs: Any) -> Any:
+        from urllib.parse import urlsplit
+
+        path = urlsplit(url).path
+        self.calls.append((method.lower(), path))
+        kwargs.pop("timeout", None)
+        return self.http.request(method, path, **kwargs)
+
+
+@pytest.fixture
+def aeoz_client_for() -> Iterator[Callable[[Any], tuple["AeozClient", list[tuple[str, str]]]]]:
+    """Make an AEOZ application client that talks to a FastAPI app in this process.
+
+    Returns:
+        A function of the app that gives the client and its recorded calls.
+    """
+    from contextlib import ExitStack
+
+    from fastapi.testclient import TestClient
+
+    from aeoz.applications.aeozdash.aeozclient import AeozClient
+
+    with ExitStack() as stack:
+
+        def make(app: Any) -> tuple[AeozClient, list[tuple[str, str]]]:
+            transport = AeozTestTransport(stack.enter_context(TestClient(app)))
+            return AeozClient("localhost", 8603, transport), transport.calls
+
+        yield make
+
+
+class AeozOfflineTransport:
+    """Transport of an AEOZ application that can not be reached."""
+
+    def request(self, method: str, url: str, **kwargs: Any) -> Any:
+        raise requests.exceptions.ConnectionError("The AEOZ application is not reachable")
+
+
+@pytest.fixture
+def aeoz_offline() -> "AeozClient":
+    """AEOZ application client of an AEOZ application that can not be reached."""
+    from aeoz.applications.aeozdash.aeozclient import AeozClient
+
+    return AeozClient("localhost", 8603, AeozOfflineTransport())

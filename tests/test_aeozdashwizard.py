@@ -2,12 +2,14 @@
 
 import json
 from typing import Any
+from unittest.mock import MagicMock
 
 import pytest
 import yaml
 from fasthtml.common import to_xml
 
 from aeoz.applications.aeozdash import configuration, wizard
+from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
 from aeoz.applications.aeozdash.configuration import create_config_details
 from aeoz.applications.aeozdash.wizard import (
     WIZARD_STEPS,
@@ -26,6 +28,9 @@ from aeoz.config.readiness import (
 )
 from aeoz.devices.devicesabc import BatteryOperationMode
 from aeoz.optimization.optimization import OptimizationAlgorithm
+
+# Client of an AEOZ application the tests never reach: they replace its access in the wizard.
+AEOZ = AeozClient("localhost", 8603, MagicMock())
 
 
 @pytest.fixture
@@ -202,35 +207,23 @@ class TestWizardStatus:
         assert "hint" in html
 
     def test_get_readiness(self, monkeypatch):
-        class Response:
-            def raise_for_status(self) -> None:
-                pass
-
-            def json(self) -> dict:
-                return {"ready": False, "areas": {"location": ["one"]}}
-
-        urls: list[str] = []
-
-        def get(url: str, timeout: float) -> Response:
-            urls.append(url)
-            return Response()
-
-        monkeypatch.setattr(wizard.requests, "get", get)
-        readiness = wizard.get_readiness("localhost", 8603)
+        transport = MagicMock()
+        transport.request.return_value = MagicMock(
+            status_code=200, json=lambda: {"ready": False, "areas": {"location": ["one"]}}
+        )
+        readiness = wizard.get_readiness(AeozClient("localhost", 8603, transport))
         assert readiness is not None
         assert (readiness.ready, readiness.areas, readiness.hints) == (
             False,
             {"location": ["one"]},
             {},
         )
-        assert urls == ["http://localhost:8603/v1/config/readiness"]
+        assert [call.args[1] for call in transport.request.call_args_list] == [
+            "http://localhost:8603/v1/config/readiness"
+        ]
 
-    def test_get_readiness_without_server(self, monkeypatch):
-        def get(url: str, timeout: float) -> None:
-            raise wizard.requests.exceptions.ConnectionError("down")
-
-        monkeypatch.setattr(wizard.requests, "get", get)
-        assert wizard.get_readiness("localhost", 8603) is None
+    def test_get_readiness_without_server(self, aeoz_offline):
+        assert wizard.get_readiness(aeoz_offline) is None
 
 
 class TestWizardPage:
@@ -241,41 +234,41 @@ class TestWizardPage:
         """Replace the access to the AEOZ application; records the calls."""
         calls: dict[str, list] = {"update": [], "save": []}
 
-        def save_config(eos_host, eos_port):
-            calls["save"].append((eos_host, eos_port))
+        def save_config(aeoz):
+            calls["save"].append(aeoz)
             return "saved-by-test"
 
-        monkeypatch.setattr(wizard, "get_config", lambda eos_host, eos_port: config)
+        monkeypatch.setattr(wizard, "get_config", lambda aeoz: config)
         fields = GeneralSettings.model_fields
         monkeypatch.setattr(
             wizard,
             "get_readiness",
-            lambda eos_host, eos_port: config_readiness(
+            lambda aeoz: config_readiness(
                 config,
                 default_location=(fields["latitude"].default, fields["longitude"].default),
                 addon=False,
             ),
         )
         monkeypatch.setattr(
-            wizard, "config_update", lambda eos_host, eos_port, data: calls["update"].append(data)
+            wizard, "config_update", lambda aeoz, data: calls["update"].append(data)
         )
         monkeypatch.setattr(wizard, "save_config", save_config)
         return calls
 
     def test_first_step_is_default(self, eos):
-        html = to_xml(Wizard("localhost", 8603))
+        html = to_xml(Wizard(AEOZ))
         assert f"Step 1 of {len(WIZARD_STEPS)}: Start" in html
         assert 'id="wizard-next"' in html
         assert 'id="wizard-back"' not in html
 
     @pytest.mark.parametrize("step_id", [step.id for step in WIZARD_STEPS])
     def test_every_step_renders(self, eos, step_id):
-        html = to_xml(Wizard("localhost", 8603, {"wizard_step": step_id}))
+        html = to_xml(Wizard(AEOZ, {"wizard_step": step_id}))
         number = [step.id for step in WIZARD_STEPS].index(step_id) + 1
         assert f"Step {number} of {len(WIZARD_STEPS)}: {wizard_step(step_id).title}" in html
 
     def test_step_shows_only_its_config(self, eos):
-        html = to_xml(Wizard("localhost", 8603, {"wizard_step": "location"}))
+        html = to_xml(Wizard(AEOZ, {"wizard_step": "location"}))
         assert "Location" in html
         assert "general.latitude" in html
         assert "general.longitude" in html
@@ -290,7 +283,7 @@ class TestWizardPage:
 
     def test_requests_carry_the_step(self, eos):
         """Updates sent by the configuration cards must come back to the wizard."""
-        page = Wizard("localhost", 8603, {"wizard_step": "horizon"})
+        page = Wizard(AEOZ, {"wizard_step": "horizon"})
         assert page.attrs["id"] == "wizard"
         # The AEOZdash script adds the step to every request from within.
         assert page.attrs["data-aeozdash-wizard-step"] == "horizon"
@@ -298,7 +291,7 @@ class TestWizardPage:
 
     def test_provider_settings_are_shown(self, eos, config):
         config["pvforecast"]["provider"] = "PVForecastSolcast"
-        html = to_xml(Wizard("localhost", 8603, {"wizard_step": "pv"}))
+        html = to_xml(Wizard(AEOZ, {"wizard_step": "pv"}))
         assert "pvforecast.solcast.api_key" in html
         assert "pvforecast.vrm.token" not in html
 
@@ -309,13 +302,13 @@ class TestWizardPage:
             "key": "general.latitude",
             "value": "48.137",
         }
-        html = to_xml(Wizard("localhost", 8603, data))
+        html = to_xml(Wizard(AEOZ, data))
         assert eos["update"] == [data]
         assert eos["save"] == []
         assert f"Step 2 of {len(WIZARD_STEPS)}: Location" in html
 
     def test_finish_step(self, eos):
-        html = to_xml(Wizard("localhost", 8603, {"wizard_step": "finish"}))
+        html = to_xml(Wizard(AEOZ, {"wizard_step": "finish"}))
         assert 'id="wizard-save"' in html
         assert 'id="wizard-next"' not in html
         # Summary of all steps with a check
@@ -323,19 +316,14 @@ class TestWizardPage:
         assert eos["save"] == []
 
     def test_unknown_readiness_is_reported(self, eos, monkeypatch):
-        monkeypatch.setattr(wizard, "get_readiness", lambda eos_host, eos_port: None)
-        html = to_xml(Wizard("localhost", 8603, {"wizard_step": "location"}))
+        monkeypatch.setattr(wizard, "get_readiness", lambda aeoz: None)
+        html = to_xml(Wizard(AEOZ, {"wizard_step": "location"}))
         assert "Can not read from EOS what is still to do." in html
         assert "Nothing left to do" not in html
 
-    def test_unavailable_server(self, monkeypatch):
+    def test_unavailable_server(self, aeoz_offline):
         """Without an answer of EOS the wizard says so instead of failing."""
-
-        def get(url: str, timeout: float) -> None:
-            raise wizard.requests.exceptions.ConnectionError("refused")
-
-        monkeypatch.setattr(wizard.requests, "get", get)
-        page = Wizard("localhost", 8603, {"wizard_step": "location"})
+        page = Wizard(aeoz_offline, {"wizard_step": "location"})
         html = to_xml(page)
         assert "Can not read the configuration from &#x27;localhost&#x27;" in html or (
             "Can not read the configuration from 'localhost'" in html
@@ -345,25 +333,23 @@ class TestWizardPage:
         assert 'id="wizard-next"' in html
         assert 'id="wizard-step-pv"' in html
 
-    def test_unavailable_server_on_update(self, eos, monkeypatch):
+    def test_unavailable_server_on_update(self, eos, monkeypatch, aeoz_offline):
         """A failing update shows the error instead of failing the page."""
-
-        def put(url: str, json: Any, timeout: float) -> None:
-            raise wizard.requests.exceptions.Timeout("timeout")
-
-        monkeypatch.setattr(configuration.requests, "put", put)
         monkeypatch.setattr(wizard, "config_update", configuration.config_update)
+        monkeypatch.setattr(wizard, "get_config", configuration.get_config)
         page = Wizard(
-            "localhost",
-            8603,
+            aeoz_offline,
             {"wizard_step": "location", "action": "update", "key": "general.latitude", "value": "1"},
         )
         assert "Can not read the configuration from" in to_xml(page)
 
     def test_configuration_error_of_the_server(self, eos, monkeypatch):
         """A configuration the server could not give is no empty setup."""
-        monkeypatch.setattr(wizard, "get_config", lambda eos_host, eos_port: {})
-        html = to_xml(Wizard("localhost", 8603, {"wizard_step": "location"}))
+        def get_config(aeoz):
+            raise AeozClientError("500: configuration not available", status_code=500)
+
+        monkeypatch.setattr(wizard, "get_config", get_config)
+        html = to_xml(Wizard(AEOZ, {"wizard_step": "location"}))
         assert "Can not read the configuration from" in html
         assert "Nothing left to do" not in html
         assert 'id="wizard-back"' in html
@@ -371,19 +357,14 @@ class TestWizardPage:
     def test_server_error_without_detail(self, monkeypatch):
         """An error answer of the server without ``detail`` is no crash."""
 
-        class Response:
-            text = "Internal Server Error"
-            status_code = 500
-
-            def raise_for_status(self) -> None:
-                raise wizard.requests.exceptions.HTTPError("500 Server Error")
-
-            def json(self) -> dict:
-                return {"title": "Internal Server Error"}
-
-        monkeypatch.setattr(configuration.requests, "get", lambda url, timeout: Response())
-        assert configuration.get_config("localhost", 8603) == {}
-        html = to_xml(Wizard("localhost", 8603, {"wizard_step": "location"}))
+        transport = MagicMock()
+        transport.request.return_value = MagicMock(
+            status_code=500, text="Internal Server Error", json=lambda: {"title": "Internal Server Error"}
+        )
+        aeoz = AeozClient("localhost", 8603, transport)
+        with pytest.raises(AeozClientError, match="500: Internal Server Error"):
+            configuration.get_config(aeoz)
+        html = to_xml(Wizard(aeoz, {"wizard_step": "location"}))
         assert "Can not read the configuration from" in html
 
     def test_tibber_feed_in_shows_the_tibber_token(self):
@@ -392,12 +373,12 @@ class TestWizardPage:
         assert "elecprice.tibber.access_token" in choice.config_names["FeedInTariffTibber"]
 
     def test_save(self, eos):
-        html = to_xml(Wizard("localhost", 8603, {"wizard_step": "finish", "action": "save_to_file"}))
-        assert eos["save"] == [("localhost", 8603)]
+        html = to_xml(Wizard(AEOZ, {"wizard_step": "finish", "action": "save_to_file"}))
+        assert eos["save"] == [AEOZ]
         assert "saved-by-test" in html
 
     def test_devices_step_has_an_example_for_every_device_type(self, eos):
-        html = to_xml(Wizard("localhost", 8603, {"wizard_step": "devices"}))
+        html = to_xml(Wizard(AEOZ, {"wizard_step": "devices"}))
         for device_type in ("Battery", "Inverter", "Electric vehicle", "Home appliance"):
             assert f"<strong>{device_type}</strong>" in html
 
@@ -412,7 +393,7 @@ class TestWizardPage:
             InverterProfileAdjustment,
         )
 
-        html = to_xml(Wizard("localhost", 8603, {"wizard_step": "devices"}))
+        html = to_xml(Wizard(AEOZ, {"wizard_step": "devices"}))
         for model, names in (
             (BatteriesCommonSettings, ("battery_profile", "min_soc_percentage")),
             (BatteryProfileAdjustment, ("nominal_capacity_wh", "max_charge_power_w")),
@@ -447,7 +428,7 @@ class TestWizardPage:
         assert default == ["persistent_notification.create"]
 
     def test_homeassistant_step_example_renders_yaml(self, eos):
-        html = to_xml(Wizard("localhost", 8603, {"wizard_step": "homeassistant"}))
+        html = to_xml(Wizard(AEOZ, {"wizard_step": "homeassistant"}))
         assert "<pre" in html
         assert "sensor.eos_battery1" in html
         assert "add-on" in html

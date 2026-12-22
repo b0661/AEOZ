@@ -88,6 +88,7 @@ Determine whether it should be introduced into the parent project or remain AEOZ
 | AEOZ application routes (`/v1/...`) | Corresponding parent REST API routes |
 | AEOZdash routes (`/aeozdash/...`) | Corresponding parent EOSdash routes (`/eosdash/...`) |
 | AEOZ application, AEOZdash (prose) | EOS, EOSdash |
+| `aeoz: AeozClient` page argument, `aeoz.<method>()`, `AeozClientError` (ADR 0019) | the parent page's `eos_host, eos_port` arguments and its own `requests` calls and error handling, in the style of the parent module |
 | `AEOZ_...` | `EOS_...` |
 | ports 8603, 8604 | ports 8503, 8504 |
 | `docs/eos/` | `docs/akkudoktoreos/` |

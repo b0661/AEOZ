@@ -2,9 +2,21 @@ from unittest.mock import Mock
 
 import pandas as pd
 import pytest
-import requests
 
 from aeoz.applications.aeozdash import prediction
+from aeoz.applications.aeozdash.aeozclient import AeozClient
+
+
+class GetTransport:
+    """Transport of the AEOZ application client that answers GET requests with a function."""
+
+    def __init__(self, get):
+        self.get = get
+
+    def request(self, method, url, **kwargs):
+        assert method == "GET"
+        return self.get(url, **kwargs)
+
 
 PREDICTION_KEYS = [
     "pvforecast_ac_power",
@@ -30,18 +42,18 @@ def test_prediction_preserves_series_and_local_times_without_pandas_deprecations
 
     def get(url, **kwargs):
         if url.endswith("/v1/config"):
-            return Mock(json=lambda: config)
+            return Mock(status_code=200, json=lambda: config)
         if url.endswith("/v1/prediction/keys"):
-            return Mock(json=lambda: PREDICTION_KEYS)
+            return Mock(status_code=200, json=lambda: PREDICTION_KEYS)
         assert url.endswith("/v1/prediction/series")
         keys.append(kwargs["params"]["key"])
-        return Mock(json=lambda: {
+        return Mock(status_code=200, json=lambda: {
             "data": dict(zip(timestamps, values)),
             "dtype": "float64",
             "tz": "Europe/Berlin",
         })
 
-    monkeypatch.setattr(prediction.requests, "get", get)
+    aeoz = AeozClient("localhost", 8603, GetTransport(get))
     plots = []
     for name in (
         "PVForecast",
@@ -56,7 +68,7 @@ def test_prediction_preserves_series_and_local_times_without_pandas_deprecations
     grid = Mock(return_value="prediction grid")
     monkeypatch.setattr(prediction, "Grid", grid)
 
-    assert prediction.Prediction("localhost", 8603, {"dark": str(dark).lower()}) == "prediction grid"
+    assert prediction.Prediction(aeoz, {"dark": str(dark).lower()}) == "prediction grid"
 
     expected = pd.DataFrame({
         "date_time": pd.to_datetime(timestamps).tz_convert("Europe/Berlin").tz_localize(None),
@@ -93,12 +105,7 @@ class TestAvailablePredictionSeries:
         self.keys_status = 200
 
         def response(payload, status=200):
-            result = Mock(status_code=status, json=lambda: payload)
-            if status >= 400:
-                result.raise_for_status.side_effect = requests.HTTPError(
-                    str(status), response=result
-                )
-            return result
+            return Mock(status_code=status, json=lambda: payload)
 
         def get(url, **kwargs):
             if url.endswith("/v1/config"):
@@ -119,7 +126,7 @@ class TestAvailablePredictionSeries:
             }
             return response({"data": values, "dtype": "float64", "tz": "Europe/Berlin"})
 
-        monkeypatch.setattr(prediction.requests, "get", get)
+        self.aeoz = AeozClient("localhost", 8603, GetTransport(get))
         # Keep real Bokeh plotting: missing columns must not be hidden by plot mocks.
         monkeypatch.setattr(prediction, "Bokeh", lambda plot: plot)
         self.grid = Mock(return_value="prediction grid")
@@ -130,7 +137,7 @@ class TestAvailablePredictionSeries:
         monkeypatch.setattr(prediction, "P", self.message)
 
     def test_loadimport_preserves_all_five_charts_without_optional_statistics(self):
-        assert prediction.Prediction("localhost", 8603) == "prediction grid"
+        assert prediction.Prediction(self.aeoz) == "prediction grid"
         assert self.requested == PREDICTION_KEYS[:-2]
         plots = self.grid.call_args.args
         assert len(plots) == 5
@@ -144,7 +151,7 @@ class TestAvailablePredictionSeries:
     def test_akkudoktor_statistics_are_preserved(self, provider):
         self.config["load"]["provider"] = provider
         self.available = PREDICTION_KEYS
-        assert prediction.Prediction("localhost", 8603) == "prediction grid"
+        assert prediction.Prediction(self.aeoz) == "prediction grid"
         load = self.grid.call_args.args[-1]
         assert [renderer.glyph.y for renderer in load.renderers] == [
             "loadforecast_power_w",
@@ -161,7 +168,7 @@ class TestAvailablePredictionSeries:
     )
     def test_optional_statistics_can_be_available_independently(self, optional_key):
         self.available = [*PREDICTION_KEYS[:-2], optional_key]
-        assert prediction.Prediction("localhost", 8603) == "prediction grid"
+        assert prediction.Prediction(self.aeoz) == "prediction grid"
         load = self.grid.call_args.args[-1]
         assert [renderer.glyph.y for renderer in load.renderers] == [
             "loadforecast_power_w", optional_key
@@ -174,7 +181,7 @@ class TestAvailablePredictionSeries:
             "elecprice_marketprice_kwh": 404,
             "loadakkudoktor_std_power_w": 404,
         }
-        assert prediction.Prediction("localhost", 8603) == "prediction grid"
+        assert prediction.Prediction(self.aeoz) == "prediction grid"
         assert self.requested == PREDICTION_KEYS
         plots = self.grid.call_args.args
         assert len(plots) == 4
@@ -184,19 +191,19 @@ class TestAvailablePredictionSeries:
     @pytest.mark.parametrize("status", [400, 500])
     def test_other_http_errors_remain_visible(self, status):
         self.failures = {"pvforecast_ac_power": status}
-        assert prediction.Prediction("localhost", 8603) == "prediction error"
+        assert prediction.Prediction(self.aeoz) == "prediction error"
         assert "Cannot retrieve pvforecast_ac_power" in self.error.call_args.args[0]
         self.grid.assert_not_called()
 
     def test_key_discovery_errors_remain_visible(self):
         self.keys_status = 500
-        assert prediction.Prediction("localhost", 8603) == "prediction error"
+        assert prediction.Prediction(self.aeoz) == "prediction error"
         assert "Cannot list keys" in self.error.call_args.args[0]
         assert self.requested == []
 
     def test_unavailable_charts_are_skipped(self):
         self.available = ["loadforecast_power_w"]
-        assert prediction.Prediction("localhost", 8603) == "prediction grid"
+        assert prediction.Prediction(self.aeoz) == "prediction grid"
         assert len(self.grid.call_args.args) == 1
         assert self.grid.call_args.args[0].title.text == "Load Prediction (LoadImport)"
 
@@ -211,7 +218,7 @@ class TestAvailablePredictionSeries:
             self.null_keys = {"loadforecast_power_w"}
         else:
             self.failures = {"loadforecast_power_w": 404}
-        assert prediction.Prediction("localhost", 8603) == "prediction message"
+        assert prediction.Prediction(self.aeoz) == "prediction message"
         self.message.assert_called_once_with(
             "No prediction data available.", cls="text-center"
         )
@@ -221,7 +228,7 @@ class TestAvailablePredictionSeries:
     def test_empty_statistics_do_not_create_an_invalid_axis(self):
         self.available = PREDICTION_KEYS
         self.null_keys = set(PREDICTION_KEYS[-2:])
-        assert prediction.Prediction("localhost", 8603) == "prediction grid"
+        assert prediction.Prediction(self.aeoz) == "prediction grid"
         load = self.grid.call_args.args[-1]
         assert [renderer.glyph.y for renderer in load.renderers] == ["loadforecast_power_w"]
         assert "stddev" not in load.extra_y_ranges

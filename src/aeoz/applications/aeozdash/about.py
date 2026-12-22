@@ -1,7 +1,8 @@
-from typing import Any, Optional, Union
+from typing import Any, Optional
 
 from fasthtml.common import Div
 
+from aeoz.applications.aeozdash.aeozclient import AeozClient
 from aeoz.applications.aeozdash.markdown import Markdown
 from aeoz.config.configabc import runtime_environment
 from aeoz.core.version import __version__
@@ -54,9 +55,7 @@ The dashboard for the **EOS** provided by **AEOZ**.
 """
 
 
-def About(
-    eos_host: str, eos_port: Union[str, int], data: Optional[dict] = None, **kwargs: Any
-) -> Div:
+def About(aeoz: AeozClient, data: Optional[dict] = None, **kwargs: Any) -> Div:
     global about_md
 
     data = data or {}

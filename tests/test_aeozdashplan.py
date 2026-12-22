@@ -6,13 +6,13 @@ from unittest.mock import MagicMock, patch
 
 import pandas as pd
 import pytest
-import requests
 from bokeh.models import CustomJSTickFormatter, DatetimeTickFormatter
 from bs4 import BeautifulSoup
 from fastapi.encoders import jsonable_encoder
 from fasthtml.common import to_xml
 
 from aeoz.applications.aeozdash import eosstatus, plan
+from aeoz.applications.aeozdash.aeozclient import AeozClient
 from aeoz.applications.aeozdash.plan import AliasMenu, column_axis
 from aeoz.config.config import SettingsEOS
 from aeoz.core.emplan import EnergyManagementPlan, FRBCInstruction
@@ -140,11 +140,12 @@ class TestPreparationLogCard:
         response.json.return_value = (
             _preparation_log().model_dump(mode="json") if body is None else body
         )
-        if expected_error:
-            response.raise_for_status.side_effect = RuntimeError(f"{status} Server Error")
-        with patch.object(plan.requests, "get", return_value=response) as get:
-            log, error = plan.fetch_preparation_log("http://localhost:8603")
-        assert get.call_args.args[0].endswith("/v1/energy-management/optimization/preparation-log")
+        transport = MagicMock()
+        transport.request.return_value = response
+        log, error = plan.fetch_preparation_log(AeozClient("localhost", 8603, transport))
+        assert transport.request.call_args.args[1].endswith(
+            "/v1/energy-management/optimization/preparation-log"
+        )
         assert (log is not None, error is not None) == (expected_log, expected_error)
 
 
@@ -351,20 +352,18 @@ class TestInstructionCard:
         assert f'icon="{icon}"' in card
 
 
-def test_the_plan_page_does_not_print_its_request(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+def test_the_plan_page_reports_an_unreachable_aeoz_application(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    aeoz_offline: AeozClient,
 ) -> None:
-    """The page logs with the logger, not on standard output."""
-
-    def unreachable(*args: Any, **kwargs: Any) -> None:
-        raise requests.exceptions.ConnectionError("The AEOZ application is not reachable")
-
+    """The page shows the error and logs with the logger, not on standard output."""
     monkeypatch.setattr(eosstatus, "eos_config", None)
-    monkeypatch.setattr(plan.requests, "get", unreachable)
 
-    with pytest.raises(requests.exceptions.ConnectionError):
-        plan.Plan("localhost", 8603, {"dark": "true"})
+    html = to_xml(plan.Plan(aeoz_offline, {"dark": "true"}))
 
+    assert "Can not retrieve configuration from http://localhost:8603" in html
+    assert "AEOZ application not reachable" in html
     assert capsys.readouterr().out == ""
 
 

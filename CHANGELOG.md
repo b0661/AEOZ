@@ -162,6 +162,9 @@ a client or an automation.
   ([#62](https://github.com/b0661/AEOZ/issues/62)).
 - The footer of AEOZdash shows the host and port of an AEOZ application that is not given,
   instead of the placeholders `{eos_host}:{eos_port}`.
+- The Configuration and Plan pages of AEOZdash show an error instead of failing when the AEOZ
+  application cannot be reached or answers something that is not valid
+  ([#65](https://github.com/b0661/AEOZ/issues/65)).
 - From the sync of the parent project's `main` branch to `c397a90b`
   ([#59](https://github.com/b0661/AEOZ/issues/59)):
   - EOS no longer logs a traceback for a client error (4xx), for example an invalid parameter,

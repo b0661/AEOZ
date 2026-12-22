@@ -3,12 +3,14 @@
 import json
 from pathlib import Path
 from typing import Any
+from unittest.mock import MagicMock
 
 import pytest
 from fasthtml.common import to_xml
 from starlette.testclient import TestClient
 
 from aeoz.applications.aeozdash import admin, configuration, context
+from aeoz.applications.aeozdash.aeozclient import AeozClient
 from aeoz.config.config import ConfigEOS
 
 INGRESS = "/api/hassio_ingress/visitor"
@@ -78,7 +80,7 @@ class TestGetRequests:
     ) -> None:
         received: list[dict] = []
 
-        def render(host: str, port: int, data: dict) -> str:
+        def render(aeoz: Any, data: dict) -> str:
             received.append(data)
             return ""
 
@@ -99,7 +101,7 @@ class TestGetRequests:
         """
         received: list[dict] = []
 
-        def render(host: str, port: int, data: dict) -> str:
+        def render(aeoz: Any, data: dict) -> str:
             """Stand-in for the page. It records the data that the route gives it."""
             received.append(data)
             return ""
@@ -136,7 +138,7 @@ class TestConfigExport:
     @staticmethod
     def export(tag: str) -> str:
         data = {"category": "configuration", "action": "export_to_file", "export_to_file_tag": tag}
-        _, cards = admin.AdminConfig("localhost", 8603, data, {"ems": {"interval": 300}}, {})
+        _, cards = admin.AdminConfig(AeozClient("localhost", 8603, MagicMock()), data, {"ems": {"interval": 300}}, {})
         return "".join(to_xml(card) for card in cards)
 
     def test_export(self, directory: Path) -> None:
@@ -183,18 +185,21 @@ class TestSubmittedSecrets:
     ) -> None:
         sent: list[Any] = []
 
-        def put(url: str, json: Any, timeout: float) -> Any:
+        def put(method: str, url: str, json: Any, timeout: float) -> Any:
+            assert method == "PUT"
             sent.append(json)
-            response = configuration.requests.Response()
-            response.status_code = status
-            response._content = f'{{"detail": "Invalid {value!r}"}}'.encode()
-            monkeypatch.setattr(response, "json", lambda: {"detail": f"Invalid: {value}"})
+            response = MagicMock(status_code=status)
+            # A success answers the configuration, an error its reason.
+            response.json.return_value = {} if status == 200 else {"detail": f"Invalid: {value}"}
             return response
 
-        monkeypatch.setattr(configuration.requests, "put", put)
+        transport = MagicMock()
+        transport.request.side_effect = put
         monkeypatch.setattr(configuration, "config_update_latest", {})
 
-        configuration.config_update("localhost", 8603, {"key": key, "value": value})
+        configuration.config_update(
+            AeozClient("localhost", 8603, transport), {"key": key, "value": value}
+        )
 
         latest = configuration.config_update_latest[key]
         assert remembered in str(latest["value"])

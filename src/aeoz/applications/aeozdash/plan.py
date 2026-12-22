@@ -2,10 +2,9 @@ import html
 import json
 import re
 from dataclasses import dataclass
-from typing import Any, Optional, Union
+from typing import Any, Optional
 
 import pandas as pd
-import requests
 from babel.core import get_global
 from babel.numbers import get_currency_precision, get_territory_currencies
 from bokeh.core.properties import value as bokeh_value
@@ -38,6 +37,7 @@ from monsterui.franken import (
 )
 
 import aeoz.applications.aeozdash.eosstatus as eosstatus
+from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
 from aeoz.applications.aeozdash.aeozdashsettings import (
     AEOZDASH_ALIAS_MAX_LEN,
     AEOZDASH_LINE_WIDTH_MAX,
@@ -62,7 +62,6 @@ from aeoz.core.emplan import (
 from aeoz.devices.devicesabc import BatteryOperationMode
 from aeoz.optimization.optimization import OptimizationSolution
 from aeoz.optimization.preparationlog import (
-    NO_PREPARATION_LOG_TITLE,
     PreparationIssue,
     PreparationLog,
 )
@@ -433,19 +432,15 @@ def plan_settings() -> AEOZdashPlanSettings:
     return config.applications.aeozdash.plan
 
 
-def plan_settings_put(server: str, key: str, value: Any) -> None:
+def plan_settings_put(aeoz: AeozClient, key: str, value: Any) -> None:
     """Store a plan page setting in the EOS configuration (applications/aeozdash/plan/<key>).
 
     The configuration returned by EOS replaces the one of AEOZdash, so the setting
     applies at once.
     """
     try:
-        result = requests.put(
-            f"{server}/v1/config/applications/aeozdash/plan/{key}", json=value, timeout=10
-        )
-        result.raise_for_status()
-        eosstatus.eos_config = SettingsEOS(**result.json())
-    except Exception as e:
+        eosstatus.eos_config = aeoz.set_config(f"applications/aeozdash/plan/{key}", value)
+    except AeozClientError as e:
         logger.warning(f"Can not store plan setting {key}: {e}")
 
 
@@ -786,7 +781,7 @@ def validate_source(source: ColumnDataSource, x_col: str = "date_time") -> None:
             raise ValueError(f"Column '{col}' contains only None/NaN or is empty.")
 
 
-def solution_settings_action(server: str, data: dict) -> None:
+def solution_settings_action(aeoz: AeozClient, data: dict) -> None:
     """Store a setting changed with the controls of a solution column or command."""
     action = data.get("action", None)
     col = data.get("renderer", None)
@@ -795,35 +790,35 @@ def solution_settings_action(server: str, data: dict) -> None:
     settings = plan_settings()
     if action == "visible":
         plan_settings_put(
-            server, "visible", {**settings.visible, col: bool(data.get(f"{col}-visible", False))}
+            aeoz, "visible", {**settings.visible, col: bool(data.get(f"{col}-visible", False))}
         )
     elif action == "color":
         color = str(data.get("color", ""))
         if HEX_COLOR_RE.match(color):
-            plan_settings_put(server, "color", {**settings.color, col: color.upper()})
+            plan_settings_put(aeoz, "color", {**settings.color, col: color.upper()})
     elif action == "style":
         style = str(data.get("style", ""))
         if style in ("line", "bar"):
-            plan_settings_put(server, "style", {**settings.style, col: style})
+            plan_settings_put(aeoz, "style", {**settings.style, col: style})
     elif action == "width":
         try:
             width = int(data.get("width", 0))
         except (TypeError, ValueError):
             width = 0
         if width in SOLUTION_LINE_WIDTHS:
-            plan_settings_put(server, "width", {**settings.width, col: width})
+            plan_settings_put(aeoz, "width", {**settings.width, col: width})
     elif action == "dash":
         dash = str(data.get("dash", ""))
         if dash in SOLUTION_LINE_DASHES:
-            plan_settings_put(server, "line_dash", {**settings.line_dash, col: dash})
+            plan_settings_put(aeoz, "line_dash", {**settings.line_dash, col: dash})
     elif action == "alias":
         alias = alias_clean(str(data.get("alias", "")))
         aliases = {k: v for k, v in settings.alias.items() if k != col}
         if alias:
             aliases[col] = alias
-        plan_settings_put(server, "alias", aliases)
+        plan_settings_put(aeoz, "alias", aliases)
     elif action == "reset":
-        plan_settings_put(server, "color", {k: v for k, v in settings.color.items() if k != col})
+        plan_settings_put(aeoz, "color", {k: v for k, v in settings.color.items() if k != col})
 
 
 def SolutionCard(solution: OptimizationSolution, config: SettingsEOS, data: Optional[dict]) -> Grid:
@@ -1855,35 +1850,19 @@ def PlanTable(cards: list[Any], open: bool) -> Div:
     )
 
 
-def _problem_title(response: requests.Response) -> Optional[str]:
-    """Title of the problem details of an error response, None if it has none."""
-    try:
-        body = response.json()
-    except ValueError:
-        return None
-    return body.get("title") if isinstance(body, dict) else None
-
-
-def fetch_preparation_log(server: str) -> tuple[Optional[PreparationLog], Optional[str]]:
+def fetch_preparation_log(aeoz: AeozClient) -> tuple[Optional[PreparationLog], Optional[str]]:
     """Get the preparation log of the latest optimization run from the AEOZ application.
 
     Args:
-        server: URL of the AEOZ application.
+        aeoz: Client of the AEOZ application.
 
     Returns:
-        The log and None; None and None while there is no log; None and the error otherwise,
-        also if the server does not serve the endpoint (e.g. the EOS server of the parent project).
+        The log and None; None and None while there is no log; None and the error otherwise.
     """
     try:
-        result = requests.get(
-            f"{server}/v1/energy-management/optimization/preparation-log", timeout=10
-        )
-        if result.status_code == 404 and _problem_title(result) == NO_PREPARATION_LOG_TITLE:
-            return None, None
-        result.raise_for_status()
-        return PreparationLog(**result.json()), None
-    except Exception as e:
-        warning_msg = f"Can not retrieve the parameter preparation log from {server}: {e}"
+        return aeoz.preparation_log(), None
+    except AeozClientError as e:
+        warning_msg = f"Can not retrieve the parameter preparation log from {aeoz.base_url}: {e}"
         logger.warning(warning_msg)
         return None, warning_msg
 
@@ -2092,19 +2071,17 @@ def InstructionCard(
     )
 
 
-def Plan(eos_host: str, eos_port: Union[str, int], data: Optional[dict] = None) -> Div:
+def Plan(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
     """Generates the plan dashboard layout.
 
     Args:
-        eos_host (str): The hostname of the AEOZ application.
-        eos_port (Union[str, int]): The port of the AEOZ application.
+        aeoz (AeozClient): Client of the AEOZ application.
         data (Optional[dict], optional): Incoming data to trigger plan actions. Defaults to None.
 
     Returns:
         Div: A `Div` component containing the assembled admin interface.
     """
     global plan_open_sections
-    server = f"http://{eos_host}:{eos_port}"
 
     logger.debug(f"Plan request: {data}")
 
@@ -2119,7 +2096,7 @@ def Plan(eos_host: str, eos_port: Union[str, int], data: Optional[dict] = None) 
         plan_open_sections.discard(str(data["close"]))
 
     # Shown even without a plan: it may explain why a run failed.
-    preparation_log, preparation_log_error = fetch_preparation_log(server)
+    preparation_log, preparation_log_error = fetch_preparation_log(aeoz)
     log_open = keep_open_state and PREPARATION_LOG_ID in plan_open_sections
 
     def preparation_log_card() -> Details:
@@ -2145,48 +2122,18 @@ def Plan(eos_host: str, eos_port: Union[str, int], data: Optional[dict] = None) 
             to_datetime(eosstatus.eos_health["energy-management"]["last_run_datetime"]),
         ).lt
     ):
-        # Get current configuration from server
+        # Get current configuration, the optimization solution and the plan from the server
+        what = "configuration"
         try:
-            result = requests.get(f"{server}/v1/config", timeout=10)
-            result.raise_for_status()
-        except requests.exceptions.HTTPError as err:
-            detail = result.json()["detail"]
-            return failed(f"Can not retrieve configuration from {server}: {err},\n{detail}")
-        eosstatus.eos_config = SettingsEOS(**result.json())
-
-        # Get the optimization solution
-        try:
-            result = requests.get(
-                f"{server}/v1/energy-management/optimization/solution", timeout=10
-            )
-            result.raise_for_status()
-            solution_json = result.json()
-        except requests.exceptions.HTTPError as e:
-            detail = result.json()["detail"]
-            warning_msg = f"Can not retrieve optimization solution from {server}: {e},\n{detail}"
+            eosstatus.eos_config = aeoz.settings()
+            what = "optimization solution"
+            eosstatus.eos_solution = aeoz.solution()
+            what = "plan"
+            eosstatus.eos_plan = aeoz.plan()
+        except AeozClientError as e:
+            warning_msg = f"Can not retrieve {what} from {aeoz.base_url}: {e}"
             logger.warning(warning_msg)
             return failed(warning_msg)
-        except Exception as e:
-            warning_msg = f"Can not retrieve optimization solution from {server}: {e}"
-            logger.warning(warning_msg)
-            return failed(warning_msg)
-        eosstatus.eos_solution = OptimizationSolution(**solution_json)
-
-        # Get the plan
-        try:
-            result = requests.get(f"{server}/v1/energy-management/plan", timeout=10)
-            result.raise_for_status()
-            plan_json = result.json()
-        except requests.exceptions.HTTPError as e:
-            detail = result.json()["detail"]
-            warning_msg = f"Can not retrieve plan from {server}: {e},\n{detail}"
-            logger.warning(warning_msg)
-            return failed(warning_msg)
-        except Exception as e:
-            warning_msg = f"Can not retrieve plan from {server}: {e}"
-            logger.warning(warning_msg)
-            return failed(warning_msg)
-        eosstatus.eos_plan = EnergyManagementPlan(**plan_json, data=data)
 
     # Device alias changed in the plan settings menu
     if data and data.get("category", None) == "device_alias" and data.get("action") == "alias":
@@ -2199,17 +2146,17 @@ def Plan(eos_host: str, eos_port: Union[str, int], data: Optional[dict] = None) 
             aliases = {k: v for k, v in plan_settings().device_alias.items() if k != device_id}
             if alias and alias != device_id:
                 aliases[device_id] = alias
-            plan_settings_put(server, "device_alias", aliases)
+            plan_settings_put(aeoz, "device_alias", aliases)
 
     # Setting of a solution column or command changed
     if data and data.get("category", None) == "solution":
-        solution_settings_action(server, data)
+        solution_settings_action(aeoz, data)
 
     # Option changed in a gear menu
     if data and data.get("category", None) == "plan_option":
         option = str(data.get("option", ""))
         if option in PLAN_OPTIONS:
-            plan_settings_put(server, option, bool(data.get(option, False)))
+            plan_settings_put(aeoz, option, bool(data.get(option, False)))
 
     rows = [
         SolutionCard(eosstatus.eos_solution, eosstatus.eos_config, data=data),

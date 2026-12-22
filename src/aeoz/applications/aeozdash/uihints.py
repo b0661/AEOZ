@@ -34,6 +34,7 @@ from typing import (
     get_origin,
 )
 
+from aeoz.applications.aeozdash.aeozclient import AeozClient
 from aeoz.applications.aeozdash.carditems import optional_model_is_on
 from aeoz.applications.aeozdash.components import (
     make_config_update_lazy_select_form,
@@ -180,7 +181,8 @@ class UiHint:
 # Lazy Registry
 # ---------------------------------------------------------------------------
 
-LazyOptionsSource = Callable[[], list[str]]
+#: Gives the options from the AEOZ application, through its client.
+LazyOptionsSource = Callable[[AeozClient], list[str]]
 
 LAZY_OPTIONS_SOURCES: dict[str, LazyOptionsSource] = {}
 
@@ -189,7 +191,7 @@ def register_lazy_options_source(key: str, source: LazyOptionsSource) -> None:
     """Register a lazy options callable that provides the options list.
 
     The callable shall provide the full candidate list for a "select_lazy" hint's
-    options_source.
+    options_source. It gets the client of the AEOZ application.
 
     The callable should be cheap to call repeatedly (e.g. wrapped in
     caching) since it is invoked once per keystroke-driven search request —

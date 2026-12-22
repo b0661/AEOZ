@@ -29,6 +29,11 @@ _Avoid_: AEOZ (alone, for the application), EOS server (for this one)
 The independent dashboard server of AEOZ that works with the AEOZ application and replaces EOSdash.
 _Avoid_: EOSdash (for this one), dash
 
+**AEOZ application client**:
+The module of AEOZdash through which AEOZdash, as a client of the AEOZ application, uses the EOS
+REST API (`aeoz.applications.aeozdash.aeozclient`, ADR 0019).
+_Avoid_: EOS client, EOS server, dash requests
+
 **Akkudoktor-EOS**:
 The parent project that AEOZ is a fork of (https://github.com/Akkudoktor-EOS/EOS).
 

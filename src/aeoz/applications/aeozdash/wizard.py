@@ -20,9 +20,8 @@ answer with the wizard instead of the Config page.
 
 import json
 from dataclasses import dataclass
-from typing import Any, Optional, Union
+from typing import Any, Optional
 
-import requests
 from fasthtml.common import Div
 from monsterui.franken import (
     H3,
@@ -33,6 +32,7 @@ from monsterui.franken import (
     UkIcon,
 )
 
+from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
 from aeoz.applications.aeozdash.components import (
     Badge,
     ConfigButton,
@@ -45,7 +45,6 @@ from aeoz.applications.aeozdash.configuration import (
     config_update,
     create_config_details,
     get_config,
-    remember_eos_server,
 )
 from aeoz.applications.aeozdash.context import request_url_for
 from aeoz.applications.aeozdash.markdown import Markdown
@@ -786,19 +785,15 @@ def step_hints(step: WizardStep, readiness: Optional[ConfigReadiness]) -> list[s
     return readiness.hints.get(step.id, [])
 
 
-def get_readiness(eos_host: str, eos_port: Union[str, int]) -> Optional[ConfigReadiness]:
+def get_readiness(aeoz: AeozClient) -> Optional[ConfigReadiness]:
     """Read from the AEOZ application what is still to do, by area.
 
     Returns:
         The readiness, or None if the AEOZ application does not answer.
     """
-    server = f"http://{eos_host}:{eos_port}"
     try:
-        result = requests.get(f"{server}/v1/config/readiness", timeout=10)
-        result.raise_for_status()
-        return ConfigReadiness.model_validate(result.json())
-    except (requests.exceptions.RequestException, ValueError):
-        # A pydantic ValidationError is a ValueError
+        return aeoz.config_readiness()
+    except AeozClientError:
         return None
 
 
@@ -807,26 +802,17 @@ def get_readiness(eos_host: str, eos_port: Union[str, int]) -> Optional[ConfigRe
 # ---------------------------------------------------------------------------
 
 
-def save_config(eos_host: str, eos_port: Union[str, int]) -> Any:
+def save_config(aeoz: AeozClient) -> Any:
     """Let the AEOZ application save the configuration to its configuration file.
 
     Returns:
         A success or an error message.
     """
-    server = f"http://{eos_host}:{eos_port}"
     try:
-        result = requests.put(f"{server}/v1/config/file", timeout=10)
-        result.raise_for_status()
-        config_file_path = result.json()["general"]["config_file_path"]
-    except requests.exceptions.HTTPError as e:
-        try:
-            detail = result.json().get("detail", result.text)
-        except ValueError:
-            detail = result.text
-        return Error(f"Can not save the configuration on '{eos_host}': {e}, {detail}")
-    except Exception as e:
-        return Error(f"Can not save the configuration on '{eos_host}': {e}")
-    return Success(f"Saved the configuration to '{config_file_path}' on '{eos_host}'.")
+        config_file_path = aeoz.save_config_file()
+    except AeozClientError as e:
+        return Error(f"Can not save the configuration on '{aeoz.host}': {e}")
+    return Success(f"Saved the configuration to '{config_file_path}' on '{aeoz.host}'.")
 
 
 # ---------------------------------------------------------------------------
@@ -903,15 +889,13 @@ def WizardSteps(current: WizardStep, readiness: Optional[ConfigReadiness]) -> Ca
 
 
 def Wizard(
-    eos_host: str,
-    eos_port: Union[str, int],
+    aeoz: AeozClient,
     data: Optional[dict] = None,
 ) -> Div:
     """Create the setup wizard page.
 
     Args:
-        eos_host (str): The hostname of the AEOZ application.
-        eos_port (Union[str, int]): The port of the AEOZ application.
+        aeoz (AeozClient): Client of the AEOZ application.
         data (Optional[dict], optional): Request data: the step to show in ``wizard_step`` and
             optionally an ``action`` (``update`` a configuration value, ``add_entry`` or
             ``delete_entry`` of a group, ``save_to_file``).
@@ -922,35 +906,29 @@ def Wizard(
     data = data or {}
     step = wizard_step(data.get("wizard_step"))
 
-    # The lazily loaded options of some configuration cards are fetched from the AEOZ application
-    remember_eos_server(eos_host, eos_port)
-
     save_status = None
     action = data.get("action")
     try:
         if action == "update":
-            config_update(eos_host, eos_port, data)
+            config_update(aeoz, data)
         elif action in ("add_entry", "delete_entry"):
-            config_entry_change(eos_host, eos_port, data)
+            config_entry_change(aeoz, data)
         elif action == "save_to_file":
-            save_status = save_config(eos_host, eos_port)
+            save_status = save_config(aeoz)
 
         # (Re-)read the configuration to show the actual state
-        config = get_config(eos_host, eos_port)
-        if not config:
-            # get_config() logs the error of the server and returns nothing
-            raise requests.exceptions.RequestException("no configuration")
-    except requests.exceptions.RequestException as e:
+        config = get_config(aeoz)
+    except AeozClientError as e:
         # The navigation stays, so the user can go on once EOS answers again
         return Div(
             WizardSteps(step, None),
-            Error(f"Can not read the configuration from '{eos_host}': {e}"),
+            Error(f"Can not read the configuration from '{aeoz.host}': {e}"),
             hx_vals=json.dumps({"wizard_step": step.id}),
             id="wizard",
             cls="space-y-4",
         )
     config_details = create_config_details(ConfigEOS, config)
-    readiness = get_readiness(eos_host, eos_port)
+    readiness = get_readiness(aeoz)
 
     content: list[Any] = [
         WizardSteps(step, readiness),

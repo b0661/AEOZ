@@ -15,7 +15,6 @@ from typing import (
     get_origin,
 )
 
-import requests
 from fasthtml.common import Select
 from loguru import logger
 from monsterui.franken import (
@@ -27,15 +26,20 @@ from monsterui.franken import (
     Option,
 )
 
+from aeoz.applications.aeozdash.aeozclient import (
+    AeozClient,
+    AeozClientError,
+    AeozConfigChanged,
+)
 from aeoz.applications.aeozdash.components import (
     HTMX_INCLUDE,
     ConfigCard,
     ConfigSection,
+    Error,
     Input,
     make_config_update_optional_model_form,
 )
 from aeoz.applications.aeozdash.context import request_url_for
-from aeoz.applications.aeozdash.eosstatus import eos_pvlib_cec_names, eos_server_address
 from aeoz.applications.aeozdash.itemscard import ConfigItemsCard
 from aeoz.applications.aeozdash.mapcard import ConfigMapCard
 from aeoz.applications.aeozdash.uihints import (
@@ -391,33 +395,23 @@ def create_config_details(
     return config_details
 
 
-def get_config(eos_host: str, eos_port: Union[str, int]) -> dict[str, Any]:
-    """Fetch configuration data from the specified AEOZ application.
+def get_config(aeoz: AeozClient) -> dict[str, Any]:
+    """Fetch the configuration from the AEOZ application.
 
     Args:
-        eos_host (str): The hostname of the AEOZ application.
-        eos_port (Union[str, int]): The port of the AEOZ application.
+        aeoz (AeozClient): Client of the AEOZ application.
 
     Returns:
         dict[str, Any]: A dict of configuration data.
+
+    Raises:
+        AeozClientError: If the configuration can not be fetched.
     """
-    server = f"http://{eos_host}:{eos_port}"
-
-    # Get current configuration from server
     try:
-        result = requests.get(f"{server}/v1/config", timeout=10)
-        result.raise_for_status()
-        config = result.json()
-    except requests.exceptions.HTTPError as e:
-        config = {}
-        try:
-            detail = result.json().get("detail", result.text)
-        except (ValueError, AttributeError):
-            detail = result.text
-        warning_msg = f"Can not retrieve configuration from {server}: {e}, {detail}"
-        logger.warning(warning_msg)
-
-    return config
+        return aeoz.config()
+    except AeozClientError as e:
+        logger.warning(f"Can not retrieve configuration from {aeoz.base_url}: {e}")
+        raise
 
 
 def config_matches_search(config: dict[str, Any], search: str) -> bool:
@@ -448,52 +442,29 @@ def config_matches_search(config: dict[str, Any], search: str) -> bool:
 # ---------------------
 
 
-def _fetch_cec_names(kind: str) -> tuple[str, ...]:
+def _fetch_cec_names(aeoz: AeozClient, kind: str) -> tuple[str, ...]:
     """Fetch CEC module or inverter names from the AEOZ application.
 
-    Cached per kind for the AEOZdash process lifetime — the CEC database
-    is static.
-
     Args:
+        aeoz: Client of the AEOZ application; it reads the static CEC database once.
         kind: "modules" or "inverters".
+
+    Returns:
+        The names, none if the AEOZ application can not give them.
     """
-    global eos_server_address, eos_pvlib_cec_names
-
-    if kind in eos_pvlib_cec_names:
-        # Already cached
-        return eos_pvlib_cec_names[kind]
-
-    if eos_server_address is None:
-        logger.warning(
-            f"AEOZ application address not yet known: `{eos_server_address}`; cannot fetch CEC {kind}"
-        )
-        return ()
-    host, port = eos_server_address
-    # host = "127.0.0.1"
-    # port = 8603
-    server = f"http://{host}:{port}"
-    path = f"/v1/prediction/pvforecast/pvlib/{kind}"
     try:
-        result = requests.get(f"{server}{path}", timeout=10)
-        result.raise_for_status()
-        data = result.json()
-        names = tuple(data) if isinstance(data, list) else tuple(data.keys())
-        eos_pvlib_cec_names[kind] = names
-    except requests.exceptions.RequestException as e:
-        logger.warning(f"Can not retrieve CEC {kind} from {server}: {e}")
+        return aeoz.pvlib_cec_names(kind)
+    except AeozClientError as e:
+        logger.warning(f"Can not retrieve CEC {kind} from {aeoz.base_url}: {e}")
         return ()
 
-    logger.info(f"Fetched CEC {kind}")
 
-    return names
-
-
-def _cec_modules_source() -> list[str]:
-    return list(_fetch_cec_names("modules"))
+def _cec_modules_source(aeoz: AeozClient) -> list[str]:
+    return list(_fetch_cec_names(aeoz, "modules"))
 
 
-def _cec_inverters_source() -> list[str]:
-    return list(_fetch_cec_names("inverters"))
+def _cec_inverters_source(aeoz: AeozClient) -> list[str]:
+    return list(_fetch_cec_names(aeoz, "inverters"))
 
 
 register_lazy_options_source("pvlib.modules", _cec_modules_source)
@@ -501,11 +472,20 @@ register_lazy_options_source("pvlib.inverters", _cec_inverters_source)
 
 
 def config_options(
-    options_source: str, search: str, select_id: str, name: str, current: str
+    aeoz: AeozClient, options_source: str, search: str, select_id: str, name: str, current: str
 ) -> Select:
-    """Return a filtered, capped <select> fragment for a select_lazy field."""
+    """Return a filtered, capped <select> fragment for a select_lazy field.
+
+    Args:
+        aeoz: Client of the AEOZ application, which gives the options.
+        options_source: Key of the source of the options.
+        search: Text the options must contain.
+        select_id: Id of the select element.
+        name: Name of the select element.
+        current: The value selected now.
+    """
     source = LAZY_OPTIONS_SOURCES.get(options_source)
-    all_values = source() if source else []
+    all_values = source(aeoz) if source else []
 
     search_l = (search or "").strip().lower()
     matches = [v for v in all_values if search_l in v.lower()] if search_l else all_values
@@ -528,12 +508,6 @@ def config_options(
 # -----------------------------------
 # Configuration Visual Representation
 # -----------------------------------
-
-
-def remember_eos_server(eos_host: str, eos_port: Union[str, int]) -> None:
-    """Remember the address of the AEOZ application for the lazily loaded options of config values."""
-    global eos_server_address
-    eos_server_address = (eos_host, int(eos_port))
 
 
 def _without_secrets(key: str, value: Any, value_text: str) -> str:
@@ -561,11 +535,11 @@ def _without_secrets(key: str, value: Any, value_text: str) -> str:
     return value_text
 
 
-class EntryChanged(ValueError):
+class EntryChanged(AeozConfigChanged):
     """The value or entry to change is not the one shown any more: it changed meanwhile."""
 
 
-def config_update(eos_host: str, eos_port: Union[str, int], data: dict) -> None:
+def config_update(aeoz: AeozClient, data: dict) -> None:
     """Set a configuration value on the AEOZ application.
 
     The result is remembered in ``config_update_latest``, so that the configuration card of the
@@ -578,8 +552,7 @@ def config_update(eos_host: str, eos_port: Union[str, int], data: dict) -> None:
     meanwhile is lost. Otherwise nothing is changed and the card shows the value as it is.
 
     Args:
-        eos_host (str): The hostname of the AEOZ application.
-        eos_port (Union[str, int]): The port of the AEOZ application.
+        aeoz (AeozClient): Client of the AEOZ application.
         data (dict): Request data with the config name in ``key``, the new value in ``value`` and
             optionally the value the form showed in ``shown``.
     """
@@ -602,33 +575,25 @@ def config_update(eos_host: str, eos_port: Union[str, int], data: dict) -> None:
 
     error = None
     config = None
-    server = f"http://{eos_host}:{eos_port}"
-    path = key.replace(".", "/")
-    response = None
-    try:
-        url = f"{server}/v1/config/{path}"
-        if shown_text is None:
-            response = requests.put(url, json=value, timeout=10)
-        else:
-            response = requests.get(url, timeout=10)
-            response.raise_for_status()
-            if not (tag := response.headers.get("ETag")):
-                raise ValueError("EOS can not change it safely, update EOS.")
-            if response.json() != json.loads(shown_text):
-                raise EntryChanged(
-                    "It was changed meanwhile, nothing was changed. Check it and try again."
-                )
-            response = requests.put(url, json=value, headers={"If-Match": tag}, timeout=10)
-        if response.status_code == 412:
+
+    def unless_changed(current: Any) -> Any:
+        if current != json.loads(str(shown_text)):
             raise EntryChanged(
                 "It was changed meanwhile, nothing was changed. Check it and try again."
             )
-        response.raise_for_status()
-        config = response.json()
-    except (EntryChanged, ValueError) as exc:
+        return value
+
+    try:
+        if shown_text is None:
+            config = aeoz.set_config(key, value)
+        else:
+            config = aeoz.change_config(key, unless_changed)
+    except AeozConfigChanged as exc:
         error = f"Can not set {key}: {exc}"
-    except requests.exceptions.HTTPError as err:
-        error = _update_error(key, server, err, response, value, secret)
+    except AeozClientError as err:
+        error = _update_error(key, aeoz, err, value, secret)
+    except ValueError as exc:
+        error = f"Can not set {key}: {exc}"
     _remember_update(key, error, config, shown_value)
 
 
@@ -683,7 +648,7 @@ def changed_group(
     return listed[:index] + listed[index + 1 :]
 
 
-def config_entry_change(eos_host: str, eos_port: Union[str, int], data: dict) -> None:
+def config_entry_change(aeoz: AeozClient, data: dict) -> None:
     """Add or delete one entry of a group of configuration values on the AEOZ application.
 
     The group is read as it is now and changed by this one entry, so entries that were added or
@@ -694,84 +659,72 @@ def config_entry_change(eos_host: str, eos_port: Union[str, int], data: dict) ->
     The group itself is never remembered for the card: its editor shows the group as it is.
 
     Args:
-        eos_host (str): The hostname of the AEOZ application.
-        eos_port (Union[str, int]): The port of the AEOZ application.
+        aeoz (AeozClient): Client of the AEOZ application.
         data (dict): Request data: the config name in ``key``, the change in ``action``
             (``add_entry`` or ``delete_entry``), and ``entry_key`` and ``entry`` as needed by
             ``changed_group``. ``entry`` is JSON text.
     """
     key = data["key"]
-    server = f"http://{eos_host}:{eos_port}"
-    path = key.replace(".", "/")
     error = None
     config = None
     secret = False
-    response = None
     hint = UI_HINTS.get(key)
-    try:
+
+    def changed(group: Any) -> Any:
+        nonlocal secret
         entry_text = data.get("entry")
         entry = json.loads(entry_text) if entry_text else None
-        response = requests.get(f"{server}/v1/config/{path}", timeout=10)
-        response.raise_for_status()
-        if not (tag := response.headers.get("ETag")):
-            raise ValueError("EOS can not change it safely, update EOS.")
-        group = changed_group(
-            response.json(),
+        new_group = changed_group(
+            group,
             hint is not None and hint.form == "items",
             data["action"],
             data.get("entry_key"),
             entry,
         )
-        group_text = json.dumps(group)
-        secret = _without_secrets(key, group, group_text) != group_text
-        response = requests.put(
-            f"{server}/v1/config/{path}", json=group, headers={"If-Match": tag}, timeout=10
-        )
-        if response.status_code == 412:
-            error = f"{key} was changed meanwhile, nothing was changed. Check it and try again."
-        else:
-            response.raise_for_status()
-            config = response.json()
-    except (EntryChanged, ValueError) as exc:
+        group_text = json.dumps(new_group)
+        secret = _without_secrets(key, new_group, group_text) != group_text
+        return new_group
+
+    try:
+        config = aeoz.change_config(key, changed)
+    except AeozConfigChanged as exc:
         error = f"Can not change {key}: {exc}"
-    except requests.exceptions.HTTPError as err:
-        error = _update_error(key, server, err, response, None, secret)
+    except AeozClientError as err:
+        error = _update_error(key, aeoz, err, None, secret)
+    except ValueError as exc:
+        error = f"Can not change {key}: {exc}"
     _remember_update(key, error, config, "")
 
 
 def _update_error(
     key: str,
-    server: str,
-    err: Exception,
-    response: Any,
+    aeoz: AeozClient,
+    err: AeozClientError,
     value: Any,
     secret: bool,
 ) -> str:
-    """Message of a configuration change that EOS refused.
+    """Message of a configuration change that the AEOZ application refused.
 
     Args:
         key (str): Name of the configuration value.
-        server (str): Address of the AEOZ application.
-        err (Exception): The HTTP error.
-        response (Any): The response of EOS.
-        value (Any): The value sent, shown if EOS gives no details.
+        aeoz (AeozClient): Client of the AEOZ application.
+        err (AeozClientError): The error.
+        value (Any): The value sent, shown if the AEOZ application gives no details.
         secret (bool): Whether the value may contain a secret: then no details are shown.
 
     Returns:
         str: The message.
     """
-    try:
-        # Try to get 'detail' from the JSON response
-        detail = response.json().get(
-            "detail", f"No error details for value '{value}' '{response.text}'"
-        )
-    except ValueError:
-        # Response is not JSON
-        detail = f"No error details for value '{value}' '{response.text}'"
-    if secret:
+    if err.status_code is None:
+        reason = str(err)
+    elif secret:
         # The details may contain the value
-        detail = "the details are not shown, as the value contains a secret"
-    return f"Can not set {key} on {server}: {err}, {detail}"
+        reason = f"{err.status_code}: the details are not shown, as the value contains a secret"
+    elif err.detail:
+        reason = str(err)
+    else:
+        reason = f"{err.status_code}: No error details for value '{value}'"
+    return f"Can not set {key} on {aeoz.base_url}: {reason}"
 
 
 def _remember_update(key: str, error: Optional[str], config: Any, shown_value: str) -> None:
@@ -875,15 +828,13 @@ def config_card(
 
 
 def Configuration(
-    eos_host: str,
-    eos_port: Union[str, int],
+    aeoz: AeozClient,
     data: Optional[dict] = None,
 ) -> Div:
     """Create a visual representation of the configuration.
 
     Args:
-        eos_host (str): The hostname of the AEOZ application.
-        eos_port (Union[str, int]): The port of the AEOZ application.
+        aeoz (AeozClient): Client of the AEOZ application.
         data (Optional[dict], optional): The search text in ``search``, and the data of a
             config action (``visible`` or ``update``). Defaults to None.
 
@@ -893,9 +844,6 @@ def Configuration(
     global config_visible
     dark = False
 
-    # Remember for usage
-    remember_eos_server(eos_host, eos_port)
-
     if data and data.get("action", None):
         if data.get("dark", None) == "true":
             dark = True
@@ -904,12 +852,15 @@ def Configuration(
             if renderer:
                 config_visible[renderer]["visible"] = bool(data.get(f"{renderer}-visible", False))
         elif data["action"] == "update":
-            config_update(eos_host, eos_port, data)
+            config_update(aeoz, data)
         elif data["action"] in ("add_entry", "delete_entry"):
-            config_entry_change(eos_host, eos_port, data)
+            config_entry_change(aeoz, data)
 
     # (Re-)read configuration details to be shure we display actual data
-    config = get_config(eos_host, eos_port)
+    try:
+        config = get_config(aeoz)
+    except AeozClientError as e:
+        return Div(Error(f"Can not retrieve configuration from {aeoz.base_url}: {e}"))
 
     # Process configuration data
     config_details = create_config_details(ConfigEOS, config)

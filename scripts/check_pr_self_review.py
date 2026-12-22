@@ -34,6 +34,13 @@ Usage::
 ``commits.jsonl`` holds one JSON-encoded commit message per line, e.g. from
 ``gh api --paginate repos/<owner>/<repo>/pulls/<n>/commits --jq '.[].commit.message | @json'``.
 
+Before a push, check a local branch instead: ``--git-base <ref>`` reads the commits
+``<ref>..HEAD`` and the head SHA from git (``make check-pr-body`` does this for
+``.scratch/<branch>/pr.md``)::
+
+    python scripts/check_pr_self_review.py --body-file .scratch/<branch>/pr.md \\
+        --git-base origin/main
+
 With ``--report-file`` the check also writes a Markdown report for the pull request comment and
 the job summary: how to fix a failing check, or a short note that the check passes. The report
 starts with ``COMMENT_MARKER``, by which the workflow finds and updates its one comment.
@@ -44,6 +51,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import subprocess
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -303,6 +311,30 @@ def read_commit_messages(path: Path) -> list[str]:
     return messages
 
 
+def read_git_commits(base: str, cwd: Path | None = None) -> tuple[list[str], str]:
+    """Read the commits of the local branch from git.
+
+    Args:
+        base: The ref the branch starts from, e.g. ``origin/main``.
+        cwd: The working directory of the repository; defaults to the current one.
+
+    Returns:
+        The messages of the commits ``base..HEAD``, newest first, and the SHA of ``HEAD``.
+
+    Raises:
+        subprocess.CalledProcessError: If git fails, e.g. for an unknown ref.
+    """
+
+    def git(*args: str) -> str:
+        return subprocess.run(
+            ["git", *args], cwd=cwd, capture_output=True, text=True, check=True
+        ).stdout
+
+    log = git("log", "--format=%B%x00", f"{base}..HEAD")
+    messages = [message.strip("\n") + "\n" for message in log.split("\0") if message.strip()]
+    return messages, git("rev-parse", "HEAD").strip()
+
+
 def _fenced(text: str, language: str = "") -> str:
     """Return text as a fenced code block that the text cannot close early.
 
@@ -385,26 +417,39 @@ def main(argv: list[str] | None = None) -> int:
         description="Check the self-review declaration of agent-assisted pull requests."
     )
     parser.add_argument("--body-file", type=Path, required=True, help="pull request body")
-    parser.add_argument(
-        "--commits-file", type=Path, required=True, help="JSON Lines file of commit messages"
+    commits = parser.add_mutually_exclusive_group(required=True)
+    commits.add_argument("--commits-file", type=Path, help="JSON Lines file of commit messages")
+    commits.add_argument(
+        "--git-base", help="read the commits <ref>..HEAD and the head SHA from git instead"
     )
-    parser.add_argument("--head-sha", required=True, help="full SHA of the head commit")
+    parser.add_argument(
+        "--head-sha", help="full SHA of the head commit (with --git-base: HEAD by default)"
+    )
     parser.add_argument("--title", default="", help="pull request title")
     parser.add_argument("--author", default="", help="login of the pull request author")
     parser.add_argument(
         "--report-file", type=Path, help="write the Markdown report for the comment and summary"
     )
     args = parser.parse_args(argv)
+    if not args.body_file.is_file():
+        parser.error(f"no pull request body at {args.body_file}")
+    if args.git_base is not None:
+        commit_messages, head_sha = read_git_commits(args.git_base)
+        head_sha = args.head_sha or head_sha
+    elif args.head_sha is None:
+        parser.error("--commits-file needs --head-sha")
+    else:
+        commit_messages, head_sha = read_commit_messages(args.commits_file), args.head_sha
 
     result = check_pull_request(
         body=args.body_file.read_text(encoding="utf-8"),
-        commit_messages=read_commit_messages(args.commits_file),
-        head_sha=args.head_sha,
+        commit_messages=commit_messages,
+        head_sha=head_sha,
         title=args.title,
         author=args.author,
     )
     if args.report_file is not None:
-        args.report_file.write_text(render_report(result, args.head_sha), encoding="utf-8")
+        args.report_file.write_text(render_report(result, head_sha), encoding="utf-8")
     if result.skipped_reason:
         print(f"Self-review check skipped: {result.skipped_reason}.")
         return 0

@@ -4,6 +4,7 @@ import json
 import os
 import re
 import stat
+import subprocess
 import sys
 import time
 import warnings
@@ -646,6 +647,63 @@ class TestPrSelfReviewCheck:
 
         with pytest.raises(ValueError, match="expected a JSON string"):
             self_review_check.read_commit_messages(commits_file)
+
+    @staticmethod
+    def git_repository(path: Path, *messages: str) -> str:
+        """Create a repository with one commit per message; return the SHA of the first."""
+        identity = {
+            "GIT_AUTHOR_NAME": "Test",
+            "GIT_AUTHOR_EMAIL": "test@example.invalid",
+            "GIT_COMMITTER_NAME": "Test",
+            "GIT_COMMITTER_EMAIL": "test@example.invalid",
+        }
+        env = {**os.environ, **identity}
+
+        def git(*args: str) -> str:
+            return subprocess.run(
+                ["git", *args], cwd=path, env=env, capture_output=True, text=True, check=True
+            ).stdout.strip()
+
+        git("init", "-q")
+        for message in messages:
+            git("commit", "-q", "--allow-empty", "-m", message)
+        return git("rev-list", "--max-parents=0", "HEAD")
+
+    def test_read_git_commits_reads_the_branch(self, tmp_path: Path) -> None:
+        """``base..HEAD`` gives the messages after the base, newest first, and the head SHA."""
+        base = self.git_repository(tmp_path, "chore: base", self.HUMAN_COMMIT, self.AGENT_COMMIT)
+
+        messages, head_sha = self_review_check.read_git_commits(base, cwd=tmp_path)
+
+        assert [m.strip() for m in messages] == [self.AGENT_COMMIT.strip(), self.HUMAN_COMMIT.strip()]
+        assert re.fullmatch(r"[0-9a-f]{40}", head_sha)
+
+    def test_main_with_git_base_checks_the_local_branch(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """``--git-base`` needs no commits file: the declaration must name the local HEAD."""
+        base = self.git_repository(tmp_path, "chore: base", self.AGENT_COMMIT)
+        head_sha = self_review_check.read_git_commits(base, cwd=tmp_path)[1]
+        body_file = tmp_path / "pr.md"
+        monkeypatch.chdir(tmp_path)
+
+        body_file.write_text(self.body().replace(self.HEAD_SHA, head_sha), encoding="utf-8")
+        assert self_review_check.main(["--body-file", str(body_file), "--git-base", base]) == 0
+        body_file.write_text(self.body(), encoding="utf-8")
+        assert self_review_check.main(["--body-file", str(body_file), "--git-base", base]) == 1
+
+    def test_main_needs_head_sha_with_commits_file(self, tmp_path: Path) -> None:
+        """A commits file says nothing about the head, so ``--head-sha`` is required with it."""
+        body_file = tmp_path / "body.md"
+        commits_file = tmp_path / "commits.jsonl"
+        body_file.write_text(self.body(), encoding="utf-8")
+        commits_file.write_text(json.dumps(self.AGENT_COMMIT) + "\n", encoding="utf-8")
+
+        with pytest.raises(SystemExit) as exit_info:
+            self_review_check.main(
+                ["--body-file", str(body_file), "--commits-file", str(commits_file)]
+            )
+        assert exit_info.value.code == 2
 
 
 class TestDeviceControllerSkill:

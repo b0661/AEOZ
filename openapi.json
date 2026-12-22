@@ -8,7 +8,7 @@
       "name": "Apache 2.0",
       "url": "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
-    "version": "v0.4.0.dev2612211259490518"
+    "version": "v0.4.0.dev2612221757065619"
   },
   "paths": {
     "/v1/measurement/battery-capacity/{battery_id}": {
@@ -6949,6 +6949,28 @@
             "type": "object",
             "title": "Hints",
             "description": "Advice for optional settings, by area, one sentence each. They do not count against ready."
+          },
+          "area_items": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/ReadinessItem"
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Area Items",
+            "description": "The sentences of areas with their templates and values, in the same order, so a client can translate them."
+          },
+          "hint_items": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/ReadinessItem"
+              },
+              "type": "array"
+            },
+            "type": "object",
+            "title": "Hint Items",
+            "description": "The sentences of hints with their templates and values, in the same order, so a client can translate them."
           }
         },
         "type": "object",
@@ -22872,6 +22894,35 @@
         ],
         "title": "PydanticDateTimeSeries",
         "description": "Pydantic model for validating pandas Series with datetime index in JSON format.\n\nThis model handles Series data serialized with orient='index', where the keys are\ndatetime strings and values are the series values. Provides validation and\nconversion between JSON and pandas Series with datetime index.\n\nAttributes:\n    data (Dict[str, Any]): Dictionary mapping datetime strings to values.\n    dtype (str): The data type of the series values.\n    tz (str | None): Timezone name if the datetime index is timezone-aware."
+      },
+      "ReadinessItem": {
+        "properties": {
+          "template": {
+            "type": "string",
+            "title": "Template",
+            "description": "The English sentence with {name} placeholders for the values."
+          },
+          "values": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Values",
+            "description": "Values of the placeholders: setting names, ids or numbers, never translated."
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "The English sentence with the values, as in areas."
+          }
+        },
+        "type": "object",
+        "required": [
+          "template",
+          "text"
+        ],
+        "title": "ReadinessItem",
+        "description": "A sentence of the readiness check with its template and values, for translation."
       },
       "SampleQuality": {
         "properties": {

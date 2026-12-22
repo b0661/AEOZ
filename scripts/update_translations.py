@@ -125,7 +125,8 @@ def render(catalog: Catalog) -> bytes:
         include_previous=False,
         include_lineno=False,
     )
-    return buffer.getvalue()
+    # One newline at the end, as the end-of-file hook wants it
+    return buffer.getvalue().rstrip(b"\n") + b"\n"
 
 
 def entries(catalog: Catalog) -> bytes:

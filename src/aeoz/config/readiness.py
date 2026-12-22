@@ -10,6 +10,11 @@ the area is done. ``config_readiness`` runs all checks; the area ids are the ids
 the setup wizard in AEOZdash. The configuration is ready when no area has anything left to do.
 Hints are advice for optional settings, e.g. a feed-in tariff; they do not count against ready.
 
+Each sentence is a ``ReadinessMessage``: besides its English text it keeps its template and the
+values put into it, so AEOZdash can show it in the display language of a visitor (ADR 0021). The
+templates are marked with ``N_()`` for the extraction of the AEOZdash catalogues. Values are
+setting names, ids and numbers, never parts of a sentence, as they are not translated.
+
 The settings a provider needs are listed in ``PROVIDER_REQUIREMENTS``. Every provider of a
 prediction appears there, also the ones that need nothing: a test fails when a new provider is
 not listed, so its requirements are decided when it is added. Requirements that depend on other
@@ -19,7 +24,7 @@ The checks find settings that are missing; they do not guarantee that a provider
 that a forecast succeeds.
 """
 
-from typing import Any, Callable, Mapping, Optional
+from typing import Any, Callable, Mapping, Optional, Sequence
 
 from aeoz.core.pydantic import Field, PydanticBaseModel
 
@@ -117,6 +122,82 @@ ELECFEE_FIXED_FEES = tuple(
 )
 
 
+def N_(template: str) -> str:
+    """Mark a template for translation; it is translated where it is shown (AEOZdash).
+
+    Args:
+        template: English sentence with ``{name}`` placeholders.
+
+    Returns:
+        The template itself.
+    """
+    return template
+
+
+class ReadinessMessage(str):
+    """A sentence of the readiness check that keeps its template and values.
+
+    It is the English sentence for every use of a ``str``; ``template`` and ``values`` let a
+    client translate it.
+
+    Attributes:
+        template: The English sentence with ``{name}`` placeholders.
+        values: The values of the placeholders, as text.
+    """
+
+    template: str
+    values: dict[str, str]
+
+    def __new__(cls, template: str, **values: Any) -> "ReadinessMessage":
+        """Build the sentence from a template marked with ``N_()`` and its values.
+
+        Args:
+            template: The English sentence with ``{name}`` placeholders.
+            values: Setting names, ids or numbers to put into the template.
+        """
+        texts = {name: str(value) for name, value in values.items()}
+        message = super().__new__(cls, template.format(**texts) if texts else template)
+        message.template = template
+        message.values = texts
+        return message
+
+
+class ReadinessItem(PydanticBaseModel):
+    """A sentence of the readiness check with its template and values, for translation."""
+
+    template: str = Field(
+        json_schema_extra={
+            "description": "The English sentence with {name} placeholders for the values."
+        }
+    )
+    values: dict[str, str] = Field(
+        default_factory=dict,
+        json_schema_extra={
+            "description": (
+                "Values of the placeholders: setting names, ids or numbers, never translated."
+            )
+        },
+    )
+    text: str = Field(
+        json_schema_extra={"description": "The English sentence with the values, as in areas."}
+    )
+
+    @classmethod
+    def from_message(cls, message: str) -> "ReadinessItem":
+        """The item of a sentence; a plain ``str`` is its own template."""
+        if isinstance(message, ReadinessMessage):
+            return cls(template=message.template, values=message.values, text=str(message))
+        return cls(template=str(message), text=str(message))
+
+
+def readiness_items(messages: Mapping[str, Sequence[str]]) -> dict[str, list[ReadinessItem]]:
+    """The items of the sentences of each area."""
+    return {
+        area: [ReadinessItem.from_message(message) for message in area_messages]
+        for area, area_messages in messages.items()
+    }
+
+
 class ConfigReadiness(PydanticBaseModel):
     """What EOS still needs before it can predict and optimize."""
 
@@ -143,6 +224,24 @@ class ConfigReadiness(PydanticBaseModel):
             "description": (
                 "Advice for optional settings, by area, one sentence each. They do not count "
                 "against ready."
+            )
+        },
+    )
+    area_items: dict[str, list[ReadinessItem]] = Field(
+        default_factory=dict,
+        json_schema_extra={
+            "description": (
+                "The sentences of areas with their templates and values, in the same order, so "
+                "a client can translate them."
+            )
+        },
+    )
+    hint_items: dict[str, list[ReadinessItem]] = Field(
+        default_factory=dict,
+        json_schema_extra={
+            "description": (
+                "The sentences of hints with their templates and values, in the same order, so "
+                "a client can translate them."
             )
         },
     )
@@ -173,13 +272,13 @@ def _is_empty(value: Any) -> bool:
 
 def _missing(config: ConfigDict, *names: str) -> list[str]:
     """Report the configuration values of the given names that are not set or examples."""
-    todo = []
+    todo: list[str] = []
     for name in names:
         value = config_value(config, name)
         if _is_empty(value):
-            todo.append(f"{name} is not set.")
+            todo.append(ReadinessMessage(N_("{name} is not set."), name=name))
         elif name in PLACEHOLDERS and value == PLACEHOLDERS[name]:
-            todo.append(f"{name} is still the example value.")
+            todo.append(ReadinessMessage(N_("{name} is still the example value."), name=name))
     return todo
 
 
@@ -191,16 +290,28 @@ def _planes(config: ConfigDict) -> list[Mapping[str, Any]]:
 
 def _provider_requirements(config: ConfigDict, prediction: str, provider: str) -> list[str]:
     """Report the settings a provider needs that are not set."""
-    todo = []
+    todo: list[str] = []
     for name in PROVIDER_REQUIREMENTS.get(prediction, {}).get(provider, ()):
         if name == PV_PLANES:
             planes = _planes(config)
             if "peakpower" not in PLANE_REQUIREMENTS.get(provider, ("peakpower",)):
                 # PVLib calculates the power from the module and inverter models
                 if not planes:
-                    todo.append(f"{provider} needs at least one plane in {PV_PLANES}.")
+                    todo.append(
+                        ReadinessMessage(
+                            N_("{provider} needs at least one plane in {planes}."),
+                            provider=provider,
+                            planes=PV_PLANES,
+                        )
+                    )
             elif not any(plane.get("peakpower") for plane in planes):
-                todo.append(f"{provider} needs at least one plane with a peakpower in {PV_PLANES}.")
+                todo.append(
+                    ReadinessMessage(
+                        N_("{provider} needs at least one plane with a peakpower in {planes}."),
+                        provider=provider,
+                        planes=PV_PLANES,
+                    )
+                )
         else:
             todo += _missing(config, name)
     return todo
@@ -222,38 +333,61 @@ def check_location(config: ConfigDict, default_location: Optional[tuple[Any, Any
     latitude = config_value(config, "general.latitude")
     longitude = config_value(config, "general.longitude")
     if latitude is None or longitude is None:
-        return ["Latitude and longitude are not set."]
+        return [ReadinessMessage(N_("Latitude and longitude are not set."))]
 
-    todo = []
+    todo: list[str] = []
     if default_location == (latitude, longitude):
         todo.append(
-            f"Latitude and longitude are still the default values ({latitude}, {longitude}). "
-            "Set the location of your home."
+            ReadinessMessage(
+                N_(
+                    "Latitude and longitude are still the default values "
+                    "({latitude}, {longitude}). Set the location of your home."
+                ),
+                latitude=latitude,
+                longitude=longitude,
+            )
         )
     if not config_value(config, "general.timezone"):
         todo.append(
-            "EOS has no time zone for this location. Check latitude and longitude or set "
-            "general.timezone_override."
+            ReadinessMessage(
+                N_(
+                    "EOS has no time zone for this location. Check latitude and longitude or "
+                    "set {setting}."
+                ),
+                setting="general.timezone_override",
+            )
         )
     return todo
 
 
 def check_horizon(config: ConfigDict) -> list[str]:
     """Report what is still to do for the horizons and the energy management."""
-    todo = []
+    todo: list[str] = []
     algorithm = str(config_value(config, "optimization.algorithm", "")).lower()
     horizon_name = f"optimization.{algorithm}.horizon_hours"
     horizon = config_value(config, horizon_name)
     prediction = config_value(config, "prediction.hours")
     if isinstance(horizon, (int, float)) and (prediction is None or prediction < horizon):
         todo.append(
-            f"prediction.hours ({prediction}) is shorter than {horizon_name} ({horizon}). "
-            "Optimization runs fail until the predictions cover the optimization horizon."
+            ReadinessMessage(
+                N_(
+                    "prediction.hours ({prediction}) is shorter than {horizon_name} "
+                    "({horizon}). Optimization runs fail until the predictions cover the "
+                    "optimization horizon."
+                ),
+                prediction=prediction,
+                horizon_name=horizon_name,
+                horizon=horizon,
+            )
         )
     if config_value(config, "ems.mode") == "DISABLED":
         todo.append(
-            "ems.mode is DISABLED: EOS does not run the energy management. Set it to "
-            "OPTIMIZATION to get a plan, or to PREDICTION to only update the predictions."
+            ReadinessMessage(
+                N_(
+                    "ems.mode is DISABLED: EOS does not run the energy management. Set it to "
+                    "OPTIMIZATION to get a plan, or to PREDICTION to only update the predictions."
+                )
+            )
         )
     return todo
 
@@ -268,8 +402,13 @@ def check_pv(config: ConfigDict, addon: bool = False) -> list[str]:
     provider = config_value(config, "pvforecast.provider")
     if not provider:
         return [
-            "No PV forecast provider is selected, but EOS can not plan without a PV forecast. "
-            "If you have no PV system, select PVForecastImport and import a forecast of zeros."
+            ReadinessMessage(
+                N_(
+                    "No PV forecast provider is selected, but EOS can not plan without a PV "
+                    "forecast. If you have no PV system, select PVForecastImport and import a "
+                    "forecast of zeros."
+                )
+            )
         ]
     todo = _provider_requirements(config, "pvforecast", provider)
     plane_names = PLANE_REQUIREMENTS.get(provider, ())
@@ -282,7 +421,14 @@ def check_pv(config: ConfigDict, addon: bool = False) -> list[str]:
         for index, plane in enumerate(_planes(config)):
             missing = [name for name in plane_names if _is_empty(plane.get(name))]
             if missing:
-                todo.append(f"Plane {index} of {PV_PLANES} has no {', '.join(missing)}.")
+                todo.append(
+                    ReadinessMessage(
+                        N_("Plane {index} of {planes} has no {fields}."),
+                        index=index,
+                        planes=PV_PLANES,
+                        fields=", ".join(missing),
+                    )
+                )
     if provider == "PVForecastAdaptiveAkkudoktor":
         # Each plane learns from its own measurement, or all from the total
         total = config_value(config, "pvforecast.adaptive.total_measurement_key")
@@ -292,13 +438,24 @@ def check_pv(config: ConfigDict, addon: bool = False) -> list[str]:
         ]
         if _is_empty(total) and any(not plane.get("measurement_key") for plane in _planes(config)):
             todo.append(
-                "PVForecastAdaptiveAkkudoktor needs pvforecast.adaptive.total_measurement_key, "
-                f"or a measurement_key for each plane of {PV_PLANES}."
+                ReadinessMessage(
+                    N_(
+                        "PVForecastAdaptiveAkkudoktor needs "
+                        "pvforecast.adaptive.total_measurement_key, or a measurement_key for "
+                        "each plane of {planes}."
+                    ),
+                    planes=PV_PLANES,
+                )
             )
         if len(keys) != len(set(keys)) or (not _is_empty(total) and total in keys):
             todo.append(
-                f"The measurement keys of the planes in {PV_PLANES} and "
-                "pvforecast.adaptive.total_measurement_key must be distinct."
+                ReadinessMessage(
+                    N_(
+                        "The measurement keys of the planes in {planes} and "
+                        "pvforecast.adaptive.total_measurement_key must be distinct."
+                    ),
+                    planes=PV_PLANES,
+                )
             )
     if provider == "PVForecastPVNode" and _is_empty(
         config_value(config, "pvforecast.pvnode.site_id")
@@ -311,16 +468,25 @@ def check_pv(config: ConfigDict, addon: bool = False) -> list[str]:
             for plane in _planes(config)
         ):
             todo.append(
-                "PVForecastPVNode needs pvforecast.pvnode.site_id, or a plane with peakpower, "
-                f"surface_tilt and surface_azimuth in {PV_PLANES}."
+                ReadinessMessage(
+                    N_(
+                        "PVForecastPVNode needs pvforecast.pvnode.site_id, or a plane with "
+                        "peakpower, surface_tilt and surface_azimuth in {planes}."
+                    ),
+                    planes=PV_PLANES,
+                )
             )
     if provider == "PVForecastHomeAssistant":
         if not _is_empty(config_value(config, "pvforecast.homeassistant.base_url")):
             todo += _missing(config, "pvforecast.homeassistant.token")
         elif not addon:
             todo.append(
-                "EOS does not run as a Home Assistant add-on: set "
-                "pvforecast.homeassistant.base_url and pvforecast.homeassistant.token."
+                ReadinessMessage(
+                    N_(
+                        "EOS does not run as a Home Assistant add-on: set "
+                        "pvforecast.homeassistant.base_url and pvforecast.homeassistant.token."
+                    )
+                )
             )
     return todo
 
@@ -329,18 +495,22 @@ def check_weather(config: ConfigDict) -> list[str]:
     """Report what is still to do for the weather forecast."""
     provider = config_value(config, "weather.provider")
     if not provider:
-        return ["No weather provider is selected."]
+        return [ReadinessMessage(N_("No weather provider is selected."))]
     return _provider_requirements(config, "weather", provider)
 
 
 def check_prices(config: ConfigDict) -> list[str]:
     """Report what is still to do for prices, fees and the feed-in tariff."""
-    todo = []
+    todo: list[str] = []
     provider = config_value(config, "elecprice.provider")
     if not provider:
         todo.append(
-            "No electricity price provider is selected. EOS needs the price of electricity "
-            "from the grid to optimize."
+            ReadinessMessage(
+                N_(
+                    "No electricity price provider is selected. EOS needs the price of "
+                    "electricity from the grid to optimize."
+                )
+            )
         )
     else:
         todo += _provider_requirements(config, "elecprice", provider)
@@ -351,7 +521,7 @@ def check_prices(config: ConfigDict) -> list[str]:
         if provider == "ElecFeeFixed" and all(
             _is_empty(config_value(config, name)) for name in ELECFEE_FIXED_FEES
         ):
-            todo.append("ElecFeeFixed is selected, but no fee is set.")
+            todo.append(ReadinessMessage(N_("ElecFeeFixed is selected, but no fee is set.")))
 
     provider = config_value(config, "feedintariff.provider")
     if provider:
@@ -365,8 +535,12 @@ def hint_prices(config: ConfigDict) -> list[str]:
     if config_value(config, "feedintariff.provider"):
         return []
     return [
-        "No feed-in tariff provider is selected, so EOS plans with a feed-in tariff of 0. "
-        "Select one if you are paid for the energy you feed into the grid."
+        ReadinessMessage(
+            N_(
+                "No feed-in tariff provider is selected, so EOS plans with a feed-in tariff of "
+                "0. Select one if you are paid for the energy you feed into the grid."
+            )
+        )
     ]
 
 
@@ -375,7 +549,12 @@ def check_load(config: ConfigDict) -> list[str]:
     provider = config_value(config, "load.provider")
     if not provider:
         return [
-            "No load provider is selected. EOS needs a forecast of your consumption to optimize."
+            ReadinessMessage(
+                N_(
+                    "No load provider is selected. EOS needs a forecast of your consumption to "
+                    "optimize."
+                )
+            )
         ]
     todo = _provider_requirements(config, "load", provider)
     # The meter readings come from the measurement or from the control adapter.
@@ -384,8 +563,12 @@ def check_load(config: ConfigDict) -> list[str]:
         for name in ("measurement.load_emr_keys", "adapter.control.load_emr_data_keys")
     ):
         todo.append(
-            "No load meter readings are configured (measurement.load_emr_keys or "
-            "adapter.control.load_emr_data_keys)."
+            ReadinessMessage(
+                N_(
+                    "No load meter readings are configured (measurement.load_emr_keys or "
+                    "adapter.control.load_emr_data_keys)."
+                )
+            )
         )
     return todo
 
@@ -396,11 +579,15 @@ def check_devices(config: ConfigDict) -> list[str]:
         _device_ids(config, kind) for kind in ("batteries", "electric_vehicles", "home_appliances")
     ):
         return [
-            "No battery, electric vehicle or home appliance is configured, so there is "
-            "nothing EOS can schedule."
+            ReadinessMessage(
+                N_(
+                    "No battery, electric vehicle or home appliance is configured, so there is "
+                    "nothing EOS can schedule."
+                )
+            )
         ]
     # The packaged profiles are generic: the unit has to give its size
-    todo = []
+    todo: list[str] = []
     for kind, setting in (
         ("batteries", "nominal_capacity_wh"),
         ("electric_vehicles", "nominal_capacity_wh"),
@@ -410,8 +597,14 @@ def check_devices(config: ConfigDict) -> list[str]:
         for device_id, device in devices.items():
             if isinstance(device, Mapping) and device.get(f"effective_{setting}") is None:
                 todo.append(
-                    f"{device_id} has no {setting}: its profile does not give one. Set "
-                    f"profile_adjustment.{setting}, or select a profile that has it."
+                    ReadinessMessage(
+                        N_(
+                            "{device_id} has no {setting}: its profile does not give one. Set "
+                            "profile_adjustment.{setting}, or select a profile that has it."
+                        ),
+                        device_id=device_id,
+                        setting=setting,
+                    )
                 )
 
     # The planning needs an inverter, and each battery exactly one inverter
@@ -419,8 +612,12 @@ def check_devices(config: ConfigDict) -> list[str]:
     inverters = inverters if isinstance(inverters, Mapping) else {}
     if not inverters:
         todo.append(
-            "No inverter is configured. EOS needs one to plan the energy flows of PV, "
-            "battery and grid."
+            ReadinessMessage(
+                N_(
+                    "No inverter is configured. EOS needs one to plan the energy flows of PV, "
+                    "battery and grid."
+                )
+            )
         )
     batteries = _device_ids(config, "batteries")
     attached: dict[str, list[str]] = {}
@@ -430,16 +627,31 @@ def check_devices(config: ConfigDict) -> list[str]:
             continue
         if battery_id not in batteries:
             todo.append(
-                f"{inverter_id} refers to battery {battery_id}, which is not configured in "
-                "devices.batteries."
+                ReadinessMessage(
+                    N_(
+                        "{inverter_id} refers to battery {battery_id}, which is not configured "
+                        "in devices.batteries."
+                    ),
+                    inverter_id=inverter_id,
+                    battery_id=battery_id,
+                )
             )
         attached.setdefault(battery_id, []).append(inverter_id)
     for battery_id in batteries:
         if battery_id not in attached:
-            todo.append(f"{battery_id} has no inverter: set battery_id of an inverter to it.")
+            todo.append(
+                ReadinessMessage(
+                    N_("{battery_id} has no inverter: set battery_id of an inverter to it."),
+                    battery_id=battery_id,
+                )
+            )
         elif len(attached[battery_id]) > 1:
             todo.append(
-                f"{battery_id} has more than one inverter ({', '.join(attached[battery_id])})."
+                ReadinessMessage(
+                    N_("{battery_id} has more than one inverter ({inverters})."),
+                    battery_id=battery_id,
+                    inverters=", ".join(attached[battery_id]),
+                )
             )
     return todo
 
@@ -453,11 +665,25 @@ def check_measurements(config: ConfigDict) -> list[str]:
         for device_id in _device_ids(config, kind)
     ]
     if not providers:
-        devices = f" of {', '.join(device_ids)}" if device_ids else ""
+        if device_ids:
+            return [
+                ReadinessMessage(
+                    N_(
+                        "No adapter is selected, so no source for the state of charge of "
+                        "{devices} is known. Select an adapter, or make sure your own system "
+                        "sends the state of charge with PUT /v1/measurement/value."
+                    ),
+                    devices=", ".join(device_ids),
+                )
+            ]
         return [
-            "No adapter is selected, so no source for the state of charge"
-            f"{devices} is known. Select an adapter, or make sure your own system sends the "
-            "state of charge with PUT /v1/measurement/value."
+            ReadinessMessage(
+                N_(
+                    "No adapter is selected, so no source for the state of charge is known. "
+                    "Select an adapter, or make sure your own system sends the state of charge "
+                    "with PUT /v1/measurement/value."
+                )
+            )
         ]
     # The mapping of the Home Assistant adapter is checked in its own area
     return []
@@ -488,12 +714,17 @@ def check_homeassistant(config: ConfigDict, addon: bool) -> list[str]:
     if "HomeAssistant" not in providers:
         return []
 
-    todo = []
+    todo: list[str] = []
     if not addon:
         todo.append(
-            "The AEOZ application does not run as a Home Assistant add-on, so the Home Assistant "
-            "adapter cannot reach Home Assistant. Run it as an add-on, or remove HomeAssistant "
-            "from adapter.provider and send the measurements with PUT /v1/measurement/value."
+            ReadinessMessage(
+                N_(
+                    "The AEOZ application does not run as a Home Assistant add-on, so the Home "
+                    "Assistant adapter cannot reach Home Assistant. Run it as an add-on, or "
+                    "remove HomeAssistant from adapter.provider and send the measurements with "
+                    "PUT /v1/measurement/value."
+                )
+            )
         )
 
     entity_ids = config_value(config, "adapter.homeassistant.device_measurement_entity_ids")
@@ -510,14 +741,26 @@ def check_homeassistant(config: ConfigDict, addon: bool) -> list[str]:
             key = f"{device_id}-soc-factor"
             if key not in mapped:
                 todo.append(
-                    f"No Home Assistant entity is set for the state of charge of {device_id} "
-                    f"({key}) in adapter.homeassistant.device_measurement_entity_ids."
+                    ReadinessMessage(
+                        N_(
+                            "No Home Assistant entity is set for the state of charge of "
+                            "{device_id} ({key}) in "
+                            "adapter.homeassistant.device_measurement_entity_ids."
+                        ),
+                        device_id=device_id,
+                        key=key,
+                    )
                 )
 
     if _is_empty(config_value(config, "adapter.homeassistant.device_instruction_entity_ids")):
         todo.append(
-            "adapter.homeassistant.device_instruction_entity_ids is not set, so EOS writes "
-            "no instructions to Home Assistant and your automations get nothing to act on."
+            ReadinessMessage(
+                N_(
+                    "adapter.homeassistant.device_instruction_entity_ids is not set, so EOS "
+                    "writes no instructions to Home Assistant and your automations get nothing "
+                    "to act on."
+                )
+            )
         )
     return todo
 
@@ -549,4 +792,10 @@ def config_readiness(
     areas = {area: check() for area, check in checks.items()}
     hints: dict[str, list[str]] = {area: [] for area in areas}
     hints["prices"] = hint_prices(config)
-    return ConfigReadiness(ready=not any(areas.values()), areas=areas, hints=hints)
+    return ConfigReadiness(
+        ready=not any(areas.values()),
+        areas=areas,
+        hints=hints,
+        area_items=readiness_items(areas),
+        hint_items=readiness_items(hints),
+    )

@@ -9,6 +9,7 @@ from aeoz.optimization.ohmrakel42.devices.ohmrakel42thermal import (
     ThermalParams,
     fit_electric_limit,
 )
+from aeoz.optimization.ohmrakel42.ohmrakel42jit import njit
 from aeoz.optimization.ohmrakel42.ohmrakel42objective import (
     VS_EUR_PER_WH,
     VS_LOWER_WH,
@@ -239,10 +240,12 @@ def thermal_rule_heat(
         )
         heat[first:next_first] = window_heat[: next_first - first]
         if next_first < slots:
-            for slot in range(first, next_first):
-                added_temperature = (
-                    unit.dynamics_a[slot] @ added_temperature + unit.dynamics_b[slot] * heat[slot]
-                )
+            added_temperature = _advance_added_temperature(
+                unit.dynamics_a[first:next_first],
+                unit.dynamics_b[first:next_first],
+                added_temperature,
+                heat[first:next_first],
+            )
         first = next_first
     return heat
 
@@ -257,19 +260,11 @@ def _trim_heat_window(
 ) -> np.ndarray:
     """Trim the maximum heat within a seed window, including the effect of earlier heat."""
     slots = heat.size
-    # Each column gives the change in later room temperatures from one watt in that slot.
-    room_gain = np.zeros((slots, slots))
-    gain = np.zeros((unit.states, slots))
-    room_c = unheated_room_c.copy()
-    for slot, (dynamics_a, dynamics_b) in enumerate(
-        zip(unit.dynamics_a[window], unit.dynamics_b[window], strict=True)
-    ):
-        added_temperature = dynamics_a @ added_temperature
-        room_c[slot] += added_temperature[0]
-        gain[:, :slot] = dynamics_a @ gain[:, :slot]
-        gain[:, slot] = dynamics_b
-        room_gain[slot, : slot + 1] = gain[0, : slot + 1]
-    room_c += np.einsum("ij,j->i", room_gain, heat)
+    room_gain, added_room_c = _window_room_gain(
+        unit.dynamics_a[window], unit.dynamics_b[window], added_temperature
+    )
+    room_c = unheated_room_c + added_room_c
+    room_c += _room_response(room_gain, heat)
     minimum = np.minimum(target, room_c)
     for slot in range(slots):
         if heat[slot] <= RUN_TOLERANCE_W:
@@ -282,6 +277,94 @@ def _trim_heat_window(
         room_c[slot:] -= removable * response
     heat[heat <= RUN_TOLERANCE_W] = 0.0
     return heat
+
+
+# The products of the heat seed are loops that sum in a fixed order, as ``thermal_step``: the
+# ``@`` operator and ``np.einsum`` call BLAS, whose kernels sum in other orders on other CPUs.
+
+
+@njit
+def _advance_added_temperature(
+    dynamics_a: np.ndarray, dynamics_b: np.ndarray, added_temperature: np.ndarray, heat: np.ndarray
+) -> np.ndarray:
+    """Return the temperature changes from earlier heat after the given slots.
+
+    Args:
+        dynamics_a: ``(slots, n, n)`` transition matrices of the slots.
+        dynamics_b: ``(slots, n)`` heat input vectors of the slots [K/W].
+        added_temperature: Temperature changes at the start of the first slot [K].
+        heat: Heat of the slots [W].
+
+    Returns:
+        The temperature changes at the end of the last slot [K].
+    """
+    states = added_temperature.shape[0]
+    current = added_temperature.copy()
+    following = np.empty(states)
+    for slot in range(heat.shape[0]):
+        for i in range(states):
+            value = 0.0
+            for j in range(states):
+                value += dynamics_a[slot, i, j] * current[j]
+            following[i] = value + dynamics_b[slot, i] * heat[slot]
+        current, following = following, current
+    return current
+
+
+@njit
+def _window_room_gain(
+    dynamics_a: np.ndarray, dynamics_b: np.ndarray, added_temperature: np.ndarray
+) -> tuple[np.ndarray, np.ndarray]:
+    """Return the room response to the heat of a seed window and to the earlier heat.
+
+    Args:
+        dynamics_a: ``(slots, n, n)`` transition matrices of the window.
+        dynamics_b: ``(slots, n)`` heat input vectors of the window [K/W].
+        added_temperature: Temperature changes from earlier heat at the start of the window [K].
+
+    Returns:
+        ``(room_gain, added_room_c)``: ``room_gain[s, k]`` is the change of the room temperature
+        at the end of slot ``s`` from one watt in slot ``k <= s`` [K/W], ``added_room_c[s]`` the
+        change from the earlier heat [K].
+    """
+    slots = dynamics_b.shape[0]
+    states = added_temperature.shape[0]
+    room_gain = np.zeros((slots, slots))
+    added_room_c = np.zeros(slots)
+    gain = np.zeros((states, slots))
+    current = added_temperature.copy()
+    column = np.empty(states)
+    for slot in range(slots):
+        for i in range(states):
+            value = 0.0
+            for j in range(states):
+                value += dynamics_a[slot, i, j] * current[j]
+            column[i] = value
+        current[:] = column
+        added_room_c[slot] = current[0]
+        for earlier in range(slot):
+            for i in range(states):
+                value = 0.0
+                for j in range(states):
+                    value += dynamics_a[slot, i, j] * gain[j, earlier]
+                column[i] = value
+            gain[:, earlier] = column
+        gain[:, slot] = dynamics_b[slot]
+        room_gain[slot, : slot + 1] = gain[0, : slot + 1]
+    return room_gain, added_room_c
+
+
+@njit
+def _room_response(room_gain: np.ndarray, heat: np.ndarray) -> np.ndarray:
+    """Return the room temperature changes from the heat of a window [K], see ``_window_room_gain``."""
+    slots = heat.shape[0]
+    response = np.zeros(slots)
+    for slot in range(slots):
+        value = 0.0
+        for earlier in range(slot + 1):
+            value += room_gain[slot, earlier] * heat[earlier]
+        response[slot] = value
+    return response
 
 
 def secure_full_charge(

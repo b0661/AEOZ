@@ -12,6 +12,8 @@ from collections import OrderedDict
 from dataclasses import dataclass, field
 from typing import Any, MutableMapping
 
+from aeoz.applications.aeozdash.translation import N_
+
 #: Session key of the visitor id.
 VISITOR_SESSION_KEY = "aeozdash_visitor"
 
@@ -20,7 +22,7 @@ MAX_VISITORS = 256
 
 #: Parts of the Configuration page a visitor can show or hide, with their labels.
 CONFIG_RENDERERS: dict[str, str] = {
-    "config-visible-read-only": "Configuration (read-only)",
+    "config-visible-read-only": N_("Configuration (read-only)"),
 }
 
 

@@ -90,6 +90,7 @@ from aeoz.applications.aeozdash.components import (
     Success,
 )
 from aeoz.applications.aeozdash.context import request_url_for
+from aeoz.applications.aeozdash.translation import N_, tr
 from aeoz.devices.profile.batteryprofile import (
     BatteryProfile,
     BatteryProfileSettings,
@@ -117,9 +118,11 @@ EDITOR_FORM_ID = "profile-editor"
 
 # Profile kinds of the page: kind -> (label, default profile, document type).
 PROFILE_KINDS: dict[str, tuple[str, str, type[ProfileDocument[Any]]]] = {
-    "battery": ("Battery", "generic-lfp", BatteryProfileSettings),
-    "inverter": ("Inverter", "generic-hybrid", InverterProfileSettings),
+    "battery": (N_("Battery"), "generic-lfp", BatteryProfileSettings),
+    "inverter": (N_("Inverter"), "generic-hybrid", InverterProfileSettings),
 }
+# Names of the profile kinds within a sentence, e.g. "No battery profiles available."
+KIND_NAMES: dict[str, str] = {"battery": N_("battery"), "inverter": N_("inverter")}
 DEFAULT_KIND = "battery"
 
 # Plot heights [px], kept low for a condensed page.
@@ -154,51 +157,53 @@ SHARE_URL_MAX_LENGTH = 8000
 
 # Efficiency curves of a profile document: (document key, label, color).
 EFFICIENCY_CURVES: tuple[tuple[str, str, str], ...] = (
-    ("charge_efficiency", "Charge", "#2b83ba"),
-    ("discharge_efficiency", "Discharge", "#d7191c"),
+    ("charge_efficiency", N_("Charge"), "#2b83ba"),
+    ("discharge_efficiency", N_("Discharge"), "#d7191c"),
 )
+# Names of the efficiency curves within a sentence, e.g. "No charge efficiency curve".
+CURVE_NAMES = {"charge_efficiency": N_("charge"), "discharge_efficiency": N_("discharge")}
 # The plot extends this much beyond the last breakpoint, to show the out-of-range behavior.
 EFFICIENCY_PLOT_MARGIN = 0.25
 
 # Fields shown in the summary: (document key, label, unit).
 SUMMARY_FIELDS: tuple[tuple[str, str, str], ...] = (
-    ("battery_model", "Model", ""),
-    ("scale_efficiency_curves", "Scale losses from one efficiency", ""),
-    ("chemistry", "Chemistry", ""),
-    ("nominal_capacity_wh", "Nominal capacity", "Wh"),
-    ("efficiency_reference_capacity_wh", "Reference capacity for efficiency", "Wh"),
-    ("nominal_voltage_v", "Nominal voltage", "V"),
-    ("max_charge_power_w", "Max. charge power", "W"),
-    ("max_discharge_power_w", "Max. discharge power", "W"),
-    ("technical_min_soc_percent", "Technical min. SoC", "%"),
-    ("technical_max_soc_percent", "Technical max. SoC", "%"),
-    ("full_charge_interval_days", "Full charge interval", "d"),
-    ("full_charge_detect_percentage", "Full charge detected from", "%"),
+    ("battery_model", N_("Model"), ""),
+    ("scale_efficiency_curves", N_("Scale losses from one efficiency"), ""),
+    ("chemistry", N_("Chemistry"), ""),
+    ("nominal_capacity_wh", N_("Nominal capacity"), "Wh"),
+    ("efficiency_reference_capacity_wh", N_("Reference capacity for efficiency"), "Wh"),
+    ("nominal_voltage_v", N_("Nominal voltage"), "V"),
+    ("max_charge_power_w", N_("Max. charge power"), "W"),
+    ("max_discharge_power_w", N_("Max. discharge power"), "W"),
+    ("technical_min_soc_percent", N_("Technical min. SoC"), "%"),
+    ("technical_max_soc_percent", N_("Technical max. SoC"), "%"),
+    ("full_charge_interval_days", N_("Full charge interval"), "d"),
+    ("full_charge_detect_percentage", N_("Full charge detected from"), "%"),
 )
 
 # Fields shown in the summary of an inverter profile: (document key, label, unit).
 INVERTER_SUMMARY_FIELDS: tuple[tuple[str, str, str], ...] = (
-    ("inverter_model", "Model", ""),
-    ("scale_efficiency_curves", "Scale losses from one efficiency", ""),
-    ("nominal_power_w", "Nominal power", "W"),
-    ("standby_power_w", "Standby power", "W"),
-    ("max_ac_charge_power_w", "Max. AC charge power", "W"),
-    ("ac_charge_limits_total_charge", "AC charge limit also limits PV charging", ""),
+    ("inverter_model", N_("Model"), ""),
+    ("scale_efficiency_curves", N_("Scale losses from one efficiency"), ""),
+    ("nominal_power_w", N_("Nominal power"), "W"),
+    ("standby_power_w", N_("Standby power"), "W"),
+    ("max_ac_charge_power_w", N_("Max. AC charge power"), "W"),
+    ("ac_charge_limits_total_charge", N_("AC charge limit also limits PV charging"), ""),
 )
 # Efficiency curves of an inverter profile document: (document key, label, color).
 INVERTER_EFFICIENCY_CURVES: tuple[tuple[str, str, str], ...] = (
-    ("dc_to_ac_efficiency", "DC→AC (discharge)", "#d7191c"),
-    ("ac_to_dc_efficiency", "AC→DC (grid charge)", "#2b83ba"),
+    ("dc_to_ac_efficiency", N_("DC→AC (discharge)"), "#d7191c"),
+    ("ac_to_dc_efficiency", N_("AC→DC (grid charge)"), "#2b83ba"),
 )
 
 
 def _entry_label(entry: dict[str, Any]) -> str:
     """Label of a profile in the selection."""
     if entry["source"] == "package":
-        return f"{entry['name']} (packaged)"
+        return tr("{name} (packaged)", name=entry["name"])
     if entry["packaged"]:
-        return f"{entry['name']} (user, overrides packaged)"
-    return f"{entry['name']} (user)"
+        return tr("{name} (user, overrides packaged)", name=entry["name"])
+    return tr("{name} (user)", name=entry["name"])
 
 
 def _format_value(value: Any, unit: str) -> str:
@@ -229,7 +234,7 @@ def ProfileSection(
 def _summary_item(label: str, value: Any) -> Div:
     """One compact label/value pair in the profile summary."""
     return Div(
-        P(label, cls="text-xs text-muted-foreground leading-tight"),
+        P(tr(label), cls="text-xs text-muted-foreground leading-tight"),
         P(str(value), cls="text-sm font-medium leading-tight"),
         cls="min-w-0 px-3 py-2 border -mt-px -ml-px",
     )
@@ -257,12 +262,12 @@ def ProfileSummary(document: dict[str, Any]) -> Div:
     items.extend(
         [
             (
-                "Charge temperature",
+                tr("Charge temperature"),
                 f"{_format_value(cutoffs.get('charge_allowed_below_degC'), 'degC')} – "
                 f"{_format_value(cutoffs.get('charge_allowed_above_degC'), 'degC')}",
             ),
             (
-                "Discharge temperature",
+                tr("Discharge temperature"),
                 f"{_format_value(cutoffs.get('discharge_allowed_below_degC'), 'degC')} – "
                 f"{_format_value(cutoffs.get('discharge_allowed_above_degC'), 'degC')}",
             ),
@@ -279,7 +284,7 @@ def LimitMapTable(title: str, document: dict[str, Any], key: str) -> Div:
     values = (document.get(key) or {}).get("values") or []
     unit = (document.get("units") or {}).get("limit", "")
     if not temperatures or not socs or len(values) != len(temperatures):
-        return Div(H4(title), P("No limit map to show."))
+        return Div(H4(title), P(tr("No limit map to show.")))
     return Div(
         H4(f"{title} [{unit}]"),
         Div(
@@ -303,8 +308,8 @@ def LimitMapTable(title: str, document: dict[str, Any], key: str) -> Div:
 HEATMAP_TEMPERATURE_RESOLUTION_DEGC: float = 0.1
 
 LIMIT_MAPS: tuple[tuple[str, str, str], ...] = (
-    ("charge_map", "charge_limit_crate", "Charge limit"),
-    ("discharge_map", "discharge_limit_crate", "Discharge limit"),
+    ("charge_map", "charge_limit_crate", N_("Charge limit")),
+    ("discharge_map", "discharge_limit_crate", N_("Discharge limit")),
 )
 
 
@@ -365,9 +370,9 @@ def LimitHeatMap(
         palette=Viridis256, low=0.0, high=high, nan_color="#555555" if dark else "#c8c8c8"
     )
     plot = create_figure(
-        title=f"{title} [{unit}] (as evaluated by EOS)",
+        title=tr("{title} [{unit}] (as evaluated by EOS)", title=title, unit=unit),
         x_axis_label="SoC [%]",
-        y_axis_label="Temperature [degC]",
+        y_axis_label=tr("Temperature [degC]"),
         x_range=(image["x"], image["x"] + image["dw"]),
         y_range=(image["y"], image["y"] + image["dh"]),
         sizing_mode="stretch_width",
@@ -390,8 +395,8 @@ def LimitHeatMap(
             renderers=[image_renderer],
             tooltips=[
                 ("SoC", "$x{0} %"),
-                ("temperature", "$y{0.0} degC"),
-                (f"limit [{unit}]", "@image{0.00}"),
+                (tr("temperature"), "$y{0.0} degC"),
+                (tr("limit [{unit}]", unit=unit), "@image{0.00}"),
             ],
         )
     )
@@ -420,8 +425,8 @@ def LimitHeatMap(
             HoverTool(
                 renderers=[point_renderer],
                 tooltips=[
-                    ("breakpoint", "@soc %, @temperature degC"),
-                    (f"limit [{unit}]", "@value"),
+                    (tr("breakpoint"), "@soc %, @temperature degC"),
+                    (tr("limit [{unit}]", unit=unit), "@value"),
                 ],
             )
         )
@@ -438,9 +443,9 @@ def LimitMaps(document: dict[str, Any], dark: bool = False, open: bool = True) -
     compile (e.g. while editing) is reported instead of drawn.
     """
     tables = Details(
-        Summary("Breakpoint values", cls="cursor-pointer"),
+        Summary(tr("Breakpoint values"), cls="cursor-pointer"),
         Grid(
-            *(LimitMapTable(label, document, key) for _, key, label in LIMIT_MAPS),
+            *(LimitMapTable(tr(label), document, key) for _, key, label in LIMIT_MAPS),
             cols_max=2,
         ),
     )
@@ -448,8 +453,8 @@ def LimitMaps(document: dict[str, Any], dark: bool = False, open: bool = True) -
         profile = BatteryProfileSettings.model_validate(document).to_limits()
     except ValueError as exc:
         return ProfileSection(
-            "Charge and discharge limits",
-            Error(f"The limit maps can not be compiled: {exc}"),
+            tr("Charge and discharge limits"),
+            Error(tr("The limit maps can not be compiled: {exc}", exc=exc)),
             tables,
             open=open,
             data_profile_section=SECTION_LIMITS,
@@ -460,18 +465,20 @@ def LimitMaps(document: dict[str, Any], dark: bool = False, open: bool = True) -
     finite = [grid[np.isfinite(grid)] for grid in grids]
     high = max((float(values.max()) for values in finite if values.size), default=1.0) or 1.0
     return ProfileSection(
-        "Charge and discharge limits",
+        tr("Charge and discharge limits"),
         Grid(
             *(
-                LimitHeatMap(profile, document, attribute, key, label, high, dark)
+                LimitHeatMap(profile, document, attribute, key, tr(label), high, dark)
                 for attribute, key, label in LIMIT_MAPS
             ),
             cols_max=2,
         ),
         P(
-            "Colors: the limit EOS uses at each SoC and temperature (both maps share the color "
-            "scale). Gray: the direction is inhibited (hard temperature cutoff). Circles: the "
-            "breakpoints of the profile document.",
+            tr(
+                "Colors: the limit EOS uses at each SoC and temperature (both maps share the color "
+                "scale). Gray: the direction is inhibited (hard temperature cutoff). Circles: the "
+                "breakpoints of the profile document."
+            ),
             cls=HINT_CLS,
         ),
         tables,
@@ -521,16 +528,13 @@ def efficiency_glyphs(curve: EfficiencyCurve, c_rate_max: float) -> dict[str, An
 
 def _interpolation_label(curve: EfficiencyCurve) -> str:
     mode = {
-        EfficiencyInterpolation.LINEAR: "linear",
-        EfficiencyInterpolation.NEAREST: "nearest",
-        EfficiencyInterpolation.NONE: "breakpoints only",
+        EfficiencyInterpolation.LINEAR: N_("linear"),
+        EfficiencyInterpolation.NEAREST: N_("nearest"),
+        EfficiencyInterpolation.NONE: N_("breakpoints only"),
     }[curve.interpolation]
-    outside = (
-        "clamped"
-        if curve.out_of_range_behavior == OutOfRangeBehavior.CLAMP_TO_NEAREST
-        else "rejected"
-    )
-    return f"{mode}, out of range {outside}"
+    if curve.out_of_range_behavior == OutOfRangeBehavior.CLAMP_TO_NEAREST:
+        return tr("{mode}, out of range clamped", mode=tr(mode))
+    return tr("{mode}, out of range rejected", mode=tr(mode))
 
 
 def EfficiencyPlot(document: dict[str, Any], dark: bool = False, open: bool = True) -> Any:
@@ -547,18 +551,30 @@ def EfficiencyPlot(document: dict[str, Any], dark: bool = False, open: bool = Tr
         if raw is None:
             notes.append(
                 Error(
-                    f"No {label.lower()} efficiency curve: the profile requires "
-                    f"'{key}' and cannot be saved without it."
+                    tr(
+                        "No {curve} efficiency curve: the profile requires '{key}' and cannot be "
+                        "saved without it.",
+                        curve=tr(CURVE_NAMES[key]),
+                        key=key,
+                    )
                 )
             )
             continue
         try:
             curves.append((label, color, EfficiencyCurve.model_validate(raw)))
         except ValueError as exc:
-            notes.append(Error(f"Invalid {label.lower()} efficiency curve: {exc}"))
+            notes.append(
+                Error(
+                    tr(
+                        "Invalid {curve} efficiency curve: {error}",
+                        curve=tr(CURVE_NAMES[key]),
+                        error=exc,
+                    )
+                )
+            )
     if not curves:
         return ProfileSection(
-            "Efficiency", *notes, open=open, data_profile_section=SECTION_EFFICIENCY
+            tr("Efficiency"), *notes, open=open, data_profile_section=SECTION_EFFICIENCY
         )
 
     c_rate_max = max(curve.c_rate[-1] for _, _, curve in curves) * (1.0 + EFFICIENCY_PLOT_MARGIN)
@@ -568,15 +584,15 @@ def EfficiencyPlot(document: dict[str, Any], dark: bool = False, open: bool = Tr
     tooltips = [
         ("", "@label"),
         ("C-rate", "@c_rate{0.00} C"),
-        ("efficiency", "@efficiency_pct{0.0} %"),
+        (tr("efficiency"), "@efficiency_pct{0.0} %"),
     ]
     if capacity_wh:
-        tooltips.insert(2, ("power", "@power_w{0} W"))
+        tooltips.insert(2, (tr("power"), "@power_w{0} W"))
 
     plot = create_figure(
-        title="Battery efficiency versus C-rate (as evaluated by EOS)",
+        title=tr("Battery efficiency versus C-rate (as evaluated by EOS)"),
         x_axis_label="C-rate [1/h]",
-        y_axis_label="Efficiency [%]",
+        y_axis_label=tr("Efficiency [%]"),
         x_range=(0.0, c_rate_max),
         sizing_mode="stretch_width",
         height=CURVE_PLOT_HEIGHT_PX,
@@ -585,7 +601,7 @@ def EfficiencyPlot(document: dict[str, Any], dark: bool = False, open: bool = Tr
     point_renderers: list[DataRenderer] = []
     for label, color, curve in curves:
         glyphs = efficiency_glyphs(curve, c_rate_max)
-        legend = f"{label} ({_interpolation_label(curve)})"
+        legend = f"{tr(label)} ({_interpolation_label(curve)})"
         glyph, xs, ys = glyphs["inside"]
         ys_pct = [100.0 * y for y in ys]
         if glyph == "line":
@@ -608,7 +624,7 @@ def EfficiencyPlot(document: dict[str, Any], dark: bool = False, open: bool = Tr
                 "c_rate": pxs,
                 "efficiency_pct": [100.0 * y for y in pys],
                 "power_w": [c * capacity_wh for c in pxs] if capacity_wh else [None] * len(pxs),
-                "label": [label] * len(pxs),
+                "label": [tr(label)] * len(pxs),
             }
         )
         point_renderers.append(
@@ -622,12 +638,19 @@ def EfficiencyPlot(document: dict[str, Any], dark: bool = False, open: bool = Tr
     plot.toolbar.autohide = True
     bokey_apply_theme_to_plot(plot, dark)
     return ProfileSection(
-        "Efficiency",
+        tr("Efficiency"),
         Bokeh(plot),
         P(
-            "Dashed: C-rates outside the curve, clamped to its end value. Hover over a "
-            "breakpoint for its values"
-            + (f" (power for {capacity_wh} Wh)." if capacity_wh else "."),
+            tr(
+                "Dashed: C-rates outside the curve, clamped to its end value. Hover over a "
+                "breakpoint for its values (power for {capacity} Wh).",
+                capacity=capacity_wh,
+            )
+            if capacity_wh
+            else tr(
+                "Dashed: C-rates outside the curve, clamped to its end value. Hover over a "
+                "breakpoint for its values."
+            ),
             cls=HINT_CLS,
         ),
         *notes,
@@ -671,12 +694,19 @@ def InverterSummary(document: dict[str, Any]) -> Div:
     items: list[tuple[str, Any]] = []
     for key, label, unit in INVERTER_SUMMARY_FIELDS:
         value = document.get(key)
-        text = ("yes" if value else "no") if isinstance(value, bool) else _format_value(value, unit)
+        text = (
+            (tr("yes") if value else tr("no"))
+            if isinstance(value, bool)
+            else _format_value(value, unit)
+        )
         items.append((label, text))
     fraction = _derating_fraction(document, INVERTER_DEFAULT_TEMPERATURE_DEGC)
     items.append(
         (
-            f"Power at {INVERTER_DEFAULT_TEMPERATURE_DEGC:g} degC",
+            tr(
+                "Power at {temperature} degC",
+                temperature=format(INVERTER_DEFAULT_TEMPERATURE_DEGC, "g"),
+            ),
             "-" if fraction is None else f"{100.0 * fraction:.0f} %",
         )
     )
@@ -693,15 +723,17 @@ def InverterEfficiencyPlot(document: dict[str, Any], dark: bool = False, open: b
     for key, label, color in INVERTER_EFFICIENCY_CURVES:
         raw = document.get(key)
         if raw is None:
-            notes.append(Error(f"The {label} efficiency curve is missing."))
+            notes.append(Error(tr("The {curve} efficiency curve is missing.", curve=tr(label))))
             continue
         try:
             curves.append((label, color, InverterEfficiencyCurve.model_validate(raw)))
         except ValueError as exc:
-            notes.append(Error(f"Invalid {label} efficiency curve: {exc}"))
+            notes.append(
+                Error(tr("Invalid {curve} efficiency curve: {error}", curve=tr(label), error=exc))
+            )
     if not curves:
         return ProfileSection(
-            "Efficiency", *notes, open=open, data_profile_section=SECTION_EFFICIENCY
+            tr("Efficiency"), *notes, open=open, data_profile_section=SECTION_EFFICIENCY
         )
 
     x_max = max(1.0, max(curve.load_fraction[-1] for _, _, curve in curves)) * (
@@ -710,15 +742,15 @@ def InverterEfficiencyPlot(document: dict[str, Any], dark: bool = False, open: b
     nominal_power_w = document.get("nominal_power_w")
     tooltips = [
         ("", "@label"),
-        ("load fraction", "@load_fraction{0.00}"),
-        ("efficiency", "@efficiency_pct{0.0} %"),
+        (tr("load fraction"), "@load_fraction{0.00}"),
+        (tr("efficiency"), "@efficiency_pct{0.0} %"),
     ]
     if nominal_power_w:
-        tooltips.insert(2, ("AC power", "@power_w{0} W"))
+        tooltips.insert(2, (tr("AC power"), "@power_w{0} W"))
     plot = create_figure(
-        title="Inverter efficiency versus load fraction (as evaluated by EOS)",
-        x_axis_label="Load fraction (AC power / nominal power)",
-        y_axis_label="Efficiency [%]",
+        title=tr("Inverter efficiency versus load fraction (as evaluated by EOS)"),
+        x_axis_label=tr("Load fraction (AC power / nominal power)"),
+        y_axis_label=tr("Efficiency [%]"),
         x_range=(0.0, x_max),
         sizing_mode="stretch_width",
         height=CURVE_PLOT_HEIGHT_PX,
@@ -728,7 +760,7 @@ def InverterEfficiencyPlot(document: dict[str, Any], dark: bool = False, open: b
     for label, color, curve in curves:
         xs = list(curve.load_fraction)
         ys = [100.0 * y for y in curve.efficiency]
-        plot.line(xs, ys, color=color, line_width=2, legend_label=label)
+        plot.line(xs, ys, color=color, line_width=2, legend_label=tr(label))
         for seg_x, seg_y in _clamped_segments(xs, ys, 0.0, x_max):
             plot.line(
                 seg_x,
@@ -737,7 +769,7 @@ def InverterEfficiencyPlot(document: dict[str, Any], dark: bool = False, open: b
                 line_width=2,
                 line_dash="dashed",
                 line_alpha=0.6,
-                legend_label=label,
+                legend_label=tr(label),
             )
         source = ColumnDataSource(
             {
@@ -746,7 +778,7 @@ def InverterEfficiencyPlot(document: dict[str, Any], dark: bool = False, open: b
                 "power_w": [x * nominal_power_w for x in xs]
                 if nominal_power_w
                 else [None] * len(xs),
-                "label": [label] * len(xs),
+                "label": [tr(label)] * len(xs),
             }
         )
         point_renderers.append(
@@ -756,17 +788,19 @@ def InverterEfficiencyPlot(document: dict[str, Any], dark: bool = False, open: b
                 source=source,
                 size=8,
                 color=color,
-                legend_label=label,
+                legend_label=tr(label),
             )
         )
     plot.add_tools(HoverTool(renderers=point_renderers, tooltips=tooltips))
     _style_legend(plot, dark)
     return ProfileSection(
-        "Efficiency",
+        tr("Efficiency"),
         Bokeh(plot),
         P(
-            "Linear between the breakpoints. Dashed: load fractions outside the curve, "
-            "clamped to its end value.",
+            tr(
+                "Linear between the breakpoints. Dashed: load fractions outside the curve, "
+                "clamped to its end value."
+            ),
             cls=HINT_CLS,
         ),
         *notes,
@@ -780,8 +814,8 @@ def DeratingPlot(document: dict[str, Any], dark: bool = False, open: bool = True
     raw = document.get("power_derating")
     if raw is None:
         return ProfileSection(
-            "Power derating",
-            P("No power derating: the full nominal power applies at every temperature."),
+            tr("Power derating"),
+            P(tr("No power derating: the full nominal power applies at every temperature.")),
             open=open,
             data_profile_section=SECTION_DERATING,
         )
@@ -789,8 +823,8 @@ def DeratingPlot(document: dict[str, Any], dark: bool = False, open: bool = True
         derating = PowerDeratingCurve.model_validate(raw)
     except ValueError as exc:
         return ProfileSection(
-            "Power derating",
-            Error(f"Invalid power derating: {exc}"),
+            tr("Power derating"),
+            Error(tr("Invalid power derating: {exc}", exc=exc)),
             open=open,
             data_profile_section=SECTION_DERATING,
         )
@@ -800,9 +834,9 @@ def DeratingPlot(document: dict[str, Any], dark: bool = False, open: bool = True
     x_min = min(xs[0], INVERTER_DEFAULT_TEMPERATURE_DEGC) - 10.0
     x_max = max(xs[-1], INVERTER_DEFAULT_TEMPERATURE_DEGC) + 10.0
     plot = create_figure(
-        title="Allowed power versus ambient temperature (as evaluated by EOS)",
-        x_axis_label="Ambient temperature [degC]",
-        y_axis_label="Allowed power [% of nominal]",
+        title=tr("Allowed power versus ambient temperature (as evaluated by EOS)"),
+        x_axis_label=tr("Ambient temperature [degC]"),
+        y_axis_label=tr("Allowed power [% of nominal]"),
         x_range=(x_min, x_max),
         y_range=(0.0, 105.0),
         sizing_mode="stretch_width",
@@ -810,7 +844,7 @@ def DeratingPlot(document: dict[str, Any], dark: bool = False, open: bool = True
         tools="pan,wheel_zoom,box_zoom,reset,save",
     )
     color = "#1a9641"
-    plot.line(xs, ys, color=color, line_width=2, legend_label="Derating")
+    plot.line(xs, ys, color=color, line_width=2, legend_label=tr("Derating"))
     for seg_x, seg_y in _clamped_segments(xs, ys, x_min, x_max):
         plot.line(
             seg_x,
@@ -819,14 +853,17 @@ def DeratingPlot(document: dict[str, Any], dark: bool = False, open: bool = True
             line_width=2,
             line_dash="dashed",
             line_alpha=0.6,
-            legend_label="Derating",
+            legend_label=tr("Derating"),
         )
     source = ColumnDataSource({"temperature": xs, "power_pct": ys})
     points = plot.scatter("temperature", "power_pct", source=source, size=8, color=color)
     plot.add_tools(
         HoverTool(
             renderers=[points],
-            tooltips=[("temperature", "@temperature{0.0} degC"), ("power", "@power_pct{0} %")],
+            tooltips=[
+                (tr("temperature"), "@temperature{0.0} degC"),
+                (tr("power"), "@power_pct{0} %"),
+            ],
         )
     )
     plot.add_layout(
@@ -840,12 +877,15 @@ def DeratingPlot(document: dict[str, Any], dark: bool = False, open: bool = True
     )
     _style_legend(plot, dark)
     return ProfileSection(
-        "Power derating",
+        tr("Power derating"),
         Bokeh(plot),
         P(
-            f"Dotted: {INVERTER_DEFAULT_TEMPERATURE_DEGC:g} degC, the temperature EOS assumes "
-            "without a measurement of '<device_id>-temperature-degc'. Dashed: temperatures "
-            "outside the curve, clamped to its end value.",
+            tr(
+                "Dotted: {temperature} degC, the temperature EOS assumes without a measurement "
+                "of '<device_id>-temperature-degc'. Dashed: temperatures outside the curve, "
+                "clamped to its end value.",
+                temperature=format(INVERTER_DEFAULT_TEMPERATURE_DEGC, "g"),
+            ),
             cls=HINT_CLS,
         ),
         open=open,
@@ -895,7 +935,7 @@ def editor_open(data: dict[str, Any]) -> bool:
 def EditButton(kind: str, editing: bool) -> Any:
     """Toolbar button that opens or closes the editor of the selected profile."""
     return ConfigButton(
-        "Close editor" if editing else "Edit",
+        tr("Close editor") if editing else tr("Edit"),
         hx_post=request_url_for(PAGE_PATH),
         hx_target="#page-content",
         hx_swap="innerHTML",
@@ -940,13 +980,14 @@ def ProfileEditor(
     is_user = entry is not None and entry["source"] == "user"
     overrides_packaged = entry is not None and entry["packaged"]
     if entry is None or is_user:
-        save_hint = f"Save to the user profile '{name}'."
+        save_hint = tr("Save to the user profile '{name}'.", name=name)
     else:
-        save_hint = (
-            f"'{name}' is packaged with EOS and read only: saving stores a user profile of the "
-            "same name that overrides it."
+        save_hint = tr(
+            "'{name}' is packaged with EOS and read only: saving stores a user profile of the "
+            "same name that overrides it.",
+            name=name,
         )
-    delete_label = "Revert to packaged" if overrides_packaged else "Delete"
+    delete_label = tr("Revert to packaged") if overrides_packaged else tr("Delete")
 
     def action_button(label: str, action: str, **kwargs: Any) -> Any:
         return ConfigButton(
@@ -959,24 +1000,35 @@ def ProfileEditor(
             **kwargs,
         )
 
-    buttons: list[Any] = [action_button("Preview", "preview"), action_button("Save", "save")]
+    buttons: list[Any] = [
+        action_button(tr("Preview"), "preview"),
+        action_button(tr("Save"), "save"),
+    ]
     if is_user:
         buttons.append(
             action_button(
                 delete_label,
                 "delete",
                 hx_confirm=(
-                    f"Revert '{name}' to the packaged profile?"
+                    tr("Revert '{name}' to the packaged profile?", name=name)
                     if overrides_packaged
-                    else f"Delete the {PROFILE_KINDS[kind][0].lower()} profile '{name}'?"
+                    else tr(
+                        "Delete the {kind_label} profile '{name}'?",
+                        kind_label=tr(KIND_NAMES[kind]),
+                        name=name,
+                    )
                 ),
             )
         )
     return Div(
-        H4(f"Edit '{name}'", cls="text-base"),
+        H4(tr("Edit '{name}'", name=name), cls="text-base"),
         P(
-            f"{save_hint} Preview updates the summary and plots without saving; saved "
-            "profiles apply at once, also to running device controllers.",
+            save_hint,
+            " ",
+            tr(
+                "Preview updates the summary and plots without saving; saved "
+                "profiles apply at once, also to running device controllers."
+            ),
             cls=HINT_CLS,
         ),
         Form(
@@ -992,11 +1044,11 @@ def ProfileEditor(
                 *buttons,
                 Input(
                     name="new_name",
-                    placeholder="new profile name",
+                    placeholder=tr("new profile name"),
                     cls="uk-input w-64",
                 ),
-                action_button("Save as", "save_as"),
-                action_button("Close", "close"),
+                action_button(tr("Save as"), "save_as"),
+                action_button(tr("Close"), "close"),
                 cls="flex flex-wrap items-center gap-2",
             ),
             id=EDITOR_FORM_ID,
@@ -1049,9 +1101,9 @@ def ProfileJson(name: str, document: dict[str, Any], preview: bool, open: bool =
     highlight.js setup of AEOZdash, as for the JSON values of the configuration.
     """
     title = (
-        f"Preview of '{name}' as JSON (not saved)"
+        tr("Preview of '{name}' as JSON (not saved)", name=name)
         if preview
-        else f"Stored profile '{name}' as JSON"
+        else tr("Stored profile '{name}' as JSON", name=name)
     )
     return ProfileSection(title, JsonView(document), open=open, data_profile_section=SECTION_JSON)
 
@@ -1069,21 +1121,21 @@ def ShareButton(kind: str, name: str, document: dict[str, Any], preview: bool) -
     """
     url, includes_document = share_issue_url(kind, name, document)
     if not includes_document:
-        hint = (
+        hint = tr(
             "The profile is too large to include automatically. Copy it from the JSON view "
             "and paste it into the GitHub issue."
         )
     elif preview:
-        hint = "Opens a GitHub issue containing the previewed, unsaved profile."
+        hint = tr("Opens a GitHub issue containing the previewed, unsaved profile.")
     else:
-        hint = "Opens a GitHub issue containing this profile."
+        hint = tr("Opens a GitHub issue containing this profile.")
     link = A(
-        "Share",
+        tr("Share"),
         href=url,
         target="_blank",
         rel="noopener noreferrer",
         title=hint,
-        aria_label=f"Share on GitHub. {hint}",
+        aria_label=tr("Share on GitHub. {hint}", hint=hint),
         # Same size as the Edit button next to it (ConfigButton).
         cls=f"px-4 py-2 rounded {ButtonT.primary}",
     )
@@ -1099,11 +1151,12 @@ def profile_name_error(name: str) -> Optional[str]:
     like 'vendor/model' gets a clear message instead of a path EOS does not route.
     """
     if name in RESERVED_PROFILE_NAMES:
-        return f"The profile name '{name}' is reserved."
+        return tr("The profile name '{name}' is reserved.", name=name)
     if not PROFILE_NAME_PATTERN.fullmatch(name):
-        return (
-            f"Invalid profile name '{name}': use letters, digits, '.', '_' and '-', "
-            "starting with a letter or digit (at most 100 characters)."
+        return tr(
+            "Invalid profile name '{name}': use letters, digits, '.', '_' and '-', "
+            "starting with a letter or digit (at most 100 characters).",
+            name=name,
         )
     return None
 
@@ -1122,8 +1175,8 @@ def _apply_action(
     action = data.get("action")
     name = str(data.get("profile_name") or "").strip()
     text = str(data.get("document") or "")
-    label, _, document_type = PROFILE_KINDS[kind]
-    label = label.lower()
+    _, _, document_type = PROFILE_KINDS[kind]
+    label = tr(KIND_NAMES[kind])
 
     if action == "kind":
         return None, None, None
@@ -1135,19 +1188,25 @@ def _apply_action(
         try:
             document = json.loads(text)
         except json.JSONDecodeError as exc:
-            return Error(f"The document is not valid JSON: {exc}"), name or None, text
+            return Error(tr("The document is not valid JSON: {exc}", exc=exc)), name or None, text
         if not isinstance(document, dict):
-            return Error("The document must be a JSON object."), name or None, text
+            return Error(tr("The document must be a JSON object.")), name or None, text
         try:
             document_type.model_validate(document)
         except ValueError as exc:
             return (
-                Error(f"Preview of unsaved changes to '{name}', the document is invalid: {exc}"),
+                Error(
+                    tr(
+                        "Preview of unsaved changes to '{name}', the document is invalid: {exc}",
+                        name=name,
+                        exc=exc,
+                    )
+                ),
                 name or None,
                 text,
             )
         return (
-            Info(f"Preview of unsaved changes to '{name}'. Save to apply them."),
+            Info(tr("Preview of unsaved changes to '{name}'. Save to apply them.", name=name)),
             name or None,
             text,
         )
@@ -1155,14 +1214,14 @@ def _apply_action(
     if action in ("save", "save_as"):
         target = name if action == "save" else str(data.get("new_name") or "").strip()
         if not target:
-            return Error("Enter a name for the new profile."), name or None, text
+            return Error(tr("Enter a name for the new profile.")), name or None, text
         name_error = profile_name_error(target)
         if name_error:
             return Error(name_error), name or None, text
         try:
             document = json.loads(text)
         except json.JSONDecodeError as exc:
-            return Error(f"The document is not valid JSON: {exc}"), name or None, text
+            return Error(tr("The document is not valid JSON: {exc}", exc=exc)), name or None, text
         try:
             aeoz.save_profile(kind, target, document)
         except AeozClientError as exc:
@@ -1171,7 +1230,11 @@ def _apply_action(
                 name or None,
                 text,
             )
-        return Success(f"Saved {label} profile '{target}'."), target, None
+        return (
+            Success(tr("Saved {label} profile '{target}'.", label=label, target=target)),
+            target,
+            None,
+        )
 
     if action == "delete":
         try:
@@ -1183,8 +1246,8 @@ def _apply_action(
                 None,
             )
         if restored:
-            return Success(f"Reverted '{name}' to the packaged profile."), name, None
-        return Success(f"Deleted {label} profile '{name}'."), None, None
+            return Success(tr("Reverted '{name}' to the packaged profile.", name=name)), name, None
+        return Success(tr("Deleted {label} profile '{name}'.", label=label, name=name)), None, None
 
     return None, name or None, None
 
@@ -1210,7 +1273,7 @@ def _document_view(
         return view(document, *args, **kwargs)
     except (AttributeError, IndexError, KeyError, TypeError, ValueError) as exc:
         logger.debug(f"Can not render {view.__name__}: {exc}")
-        return Error("This part of the profile can not be shown, the document is invalid.")
+        return Error(tr("This part of the profile can not be shown, the document is invalid."))
 
 
 def Profile(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
@@ -1237,7 +1300,11 @@ def Profile(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
     kind_selection = Div(
         Select(
             *(
-                Option(f"{kind_label} profiles", value=key, selected=key == kind)
+                Option(
+                    tr("{kind_label} profiles", kind_label=tr(kind_label)),
+                    value=key,
+                    selected=key == kind,
+                )
                 for key, (kind_label, _, _) in PROFILE_KINDS.items()
             ),
             name="kind",
@@ -1247,8 +1314,8 @@ def Profile(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
             hx_trigger="change",
             hx_vals=_hx_vals("kind"),
             cls="border rounded px-3 py-2",
-            title="Select profile kind",
-            aria_label="Profile kind",
+            title=tr("Select profile kind"),
+            aria_label=tr("Profile kind"),
         ),
         cls="flex items-center",
     )
@@ -1256,8 +1323,13 @@ def Profile(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
     try:
         entries = aeoz.profiles(kind)
     except AeozClientError as exc:
-        message = f"Can not retrieve {label.lower()} profiles from {aeoz.base_url}: {exc}"
-        logger.warning(message)
+        logger.warning(f"Can not retrieve {kind} profiles from {aeoz.base_url}: {exc}")
+        message = tr(
+            "Can not retrieve {label} profiles from {server}: {exc}",
+            label=tr(KIND_NAMES[kind]),
+            server=aeoz.base_url,
+            exc=exc,
+        )
         return Div(
             Div(
                 kind_selection,
@@ -1280,7 +1352,14 @@ def Profile(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
         try:
             document = aeoz.profile(kind, selected)
         except AeozClientError as exc:
-            load_error = Error(f"Can not load {label.lower()} profile '{selected}': {exc}")
+            load_error = Error(
+                tr(
+                    "Can not load {label} profile '{selected}': {exc}",
+                    label=tr(KIND_NAMES[kind]),
+                    selected=selected,
+                    exc=exc,
+                )
+            )
     preview = False
     if document_text is None:
         document_text = json.dumps(document, indent=2) if document else ""
@@ -1309,8 +1388,8 @@ def Profile(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
             hx_trigger="change",
             hx_vals=_hx_vals("select", kind),
             cls="border rounded px-3 py-2 min-w-64",
-            title="Select profile",
-            aria_label=f"{label} profile",
+            title=tr("Select profile"),
+            aria_label=tr("{label} profile", label=tr(label)),
         ),
         EditButton(kind, editing) if selected else None,
         ShareButton(kind, selected, document, preview) if selected and document else None,
@@ -1329,7 +1408,7 @@ def Profile(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
         load_error,
     ]
     if selected is None:
-        content.append(P(f"No {label.lower()} profiles available."))
+        content.append(P(tr("No {label} profiles available.", label=tr(KIND_NAMES[kind]))))
     else:
         summary = InverterSummary if kind == "inverter" else ProfileSummary
         content.append(_document_view(summary, document) if document else None)

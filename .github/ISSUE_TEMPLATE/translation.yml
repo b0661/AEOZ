@@ -1,0 +1,48 @@
+name: Translation
+description: Send a new or improved translation of AEOZdash, or ask for a new language.
+title: "[TRANSLATION]: ..."
+labels: [enhancement]
+
+
+body:
+- type: markdown
+  attributes:
+    value: >
+      The [translation guide](https://aeoz.readthedocs.io/en/latest/develop/translation.html)
+      explains how to edit a catalogue, e.g. with Poedit. Attach the edited `.po` file to this
+      issue (drag it into the field below; zip it if GitHub refuses the file type).
+
+- type: input
+  attributes:
+    label: "Language"
+    description: >
+      Name and ISO 639-1 code of the language, e.g. "French (fr)".
+  validations:
+    required: true
+
+- type: dropdown
+  attributes:
+    label: "Kind of contribution"
+    options:
+      - New or improved translations (catalogue attached)
+      - Correction of single texts (listed below)
+      - Request for a new language
+  validations:
+    required: true
+
+- type: textarea
+  attributes:
+    label: "Catalogue or corrections"
+    description: >
+      Attach the `.po` file, or list the texts to correct: the English text, the current
+      translation and the corrected one.
+  validations:
+    required: true
+
+- type: textarea
+  attributes:
+    label: "Notes"
+    description: >
+      Anything the reviewers should know, e.g. terms you were unsure about.
+  validations:
+    required: false

@@ -132,6 +132,15 @@ a client or an automation.
 - Every controller type of the Control adapter has a device page in the documentation, all with
   the same structure: device, preparing the device, connection, configuration, shared data keys,
   readings as measurements, control behaviour, diagnostics tool, troubleshooting and sources.
+- **AEOZdash in German.** A selector next to the color mode switches AEOZdash between English and
+  German for each visitor; the choice is kept in a cookie, otherwise AEOZdash follows the
+  browser's languages. AEOZdash's own texts are translated, including the setup assistant and
+  its readiness messages; configuration names, setting descriptions, error messages of the AEOZ
+  application and the documentation stay English (ADR 0021,
+  [#77](https://github.com/b0661/AEOZ/issues/77)). Ported from the parent project
+  (Akkudoktor-EOS/EOS#1759), as gettext catalogues and a display language per request.
+- `GET /v1/config/readiness` gives each readiness message also as an item with its English
+  template and values (`area_items`, `hint_items`), so a client can translate it.
 
 ### Removed
 
@@ -224,6 +233,11 @@ a client or an automation.
   (NumPy only) and `aeoz.utils.deterministicmathjit` (numba kernels), the numba wrapper is
   `aeoz.utils.jit`. The developer documentation page "Deterministic math" and the
   energy-domain skill say when to use them ([#67](https://github.com/b0661/AEOZ/issues/67)).
+- `make translations` updates the AEOZdash translation template and catalogues from the texts
+  marked with `tr()`, `trn()` and `N_()`; `make translations LANGUAGE=<code>` starts a new
+  language. The developer documentation page "Translate AEOZdash" explains how to translate,
+  and the issue template "Translation" takes catalogues from translators without a development
+  setup.
 
 ## 0.4.0 (2026-12-17)
 

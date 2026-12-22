@@ -60,6 +60,7 @@ from aeoz.applications.aeozdash.components import (
     JsonView,
 )
 from aeoz.applications.aeozdash.context import request_url_for
+from aeoz.applications.aeozdash.translation import N_, tr, trn
 from aeoz.utils.datetimeutil import to_datetime, to_duration
 
 PAGE_PATH = "/aeozdash/control"
@@ -94,11 +95,17 @@ HINT_CLS = "text-xs text-muted-foreground"
 
 # Badge of a controller state: (icon, label, tone).
 STATE_BADGES: dict[str, tuple[str, str, str]] = {
-    "running": ("play", "running", "accent"),
-    "start_failed": ("triangle-alert", "start failed", "warn"),
-    "stopped": ("square", "stopped", "muted"),
+    "running": ("play", N_("running"), "accent"),
+    "start_failed": ("triangle-alert", N_("start failed"), "warn"),
+    "stopped": ("square", N_("stopped"), "muted"),
 }
-STATE_LABELS = {state: label for state, (_, label, _) in STATE_BADGES.items()}
+
+
+def _state_label(state: str) -> str:
+    """Label of a controller state in the display language; an unknown state as it is."""
+    badge = STATE_BADGES.get(state)
+    return tr(badge[1]) if badge else state
+
 
 # Units of reading keys by suffix; longer suffixes first ("_kwh" before "_wh" before "_w").
 READING_UNITS: tuple[tuple[str, str], ...] = (
@@ -200,7 +207,7 @@ def format_value(value: Any, unit: str = "") -> str:
     if value is None:
         return "–"
     if isinstance(value, bool):
-        text = "yes" if value else "no"
+        text = tr("yes") if value else tr("no")
     elif isinstance(value, float):
         text = f"{value:.2f}".rstrip("0").rstrip(".") if abs(value) < 1e6 else f"{value:.4g}"
     elif isinstance(value, (dict, list)):
@@ -229,10 +236,10 @@ def format_age(value: Optional[str]) -> Optional[str]:
     except Exception:
         return None
     if seconds < 120:
-        return f"{seconds:.0f} s ago"
+        return tr("{age} s ago", age=format(seconds, ".0f"))
     if seconds < 7200:
-        return f"{seconds / 60:.0f} min ago"
-    return f"{seconds / 3600:.1f} h ago"
+        return tr("{age} min ago", age=format(seconds / 60, ".0f"))
+    return tr("{age} h ago", age=format(seconds / 3600, ".1f"))
 
 
 def format_event_data(data: dict[str, Any]) -> str:
@@ -267,24 +274,24 @@ def StatusContent(status: dict[str, Any], timezone: str = DEFAULT_TIMEZONE) -> D
     """State, error, active command and readings of a controller."""
     state = str(status.get("state", "stopped"))
     icon, label, tone = STATE_BADGES.get(state, STATE_BADGES["stopped"])
-    badges = [Badge(icon, label, tone)]
+    badges = [Badge(icon, tr(label), tone)]
     if state == "running":
         badges.append(
-            Badge("link", "connected", "accent")
+            Badge("link", tr("connected"), "accent")
             if status.get("connected")
-            else Badge("unlink", "disconnected", "warn")
+            else Badge("unlink", tr("disconnected"), "warn")
         )
     badges.append(Badge("cpu", str(status.get("controller_type", "")), "muted"))
     # SMA STP-SE: grid connection point meter in the inverter (see its device page)
     inverter_meter = (status.get("data") or {}).get("inverter_grid_meter")
     if inverter_meter == "present":
-        badges.append(Badge("gauge", "inverter meter", "muted"))
+        badges.append(Badge("gauge", tr("inverter meter"), "muted"))
     elif inverter_meter == "absent":
-        badges.append(Badge("gauge", "no inverter meter: grid power controller", "accent"))
+        badges.append(Badge("gauge", tr("no inverter meter: grid power controller"), "accent"))
     age = format_age(status.get("status_time"))
     header = Div(
         *badges,
-        Span(f"updated {age}", cls=HINT_CLS) if age else None,
+        Span(tr("updated {age}", age=age), cls=HINT_CLS) if age else None,
         cls="flex flex-wrap items-center gap-2",
     )
 
@@ -292,35 +299,37 @@ def StatusContent(status: dict[str, Any], timezone: str = DEFAULT_TIMEZONE) -> D
     if status.get("settings_pending"):
         parts.append(
             Info(
-                "The configured settings differ from the ones this controller runs with. "
-                "While the Control adapter is enabled, they are applied when the controller "
-                "restarts: right after a setting is changed, otherwise at the next energy "
-                "management run."
+                tr(
+                    "The configured settings differ from the ones this controller runs with. "
+                    "While the Control adapter is enabled, they are applied when the controller "
+                    "restarts: right after a setting is changed, otherwise at the next energy "
+                    "management run."
+                )
             )
         )
     if status.get("error"):
-        title = "Start failed" if state == "start_failed" else "Error"
+        title = tr("Start failed") if state == "start_failed" else tr("Error")
         parts.append(Error(f"{title}: {status['error']}"))
 
     command = status.get("active_command")
     if command:
-        items: list[tuple[str, Any]] = [("Command", command.get("label") or "–")]
+        items: list[tuple[str, Any]] = [(tr("Command"), command.get("label") or "–")]
         items.extend(
             (key.replace("_", " ").capitalize(), format_value(value, reading_unit(key)))
             for key, value in (command.get("payload") or {}).items()
         )
-        items.append(("Since", format_time(command.get("date_time"), timezone)))
-        items.append(("Until", format_time(command.get("valid_until"), timezone)))
+        items.append((tr("Since"), format_time(command.get("date_time"), timezone)))
+        items.append((tr("Until"), format_time(command.get("valid_until"), timezone)))
         parts.append(_grid(items))
     elif state == "running":
-        parts.append(Info("No command: the device is in its safe state."))
+        parts.append(Info(tr("No command: the device is in its safe state.")))
 
     data: dict[str, Any] = status.get("data") or {}
     if data:
         parts.append(
             Div(
                 Table(
-                    Thead(Tr(Th("Reading"), Th("Value"))),
+                    Thead(Tr(Th(tr("Reading")), Th(tr("Value")))),
                     Tbody(
                         *(
                             Tr(Td(Code(key)), Td(format_value(value, reading_unit(key))))
@@ -333,7 +342,7 @@ def StatusContent(status: dict[str, Any], timezone: str = DEFAULT_TIMEZONE) -> D
             )
         )
     elif state == "running":
-        parts.append(P("No readings yet.", cls=HINT_CLS))
+        parts.append(P(tr("No readings yet."), cls=HINT_CLS))
     return Div(*parts, cls="space-y-3")
 
 
@@ -343,7 +352,13 @@ def StatusPartial(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
     try:
         status = aeoz.controller_status(device_id)
     except AeozClientError as exc:
-        return Error(f"Can not retrieve the status of controller '{device_id}': {exc}")
+        return Error(
+            tr(
+                "Can not retrieve the status of controller '{device_id}': {error}",
+                device_id=device_id,
+                error=exc,
+            )
+        )
     return StatusContent(status, _timezone(aeoz))
 
 
@@ -389,7 +404,7 @@ def _finish_plot(plot: Plot, dark: bool, legend: bool = False) -> Plot:
 
 def _index_label(graph: DiagnosticGraph) -> str:
     """Label of the element number axis of a vector graph."""
-    return graph.index_label or "Number"
+    return graph.index_label or tr("Number")
 
 
 def NumericGraph(
@@ -400,7 +415,7 @@ def NumericGraph(
         title=_graph_label(graph),
         x_range=x_range,
         x_axis_type="datetime",
-        x_axis_label=f"Time [{timezone}]",
+        x_axis_label=tr("Time [{timezone}]", timezone=timezone),
         y_axis_label=graph.unit or None,
         sizing_mode="stretch_width",
         height=PLOT_HEIGHT_PX,
@@ -433,7 +448,11 @@ def NumericGraph(
     plot.add_tools(
         HoverTool(
             renderers=renderers,
-            tooltips=[("", "@label"), ("time", "@date_time{%H:%M:%S}"), ("value", "@value")],
+            tooltips=[
+                ("", "@label"),
+                (tr("time"), "@date_time{%H:%M:%S}"),
+                (tr("value"), "@value"),
+            ],
             formatters={"@date_time": "datetime"},
         )
     )
@@ -453,7 +472,7 @@ def StateGraph(
         title=graph.title,
         x_range=x_range,
         x_axis_type="datetime",
-        x_axis_label=f"Time [{timezone}]",
+        x_axis_label=tr("Time [{timezone}]", timezone=timezone),
         sizing_mode="stretch_width",
         height=max(PLOT_HEIGHT_PX // 2, LANE_HEIGHT_PX * (len(keys) + 2)),
         tools="pan,wheel_zoom,box_zoom,reset,save",
@@ -496,7 +515,7 @@ def StateGraph(
     plot.add_tools(
         HoverTool(
             renderers=[renderer],
-            tooltips=[("", "@label"), ("value", "@value"), ("since", "@left{%H:%M:%S}")],
+            tooltips=[("", "@label"), (tr("value"), "@value"), (tr("since"), "@left{%H:%M:%S}")],
             formatters={"@left": "datetime"},
         )
     )
@@ -546,8 +565,8 @@ def ProfileGraph(view: DiagnosticView, graph: DiagnosticGraph, timezone: str, da
             tooltips=[
                 ("", "@label"),
                 (index_label.lower(), "@number"),
-                ("value", "@value"),
-                ("read", "@read_at"),
+                (tr("value"), "@value"),
+                (tr("read"), "@read_at"),
             ],
         )
     )
@@ -599,7 +618,7 @@ def HeatmapGraph(
         x_range=x_range,
         y_range=Range1d(start=0.5, end=count + 0.5),
         x_axis_type="datetime",
-        x_axis_label=f"Time [{timezone}]",
+        x_axis_label=tr("Time [{timezone}]", timezone=timezone),
         y_axis_label=index_label,
         sizing_mode="stretch_width",
         height=PLOT_HEIGHT_PX,
@@ -622,9 +641,9 @@ def HeatmapGraph(
         HoverTool(
             renderers=[renderer],
             tooltips=[
-                ("time", "$x{%F %H:%M:%S}"),
+                (tr("time"), "$x{%F %H:%M:%S}"),
                 (index_label.lower(), "$y{0}"),
-                ("value", "@image"),
+                (tr("value"), "@image"),
             ],
             formatters={"$x": "datetime"},
         )
@@ -658,7 +677,7 @@ def DiagnosticsContent(
     """Diagnostic graphs of a controller."""
     graphs = [graph for graph in view.graphs if any(view.has_series(k) for k in graph.series)]
     if not graphs:
-        return Div(P("No diagnostic data collected yet.", cls=HINT_CLS))
+        return Div(P(tr("No diagnostic data collected yet."), cls=HINT_CLS))
     # One time axis for all graphs over time: lanes, lines and heatmaps line up, pan and zoom
     # move all of them. Profiles are over the element number.
     keys = [
@@ -695,7 +714,13 @@ def DiagnosticsPartial(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
     try:
         view = aeoz.controller_diagnostics(device_id, max_points=DIAGNOSTICS_MAX_POINTS)
     except AeozClientError as exc:
-        return Error(f"Can not retrieve the diagnostics of controller '{device_id}': {exc}")
+        return Error(
+            tr(
+                "Can not retrieve the diagnostics of controller '{device_id}': {error}",
+                device_id=device_id,
+                error=exc,
+            )
+        )
     return DiagnosticsContent(view, _timezone(aeoz), _is_dark(data))
 
 
@@ -705,7 +730,7 @@ def DiagnosticsPartial(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
 def EventsContent(events: list[dict[str, Any]], timezone: str = DEFAULT_TIMEZONE) -> Div:
     """Table of the raw diagnostic events, newest first."""
     if not events:
-        return Div(P("No diagnostic events recorded yet.", cls=HINT_CLS))
+        return Div(P(tr("No diagnostic events recorded yet."), cls=HINT_CLS))
     rows = []
     for event in events:
         event_data = event.get("data") or {}
@@ -722,10 +747,17 @@ def EventsContent(events: list[dict[str, Any]], timezone: str = DEFAULT_TIMEZONE
             )
         )
     return Div(
-        P(f"Last {len(events)} events, newest first. Hover for the full data.", cls=HINT_CLS),
+        P(
+            trn(
+                "Last event, newest first. Hover for the full data.",
+                "Last {n} events, newest first. Hover for the full data.",
+                len(events),
+            ),
+            cls=HINT_CLS,
+        ),
         Div(
             Table(
-                Thead(Tr(Th("Time"), Th("Seq"), Th("Event"), Th("Data"))),
+                Thead(Tr(Th(tr("Time")), Th(tr("Seq")), Th(tr("Event")), Th(tr("Data")))),
                 Tbody(*rows),
                 cls="text-xs",
             ),
@@ -741,7 +773,13 @@ def EventsPartial(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
     try:
         events = aeoz.controller_events(device_id, limit=EVENTS_LIMIT)
     except AeozClientError as exc:
-        return Error(f"Can not retrieve the events of controller '{device_id}': {exc}")
+        return Error(
+            tr(
+                "Can not retrieve the events of controller '{device_id}': {error}",
+                device_id=device_id,
+                error=exc,
+            )
+        )
     return EventsContent(events, _timezone(aeoz))
 
 
@@ -776,7 +814,7 @@ def ConfigLink(device_id: str) -> Button:
         A link-styled button that loads the Config page into the page content.
     """
     return Button(
-        "Open in Config tab",
+        tr("Open in Config tab"),
         type="button",
         hx_get=config_url(device_id),
         hx_target="#page-content",
@@ -788,8 +826,12 @@ def ConfigLink(device_id: str) -> Button:
 
 def _diagnostics_off(device_id: str) -> Div:
     return Info(
-        "Diagnostics are off. Set 'diagnostic_log_capacity' (e.g. 1000) of "
-        f"'adapter/control/controllers/{device_id}' in the Config tab to collect them. ",
+        tr(
+            "Diagnostics are off. Set 'diagnostic_log_capacity' (e.g. 1000) of "
+            "'adapter/control/controllers/{device_id}' in the Config tab to collect them.",
+            device_id=device_id,
+        )
+        + " ",
         ConfigLink(device_id),
     )
 
@@ -810,14 +852,20 @@ def Control(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
     try:
         controllers = aeoz.controllers()
     except AeozClientError as exc:
-        message = f"Can not retrieve the device controllers from {aeoz.base_url}: {exc}"
-        logger.warning(message)
+        logger.warning(f"Can not retrieve the device controllers from {aeoz.base_url}: {exc}")
+        message = tr(
+            "Can not retrieve the device controllers from {url}: {error}",
+            url=aeoz.base_url,
+            error=exc,
+        )
         return Div(Error(message), cls="space-y-3")
     if not controllers:
         return Div(
             Info(
-                "No device controller is configured. Add one in the Config tab under "
-                "'adapter/control/controllers'."
+                tr(
+                    "No device controller is configured. Add one in the Config tab under "
+                    "'adapter/control/controllers'."
+                )
             ),
             cls="space-y-3",
         )
@@ -826,15 +874,14 @@ def Control(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
     requested = str(data.get("device_id") or "")
     notice = None
     if requested and requested not in ids:
-        notice = Info(f"Controller '{requested}' is no longer configured.")
+        notice = Info(tr("Controller '{device_id}' is no longer configured.", device_id=requested))
     device_id = requested if requested in ids else ids[0]
     timezone = _timezone(aeoz)
 
     selector = Select(
         *(
             Option(
-                f"{controller['device_id']} — "
-                f"{STATE_LABELS.get(controller.get('state', ''), controller.get('state', ''))}",
+                f"{controller['device_id']} — {_state_label(str(controller.get('state', '')))}",
                 value=controller["device_id"],
                 selected=controller["device_id"] == device_id,
             )
@@ -847,8 +894,8 @@ def Control(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
         hx_trigger="change",
         hx_vals=_dark_vals(),
         cls="border rounded px-3 py-2",
-        title="Select device controller",
-        aria_label="Device controller",
+        title=tr("Select device controller"),
+        aria_label=tr("Device controller"),
     )
 
     try:
@@ -856,7 +903,13 @@ def Control(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
         status_content: Any = StatusContent(status, timezone)
     except AeozClientError as exc:
         status = {}
-        status_content = Error(f"Can not retrieve the status of controller '{device_id}': {exc}")
+        status_content = Error(
+            tr(
+                "Can not retrieve the status of controller '{device_id}': {error}",
+                device_id=device_id,
+                error=exc,
+            )
+        )
     diagnostics_enabled = bool(
         next(c for c in controllers if c["device_id"] == device_id).get("diagnostics_enabled")
     )
@@ -880,7 +933,7 @@ def Control(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
             hx_vals=_dark_vals(),
         )
         events_body: Any = Div(
-            P("Loading…", cls=HINT_CLS),
+            P(tr("Loading…"), cls=HINT_CLS),
             id="control-events",
             hx_get=_partial_url(EVENTS_PATH, device_id),
             hx_trigger=EVENTS_TRIGGER,
@@ -898,13 +951,18 @@ def Control(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
     return Div(
         Div(selector, notice, device, cls="flex flex-wrap items-center gap-2"),
         status_card,
-        ConfigSection("Diagnostic graphs", diagnostics_body, open=True, compact=True),
-        ConfigSection("Diagnostic events", events_body, open=False, compact=True),
+        ConfigSection(tr("Diagnostic graphs"), diagnostics_body, open=True, compact=True),
+        ConfigSection(tr("Diagnostic events"), events_body, open=False, compact=True),
         ConfigSection(
-            "Settings",
+            tr("Settings"),
             JsonView(settings),
             P(
-                f"Change them in the Config tab under 'adapter/control/controllers/{device_id}'. ",
+                tr(
+                    "Change them in the Config tab under "
+                    "'adapter/control/controllers/{device_id}'.",
+                    device_id=device_id,
+                )
+                + " ",
                 ConfigLink(device_id),
                 cls=HINT_CLS,
             ),

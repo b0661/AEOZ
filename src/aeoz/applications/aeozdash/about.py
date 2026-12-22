@@ -4,13 +4,15 @@ from fasthtml.common import Div
 
 from aeoz.applications.aeozdash.aeozclient import AeozClient
 from aeoz.applications.aeozdash.markdown import Markdown
+from aeoz.applications.aeozdash.translation import N_, tr
 from aeoz.config.configabc import runtime_environment
 from aeoz.core.version import __version__
 
 about_logo_md = "![Logo](/aeozdash/assets/logo-tight.png)"
 about_logo_dark_md = "![Logo](/aeozdash/assets/logo-dark-tight.png)"
 
-about_md = f"""
+about_md = N_(
+    """
 
 **AEOZ** provides an adaptable Energy Optimization System (**EOS**).
 
@@ -46,21 +48,23 @@ The dashboard for the **EOS** provided by **AEOZ**.
 
 ## Version Information
 
-**AEOZ:** {__version__}
+**AEOZ:** {version}
 
-**Environment:** {runtime_environment()}
+**Environment:** {environment}
 
 **License:** Apache License
 
 """
+)
 
 
 def About(aeoz: AeozClient, data: Optional[dict] = None, **kwargs: Any) -> Div:
     data = data or {}
+    text = tr(about_md, version=__version__, environment=runtime_environment())
     dark = str(data.get("dark", "")).lower() == "true"
     if dark:
-        md = about_logo_dark_md + about_md
+        md = about_logo_dark_md + text
     else:
-        md = about_logo_md + about_md
+        md = about_logo_md + text
 
     return Markdown(md, **kwargs)

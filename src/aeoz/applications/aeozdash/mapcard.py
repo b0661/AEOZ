@@ -77,6 +77,7 @@ from aeoz.applications.aeozdash.components import (
 )
 from aeoz.applications.aeozdash.context import request_url_for
 from aeoz.applications.aeozdash.markdown import Markdown
+from aeoz.applications.aeozdash.translation import tr, trn
 from aeoz.applications.aeozdash.uihints import (
     UiHint,
     discriminated_item_models,
@@ -197,9 +198,9 @@ def _add_control(
     form = Form(
         Grid(
             Div(
-                P("name (required)", cls="text-xs text-muted-foreground"),
+                P(tr("name (required)"), cls="text-xs text-muted-foreground"),
                 Input(
-                    placeholder="Entry name / key",
+                    placeholder=tr("Entry name / key"),
                     name=f"{config_id}_new_key",
                     id=f"{config_id}-new-key",
                     required=True,
@@ -218,7 +219,7 @@ def _add_control(
         *groups,
         ConfigButton(
             UkIcon("plus"),
-            " Add entry",
+            " " + tr("Add entry"),
             hx_put=request_url_for("/aeozdash/configuration"),
             hx_target="#page-content",
             hx_swap="innerHTML",
@@ -232,7 +233,7 @@ def _add_control(
         cls="space-y-2",
     )
     return Grid(
-        DivRAligned(P("add entry")),
+        DivRAligned(P(tr("add entry"))),
         form,
         id=f"{config_id}-add-entry",
         cls="mt-3",
@@ -263,7 +264,7 @@ def _delete_control(config_name: str, key: str) -> Details:
         Div(
             ConfigButton(
                 UkIcon("trash-2"),
-                " Confirm delete",
+                " " + tr("Confirm delete"),
                 hx_put=request_url_for("/aeozdash/configuration"),
                 hx_target="#page-content",
                 hx_swap="innerHTML",
@@ -406,7 +407,7 @@ def _outer_card(
                         UkIcon(icon="play"),
                         P(config_name),
                         P(
-                            f"{num_entries} entr{'ies' if num_entries != 1 else 'y'}",
+                            trn("{n} entry", "{n} entries", num_entries),
                             cls="ml-2 text-xs text-muted-foreground",
                         ),
                     ),
@@ -425,24 +426,24 @@ def _outer_card(
             ),
             # Last update error
             Grid(
-                DivRAligned(P("update error")),
+                DivRAligned(P(tr("update error"))),
                 UpdateError(items_update_error),
             )
             if items_update_error
             else None,
             CollapsedSection(
-                "Advanced (JSON)",
+                tr("Advanced (JSON)"),
                 JsonView(json.loads(value)),
                 # Default value row
                 Grid(
-                    DivRAligned(P("default")),
+                    DivRAligned(P(tr("default"))),
                     P(default),
                 )
                 if read_only == "rw"
                 else None,
                 # Raw JSON fallback update form
                 Grid(
-                    DivRAligned(P("update")),
+                    DivRAligned(P(tr("update"))),
                     Grid(
                         Form(
                             Input(value="update", type="hidden", id="action"),
@@ -616,8 +617,12 @@ def ConfigMapCard(
             entry_type = entry.get(discriminator) if isinstance(entry, dict) else None
             item_rows.append(
                 P(
-                    f"Unknown {discriminator} {json.dumps(entry_type)},"
-                    f" expected one of {', '.join(entry_models)}.",
+                    tr(
+                        "Unknown {discriminator} {entry_type}, expected one of {types}.",
+                        discriminator=discriminator,
+                        entry_type=json.dumps(entry_type),
+                        types=", ".join(entry_models),
+                    ),
                     cls="text-sm text-destructive",
                 )
             )

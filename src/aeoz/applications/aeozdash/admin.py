@@ -29,10 +29,18 @@ from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
 from aeoz.applications.aeozdash.components import ConfigButton, Error, Success
 from aeoz.applications.aeozdash.configuration import get_nested_value
 from aeoz.applications.aeozdash.context import export_import_directory, request_url_for
+from aeoz.applications.aeozdash.translation import N_, tr
 from aeoz.utils.datetimeutil import to_datetime
 
 # Tag in the name of an exported configuration file, it must not lead to another directory
 EXPORT_FILE_TAG = re.compile(r"[\w .-]+")
+
+# Headings of the categories of the Admin page, by category
+CATEGORY_TITLES = {
+    "cache": N_("Cache"),
+    "configuration": N_("Configuration"),
+    "database": N_("Database"),
+}
 
 
 def AdminCache(
@@ -47,7 +55,7 @@ def AdminCache(
     Returns:
         tuple[str, Union[Card, list[Card]]]: A tuple containing the cache category label and the `Card` UI component.
     """
-    aeozdash_hostname = "AEOZdash server"
+    aeozdash_hostname = tr("AEOZdash server")
 
     category = "cache"
 
@@ -59,19 +67,24 @@ def AdminCache(
             # Clear all cache files
             try:
                 aeoz.clear_cache()
-                status_clear = Success("Cleared all cache files on the AEOZ application")
+                status_clear = Success(tr("Cleared all cache files on the AEOZ application"))
             except AeozClientError as e:
-                status_clear = Error(f"Can not clear all cache files on the AEOZ application: {e}")
+                status_clear = Error(
+                    tr("Can not clear all cache files on the AEOZ application: {error}", error=e)
+                )
         elif data["action"] == "clear-expired":
             # Clear expired cache files
             try:
                 aeoz.clear_expired_cache()
                 status_clear_expired = Success(
-                    "Cleared expired cache files on the AEOZ application"
+                    tr("Cleared expired cache files on the AEOZ application")
                 )
             except AeozClientError as e:
                 status_clear_expired = Error(
-                    f"Can not clear expired cache files on the AEOZ application: {e}"
+                    tr(
+                        "Can not clear expired cache files on the AEOZ application: {error}",
+                        error=e,
+                    )
                 )
 
     return (
@@ -84,19 +97,19 @@ def AdminCache(
                             DivHStacked(
                                 UkIcon(icon="play"),
                                 ConfigButton(
-                                    "Clear all",
+                                    tr("Clear all"),
                                     hx_post=request_url_for("/aeozdash/admin"),
                                     hx_target="#page-content",
                                     hx_swap="innerHTML",
                                     hx_vals='{"category": "cache", "action": "clear"}',
                                 ),
-                                P("cache files on the AEOZ application"),
+                                P(tr("cache files on the AEOZ application")),
                             ),
                             status_clear,
                         ),
                         cls="list-none",
                     ),
-                    P("Clear all cache files on the AEOZ application."),
+                    P(tr("Clear all cache files on the AEOZ application.")),
                 ),
             ),
             Card(
@@ -106,19 +119,19 @@ def AdminCache(
                             DivHStacked(
                                 UkIcon(icon="play"),
                                 ConfigButton(
-                                    "Clear expired",
+                                    tr("Clear expired"),
                                     hx_post=request_url_for("/aeozdash/admin"),
                                     hx_target="#page-content",
                                     hx_swap="innerHTML",
                                     hx_vals='{"category": "cache", "action": "clear-expired"}',
                                 ),
-                                P("cache files on the AEOZ application"),
+                                P(tr("cache files on the AEOZ application")),
                             ),
                             status_clear_expired,
                         ),
                         cls="list-none",
                     ),
-                    P("Clear expired cache files on the AEOZ application."),
+                    P(tr("Clear expired cache files on the AEOZ application.")),
                 ),
             ),
         ],
@@ -140,7 +153,7 @@ def AdminConfig(
     Returns:
         tuple[str, Union[Card, list[Card]]]: A tuple containing the configuration category label and the `Card` UI component.
     """
-    aeozdash_hostname = "AEOZdash server"
+    aeozdash_hostname = tr("AEOZdash server")
 
     category = "configuration"
     # save config file
@@ -166,10 +179,18 @@ def AdminConfig(
             try:
                 config_file_path = aeoz.save_config_file()
                 status = Success(
-                    f"Saved configuration to '{config_file_path}' on the AEOZ application"
+                    tr(
+                        "Saved configuration to '{path}' on the AEOZ application",
+                        path=config_file_path,
+                    )
                 )
             except AeozClientError as e:
-                status = Error(f"Can not save actual config to file on the AEOZ application: {e}")
+                status = Error(
+                    tr(
+                        "Can not save actual config to file on the AEOZ application: {error}",
+                        error=e,
+                    )
+                )
         elif data["action"] == "revert_to_backup":
             # Revert configuration to backup file
             metadata = data.get("backup_metadata", None)
@@ -184,19 +205,35 @@ def AdminConfig(
                     try:
                         aeoz.revert_config(backup_id)
                         revert_to_backup_status = Success(
-                            f"Reverted configuration to backup `{backup_id}` on the AEOZ application"
+                            tr(
+                                "Reverted configuration to backup `{backup_id}` on the AEOZ "
+                                "application",
+                                backup_id=backup_id,
+                            )
                         )
                     except AeozClientError as e:
                         revert_to_backup_status = Error(
-                            f"Can not revert to backup `{backup_id}` on the AEOZ application: {e}"
+                            tr(
+                                "Can not revert to backup `{backup_id}` on the AEOZ application: "
+                                "{error}",
+                                backup_id=backup_id,
+                                error=e,
+                            )
                         )
                 else:
                     revert_to_backup_status = Error(
-                        f"Can not revert to backup `{backup_id}` on the AEOZ application: Invalid backup datetime {date_time}"
+                        tr(
+                            "Can not revert to backup on the AEOZ application: Invalid backup "
+                            "datetime {date_time}",
+                            date_time=date_time,
+                        )
                     )
             else:
                 revert_to_backup_status = Error(
-                    "Can not revert to backup configuration on the AEOZ application: No backup selected"
+                    tr(
+                        "Can not revert to backup configuration on the AEOZ application: No "
+                        "backup selected"
+                    )
                 )
         elif data["action"] == "export_to_file":
             # Export current configuration to file
@@ -206,23 +243,34 @@ def AdminConfig(
             )
             try:
                 if not config:
-                    raise ValueError("No config from the AEOZ application")
+                    raise ValueError(tr("No config from the AEOZ application"))
                 if not EXPORT_FILE_TAG.fullmatch(export_to_file_tag):
                     raise ValueError(
-                        "Only letters, digits, spaces and the characters _ . - are allowed "
-                        "in the file name"
+                        tr(
+                            "Only letters, digits, spaces and the characters _ . - are allowed "
+                            "in the file name"
+                        )
                     )
                 if export_to_file_path.is_symlink():
-                    raise ValueError("The file is a symbolic link")
+                    raise ValueError(tr("The file is a symbolic link"))
                 export_to_file_path.parent.mkdir(parents=True, exist_ok=True)
                 with export_to_file_path.open("w", encoding="utf-8", newline="\n") as fd:
                     json.dump(config, fd, indent=4, sort_keys=True)
                 export_to_file_status = Success(
-                    f"Exported to '{export_to_file_path}' on '{aeozdash_hostname}'"
+                    tr(
+                        "Exported to '{path}' on '{host}'",
+                        path=export_to_file_path,
+                        host=aeozdash_hostname,
+                    )
                 )
             except Exception as e:
                 export_to_file_status = Error(
-                    f"Can not export actual config to '{export_to_file_path}' on '{aeozdash_hostname}': {e}"
+                    tr(
+                        "Can not export actual config to '{path}' on '{host}': {error}",
+                        path=export_to_file_path,
+                        host=aeozdash_hostname,
+                        error=e,
+                    )
                 )
         elif data["action"] == "import_from_file":
             import_file_name = data.get("import_file_name", None)
@@ -239,21 +287,36 @@ def AdminConfig(
                         import_config = json.load(fd)
                     aeoz.replace_config(import_config)
                     import_from_file_status = Success(
-                        f"Config imported from '{import_file_path}' on '{aeozdash_hostname}'"
+                        tr(
+                            "Config imported from '{path}' on '{host}'",
+                            path=import_file_path,
+                            host=aeozdash_hostname,
+                        )
                     )
                 except Exception as e:
                     import_from_file_status = Error(
-                        f"Can not import config from '{import_file_name}' on '{aeozdash_hostname}' {e}"
+                        tr(
+                            "Can not import config from '{name}' on '{host}': {error}",
+                            name=import_file_name,
+                            host=aeozdash_hostname,
+                            error=e,
+                        )
                     )
             else:
                 import_from_file_status = Error(
-                    f"Can not import config from '{import_file_name}', not found in '{export_import_directory}' on '{aeozdash_hostname}'"
+                    tr(
+                        "Can not import config from '{name}', not found in '{directory}' on "
+                        "'{host}'",
+                        name=import_file_name,
+                        directory=export_import_directory,
+                        host=aeozdash_hostname,
+                    )
                 )
 
     # Update for display, in case we added a new file before
     import_from_file_names = sorted([f.name for f in list(export_import_directory.glob("*.json"))])
     if config_backup is None:
-        revert_to_backup_metadata_list = ["Backup list not available"]
+        revert_to_backup_metadata_list = [tr("Backup list not available")]
     else:
         revert_to_backup_metadata_list = sorted(
             [
@@ -272,20 +335,23 @@ def AdminConfig(
                             DivHStacked(
                                 UkIcon(icon="play"),
                                 ConfigButton(
-                                    "Save to file",
+                                    tr("Save to file"),
                                     hx_post=request_url_for("/aeozdash/admin"),
                                     hx_target="#page-content",
                                     hx_swap="innerHTML",
                                     hx_vals='{"category": "configuration", "action": "save_to_file"}',
                                 ),
-                                P(f"'{config_file_path}' on the AEOZ application"),
+                                P(tr("'{path}' on the AEOZ application", path=config_file_path)),
                             ),
                             status,
                         ),
                         cls="list-none",
                     ),
                     P(
-                        f"Safe actual configuration to '{config_file_path}' on the AEOZ application."
+                        tr(
+                            "Save actual configuration to '{path}' on the AEOZ application.",
+                            path=config_file_path,
+                        )
                     ),
                 ),
             ),
@@ -296,7 +362,7 @@ def AdminConfig(
                             DivHStacked(
                                 UkIcon(icon="play"),
                                 ConfigButton(
-                                    "Revert to backup",
+                                    tr("Revert to backup"),
                                     hx_post=request_url_for("/aeozdash/admin"),
                                     hx_target="#page-content",
                                     hx_swap="innerHTML",
@@ -307,14 +373,14 @@ def AdminConfig(
                                     id="backup_metadata",
                                     name="selected_backup_metadata",  # Name of hidden input field with selected value
                                     cls="border rounded px-3 py-2 mr-2",
-                                    placeholder="Select backup",
+                                    placeholder=tr("Select backup"),
                                 ),
                             ),
                             revert_to_backup_status,
                         ),
                         cls="list-none",
                     ),
-                    P(f"Revert configuration to backup on '{aeozdash_hostname}'."),
+                    P(tr("Revert configuration to a backup on the AEOZ application.")),
                 ),
             ),
             Card(
@@ -324,7 +390,7 @@ def AdminConfig(
                             DivHStacked(
                                 UkIcon(icon="play"),
                                 ConfigButton(
-                                    "Export to file",
+                                    tr("Export to file"),
                                     hx_post=request_url_for("/aeozdash/admin"),
                                     hx_target="#page-content",
                                     hx_swap="innerHTML",
@@ -343,7 +409,11 @@ def AdminConfig(
                         cls="list-none",
                     ),
                     P(
-                        f"Export actual configuration to 'eos_config_{export_to_file_next_tag}.json' on '{aeozdash_hostname}'."
+                        tr(
+                            "Export actual configuration to '{name}' on '{host}'.",
+                            name="eos_config_" + export_to_file_next_tag + ".json",
+                            host=aeozdash_hostname,
+                        )
                     ),
                 ),
             ),
@@ -354,7 +424,7 @@ def AdminConfig(
                             DivHStacked(
                                 UkIcon(icon="play"),
                                 ConfigButton(
-                                    "Import from file",
+                                    tr("Import from file"),
                                     hx_post=request_url_for("/aeozdash/admin"),
                                     hx_target="#page-content",
                                     hx_swap="innerHTML",
@@ -365,14 +435,19 @@ def AdminConfig(
                                     id="import_file_name",
                                     name="selected_import_file_name",  # Name of hidden input field with selected value
                                     cls="border rounded px-3 py-2 mr-2",
-                                    placeholder="Select file",
+                                    placeholder=tr("Select file"),
                                 ),
                             ),
                             import_from_file_status,
                         ),
                         cls="list-none",
                     ),
-                    P(f"Import configuration from config file on '{aeozdash_hostname}'."),
+                    P(
+                        tr(
+                            "Import configuration from config file on '{host}'.",
+                            host=aeozdash_hostname,
+                        )
+                    ),
                 ),
             ),
         ],
@@ -391,7 +466,7 @@ def AdminDatabase(
     Returns:
         tuple[str, Union[Card, list[Card]]]: A tuple containing the cache category label and the `Card` UI component.
     """
-    aeozdash_hostname = "AEOZdash server"
+    aeozdash_hostname = tr("AEOZdash server")
 
     category = "database"
 
@@ -403,11 +478,15 @@ def AdminDatabase(
             try:
                 aeoz.vacuum_database()
                 status_vacuum = Success(
-                    "Removed old data records from database on the AEOZ application"
+                    tr("Removed old data records from database on the AEOZ application")
                 )
             except AeozClientError as e:
                 status_vacuum = Error(
-                    f"Can not remove old data records from database on the AEOZ application: {e}"
+                    tr(
+                        "Can not remove old data records from database on the AEOZ "
+                        "application: {error}",
+                        error=e,
+                    )
                 )
 
     return (
@@ -420,19 +499,23 @@ def AdminDatabase(
                             DivHStacked(
                                 UkIcon(icon="play"),
                                 ConfigButton(
-                                    "Vacuum",
+                                    tr("Vacuum"),
                                     hx_post=request_url_for("/aeozdash/admin"),
                                     hx_target="#page-content",
                                     hx_swap="innerHTML",
                                     hx_vals='{"category": "database", "action": "vacuum"}',
                                 ),
-                                P("Remove old data records from database on the AEOZ application"),
+                                P(
+                                    tr(
+                                        "Remove old data records from database on the AEOZ application"
+                                    )
+                                ),
                             ),
                             status_vacuum,
                         ),
                         cls="list-none",
                     ),
-                    P("Remove old data records from database on the AEOZ application."),
+                    P(tr("Remove old data records from database on the AEOZ application.")),
                 ),
             ),
         ],
@@ -456,9 +539,14 @@ def Admin(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
         config = aeoz.config()
         config_backup = aeoz.config_backups()
     except AeozClientError as e:
-        warning_msg = f"Can not retrieve configuration from {aeoz.base_url}: {e}"
-        logger.warning(warning_msg)
-        return Error(warning_msg)
+        logger.warning(f"Can not retrieve configuration from {aeoz.base_url}: {e}")
+        return Error(
+            tr(
+                "Can not retrieve configuration from {url}: {error}",
+                url=aeoz.base_url,
+                error=e,
+            )
+        )
 
     rows = []
     last_category = ""
@@ -468,7 +556,7 @@ def Admin(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
         AdminDatabase(aeoz, data, config),
     ]:
         if category != last_category:
-            rows.append(H3(category))
+            rows.append(H3(tr(CATEGORY_TITLES[category])))
             rows.append(DividerLine())
             last_category = category
         if isinstance(admin, list):

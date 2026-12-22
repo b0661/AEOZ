@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 from fasthtml.common import to_xml
 
 from aeoz.applications.aeozdash.aeozclient import AeozClient
+from aeoz.applications.aeozdash.translation import using_display_language
 from aeoz.applications.aeozdash.viewstate import VisitorView
 from aeoz.config.config import ConfigEOS
 
@@ -326,6 +327,27 @@ class TestPrecondition:
 
         assert "changed meanwhile" in str(result["error"])
         assert batteries(eos) == ["bat1", "bat2"]
+
+    def test_the_refusal_is_shown_in_the_display_language(
+        self, eos, dashboard, transport
+    ) -> None:
+        transport.after_get = lambda response: put_elsewhere(
+            eos, "devices/batteries", {"bat1": battery("bat1"), "bat2": battery("bat2")}
+        )
+
+        with using_display_language("de"):
+            result = dashboard(
+                {
+                    "action": "add_entry",
+                    "key": "devices.batteries",
+                    "entry_key": "bat3",
+                    "entry": json.dumps(battery("bat3")),
+                }
+            )
+
+        error = str(result["error"])
+        assert "inzwischen geändert" in error
+        assert "changed meanwhile" not in error
 
 
 class TestEdgeCases:

@@ -132,6 +132,9 @@ def collect_testable_routes(app):
         # Routes with path parameters (e.g. the assets) are not pages to request as they are.
         if "{" in path:
             continue
+        # Form targets such as the language selection answer POST only.
+        if "GET" not in (getattr(r, "methods", None) or {"GET"}):
+            continue
 
         urls.append(path)
     return sorted(set(urls))

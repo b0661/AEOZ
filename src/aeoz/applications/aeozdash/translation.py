@@ -30,9 +30,10 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from pathlib import Path
-from typing import Awaitable, Callable, Optional
+from typing import Awaitable, Callable, Literal, Optional
 
 from babel import Locale, UnknownLocaleError
+from babel.dates import get_day_names, get_month_names
 from babel.messages.mofile import write_mo
 from babel.messages.pofile import read_po
 from loguru import logger
@@ -194,6 +195,26 @@ def trn(singular: str, plural: str, n: int, **values: object) -> str:
     source = singular if n == 1 else plural
     translated = catalogue.ngettext(singular, plural, n) if catalogue is not None else source
     return _format(translated, source, {"n": n, **values})
+
+
+def day_names(width: Literal["wide", "abbreviated"] = "wide") -> list[str]:
+    """Names of the weekdays in the display language, Monday first.
+
+    Args:
+        width: ``wide`` (Monday) or ``abbreviated`` (Mon).
+    """
+    names = get_day_names(width, locale=display_language())
+    return [str(names[day]) for day in range(7)]
+
+
+def month_names(width: Literal["wide", "abbreviated"] = "wide") -> list[str]:
+    """Names of the months in the display language, January first.
+
+    Args:
+        width: ``wide`` (January) or ``abbreviated`` (Jan).
+    """
+    names = get_month_names(width, locale=display_language())
+    return [str(names[month]) for month in range(1, 13)]
 
 
 def preferred_language(cookie: Optional[str], accept_language: str) -> str:

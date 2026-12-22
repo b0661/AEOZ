@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2026-12-22 17:50+0000\n"
-"PO-Revision-Date: 2026-12-22 17:50+0000\n"
+"POT-Creation-Date: 2026-12-22 18:16+0000\n"
+"PO-Revision-Date: 2026-12-22 18:16+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
 "Language-Team: de <LL@li.org>\n"
@@ -18,6 +18,539 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.19.0\n"
 
+#: aeoz/applications/aeozdash/about.py
+#, python-brace-format
+msgid ""
+"\n"
+"\n"
+"**AEOZ** provides an adaptable Energy Optimization System (**EOS**).\n"
+"\n"
+"**AEOZ** empowers you to create optimized energy management plans tailored to your unique setup,\n"
+"including PV systems, batteries, electric vehicles, household loads, and electricity pricing.\n"
+"Seamlessly integrate **AEOZ** with popular home automation systems like NodeRED, Home Assistant,\n"
+"and EVCC.\n"
+"\n"
+"**AEOZ** builds upon and extends the principles of\n"
+"[Akkudoktor-EOS](https://github.com/Akkudoktor-EOS).\n"
+"\n"
+"While largely feature-equivalent to Akkudoktor-EOS, **AEOZ** offers enhancements.\n"
+"\n"
+"- The GENETIC0 and GENETIC optimizers are still at your disposal besides OHMRAKEL42.\n"
+"- Easy integration of more optimizers (AI skills and ADRs, pluggable optimizer interface).\n"
+"- An adapter controls local devices directly, without a home automation system:\n"
+"  - controls SMA Sunny Tripower Smart Energy inverters with battery,\n"
+"  - monitors SMA Energy Meters and\n"
+"  - monitors BYD Battery-Box Premium batteries.\n"
+"\n"
+"Documentation can be found at [Read the Docs](https://aeoz.readthedocs.io/en/latest/).\n"
+"\n"
+"# EOS\n"
+"\n"
+"The Energy Optimization System (**EOS**) provided by **AEOZ** is a comprehensive solution for\n"
+"simulating and optimizing home energy systems powered by renewables.\n"
+"\n"
+"# AEOZdash\n"
+"\n"
+"The dashboard for the **EOS** provided by **AEOZ**.\n"
+"\n"
+"---\n"
+"\n"
+"## Version Information\n"
+"\n"
+"**AEOZ:** {version}\n"
+"\n"
+"**Environment:** {environment}\n"
+"\n"
+"**License:** Apache License\n"
+"\n"
+msgstr ""
+"\n"
+"\n"
+"**AEOZ** stellt ein anpassbares Energieoptimierungssystem (**EOS**) bereit.\n"
+"\n"
+"Mit **AEOZ** erstellst du optimierte Energiemanagementpläne für deine Anlage,\n"
+"mit PV-Anlagen, Speichern, Elektrofahrzeugen, Haushaltsverbrauch und Strompreisen.\n"
+"**AEOZ** lässt sich nahtlos in verbreitete Hausautomationssysteme wie NodeRED, Home Assistant\n"
+"und EVCC einbinden.\n"
+"\n"
+"**AEOZ** baut auf den Prinzipien von\n"
+"[Akkudoktor-EOS](https://github.com/Akkudoktor-EOS) auf und erweitert sie.\n"
+"\n"
+"**AEOZ** bietet weitgehend dieselben Funktionen wie Akkudoktor-EOS, dazu Erweiterungen:\n"
+"\n"
+"- Neben OHMRAKEL42 stehen die Optimierer GENETIC0 und GENETIC weiterhin zur Verfügung.\n"
+"- Weitere Optimierer lassen sich leicht einbinden (KI-Skills und ADRs, steckbare Optimierer-"
+"Schnittstelle).\n"
+"- Ein Adapter steuert lokale Geräte direkt, ohne Hausautomationssystem:\n"
+"  - steuert SMA Sunny Tripower Smart Energy Wechselrichter mit Speicher,\n"
+"  - überwacht SMA Energy Meter und\n"
+"  - überwacht BYD Battery-Box Premium Speicher.\n"
+"\n"
+"Die Dokumentation findest du bei [Read the Docs](https://aeoz.readthedocs.io/en/latest/).\n"
+"\n"
+"# EOS\n"
+"\n"
+"Das von **AEOZ** bereitgestellte Energieoptimierungssystem (**EOS**) ist eine umfassende Lösung,\n"
+"um mit erneuerbaren Energien betriebene Energiesysteme von Wohngebäuden zu simulieren und zu "
+"optimieren.\n"
+"\n"
+"# AEOZdash\n"
+"\n"
+"Das Dashboard für das von **AEOZ** bereitgestellte **EOS**.\n"
+"\n"
+"---\n"
+"\n"
+"## Versionsinformationen\n"
+"\n"
+"**AEOZ:** {version}\n"
+"\n"
+"**Umgebung:** {environment}\n"
+"\n"
+"**Lizenz:** Apache License\n"
+"\n"
+
+#: aeoz/applications/aeozdash/admin.py
+msgid "Cache"
+msgstr "Cache"
+
+#: aeoz/applications/aeozdash/admin.py
+msgid "Configuration"
+msgstr "Konfiguration"
+
+#: aeoz/applications/aeozdash/admin.py
+msgid "Database"
+msgstr "Datenbank"
+
+#: aeoz/applications/aeozdash/admin.py
+msgid "AEOZdash server"
+msgstr "AEOZdash-Server"
+
+#: aeoz/applications/aeozdash/admin.py
+msgid "Cleared all cache files on the AEOZ application"
+msgstr "Alle Cache-Dateien der AEOZ-Anwendung gelöscht"
+
+#: aeoz/applications/aeozdash/admin.py
+#, python-brace-format
+msgid "Can not clear all cache files on the AEOZ application: {error}"
+msgstr "Die Cache-Dateien der AEOZ-Anwendung können nicht gelöscht werden: {error}"
+
+#: aeoz/applications/aeozdash/admin.py
+msgid "Cleared expired cache files on the AEOZ application"
+msgstr "Abgelaufene Cache-Dateien der AEOZ-Anwendung gelöscht"
+
+#: aeoz/applications/aeozdash/admin.py
+#, python-brace-format
+msgid "Can not clear expired cache files on the AEOZ application: {error}"
+msgstr "Die abgelaufenen Cache-Dateien der AEOZ-Anwendung können nicht gelöscht werden: {error}"
+
+#: aeoz/applications/aeozdash/admin.py
+msgid "Clear all"
+msgstr "Alles leeren"
+
+#: aeoz/applications/aeozdash/admin.py
+msgid "cache files on the AEOZ application"
+msgstr "Cache-Dateien der AEOZ-Anwendung"
+
+#: aeoz/applications/aeozdash/admin.py
+msgid "Clear all cache files on the AEOZ application."
+msgstr "Alle Cache-Dateien der AEOZ-Anwendung löschen."
+
+#: aeoz/applications/aeozdash/admin.py
+msgid "Clear expired"
+msgstr "Abgelaufene Einträge leeren"
+
+#: aeoz/applications/aeozdash/admin.py
+msgid "Clear expired cache files on the AEOZ application."
+msgstr "Abgelaufene Cache-Dateien der AEOZ-Anwendung löschen."
+
+#: aeoz/applications/aeozdash/admin.py
+#, python-brace-format
+msgid "Saved configuration to '{path}' on the AEOZ application"
+msgstr "Konfiguration in '{path}' der AEOZ-Anwendung gespeichert"
+
+#: aeoz/applications/aeozdash/admin.py
+#, python-brace-format
+msgid "Can not save actual config to file on the AEOZ application: {error}"
+msgstr "Die aktuelle Konfiguration kann nicht in eine Datei der AEOZ-Anwendung gespeichert werden: {error}"
+
+#: aeoz/applications/aeozdash/admin.py
+#, python-brace-format
+msgid "Reverted configuration to backup `{backup_id}` on the AEOZ application"
+msgstr "Konfiguration der AEOZ-Anwendung auf die Sicherung `{backup_id}` zurückgesetzt"
+
+#: aeoz/applications/aeozdash/admin.py
+#, python-brace-format
+msgid "Can not revert to backup `{backup_id}` on the AEOZ application: {error}"
+msgstr ""
+"Die Konfiguration der AEOZ-Anwendung kann nicht auf die Sicherung `{backup_id}` zurückgesetzt "
+"werden: {error}"
+
+#: aeoz/applications/aeozdash/admin.py
+#, python-brace-format
+msgid "Can not revert to backup on the AEOZ application: Invalid backup datetime {date_time}"
+msgstr ""
+"Die Konfiguration der AEOZ-Anwendung kann nicht zurückgesetzt werden: ungültiger Zeitpunkt der "
+"Sicherung {date_time}"
+
+#: aeoz/applications/aeozdash/admin.py
+msgid "Can not revert to backup configuration on the AEOZ application: No backup selected"
+msgstr "Die Konfiguration der AEOZ-Anwendung kann nicht zurückgesetzt werden: keine Sicherung ausgewählt"
+
+#: aeoz/applications/aeozdash/admin.py
+msgid "No config from the AEOZ application"
+msgstr "Keine Konfiguration von der AEOZ-Anwendung"
+
+#: aeoz/applications/aeozdash/admin.py
+msgid "Only letters, digits, spaces and the characters _ . - are allowed in the file name"
+msgstr "Im Dateinamen sind nur Buchstaben, Ziffern, Leerzeichen und die Zeichen _ . - erlaubt"
+
+#: aeoz/applications/aeozdash/admin.py
+msgid "The file is a symbolic link"
+msgstr "Die Datei ist ein symbolischer Link"
+
+#: aeoz/applications/aeozdash/admin.py
+#, python-brace-format
+msgid "Exported to '{path}' on '{host}'"
+msgstr "Nach '{path}' auf '{host}' exportiert"
+
+#: aeoz/applications/aeozdash/admin.py
+#, python-brace-format
+msgid "Can not export actual config to '{path}' on '{host}': {error}"
+msgstr "Die aktuelle Konfiguration kann nicht nach '{path}' auf '{host}' exportiert werden: {error}"
+
+#: aeoz/applications/aeozdash/admin.py
+#, python-brace-format
+msgid "Config imported from '{path}' on '{host}'"
+msgstr "Konfiguration aus '{path}' auf '{host}' importiert"
+
+#: aeoz/applications/aeozdash/admin.py
+#, python-brace-format
+msgid "Can not import config from '{name}' on '{host}': {error}"
+msgstr "Die Konfiguration kann nicht aus '{name}' auf '{host}' importiert werden: {error}"
+
+#: aeoz/applications/aeozdash/admin.py
+#, python-brace-format
+msgid "Can not import config from '{name}', not found in '{directory}' on '{host}'"
+msgstr ""
+"Die Konfiguration kann nicht aus '{name}' importiert werden: nicht in '{directory}' auf '{host}' "
+"gefunden"
+
+#: aeoz/applications/aeozdash/admin.py
+msgid "Backup list not available"
+msgstr "Sicherungsliste nicht verfügbar"
+
+#: aeoz/applications/aeozdash/admin.py
+msgid "Save to file"
+msgstr "In Datei speichern"
+
+#: aeoz/applications/aeozdash/admin.py
+#, python-brace-format
+msgid "'{path}' on the AEOZ application"
+msgstr "'{path}' der AEOZ-Anwendung"
+
+#: aeoz/applications/aeozdash/admin.py
+#, python-brace-format
+msgid "Save actual configuration to '{path}' on the AEOZ application."
+msgstr "Aktuelle Konfiguration in '{path}' der AEOZ-Anwendung speichern."
+
+#: aeoz/applications/aeozdash/admin.py
+msgid "Revert to backup"
+msgstr "Sicherung wiederherstellen"
+
+#: aeoz/applications/aeozdash/admin.py
+msgid "Select backup"
+msgstr "Sicherung auswählen"
+
+#: aeoz/applications/aeozdash/admin.py
+msgid "Revert configuration to a backup on the AEOZ application."
+msgstr "Konfiguration der AEOZ-Anwendung auf eine Sicherung zurücksetzen."
+
+#: aeoz/applications/aeozdash/admin.py
+msgid "Export to file"
+msgstr "In Datei exportieren"
+
+#: aeoz/applications/aeozdash/admin.py
+#, python-brace-format
+msgid "Export actual configuration to '{name}' on '{host}'."
+msgstr "Aktuelle Konfiguration nach '{name}' auf '{host}' exportieren."
+
+#: aeoz/applications/aeozdash/admin.py
+msgid "Import from file"
+msgstr "Aus Datei importieren"
+
+#: aeoz/applications/aeozdash/admin.py
+msgid "Select file"
+msgstr "Datei auswählen"
+
+#: aeoz/applications/aeozdash/admin.py
+#, python-brace-format
+msgid "Import configuration from config file on '{host}'."
+msgstr "Konfiguration aus einer Konfigurationsdatei auf '{host}' importieren."
+
+#: aeoz/applications/aeozdash/admin.py
+msgid "Removed old data records from database on the AEOZ application"
+msgstr "Alte Datensätze aus der Datenbank der AEOZ-Anwendung entfernt"
+
+#: aeoz/applications/aeozdash/admin.py
+#, python-brace-format
+msgid "Can not remove old data records from database on the AEOZ application: {error}"
+msgstr "Alte Datensätze können nicht aus der Datenbank der AEOZ-Anwendung entfernt werden: {error}"
+
+#: aeoz/applications/aeozdash/admin.py
+msgid "Vacuum"
+msgstr "Datenbank bereinigen"
+
+#: aeoz/applications/aeozdash/admin.py
+msgid "Remove old data records from database on the AEOZ application"
+msgstr "Alte Datensätze aus der Datenbank der AEOZ-Anwendung entfernen"
+
+#: aeoz/applications/aeozdash/admin.py
+msgid "Remove old data records from database on the AEOZ application."
+msgstr "Alte Datensätze aus der Datenbank der AEOZ-Anwendung entfernen."
+
+#: aeoz/applications/aeozdash/admin.py aeoz/applications/aeozdash/configuration.py
+#: aeoz/applications/aeozdash/prediction.py
+#, python-brace-format
+msgid "Can not retrieve configuration from {url}: {error}"
+msgstr "Die Konfiguration kann nicht von {url} abgerufen werden: {error}"
+
+#: aeoz/applications/aeozdash/components.py
+msgid "Scrollable content"
+msgstr "Scrollbarer Inhalt"
+
+#: aeoz/applications/aeozdash/components.py
+#, python-brace-format
+msgid "Validation error: {field}: {message}"
+msgstr "Validierungsfehler: {field}: {message}"
+
+#: aeoz/applications/aeozdash/components.py
+#, python-brace-format
+msgid "Device of {device_type}"
+msgstr "Gerät vom Typ {device_type}"
+
+#: aeoz/applications/aeozdash/components.py
+#, python-brace-format
+msgid "Product page of {device_type}"
+msgstr "Produktseite von {device_type}"
+
+#: aeoz/applications/aeozdash/components.py
+msgid "Device documentation"
+msgstr "Gerätedokumentation"
+
+#: aeoz/applications/aeozdash/components.py aeoz/applications/aeozdash/itemscard.py
+#: aeoz/applications/aeozdash/mapcard.py
+msgid "update"
+msgstr "Aktualisieren"
+
+#: aeoz/applications/aeozdash/components.py
+msgid "update value"
+msgstr "Wert aktualisieren"
+
+#: aeoz/applications/aeozdash/components.py
+msgid "Set"
+msgstr "Übernehmen"
+
+#: aeoz/applications/aeozdash/components.py
+msgid "Select a value..."
+msgstr "Wert auswählen …"
+
+#: aeoz/applications/aeozdash/components.py
+msgid "Add"
+msgstr "Hinzufügen"
+
+#: aeoz/applications/aeozdash/components.py
+msgid "Type or pick a value..."
+msgstr "Wert eingeben oder auswählen …"
+
+#: aeoz/applications/aeozdash/components.py
+msgid "update list"
+msgstr "Liste aktualisieren"
+
+#: aeoz/applications/aeozdash/components.py aeoz/applications/aeozdash/profile.py
+msgid "Delete"
+msgstr "Löschen"
+
+#: aeoz/applications/aeozdash/components.py
+msgid "Type to search…"
+msgstr "Zum Suchen tippen …"
+
+#: aeoz/applications/aeozdash/components.py
+msgid "update map"
+msgstr "Zuordnung aktualisieren"
+
+#: aeoz/applications/aeozdash/components.py
+msgid "Select key..."
+msgstr "Schlüssel auswählen …"
+
+#: aeoz/applications/aeozdash/components.py
+msgid "Key"
+msgstr "Schlüssel"
+
+#: aeoz/applications/aeozdash/components.py
+msgid "Select value..."
+msgstr "Wert auswählen …"
+
+#: aeoz/applications/aeozdash/components.py aeoz/applications/aeozdash/control.py
+msgid "Value"
+msgstr "Wert"
+
+#: aeoz/applications/aeozdash/components.py
+msgid "— any day —"
+msgstr "— beliebiger Wochentag —"
+
+#: aeoz/applications/aeozdash/components.py
+msgid "— any month —"
+msgstr "— beliebiger Monat —"
+
+#: aeoz/applications/aeozdash/components.py
+#, python-brace-format
+msgid "{start}  ·  +{duration}  or  until {end}"
+msgstr "{start}  ·  +{duration}  oder  bis {end}"
+
+#: aeoz/applications/aeozdash/components.py aeoz/applications/aeozdash/itemscard.py
+#: aeoz/applications/aeozdash/mapcard.py
+msgid "Confirm delete"
+msgstr "Löschen bestätigen"
+
+#: aeoz/applications/aeozdash/components.py aeoz/applications/aeozdash/plan.py
+#: aeoz/applications/aeozdash/profile.py
+msgid "Save"
+msgstr "Speichern"
+
+#: aeoz/applications/aeozdash/components.py
+msgid "e.g. 08:00"
+msgstr "z. B. 08:00"
+
+#: aeoz/applications/aeozdash/components.py
+msgid "e.g. 8 hours"
+msgstr "z. B. 8 hours"
+
+#: aeoz/applications/aeozdash/components.py
+msgid "e.g. 06:00 (optional)"
+msgstr "z. B. 06:00 (optional)"
+
+#: aeoz/applications/aeozdash/components.py
+msgid "YYYY-MM-DD"
+msgstr "JJJJ-MM-TT"
+
+#: aeoz/applications/aeozdash/components.py
+msgid "e.g. de"
+msgstr "z. B. de"
+
+#: aeoz/applications/aeozdash/components.py
+msgid "start time *"
+msgstr "Startzeit *"
+
+#: aeoz/applications/aeozdash/components.py
+msgid "duration"
+msgstr "Dauer"
+
+#: aeoz/applications/aeozdash/components.py
+msgid "end time"
+msgstr "Endzeit"
+
+#: aeoz/applications/aeozdash/components.py
+msgid "e.g. 08:00 Europe/Berlin"
+msgstr "z. B. 08:00 Europe/Berlin"
+
+#: aeoz/applications/aeozdash/components.py
+msgid "e.g. 0.288"
+msgstr "z. B. 0.288"
+
+#: aeoz/applications/aeozdash/components.py
+msgid "day of week"
+msgstr "Wochentag"
+
+#: aeoz/applications/aeozdash/components.py
+msgid "month"
+msgstr "Monat"
+
+#: aeoz/applications/aeozdash/components.py
+msgid "date (YYYY-MM-DD)"
+msgstr "Datum (JJJJ-MM-TT)"
+
+#: aeoz/applications/aeozdash/components.py
+msgid "locale"
+msgstr "Sprach-/Regionscode"
+
+#: aeoz/applications/aeozdash/components.py
+msgid "e.g. 2025-12-24"
+msgstr "z. B. 2025-12-24"
+
+#: aeoz/applications/aeozdash/components.py
+msgid "Add window"
+msgstr "Zeitfenster hinzufügen"
+
+#: aeoz/applications/aeozdash/components.py
+msgid "update time windows"
+msgstr "Zeitfenster aktualisieren"
+
+#: aeoz/applications/aeozdash/components.py
+msgid "Add new window"
+msgstr "Neues Zeitfenster hinzufügen"
+
+#: aeoz/applications/aeozdash/components.py
+msgid ""
+"* required  |  date, day_of_week and month apply to the start date. Overnight windows remain "
+"applicable after midnight."
+msgstr ""
+"* erforderlich | date, day_of_week und month beziehen sich auf das Startdatum. Nächtliche "
+"Zeitfenster gelten auch nach Mitternacht."
+
+#: aeoz/applications/aeozdash/components.py
+msgid "Confirm switch off"
+msgstr "Ausschalten bestätigen"
+
+#: aeoz/applications/aeozdash/components.py
+msgid "Switch on"
+msgstr "Einschalten"
+
+#: aeoz/applications/aeozdash/components.py
+msgid "on"
+msgstr "an"
+
+#: aeoz/applications/aeozdash/components.py
+msgid "off"
+msgstr "aus"
+
+#: aeoz/applications/aeozdash/components.py
+msgid "Deprecated"
+msgstr "Veraltet"
+
+#: aeoz/applications/aeozdash/components.py
+msgid "DEPRECATED!"
+msgstr "VERALTET!"
+
+#: aeoz/applications/aeozdash/components.py aeoz/applications/aeozdash/itemscard.py
+#: aeoz/applications/aeozdash/mapcard.py
+msgid "default"
+msgstr "Standardwert"
+
+#: aeoz/applications/aeozdash/components.py aeoz/applications/aeozdash/itemscard.py
+#: aeoz/applications/aeozdash/mapcard.py
+msgid "update error"
+msgstr "Fehler beim Aktualisieren"
+
+#: aeoz/applications/aeozdash/components.py
+msgid "Loading page"
+msgstr "Seite wird geladen"
+
+#: aeoz/applications/aeozdash/components.py
+msgid "Auto"
+msgstr "Automatisch"
+
+#: aeoz/applications/aeozdash/components.py
+msgid "Light"
+msgstr "Hell"
+
+#: aeoz/applications/aeozdash/components.py
+msgid "Dark"
+msgstr "Dunkel"
+
+#: aeoz/applications/aeozdash/components.py
+msgid "Color mode"
+msgstr "Farbmodus"
+
 #: aeoz/applications/aeozdash/components.py
 msgid "Language"
 msgstr "Sprache"
@@ -25,6 +558,10 @@ msgstr "Sprache"
 #: aeoz/applications/aeozdash/components.py
 msgid "Apply"
 msgstr "Übernehmen"
+
+#: aeoz/applications/aeozdash/components.py
+msgid "Open navigation"
+msgstr "Navigation öffnen"
 
 #: aeoz/applications/aeozdash/components.py
 msgid "Copy"
@@ -38,11 +575,324 @@ msgstr "Kopiert!"
 msgid "Copied to clipboard"
 msgstr "In die Zwischenablage kopiert"
 
+#: aeoz/applications/aeozdash/configuration.py
+msgid "It was changed meanwhile, nothing was changed. Check it and try again."
+msgstr "Der Wert wurde inzwischen geändert, es wurde nichts übernommen. Prüfe ihn und versuche es erneut."
+
+#: aeoz/applications/aeozdash/configuration.py
+#, python-brace-format
+msgid "Can not set {key}: {error}"
+msgstr "{key} kann nicht gesetzt werden: {error}"
+
+#: aeoz/applications/aeozdash/configuration.py
+msgid "The name of the entry is missing."
+msgstr "Der Name des Eintrags fehlt."
+
+#: aeoz/applications/aeozdash/configuration.py
+#, python-brace-format
+msgid "'{entry_key}' is not there any more, nothing was deleted. Check the current entries."
+msgstr "'{entry_key}' ist nicht mehr vorhanden, es wurde nichts gelöscht. Prüfe die aktuellen Einträge."
+
+#: aeoz/applications/aeozdash/configuration.py
+#, python-brace-format
+msgid "Unknown change '{action}'."
+msgstr "Unbekannte Änderung '{action}'."
+
+#: aeoz/applications/aeozdash/configuration.py
+msgid "The list was changed meanwhile, nothing was deleted. Check the current items."
+msgstr "Die Liste wurde inzwischen geändert, es wurde nichts gelöscht. Prüfe die aktuellen Elemente."
+
+#: aeoz/applications/aeozdash/configuration.py
+#, python-brace-format
+msgid "Can not change {key}: {error}"
+msgstr "{key} kann nicht geändert werden: {error}"
+
+#: aeoz/applications/aeozdash/configuration.py
+#, python-brace-format
+msgid "{status}: the details are not shown, as the value contains a secret"
+msgstr "{status}: Die Details werden nicht angezeigt, da der Wert ein Geheimnis enthält"
+
+#: aeoz/applications/aeozdash/configuration.py
+#, python-brace-format
+msgid "{status}: No error details for value '{value}'"
+msgstr "{status}: Keine Fehlerdetails zum Wert '{value}'"
+
+#: aeoz/applications/aeozdash/configuration.py
+#, python-brace-format
+msgid "Can not set {key} on {url}: {reason}"
+msgstr "{key} kann auf {url} nicht gesetzt werden: {reason}"
+
+#: aeoz/applications/aeozdash/configuration.py
+msgid "Search configuration… (name, description, type)"
+msgstr "Konfiguration durchsuchen … (Name, Beschreibung, Typ)"
+
+#: aeoz/applications/aeozdash/configuration.py
+msgid "Choose What's Shown"
+msgstr "Anzeige auswählen"
+
+#: aeoz/applications/aeozdash/control.py
+msgid "running"
+msgstr "läuft"
+
+#: aeoz/applications/aeozdash/control.py
+msgid "start failed"
+msgstr "Start fehlgeschlagen"
+
+#: aeoz/applications/aeozdash/control.py
+msgid "stopped"
+msgstr "gestoppt"
+
+#: aeoz/applications/aeozdash/control.py aeoz/applications/aeozdash/profile.py
+msgid "yes"
+msgstr "ja"
+
+#: aeoz/applications/aeozdash/control.py aeoz/applications/aeozdash/profile.py
+msgid "no"
+msgstr "nein"
+
+#: aeoz/applications/aeozdash/control.py
+#, python-brace-format
+msgid "{age} s ago"
+msgstr "vor {age} s"
+
+#: aeoz/applications/aeozdash/control.py
+#, python-brace-format
+msgid "{age} min ago"
+msgstr "vor {age} min"
+
+#: aeoz/applications/aeozdash/control.py
+#, python-brace-format
+msgid "{age} h ago"
+msgstr "vor {age} h"
+
+#: aeoz/applications/aeozdash/control.py
+msgid "connected"
+msgstr "verbunden"
+
+#: aeoz/applications/aeozdash/control.py
+msgid "disconnected"
+msgstr "getrennt"
+
+#: aeoz/applications/aeozdash/control.py
+msgid "inverter meter"
+msgstr "Wechselrichterzähler"
+
+#: aeoz/applications/aeozdash/control.py
+msgid "no inverter meter: grid power controller"
+msgstr "kein Wechselrichterzähler: Netzleistungsregler"
+
+#: aeoz/applications/aeozdash/control.py
+#, python-brace-format
+msgid "updated {age}"
+msgstr "aktualisiert {age}"
+
+#: aeoz/applications/aeozdash/control.py
+msgid ""
+"The configured settings differ from the ones this controller runs with. While the Control adapter"
+" is enabled, they are applied when the controller restarts: right after a setting is changed, "
+"otherwise at the next energy management run."
+msgstr ""
+"Die konfigurierten Einstellungen weichen von denen ab, mit denen dieser Controller läuft. Solange"
+" der Control-Adapter eingeschaltet ist, werden sie beim Neustart des Controllers übernommen: "
+"direkt nach einer Änderung, sonst beim nächsten Energiemanagementlauf."
+
+#: aeoz/applications/aeozdash/control.py
+msgid "Start failed"
+msgstr "Start fehlgeschlagen"
+
+#: aeoz/applications/aeozdash/control.py
+msgid "Error"
+msgstr "Fehler"
+
+#: aeoz/applications/aeozdash/control.py
+msgid "Command"
+msgstr "Befehl"
+
+#: aeoz/applications/aeozdash/control.py
+msgid "Since"
+msgstr "Seit"
+
+#: aeoz/applications/aeozdash/control.py
+msgid "Until"
+msgstr "Bis"
+
+#: aeoz/applications/aeozdash/control.py
+msgid "No command: the device is in its safe state."
+msgstr "Kein Befehl: Das Gerät ist in seinem sicheren Zustand."
+
+#: aeoz/applications/aeozdash/control.py
+msgid "Reading"
+msgstr "Messwert"
+
+#: aeoz/applications/aeozdash/control.py
+msgid "No readings yet."
+msgstr "Noch keine Messwerte."
+
+#: aeoz/applications/aeozdash/control.py
+#, python-brace-format
+msgid "Can not retrieve the status of controller '{device_id}': {error}"
+msgstr "Der Status des Controllers '{device_id}' kann nicht abgerufen werden: {error}"
+
+#: aeoz/applications/aeozdash/control.py
+msgid "Number"
+msgstr "Zahl"
+
+#: aeoz/applications/aeozdash/control.py
+#, python-brace-format
+msgid "Time [{timezone}]"
+msgstr "Zeit [{timezone}]"
+
+#: aeoz/applications/aeozdash/control.py
+msgid "time"
+msgstr "Zeit"
+
+#: aeoz/applications/aeozdash/control.py
+msgid "value"
+msgstr "Wert"
+
+#: aeoz/applications/aeozdash/control.py
+msgid "since"
+msgstr "seit"
+
+#: aeoz/applications/aeozdash/control.py
+msgid "read"
+msgstr "gelesen"
+
+#: aeoz/applications/aeozdash/control.py
+msgid "No diagnostic data collected yet."
+msgstr "Noch keine Diagnosedaten gesammelt."
+
+#: aeoz/applications/aeozdash/control.py
+#, python-brace-format
+msgid "Can not retrieve the diagnostics of controller '{device_id}': {error}"
+msgstr "Die Diagnosedaten des Controllers '{device_id}' können nicht abgerufen werden: {error}"
+
+#: aeoz/applications/aeozdash/control.py
+msgid "No diagnostic events recorded yet."
+msgstr "Noch keine Diagnoseereignisse aufgezeichnet."
+
+#: aeoz/applications/aeozdash/control.py
+#, python-brace-format
+msgid "Last event, newest first. Hover for the full data."
+msgid_plural "Last {n} events, newest first. Hover for the full data."
+msgstr[0] "Letztes Ereignis, neuestes zuerst. Für alle Daten mit der Maus darüberfahren."
+msgstr[1] "Letzte {n} Ereignisse, neuestes zuerst. Für alle Daten mit der Maus darüberfahren."
+
+#: aeoz/applications/aeozdash/control.py
+msgid "Time"
+msgstr "Zeit"
+
+#: aeoz/applications/aeozdash/control.py
+msgid "Seq"
+msgstr "Nr."
+
+#: aeoz/applications/aeozdash/control.py
+msgid "Event"
+msgstr "Ereignis"
+
+#: aeoz/applications/aeozdash/control.py
+msgid "Data"
+msgstr "Daten"
+
+#: aeoz/applications/aeozdash/control.py
+#, python-brace-format
+msgid "Can not retrieve the events of controller '{device_id}': {error}"
+msgstr "Die Ereignisse des Controllers '{device_id}' können nicht abgerufen werden: {error}"
+
+#: aeoz/applications/aeozdash/control.py
+msgid "Open in Config tab"
+msgstr "Im Tab Konfiguration öffnen"
+
+#: aeoz/applications/aeozdash/control.py
+#, python-brace-format
+msgid ""
+"Diagnostics are off. Set 'diagnostic_log_capacity' (e.g. 1000) of "
+"'adapter/control/controllers/{device_id}' in the Config tab to collect them."
+msgstr ""
+"Die Diagnose ist ausgeschaltet. Setze 'diagnostic_log_capacity' (z. B. 1000) von "
+"'adapter/control/controllers/{device_id}' im Tab Konfiguration, um Diagnosedaten zu sammeln."
+
+#: aeoz/applications/aeozdash/control.py
+#, python-brace-format
+msgid "Can not retrieve the device controllers from {url}: {error}"
+msgstr "Die Gerätecontroller können nicht von {url} abgerufen werden: {error}"
+
+#: aeoz/applications/aeozdash/control.py
+msgid "No device controller is configured. Add one in the Config tab under 'adapter/control/controllers'."
+msgstr ""
+"Es ist kein Gerätecontroller konfiguriert. Füge im Tab Konfiguration unter "
+"'adapter/control/controllers' einen hinzu."
+
+#: aeoz/applications/aeozdash/control.py
+#, python-brace-format
+msgid "Controller '{device_id}' is no longer configured."
+msgstr "Der Controller '{device_id}' ist nicht mehr konfiguriert."
+
+#: aeoz/applications/aeozdash/control.py
+msgid "Select device controller"
+msgstr "Gerätecontroller auswählen"
+
+#: aeoz/applications/aeozdash/control.py
+msgid "Device controller"
+msgstr "Gerätecontroller"
+
+#: aeoz/applications/aeozdash/control.py
+msgid "Loading…"
+msgstr "Wird geladen …"
+
+#: aeoz/applications/aeozdash/control.py
+msgid "Diagnostic graphs"
+msgstr "Diagnosegrafiken"
+
+#: aeoz/applications/aeozdash/control.py
+msgid "Diagnostic events"
+msgstr "Diagnoseereignisse"
+
+#: aeoz/applications/aeozdash/control.py
+msgid "Settings"
+msgstr "Einstellungen"
+
+#: aeoz/applications/aeozdash/control.py
+#, python-brace-format
+msgid "Change them in the Config tab under 'adapter/control/controllers/{device_id}'."
+msgstr "Ändere sie im Tab Konfiguration unter 'adapter/control/controllers/{device_id}'."
+
+#: aeoz/applications/aeozdash/footer.py
+msgid "Documentation"
+msgstr "Dokumentation"
+
+#: aeoz/applications/aeozdash/footer.py
+msgid "Issues"
+msgstr "Fehlermeldungen"
+
+#: aeoz/applications/aeozdash/footer.py
+msgid "GitHub"
+msgstr "GitHub"
+
+#: aeoz/applications/aeozdash/itemscard.py
+msgid "Add item"
+msgstr "Element hinzufügen"
+
+#: aeoz/applications/aeozdash/itemscard.py
+msgid "Create"
+msgstr "Erstellen"
+
+#: aeoz/applications/aeozdash/itemscard.py
+#, python-brace-format
+msgid "{n} item"
+msgid_plural "{n} items"
+msgstr[0] "{n} Element"
+msgstr[1] "{n} Elemente"
+
+#: aeoz/applications/aeozdash/itemscard.py aeoz/applications/aeozdash/mapcard.py
+msgid "Advanced (JSON)"
+msgstr "Erweitert (JSON)"
+
 #: aeoz/applications/aeozdash/main.py
 msgid "Plan"
 msgstr "Plan"
 
-#: aeoz/applications/aeozdash/main.py
+#: aeoz/applications/aeozdash/main.py aeoz/applications/aeozdash/plan.py
 msgid "Prediction"
 msgstr "Prognose"
 
@@ -73,6 +923,1849 @@ msgstr "Über"
 #: aeoz/applications/aeozdash/main.py
 msgid "Unsupported language"
 msgstr "Diese Sprache wird nicht unterstützt"
+
+#: aeoz/applications/aeozdash/mapcard.py
+msgid "name (required)"
+msgstr "Name (erforderlich)"
+
+#: aeoz/applications/aeozdash/mapcard.py
+msgid "Entry name / key"
+msgstr "Eintragsname / Schlüssel"
+
+#: aeoz/applications/aeozdash/mapcard.py
+msgid "Add entry"
+msgstr "Eintrag hinzufügen"
+
+#: aeoz/applications/aeozdash/mapcard.py
+msgid "add entry"
+msgstr "Eintrag hinzufügen"
+
+#: aeoz/applications/aeozdash/mapcard.py
+#, python-brace-format
+msgid "{n} entry"
+msgid_plural "{n} entries"
+msgstr[0] "{n} Eintrag"
+msgstr[1] "{n} Einträge"
+
+#: aeoz/applications/aeozdash/mapcard.py
+#, python-brace-format
+msgid "Unknown {discriminator} {entry_type}, expected one of {types}."
+msgstr "Unbekannter Wert {entry_type} für {discriminator}, erwartet wird einer von {types}."
+
+#: aeoz/applications/aeozdash/plan.py
+msgid "Amount"
+msgstr "Betrag"
+
+#: aeoz/applications/aeozdash/plan.py
+msgid "Energy [kWh]"
+msgstr "Energie [kWh]"
+
+#: aeoz/applications/aeozdash/plan.py
+msgid "Energy [Wh]"
+msgstr "Energie [Wh]"
+
+#: aeoz/applications/aeozdash/plan.py aeoz/applications/aeozdash/prediction.py
+msgid "Power [W]"
+msgstr "Leistung [W]"
+
+#: aeoz/applications/aeozdash/plan.py
+msgid "Factor [%]"
+msgstr "Faktor [%]"
+
+#: aeoz/applications/aeozdash/plan.py
+msgid "Factor [0.0..1.0]"
+msgstr "Faktor [0,0..1,0]"
+
+#: aeoz/applications/aeozdash/plan.py
+#, python-brace-format
+msgid "Electricity Price [{unit}]"
+msgstr "Strompreis [{unit}]"
+
+#: aeoz/applications/aeozdash/plan.py
+#, python-brace-format
+msgid "Amount [{unit}]"
+msgstr "Betrag [{unit}]"
+
+#: aeoz/applications/aeozdash/plan.py
+msgid "unknown"
+msgstr "unbekannt"
+
+#: aeoz/applications/aeozdash/plan.py
+#, python-brace-format
+msgid "Optimization Solution - last run: {last_run_datetime}"
+msgstr "Optimierungsergebnis – letzter Lauf: {last_run_datetime}"
+
+#: aeoz/applications/aeozdash/plan.py
+msgid "Total revenues"
+msgstr "Gesamterlöse"
+
+#: aeoz/applications/aeozdash/plan.py
+msgid "Total costs"
+msgstr "Gesamtkosten"
+
+#: aeoz/applications/aeozdash/plan.py
+msgid "Total losses"
+msgstr "Gesamtverluste"
+
+#: aeoz/applications/aeozdash/plan.py
+msgid "Fitness score"
+msgstr "Bewertungswert"
+
+#: aeoz/applications/aeozdash/plan.py
+msgid "More commands"
+msgstr "Weitere Befehle"
+
+#: aeoz/applications/aeozdash/plan.py
+msgid "Optimizer"
+msgstr "Optimierer"
+
+#: aeoz/applications/aeozdash/plan.py
+msgid "Solution"
+msgstr "Lösung"
+
+#: aeoz/applications/aeozdash/plan.py
+msgid "Instruction"
+msgstr "Anweisung"
+
+#: aeoz/applications/aeozdash/plan.py aeoz/applications/aeozdash/wizard.py
+msgid "Devices"
+msgstr "Geräte"
+
+#: aeoz/applications/aeozdash/plan.py
+msgid "Energy in kWh"
+msgstr "Energie in kWh"
+
+#: aeoz/applications/aeozdash/plan.py
+msgid "Factors in %"
+msgstr "Faktoren in %"
+
+#: aeoz/applications/aeozdash/plan.py
+#, python-brace-format
+msgid "Electricity Price in {unit}/kWh"
+msgstr "Strompreis in {unit}/kWh"
+
+#: aeoz/applications/aeozdash/plan.py
+#, python-brace-format
+msgid "Not known: {columns}"
+msgstr "Unbekannt: {columns}"
+
+#: aeoz/applications/aeozdash/plan.py
+msgid "Show totals"
+msgstr "Summen anzeigen"
+
+#: aeoz/applications/aeozdash/plan.py
+msgid "Show chart"
+msgstr "Diagramm anzeigen"
+
+#: aeoz/applications/aeozdash/plan.py
+#, python-brace-format
+msgid "Totals {period}"
+msgstr "Summen {period}"
+
+#: aeoz/applications/aeozdash/plan.py
+msgid "No energy or amount values displayed."
+msgstr "Keine Energie- oder Geldbeträge angezeigt."
+
+#: aeoz/applications/aeozdash/plan.py
+msgid "Line"
+msgstr "Linie"
+
+#: aeoz/applications/aeozdash/plan.py
+msgid "Bar"
+msgstr "Balken"
+
+#: aeoz/applications/aeozdash/plan.py
+msgid "Width"
+msgstr "Breite"
+
+#: aeoz/applications/aeozdash/plan.py
+#, python-brace-format
+msgid "Width {w}"
+msgstr "Breite {w}"
+
+#: aeoz/applications/aeozdash/plan.py
+msgid "Display style"
+msgstr "Darstellungsart"
+
+#: aeoz/applications/aeozdash/plan.py
+#, python-brace-format
+msgid "Alias: {alias}"
+msgstr "Alias: {alias}"
+
+#: aeoz/applications/aeozdash/plan.py
+#, python-brace-format
+msgid "Alias for {name}"
+msgstr "Alias für {name}"
+
+#: aeoz/applications/aeozdash/plan.py
+msgid "Remove"
+msgstr "Entfernen"
+
+#: aeoz/applications/aeozdash/plan.py
+msgid "Not in the current solution"
+msgstr "Nicht in der aktuellen Lösung"
+
+#: aeoz/applications/aeozdash/plan.py
+msgid "Color"
+msgstr "Farbe"
+
+#: aeoz/applications/aeozdash/plan.py
+msgid "Reset color to default"
+msgstr "Standardfarbe wiederherstellen"
+
+#: aeoz/applications/aeozdash/plan.py
+msgid "EMS Plan"
+msgstr "EMS-Plan"
+
+#: aeoz/applications/aeozdash/plan.py
+msgid "Options"
+msgstr "Optionen"
+
+#: aeoz/applications/aeozdash/plan.py
+msgid "Open by default"
+msgstr "Standardmäßig geöffnet"
+
+#: aeoz/applications/aeozdash/plan.py
+#, python-brace-format
+msgid "Energy Management Plan ({count})"
+msgstr "Energiemanagementplan ({count})"
+
+#: aeoz/applications/aeozdash/plan.py
+#, python-brace-format
+msgid "Can not retrieve the parameter preparation log from {url}: {error}"
+msgstr "Das Protokoll der Parametervorbereitung kann nicht von {url} abgerufen werden: {error}"
+
+#: aeoz/applications/aeozdash/plan.py
+msgid "Parameter Preparation Log"
+msgstr "Protokoll der Parametervorbereitung"
+
+#: aeoz/applications/aeozdash/plan.py
+msgid ""
+"No preparation log: no optimization run has prepared its parameters yet, the latest run stopped "
+"before its preparation, or a run is preparing them now."
+msgstr ""
+"Kein Vorbereitungsprotokoll: Noch kein Optimierungslauf hat seine Parameter vorbereitet, der "
+"letzte Lauf endete vor der Vorbereitung, oder ein Lauf bereitet sie gerade vor."
+
+#: aeoz/applications/aeozdash/plan.py
+#, python-brace-format
+msgid "{n} error"
+msgid_plural "{n} errors"
+msgstr[0] "{n} Fehler"
+msgstr[1] "{n} Fehler"
+
+#: aeoz/applications/aeozdash/plan.py
+#, python-brace-format
+msgid "{n} warning"
+msgid_plural "{n} warnings"
+msgstr[0] "{n} Warnung"
+msgstr[1] "{n} Warnungen"
+
+#: aeoz/applications/aeozdash/plan.py
+#, python-brace-format
+msgid "Parameter Preparation Log ({errors}, {warnings})"
+msgstr "Protokoll der Parametervorbereitung ({errors}, {warnings})"
+
+#: aeoz/applications/aeozdash/plan.py
+#, python-brace-format
+msgid "{algorithm} run starting {run}."
+msgstr "{algorithm}-Lauf, Beginn {run}."
+
+#: aeoz/applications/aeozdash/plan.py
+msgid ""
+"The parameter preparation met no problems: the optimization uses the configuration, measurements "
+"and forecasts as they are."
+msgstr ""
+"Die Parametervorbereitung fand keine Probleme: Die Optimierung verwendet Konfiguration, Messwerte"
+" und Prognosen unverändert."
+
+#: aeoz/applications/aeozdash/plan.py
+msgid "Severity"
+msgstr "Schweregrad"
+
+#: aeoz/applications/aeozdash/plan.py
+msgid "Component"
+msgstr "Komponente"
+
+#: aeoz/applications/aeozdash/plan.py
+msgid "Parameter"
+msgstr "Parameter"
+
+#: aeoz/applications/aeozdash/plan.py
+msgid "Description"
+msgstr "Beschreibung"
+
+#: aeoz/applications/aeozdash/plan.py
+msgid "Consequence"
+msgstr "Folge"
+
+#: aeoz/applications/aeozdash/plan.py
+#, python-brace-format
+msgid "{n} further problem was not listed: the log is full."
+msgid_plural "{n} further problems were not listed: the log is full."
+msgstr[0] "{n} weiteres Problem wurde nicht aufgeführt: Das Protokoll ist voll."
+msgstr[1] "{n} weitere Probleme wurden nicht aufgeführt: Das Protokoll ist voll."
+
+#: aeoz/applications/aeozdash/plan.py
+msgid "Instruction without id encountered. Can not handle"
+msgstr "Eine Anweisung ohne ID kann nicht verarbeitet werden."
+
+#: aeoz/applications/aeozdash/plan.py
+msgid "TBD"
+msgstr "Noch offen"
+
+#: aeoz/applications/aeozdash/plan.py
+#, python-brace-format
+msgid "Can not read from {url}: {error}"
+msgstr "Von {url} kann nicht gelesen werden: {error}"
+
+#: aeoz/applications/aeozdash/plan.py
+#, python-brace-format
+msgid "Can not create plan chart: {e}"
+msgstr "Plandiagramm konnte nicht erstellt werden: {e}"
+
+#: aeoz/applications/aeozdash/prediction.py
+#, python-brace-format
+msgid "PV Power Prediction ({provider})"
+msgstr "PV-Leistungsprognose ({provider})"
+
+#: aeoz/applications/aeozdash/prediction.py
+#, python-brace-format
+msgid "Datetime [localtime {date_time_tz}]"
+msgstr "Datum und Uhrzeit [Ortszeit {date_time_tz}]"
+
+#: aeoz/applications/aeozdash/prediction.py
+msgid "AC Power"
+msgstr "AC-Leistung"
+
+#: aeoz/applications/aeozdash/prediction.py
+#, python-brace-format
+msgid "Electricity Price Prediction ({provider})"
+msgstr "Strompreisprognose ({provider})"
+
+#: aeoz/applications/aeozdash/prediction.py
+msgid "Price [Amt./kWh]"
+msgstr "Preis [Währung/kWh]"
+
+#: aeoz/applications/aeozdash/prediction.py
+msgid "Market Price"
+msgstr "Marktpreis"
+
+#: aeoz/applications/aeozdash/prediction.py
+#, python-brace-format
+msgid "Air Temperature and Humidity Prediction ({provider})"
+msgstr "Prognose für Lufttemperatur und Luftfeuchtigkeit ({provider})"
+
+#: aeoz/applications/aeozdash/prediction.py
+msgid "Temperature [°C]"
+msgstr "Temperatur [°C]"
+
+#: aeoz/applications/aeozdash/prediction.py
+msgid "Relative Humidity [%]"
+msgstr "Relative Luftfeuchtigkeit [%]"
+
+#: aeoz/applications/aeozdash/prediction.py
+msgid "Air Temperature"
+msgstr "Lufttemperatur"
+
+#: aeoz/applications/aeozdash/prediction.py
+#, python-brace-format
+msgid "Irradiance Prediction ({provider})"
+msgstr "Einstrahlungsprognose ({provider})"
+
+#: aeoz/applications/aeozdash/prediction.py
+msgid "Irradiance [W/m2]"
+msgstr "Bestrahlungsstärke [W/m²]"
+
+#: aeoz/applications/aeozdash/prediction.py
+msgid "Global Horizontal Irradiance"
+msgstr "Globale Horizontalstrahlung"
+
+#: aeoz/applications/aeozdash/prediction.py
+msgid "Direct Normal Irradiance"
+msgstr "Direkte Normalstrahlung"
+
+#: aeoz/applications/aeozdash/prediction.py
+msgid "Diffuse Horizontal Irradiance"
+msgstr "Diffuse Horizontalstrahlung"
+
+#: aeoz/applications/aeozdash/prediction.py
+#, python-brace-format
+msgid "Load Prediction ({provider})"
+msgstr "Lastprognose ({provider})"
+
+#: aeoz/applications/aeozdash/prediction.py
+msgid "Load [W]"
+msgstr "Verbrauch [W]"
+
+#: aeoz/applications/aeozdash/prediction.py
+msgid "Load forecast value (adjusted by measurement)"
+msgstr "Verbrauchsprognose (an Messwerte angepasst)"
+
+#: aeoz/applications/aeozdash/prediction.py
+msgid "Load mean value"
+msgstr "Mittlerer Verbrauch"
+
+#: aeoz/applications/aeozdash/prediction.py
+msgid "Load Standard Deviation [W]"
+msgstr "Standardabweichung des Verbrauchs [W]"
+
+#: aeoz/applications/aeozdash/prediction.py
+msgid "Load standard deviation"
+msgstr "Standardabweichung des Verbrauchs"
+
+#: aeoz/applications/aeozdash/prediction.py
+#, python-brace-format
+msgid "Can not retrieve predictions from {url}: {error}"
+msgstr "Die Prognosen können nicht von {url} abgerufen werden: {error}"
+
+#: aeoz/applications/aeozdash/prediction.py
+msgid "No prediction data available."
+msgstr "Keine Prognosedaten verfügbar."
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "Battery"
+msgstr "Batterie"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "Inverter"
+msgstr "Wechselrichter"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "battery"
+msgstr "Speicher"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "inverter"
+msgstr "Wechselrichter"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "Charge"
+msgstr "Laden"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "Discharge"
+msgstr "Entladen"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "charge"
+msgstr "Laden"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "discharge"
+msgstr "Entladen"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "Model"
+msgstr "Modell"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "Scale losses from one efficiency"
+msgstr "Verluste aus einem Wirkungsgrad skalieren"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "Chemistry"
+msgstr "Zellchemie"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "Nominal capacity"
+msgstr "Nennkapazität"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "Reference capacity for efficiency"
+msgstr "Referenzkapazität für den Wirkungsgrad"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "Nominal voltage"
+msgstr "Nennspannung"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "Max. charge power"
+msgstr "Max. Ladeleistung"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "Max. discharge power"
+msgstr "Max. Entladeleistung"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "Technical min. SoC"
+msgstr "Technischer minimaler Ladezustand"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "Technical max. SoC"
+msgstr "Technischer maximaler Ladezustand"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "Full charge interval"
+msgstr "Vollladungsintervall"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "Full charge detected from"
+msgstr "Vollladung erkannt ab"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "Nominal power"
+msgstr "Nennleistung"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "Standby power"
+msgstr "Standby-Leistung"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "Max. AC charge power"
+msgstr "Max. AC-Ladeleistung"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "AC charge limit also limits PV charging"
+msgstr "Die AC-Ladegrenze begrenzt auch das Laden aus PV"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "DC→AC (discharge)"
+msgstr "DC→AC (Entladen)"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "AC→DC (grid charge)"
+msgstr "AC→DC (Netzladung)"
+
+#: aeoz/applications/aeozdash/profile.py
+#, python-brace-format
+msgid "{name} (packaged)"
+msgstr "{name} (mitgeliefert)"
+
+#: aeoz/applications/aeozdash/profile.py
+#, python-brace-format
+msgid "{name} (user, overrides packaged)"
+msgstr "{name} (benutzerdefiniert, überschreibt mitgeliefertes Profil)"
+
+#: aeoz/applications/aeozdash/profile.py
+#, python-brace-format
+msgid "{name} (user)"
+msgstr "{name} (benutzerdefiniert)"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "Charge temperature"
+msgstr "Ladetemperatur"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "Discharge temperature"
+msgstr "Entladetemperatur"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "No limit map to show."
+msgstr "Kein Grenzwertkennfeld vorhanden."
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "Charge limit"
+msgstr "Ladegrenze"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "Discharge limit"
+msgstr "Entladegrenze"
+
+#: aeoz/applications/aeozdash/profile.py
+#, python-brace-format
+msgid "{title} [{unit}] (as evaluated by EOS)"
+msgstr "{title} [{unit}] (von EOS berechnet)"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "Temperature [degC]"
+msgstr "Temperatur [°C]"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "temperature"
+msgstr "Temperatur"
+
+#: aeoz/applications/aeozdash/profile.py
+#, python-brace-format
+msgid "limit [{unit}]"
+msgstr "Grenze [{unit}]"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "breakpoint"
+msgstr "Stützpunkt"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "Breakpoint values"
+msgstr "Stützpunktwerte"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "Charge and discharge limits"
+msgstr "Lade- und Entladegrenzen"
+
+#: aeoz/applications/aeozdash/profile.py
+#, python-brace-format
+msgid "The limit maps can not be compiled: {exc}"
+msgstr "Die Grenzwerttabellen konnten nicht berechnet werden: {exc}"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid ""
+"Colors: the limit EOS uses at each SoC and temperature (both maps share the color scale). Gray: "
+"the direction is inhibited (hard temperature cutoff). Circles: the breakpoints of the profile "
+"document."
+msgstr ""
+"Farben: die von EOS verwendete Grenze je Ladezustand und Temperatur (gemeinsame Farbskala). Grau:"
+" die Richtung ist durch eine feste Temperaturgrenze gesperrt. Kreise: Stützpunkte des Profils."
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "linear"
+msgstr "linear"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "nearest"
+msgstr "nächster Stützpunkt"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "breakpoints only"
+msgstr "nur Stützpunkte"
+
+#: aeoz/applications/aeozdash/profile.py
+#, python-brace-format
+msgid "{mode}, out of range clamped"
+msgstr "{mode}, außerhalb des Bereichs begrenzt"
+
+#: aeoz/applications/aeozdash/profile.py
+#, python-brace-format
+msgid "{mode}, out of range rejected"
+msgstr "{mode}, außerhalb des Bereichs abgelehnt"
+
+#: aeoz/applications/aeozdash/profile.py
+#, python-brace-format
+msgid "No {curve} efficiency curve: the profile requires '{key}' and cannot be saved without it."
+msgstr ""
+"Keine Wirkungsgradkurve „{curve}“: Das Profil benötigt '{key}' und kann ohne sie nicht "
+"gespeichert werden."
+
+#: aeoz/applications/aeozdash/profile.py
+#, python-brace-format
+msgid "Invalid {curve} efficiency curve: {error}"
+msgstr "Ungültige Wirkungsgradkurve „{curve}“: {error}"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "Efficiency"
+msgstr "Wirkungsgrad"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "efficiency"
+msgstr "Wirkungsgrad"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "power"
+msgstr "Leistung"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "Battery efficiency versus C-rate (as evaluated by EOS)"
+msgstr "Batteriewirkungsgrad über der C-Rate (EOS-Berechnung)"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "Efficiency [%]"
+msgstr "Wirkungsgrad [%]"
+
+#: aeoz/applications/aeozdash/profile.py
+#, python-brace-format
+msgid ""
+"Dashed: C-rates outside the curve, clamped to its end value. Hover over a breakpoint for its "
+"values (power for {capacity} Wh)."
+msgstr ""
+"Gestrichelt: C-Raten außerhalb der Kurve, auf ihren Endwert begrenzt. Zeige mit der Maus auf "
+"einen Stützpunkt für seine Werte (Leistung für {capacity} Wh)."
+
+#: aeoz/applications/aeozdash/profile.py
+msgid ""
+"Dashed: C-rates outside the curve, clamped to its end value. Hover over a breakpoint for its "
+"values."
+msgstr ""
+"Gestrichelt: C-Raten außerhalb der Kurve, auf ihren Endwert begrenzt. Zeige mit der Maus auf "
+"einen Stützpunkt für seine Werte."
+
+#: aeoz/applications/aeozdash/profile.py
+#, python-brace-format
+msgid "Power at {temperature} degC"
+msgstr "Leistung bei {temperature} °C"
+
+#: aeoz/applications/aeozdash/profile.py
+#, python-brace-format
+msgid "The {curve} efficiency curve is missing."
+msgstr "Die Wirkungsgradkurve „{curve}“ fehlt."
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "load fraction"
+msgstr "Lastanteil"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "AC power"
+msgstr "AC-Leistung"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "Inverter efficiency versus load fraction (as evaluated by EOS)"
+msgstr "Wechselrichterwirkungsgrad über dem Lastanteil (EOS-Berechnung)"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "Load fraction (AC power / nominal power)"
+msgstr "Lastanteil (AC-Leistung / Nennleistung)"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid ""
+"Linear between the breakpoints. Dashed: load fractions outside the curve, clamped to its end "
+"value."
+msgstr ""
+"Linear zwischen den Stützpunkten. Gestrichelt: Lastanteile außerhalb der Kurve, begrenzt auf den "
+"Endwert."
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "Power derating"
+msgstr "Leistungsreduzierung"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "No power derating: the full nominal power applies at every temperature."
+msgstr "Keine Leistungsreduzierung: Bei jeder Temperatur gilt die volle Nennleistung."
+
+#: aeoz/applications/aeozdash/profile.py
+#, python-brace-format
+msgid "Invalid power derating: {exc}"
+msgstr "Ungültige Leistungsreduzierung: {exc}"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "Allowed power versus ambient temperature (as evaluated by EOS)"
+msgstr "Zulässige Leistung über der Umgebungstemperatur (EOS-Berechnung)"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "Ambient temperature [degC]"
+msgstr "Umgebungstemperatur [°C]"
+
+#: aeoz/applications/aeozdash/profile.py
+#, python-format
+msgid "Allowed power [% of nominal]"
+msgstr "Zulässige Leistung [% der Nennleistung]"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "Derating"
+msgstr "Leistungsreduzierung"
+
+#: aeoz/applications/aeozdash/profile.py
+#, python-brace-format
+msgid ""
+"Dotted: {temperature} degC, the temperature EOS assumes without a measurement of '<device_id"
+">-temperature-degc'. Dashed: temperatures outside the curve, clamped to its end value."
+msgstr ""
+"Gepunktet: {temperature} °C, die Temperatur, die EOS ohne einen Messwert von '<device_id"
+">-temperature-degc' annimmt. Gestrichelt: Temperaturen außerhalb der Kurve, begrenzt auf ihren "
+"Endwert."
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "Close editor"
+msgstr "Editor schließen"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "Edit"
+msgstr "Bearbeiten"
+
+#: aeoz/applications/aeozdash/profile.py
+#, python-brace-format
+msgid "Save to the user profile '{name}'."
+msgstr "Im Benutzerprofil „{name}“ speichern."
+
+#: aeoz/applications/aeozdash/profile.py
+#, python-brace-format
+msgid ""
+"'{name}' is packaged with EOS and read only: saving stores a user profile of the same name that "
+"overrides it."
+msgstr ""
+"„{name}“ wird mit EOS ausgeliefert und ist schreibgeschützt. Beim Speichern wird ein "
+"gleichnamiges Benutzerprofil angelegt, das es ersetzt."
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "Revert to packaged"
+msgstr "Mitgeliefertes Profil wiederherstellen"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "Preview"
+msgstr "Vorschau"
+
+#: aeoz/applications/aeozdash/profile.py
+#, python-brace-format
+msgid "Revert '{name}' to the packaged profile?"
+msgstr "„{name}“ auf das mitgelieferte Profil zurücksetzen?"
+
+#: aeoz/applications/aeozdash/profile.py
+#, python-brace-format
+msgid "Delete the {kind_label} profile '{name}'?"
+msgstr "Profil „{name}“ ({kind_label}) löschen?"
+
+#: aeoz/applications/aeozdash/profile.py
+#, python-brace-format
+msgid "Edit '{name}'"
+msgstr "„{name}“ bearbeiten"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid ""
+"Preview updates the summary and plots without saving; saved profiles apply at once, also to "
+"running device controllers."
+msgstr ""
+"Die Vorschau aktualisiert Zusammenfassung und Diagramme ohne zu speichern. Gespeicherte Profile "
+"gelten sofort, auch für laufende Gerätesteuerungen."
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "new profile name"
+msgstr "neuer Profilname"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "Save as"
+msgstr "Speichern unter"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "Close"
+msgstr "Schließen"
+
+#: aeoz/applications/aeozdash/profile.py
+#, python-brace-format
+msgid "Preview of '{name}' as JSON (not saved)"
+msgstr "Vorschau von '{name}' als JSON (nicht gespeichert)"
+
+#: aeoz/applications/aeozdash/profile.py
+#, python-brace-format
+msgid "Stored profile '{name}' as JSON"
+msgstr "Gespeichertes Profil '{name}' als JSON"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid ""
+"The profile is too large to include automatically. Copy it from the JSON view and paste it into "
+"the GitHub issue."
+msgstr ""
+"Das Profil ist für die automatische Übernahme zu groß. Kopiere es aus der JSON-Ansicht und füge "
+"es in das GitHub-Issue ein."
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "Opens a GitHub issue containing the previewed, unsaved profile."
+msgstr "Öffnet ein GitHub-Issue mit dem angezeigten, noch nicht gespeicherten Profil."
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "Opens a GitHub issue containing this profile."
+msgstr "Öffnet ein GitHub-Issue mit diesem Profil."
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "Share"
+msgstr "Teilen"
+
+#: aeoz/applications/aeozdash/profile.py
+#, python-brace-format
+msgid "Share on GitHub. {hint}"
+msgstr "Auf GitHub teilen. {hint}"
+
+#: aeoz/applications/aeozdash/profile.py
+#, python-brace-format
+msgid "The profile name '{name}' is reserved."
+msgstr "Der Profilname „{name}“ ist reserviert."
+
+#: aeoz/applications/aeozdash/profile.py
+#, python-brace-format
+msgid ""
+"Invalid profile name '{name}': use letters, digits, '.', '_' and '-', starting with a letter or "
+"digit (at most 100 characters)."
+msgstr ""
+"Ungültiger Profilname '{name}': Verwende Buchstaben, Ziffern, '.', '_' und '-', beginnend mit "
+"einem Buchstaben oder einer Ziffer (höchstens 100 Zeichen)."
+
+#: aeoz/applications/aeozdash/profile.py
+#, python-brace-format
+msgid "The document is not valid JSON: {exc}"
+msgstr "Das Dokument ist kein gültiges JSON: {exc}"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "The document must be a JSON object."
+msgstr "Das Dokument muss ein JSON-Objekt sein."
+
+#: aeoz/applications/aeozdash/profile.py
+#, python-brace-format
+msgid "Preview of unsaved changes to '{name}', the document is invalid: {exc}"
+msgstr "Vorschau der ungespeicherten Änderungen an „{name}“: Das Dokument ist ungültig: {exc}"
+
+#: aeoz/applications/aeozdash/profile.py
+#, python-brace-format
+msgid "Preview of unsaved changes to '{name}'. Save to apply them."
+msgstr "Vorschau der ungespeicherten Änderungen an „{name}“. Zum Übernehmen speichern."
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "Enter a name for the new profile."
+msgstr "Gib einen Namen für das neue Profil ein."
+
+#: aeoz/applications/aeozdash/profile.py
+#, python-brace-format
+msgid "Saved {label} profile '{target}'."
+msgstr "Profil „{target}“ ({label}) wurde gespeichert."
+
+#: aeoz/applications/aeozdash/profile.py
+#, python-brace-format
+msgid "Reverted '{name}' to the packaged profile."
+msgstr "„{name}“ wurde auf das mitgelieferte Profil zurückgesetzt."
+
+#: aeoz/applications/aeozdash/profile.py
+#, python-brace-format
+msgid "Deleted {label} profile '{name}'."
+msgstr "Profil „{name}“ ({label}) wurde gelöscht."
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "This part of the profile can not be shown, the document is invalid."
+msgstr "Dieser Teil des Profils kann nicht angezeigt werden, da das Dokument ungültig ist."
+
+#: aeoz/applications/aeozdash/profile.py
+#, python-brace-format
+msgid "{kind_label} profiles"
+msgstr "Profile ({kind_label})"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "Select profile kind"
+msgstr "Profiltyp auswählen"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "Profile kind"
+msgstr "Profilart"
+
+#: aeoz/applications/aeozdash/profile.py
+#, python-brace-format
+msgid "Can not retrieve {label} profiles from {server}: {exc}"
+msgstr "Profile ({label}) konnten von {server} nicht abgerufen werden: {exc}"
+
+#: aeoz/applications/aeozdash/profile.py
+#, python-brace-format
+msgid "Can not load {label} profile '{selected}': {exc}"
+msgstr "Profil „{selected}“ ({label}) konnte nicht geladen werden: {exc}"
+
+#: aeoz/applications/aeozdash/profile.py
+msgid "Select profile"
+msgstr "Profil auswählen"
+
+#: aeoz/applications/aeozdash/profile.py
+#, python-brace-format
+msgid "{label} profile"
+msgstr "Profil {label}"
+
+#: aeoz/applications/aeozdash/profile.py
+#, python-brace-format
+msgid "No {label} profiles available."
+msgstr "Keine Profile dieses Typs verfügbar ({label})."
+
+#: aeoz/applications/aeozdash/viewstate.py
+msgid "Configuration (read-only)"
+msgstr "Konfiguration (schreibgeschützt)"
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Start"
+msgstr "Start"
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid ""
+"\n"
+"This assistant takes you through the settings the EOS needs before it can predict and optimize.\n"
+"\n"
+"Each step explains a few settings, gives an example and shows the configuration cards of\n"
+"these settings. The cards are the same as on the **Config** page:\n"
+"\n"
+"- Click a card to open it. It shows the description, the type and the default of the setting.\n"
+"- Type the new value into the **update** field and press Enter, or choose a value and press\n"
+"  **Set**. The AEOZ application checks the value; if it rejects it, the card shows why.\n"
+"- The AEOZ application uses a new value right away. By default it also saves it to the\n"
+"  configuration file within a minute, so it survives a restart. If you switched the automatic\n"
+"  saving off, save the configuration in the last step.\n"
+"\n"
+"Above the explanation you see all steps. A check mark means the EOS has what it needs from that\n"
+"step, a warning sign means something is left to do. You can leave the assistant at any time\n"
+"and come back later: it reads the state from the EOS configuration.\n"
+"\n"
+"If the EOS is already configured, save a copy of the configuration on the **Admin** page before\n"
+"you change it.\n"
+msgstr ""
+"\n"
+"Dieser Assistent führt dich durch die Einstellungen, die das EOS braucht, bevor es Prognosen "
+"erstellen und optimieren kann.\n"
+"\n"
+"Jeder Schritt erklärt einige Einstellungen, zeigt ein Beispiel und die Konfigurationskarten "
+"dieser Einstellungen. Die Karten sind dieselben wie auf der Seite **Konfiguration**:\n"
+"\n"
+"- Klicke auf eine Karte, um sie zu öffnen. Sie zeigt Beschreibung, Datentyp und Standardwert der "
+"Einstellung.\n"
+"- Gib den neuen Wert im Feld **Aktualisieren** ein und drücke die Eingabetaste, oder wähle einen "
+"Wert und klicke **Übernehmen**. Die AEOZ-Anwendung prüft den Wert; lehnt sie ihn ab, zeigt die "
+"Karte den Grund.\n"
+"- Die AEOZ-Anwendung verwendet einen neuen Wert sofort. Standardmäßig speichert sie ihn außerdem "
+"innerhalb einer Minute in der Konfigurationsdatei, sodass er einen Neustart übersteht. Hast du "
+"das automatische Speichern ausgeschaltet, speichere die Konfiguration im letzten Schritt.\n"
+"\n"
+"Über der Erklärung siehst du alle Schritte. Ein Häkchen bedeutet, dass das EOS aus diesem Schritt"
+" hat, was es braucht; ein Warnzeichen bedeutet, dass noch etwas zu tun ist. Du kannst den "
+"Assistenten jederzeit verlassen und später zurückkehren: Er liest den Stand aus der EOS-"
+"Konfiguration.\n"
+"\n"
+"Ist das EOS bereits eingerichtet, sichere die Konfiguration auf der Seite **Verwaltung**, bevor "
+"du sie änderst.\n"
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Location"
+msgstr "Standort"
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid ""
+"\n"
+"The EOS needs to know where your home is. The weather forecast and the PV forecast are made for\n"
+"this location, and the EOS looks up your **time zone** from it. All times in the predictions and\n"
+"in the plan are local times of this time zone.\n"
+"\n"
+"- `general.latitude` - decimal degrees, north is positive.\n"
+"- `general.longitude` - decimal degrees, east is positive.\n"
+"- `general.timezone_override` - only needed if the time zone the EOS looks up is not the one you\n"
+"  want. Leave it at `null` otherwise.\n"
+msgstr ""
+"\n"
+"Das EOS benötigt deinen Standort. Wetter- und PV-Prognose werden für diesen Standort erstellt, "
+"und das EOS ermittelt daraus deine **Zeitzone**. Alle Zeitangaben in Prognosen und Plan sind "
+"Ortszeiten dieser Zeitzone.\n"
+"\n"
+"- `general.latitude`: Breitengrad in Dezimalgrad; Norden ist positiv.\n"
+"- `general.longitude`: Längengrad in Dezimalgrad; Osten ist positiv.\n"
+"- `general.timezone_override`: nur nötig, wenn die vom EOS ermittelte Zeitzone nicht die "
+"gewünschte ist. Ansonsten auf `null` belassen.\n"
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid ""
+"\n"
+"A house in Munich: latitude `48.137`, longitude `11.575`. The EOS looks up the time zone\n"
+"`Europe/Berlin`. Three decimal places are precise enough (about 100 m).\n"
+"\n"
+"To set the time zone yourself use an IANA name such as `Europe/Vienna`.\n"
+msgstr ""
+"\n"
+"Ein Haus in München: Breitengrad `48.137`, Längengrad `11.575`. Das EOS ermittelt die Zeitzone "
+"`Europe/Berlin`. Drei Nachkommastellen sind genau genug (etwa 100 m).\n"
+"\n"
+"Um die Zeitzone selbst festzulegen, verwende einen IANA-Namen wie `Europe/Vienna`.\n"
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Horizons and energy management"
+msgstr "Zeiträume und Energiemanagement"
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid ""
+"\n"
+"Two horizons decide how far the EOS looks ahead, and the energy management decides whether and\n"
+"how often the EOS works on its own.\n"
+"\n"
+"- `prediction.hours` - how many hours into the future the EOS predicts PV yield, load and prices."
+"\n"
+"- `optimization.<algorithm>.horizon_hours` - how many hours the plan covers. The predictions\n"
+"  must cover at least this horizon, otherwise the optimization fails.\n"
+"- `ems.mode` - what the energy management does in each run: `DISABLED` nothing,\n"
+"  `PREDICTION` updates the predictions, `OPTIMIZATION` updates the predictions and\n"
+"  calculates a new plan. Outside of Home Assistant the default is `DISABLED`, so EOS stays\n"
+"  idle until you change it.\n"
+"- `ems.interval` - seconds between two energy management runs.\n"
+msgstr ""
+"\n"
+"Zwei Zeiträume bestimmen, wie weit das EOS vorausblickt. Das Energiemanagement legt fest, ob und "
+"wie oft das EOS selbstständig arbeitet.\n"
+"\n"
+"- `prediction.hours`: Anzahl der Stunden, für die das EOS PV-Ertrag, Verbrauch und Preise "
+"vorhersagt.\n"
+"- `optimization.<algorithm>.horizon_hours`: Zeitraum, den der Plan abdeckt. Die Prognosen müssen "
+"mindestens diesen Zeitraum abdecken, sonst schlägt die Optimierung fehl.\n"
+"- `ems.mode`: was das Energiemanagement in jedem Lauf tut: `DISABLED` nichts, `PREDICTION` "
+"aktualisiert die Prognosen, `OPTIMIZATION` aktualisiert die Prognosen und berechnet einen neuen "
+"Plan. Außerhalb von Home Assistant ist `DISABLED` der Standard: Das EOS wartet, bis du dies "
+"änderst.\n"
+"- `ems.interval`: Abstand zwischen zwei Energiemanagementläufen in Sekunden.\n"
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid ""
+"\n"
+"A common setup: `prediction.hours` = `48`, `horizon_hours` = `24`, `ems.mode` =\n"
+"`OPTIMIZATION` and `ems.interval` = `300`. EOS then predicts two days ahead and calculates\n"
+"a plan for the next 24 hours every five minutes.\n"
+"\n"
+"Use `PREDICTION` while you are still setting up the forecasts and want to look at them on the\n"
+"**Prediction** page before EOS optimizes.\n"
+msgstr ""
+"Eine übliche Einstellung: `prediction.hours` = `48`, `horizon_hours` = `24`, `ems.mode` = "
+"`OPTIMIZATION`, `ems.interval` = `300`. EOS prognostiziert dann zwei Tage voraus und berechnet "
+"alle fünf Minuten einen Plan für die nächsten 24 Stunden.\n"
+"\n"
+"Verwende während der Einrichtung `PREDICTION`, um die Vorhersagen auf der Seite **Prognose** zu "
+"prüfen, bevor EOS optimiert."
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "PV system"
+msgstr "PV-Anlage"
+
+#: aeoz/applications/aeozdash/wizard.py
+#, python-brace-format
+msgid ""
+"\n"
+"The EOS predicts the yield of your PV system. Select who makes the forecast with\n"
+"`pvforecast.provider`; the settings the selected provider needs appear below it.\n"
+"\n"
+"- `PVForecastAkkudoktor`, `PVForecastAdaptiveAkkudoktor`, `PVForecastForecastSolar` and\n"
+"  `PVForecastPVLib` calculate the forecast from your location and the **planes** of your PV\n"
+"  system. A plane is a group of modules with the same orientation, e.g. one side of the roof.\n"
+"- `PVForecastSolcast`, `PVForecastPVNode`, `PVForecastVrm` and `PVForecastHomeAssistant` take\n"
+"  the forecast from a service or system that already knows your PV system. They need the\n"
+"  access data of that service.\n"
+"- `PVForecastImport` takes a forecast you provide as a file or as JSON.\n"
+"\n"
+"The most important settings of a plane:\n"
+"\n"
+"- `peakpower` - nominal power of the modules of the plane in kW.\n"
+"- `surface_azimuth` - orientation, clockwise from north: north = 0, east = 90, south = 180,\n"
+"  west = 270.\n"
+"- `surface_tilt` - tilt from the horizontal in degrees: 0 is flat, 90 is vertical.\n"
+"- `inverter_paco` - AC power rating of the inverter in W.\n"
+"\n"
+"If you have no PV system, EOS needs a forecast of zeros: select `PVForecastImport` and set\n"
+"`pvforecast.pvforecastimport.import_json` to `{\"pvforecast_ac_power\": [0, 0, 0]}`, with a zero\n"
+"for every hour of `prediction.hours`. EOS also needs an inverter in the step **Devices** to plan\n"
+"the energy flows of the grid.\n"
+msgstr ""
+"\n"
+"Das EOS prognostiziert den Ertrag deiner PV-Anlage. Wähle den Anbieter über "
+"`pvforecast.provider`. Die Einstellungen, die der gewählte Anbieter benötigt, erscheinen "
+"darunter.\n"
+"\n"
+"- `PVForecastAkkudoktor`, `PVForecastAdaptiveAkkudoktor`, `PVForecastForecastSolar` und "
+"`PVForecastPVLib` berechnen die Prognose aus dem Standort und den **Flächen** der Anlage. Eine "
+"Fläche umfasst Module mit gleicher Ausrichtung, etwa eine Dachseite.\n"
+"- `PVForecastSolcast`, `PVForecastPVNode`, `PVForecastVrm` und `PVForecastHomeAssistant` beziehen"
+" die Prognose von einem Dienst oder System, das deine Anlage bereits kennt. Dafür werden dessen "
+"Zugangsdaten benötigt.\n"
+"- `PVForecastImport` übernimmt eine Prognose aus einer Datei oder als JSON.\n"
+"\n"
+"Die wichtigsten Einstellungen einer Fläche:\n"
+"\n"
+"- `peakpower`: Nennleistung der Module der Fläche in kW.\n"
+"- `surface_azimuth`: Ausrichtung im Uhrzeigersinn ab Norden: Norden = 0, Osten = 90, Süden = 180,"
+" Westen = 270.\n"
+"- `surface_tilt`: Neigung zur Waagerechten in Grad: 0 ist flach, 90 senkrecht.\n"
+"- `inverter_paco`: AC-Nennleistung des Wechselrichters in W.\n"
+"\n"
+"Ohne PV-Anlage benötigt EOS eine Nullprognose: Wähle `PVForecastImport` und setze "
+"`pvforecast.pvforecastimport.import_json` auf `{\"pvforecast_ac_power\": [0, 0, 0]}`, mit einer "
+"Null pro Stunde von `prediction.hours`. Für die Planung der Netzenergieflüsse benötigt EOS im "
+"Schritt **Geräte** außerdem einen Wechselrichter.\n"
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid ""
+"\n"
+"A south-facing roof with 8 kWp, 30° tilt and an 8 kW inverter: select\n"
+"`PVForecastAkkudoktor`, open `pvforecast.planes`, add a plane and set `peakpower` = `8`,\n"
+"`surface_azimuth` = `180`, `surface_tilt` = `30` and `inverter_paco` = `8000`.\n"
+"\n"
+"An east/west roof is two planes, one with `surface_azimuth` = `90` and one with `270`, each\n"
+"with the peak power of its side.\n"
+msgstr ""
+"Süddach mit 8 kWp, 30° Neigung und 8-kW-Wechselrichter: Wähle `PVForecastAkkudoktor`, öffne "
+"`pvforecast.planes`, füge eine Fläche hinzu und setze `peakpower` = `8`, `surface_azimuth` = "
+"`180`, `surface_tilt` = `30` und `inverter_paco` = `8000`.\n"
+"\n"
+"Ein Ost-West-Dach besteht aus zwei Flächen mit `surface_azimuth` = `90` beziehungsweise `270`, "
+"jeweils mit der Leistung der betreffenden Seite."
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Weather"
+msgstr "Wetter"
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid ""
+"\n"
+"The weather forecast gives the EOS the outside temperature, the irradiance and the cloud cover\n"
+"at your location. You see it on the **Prediction** page, and `PVForecastPVLib` calculates\n"
+"the PV forecast from it.\n"
+"\n"
+"Select the service with `weather.provider`: `BrightSky`, `ClearOutside` or `OpenMeteo`\n"
+"retrieve the forecast for your location, `WeatherImport` takes a forecast you provide.\n"
+msgstr ""
+"\n"
+"Die Wetterprognose liefert dem EOS Außentemperatur, Strahlung und Bewölkung an deinem Standort. "
+"Sie erscheint auf der Seite **Prognose**; `PVForecastPVLib` berechnet daraus die PV-Prognose.\n"
+"\n"
+"Wähle mit `weather.provider` einen Dienst: `BrightSky`, `ClearOutside` und `OpenMeteo` rufen die "
+"Prognose für deinen Standort ab; `WeatherImport` übernimmt eine Prognose, die du bereitstellst.\n"
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid ""
+"\n"
+"To use Open-Meteo set `weather.provider` to `OpenMeteo`. The provider needs no further\n"
+"settings; it takes the location from the **Location** step.\n"
+msgstr ""
+"Für Open-Meteo setze `weather.provider` auf `OpenMeteo`. Weitere Angaben sind nicht nötig: Der "
+"Anbieter verwendet den Standort aus dem Schritt **Standort**."
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Prices and fees"
+msgstr "Preise und Entgelte"
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid ""
+"\n"
+"The EOS optimizes costs, so it needs to know what electricity from the grid costs and what you\n"
+"get for the energy you feed in. Three predictions work together:\n"
+"\n"
+"- `elecprice.provider` - the electricity price. The market price providers\n"
+"  (`ElecPriceAkkudoktor`, `ElecPriceEnergyCharts`, `ElecPriceResidualLoad`,\n"
+"  `ElecPriceSMARD`) deliver the raw market price **without** fees. `ElecPriceTibber`\n"
+"  delivers your Tibber price, which already includes taxes and grid fees.\n"
+"  `ElecPriceResidualLoad` is for the bidding zone `DE-LU`: day-ahead prices from SMARD and\n"
+"  Energy-Charts, plus a residual-load model for the days after the published ones (D+2 to D+5).\n"
+"  `ElecPriceFixed` uses prices you set for time windows of the day.\n"
+"- `elecfee.provider` - what is added to the raw price. With `ElecFeeFixed` you set a fee per\n"
+"  kWh (grid fee, levies, the margin of your supplier) and a surcharge in percent (VAT). The\n"
+"  price EOS uses is `(raw price + fee per kWh) * (100 + percent) / 100`.\n"
+"- `feedintariff.provider` - what you get per kWh fed into the grid. `FeedInTariffFixed` uses\n"
+"  the tariff you set; the other providers use market prices, for direct marketing.\n"
+"\n"
+"Prices and fees are amounts of your currency per kWh, e.g. `0.30` for 30 ct/kWh.\n"
+msgstr ""
+"\n"
+"Das EOS optimiert Kosten und benötigt dafür den Preis für Strom aus dem Netz und die Vergütung "
+"für eingespeiste Energie. Drei Prognosen wirken zusammen:\n"
+"\n"
+"- `elecprice.provider`: Strompreis. Marktpreisanbieter (`ElecPriceAkkudoktor`, "
+"`ElecPriceEnergyCharts`, `ElecPriceResidualLoad`, `ElecPriceSMARD`) liefern den Börsenpreis "
+"**ohne** zusätzliche Entgelte. `ElecPriceTibber` liefert deinen Tibber-Preis einschließlich "
+"Steuern und Netzentgelten. `ElecPriceResidualLoad` gilt für die Gebotszone `DE-LU`: Day-Ahead-"
+"Preise von SMARD und Energy-Charts sowie ein Residuallastmodell für die Tage nach den "
+"veröffentlichten (D+2 bis D+5). `ElecPriceFixed` verwendet deine Preise für Zeitfenster des "
+"Tages.\n"
+"- `elecfee.provider`: Aufschläge auf den Rohpreis. Mit `ElecFeeFixed` legst du einen Betrag je "
+"kWh (Netzentgelte, Umlagen, Lieferantenmarge) und einen prozentualen Aufschlag (Umsatzsteuer) "
+"fest. EOS rechnet `(Rohpreis + Betrag je kWh) * (100 + Prozent) / 100`.\n"
+"- `feedintariff.provider`: Vergütung je eingespeister kWh. `FeedInTariffFixed` verwendet deinen "
+"festen Tarif; die anderen Anbieter verwenden Marktpreise für die Direktvermarktung.\n"
+"\n"
+"Preise und Entgelte sind Beträge deiner Währung je kWh, beispielsweise `0.30` für 30 ct/kWh.\n"
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid ""
+"\n"
+"A dynamic tariff in Germany: `elecprice.provider` = `ElecPriceEnergyCharts` with bidding zone\n"
+"`DE-LU`, `elecfee.provider` = `ElecFeeFixed` with `consumption_amt_kwh` = `0.15` (all fees\n"
+"per kWh without VAT) and `consumption_percent_amt` = `19` (VAT), each in one time window\n"
+"that covers the whole day.\n"
+"\n"
+"A fixed tariff of 32 ct/kWh including everything: `elecprice.provider` = `ElecPriceFixed`\n"
+"with one time window of `0.32`, and no `elecfee.provider`.\n"
+"\n"
+"A fixed feed-in tariff of 7.86 ct/kWh: `feedintariff.provider` = `FeedInTariffFixed` with one\n"
+"time window of `0.0786`.\n"
+msgstr ""
+"Dynamischer Tarif in Deutschland: `elecprice.provider` = `ElecPriceEnergyCharts`, Gebotszone `DE-"
+"LU`, `elecfee.provider` = `ElecFeeFixed`, `consumption_amt_kwh` = `0.15` (alle Entgelte je kWh "
+"ohne Umsatzsteuer) und `consumption_percent_amt` = `19` (Umsatzsteuer), jeweils in einem "
+"ganztägigen Zeitfenster.\n"
+"\n"
+"Festpreis von insgesamt 32 ct/kWh: `elecprice.provider` = `ElecPriceFixed` mit einem Zeitfenster "
+"und Wert `0.32`, ohne `elecfee.provider`.\n"
+"\n"
+"Feste Einspeisevergütung von 7,86 ct/kWh: `feedintariff.provider` = `FeedInTariffFixed` mit einem"
+" Zeitfenster und Wert `0.0786`."
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Load"
+msgstr "Verbrauch"
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid ""
+"\n"
+"The EOS needs a forecast of the electricity your household consumes. Select it with\n"
+"`load.provider`:\n"
+"\n"
+"- `LoadAkkudoktor` - a generic load profile, scaled to your yearly consumption.\n"
+"- `LoadAkkudoktorAdjusted` - the same profile, refined with your measured consumption. It\n"
+"  needs load measurements, see the **Measurements** step.\n"
+"- `LoadVrm` - the forecast of the Victron Remote Management (VRM) portal.\n"
+"- `LoadImport` - a forecast you provide as a file or as JSON.\n"
+msgstr ""
+"\n"
+"Das EOS benötigt eine Prognose des Stromverbrauchs deines Haushalts. Wähle sie mit "
+"`load.provider`:\n"
+"\n"
+"- `LoadAkkudoktor`: allgemeines Lastprofil, skaliert auf deinen Jahresverbrauch.\n"
+"- `LoadAkkudoktorAdjusted`: dasselbe Profil, angepasst an deinen gemessenen Verbrauch. Dafür "
+"werden Verbrauchsmessungen benötigt; siehe Schritt **Messwerte**.\n"
+"- `LoadVrm`: Prognose des Victron-Remote-Management-Portals (VRM).\n"
+"- `LoadImport`: eigene Prognose als Datei oder JSON.\n"
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid ""
+"\n"
+"A household that consumes 4500 kWh per year: `load.provider` = `LoadAkkudoktor` and\n"
+"`load.loadakkudoktor.loadakkudoktor_year_energy_kwh` = `4500`. You find the yearly\n"
+"consumption on your electricity bill.\n"
+msgstr ""
+"Bei 4500 kWh Jahresverbrauch: `load.provider` = `LoadAkkudoktor` und "
+"`load.loadakkudoktor.loadakkudoktor_year_energy_kwh` = `4500`. Den Jahresverbrauch findest du auf"
+" deiner Stromrechnung."
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid ""
+"\n"
+"Tell the EOS which devices it plans for. Each kind of device has its own card; open it to add a\n"
+"device or to change one.\n"
+"\n"
+"- `devices.batteries` - stationary batteries.\n"
+"- `devices.inverters` - inverters that connect PV and battery to the house.\n"
+"- `devices.electric_vehicles` - the batteries of electric vehicles.\n"
+"- `devices.home_appliances` - appliances the EOS may shift in time, e.g. a dishwasher.\n"
+"\n"
+"Every device has a `device_id`. Choose a short name and keep it: EOS names the measurements\n"
+"of the device after it, e.g. `battery1-soc-factor` for the state of charge of `battery1`.\n"
+"\n"
+"Batteries, electric vehicles and inverters take their technical data from a **profile**:\n"
+"`battery_profile` defaults to `generic-lfp` for home batteries and `generic-ev` for electric\n"
+"vehicles including the on-board charger. The default `inverter_profile` is `generic-hybrid`.\n"
+"Its 13 W standby estimate can be set to zero in a copy of the profile if the load\n"
+"forecast already includes it.\n"
+"A profile holds the efficiency curves and the power limits of a model; the **Profiles** page\n"
+"shows and edits them. Whatever differs for your unit goes into `profile_adjustment`. The\n"
+"packaged profiles are generic and know no size, so set it there:\n"
+"\n"
+"- battery and electric vehicle: `profile_adjustment.nominal_capacity_wh` - capacity in Wh,\n"
+"  and optionally `profile_adjustment.max_charge_power_w` /\n"
+"  `profile_adjustment.max_discharge_power_w` - the limits of your installation in W.\n"
+"- inverter: `profile_adjustment.nominal_power_w` - nominal AC power in W.\n"
+"\n"
+"Also important for a battery: `min_soc_percentage` and `max_soc_percentage` - the range of\n"
+"the state of charge EOS may use.\n"
+msgstr ""
+"\n"
+"Lege fest, welche Geräte das EOS einplant. Jede Geräteart hat eine eigene Karte; öffne sie, um "
+"ein Gerät hinzuzufügen oder zu ändern.\n"
+"\n"
+"- `devices.batteries`: stationäre Speicher.\n"
+"- `devices.inverters`: Wechselrichter, die PV und Speicher mit dem Haus verbinden.\n"
+"- `devices.electric_vehicles`: Akkus von Elektrofahrzeugen.\n"
+"- `devices.home_appliances`: Verbraucher, die das EOS zeitlich verschieben darf, etwa eine "
+"Spülmaschine.\n"
+"\n"
+"Jedes Gerät hat eine `device_id`. Wähle einen kurzen Namen und behalte ihn bei: EOS benennt die "
+"Messwerte des Geräts danach, zum Beispiel `battery1-soc-factor` für den Ladezustand von "
+"`battery1`.\n"
+"\n"
+"Speicher, Elektrofahrzeuge und Wechselrichter beziehen ihre technischen Daten aus einem "
+"**Profil**: `battery_profile` ist standardmäßig `generic-lfp` für Heimspeicher und `generic-ev` "
+"für Elektrofahrzeuge einschließlich Bordladegerät. Das Standard-`inverter_profile` ist `generic-"
+"hybrid`. Dessen geschätzte 13 W Standby-Leistung kann in einer Kopie des Profils auf null gesetzt"
+" werden, wenn die Verbrauchsprognose sie bereits enthält.\n"
+"Ein Profil enthält die Wirkungsgradkurven und Leistungsgrenzen eines Modells; die Seite "
+"**Profile** zeigt und bearbeitet sie. Was bei deinem Gerät abweicht, gehört in "
+"`profile_adjustment`. Die mitgelieferten Profile sind generisch und kennen keine Größe; stelle "
+"sie daher dort ein:\n"
+"\n"
+"- Speicher und Elektrofahrzeug: `profile_adjustment.nominal_capacity_wh`, die Kapazität in Wh, "
+"und optional `profile_adjustment.max_charge_power_w` / "
+"`profile_adjustment.max_discharge_power_w`, die Grenzen deiner Anlage in W.\n"
+"- Wechselrichter: `profile_adjustment.nominal_power_w`, die AC-Nennleistung in W.\n"
+"\n"
+"Für einen Speicher ebenfalls wichtig: `min_soc_percentage` und `max_soc_percentage`, der "
+"Ladezustandsbereich, den EOS nutzen darf.\n"
+
+#: aeoz/applications/aeozdash/wizard.py
+#, python-brace-format
+msgid ""
+"\n"
+"**Battery** - a 10 kWh battery that charges with up to 5 kW and shall never go below 10 %:\n"
+"add a battery with `device_id` = `battery1`, in `profile_adjustment`\n"
+"`nominal_capacity_wh` = `10000` and `max_charge_power_w` = `5000`, and\n"
+"`min_soc_percentage` = `10`, `max_soc_percentage` = `100`.\n"
+"\n"
+"**Inverter** - a 10 kW inverter the battery is connected to: add an inverter with\n"
+"`device_id` = `inverter1`, `profile_adjustment.nominal_power_w` = `10000` and\n"
+"`battery_id` = `battery1`.\n"
+"\n"
+"**Electric vehicle** - a car with a 60 kWh battery at an 11 kW wallbox that shall be charged\n"
+"to 80 % by 7 o'clock in the morning: add an electric vehicle with `device_id` = `ev1`, in\n"
+"`profile_adjustment` `nominal_capacity_wh` = `60000` and `max_charge_power_w` = `11000`, and\n"
+"`min_soc_percentage` = `80` (for\n"
+"an electric vehicle this is the state of charge to reach) and\n"
+"`min_soc_deadline_datetime` = `2026-07-16T07:00:00` (the departure).\n"
+"\n"
+"**Home appliance** - a dishwasher that needs 1.5 kWh in a run of 3 hours and may run once\n"
+"between 10:00 and 16:00: add a home appliance with `device_id` = `dishwasher`,\n"
+"`consumption_wh` = `1500`, `duration_h` = `3` and\n"
+"`time_windows` = `{\"windows\": [{\"start_time\": \"10:00\", \"duration\": \"6 hours\"}]}`.\n"
+msgstr ""
+"**Speicher:** 10 kWh, höchstens 5 kW Ladeleistung, mindestens 10 % Ladezustand. Füge eine "
+"Batterie mit `device_id` = `battery1` hinzu; setze in `profile_adjustment` `nominal_capacity_wh` "
+"= `10000` und `max_charge_power_w` = `5000`, außerdem `min_soc_percentage` = `10` und "
+"`max_soc_percentage` = `100`.\n"
+"\n"
+"**Wechselrichter:** 10 kW, verbunden mit dem Speicher. Setze `device_id` = `inverter1`, "
+"`profile_adjustment.nominal_power_w` = `10000` und `battery_id` = `battery1`.\n"
+"\n"
+"**Elektroauto:** 60-kWh-Batterie an einer 11-kW-Wallbox; Ziel 80 % bis 7 Uhr. Setze `device_id` ="
+" `ev1`, in `profile_adjustment` `nominal_capacity_wh` = `60000` und `max_charge_power_w` = "
+"`11000`, außerdem `min_soc_percentage` = `80` (bei Elektrofahrzeugen der zu erreichende "
+"Ladezustand) und `min_soc_deadline_datetime` = `2026-07-16T07:00:00` als Abfahrt.\n"
+"\n"
+"**Haushaltsgerät:** Spülmaschine mit 1,5 kWh je dreistündigem Lauf, einmal zwischen 10 und 16 "
+"Uhr. Setze `device_id` = `dishwasher`, `consumption_wh` = `1500`, `duration_h` = `3` und "
+"`time_windows` = `{\"windows\": [{\"start_time\": \"10:00\", \"duration\": \"6 hours\"}]}`."
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Measurements"
+msgstr "Messwerte"
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid ""
+"\n"
+"To plan a battery or an electric vehicle the EOS must know its **current state of charge**. The\n"
+"measurement is named `<device_id>-soc-factor` and is a factor from `0.0` (empty) to `1.0`\n"
+"(full) - not a percentage. It must be fresh: the GENETIC and OHMRAKEL42 optimizations do not\n"
+"use a state of charge older than `optimization.<algorithm>.measurement_max_age_seconds` and\n"
+"then assume an **empty** battery (0 %).\n"
+"\n"
+"There are two ways to get measurements into the EOS:\n"
+"\n"
+"- An adapter, selected with `adapter.provider`. With `HomeAssistant` EOS reads the\n"
+"  measurements from Home Assistant entities before each energy management run and writes\n"
+"  its instructions back to Home Assistant - this needs the AEOZ application to run as a Home\n"
+"  Assistant add-on, the next step explains it. With `NodeRED` EOS sends its instructions to a\n"
+"  Node-RED flow; the measurements still have to come from your flow.\n"
+"- Your own system sends each value to the AEOZ application with `PUT /v1/measurement/value`.\n"
+"\n"
+"Energy meter readings are optional. They are meter readings in kWh that only count up, not\n"
+"the current power. With `LoadAkkudoktorAdjusted` the EOS uses the load meter readings to adapt\n"
+"the load forecast to your household; list their measurement keys in\n"
+"`measurement.load_emr_keys`. The Home Assistant adapter does this on its own for the\n"
+"entities it reads; the readings of a device controller are picked in\n"
+"`adapter.control.load_emr_data_keys`.\n"
+msgstr ""
+"\n"
+"Um einen Speicher oder ein Elektrofahrzeug zu planen, muss das EOS dessen **aktuellen "
+"Ladezustand** kennen. Der Messwert heißt `<device_id>-soc-factor` und ist ein Faktor von `0.0` "
+"(leer) bis `1.0` (voll), **keine Prozentangabe**. Er muss aktuell sein: Die Optimierungen GENETIC"
+" und OHMRAKEL42 verwenden keinen Ladezustand, der älter als "
+"`optimization.<algorithm>.measurement_max_age_seconds` ist, und nehmen dann eine **leere** "
+"Batterie (0 %) an.\n"
+"\n"
+"Es gibt zwei Wege, Messwerte in das EOS zu bringen:\n"
+"\n"
+"- Ein Adapter, ausgewählt mit `adapter.provider`. Mit `HomeAssistant` liest EOS die Messwerte vor"
+" jedem Energiemanagementlauf aus Entitäten von Home Assistant und schreibt seine Anweisungen an "
+"Home Assistant zurück. Dafür muss die AEOZ-Anwendung als Home-Assistant-Add-on laufen; der "
+"nächste Schritt erklärt es. Mit `NodeRED` sendet EOS seine Anweisungen an einen Node-RED-Flow; "
+"die Messwerte muss weiterhin dein Flow liefern.\n"
+"- Dein eigenes System sendet jeden Wert mit `PUT /v1/measurement/value` an die AEOZ-Anwendung.\n"
+"\n"
+"Energiezählerstände sind optional. Gemeint sind Zählerstände in kWh, die nur steigen, nicht die "
+"aktuelle Leistung. Mit `LoadAkkudoktorAdjusted` passt das EOS mit den Zählerständen des "
+"Verbrauchs die Verbrauchsprognose an deinen Haushalt an; hinterlege ihre Messwertschlüssel in "
+"`measurement.load_emr_keys`. Der Home-Assistant-Adapter erledigt dies für die Entitäten, die er "
+"liest, selbst; die Zählerstände eines Gerätecontrollers werden in "
+"`adapter.control.load_emr_data_keys` ausgewählt.\n"
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid ""
+"\n"
+"Your own system, e.g. a Node-RED flow or a script, at least every five minutes:\n"
+"`PUT /v1/measurement/value?datetime=2026-01-31T12:00:00&key=battery1-soc-factor&value=0.55`\n"
+"\n"
+"Home Assistant: select `HomeAssistant` in `adapter.provider` and continue with the next\n"
+"step.\n"
+msgstr ""
+"Eigenes System, etwa Node-RED oder ein Skript, mindestens alle fünf Minuten:\n"
+"`PUT /v1/measurement/value?datetime=2026-01-31T12:00:00&key=battery1-soc-factor&value=0.55`\n"
+"\n"
+"Home Assistant: Wähle `HomeAssistant` in `adapter.provider` und fahre mit dem nächsten Schritt "
+"fort."
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Home Assistant"
+msgstr "Home Assistant"
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid ""
+"\n"
+"Skip this step if you do not use Home Assistant.\n"
+"\n"
+"**The AEOZ application must run as a Home Assistant add-on.** The Home Assistant adapter talks to"
+" Home\n"
+"Assistant through the API of the add-on system, with the access Home Assistant grants the\n"
+"add-on. There is no setting for an address or a token. If the AEOZ application runs somewhere "
+"else, remove\n"
+"`HomeAssistant` from `adapter.provider` and let Home Assistant send the measurements with\n"
+"`PUT /v1/measurement/value`, e.g. with a `rest_command`.\n"
+"\n"
+"Select `HomeAssistant` in `adapter.provider` (step **Measurements**). Before each energy\n"
+"management run the EOS then **reads** from Home Assistant:\n"
+"\n"
+"- `device_measurement_entity_ids` - the current state of your devices, above all the state\n"
+"  of charge: map `<device_id>-soc-factor` to an entity whose state is a factor from `0.0` to\n"
+"  `1.0`. Without it EOS plans with an empty battery.\n"
+"- `load_emr_entity_ids`, `pv_production_emr_entity_ids`, `grid_import_emr_entity_ids`,\n"
+"  `grid_export_emr_entity_ids` - optional energy meter readings in **kWh** that only count\n"
+"  up (`state_class: total_increasing`), not power sensors in W. EOS uses the entity IDs as\n"
+"  measurement keys and adds them to `measurement.*_emr_keys` on its own.\n"
+"- `config_entity_ids` - optional: configuration values taken from entities, e.g. a battery\n"
+"  capacity an integration reports. The key is the path of the setting with `/`, and devices\n"
+"  are addressed by their `device_id`:\n"
+"  `devices/batteries/battery1/profile_adjustment/nominal_capacity_wh`.\n"
+"\n"
+"After each run the EOS **writes** to Home Assistant:\n"
+"\n"
+"- `device_instruction_entity_ids` - one entity per device, named `sensor.eos_<device_id>`,\n"
+"  e.g. `sensor.eos_battery1`. The state is the operation mode EOS wants right now in lower\n"
+"  case, e.g. `self_consumption`, `forced_charge` or `idle`; the attribute\n"
+"  `operation_mode_factor` says how much, from `0.0` to `1.0`.\n"
+"- `solution_entity_ids` - optional values of the current plan for dashboards and debugging,\n"
+"  named `sensor.eos_<solution key>`, e.g. `sensor.eos_battery1_soc_factor`.\n"
+"\n"
+"EOS only writes the entities you list. The **Config** page shows read-only lists to pick\n"
+"from: `adapter.homeassistant.homeassistant_entity_ids` has the entities of Home Assistant,\n"
+"`adapter.homeassistant.eos_device_instruction_entity_ids` and\n"
+"`adapter.homeassistant.eos_solution_entity_ids` have the names EOS can write. The\n"
+"instruction names appear after the first optimization.\n"
+"\n"
+"**EOS does not switch anything itself.** Write an automation in Home Assistant that reacts to\n"
+"`sensor.eos_<device_id>` and controls your inverter, wallbox or appliance. The entities EOS\n"
+"writes have no unique ID: to use them in dashboards or the history, wrap them in template\n"
+"sensors.\n"
+msgstr ""
+"\n"
+"Überspringe diesen Schritt, wenn du Home Assistant nicht verwendest.\n"
+"\n"
+"**Die AEOZ-Anwendung muss als Home-Assistant-Add-on laufen.** Der Home-Assistant-Adapter spricht "
+"über die API des Add-on-Systems mit Home Assistant, mit den Berechtigungen, die Home Assistant "
+"dem Add-on gewährt. Es gibt keine Einstellung für Adresse oder Token. Läuft die AEOZ-Anwendung "
+"anderswo, entferne `HomeAssistant` aus `adapter.provider` und lass Home Assistant die Messwerte "
+"mit `PUT /v1/measurement/value` senden, etwa per `rest_command`.\n"
+"\n"
+"Wähle `HomeAssistant` in `adapter.provider` (Schritt **Messwerte**). Vor jedem "
+"Energiemanagementlauf **liest** das EOS dann aus Home Assistant:\n"
+"\n"
+"- `device_measurement_entity_ids`: den aktuellen Zustand deiner Geräte, vor allem den "
+"Ladezustand. Ordne `<device_id>-soc-factor` einer Entität zu, deren Zustand ein Faktor von `0.0` "
+"bis `1.0` ist. Ohne diesen Wert plant EOS mit einer leeren Batterie.\n"
+"- `load_emr_entity_ids`, `pv_production_emr_entity_ids`, `grid_import_emr_entity_ids`, "
+"`grid_export_emr_entity_ids`: optionale Energiezählerstände in **kWh**, die nur steigen "
+"(`state_class: total_increasing`), keine Leistungssensoren in W. EOS verwendet die Entitäts-IDs "
+"als Messwertschlüssel und ergänzt sie selbst in `measurement.*_emr_keys`.\n"
+"- `config_entity_ids`: optional Konfigurationswerte aus Entitäten, etwa eine Speicherkapazität, "
+"die eine Integration meldet. Der Schlüssel ist der Pfad der Einstellung mit `/`; Geräte werden "
+"über ihre `device_id` angesprochen: "
+"`devices/batteries/battery1/profile_adjustment/nominal_capacity_wh`.\n"
+"\n"
+"Nach jedem Lauf **schreibt** das EOS an Home Assistant:\n"
+"\n"
+"- `device_instruction_entity_ids`: eine Entität je Gerät mit dem Namen `sensor.eos_<device_id>`, "
+"etwa `sensor.eos_battery1`. Der Zustand ist der Betriebsmodus, den EOS gerade wünscht, in "
+"Kleinbuchstaben, etwa `self_consumption`, `forced_charge` oder `idle`; das Attribut "
+"`operation_mode_factor` gibt an, wie stark, von `0.0` bis `1.0`.\n"
+"- `solution_entity_ids`: optionale Werte des aktuellen Plans für Dashboards und Fehlersuche, mit "
+"dem Namen `sensor.eos_<solution key>`, etwa `sensor.eos_battery1_soc_factor`.\n"
+"\n"
+"EOS schreibt nur die Entitäten, die du aufführst. Die Seite **Konfiguration** zeigt "
+"schreibgeschützte Listen zur Auswahl: `adapter.homeassistant.homeassistant_entity_ids` enthält "
+"die Entitäten von Home Assistant, `adapter.homeassistant.eos_device_instruction_entity_ids` und "
+"`adapter.homeassistant.eos_solution_entity_ids` enthalten die Namen, die EOS schreiben kann. Die "
+"Namen der Anweisungen erscheinen nach der ersten Optimierung.\n"
+"\n"
+"**EOS schaltet selbst nichts.** Schreibe in Home Assistant eine Automation, die auf "
+"`sensor.eos_<device_id>` reagiert und deinen Wechselrichter, deine Wallbox oder dein Gerät "
+"steuert. Die Entitäten, die EOS schreibt, haben keine eindeutige ID: Um sie in Dashboards oder im"
+" Verlauf zu verwenden, binde sie in Template-Sensoren ein.\n"
+
+#: aeoz/applications/aeozdash/wizard.py
+#, python-brace-format, python-format
+msgid ""
+"\n"
+"A battery `battery1` whose integration reports the state of charge in percent as\n"
+"`sensor.battery_soc`. Create a template sensor in Home Assistant that converts it:\n"
+"\n"
+"```yaml\n"
+"template:\n"
+"  - sensor:\n"
+"      - name: \"Battery1 SoC Factor\"\n"
+"        unique_id: \"battery1_soc_factor\"\n"
+"        availability: \"{{ states('sensor.battery_soc') | is_number and 0 <= "
+"(states('sensor.battery_soc') | float(-1)) <= 100 }}\"\n"
+"        state: \"{{ (states('sensor.battery_soc') | float / 100) | round(3) }}\"\n"
+"```\n"
+"\n"
+"The template sensor becomes unavailable if the reading is missing or outside the 0% to 100% "
+"range.\n"
+"EOS skips the measurement and reports `battery_soc_missing` if it has no other valid SoC.\n"
+"\n"
+"In EOS set:\n"
+"\n"
+"- `device_measurement_entity_ids` = `{\"battery1-soc-factor\": \"sensor.battery1_soc_factor\"}`\n"
+"- `load_emr_entity_ids` = `[\"sensor.house_consumption_total_kwh\"]`\n"
+"- `device_instruction_entity_ids` = `[\"sensor.eos_battery1\"]`\n"
+"\n"
+"Then let Home Assistant follow the instruction. The state is the operation mode, the attribute\n"
+"`operation_mode_factor` is the share of the rated power:\n"
+"\n"
+"- `self_consumption` - the battery supplies the house with at most the factor of its power.\n"
+"- `forced_charge` - charge from the grid with the factor of the charging power.\n"
+"- `grid_support_export` - feed the battery into the grid with the factor of its power.\n"
+"- `non_export` - charge from PV, but do **not** discharge.\n"
+"- `idle` - neither charge nor discharge.\n"
+"\n"
+"An automation must handle every mode: a battery that discharges while EOS asks for `idle` or\n"
+"`non_export` is empty when EOS has planned to use it. Replace the actions with the ones of your\n"
+"inverter integration, and `5000` with the power of your battery in W:\n"
+"\n"
+"```yaml\n"
+"automation:\n"
+"  - alias: \"EOS battery1 instruction\"\n"
+"    triggers:\n"
+"      - trigger: state\n"
+"        entity_id: sensor.eos_battery1\n"
+"    actions:\n"
+"      - choose:\n"
+"          - conditions: \"{{ trigger.to_state.state == 'forced_charge' }}\"\n"
+"            sequence:\n"
+"              - action: number.set_value\n"
+"                target:\n"
+"                  entity_id: number.inverter_grid_charge_power\n"
+"                data:\n"
+"                  value: \"{{ 5000 * trigger.to_state.attributes.operation_mode_factor }}\"\n"
+"              - action: select.select_option\n"
+"                target:\n"
+"                  entity_id: select.inverter_battery_mode\n"
+"                data:\n"
+"                  option: \"Charge from grid\"\n"
+"          - conditions: \"{{ trigger.to_state.state == 'self_consumption' }}\"\n"
+"            sequence:\n"
+"              - action: number.set_value\n"
+"                target:\n"
+"                  entity_id: number.inverter_discharge_power\n"
+"                data:\n"
+"                  value: \"{{ 5000 * trigger.to_state.attributes.operation_mode_factor }}\"\n"
+"              - action: select.select_option\n"
+"                target:\n"
+"                  entity_id: select.inverter_battery_mode\n"
+"                data:\n"
+"                  option: \"Self consumption\"\n"
+"          - conditions: \"{{ trigger.to_state.state == 'grid_support_export' }}\"\n"
+"            sequence:\n"
+"              - action: number.set_value\n"
+"                target:\n"
+"                  entity_id: number.inverter_discharge_power\n"
+"                data:\n"
+"                  value: \"{{ 5000 * trigger.to_state.attributes.operation_mode_factor }}\"\n"
+"              - action: select.select_option\n"
+"                target:\n"
+"                  entity_id: select.inverter_battery_mode\n"
+"                data:\n"
+"                  option: \"Feed into grid\"\n"
+"          - conditions: \"{{ trigger.to_state.state == 'non_export' }}\"\n"
+"            sequence:\n"
+"              - action: select.select_option\n"
+"                target:\n"
+"                  entity_id: select.inverter_battery_mode\n"
+"                data:\n"
+"                  option: \"Charge from PV only\"\n"
+"          - conditions: \"{{ trigger.to_state.state == 'idle' }}\"\n"
+"            sequence:\n"
+"              - action: select.select_option\n"
+"                target:\n"
+"                  entity_id: select.inverter_battery_mode\n"
+"                data:\n"
+"                  option: \"Stop\"\n"
+"        default:\n"
+"          # The entity is unavailable or has a mode that you have not set up\n"
+"          - action: persistent_notification.create\n"
+"            data:\n"
+"              title: \"EOS battery1\"\n"
+"              message: \"No action for the state {{ trigger.to_state.state }}\"\n"
+"```\n"
+"\n"
+"This is only the basis of a control: also decide what your inverter shall do when EOS does not\n"
+"send new instructions, e.g. because it is stopped.\n"
+msgstr ""
+"\n"
+"Ein Speicher `battery1` meldet seinen Ladezustand in Prozent als `sensor.battery_soc`. Erstelle "
+"in Home Assistant einen Template-Sensor für die Umrechnung:\n"
+"\n"
+"```yaml\n"
+"template:\n"
+"  - sensor:\n"
+"      - name: \"Battery1 SoC Factor\"\n"
+"        unique_id: \"battery1_soc_factor\"\n"
+"        availability: \"{{ states('sensor.battery_soc') | is_number and 0 <= "
+"(states('sensor.battery_soc') | float(-1)) <= 100 }}\"\n"
+"        state: \"{{ (states('sensor.battery_soc') | float / 100) | round(3) }}\"\n"
+"```\n"
+"\n"
+"Der Template-Sensor wird nicht verfügbar, wenn der Messwert fehlt oder außerhalb von 0 bis 100 % "
+"liegt. EOS überspringt den Messwert und meldet `battery_soc_missing`, falls kein anderer gültiger"
+" Ladezustand vorliegt.\n"
+"\n"
+"Stelle in EOS ein:\n"
+"\n"
+"- `device_measurement_entity_ids` = `{\"battery1-soc-factor\": \"sensor.battery1_soc_factor\"}`\n"
+"- `load_emr_entity_ids` = `[\"sensor.house_consumption_total_kwh\"]`\n"
+"- `device_instruction_entity_ids` = `[\"sensor.eos_battery1\"]`\n"
+"\n"
+"Lass Home Assistant anschließend der Anweisung folgen. Der Zustand ist der Betriebsmodus; das "
+"Attribut `operation_mode_factor` ist der Anteil der Nennleistung:\n"
+"\n"
+"- `self_consumption`: Der Speicher versorgt das Haus mit höchstens diesem Anteil seiner Leistung."
+"\n"
+"- `forced_charge`: Mit diesem Anteil der Ladeleistung aus dem Netz laden.\n"
+"- `grid_support_export`: Mit diesem Leistungsanteil aus dem Speicher ins Netz einspeisen.\n"
+"- `non_export`: Aus PV laden, aber **nicht** entladen.\n"
+"- `idle`: Weder laden noch entladen.\n"
+"\n"
+"Eine Automation muss jeden Modus behandeln: Entlädt sich ein Speicher bei `idle` oder "
+"`non_export`, ist er unter Umständen leer, wenn EOS ihn nutzen möchte. Ersetze die Aktionen durch"
+" die deiner Wechselrichterintegration und `5000` durch die Speicherleistung in W:\n"
+"\n"
+"```yaml\n"
+"automation:\n"
+"  - alias: \"EOS battery1 instruction\"\n"
+"    triggers:\n"
+"      - trigger: state\n"
+"        entity_id: sensor.eos_battery1\n"
+"    actions:\n"
+"      - choose:\n"
+"          - conditions: \"{{ trigger.to_state.state == 'forced_charge' }}\"\n"
+"            sequence:\n"
+"              - action: number.set_value\n"
+"                target:\n"
+"                  entity_id: number.inverter_grid_charge_power\n"
+"                data:\n"
+"                  value: \"{{ 5000 * trigger.to_state.attributes.operation_mode_factor }}\"\n"
+"              - action: select.select_option\n"
+"                target:\n"
+"                  entity_id: select.inverter_battery_mode\n"
+"                data:\n"
+"                  option: \"Charge from grid\"\n"
+"          - conditions: \"{{ trigger.to_state.state == 'self_consumption' }}\"\n"
+"            sequence:\n"
+"              - action: number.set_value\n"
+"                target:\n"
+"                  entity_id: number.inverter_discharge_power\n"
+"                data:\n"
+"                  value: \"{{ 5000 * trigger.to_state.attributes.operation_mode_factor }}\"\n"
+"              - action: select.select_option\n"
+"                target:\n"
+"                  entity_id: select.inverter_battery_mode\n"
+"                data:\n"
+"                  option: \"Self consumption\"\n"
+"          - conditions: \"{{ trigger.to_state.state == 'grid_support_export' }}\"\n"
+"            sequence:\n"
+"              - action: number.set_value\n"
+"                target:\n"
+"                  entity_id: number.inverter_discharge_power\n"
+"                data:\n"
+"                  value: \"{{ 5000 * trigger.to_state.attributes.operation_mode_factor }}\"\n"
+"              - action: select.select_option\n"
+"                target:\n"
+"                  entity_id: select.inverter_battery_mode\n"
+"                data:\n"
+"                  option: \"Feed into grid\"\n"
+"          - conditions: \"{{ trigger.to_state.state == 'non_export' }}\"\n"
+"            sequence:\n"
+"              - action: select.select_option\n"
+"                target:\n"
+"                  entity_id: select.inverter_battery_mode\n"
+"                data:\n"
+"                  option: \"Charge from PV only\"\n"
+"          - conditions: \"{{ trigger.to_state.state == 'idle' }}\"\n"
+"            sequence:\n"
+"              - action: select.select_option\n"
+"                target:\n"
+"                  entity_id: select.inverter_battery_mode\n"
+"                data:\n"
+"                  option: \"Stop\"\n"
+"        default:\n"
+"          # Die Entität ist nicht verfügbar oder ihr Modus wurde nicht eingerichtet\n"
+"          - action: persistent_notification.create\n"
+"            data:\n"
+"              title: \"EOS battery1\"\n"
+"              message: \"No action for the state {{ trigger.to_state.state }}\"\n"
+"```\n"
+"\n"
+"Dies ist nur die Grundlage einer Steuerung: Lege auch fest, was dein Wechselrichter tun soll, "
+"wenn EOS keine neuen Anweisungen sendet, etwa weil EOS gestoppt wurde.\n"
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Finish"
+msgstr "Abschließen"
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid ""
+"\n"
+"Below is what the steps of this assistant found. Go back to a step to complete it.\n"
+"\n"
+"The AEOZ application saves changes of the configuration to the configuration file on its own if\n"
+"`general.config_save_mode` is `AUTOMATIC`, which is the default. With `MANUAL` your settings\n"
+"are lost when the AEOZ application restarts unless you save them. **Save configuration** writes "
+"the\n"
+"configuration file right now in both modes.\n"
+"\n"
+"All other settings of the EOS are on the **Config** page.\n"
+"\n"
+"Then look at the **Prediction** page to check the forecasts and at the **Plan** page for the\n"
+"result of the optimization.\n"
+msgstr ""
+"\n"
+"Unten siehst du, was die Schritte dieses Assistenten gefunden haben. Kehre zu einem Schritt "
+"zurück, um ihn zu vervollständigen.\n"
+"\n"
+"Die AEOZ-Anwendung speichert Änderungen der Konfiguration selbst in der Konfigurationsdatei, wenn"
+" `general.config_save_mode` auf `AUTOMATIC` steht, dem Standard. Bei `MANUAL` gehen deine "
+"Einstellungen beim Neustart der AEOZ-Anwendung verloren, wenn du sie nicht speicherst. "
+"**Konfiguration speichern** schreibt die Konfigurationsdatei in beiden Modi sofort.\n"
+"\n"
+"Alle weiteren Einstellungen des EOS findest du auf der Seite **Konfiguration**.\n"
+"\n"
+"Prüfe danach auf der Seite **Prognose** die Vorhersagen und auf der Seite **Plan** das Ergebnis "
+"der Optimierung.\n"
+
+#: aeoz/applications/aeozdash/wizard.py
+#, python-brace-format
+msgid "Can not save the configuration on '{host}': {error}"
+msgstr "Konfiguration auf '{host}' konnte nicht gespeichert werden: {error}"
+
+#: aeoz/applications/aeozdash/wizard.py
+#, python-brace-format
+msgid "Saved the configuration to '{path}' on '{host}'."
+msgstr "Konfiguration in '{path}' auf '{host}' gespeichert."
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Can not read from EOS what is still to do."
+msgstr "Die offenen Einstellungen konnten nicht von EOS abgerufen werden."
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Nothing left to do in this step."
+msgstr "In diesem Schritt ist nichts mehr zu erledigen."
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Back"
+msgstr "Zurück"
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Next"
+msgstr "Weiter"
+
+#: aeoz/applications/aeozdash/wizard.py
+#, python-brace-format
+msgid "Step {step} of {total}: {title}"
+msgstr "Schritt {step} von {total}: {title}"
+
+#: aeoz/applications/aeozdash/wizard.py
+#, python-brace-format
+msgid "Can not read the configuration from '{host}': {error}"
+msgstr "Die Konfiguration kann nicht von '{host}' gelesen werden: {error}"
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Example"
+msgstr "Beispiel"
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Status"
+msgstr "Status"
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Save configuration"
+msgstr "Konfiguration speichern"
 
 #: aeoz/config/readiness.py
 #, python-brace-format

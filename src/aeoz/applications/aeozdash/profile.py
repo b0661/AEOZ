@@ -42,11 +42,10 @@ and clamped at their ends, which the dashed parts show.
 """
 
 import json
-from typing import Any, Callable, Optional, Union
-from urllib.parse import quote, urlencode
+from typing import Any, Callable, Optional
+from urllib.parse import urlencode
 
 import numpy as np
-import requests
 from bokeh.models import ColumnDataSource, HoverTool
 from bokeh.models import Image as ImageGlyph
 from bokeh.models import LinearColorMapper
@@ -76,6 +75,7 @@ from monsterui.franken import (
     Tr,
 )
 
+from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
 from aeoz.applications.aeozdash.bokeh import (
     Bokeh,
     bokey_apply_theme_to_plot,
@@ -121,7 +121,6 @@ PROFILE_KINDS: dict[str, tuple[str, str, type[ProfileDocument[Any]]]] = {
     "inverter": ("Inverter", "generic-hybrid", InverterProfileSettings),
 }
 DEFAULT_KIND = "battery"
-REQUEST_TIMEOUT_S = 10
 
 # Plot heights [px], kept low for a condensed page.
 LIMIT_MAP_HEIGHT_PX = 320
@@ -191,41 +190,6 @@ INVERTER_EFFICIENCY_CURVES: tuple[tuple[str, str, str], ...] = (
     ("dc_to_ac_efficiency", "DC→AC (discharge)", "#d7191c"),
     ("ac_to_dc_efficiency", "AC→DC (grid charge)", "#2b83ba"),
 )
-
-
-class ProfileApiError(Exception):
-    """An EOS profile API request failed; the message is shown to the user."""
-
-
-def _detail(response: Any) -> str:
-    """Return the error detail of an EOS response."""
-    try:
-        detail = response.json().get("detail", "")
-    except Exception:
-        detail = getattr(response, "text", "")
-    if isinstance(detail, list):  # FastAPI request validation errors
-        detail = "; ".join(str(item.get("msg", item)) for item in detail)
-    return str(detail)
-
-
-def _request(method: str, url: str, **kwargs: Any) -> Any:
-    """Send a request to EOS and return the decoded JSON body.
-
-    Raises:
-        ProfileApiError: If EOS cannot be reached or answers with an error.
-    """
-    try:
-        response = getattr(requests, method)(url, timeout=REQUEST_TIMEOUT_S, **kwargs)
-    except Exception as exc:
-        raise ProfileApiError(f"AEOZ application not reachable: {exc}") from exc
-    if response.status_code >= 400:
-        raise ProfileApiError(f"{response.status_code}: {_detail(response)}")
-    return response.json()
-
-
-def _profile_url(server: str, kind: str, name: Optional[str] = None) -> str:
-    url = f"{server}/v1/profile/{kind}"
-    return url if name is None else f"{url}/{quote(name, safe='')}"
 
 
 def _entry_label(entry: dict[str, Any]) -> str:
@@ -1145,7 +1109,7 @@ def profile_name_error(name: str) -> Optional[str]:
 
 
 def _apply_action(
-    server: str, kind: str, data: dict[str, Any]
+    aeoz: AeozClient, kind: str, data: dict[str, Any]
 ) -> tuple[Optional[Any], Optional[str], Optional[str]]:
     """Run the requested action against EOS.
 
@@ -1200,8 +1164,8 @@ def _apply_action(
         except json.JSONDecodeError as exc:
             return Error(f"The document is not valid JSON: {exc}"), name or None, text
         try:
-            _request("put", _profile_url(server, kind, target), json=document)
-        except ProfileApiError as exc:
+            aeoz.save_profile(kind, target, document)
+        except AeozClientError as exc:
             return (
                 Error(f"{label.capitalize()} profile '{target}' not saved: {exc}"),
                 name or None,
@@ -1211,8 +1175,8 @@ def _apply_action(
 
     if action == "delete":
         try:
-            restored = _request("delete", _profile_url(server, kind, name))
-        except ProfileApiError as exc:
+            restored = aeoz.delete_profile(kind, name)
+        except AeozClientError as exc:
             return (
                 Error(f"{label.capitalize()} profile '{name}' not deleted: {exc}"),
                 name or None,
@@ -1249,12 +1213,11 @@ def _document_view(
         return Error("This part of the profile can not be shown, the document is invalid.")
 
 
-def Profile(eos_host: str, eos_port: Union[str, int], data: Optional[dict] = None) -> Div:
+def Profile(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
     """Generate the device profile page.
 
     Args:
-        eos_host: Host name of the AEOZ application.
-        eos_port: Port of the AEOZ application.
+        aeoz: Client of the AEOZ application.
         data: Action of the page: ``kind`` (``battery``, ``inverter``),
             ``action`` (``kind``, ``select``, ``preview``, ``save``, ``save_as``,
             ``delete``), ``profile_name``, ``new_name``, ``document`` (JSON) and
@@ -1263,14 +1226,13 @@ def Profile(eos_host: str, eos_port: Union[str, int], data: Optional[dict] = Non
     Returns:
         The page content.
     """
-    server = f"http://{eos_host}:{eos_port}"
     data = data or {}
     dark = str(data.get("dark", "")).lower() == "true"
     kind = str(data.get("kind") or DEFAULT_KIND)
     if kind not in PROFILE_KINDS:
         kind = DEFAULT_KIND
     label, default_profile, _ = PROFILE_KINDS[kind]
-    status, selected, document_text = _apply_action(server, kind, data)
+    status, selected, document_text = _apply_action(aeoz, kind, data)
 
     kind_selection = Div(
         Select(
@@ -1292,9 +1254,9 @@ def Profile(eos_host: str, eos_port: Union[str, int], data: Optional[dict] = Non
     )
 
     try:
-        entries: list[dict[str, Any]] = _request("get", _profile_url(server, kind))
-    except ProfileApiError as exc:
-        message = f"Can not retrieve {label.lower()} profiles from {server}: {exc}"
+        entries = aeoz.profiles(kind)
+    except AeozClientError as exc:
+        message = f"Can not retrieve {label.lower()} profiles from {aeoz.base_url}: {exc}"
         logger.warning(message)
         return Div(
             Div(
@@ -1316,8 +1278,8 @@ def Profile(eos_host: str, eos_port: Union[str, int], data: Optional[dict] = Non
     load_error = None
     if selected is not None and entry is not None:
         try:
-            document = _request("get", _profile_url(server, kind, selected))
-        except ProfileApiError as exc:
+            document = aeoz.profile(kind, selected)
+        except AeozClientError as exc:
             load_error = Error(f"Can not load {label.lower()} profile '{selected}': {exc}")
     preview = False
     if document_text is None:

@@ -1,0 +1,270 @@
+"""Tests for the AEOZ application client of AEOZdash.
+
+The client is tested through its interface: against the real REST routes of the AEOZ application
+in this process, and against a stand-in transport for the answers the AEOZ application only
+gives when something is wrong.
+"""
+
+from typing import Any, Iterator, Optional
+from unittest.mock import MagicMock
+
+import httpx
+import pytest
+import requests
+
+from aeoz.applications.aeozdash.aeozclient import (
+    AeozClient,
+    AeozClientError,
+    AeozConfigChanged,
+    response_detail,
+)
+from aeoz.config.config import ConfigEOS, SettingsEOS
+from aeoz.config.readiness import ConfigReadiness
+from aeoz.optimization.preparationlog import NO_PREPARATION_LOG_TITLE
+
+
+def answer(status: int, body: Any = None, text: str = "", headers: Optional[dict] = None) -> Any:
+    """Answer of the AEOZ application; ``body`` None means a body that is not JSON."""
+    response = MagicMock(status_code=status, text=text, headers=headers or {}, content=b"")
+    if body is None:
+        response.json.side_effect = ValueError("Expecting value")
+    else:
+        response.json.return_value = body
+    return response
+
+
+def client_answering(*answers: Any) -> tuple[AeozClient, MagicMock]:
+    """Client whose transport gives the answers in turn."""
+    transport = MagicMock()
+    transport.request.side_effect = list(answers)
+    return AeozClient("localhost", 8603, transport), transport
+
+
+@pytest.fixture
+def aeoz(
+    config_eos: ConfigEOS, aeoz_client_for: Any
+) -> Iterator[tuple[AeozClient, list[tuple[str, str]]]]:
+    """Client of the AEOZ application in this process, and the requests it sent."""
+    from aeoz.applications.aeoz.main import app
+
+    yield aeoz_client_for(app)
+
+
+class TestAeozClientAddress:
+    def test_base_url(self) -> None:
+        aeoz = AeozClient("192.168.1.2", "8603")
+        assert (aeoz.host, aeoz.port, aeoz.base_url) == ("192.168.1.2", 8603, "http://192.168.1.2:8603")
+
+    def test_requests_go_to_the_address_with_a_timeout(self) -> None:
+        aeoz, transport = client_answering(answer(200, {"status": "alive"}))
+        aeoz.health()
+        transport.request.assert_called_once_with("GET", "http://localhost:8603/v1/health", timeout=10)
+
+    def test_database_vacuum_waits_longer(self) -> None:
+        aeoz, transport = client_answering(answer(200, {}))
+        aeoz.vacuum_database()
+        assert transport.request.call_args.kwargs["timeout"] == 30
+
+
+class TestAeozClientErrors:
+    @pytest.mark.parametrize(
+        "error",
+        [
+            requests.exceptions.ConnectionError("refused"),
+            requests.exceptions.Timeout("timed out"),
+            OSError("network down"),
+            httpx.ConnectError("refused"),
+            httpx.ReadTimeout("timed out"),
+        ],
+    )
+    def test_unreachable(self, error: Exception) -> None:
+        aeoz, _ = client_answering(error)
+        with pytest.raises(AeozClientError, match="AEOZ application not reachable") as info:
+            aeoz.health()
+        assert info.value.status_code is None
+
+    @pytest.mark.parametrize(
+        "body, text, detail",
+        [
+            ({"detail": "No such key"}, "", "No such key"),
+            ({"detail": [{"msg": "Field required"}, {"msg": "Not a number"}]}, "", "Field required; Not a number"),
+            ({"title": "Internal Server Error"}, "", "Internal Server Error"),
+            (None, "Bad Gateway", "Bad Gateway"),
+        ],
+    )
+    def test_error_answer(self, body: Any, text: str, detail: str) -> None:
+        aeoz, _ = client_answering(answer(502, body, text))
+        with pytest.raises(AeozClientError) as info:
+            aeoz.config()
+        assert (info.value.status_code, info.value.detail) == (502, detail)
+        assert str(info.value) == f"502: {detail}"
+
+    def test_answer_without_json(self) -> None:
+        aeoz, _ = client_answering(answer(200, None, "<html>"))
+        with pytest.raises(AeozClientError, match="answered no JSON") as info:
+            aeoz.config()
+        assert info.value.status_code is None
+
+    def test_invalid_answer(self) -> None:
+        aeoz, _ = client_answering(answer(200, {"ready": "maybe"}))
+        with pytest.raises(AeozClientError, match="invalid ConfigReadiness") as info:
+            aeoz.config_readiness()
+        assert info.value.status_code is None
+
+    def test_response_detail_of_a_list_body(self) -> None:
+        assert response_detail(answer(400, ["a", "b"])) == "['a', 'b']"
+
+
+class TestAeozClientConfiguration:
+    def test_config_and_settings(self, aeoz) -> None:
+        client, calls = aeoz
+        config = client.config()
+        assert config["general"]["latitude"] == client.settings().general.latitude
+        assert calls == [("get", "/v1/config"), ("get", "/v1/config")]
+        assert isinstance(client.settings(), SettingsEOS)
+
+    def test_config_value_by_name(self, aeoz) -> None:
+        client, calls = aeoz
+        latitude = client.config()["general"]["latitude"]
+        assert client.config_value("general.latitude") == latitude
+        assert calls[-1] == ("get", "/v1/config/general/latitude")
+
+    def test_set_config(self, aeoz) -> None:
+        client, _ = aeoz
+        config = client.set_config("general.latitude", 47.5)
+        assert isinstance(config, SettingsEOS)
+        assert config.general is not None and config.general.latitude == 47.5
+        assert client.config_value("general/latitude") == 47.5
+
+    def test_set_config_refused(self, aeoz) -> None:
+        client, _ = aeoz
+        with pytest.raises(AeozClientError) as info:
+            client.set_config("general.latitude", "north")
+        assert info.value.status_code is not None and info.value.status_code >= 400
+
+    def test_change_config_from_the_current_value(self, aeoz) -> None:
+        client, calls = aeoz
+        before = client.config_value("general.latitude")
+        config = client.change_config("general.latitude", lambda current: current + 1)
+        assert config.general is not None and config.general.latitude == before + 1
+        assert calls[-2:] == [("get", "/v1/config/general/latitude"), ("put", "/v1/config/general/latitude")]
+
+    def test_change_config_changed_meanwhile(self, aeoz) -> None:
+        client, _ = aeoz
+
+        def changed_elsewhere(current: Any) -> Any:
+            client.set_config("general.latitude", 10.0)
+            return 20.0
+
+        with pytest.raises(AeozConfigChanged) as info:
+            client.change_config("general.latitude", changed_elsewhere)
+        assert info.value.status_code == 412
+        assert client.config_value("general.latitude") == 10.0
+
+    def test_change_config_refused_by_the_change(self, aeoz) -> None:
+        client, calls = aeoz
+
+        def not_as_shown(current: Any) -> Any:
+            raise AeozConfigChanged("It was changed meanwhile.")
+
+        with pytest.raises(AeozConfigChanged):
+            client.change_config("general.latitude", not_as_shown)
+        assert all(method == "get" for method, _ in calls)
+
+    def test_change_config_without_entity_tag(self) -> None:
+        aeoz, transport = client_answering(answer(200, 1.0))
+        with pytest.raises(AeozClientError, match="can not change it safely"):
+            aeoz.change_config("general.latitude", lambda current: 2.0)
+        assert transport.request.call_count == 1
+
+    def test_readiness(self, aeoz) -> None:
+        client, _ = aeoz
+        assert isinstance(client.config_readiness(), ConfigReadiness)
+
+    def test_backups(self, aeoz) -> None:
+        client, calls = aeoz
+        assert isinstance(client.config_backups(), dict)
+        assert calls == [("get", "/v1/config/backup")]
+
+    def test_save_config_file_names_the_file(self) -> None:
+        aeoz, transport = client_answering(
+            answer(200, {"general": {"config_file_path": "/data/EOS.config.json"}})
+        )
+        assert aeoz.save_config_file() == "/data/EOS.config.json"
+        assert transport.request.call_args.args[:2] == ("PUT", "http://localhost:8603/v1/config/file")
+
+    @pytest.mark.parametrize("body", [{"general": {}}, {}, []])
+    def test_save_config_file_without_file(self, body: Any) -> None:
+        aeoz, _ = client_answering(answer(200, body))
+        with pytest.raises(AeozClientError, match="named no configuration file") as info:
+            aeoz.save_config_file()
+        assert info.value.status_code is None
+
+    def test_invalid_configuration_answer(self) -> None:
+        aeoz, _ = client_answering(answer(200, {"general": {"latitude": "north"}}))
+        with pytest.raises(AeozClientError, match="invalid SettingsEOS") as info:
+            aeoz.set_config("general.latitude", "north")
+        assert info.value.status_code is None
+
+    def test_revert(self) -> None:
+        aeoz, transport = client_answering(answer(200, {"general": {}}))
+        assert isinstance(aeoz.revert_config("2026-12-21"), SettingsEOS)
+        assert transport.request.call_args.args[:2] == ("PUT", "http://localhost:8603/v1/config/revert")
+        assert transport.request.call_args.kwargs["params"] == {"backup_id": "2026-12-21"}
+
+
+class TestAeozClientEnergyManagement:
+    def test_no_preparation_log_yet(self) -> None:
+        aeoz, _ = client_answering(answer(404, {"title": NO_PREPARATION_LOG_TITLE}))
+        assert aeoz.preparation_log() is None
+
+    def test_preparation_log_endpoint_missing(self) -> None:
+        aeoz, _ = client_answering(answer(404, {"detail": "Not Found"}))
+        with pytest.raises(AeozClientError, match="404: Not Found"):
+            aeoz.preparation_log()
+
+
+class TestAeozClientPredictions:
+    def test_series_of_an_unknown_key_is_none(self) -> None:
+        aeoz, transport = client_answering(answer(404, {"detail": "No such key"}))
+        assert aeoz.prediction_series("x", "15 minutes", "mean", "linear") is None
+        assert transport.request.call_args.kwargs["params"] == {
+            "key": "x",
+            "interval": "15 minutes",
+            "processing": "resampled",
+            "resample_method": "mean",
+            "fill_method": "linear",
+        }
+
+    def test_series(self) -> None:
+        aeoz, _ = client_answering(
+            answer(200, {"data": {"2026-10-30T00:00:00Z": 1.0}, "dtype": "float64", "tz": "UTC"})
+        )
+        series = aeoz.prediction_series("x", "15 minutes", "mean", "linear")
+        assert series is not None and series.to_series().tolist() == [1.0]
+
+    def test_cec_names_are_read_once(self) -> None:
+        aeoz, transport = client_answering(answer(200, {"Module A": {}, "Module B": {}}))
+        assert aeoz.pvlib_cec_names("modules") == ("Module A", "Module B")
+        assert aeoz.pvlib_cec_names("modules") == ("Module A", "Module B")
+        assert transport.request.call_count == 1
+
+    def test_unknown_cec_database(self) -> None:
+        with pytest.raises(ValueError):
+            AeozClient("localhost", 8603, MagicMock()).pvlib_cec_names("cables")
+
+
+class TestAeozClientControl:
+    def test_picture(self) -> None:
+        picture = answer(200, {}, headers={"content-type": "image/PNG; q=1"})
+        picture.content = b"png"
+        aeoz, transport = client_answering(picture)
+        assert aeoz.controller_type_picture("sma:energy-meter") == (b"png", "image/png")
+        assert transport.request.call_args.args[1].endswith("/v1/control/types/sma%3Aenergy-meter/image")
+
+    @pytest.mark.parametrize(
+        "result", [answer(404, {"detail": "No picture"}), requests.exceptions.ConnectionError("x")]
+    )
+    def test_no_picture(self, result: Any) -> None:
+        aeoz, _ = client_answering(result)
+        assert aeoz.controller_type_picture("sma:energy-meter") is None

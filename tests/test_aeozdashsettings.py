@@ -10,6 +10,7 @@ from fasthtml.common import to_xml
 
 import aeoz.applications.aeozdash.eosstatus as eosstatus
 from aeoz.applications.aeozdash import plan
+from aeoz.applications.aeozdash.aeozclient import AeozClient
 from aeoz.applications.aeozdash.aeozdashsettings import (
     AEOZdashCommonSettings,
     AEOZdashPlanSettings,
@@ -19,9 +20,11 @@ from aeoz.config.config import SettingsEOS
 from aeoz.core.emplan import EnergyManagementPlan
 from aeoz.core.pydantic import BaseModel, PydanticDateTimeDataFrame, ValidationError
 from aeoz.optimization.optimization import OptimizationSolution
+from aeoz.optimization.preparationlog import NO_PREPARATION_LOG_TITLE
 from aeoz.utils.datetimeutil import to_datetime
 
 SERVER = "http://127.0.0.1:8603"
+AEOZ = AeozClient("127.0.0.1", 8603, MagicMock())
 
 
 class TestEOSdashPlanSettings:
@@ -108,7 +111,7 @@ def eosdash_config():
 
 def put_response(config: SettingsEOS) -> MagicMock:
     """Response of EOS to a configuration update."""
-    response = MagicMock()
+    response = MagicMock(status_code=200)
     response.json.return_value = config.model_dump(mode="json")
     return response
 
@@ -135,16 +138,21 @@ class TestPlanSettings:
     def test_put_replaces_config(self, eosdash_config):
         updated = eosdash_config.model_copy(deep=True)
         updated.applications.aeozdash.plan.price_minor_unit = True
-        with patch.object(plan.requests, "put", return_value=put_response(updated)) as put:
-            plan.plan_settings_put(SERVER, "price_minor_unit", True)
-        put.assert_called_once_with(
-            f"{SERVER}/v1/config/applications/aeozdash/plan/price_minor_unit", json=True, timeout=10
+        transport = MagicMock()
+        transport.request.return_value = put_response(updated)
+        plan.plan_settings_put(AeozClient("127.0.0.1", 8603, transport), "price_minor_unit", True)
+        transport.request.assert_called_once_with(
+            "PUT",
+            f"{SERVER}/v1/config/applications/aeozdash/plan/price_minor_unit",
+            timeout=10,
+            json=True,
         )
         assert plan.plan_option("price_minor_unit") is True
 
     def test_put_failure_keeps_config(self, eosdash_config):
-        with patch.object(plan.requests, "put", side_effect=OSError("no connection")):
-            plan.plan_settings_put(SERVER, "price_minor_unit", True)
+        transport = MagicMock()
+        transport.request.side_effect = OSError("no connection")
+        plan.plan_settings_put(AeozClient("127.0.0.1", 8603, transport), "price_minor_unit", True)
         assert plan.plan_option("price_minor_unit") is False
 
     @pytest.mark.parametrize(
@@ -171,8 +179,8 @@ class TestPlanSettings:
     )
     def test_solution_settings_action(self, eosdash_config, data, key, value):
         with patch.object(plan, "plan_settings_put") as put:
-            plan.solution_settings_action(SERVER, data)
-        put.assert_called_once_with(SERVER, key, value)
+            plan.solution_settings_action(AEOZ, data)
+        put.assert_called_once_with(AEOZ, key, value)
 
     @pytest.mark.parametrize(
         "data",
@@ -186,7 +194,7 @@ class TestPlanSettings:
     )
     def test_solution_settings_action_invalid(self, eosdash_config, data):
         with patch.object(plan, "plan_settings_put") as put:
-            plan.solution_settings_action(SERVER, data)
+            plan.solution_settings_action(AEOZ, data)
         put.assert_not_called()
 
 
@@ -227,7 +235,7 @@ def _health(last_run_datetime: Optional[str]) -> HealthAnswer:
 
 def _get_response(model: BaseModel) -> MagicMock:
     """Response of the AEOZ application to a GET request with the JSON of the given model."""
-    response = MagicMock()
+    response = MagicMock(status_code=200)
     response.json.return_value = model.model_dump(mode="json")
     return response
 
@@ -331,12 +339,15 @@ class TestPlanLastRun:
         # The page always reads the parameter preparation log; it is not part of the plan.
         preparation_log = f"{SERVER}/v1/energy-management/optimization/preparation-log"
         no_log = MagicMock(status_code=404)
-        no_log.json.return_value = {"title": plan.NO_PREPARATION_LOG_TITLE}
-        with patch.object(
-            plan.requests,
-            "get",
-            side_effect=lambda url, **_: no_log if url == preparation_log else responses[url],
-        ) as get:
-            to_xml(plan.Plan("127.0.0.1", 8603, None))
-        fetched = [call.args[0] for call in get.call_args_list if call.args[0] != preparation_log]
+        no_log.json.return_value = {"title": NO_PREPARATION_LOG_TITLE}
+        transport = MagicMock()
+        transport.request.side_effect = lambda method, url, **_: (
+            no_log if url == preparation_log else responses[url]
+        )
+        to_xml(plan.Plan(AeozClient("127.0.0.1", 8603, transport), None))
+        fetched = [
+            call.args[1]
+            for call in transport.request.call_args_list
+            if call.args[1] != preparation_log
+        ]
         assert fetched == (list(responses) if fetches else [])

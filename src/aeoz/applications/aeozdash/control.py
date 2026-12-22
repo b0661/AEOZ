@@ -18,12 +18,11 @@ stays that way. Polling ends when another tab is opened, as the tab replaces the
 
 import json
 import math
-from typing import Any, Literal, Optional, Union
-from urllib.parse import quote, urlencode
+from typing import Any, Literal, Optional
+from urllib.parse import urlencode
 
 import numpy as np
 import pandas as pd
-import requests
 from bokeh.layouts import column
 from bokeh.models import (
     ColumnDataSource,
@@ -46,6 +45,7 @@ from aeoz.adapter.controllers.controldiagnostics import (
     DiagnosticVectorSeries,
     DiagnosticView,
 )
+from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
 from aeoz.applications.aeozdash.bokeh import (
     Bokeh,
     bokey_apply_theme_to_plot,
@@ -79,7 +79,6 @@ EVENTS_TRIGGER = (
     "every 30s[this.closest('details').open]"
 )
 
-REQUEST_TIMEOUT_S = 10
 DIAGNOSTICS_MAX_POINTS = 500
 EVENTS_LIMIT = 100
 EVENT_DATA_MAX_CHARS = 120
@@ -117,89 +116,42 @@ READING_UNITS: tuple[tuple[str, str], ...] = (
 )
 
 
-class ControlApiError(Exception):
-    """EOS could not be reached or answered with an error."""
-
-
-# ---------------------------------------------------------------------------
-# REST access
-# ---------------------------------------------------------------------------
-def _detail(response: Any) -> str:
-    """Return the error detail of an EOS response."""
-    try:
-        detail = response.json().get("detail", "")
-    except Exception:
-        detail = getattr(response, "text", "")
-    return str(detail)
-
-
-def _get(url: str, **params: Any) -> Any:
-    """GET from EOS and return the decoded JSON body.
-
-    Raises:
-        ControlApiError: If EOS cannot be reached or answers with an error.
-    """
-    try:
-        response = requests.get(url, params=params or None, timeout=REQUEST_TIMEOUT_S)
-    except Exception as exc:
-        raise ControlApiError(f"AEOZ application not reachable: {exc}") from exc
-    if response.status_code >= 400:
-        raise ControlApiError(f"{response.status_code}: {_detail(response)}")
-    return response.json()
-
-
-def _server(eos_host: str, eos_port: Union[str, int]) -> str:
-    return f"http://{eos_host}:{eos_port}"
-
-
-def _timezone(server: str) -> str:
+def _timezone(aeoz: AeozClient) -> str:
     """Timezone of EOS for the time axes, UTC if it is not available."""
     try:
-        timezone = _get(f"{server}/v1/config/general/timezone")
-    except ControlApiError:
+        timezone = aeoz.config_value("general.timezone")
+    except AeozClientError:
         return DEFAULT_TIMEZONE
     return timezone if isinstance(timezone, str) and timezone else DEFAULT_TIMEZONE
 
 
-def device_picture(
-    eos_host: str, eos_port: Union[str, int], controller_type: str
-) -> Optional[tuple[bytes, str]]:
+def device_picture(aeoz: AeozClient, controller_type: str) -> Optional[tuple[bytes, str]]:
     """Picture of the device of a controller type, as cached by the AEOZ application.
 
     AEOZdash relays the picture, so the browser needs no access to the AEOZ application.
 
     Args:
-        eos_host: Host name of the AEOZ application.
-        eos_port: Port of the AEOZ application.
+        aeoz: Client of the AEOZ application.
         controller_type: The controller type, e.g. ``"sma:energy-meter"``.
 
     Returns:
         The picture and its media type, or None if the AEOZ application has no picture of a
         known image type.
     """
-    url = f"{_server(eos_host, eos_port)}/v1/control/types/{quote(controller_type, safe='')}/image"
-    try:
-        response = requests.get(url, timeout=REQUEST_TIMEOUT_S)
-    except Exception as exc:
-        logger.debug(f"Device picture of '{controller_type}' not available: {exc}")
+    picture = aeoz.controller_type_picture(controller_type)
+    if picture is None or picture[1] not in PICTURE_MEDIA_TYPES:
         return None
-    media_type = str(response.headers.get("content-type", "")).split(";")[0].strip().lower()
-    if response.status_code != 200 or media_type not in PICTURE_MEDIA_TYPES:
-        return None
-    return response.content, media_type
+    return picture
 
 
 DeviceLink = Literal["doc", "product"]
 
 
-def device_link_url(
-    eos_host: str, eos_port: Union[str, int], controller_type: str, link: DeviceLink
-) -> Optional[str]:
+def device_link_url(aeoz: AeozClient, controller_type: str, link: DeviceLink) -> Optional[str]:
     """Device page in the documentation or vendor product page of a controller type.
 
     Args:
-        eos_host: Host name of the AEOZ application.
-        eos_port: Port of the AEOZ application.
+        aeoz: Client of the AEOZ application.
         controller_type: The controller type, e.g. ``"sma:energy-meter"``.
         link: ``"doc"`` for the device page, ``"product"`` for the vendor product page.
 
@@ -207,8 +159,8 @@ def device_link_url(
         The URL, or None if the type or the page is not known.
     """
     try:
-        types: list[dict[str, Any]] = _get(f"{_server(eos_host, eos_port)}/v1/control/types")
-    except ControlApiError as exc:
+        types = aeoz.controller_types()
+    except AeozClientError as exc:
         logger.debug(f"Pages of '{controller_type}' not available: {exc}")
         return None
     for view in types:
@@ -385,15 +337,14 @@ def StatusContent(status: dict[str, Any], timezone: str = DEFAULT_TIMEZONE) -> D
     return Div(*parts, cls="space-y-3")
 
 
-def StatusPartial(eos_host: str, eos_port: Union[str, int], data: Optional[dict] = None) -> Div:
+def StatusPartial(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
     """Status content of one controller (polling target)."""
-    server = _server(eos_host, eos_port)
     device_id = str((data or {}).get("device_id", ""))
     try:
-        status = _get(f"{server}/v1/control/{device_id}/status")
-    except ControlApiError as exc:
+        status = aeoz.controller_status(device_id)
+    except AeozClientError as exc:
         return Error(f"Can not retrieve the status of controller '{device_id}': {exc}")
-    return StatusContent(status, _timezone(server))
+    return StatusContent(status, _timezone(aeoz))
 
 
 # ---------------------------------------------------------------------------
@@ -738,22 +689,14 @@ def DiagnosticsContent(
     return Div(Bokeh(layout))
 
 
-def DiagnosticsPartial(
-    eos_host: str, eos_port: Union[str, int], data: Optional[dict] = None
-) -> Div:
+def DiagnosticsPartial(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
     """Diagnostic graphs of one controller (polling target)."""
-    server = _server(eos_host, eos_port)
     device_id = str((data or {}).get("device_id", ""))
     try:
-        view = DiagnosticView.model_validate(
-            _get(
-                f"{server}/v1/control/{device_id}/diagnostics",
-                max_points=DIAGNOSTICS_MAX_POINTS,
-            )
-        )
-    except (ControlApiError, ValueError) as exc:
+        view = aeoz.controller_diagnostics(device_id, max_points=DIAGNOSTICS_MAX_POINTS)
+    except AeozClientError as exc:
         return Error(f"Can not retrieve the diagnostics of controller '{device_id}': {exc}")
-    return DiagnosticsContent(view, _timezone(server), _is_dark(data))
+    return DiagnosticsContent(view, _timezone(aeoz), _is_dark(data))
 
 
 # ---------------------------------------------------------------------------
@@ -792,15 +735,14 @@ def EventsContent(events: list[dict[str, Any]], timezone: str = DEFAULT_TIMEZONE
     )
 
 
-def EventsPartial(eos_host: str, eos_port: Union[str, int], data: Optional[dict] = None) -> Div:
+def EventsPartial(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
     """Raw diagnostic events of one controller (polling target)."""
-    server = _server(eos_host, eos_port)
     device_id = str((data or {}).get("device_id", ""))
     try:
-        events = _get(f"{server}/v1/control/{device_id}/events", limit=EVENTS_LIMIT)
-    except ControlApiError as exc:
+        events = aeoz.controller_events(device_id, limit=EVENTS_LIMIT)
+    except AeozClientError as exc:
         return Error(f"Can not retrieve the events of controller '{device_id}': {exc}")
-    return EventsContent(events, _timezone(server))
+    return EventsContent(events, _timezone(aeoz))
 
 
 # ---------------------------------------------------------------------------
@@ -852,25 +794,23 @@ def _diagnostics_off(device_id: str) -> Div:
     )
 
 
-def Control(eos_host: str, eos_port: Union[str, int], data: Optional[dict] = None) -> Div:
+def Control(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
     """Generate the control page: the status of the selected device controller.
 
     Args:
-        eos_host: Host name of the AEOZ application.
-        eos_port: Port of the AEOZ application.
+        aeoz: Client of the AEOZ application.
         data: ``device_id`` of the selected controller and ``dark`` (``"true"`` for the dark
             theme of the plots).
 
     Returns:
         The page content.
     """
-    server = _server(eos_host, eos_port)
     data = data or {}
     dark = _is_dark(data)
     try:
-        controllers: list[dict[str, Any]] = _get(f"{server}/v1/control")
-    except ControlApiError as exc:
-        message = f"Can not retrieve the device controllers from {server}: {exc}"
+        controllers = aeoz.controllers()
+    except AeozClientError as exc:
+        message = f"Can not retrieve the device controllers from {aeoz.base_url}: {exc}"
         logger.warning(message)
         return Div(Error(message), cls="space-y-3")
     if not controllers:
@@ -888,7 +828,7 @@ def Control(eos_host: str, eos_port: Union[str, int], data: Optional[dict] = Non
     if requested and requested not in ids:
         notice = Info(f"Controller '{requested}' is no longer configured.")
     device_id = requested if requested in ids else ids[0]
-    timezone = _timezone(server)
+    timezone = _timezone(aeoz)
 
     selector = Select(
         *(
@@ -912,9 +852,9 @@ def Control(eos_host: str, eos_port: Union[str, int], data: Optional[dict] = Non
     )
 
     try:
-        status: dict[str, Any] = _get(f"{server}/v1/control/{device_id}/status")
+        status = aeoz.controller_status(device_id)
         status_content: Any = StatusContent(status, timezone)
-    except ControlApiError as exc:
+    except AeozClientError as exc:
         status = {}
         status_content = Error(f"Can not retrieve the status of controller '{device_id}': {exc}")
     diagnostics_enabled = bool(
@@ -932,7 +872,7 @@ def Control(eos_host: str, eos_port: Union[str, int], data: Optional[dict] = Non
 
     if diagnostics_enabled:
         diagnostics_body: Any = Div(
-            DiagnosticsPartial(eos_host, eos_port, {"device_id": device_id, "dark": dark}),
+            DiagnosticsPartial(aeoz, {"device_id": device_id, "dark": dark}),
             id="control-diagnostics",
             hx_get=_partial_url(DIAGNOSTICS_PATH, device_id),
             hx_trigger=DIAGNOSTICS_POLL,

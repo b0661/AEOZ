@@ -1,8 +1,8 @@
 """Tests for the AEOZdash control page.
 
-The page talks to EOS by REST. Its requests are sent to the real control REST router, with the
-controllers configured and the control adapter state set up by the tests, so the tests cover
-page and API.
+The page talks to the AEOZ application through its client. The requests are sent to the real
+control REST router, with the controllers configured and the control adapter state set up by the
+tests, so the tests cover page, client and API.
 """
 
 from html import escape
@@ -35,6 +35,7 @@ from aeoz.applications.aeoz.api.control import router
 from aeoz.applications.aeoz.api.controlpicture import DevicePicture
 from aeoz.applications.aeoz.api.error import register_problem_handlers
 from aeoz.applications.aeozdash import control as page
+from aeoz.applications.aeozdash.aeozclient import AeozClient
 from aeoz.devices.devicesabc import BatteryOperationMode
 from aeoz.utils.datetimeutil import to_datetime
 
@@ -50,18 +51,16 @@ CONTROLLERS = {
 }
 
 
-class RestShim:
-    """Stands in for the ``requests`` module of the page, forwarding to a TestClient."""
+class Rest:
+    """AEOZ application client of the page and the paths it requested."""
 
-    def __init__(self, client: TestClient) -> None:
-        self.client = client
-        self.calls: list[str] = []
+    def __init__(self, aeoz: AeozClient, calls: list[tuple[str, str]]) -> None:
+        self.aeoz = aeoz
+        self._calls = calls
 
-    def get(self, url: str, **kwargs: Any) -> Any:
-        path = urlsplit(url).path
-        self.calls.append(path)
-        kwargs.pop("timeout", None)
-        return self.client.get(path, **kwargs)
+    @property
+    def calls(self) -> list[str]:
+        return [path for _, path in self._calls]
 
 
 class FakeController:
@@ -86,18 +85,15 @@ def adapter(config_eos) -> Iterator[ControlAdapter]:
 
 
 @pytest.fixture
-def rest(adapter: ControlAdapter, monkeypatch: pytest.MonkeyPatch) -> Iterator[RestShim]:
+def rest(adapter: ControlAdapter, aeoz_client_for: Any) -> Rest:
     app = FastAPI()
     register_problem_handlers(app)
     app.include_router(router)
-    with TestClient(app) as client:
-        shim = RestShim(client)
-        monkeypatch.setattr(page, "requests", shim)
-        yield shim
+    return Rest(*aeoz_client_for(app))
 
 
-def render(data: dict | None = None) -> str:
-    return to_xml(page.Control("localhost", 8603, data))
+def render(rest: Rest, data: dict | None = None) -> str:
+    return to_xml(page.Control(rest.aeoz, data))
 
 
 def run_inverter(adapter: ControlAdapter, settings_pending: bool = False, **status: Any) -> None:
@@ -123,26 +119,26 @@ def diagnostic_log(adapter: ControlAdapter) -> ControlDiagnosticLog:
 
 class TestSelector:
     def test_all_controllers_are_listed_with_their_state(
-        self, rest: RestShim, adapter: ControlAdapter
+        self, rest: Rest, adapter: ControlAdapter
     ) -> None:
         run_inverter(adapter)
         adapter.start_errors["meter1"] = "OSError: no network interface"
-        html = render()
+        html = render(rest)
         assert "inverter1 — running" in html
         assert "meter1 — start failed" in html
 
-    def test_first_controller_is_selected_by_default(self, rest: RestShim) -> None:
-        render()
+    def test_first_controller_is_selected_by_default(self, rest: Rest) -> None:
+        render(rest)
         assert "/v1/control/inverter1/status" in rest.calls
 
-    def test_posted_selection_is_shown(self, rest: RestShim, adapter: ControlAdapter) -> None:
+    def test_posted_selection_is_shown(self, rest: Rest, adapter: ControlAdapter) -> None:
         adapter.start_errors["meter1"] = "OSError: no network interface"
-        html = render({"device_id": "meter1"})
+        html = render(rest, {"device_id": "meter1"})
         assert "/v1/control/meter1/status" in rest.calls
         assert "Start failed: OSError: no network interface" in html
 
-    def test_removed_controller_falls_back_to_the_first(self, rest: RestShim) -> None:
-        html = render({"device_id": "gone"})
+    def test_removed_controller_falls_back_to_the_first(self, rest: Rest) -> None:
+        html = render(rest, {"device_id": "gone"})
         assert "Controller &#x27;gone&#x27; is no longer configured" in html or (
             "Controller 'gone' is no longer configured" in html
         )
@@ -150,7 +146,7 @@ class TestSelector:
 
 
 class TestStatus:
-    def test_command_and_readings_are_shown(self, rest: RestShim, adapter: ControlAdapter) -> None:
+    def test_command_and_readings_are_shown(self, rest: Rest, adapter: ControlAdapter) -> None:
         now = to_datetime()
         run_inverter(
             adapter,
@@ -163,7 +159,7 @@ class TestStatus:
             ),
             data=MappingProxyType({"bat_soc_percent": 55, "ac_power_w": 1234.5}),
         )
-        html = render()
+        html = render(rest)
         assert "FORCED_CHARGE" in html
         assert "0.6" in html
         assert "55 %" in html
@@ -175,51 +171,51 @@ class TestStatus:
         [("present", "inverter meter"), ("absent", "no inverter meter: grid power controller")],
     )
     def test_inverter_meter_is_shown_as_badge(
-        self, rest: RestShim, adapter: ControlAdapter, meter: str, badge: str
+        self, rest: Rest, adapter: ControlAdapter, meter: str, badge: str
     ) -> None:
         run_inverter(adapter, data={"inverter_grid_meter": meter})
-        assert f">{badge}<" in render()
+        assert f">{badge}<" in render(rest)
 
     def test_running_controller_without_command_is_in_its_safe_state(
-        self, rest: RestShim, adapter: ControlAdapter
+        self, rest: Rest, adapter: ControlAdapter
     ) -> None:
         run_inverter(adapter)
-        assert "No command: the device is in its safe state." in render()
+        assert "No command: the device is in its safe state." in render(rest)
 
-    def test_pending_settings_are_hinted(self, rest: RestShim, adapter: ControlAdapter) -> None:
+    def test_pending_settings_are_hinted(self, rest: Rest, adapter: ControlAdapter) -> None:
         hint = "The configured settings differ from the ones this controller runs with."
         run_inverter(adapter)
-        assert hint not in render()
+        assert hint not in render(rest)
         run_inverter(adapter, settings_pending=True)
-        assert hint in render()
+        assert hint in render(rest)
 
-    def test_status_is_polled_every_5_s(self, rest: RestShim) -> None:
-        html = render()
+    def test_status_is_polled_every_5_s(self, rest: Rest) -> None:
+        html = render(rest)
         assert 'hx-trigger="every 5s"' in html
         assert "/aeozdash/control/status?device_id=inverter1" in html
 
-    def test_status_partial(self, rest: RestShim, adapter: ControlAdapter) -> None:
+    def test_status_partial(self, rest: Rest, adapter: ControlAdapter) -> None:
         run_inverter(adapter, connected=False, error="read timeout")
-        html = to_xml(page.StatusPartial("localhost", 8603, {"device_id": "inverter1"}))
+        html = to_xml(page.StatusPartial(rest.aeoz, {"device_id": "inverter1"}))
         assert "disconnected" in html
         assert "Error: read timeout" in html
 
 
 class TestDiagnostics:
-    def test_graphs_are_rendered(self, rest: RestShim, adapter: ControlAdapter) -> None:
+    def test_graphs_are_rendered(self, rest: Rest, adapter: ControlAdapter) -> None:
         log = diagnostic_log(adapter)
         for soc in (50, 51, 52):
             record(log, "readings_updated", soc_percent=soc, ac_power_w=100.0 * soc)
         record(log, "command_received", mode="IDLE", operation_factor=1.0)
         record(log, "command_received", mode="FORCED_CHARGE", operation_factor=0.5)
 
-        html = to_xml(page.DiagnosticsPartial("localhost", 8603, {"device_id": "inverter1"}))
+        html = to_xml(page.DiagnosticsPartial(rest.aeoz, {"device_id": "inverter1"}))
 
         assert "Bokeh" in html  # plots embedded
         assert "No diagnostic data collected yet." not in html
 
     def test_graphs_share_one_time_axis(
-        self, rest: RestShim, adapter: ControlAdapter, monkeypatch: pytest.MonkeyPatch
+        self, rest: Rest, adapter: ControlAdapter, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         log = diagnostic_log(adapter)
         record(log, "readings_updated", soc_percent=50, ac_power_w=100.0)
@@ -232,7 +228,7 @@ class TestDiagnostics:
 
         monkeypatch.setattr(page, "Bokeh", capture)
 
-        page.DiagnosticsPartial("localhost", 8603, {"device_id": "inverter1"})
+        page.DiagnosticsPartial(rest.aeoz, {"device_id": "inverter1"})
 
         assert len(layouts) == 1  # one layout for all graphs
         plots = layouts[0].children
@@ -242,7 +238,7 @@ class TestDiagnostics:
         assert x_range.start < x_range.end
 
     def test_profiles_and_heatmaps(
-        self, rest: RestShim, adapter: ControlAdapter, monkeypatch: pytest.MonkeyPatch
+        self, rest: Rest, adapter: ControlAdapter, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         log = adapter.diagnostic_logs["inverter1"] = ControlDiagnosticLog(capacity=100)
         cells = ["bms1_info.cell_voltages_mv", "bms2_info.cell_voltages_mv"]
@@ -266,7 +262,7 @@ class TestDiagnostics:
 
         monkeypatch.setattr(page, "Bokeh", capture)
 
-        page.DiagnosticsPartial("localhost", 8603, {"device_id": "inverter1"})
+        page.DiagnosticsPartial(rest.aeoz, {"device_id": "inverter1"})
 
         soc, profile, heatmap = layouts[0].children  # no heatmap without data (tower 3)
         assert profile.title.text == "Cells [mV]" and profile.xaxis[0].axis_label == "Cell"
@@ -291,20 +287,20 @@ class TestDiagnostics:
         assert starts[1] - starts[0] == 600_000.0
         assert images[0].shape == (2, 1)
 
-    def test_no_data_yet(self, rest: RestShim, adapter: ControlAdapter) -> None:
+    def test_no_data_yet(self, rest: Rest, adapter: ControlAdapter) -> None:
         diagnostic_log(adapter)
-        html = to_xml(page.DiagnosticsPartial("localhost", 8603, {"device_id": "inverter1"}))
+        html = to_xml(page.DiagnosticsPartial(rest.aeoz, {"device_id": "inverter1"}))
         assert "No diagnostic data collected yet." in html
 
-    def test_graphs_are_polled_every_30_s_inside_their_section(self, rest: RestShim) -> None:
-        html = render()
+    def test_graphs_are_polled_every_30_s_inside_their_section(self, rest: Rest) -> None:
+        html = render(rest)
         assert 'hx-trigger="every 30s"' in html
         # The section element is not replaced: only its content is the polling target.
         start = html.index('id="control-diagnostics"')
         assert html.rfind("<details", 0, start) > html.rfind("</details>", 0, start)
 
-    def test_diagnostics_off_tells_how_to_switch_them_on(self, rest: RestShim) -> None:
-        html = render({"device_id": "meter1"})
+    def test_diagnostics_off_tells_how_to_switch_them_on(self, rest: Rest) -> None:
+        html = render(rest, {"device_id": "meter1"})
         assert "Diagnostics are off" in html
         assert "adapter/control/controllers/meter1" in html
         # The hints of the graphs and events sections and the settings section.
@@ -314,8 +310,8 @@ class TestDiagnostics:
 
 
 class TestEvents:
-    def test_events_are_loaded_when_opened_and_polled_while_open(self, rest: RestShim) -> None:
-        html = render()
+    def test_events_are_loaded_when_opened_and_polled_while_open(self, rest: Rest) -> None:
+        html = render(rest)
         assert "/aeozdash/control/events?device_id=inverter1" in html
         assert "toggle[this.closest(&#x27;details&#x27;).open]" in html or (
             "toggle[this.closest('details').open]" in html
@@ -323,32 +319,32 @@ class TestEvents:
         # Not fetched with the page: only when the section is opened.
         assert "/v1/control/inverter1/events" not in rest.calls
 
-    def test_events_table_newest_first(self, rest: RestShim, adapter: ControlAdapter) -> None:
+    def test_events_table_newest_first(self, rest: Rest, adapter: ControlAdapter) -> None:
         log = diagnostic_log(adapter)
         record(log, "register_write", address=40151, values=(0, 803))
         record(log, "command_received", mode="IDLE")
 
-        html = to_xml(page.EventsPartial("localhost", 8603, {"device_id": "inverter1"}))
+        html = to_xml(page.EventsPartial(rest.aeoz, {"device_id": "inverter1"}))
 
         assert html.index("command_received") < html.index("register_write")
         assert "address=40151" in html
 
-    def test_no_events_yet(self, rest: RestShim, adapter: ControlAdapter) -> None:
+    def test_no_events_yet(self, rest: Rest, adapter: ControlAdapter) -> None:
         diagnostic_log(adapter)
-        html = to_xml(page.EventsPartial("localhost", 8603, {"device_id": "inverter1"}))
+        html = to_xml(page.EventsPartial(rest.aeoz, {"device_id": "inverter1"}))
         assert "No diagnostic events recorded yet." in html
 
 
 class TestPage:
-    def test_settings_are_shown_collapsed(self, rest: RestShim) -> None:
-        html = render()
+    def test_settings_are_shown_collapsed(self, rest: Rest) -> None:
+        html = render(rest)
         assert "192.168.178.6" in html
         start = html.index(">Settings<")
         details = html.rfind("<details", 0, start)
         assert " open" not in html[details : html.index(">", details)]
 
-    def test_settings_link_to_the_config_tab(self, rest: RestShim) -> None:
-        html = render()
+    def test_settings_link_to_the_config_tab(self, rest: Rest) -> None:
+        html = render(rest)
         start = html.index(">Settings<")
         assert f'hx-get="{escape(page.config_url("inverter1"))}"' in html[start:]
         assert 'hx-target="#page-content"' in html[start:]
@@ -360,18 +356,12 @@ class TestPage:
             "open": ["adapter.control.controllers.inverter1"],
         }
 
-    def test_no_controller_configured(self, rest: RestShim, config_eos) -> None:
+    def test_no_controller_configured(self, rest: Rest, config_eos) -> None:
         config_eos.adapter.control.controllers = {}
-        assert "No device controller is configured" in render()
+        assert "No device controller is configured" in render(rest)
 
-    def test_unreachable_eos_is_reported(
-        self, rest: RestShim, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        def fail(url: str, **kwargs: Any) -> Any:
-            raise ConnectionError("connection refused")
-
-        monkeypatch.setattr(rest, "get", fail)
-        assert "AEOZ application not reachable" in render()
+    def test_unreachable_eos_is_reported(self, aeoz_offline: AeozClient) -> None:
+        assert "AEOZ application not reachable" in to_xml(page.Control(aeoz_offline))
 
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 16
@@ -390,10 +380,10 @@ class FakePictures:
 
 class TestDevice:
     def test_page_shows_the_device_of_the_controller(
-        self, rest: RestShim, adapter: ControlAdapter
+        self, rest: Rest, adapter: ControlAdapter
     ) -> None:
         run_inverter(adapter)
-        html = render({"device_id": "inverter1"})
+        html = render(rest, {"device_id": "inverter1"})
         base = "/aeozdash/control/types/sma%3Asunny-tripower-smart-energy"
         assert f'src="{base}/image"' in html
         assert f'href="{base}/doc"' in html
@@ -402,48 +392,43 @@ class TestDevice:
         # a missing picture shows its alt text instead, still linking the product page
         assert "this.nextElementSibling.hidden=false" in html
 
-    def test_picture_is_relayed(self, rest: RestShim, monkeypatch: pytest.MonkeyPatch) -> None:
+    def test_picture_is_relayed(self, rest: Rest, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr(api, "device_pictures", FakePictures(DevicePicture(PNG, "image/png")))
-        assert page.device_picture("localhost", 8603, STPE_TYPE) == (PNG, "image/png")
+        assert page.device_picture(rest.aeoz, STPE_TYPE) == (PNG, "image/png")
         assert rest.calls[-1] == "/v1/control/types/sma%3Asunny-tripower-smart-energy/image"
 
     def test_missing_picture_is_none(
-        self, rest: RestShim, monkeypatch: pytest.MonkeyPatch
+        self, rest: Rest, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         monkeypatch.setattr(api, "device_pictures", FakePictures(None))
-        assert page.device_picture("localhost", 8603, STPE_TYPE) is None
-        assert page.device_picture("localhost", 8603, "vendor:unknown") is None
+        assert page.device_picture(rest.aeoz, STPE_TYPE) is None
+        assert page.device_picture(rest.aeoz, "vendor:unknown") is None
 
-    def test_svg_is_not_relayed(self, rest: RestShim, monkeypatch: pytest.MonkeyPatch) -> None:
+    def test_svg_is_not_relayed(self, rest: Rest, monkeypatch: pytest.MonkeyPatch) -> None:
         svg = DevicePicture(b"<svg/>", "image/svg+xml")
         monkeypatch.setattr(api, "device_pictures", FakePictures(svg))
-        assert page.device_picture("localhost", 8603, STPE_TYPE) is None
+        assert page.device_picture(rest.aeoz, STPE_TYPE) is None
 
-    def test_unreachable_aeoz_application_has_no_picture(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        class Offline:
-            def get(self, url: str, **kwargs: Any) -> Any:
-                raise ConnectionError("offline")
+    def test_unreachable_aeoz_application_has_no_picture(self, aeoz_offline: AeozClient) -> None:
+        assert page.device_picture(aeoz_offline, STPE_TYPE) is None
+        assert page.device_link_url(aeoz_offline, STPE_TYPE, "doc") is None
 
-        monkeypatch.setattr(page, "requests", Offline())
-        assert page.device_picture("localhost", 8603, STPE_TYPE) is None
-        assert page.device_link_url("localhost", 8603, STPE_TYPE, "doc") is None
-
-    def test_doc_url_of_the_type(self, rest: RestShim) -> None:
-        doc_url = page.device_link_url("localhost", 8603, STPE_TYPE, "doc")
+    def test_doc_url_of_the_type(self, rest: Rest) -> None:
+        doc_url = page.device_link_url(rest.aeoz, STPE_TYPE, "doc")
         assert doc_url is not None
         assert doc_url.startswith("https://") and doc_url.endswith("/smastpe.html")
-        product_url = page.device_link_url("localhost", 8603, STPE_TYPE, "product")
+        product_url = page.device_link_url(rest.aeoz, STPE_TYPE, "product")
         assert product_url == SmaStpe.DEVICE_DESCRIPTION.product_url  # type: ignore[union-attr]
-        assert page.device_link_url("localhost", 8603, "vendor:unknown", "doc") is None
+        assert page.device_link_url(rest.aeoz, "vendor:unknown", "doc") is None
 
     def test_routes_serve_picture_and_redirect_to_the_device_page(
         self, config_eos, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         from aeoz.applications.aeozdash import main
 
-        monkeypatch.setattr(main, "device_picture", lambda host, port, t: (PNG, "image/png"))
+        monkeypatch.setattr(main, "device_picture", lambda aeoz, t: (PNG, "image/png"))
         monkeypatch.setattr(
-            main, "device_link_url", lambda host, port, t, link: f"https://{link}.example/x"
+            main, "device_link_url", lambda aeoz, t, link: f"https://{link}.example/x"
         )
         client = TestClient(main.app)
         base = "/aeozdash/control/types/sma%3Aenergy-meter"
@@ -458,8 +443,8 @@ class TestDevice:
         assert response.headers["location"] == "https://product.example/x"
         assert client.get(f"{base}/other", follow_redirects=False).status_code == 404
 
-        monkeypatch.setattr(main, "device_picture", lambda host, port, t: None)
-        monkeypatch.setattr(main, "device_link_url", lambda host, port, t, link: None)
+        monkeypatch.setattr(main, "device_picture", lambda aeoz, t: None)
+        monkeypatch.setattr(main, "device_link_url", lambda aeoz, t, link: None)
         assert client.get(f"{base}/image").status_code == 404
         assert client.get(f"{base}/doc", follow_redirects=False).status_code == 404
 

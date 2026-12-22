@@ -1,61 +1,47 @@
-from typing import Optional, Union
 from urllib.parse import urlunsplit
 
-import requests
 from fasthtml.common import Span
 from loguru import logger
 from monsterui.franken import A, DivFullySpaced, P
-from requests.exceptions import RequestException
 
 import aeoz.applications.aeozdash.eosstatus as eosstatus
-from aeoz.core.coreabc import get_config
+from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
 
 
-def get_alive(eos_host: str, eos_port: Union[str, int]) -> str:
-    """Fetch alive information from the specified AEOZ application.
+def get_alive(aeoz: AeozClient) -> str:
+    """Fetch alive information from the AEOZ application.
 
     Args:
-        eos_host (str): The hostname of the server.
-        eos_port (Union[str, int]): The port of the server.
+        aeoz: Client of the AEOZ application.
 
     Returns:
-        str: Alive data.
+        str: ``alive``, or why the AEOZ application is not alive.
     """
-    global eos_health
-    result = requests.Response()
     try:
-        result = requests.get(f"http://{eos_host}:{eos_port}/v1/health", timeout=10)
-        if result.status_code == 200:
-            eosstatus.eos_health = result.json()
-            alive = eosstatus.eos_health["status"]
-        else:
-            eosstatus.eos_health = None
-            alive = f"Server responded with status code: {result.status_code}"
-    except RequestException as e:
-        warning_msg = f"{e}"
-        logger.warning(warning_msg)
-        alive = warning_msg
-
-    return alive
+        eosstatus.eos_health = aeoz.health()
+    except AeozClientError as e:
+        eosstatus.eos_health = None
+        logger.warning(f"{e}")
+        return str(e)
+    return str(eosstatus.eos_health["status"])
 
 
-def Footer(eos_host: Optional[str], eos_port: Optional[Union[str, int]], request_host: str) -> str:
-    if eos_host is None:
-        eos_host = get_config().server.aeoz.host
-    if eos_port is None:
-        eos_port = get_config().server.aeoz.port
+def Footer(aeoz: AeozClient, request_host: str) -> DivFullySpaced:
+    """Footer with the status of the AEOZ application and the project links.
+
+    Args:
+        aeoz: Client of the AEOZ application.
+        request_host: Host of the request, for a link the browser can open.
+    """
     # A bind address is useful inside the container, but cannot be opened by a browser.
-    public_host = request_host if eos_host in ("0.0.0.0", "::") else eos_host  # noqa: S104
+    public_host = request_host if aeoz.host in ("0.0.0.0", "::") else aeoz.host  # noqa: S104
     url_host = f"[{public_host}]" if public_host and ":" in public_host else public_host
-    docs_url = urlunsplit(("http", f"{url_host}:{eos_port}", "/docs", "", ""))
+    docs_url = urlunsplit(("http", f"{url_host}:{aeoz.port}", "/docs", "", ""))
     is_alive = False
-    if eos_host is None or eos_port is None:
-        alive = f"AEOZ application not given: {eos_host}:{eos_port}"
-    else:
-        alive = get_alive(eos_host, eos_port)
-        if alive == "alive":
-            is_alive = True
-            alive = f"EOS {url_host}:{eos_port}"
+    alive = get_alive(aeoz)
+    if alive == "alive":
+        is_alive = True
+        alive = f"EOS {url_host}:{aeoz.port}"
     return DivFullySpaced(
         P(
             Span(

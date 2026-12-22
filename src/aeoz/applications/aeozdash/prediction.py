@@ -1,17 +1,16 @@
-from typing import Optional, Union
+from typing import Optional
 
 import pandas as pd
-import requests
 from bokeh.models import ColumnDataSource, LinearAxis, Range1d
 from monsterui.franken import FT, Grid, P
 
+from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
 from aeoz.applications.aeozdash.bokeh import (
     Bokeh,
     bokey_apply_theme_to_plot,
     create_figure,
 )
 from aeoz.applications.aeozdash.components import Error
-from aeoz.core.pydantic import PydanticDateTimeSeries
 
 # bar width for 15 minutes bars (time given in millseconds)
 BAR_WIDTH_15MIN = 1000 * 60 * 15
@@ -206,9 +205,7 @@ def LoadForecast(predictions: pd.DataFrame, config: dict, date_time_tz: str, dar
     return Bokeh(plot)
 
 
-def Prediction(eos_host: str, eos_port: Union[str, int], data: Optional[dict] = None) -> str:
-    server = f"http://{eos_host}:{eos_port}"
-
+def Prediction(aeoz: AeozClient, data: Optional[dict] = None) -> str:
     dark = False
     if data and data.get("dark", None) == "true":
         dark = True
@@ -217,15 +214,12 @@ def Prediction(eos_host: str, eos_port: Union[str, int], data: Optional[dict] = 
     # Get configuration
     # ---------------------------------------------------------------------
     try:
-        result = requests.get(f"{server}/v1/config", timeout=10)
-        result.raise_for_status()
-    except requests.exceptions.HTTPError as err:
-        detail = result.json()["detail"]
+        config = aeoz.config()
+    except AeozClientError as err:
         return P(
-            f"Can not retrieve configuration from {server}: {err}, {detail}",
+            f"Can not retrieve configuration from {aeoz.base_url}: {err}",
             cls="text-center",
         )
-    config = result.json()
 
     # ---------------------------------------------------------------------
     # Describe how every prediction should be retrieved.
@@ -249,44 +243,26 @@ def Prediction(eos_host: str, eos_port: Union[str, int], data: Optional[dict] = 
     series_list = []
 
     try:
-        result = requests.get(f"{server}/v1/prediction/keys", timeout=10)
-        result.raise_for_status()
-        available_keys = set(result.json())
+        available_keys = set(aeoz.prediction_keys())
 
-        for options in prediction_requests:
-            key = options[0]
+        for key, resample_method, fill_method in prediction_requests:
             if key not in available_keys:
                 continue
-            resample_method = options[1]
-            fill_method = options[2]
-
-            params = {
-                "key": key,
-                "interval": "15 minutes",
-                "processing": "resampled",
-                "resample_method": resample_method,
-                "fill_method": fill_method,
-            }
-
-            result = requests.get(
-                f"{server}/v1/prediction/series",
-                params=params,
-                timeout=10,
+            # None if the provider changed since the keys were retrieved.
+            prediction = aeoz.prediction_series(
+                key,
+                interval="15 minutes",
+                resample_method=resample_method,
+                fill_method=fill_method,
             )
-            # The provider may have changed since the keys were retrieved.
-            if result.status_code == 404:
+            if prediction is None:
                 continue
-            result.raise_for_status()
-
-            series = PydanticDateTimeSeries(**result.json()).to_series().rename(key)
+            series = prediction.to_series().rename(key)
             if not series.dropna().empty:
                 series_list.append(series)
 
-    except requests.exceptions.HTTPError as err:
-        detail = result.json()["detail"]
-        return Error(f"Can not retrieve predictions from {server}: {err}, {detail}")
-    except Exception as err:
-        return Error(f"Can not retrieve predictions from {server}: {err}")
+    except AeozClientError as err:
+        return Error(f"Can not retrieve predictions from {aeoz.base_url}: {err}")
 
     # ---------------------------------------------------------------------
     # Merge into dataframe

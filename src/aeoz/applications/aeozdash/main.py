@@ -17,6 +17,7 @@ from starlette.responses import RedirectResponse, Response
 # Pages
 from aeoz.applications.aeozdash.about import About
 from aeoz.applications.aeozdash.admin import Admin
+from aeoz.applications.aeozdash.aeozclient import AeozClient
 
 # helpers
 from aeoz.applications.aeozdash.bokeh import BokehJS
@@ -264,17 +265,8 @@ logger.info(
 )
 
 
-def eos_server() -> tuple[str, int]:
-    """Retrieves the AEOZ application host and port configuration.
-
-    Takes values from `config_eos.server` or default.
-
-    Returns:
-        tuple[str, int]: A tuple containing:
-            - `eos_host` (str): The AEOZ application hostname or IP.
-            - `eos_port` (int): The AEOZ application port.
-    """
-    return config_aeozdash["aeoz_host"], config_aeozdash["aeoz_port"]
+# Client of the AEOZ application, shared by all pages
+aeoz_client = AeozClient(config_aeozdash["aeoz_host"], config_aeozdash["aeoz_port"])
 
 
 # -------------------------------------------------------------------
@@ -321,8 +313,8 @@ def get_aeozdash(request: Request):  # type: ignore
                 "Admin": "/aeozdash/admin",
                 "About": "/aeozdash/about",
             },
-            About(*eos_server()),
-            Footer(*eos_server(), request.url.hostname or "localhost"),
+            About(aeoz_client),
+            Footer(aeoz_client, request.url.hostname or "localhost"),
             "/aeozdash/footer",
         ),
     )
@@ -338,7 +330,7 @@ def get_aeozdash_footer(request: Request):  # type: ignore
     Returns:
         Footer: The Footer component.
     """
-    return Footer(*eos_server(), request.url.hostname or "localhost")
+    return Footer(aeoz_client, request.url.hostname or "localhost")
 
 
 @app.get("/aeozdash/about")
@@ -351,7 +343,7 @@ def get_aeozdash_about(request: Request):  # type: ignore
     Returns:
         About: The About page component.
     """
-    return About(*eos_server())
+    return About(aeoz_client)
 
 
 @app.get("/aeozdash/admin")
@@ -364,7 +356,7 @@ def get_aeozdash_admin(request: Request):  # type: ignore
     Returns:
         Admin: The Admin page component.
     """
-    return Admin(*eos_server())
+    return Admin(aeoz_client)
 
 
 @app.post("/aeozdash/admin")
@@ -378,7 +370,7 @@ def post_aeozdash_admin(request: Request, data: dict):  # type: ignore
     Returns:
         Admin: The Admin page component.
     """
-    return Admin(*eos_server(), data)
+    return Admin(aeoz_client, data)
 
 
 @app.get("/aeozdash/configuration/options/{options_source:path}")
@@ -391,7 +383,7 @@ def get_aeozdash_configuration_options(  # type: ignore
     current: str = "",
 ):
     """Serve a filtered <select> fragment for a select_lazy config field."""
-    return config_options(options_source, search, select_id, name, current)
+    return config_options(aeoz_client, options_source, search, select_id, name, current)
 
 
 @app.get("/aeozdash/configuration")
@@ -414,7 +406,7 @@ def get_aeozdash_configuration(
     Returns:
         Div: The Config page component.
     """
-    return Configuration(*eos_server(), {"search": search, "dark": dark, "open": open})
+    return Configuration(aeoz_client, {"search": search, "dark": dark, "open": open})
 
 
 @app.put("/aeozdash/configuration")
@@ -430,8 +422,8 @@ def put_aeozdash_configuration(request: Request, data: dict):  # type: ignore
             setup wizard if the update was sent from the wizard.
     """
     if data.get("wizard_step"):
-        return Wizard(*eos_server(), data)
-    return Configuration(*eos_server(), data)
+        return Wizard(aeoz_client, data)
+    return Configuration(aeoz_client, data)
 
 
 @app.post("/aeozdash/configuration")
@@ -445,7 +437,7 @@ def post_aeozdash_configuration(request: Request, data: dict):  # type: ignore
     Returns:
         Configuration: The Configuration page component with updated configuration.
     """
-    return Configuration(*eos_server(), data)
+    return Configuration(aeoz_client, data)
 
 
 @app.get("/aeozdash/profile")
@@ -459,7 +451,7 @@ def get_aeozdash_profile(request: Request, data: dict):  # type: ignore
     Returns:
         Profile: The battery profile page component.
     """
-    return Profile(*eos_server(), display_parameters(data, "kind", "profile_name", "dark"))
+    return Profile(aeoz_client, display_parameters(data, "kind", "profile_name", "dark"))
 
 
 @app.post("/aeozdash/profile")
@@ -473,7 +465,7 @@ def post_aeozdash_profile(request: Request, data: dict):  # type: ignore
     Returns:
         Profile: The battery profile page component.
     """
-    return Profile(*eos_server(), data)
+    return Profile(aeoz_client, data)
 
 
 @app.get("/aeozdash/wizard")
@@ -487,7 +479,7 @@ def get_aeozdash_wizard(request: Request, data: dict):  # type: ignore
     Returns:
         Wizard: The setup wizard page component.
     """
-    return Wizard(*eos_server(), display_parameters(data, "wizard_step"))
+    return Wizard(aeoz_client, display_parameters(data, "wizard_step"))
 
 
 @app.post("/aeozdash/wizard")
@@ -501,7 +493,7 @@ def post_aeozdash_wizard(request: Request, data: dict):  # type: ignore
     Returns:
         Wizard: The setup wizard page component.
     """
-    return Wizard(*eos_server(), data)
+    return Wizard(aeoz_client, data)
 
 
 @app.get("/aeozdash/plan")
@@ -515,7 +507,7 @@ def get_aeozdash_plan(request: Request, data: dict):  # type: ignore
     Returns:
         Plan: The Plan page component.
     """
-    return Plan(*eos_server(), display_parameters(data, "dark", "open", "close"))
+    return Plan(aeoz_client, display_parameters(data, "dark", "open", "close"))
 
 
 @app.post("/aeozdash/plan")
@@ -529,7 +521,7 @@ def post_aeozdash_plan(request: Request, data: dict):  # type: ignore
     Returns:
         Plan: The Plan page component.
     """
-    return Plan(*eos_server(), data)
+    return Plan(aeoz_client, data)
 
 
 @app.get("/aeozdash/control")
@@ -543,7 +535,7 @@ def get_aeozdash_control(request: Request, data: dict):  # type: ignore
     Returns:
         Control: The Control page component.
     """
-    return Control(*eos_server(), data)
+    return Control(aeoz_client, data)
 
 
 @app.post("/aeozdash/control")
@@ -557,7 +549,7 @@ def post_aeozdash_control(request: Request, data: dict):  # type: ignore
     Returns:
         Control: The Control page component.
     """
-    return Control(*eos_server(), data)
+    return Control(aeoz_client, data)
 
 
 @app.get("/aeozdash/control/status")
@@ -571,7 +563,7 @@ def get_aeozdash_control_status(request: Request, data: dict):  # type: ignore
     Returns:
         StatusPartial: The status content.
     """
-    return StatusPartial(*eos_server(), data)
+    return StatusPartial(aeoz_client, data)
 
 
 @app.get("/aeozdash/control/diagnostics")
@@ -585,7 +577,7 @@ def get_aeozdash_control_diagnostics(request: Request, data: dict):  # type: ign
     Returns:
         DiagnosticsPartial: The diagnostic graphs.
     """
-    return DiagnosticsPartial(*eos_server(), data)
+    return DiagnosticsPartial(aeoz_client, data)
 
 
 @app.get("/aeozdash/control/events")
@@ -599,7 +591,7 @@ def get_aeozdash_control_events(request: Request, data: dict):  # type: ignore
     Returns:
         EventsPartial: The events table.
     """
-    return EventsPartial(*eos_server(), data)
+    return EventsPartial(aeoz_client, data)
 
 
 @app.get("/aeozdash/control/types/{controller_type}/image")
@@ -613,7 +605,7 @@ def get_aeozdash_control_type_image(request: Request, controller_type: str):  # 
     Returns:
         Response: The picture, or 404 if the AEOZ application has none.
     """
-    picture = device_picture(*eos_server(), controller_type)
+    picture = device_picture(aeoz_client, controller_type)
     if picture is None:
         return JSONResponse({"error": "Device picture not available"}, status_code=404)
     content, media_type = picture
@@ -634,7 +626,7 @@ def get_aeozdash_control_type_link(request: Request, controller_type: str, link:
     """
     if link not in ("doc", "product"):
         return JSONResponse({"error": "Not found"}, status_code=404)
-    url = device_link_url(*eos_server(), controller_type, cast(DeviceLink, link))
+    url = device_link_url(aeoz_client, controller_type, cast(DeviceLink, link))
     if url is None:
         return JSONResponse({"error": "Page not available"}, status_code=404)
     return RedirectResponse(url, status_code=307)
@@ -652,7 +644,7 @@ def get_aeozdash_prediction(request: Request, data: dict) -> str:
     Returns:
         Prediction: The Prediction page component.
     """
-    return Prediction(*eos_server(), display_parameters(data, "dark"))
+    return Prediction(aeoz_client, display_parameters(data, "dark"))
 
 
 @app.get("/aeozdash/health")

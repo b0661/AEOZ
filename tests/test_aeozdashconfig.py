@@ -21,6 +21,7 @@ from aeoz.adapter.control import ControlAdapterCommonSettings
 from aeoz.adapter.controllers.byd.bydbatterybox import BydBatteryBoxSettings
 from aeoz.adapter.controllers.sma.smaenergymeter import SmaEnergyMeterSettings
 from aeoz.adapter.controllers.sma.smastpe import SmaStpeSettings
+from aeoz.applications.aeozdash.aeozclient import AeozClient
 from aeoz.applications.aeozdash.carditems import optional_model_is_on
 from aeoz.applications.aeozdash.components import make_config_update_optional_model_form
 from aeoz.applications.aeozdash.configuration import (
@@ -873,7 +874,6 @@ class TestAeozConfigurationPage:
         from aeoz.applications.aeozdash import main as aeozdash
 
         # The page changes these module values. Restore them after the test.
-        monkeypatch.setattr(configuration, "eos_server_address", configuration.eos_server_address)
         monkeypatch.setattr(configuration, "config_update_latest", {})
         monkeypatch.setitem(
             configuration.config_visible["config-visible-read-only"], "visible", False
@@ -923,7 +923,7 @@ class TestAeozConfigurationPage:
 
     def test_get_with_update_data_does_not_update_eos(self, client: TestClient) -> None:
         """A GET request with the data of an update does not send the update to EOS."""
-        with patch.object(configuration.requests, "put") as put:
+        with patch.object(AeozClient, "set_config") as put:
             response = client.get("/aeozdash/configuration", params=self.UPDATE_DATA)
         assert response.status_code == 200
         put.assert_not_called()
@@ -962,6 +962,6 @@ class TestAeozConfigurationPage:
 
         This shows that the test of the GET request can see an update.
         """
-        with patch.object(configuration.requests, "put") as put:
+        with patch.object(AeozClient, "set_config") as put:
             client.post("/aeozdash/configuration", data=self.UPDATE_DATA)
         put.assert_called_once()

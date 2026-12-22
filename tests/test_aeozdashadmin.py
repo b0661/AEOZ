@@ -11,27 +11,28 @@ from bs4 import BeautifulSoup
 from fasthtml.common import to_xml
 
 from aeoz.applications.aeozdash import admin
+from aeoz.applications.aeozdash.aeozclient import AeozClient
 
 SERVER = "http://127.0.0.1:8603"
 CLEAR = {"category": "cache", "action": "clear"}
 CLEAR_EXPIRED = {"category": "cache", "action": "clear-expired"}
 DETAIL = "Cache folder can not be cleared"
 ERROR_TEXT = "EOS did not answer"
-HTTP_ERROR_TEXT = "400 Client Error"
+HTTP_ERROR_TEXT = "400"
 
 CACHE_ACTION_FAILS: list[pytest.ParameterSet] = [
     pytest.param(
         CLEAR,
         "Clear all",
         "Clear expired",
-        "Can not clear all cache files on 'AEOZ application'",
+        "Can not clear all cache files on the AEOZ application",
         id="clear",
     ),
     pytest.param(
         CLEAR_EXPIRED,
         "Clear expired",
         "Clear all",
-        "Can not clear expired cache files on 'AEOZ application'",
+        "Can not clear expired cache files on the AEOZ application",
         id="clear-expired",
     ),
 ]
@@ -41,15 +42,14 @@ class TestAdminCache:
     """The cache cards of the Admin page show what EOS did after a click."""
 
     @pytest.fixture
-    def eos(self) -> Iterator[MagicMock]:
-        """The POST endpoint of EOS, replaced so that no request leaves the test."""
-        with patch.object(admin.requests, "post") as post:
-            yield post
+    def eos(self) -> MagicMock:
+        """The transport to the AEOZ application, replaced so that no request leaves the test."""
+        return MagicMock()
 
     @staticmethod
-    def cards(data: Optional[dict[str, str]]) -> dict[str, BeautifulSoup]:
+    def cards(eos: MagicMock, data: Optional[dict[str, str]]) -> dict[str, BeautifulSoup]:
         """The cache cards as pages, by the text of their button."""
-        _, cards = admin.AdminCache("127.0.0.1", 8603, data, None)
+        _, cards = admin.AdminCache(AeozClient("127.0.0.1", 8603, eos), data, None)
         pages: dict[str, BeautifulSoup] = {}
         for card in cards:
             page = BeautifulSoup(to_xml(card), "html.parser")
@@ -70,7 +70,7 @@ class TestAdminCache:
                 CLEAR,
                 "Clear all",
                 "Clear expired",
-                "Cleared all cache files on 'AEOZ application'",
+                "Cleared all cache files on the AEOZ application",
                 f"{SERVER}/v1/admin/cache/clear",
                 id="clear",
             ),
@@ -78,7 +78,7 @@ class TestAdminCache:
                 CLEAR_EXPIRED,
                 "Clear expired",
                 "Clear all",
-                "Cleared expired cache files on 'AEOZ application'",
+                "Cleared expired cache files on the AEOZ application",
                 f"{SERVER}/v1/admin/cache/clear-expired",
                 id="clear-expired",
             ),
@@ -94,13 +94,13 @@ class TestAdminCache:
         url: str,
     ) -> None:
         """After EOS accepted the action, only the card of the action shows the message."""
-        eos.return_value = MagicMock()
+        eos.request.return_value = MagicMock(status_code=200)
 
-        cards = self.cards(data)
+        cards = self.cards(eos, data)
 
         assert self.message(cards[button]) == message
         assert self.message(cards[other]) is None
-        eos.assert_called_once_with(url, timeout=10)
+        eos.request.assert_called_once_with("POST", url, timeout=10)
 
     @pytest.mark.parametrize("data, button, other, first_part", CACHE_ACTION_FAILS)
     def test_http_error(
@@ -110,12 +110,11 @@ class TestAdminCache:
 
         It names the error and the detail.
         """
-        response = MagicMock()
-        response.raise_for_status.side_effect = requests.exceptions.HTTPError(HTTP_ERROR_TEXT)
+        response = MagicMock(status_code=400)
         response.json.return_value = {"detail": DETAIL}
-        eos.return_value = response
+        eos.request.return_value = response
 
-        cards = self.cards(data)
+        cards = self.cards(eos, data)
 
         text = self.message(cards[button])
 
@@ -133,9 +132,9 @@ class TestAdminCache:
 
         It names the error and the text of the exception.
         """
-        eos.side_effect = requests.exceptions.ConnectionError(ERROR_TEXT)
+        eos.request.side_effect = requests.exceptions.ConnectionError(ERROR_TEXT)
 
-        cards = self.cards(data)
+        cards = self.cards(eos, data)
 
         text = self.message(cards[button])
 
@@ -153,10 +152,10 @@ class TestAdminCache:
     )
     def test_without_cache_action(self, eos: MagicMock, data: Optional[dict[str, str]]) -> None:
         """Without a cache action no cache card shows a message. AEOZdash sends nothing to EOS."""
-        messages = {label: self.message(card) for label, card in self.cards(data).items()}
+        messages = {label: self.message(card) for label, card in self.cards(eos, data).items()}
 
         assert messages == {"Clear all": None, "Clear expired": None}
-        eos.assert_not_called()
+        eos.request.assert_not_called()
 
     @pytest.mark.parametrize(
         "button, action",
@@ -165,9 +164,9 @@ class TestAdminCache:
             pytest.param("Clear expired", CLEAR_EXPIRED, id="clear-expired"),
         ],
     )
-    def test_button_request(self, button: str, action: dict[str, str]) -> None:
+    def test_button_request(self, eos: MagicMock, button: str, action: dict[str, str]) -> None:
         """A button posts its cache action to the Admin page, which replaces the page content."""
-        element = self.cards(None)[button].select_one("button")
+        element = self.cards(eos, None)[button].select_one("button")
 
         assert element is not None
         assert element["hx-post"] == "/aeozdash/admin"

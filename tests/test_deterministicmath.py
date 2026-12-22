@@ -13,7 +13,7 @@ import scipy.linalg
 from test_thermaldistribution import air, buffered, building, water
 
 from aeoz.thermal.thermaldistribution import _continuous_dynamics
-from aeoz.utils.deterministicmathjit import interpolate_at, ordered_matrix_vector_product
+from aeoz.thermal.thermalmodels import ThermalRC2Parameters
 from aeoz.utils import deterministicmath
 from aeoz.utils.deterministicmath import (
     exponential,
@@ -22,7 +22,10 @@ from aeoz.utils.deterministicmath import (
     matrix_vector_product,
     solve_linear_system,
 )
-from aeoz.thermal.thermalmodels import ThermalRC2Parameters
+from aeoz.utils.deterministicmathjit import (
+    interpolate_at,
+    ordered_matrix_vector_product,
+)
 
 
 def room_model() -> ThermalRC2Parameters:

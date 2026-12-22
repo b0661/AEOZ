@@ -47,7 +47,6 @@ from aeoz.optimization.ohmrakel42.devices.ohmrakel42thermal import (
     ThermalParams,
     base_electric_w,
 )
-from aeoz.utils.jit import njit
 from aeoz.optimization.ohmrakel42.ohmrakel42problem import (
     Plan,
     PlanningProblem,
@@ -74,6 +73,7 @@ from aeoz.optimization.ohmrakel42.ohmrakel42terminalvalue import (
     trailing_window,
 )
 from aeoz.utils.deterministicmath import interpolate
+from aeoz.utils.jit import njit
 
 # The default price of exceeding the import limit [EUR/kWh]. It has to exceed any gain from
 # price arbitrage so that the limit behaves as a hard one; the largest price on the European

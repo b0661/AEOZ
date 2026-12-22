@@ -27,7 +27,6 @@ from aeoz.optimization.ohmrakel42.devices.ohmrakel42storage import (
     StorageParams,
     pack_storages,
 )
-from aeoz.utils.jit import njit
 from aeoz.optimization.ohmrakel42.ohmrakel42report import (
     TailDiagnostics,
     TailPlanSlot,
@@ -38,6 +37,7 @@ from aeoz.optimization.ohmrakel42.ohmrakel42terminalvalue import (
     curve_value,
     highest_soc_wh,
 )
+from aeoz.utils.jit import njit
 
 # A tail action: (PV charging allowed, discharge ceiling, grid charge level, export level).
 TailAction = tuple[int, float, float, float]

@@ -1,21 +1,36 @@
-"""Small dense matrix arithmetic with the same result on every CPU.
+"""Arithmetic with the same result on every CPU.
 
-The thermal models need matrix exponentials, products and linear solves of matrices with a
-few rows (the room model has 4, a distribution model up to about 7). ``scipy.linalg.expm``,
-``np.linalg.solve`` and the ``@`` operator call BLAS/LAPACK, whose kernels are chosen per CPU
-at run time (OpenBLAS ``DYNAMIC_ARCH``, Accelerate). They sum in different orders and some use
-fused multiply-add, so the last bits of a result depend on the machine. The optimizers compare
-values exactly, so one bit can give a different plan for the same input.
+The optimizers compare values exactly, so one changed last bit can give another plan for the
+same input. Compiled numeric code does not guarantee the same last bit everywhere:
 
-Here every operation is an IEEE 754 addition, multiplication, division or scaling by a power
-of two (``math.ldexp``, exact while the values stay normal) on Python floats, in a fixed order, and every sum is correctly
-rounded (``math.fsum``); no function of the C math library (``exp``, ``log``, ``pow``) is
-used. The result is the same on every CPU. NumPy arrays appear only at the boundary. For
-matrices of this size the cost is well below a millisecond per call.
+- Fused multiply-add: a compiler may compute ``a * b + c`` with one rounding instead of two.
+  The macOS arm64 wheels of NumPy and SciPy are built that way (``numpy.interp``,
+  ``scipy.interpolate``), the Linux x86-64 wheels are not.
+- The C math library (libm): ``exp``, ``log`` and ``pow`` are not guaranteed to be correctly
+  rounded; glibc picks an implementation per CPU, musl and macOS have their own.
+- BLAS/LAPACK: ``@``, ``np.einsum``, ``np.linalg.solve`` and ``scipy.linalg.expm`` pick their
+  kernels per CPU at run time (OpenBLAS ``DYNAMIC_ARCH``, Accelerate); they sum in other orders
+  and some fuse multiply-add.
+
+The functions here replace them on the paths from the configuration, predictions and
+measurements to a plan. Every operation is an IEEE 754 addition, subtraction, multiplication,
+division or scaling by a power of two, in a fixed order:
+
+- ``matrix_exponential``, ``matrix_vector_product``, ``solve_linear_system``: small dense
+  matrices (the thermal models have up to about 7 rows) on Python floats; every sum is
+  correctly rounded (``math.fsum``), ``math.ldexp`` scales exactly while the values stay normal.
+  For matrices of this size the cost is well below a millisecond per call.
+- ``exponential``: ``exp`` of a scalar without the C math library.
+- ``interpolate``: like ``numpy.interp``, each multiplication and addition rounded on its own,
+  in the order of ``numpy.interp``; bit-identical to it on builds that do not fuse.
+- ``LinearGridInterpolator``: like ``scipy.interpolate.RegularGridInterpolator`` with
+  ``method="linear"`` on a 2-D grid, step by step as SciPy's 2-D path (interval search,
+  normalised distances, corner weights summed in the same order); bit-identical to SciPy builds
+  that do not fuse. ``aeoz.utils.gridinterpolator`` loads the pickled SciPy tables into it.
 """
 
 import math
-from typing import Sequence
+from typing import Any, Sequence, Union, overload
 
 import numpy as np
 import numpy.typing as npt
@@ -325,3 +340,145 @@ def solve_linear_system(a: npt.ArrayLike, b: npt.ArrayLike) -> np.ndarray:
     if not np.isfinite(solution).all():
         raise ValueError("The solution overflows.")
     return solution.reshape(right.shape)
+
+
+@overload
+def interpolate(x: float, xp: npt.ArrayLike, fp: npt.ArrayLike) -> float: ...
+
+
+@overload
+def interpolate(
+    x: np.ndarray | Sequence[float], xp: npt.ArrayLike, fp: npt.ArrayLike
+) -> np.ndarray: ...
+
+
+def interpolate(
+    x: float | np.ndarray | Sequence[float], xp: npt.ArrayLike, fp: npt.ArrayLike
+) -> float | np.ndarray:
+    """Return the piecewise linear interpolant of ``(xp, fp)`` at ``x``, as ``numpy.interp``.
+
+    Outside ``xp`` the first or last value of ``fp`` is returned; at a point of ``xp`` its value
+    exactly; ``nan`` for a ``nan`` argument (with one data point its value, as ``numpy.interp``).
+
+    Args:
+        x: The point or points to evaluate.
+        xp: The increasing x-coordinates of the data points.
+        fp: The y-coordinates of the data points, as many as ``xp``.
+
+    Returns:
+        A float for a scalar ``x``, otherwise an array shaped like ``x``.
+
+    Raises:
+        ValueError: ``xp`` and ``fp`` are empty, not one-dimensional or of different length.
+    """
+    points = np.asarray(xp, dtype=float)
+    values = np.asarray(fp, dtype=float)
+    if points.ndim != 1 or values.ndim != 1 or points.shape != values.shape or not points.size:
+        raise ValueError(
+            f"xp and fp must be non-empty 1-D arrays of the same length, got shapes "
+            f"{points.shape} and {values.shape}."
+        )
+    scalar = np.ndim(x) == 0
+    at = np.asarray(x, dtype=float)
+    if points.size == 1:
+        result = np.full(at.shape, values[0])  # numpy.interp: also for nan
+    else:
+        # Interval with points[j] <= x < points[j + 1]; the ends are replaced below.
+        low = np.clip(np.searchsorted(points, at, side="right") - 1, 0, points.size - 2)
+        high = low + 1
+        with np.errstate(divide="ignore", invalid="ignore"):
+            slope = (values[high] - values[low]) / (points[high] - points[low])
+            result = slope * (at - points[low]) + values[low]
+            # numpy.interp: if nan in one direction, try the other; equal values stay.
+            retry = np.isnan(result)
+            if retry.any():
+                other = slope * (at - points[high]) + values[high]
+                other = np.where(
+                    np.isnan(other) & (values[low] == values[high]), values[low], other
+                )
+                result = np.where(retry, other, result)
+        result = np.where(at == points[low], values[low], result)
+        result = np.where(at <= points[0], values[0], result)
+        result = np.where(at >= points[-1], values[-1], result)
+        result = np.where(np.isnan(at), np.nan, result)
+    return float(result) if scalar else np.asarray(result, dtype=float)
+
+
+class LinearGridInterpolator:
+    """Piecewise bilinear interpolation on a 2-D rectilinear grid.
+
+    Behaves like ``scipy.interpolate.RegularGridInterpolator(grid, values,
+    method="linear", bounds_error=False, fill_value=fill_value)``: points
+    outside the grid get ``fill_value``, points with a NaN coordinate get NaN.
+
+    Args:
+        grid: Two strictly ascending 1-D coordinate arrays, each with at least two points.
+        values: Values on the grid, shape ``(len(grid[0]), len(grid[1]))``.
+        fill_value: Value for points outside the grid. ``None`` extrapolates linearly.
+    """
+
+    def __init__(
+        self,
+        grid: tuple[Any, Any],
+        values: Any,
+        fill_value: Union[float, None] = np.nan,
+    ) -> None:
+        if len(grid) != 2:
+            raise ValueError(f"Expected a 2-D grid, got {len(grid)} dimensions.")
+        self._grid = tuple(np.asarray(axis, dtype=float) for axis in grid)
+        self._values = np.asarray(values, dtype=float)
+        for axis in self._grid:
+            if axis.ndim != 1 or axis.shape[0] < 2:
+                raise ValueError("Every grid axis needs at least two points.")
+            if not np.all(np.diff(axis) > 0):
+                raise ValueError("Grid axes must be strictly ascending.")
+        if self._values.shape != (self._grid[0].shape[0], self._grid[1].shape[0]):
+            raise ValueError(
+                f"Values shape {self._values.shape} does not match the grid "
+                f"({self._grid[0].shape[0]}, {self._grid[1].shape[0]})."
+            )
+        self.fill_value = fill_value
+
+    @property
+    def grid(self) -> tuple[np.ndarray, ...]:
+        """Grid coordinates per axis."""
+        return self._grid
+
+    @property
+    def values(self) -> np.ndarray:
+        """Values on the grid."""
+        return self._values
+
+    def __call__(self, xi: Any) -> np.ndarray:
+        """Interpolate at points ``xi`` of shape ``(..., 2)``."""
+        xi = np.asarray(xi, dtype=float)
+        if xi.shape[-1] != 2:
+            raise ValueError(f"Points must have 2 coordinates, got {xi.shape[-1]}.")
+        result_shape = xi.shape[:-1]
+        points = xi.reshape(-1, 2)
+
+        indices = []
+        distances = []
+        out_of_bounds = np.zeros(points.shape[0], dtype=bool)
+        for axis, coordinates in zip(self._grid, points.T):
+            # Interval i with axis[i] <= x < axis[i + 1]; the last interval also
+            # takes x == axis[-1] and points outside extrapolate from the edges.
+            index = np.searchsorted(axis, coordinates, side="right") - 1
+            index = np.clip(index, 0, axis.shape[0] - 2)
+            indices.append(index)
+            distances.append((coordinates - axis[index]) / (axis[index + 1] - axis[index]))
+            out_of_bounds |= coordinates < axis[0]
+            out_of_bounds |= coordinates > axis[-1]
+
+        i0, i1 = indices
+        y0, y1 = distances
+        values = self._values
+        result = values[i0, i1] * (1 - y0) * (1 - y1)
+        result = result + values[i0, i1 + 1] * (1 - y0) * y1
+        result = result + values[i0 + 1, i1] * y0 * (1 - y1)
+        result = result + values[i0 + 1, i1 + 1] * y0 * y1
+
+        if self.fill_value is not None:
+            result[out_of_bounds] = self.fill_value
+        result[np.any(np.isnan(points), axis=-1)] = np.nan
+        return result.reshape(result_shape)

@@ -14,7 +14,7 @@ import numpy as np
 
 from aeoz.core.pydantic import Field
 from aeoz.measurement.quality import MeasurementSample
-from aeoz.thermal.thermalmatrix import (
+from aeoz.utils.deterministicmath import (
     exponential,
     matrix_exponential,
     matrix_vector_product,

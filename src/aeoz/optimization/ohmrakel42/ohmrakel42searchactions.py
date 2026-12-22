@@ -47,7 +47,7 @@ from aeoz.optimization.ohmrakel42.ohmrakel42simulate import (
     SimulationResult,
     simulate,
 )
-from aeoz.utils.interpolation import interpolate
+from aeoz.utils.deterministicmath import interpolate
 
 COL_GRID = 0
 COL_DISCHARGE = 1

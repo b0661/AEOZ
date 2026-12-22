@@ -11,9 +11,9 @@ import numpy as np
 import pytest
 from scipy.interpolate import RegularGridInterpolator
 
+from aeoz.utils.deterministicmath import LinearGridInterpolator
 from aeoz.utils.gridinterpolator import (
     GridInterpolatorBackend,
-    LinearGridInterpolator,
     SwitchableGridInterpolator,
     load_grid_interpolator,
 )

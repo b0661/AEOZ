@@ -35,8 +35,8 @@ from aeoz.optimization.ohmrakel42.ohmrakel42report import (
 from aeoz.optimization.ohmrakel42.ohmrakel42selfconsumption import load_table
 from aeoz.optimization.ohmrakel42.ohmrakel42terminalvalue import (
     ValueCurve,
+    curve_value,
     highest_soc_wh,
-    interpolate,
 )
 
 # A tail action: (PV charging allowed, discharge ceiling, grid charge level, export level).
@@ -278,10 +278,10 @@ def solve_tail(
                     - totals[core.TO_IMPORT_EXCESS] * import_excess_eur_per_wh
                 )
             for i in range(count):
-                candidate_operating = rewards[i] + interpolate(
+                candidate_operating = rewards[i] + curve_value(
                     states, operating, next_states[i], False
                 )
-                candidate_continuation = interpolate(states, continuation, next_states[i], False)
+                candidate_continuation = curve_value(states, continuation, next_states[i], False)
                 candidate = candidate_operating + candidate_continuation
                 if candidate > best[i]:
                     best[i] = candidate
@@ -378,7 +378,7 @@ def replay_tail(
                 - totals[core.TO_COST]
                 - totals[core.TO_IMPORT_EXCESS] * import_excess_eur_per_wh
             )
-            remaining = interpolate(states, value_table[slot + 1], next_state, False)
+            remaining = curve_value(states, value_table[slot + 1], next_state, False)
             candidate = reward + remaining
             candidates[slot, action] = candidate
             if candidate > best:

@@ -6,12 +6,14 @@ import platform
 import sys
 from typing import Any
 
+import numba
 import numpy as np
 import pytest
 import scipy.linalg
 from test_thermaldistribution import air, buffered, building, water
 
 from aeoz.thermal.thermaldistribution import _continuous_dynamics
+from aeoz.utils.deterministicmathjit import interpolate_at
 from aeoz.utils import deterministicmath
 from aeoz.utils.deterministicmath import (
     exponential,
@@ -348,3 +350,18 @@ class TestInterpolate:
     def test_rejects_invalid_points(self, xp: list, fp: list) -> None:
         with pytest.raises(ValueError, match="non-empty 1-D arrays"):
             interpolate(0.5, xp, fp)
+
+
+class TestInterpolateAt:
+    """The numba twin ``interpolate_at`` gives what ``interpolate`` gives, bit for bit."""
+
+    def test_agrees_with_interpolate_bit_for_bit(self) -> None:
+        with np.errstate(all="ignore"):
+            for x, xp, fp in TestInterpolate._cases():
+                expected = interpolate(x, xp, fp)
+                actual = np.array([interpolate_at(float(at), xp, fp) for at in x])
+                assert np.array_equal(actual, expected, equal_nan=True)
+
+    def test_is_compiled(self) -> None:
+        """Numba kernels can only call compiled functions."""
+        assert isinstance(interpolate_at, numba.core.registry.CPUDispatcher)

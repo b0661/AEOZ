@@ -24,6 +24,7 @@ from aeoz.optimization.ohmrakel42.devices.ohmrakel42inverter import (
 from aeoz.optimization.ohmrakel42.devices.ohmrakel42storage import (
     StorageParams,
 )
+from aeoz.utils.deterministicmathjit import interpolate_at
 from aeoz.utils.jit import njit
 
 
@@ -60,31 +61,18 @@ class ValueCurve:
         """Return the credit for ``energy_wh`` of usable AC energy [EUR]."""
         if self.empty:
             return 0.0
-        return float(interpolate(self.energy_wh, self.value_eur, energy_wh, self.clamp_at_zero))
+        return float(curve_value(self.energy_wh, self.value_eur, energy_wh, self.clamp_at_zero))
 
 
 @njit
-def interpolate(xp: np.ndarray, fp: np.ndarray, x: float, clamp_at_zero: bool) -> float:
-    """Interpolate linearly like ``numpy.interp``; ``clamp_at_zero`` gives 0 for ``x <= 0``."""
-    count = xp.shape[0]
-    if count == 0 or (clamp_at_zero and x <= 0.0):
+def curve_value(xp: np.ndarray, fp: np.ndarray, x: float, clamp_at_zero: bool) -> float:
+    """Return the value of a curve at ``x`` (``interpolate_at``).
+
+    An empty curve gives 0, and with ``clamp_at_zero`` so does ``x <= 0``.
+    """
+    if xp.shape[0] == 0 or (clamp_at_zero and x <= 0.0):
         return 0.0
-    if x <= xp[0]:
-        return fp[0]
-    if x >= xp[count - 1]:
-        return fp[count - 1]
-    low = 0
-    high = count - 1
-    while high - low > 1:
-        middle = (low + high) // 2
-        if xp[middle] <= x:
-            low = middle
-        else:
-            high = middle
-    if xp[low] == x:
-        return fp[low]
-    slope = (fp[low + 1] - fp[low]) / (xp[low + 1] - xp[low])
-    return slope * (x - xp[low]) + fp[low]
+    return interpolate_at(x, xp, fp)
 
 
 def trailing_window(values: Optional[np.ndarray], end_slot: int, window_slots: int) -> np.ndarray:

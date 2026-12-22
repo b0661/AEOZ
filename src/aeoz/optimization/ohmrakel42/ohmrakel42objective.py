@@ -69,11 +69,11 @@ from aeoz.optimization.ohmrakel42.ohmrakel42terminalvalue import (
     ValueCurve,
     build_continuation_curve,
     combine_batteries,
+    curve_value,
     highest_soc_wh,
-    interpolate,
     trailing_window,
 )
-from aeoz.utils.deterministicmath import interpolate as interpolate_linear
+from aeoz.utils.deterministicmath import interpolate
 
 # The default price of exceeding the import limit [EUR/kWh]. It has to exceed any gain from
 # price arbitrage so that the limit behaves as a hard one; the largest price on the European
@@ -657,7 +657,7 @@ def objective_parts(
                 * battery_columns[battery, B_REFERENCE_EFFICIENCY]
             )
         if curve_x.shape[0] > 0:
-            credit = interpolate(curve_x, curve_y, energy, curve_clamp)
+            credit = curve_value(curve_x, curve_y, energy, curve_clamp)
         else:
             credit = energy * fixed_price_per_wh
 
@@ -1112,7 +1112,7 @@ class Objective:
         energy = self.terminal_energy_wh(final_soc_wh)
         if self._curve.energy_wh.shape[0] > 0:
             return float(
-                interpolate(
+                curve_value(
                     self._curve.energy_wh, self._curve.value_eur, energy, self._curve.clamp_at_zero
                 )
             )
@@ -1138,7 +1138,7 @@ class Objective:
             * columns[:, B_REFERENCE_EFFICIENCY]
         ).sum(axis=-1)
         if self._curve.energy_wh.shape[0] > 0:
-            credit = interpolate_linear(energy, self._curve.energy_wh, self._curve.value_eur)
+            credit = interpolate(energy, self._curve.energy_wh, self._curve.value_eur)
             if self._curve.clamp_at_zero:
                 credit = np.where(energy <= 0.0, 0.0, credit)
             return np.asarray(credit)

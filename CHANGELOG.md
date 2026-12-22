@@ -197,6 +197,13 @@ a client or an automation.
   add-on, instead of the EOS server. It now also lists the endpoints only the AEOZ application
   has, e.g. `GET /v1/energy-management/optimization/preparation-log`.
 
+### Development
+
+- The functions that give the same result on every CPU are in `aeoz.utils.deterministicmath`
+  (NumPy only) and `aeoz.utils.deterministicmathjit` (numba kernels), the numba wrapper is
+  `aeoz.utils.jit`. The developer documentation page "Deterministic math" and the
+  energy-domain skill say when to use them ([#67](https://github.com/b0661/AEOZ/issues/67)).
+
 ## 0.4.0 (2026-12-17)
 
 ### Read before upgrading

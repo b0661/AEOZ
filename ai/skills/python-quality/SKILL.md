@@ -16,6 +16,9 @@ docstrings, naming, `assert`, logging, dependencies).
 - Use the project's configured tools; do not introduce competing formatters or
   linters.
 
+- Numeric code on the way to a plan uses the deterministic math functions, see the
+  `energy-domain` skill.
+
 ## Pydantic
 
 - Import every Pydantic name from `aeoz.core.pydantic`, in source

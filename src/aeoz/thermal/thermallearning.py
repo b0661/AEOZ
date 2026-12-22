@@ -14,11 +14,6 @@ import numpy as np
 
 from aeoz.core.pydantic import Field
 from aeoz.measurement.quality import MeasurementSample
-from aeoz.utils.deterministicmath import (
-    exponential,
-    matrix_exponential,
-    matrix_vector_product,
-)
 from aeoz.thermal.thermalmodels import (
     FiniteNumber,
     ThermalBuildingRC2Parameters,
@@ -27,6 +22,11 @@ from aeoz.thermal.thermalmodels import (
     ThermalState,
 )
 from aeoz.utils.datetimeutil import to_datetime
+from aeoz.utils.deterministicmath import (
+    exponential,
+    matrix_exponential,
+    matrix_vector_product,
+)
 
 RoomModel = ThermalRC2Parameters | ThermalBuildingRC2Parameters
 

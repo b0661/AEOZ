@@ -11,8 +11,8 @@ from pathlib import Path
 
 import numpy as np
 
-from aeoz.utils.jit import njit
 from aeoz.utils.gridinterpolator import load_grid_interpolator
+from aeoz.utils.jit import njit
 
 # The table shipped with EOS: minute-load probabilities per one-hour mean load.
 _TABLE_FILE = (

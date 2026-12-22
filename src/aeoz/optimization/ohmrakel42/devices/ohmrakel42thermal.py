@@ -33,8 +33,8 @@ from typing import Any, Optional
 
 import numpy as np
 
-from aeoz.utils.jit import njit
 from aeoz.utils.deterministicmath import exponential, interpolate
+from aeoz.utils.jit import njit
 
 # Heat below this power counts as "not running" [W]; also the tolerance at the support limits.
 RUN_TOLERANCE_W = 1e-5

@@ -29,7 +29,6 @@ from aeoz.optimization.ohmrakel42.ohmrakel42grid import (
     build_time_grid,
     slice_forecasts,
 )
-from aeoz.utils.jit import set_cache_folder
 from aeoz.optimization.ohmrakel42.ohmrakel42objective import (
     ObjectiveSettings,
     TerminalValueSettings,
@@ -80,6 +79,7 @@ from aeoz.optimization.ohmrakel42.prepare.ohmrakel42preparethermal import (
 from aeoz.optimization.preparationlog import report_preparation_issue
 from aeoz.prediction.presence import PresenceAbsence
 from aeoz.utils.datetimeutil import DateTime
+from aeoz.utils.jit import set_cache_folder
 
 # Problems the preparation meets go to the preparation log and to the application log.
 _report = partial(report_preparation_issue, log_prefix="OHMRAKEL42: ")

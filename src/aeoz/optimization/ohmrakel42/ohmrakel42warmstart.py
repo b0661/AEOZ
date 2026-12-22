@@ -9,8 +9,6 @@ from aeoz.optimization.ohmrakel42.devices.ohmrakel42thermal import (
     ThermalParams,
     fit_electric_limit,
 )
-from aeoz.utils.deterministicmathjit import ordered_matrix_vector_product
-from aeoz.utils.jit import njit
 from aeoz.optimization.ohmrakel42.ohmrakel42objective import (
     VS_EUR_PER_WH,
     VS_LOWER_WH,
@@ -32,6 +30,8 @@ from aeoz.optimization.ohmrakel42.ohmrakel42searchspace import (
     SearchSpace,
 )
 from aeoz.optimization.ohmrakel42.ohmrakel42simulate import simulate
+from aeoz.utils.deterministicmathjit import ordered_matrix_vector_product
+from aeoz.utils.jit import njit
 
 # Two days at the shortest supported interval. The rolling windows bound the seed's work
 # and scratch space as the control horizon grows.

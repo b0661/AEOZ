@@ -11,9 +11,9 @@ from datetime import datetime
 from aeoz.core.pydantic import Field
 from aeoz.measurement.quality import MeasurementSample
 from aeoz.thermal.thermallearning import latest_measurement, measured_samples
-from aeoz.utils.deterministicmath import exponential
 from aeoz.thermal.thermalmodels import FiniteNumber, ThermalModel, UTCDatetime
 from aeoz.utils.datetimeutil import to_datetime
+from aeoz.utils.deterministicmath import exponential
 
 
 class ThermalEmitterEstimate(ThermalModel):

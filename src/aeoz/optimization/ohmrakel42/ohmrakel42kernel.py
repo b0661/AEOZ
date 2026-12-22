@@ -32,10 +32,10 @@ from aeoz.optimization.ohmrakel42.devices import ohmrakel42storage as sto
 from aeoz.optimization.ohmrakel42.devices.ohmrakel42appliance import (
     appliance_load_wh,
 )
-from aeoz.utils.jit import njit
 from aeoz.optimization.ohmrakel42.ohmrakel42selfconsumption import (
     expected_direct_power_w,
 )
+from aeoz.utils.jit import njit
 
 # Entries of the ``constants`` array.
 C_SLOT_H = 0

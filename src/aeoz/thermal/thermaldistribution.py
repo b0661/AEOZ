@@ -18,13 +18,13 @@ import numpy as np
 import numpy.typing as npt
 
 from aeoz.core.pydantic import Field, model_validator
-from aeoz.utils.deterministicmath import matrix_exponential, matrix_vector_product
 from aeoz.thermal.thermalmodels import (
     FiniteNumber,
     NonemptyText,
     ThermalBuildingRC2Parameters,
     ThermalModel,
 )
+from aeoz.utils.deterministicmath import matrix_exponential, matrix_vector_product
 
 FloatArray = npt.NDArray[np.float64]
 Positive = Annotated[float, Field(strict=True, allow_inf_nan=False, gt=0)]

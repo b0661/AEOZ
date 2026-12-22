@@ -17,6 +17,7 @@ from aeoz.optimization.genetic.geneticterminalvalue import (
     TailPlanSlot,
     TerminalValueCurve,
 )
+from aeoz.utils.deterministicmath import interpolate
 
 TailAction = tuple[int, int, float, float]
 
@@ -112,15 +113,17 @@ class TailValueCurve(TerminalValueCurve):
 
     def value(self, energy_wh: float) -> float:
         return (
-            float(np.interp(energy_wh, self.energy_wh, self.value_euro)) if self.energy_wh else 0.0
+            float(interpolate(energy_wh, self.energy_wh, self.value_euro))
+            if self.energy_wh
+            else 0.0
         )
 
     def component_values(self, energy_wh: float) -> tuple[float, float]:
         """Return tail operating cash flow and continuation credit separately."""
         if not self.energy_wh:
             return 0.0, 0.0
-        operating = float(np.interp(energy_wh, self.energy_wh, self.operating_value_euro))
-        continuation = float(np.interp(energy_wh, self.energy_wh, self.continuation_value_euro))
+        operating = float(interpolate(energy_wh, self.energy_wh, self.operating_value_euro))
+        continuation = float(interpolate(energy_wh, self.energy_wh, self.continuation_value_euro))
         return operating, continuation
 
     def diagnostic_plan(self, energy_wh: float, control_horizon_hours: float) -> list[TailPlanSlot]:
@@ -164,7 +167,7 @@ class TailValueCurve(TerminalValueCurve):
                     direct_marketing=context["direct_marketing"],
                 )
                 remaining = float(
-                    np.interp(
+                    interpolate(
                         result["next_state_wh"],
                         context["states"],
                         context["future_values"][slot + 1],
@@ -287,8 +290,8 @@ def build_tail_value_curve(
                 )
                 rewards[i] = action_result["reward_euro"]
                 next_states[i] = action_result["next_state_wh"]
-            candidate_operating = rewards + np.interp(next_states, states, operating_values)
-            candidate_continuation = np.interp(next_states, states, continuation_values)
+            candidate_operating = rewards + interpolate(next_states, states, operating_values)
+            candidate_continuation = interpolate(next_states, states, continuation_values)
             candidate = candidate_operating + candidate_continuation
             better = candidate > best
             best[better] = candidate[better]

@@ -9,6 +9,7 @@ from aeoz.optimization.genetic.devices.genetictimewindow import (
     GeneticTimeWindow,
 )
 from aeoz.utils.datetimeutil import DateTime
+from aeoz.utils.deterministicmath import interpolate
 
 # Values of a power limit table: one per SoC percent, 0 % ... 100 %.
 SOC_TABLE_POINTS = 101
@@ -85,7 +86,7 @@ def _dense_efficiency_table(
         return None
     fractions, efficiencies = zip(*curve)
     grid = np.linspace(0.0, 1.0, _EFFICIENCY_TABLE_POINTS)
-    return [float(value) for value in np.interp(grid, fractions, efficiencies)]
+    return [float(value) for value in interpolate(grid, fractions, efficiencies)]
 
 
 class _PowerCurves:

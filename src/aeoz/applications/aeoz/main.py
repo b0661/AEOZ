@@ -83,6 +83,7 @@ from aeoz.core.dataabc import DataImportMixin
 from aeoz.core.emplan import EnergyManagementPlan, ResourceStatus
 from aeoz.core.ems import PredictionUpdateError, ems_manage_energy
 from aeoz.core.emsettings import EnergyManagementMode
+from aeoz.core.emsrunlog import RunLog
 from aeoz.core.logging import logging_track_config, read_file_log
 from aeoz.core.pydantic import (
     BaseModel,
@@ -107,7 +108,7 @@ from aeoz.optimization.optimization import (
 )
 from aeoz.optimization.optimizer import OptimizerRun, RunTrigger
 from aeoz.optimization.optimizerregistry import get_optimizer, optimizer_names
-from aeoz.optimization.preparationlog import NO_PREPARATION_LOG_TITLE, PreparationLog
+from aeoz.optimization.preparationlog import NO_PREPARATION_LOG_TITLE
 from aeoz.prediction.elecfeeabc import ElecFeeProvider
 from aeoz.prediction.elecfeefixed import ElecFeeFixed
 from aeoz.prediction.elecpriceabc import ElecPriceProvider
@@ -2213,7 +2214,7 @@ def fastapi_energy_management_optimization_solution_unknown_get(algorithm: str) 
 
 
 @app.get("/v1/energy-management/optimization/preparation-log", tags=["energy-management"])
-def fastapi_energy_management_optimization_preparation_log_get() -> PreparationLog:
+def fastapi_energy_management_optimization_preparation_log_get() -> RunLog:
     """Get the problems the parameter preparation of the latest optimization run met.
 
     The parameter preparation never fails: an invalid or missing input gets a fallback. The log

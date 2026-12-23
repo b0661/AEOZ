@@ -17,6 +17,7 @@ from aeoz.core.coreabc import (
 )
 from aeoz.core.emplan import EnergyManagementPlan
 from aeoz.core.emsettings import EnergyManagementMode, EnergyManagementStage
+from aeoz.core.emsrunlog import RunLog, collect_run_issues
 from aeoz.core.pydantic import PydanticBaseModel, computed_field
 from aeoz.optimization.optimization import (
     OptimizationAlgorithm,
@@ -24,7 +25,6 @@ from aeoz.optimization.optimization import (
 )
 from aeoz.optimization.optimizer import OptimizerRun, RunClock
 from aeoz.optimization.optimizerregistry import get_optimizer
-from aeoz.optimization.preparationlog import PreparationLog, collect_preparation_issues
 from aeoz.utils.datetimeutil import DateTime, to_datetime
 
 
@@ -110,7 +110,7 @@ class EnergyManagement(
 
     # Problems the parameter preparation of the latest optimization run met; published when the
     # preparation is done, also if the run fails afterwards.
-    _preparation_log: ClassVar[Optional[PreparationLog]] = None
+    _preparation_log: ClassVar[Optional[RunLog]] = None
 
     # Parameters and result of the latest run per optimizer of the registry, by optimizer name.
     # The result is the warm start of the optimizer's next run.
@@ -207,7 +207,7 @@ class EnergyManagement(
         return cls._optimization_solution
 
     @classmethod
-    def preparation_log(cls) -> Optional[PreparationLog]:
+    def preparation_log(cls) -> Optional[RunLog]:
         """Get the problems the parameter preparation of the latest optimization run met.
 
         Returns:
@@ -423,12 +423,12 @@ class EnergyManagement(
                 observation = EnergyManagement._observation_datetime or start
                 previous = EnergyManagement._optimizer_runs.get(optimizer.name)
                 warm_start = None if previous is None else previous.result
-                preparation_log = PreparationLog(algorithm=str(algorithm), start_datetime=start)
+                preparation_log = RunLog(algorithm=str(algorithm), start_datetime=start)
                 try:
                     # The preparation never fails: invalid inputs get fallbacks (ADR 0006). An
                     # exception here is a bug, handled like one in the run or the conversion.
                     try:
-                        with collect_preparation_issues(preparation_log):
+                        with collect_run_issues(preparation_log):
                             if request is None:
                                 parameters = await optimizer.prepare(
                                     start, observation, warm_start, overrides

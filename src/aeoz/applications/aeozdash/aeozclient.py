@@ -24,9 +24,10 @@ from aeoz.adapter.controllers.controldiagnostics import DiagnosticView
 from aeoz.config.config import SettingsEOS
 from aeoz.config.readiness import ConfigReadiness
 from aeoz.core.emplan import EnergyManagementPlan
+from aeoz.core.emsrunlog import RunLog
 from aeoz.core.pydantic import PydanticDateTimeSeries, ValidationError
 from aeoz.optimization.optimization import OptimizationSolution
-from aeoz.optimization.preparationlog import NO_PREPARATION_LOG_TITLE, PreparationLog
+from aeoz.optimization.preparationlog import NO_PREPARATION_LOG_TITLE
 from aeoz.utils.datetimeutil import DateTime, to_datetime
 
 T = TypeVar("T")
@@ -468,7 +469,7 @@ class AeozClient:
             )
             return self._snapshot
 
-    def preparation_log(self) -> Optional[PreparationLog]:
+    def preparation_log(self) -> Optional[RunLog]:
         """Parameter preparation log of the latest optimization run, None while there is none."""
         response = self._send(
             "GET", "/v1/energy-management/optimization/preparation-log", ok=(404,)
@@ -478,7 +479,7 @@ class AeozClient:
                 return None
             detail = response_detail(response)
             raise AeozClientError(f"404: {detail}", status_code=404, detail=detail)
-        return self._model(PreparationLog, self._json(response))
+        return self._model(RunLog, self._json(response))
 
     # ------------------------------------------------------------------
     # Predictions

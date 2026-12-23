@@ -8,7 +8,7 @@
       "name": "Apache 2.0",
       "url": "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
-    "version": "v0.4.0.dev2612230726704472"
+    "version": "v0.4.0.dev2612231000485382"
   },
   "paths": {
     "/v1/measurement/battery-capacity/{battery_id}": {
@@ -4098,7 +4098,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PreparationLog"
+                  "$ref": "#/components/schemas/RunLog"
                 }
               }
             }
@@ -9480,6 +9480,18 @@
         ],
         "title": "EnergyManagementPlan",
         "description": "A coordinated energy management plan composed of device control instructions.\n\nAttributes:\n    plan_id (ID): Unique identifier for this energy management plan.\n    generated_at (DateTime): Timestamp when the plan was generated.\n    valid_from (Optional[DateTime]): Earliest start time of any instruction.\n    valid_until (Optional[DateTime]): Exclusive end of the plan, if bounded.\n    instructions (list[BaseInstruction]): List of control instructions for the plan.\n    comment (Optional[str]): Optional comment or annotation for the plan."
+      },
+      "EnergyManagementStage": {
+        "type": "string",
+        "enum": [
+          "IDLE",
+          "DATA_AQUISITION",
+          "FORECAST_RETRIEVAL",
+          "OPTIMIZATION",
+          "CONTROL_DISPATCH"
+        ],
+        "title": "EnergyManagementStage",
+        "description": "Enumeration of the main stages in the energy management lifecycle."
       },
       "EnergyMeasurement": {
         "properties": {
@@ -22255,128 +22267,6 @@
         "title": "PredictionCommonSettings",
         "description": "General Prediction Configuration."
       },
-      "PreparationIssue": {
-        "properties": {
-          "timestamp": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Timestamp",
-            "description": "When the problem was met."
-          },
-          "severity": {
-            "type": "string",
-            "enum": [
-              "WARNING",
-              "ERROR"
-            ],
-            "title": "Severity",
-            "description": "WARNING: the preparation used a fallback that may be intended. ERROR: an input is invalid or missing."
-          },
-          "component": {
-            "type": "string",
-            "title": "Component",
-            "description": "Configuration section or part of EOS the problem is in, e.g. 'optimization.genetic' or 'devices.batteries.battery1'.",
-            "examples": [
-              "optimization.genetic",
-              "devices.batteries.battery1"
-            ]
-          },
-          "parameter": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Parameter",
-            "description": "Name of the parameter concerned, if any.",
-            "examples": [
-              "horizon_hours"
-            ]
-          },
-          "message": {
-            "type": "string",
-            "title": "Message",
-            "description": "The problem in plain words."
-          },
-          "consequence": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Consequence",
-            "description": "Fallback the preparation applied or what it left out, if known.",
-            "examples": [
-              "Default value 48 used."
-            ]
-          }
-        },
-        "type": "object",
-        "required": [
-          "timestamp",
-          "severity",
-          "component",
-          "message"
-        ],
-        "title": "PreparationIssue",
-        "description": "A problem the parameter preparation met, and what it did about it."
-      },
-      "PreparationLog": {
-        "properties": {
-          "algorithm": {
-            "type": "string",
-            "title": "Algorithm",
-            "description": "Optimization algorithm of the run."
-          },
-          "start_datetime": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Start Datetime",
-            "description": "Start of the optimization run."
-          },
-          "issues": {
-            "items": {
-              "$ref": "#/components/schemas/PreparationIssue"
-            },
-            "type": "array",
-            "title": "Issues",
-            "description": "The problems, in the order they were met; at most 100."
-          },
-          "omitted": {
-            "type": "integer",
-            "title": "Omitted",
-            "description": "Number of further problems not listed because the log is full.",
-            "default": 0
-          },
-          "errors": {
-            "type": "integer",
-            "title": "Errors",
-            "description": "Number of entries of severity ERROR.",
-            "readOnly": true
-          },
-          "warnings": {
-            "type": "integer",
-            "title": "Warnings",
-            "description": "Number of entries of severity WARNING.",
-            "readOnly": true
-          }
-        },
-        "type": "object",
-        "required": [
-          "algorithm",
-          "start_datetime",
-          "errors",
-          "warnings"
-        ],
-        "title": "PreparationLog",
-        "description": "The problems the parameter preparation of the latest optimization run met."
-      },
       "PresenceAbsence": {
         "properties": {
           "start": {
@@ -22770,6 +22660,385 @@
         ],
         "title": "ReadinessItem",
         "description": "A sentence of the readiness check with its template and values, for translation."
+      },
+      "RunEnvironment": {
+        "properties": {
+          "aeoz": {
+            "type": "string",
+            "title": "Aeoz",
+            "description": "AEOZ version."
+          },
+          "python": {
+            "type": "string",
+            "title": "Python",
+            "description": "Python version."
+          },
+          "os": {
+            "type": "string",
+            "title": "Os",
+            "description": "Operating system, e.g. 'Linux'."
+          },
+          "os_release": {
+            "type": "string",
+            "title": "Os Release",
+            "description": "Release of the operating system."
+          }
+        },
+        "type": "object",
+        "required": [
+          "aeoz",
+          "python",
+          "os",
+          "os_release"
+        ],
+        "title": "RunEnvironment",
+        "description": "Versions of the software that ran an energy management run."
+      },
+      "RunException": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "title": "Type",
+            "description": "Qualified name of the exception type.",
+            "examples": [
+              "ValueError",
+              "requests.exceptions.ConnectionError"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "The exception message, secrets masked and cut."
+          },
+          "frames": {
+            "items": {
+              "$ref": "#/components/schemas/RunFrame"
+            },
+            "type": "array",
+            "title": "Frames",
+            "description": "The frames, outermost first; the innermost 50 at most."
+          },
+          "omitted_frames": {
+            "type": "integer",
+            "title": "Omitted Frames",
+            "description": "Number of outer frames not listed.",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "message"
+        ],
+        "title": "RunException",
+        "description": "An exception of a failure."
+      },
+      "RunFailure": {
+        "properties": {
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Timestamp",
+            "description": "When the failure was recorded."
+          },
+          "stage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EnergyManagementStage"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Stage of the run that failed."
+          },
+          "exceptions": {
+            "items": {
+              "$ref": "#/components/schemas/RunException"
+            },
+            "type": "array",
+            "title": "Exceptions",
+            "description": "The exception that was raised first, followed by its causes or the exceptions it occurred while handling; 10 at most."
+          }
+        },
+        "type": "object",
+        "required": [
+          "timestamp"
+        ],
+        "title": "RunFailure",
+        "description": "An exception that stopped a part of an energy management run."
+      },
+      "RunFrame": {
+        "properties": {
+          "file": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File",
+            "description": "File relative to the directory of the aeoz package, the site-packages or the Python standard library; None for a file outside them.",
+            "examples": [
+              "aeoz/core/ems.py"
+            ]
+          },
+          "line": {
+            "type": "integer",
+            "title": "Line",
+            "description": "Line number."
+          },
+          "function": {
+            "type": "string",
+            "title": "Function",
+            "description": "Function name."
+          }
+        },
+        "type": "object",
+        "required": [
+          "file",
+          "line",
+          "function"
+        ],
+        "title": "RunFrame",
+        "description": "A frame of a traceback, without source text or frame data."
+      },
+      "RunIssue": {
+        "properties": {
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Timestamp",
+            "description": "When the problem was met."
+          },
+          "stage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EnergyManagementStage"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Stage of the run the problem was met in; None outside a stage."
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "WARNING",
+              "ERROR"
+            ],
+            "title": "Severity",
+            "description": "WARNING: a fallback was used that may be intended. ERROR: an input is invalid or missing, or a part of the run failed."
+          },
+          "component": {
+            "type": "string",
+            "title": "Component",
+            "description": "Configuration section or part of AEOZ the problem is in, e.g. 'optimization.genetic' or 'devices.batteries.battery1'.",
+            "examples": [
+              "optimization.genetic",
+              "devices.batteries.battery1"
+            ]
+          },
+          "parameter": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parameter",
+            "description": "Name of the parameter concerned, if any.",
+            "examples": [
+              "horizon_hours"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "description": "The problem in plain words."
+          },
+          "consequence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consequence",
+            "description": "Fallback applied or what was left out, if known.",
+            "examples": [
+              "Default value 48 used."
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "timestamp",
+          "severity",
+          "component",
+          "message"
+        ],
+        "title": "RunIssue",
+        "description": "A problem met during an energy management run, and what was done about it."
+      },
+      "RunLog": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Run Id",
+            "description": "Identifier of the run."
+          },
+          "algorithm": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Algorithm",
+            "description": "Optimization algorithm of the run, if any."
+          },
+          "start_datetime": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start Datetime",
+            "description": "Start of the run."
+          },
+          "end_datetime": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Datetime",
+            "description": "End of the run; None while it runs."
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "running",
+              "completed",
+              "failed",
+              "aborted"
+            ],
+            "title": "Outcome",
+            "description": "running: the run has not ended. completed: the run ended as planned. failed: an exception stopped the run, see the failures. aborted: the run stopped early, e.g. for an unknown algorithm, see the issues.",
+            "default": "running"
+          },
+          "environment": {
+            "$ref": "#/components/schemas/RunEnvironment",
+            "description": "Versions of the software that ran the run."
+          },
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/RunStage"
+            },
+            "type": "array",
+            "title": "Stages",
+            "description": "The stages of the run, in the order entered."
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/RunIssue"
+            },
+            "type": "array",
+            "title": "Issues",
+            "description": "The problems, in the order they were met; at most 100."
+          },
+          "omitted": {
+            "type": "integer",
+            "title": "Omitted",
+            "description": "Number of further problems not listed because the log is full.",
+            "default": 0
+          },
+          "failures": {
+            "items": {
+              "$ref": "#/components/schemas/RunFailure"
+            },
+            "type": "array",
+            "title": "Failures",
+            "description": "The exceptions that stopped a part of the run; the first 10 at most."
+          },
+          "errors": {
+            "type": "integer",
+            "title": "Errors",
+            "description": "Number of issues of severity ERROR.",
+            "readOnly": true
+          },
+          "warnings": {
+            "type": "integer",
+            "title": "Warnings",
+            "description": "Number of issues of severity WARNING.",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "start_datetime",
+          "errors",
+          "warnings"
+        ],
+        "title": "RunLog",
+        "description": "What happened in an energy management run."
+      },
+      "RunStage": {
+        "properties": {
+          "stage": {
+            "$ref": "#/components/schemas/EnergyManagementStage",
+            "description": "The stage."
+          },
+          "start_datetime": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start Datetime",
+            "description": "When the run entered the stage."
+          },
+          "end_datetime": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Datetime",
+            "description": "When the run left the stage; None while in it."
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "running",
+              "ok",
+              "failed"
+            ],
+            "title": "Outcome",
+            "description": "running: the run is in the stage, no failure so far. ok: the stage ended without failure. failed: an exception stopped a part of the stage, see the failures.",
+            "default": "running"
+          }
+        },
+        "type": "object",
+        "required": [
+          "stage",
+          "start_datetime"
+        ],
+        "title": "RunStage",
+        "description": "A stage an energy management run went through."
       },
       "SampleQuality": {
         "properties": {

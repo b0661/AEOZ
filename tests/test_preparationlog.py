@@ -1,6 +1,5 @@
 """Tests of the log of the problems met by the parameter preparation."""
 
-import asyncio
 from collections.abc import Mapping
 from typing import Any, Optional
 from unittest.mock import AsyncMock, Mock
@@ -12,28 +11,27 @@ from aeoz.config.config import ConfigEOS
 from aeoz.core import ems as ems_module
 from aeoz.core.ems import EnergyManagement
 from aeoz.core.emsettings import EnergyManagementMode, EnergyManagementStage
-from aeoz.optimization import preparationlog
+from aeoz.core.emsrunlog import RunLog, collect_run_issues
 from aeoz.optimization.optimizer import RunClock
-from aeoz.optimization.preparationlog import (
-    MAX_TEXT_LENGTH,
-    PreparationLog,
-    collect_preparation_issues,
-    report_preparation_issue,
-)
+from aeoz.optimization.preparationlog import report_preparation_issue
 from aeoz.utils.datetimeutil import DateTime, to_datetime
 
 
-def _log() -> PreparationLog:
-    return PreparationLog(algorithm="GENETIC", start_datetime=to_datetime("2026-12-09T10:00:00Z"))
+def _log() -> RunLog:
+    return RunLog(algorithm="GENETIC", start_datetime=to_datetime("2026-12-09T10:00:00Z"))
 
 
 class TestReportPreparationIssue:
-    """report_preparation_issue() records a structured entry and writes the application log."""
+    """report_preparation_issue() records a structured entry in the run log and logs it.
+
+    Masking, cutting and the limits of the entries are tested with ``report_run_issue()`` in
+    ``test_emsrunlog.py``.
+    """
 
     def test_adds_the_entry_to_the_open_log_and_logs_it(
         self, caplog: pytest.LogCaptureFixture
     ) -> None:
-        with collect_preparation_issues(_log()) as log:
+        with collect_run_issues(_log()) as log:
             report_preparation_issue(
                 "ERROR",
                 "optimization.genetic",
@@ -55,7 +53,7 @@ class TestReportPreparationIssue:
     def test_prefixes_the_application_log_and_adds_a_problem_once(
         self, caplog: pytest.LogCaptureFixture
     ) -> None:
-        with collect_preparation_issues(_log()) as log:
+        with collect_run_issues(_log()) as log:
             for _ in range(2):
                 report_preparation_issue(
                     "ERROR", "prediction", "prediction.hours not set.", consequence="Using 48.",
@@ -64,136 +62,18 @@ class TestReportPreparationIssue:
         assert [issue.message for issue in log.issues] == ["prediction.hours not set."]
         assert "GENETIC: prediction.hours not set. Using 48." in caplog.text
 
+    def test_names_the_preparation_as_origin_of_the_log_line(self) -> None:
+        names: list[str] = []
+        sink = logger.add(lambda message: names.append(message.record["function"]))
+        try:
+            report_preparation_issue("WARNING", "x", "message")
+        finally:
+            logger.remove(sink)
+        assert names == ["test_names_the_preparation_as_origin_of_the_log_line"]
+
     def test_without_open_log_only_logs(self, caplog: pytest.LogCaptureFixture) -> None:
         report_preparation_issue("WARNING", "devices.batteries.battery1", "No SoC.")
         assert "No SoC." in caplog.text
-
-    def test_cuts_long_texts(self) -> None:
-        with collect_preparation_issues(_log()) as log:
-            report_preparation_issue("WARNING", "x", "a" * (MAX_TEXT_LENGTH + 100))
-        assert len(log.issues[0].message) == MAX_TEXT_LENGTH
-
-    @pytest.mark.parametrize(
-        "text, secret",
-        [
-            ("GET https://api.example.com/v1?apikey=abc123&lat=1 failed", "abc123"),
-            ("GET https://api.example.com/v1?key=abc123 failed", "abc123"),
-            ("Login failed for http://eos:hunter2@host:8086/db", "hunter2"),
-            ("Request refused: access_token=tok-1 expired", "tok-1"),
-            ("Bad config {'api_key': 'k-9'}", "k-9"),
-            ("Header Authorization: Bearer eyJhbGciOi.payload rejected", "eyJhbGciOi.payload"),
-            ("Header Authorization: Basic dXNlcjpwYXNz rejected", "dXNlcjpwYXNz"),
-            ("Bad config password = 'my secret pw' ignored", "my secret pw"),
-            ("Login failed for https://eos:p@ss@host/db", "p@ss"),
-            ("Bad config password='abc def", "abc def"),
-        ],
-    )
-    def test_masks_secrets(self, text: str, secret: str) -> None:
-        with collect_preparation_issues(_log()) as log:
-            report_preparation_issue("ERROR", "prediction", text, consequence=f"Retry {text}")
-            logger.warning(text)
-        assert len(log.issues) == 2  # reported and captured
-        for issue in log.issues:
-            assert secret not in issue.message and preparationlog.MASK in issue.message
-        assert secret not in (log.issues[0].consequence or "")
-
-    @pytest.mark.parametrize(
-        "text",
-        [
-            "measurement_key_soc_factor of battery1 not set: token budget 5 of 10.",
-            "access_token: not set, using none.",
-            "max_tokens=5 of the provider.",
-            "Basic settings of battery1 are used.",
-            "Authorization: not set.",
-            "Missing bearer token.",
-        ],
-    )
-    def test_keeps_texts_without_secrets(self, text: str) -> None:
-        with collect_preparation_issues(_log()) as log:
-            report_preparation_issue("ERROR", "devices", text, parameter="access_token")
-        assert (log.issues[0].message, log.issues[0].parameter) == (text, "access_token")
-
-    def test_masks_long_texts_fast(self) -> None:
-        import time
-
-        text = "a" * 20_000 + " token=abc"
-        start = time.monotonic()
-        with collect_preparation_issues(_log()) as log:
-            report_preparation_issue("WARNING", "prediction", text)
-        assert time.monotonic() - start < 1.0
-        assert len(log.issues[0].message) == MAX_TEXT_LENGTH
-
-    def test_keeps_at_most_max_issues_and_counts_the_rest(self) -> None:
-        with collect_preparation_issues(_log()) as log:
-            for number in range(preparationlog.MAX_ISSUES + 5):
-                report_preparation_issue("WARNING", "prediction", f"Problem {number}.")
-        # A problem that is not listed is counted once, like a listed one.
-        with collect_preparation_issues(log):
-            report_preparation_issue("WARNING", "prediction", f"Problem {preparationlog.MAX_ISSUES}.")
-        assert len(log.issues) == preparationlog.MAX_ISSUES
-        assert log.omitted == 5
-        assert log.model_dump()["omitted"] == 5
-
-    def test_a_failing_entry_does_not_raise(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        def fail(**kwargs: Any) -> None:
-            raise ValueError("broken")
-
-        monkeypatch.setattr(preparationlog, "PreparationIssue", fail)
-        with collect_preparation_issues(_log()) as log:
-            report_preparation_issue("ERROR", "x", "message")
-        assert log.issues == []
-
-
-class TestCollectPreparationIssues:
-    """collect_preparation_issues() captures the other warnings and errors of the preparation."""
-
-    def test_captures_other_warnings_and_errors_once(self) -> None:
-        with collect_preparation_issues(_log()) as log:
-            logger.info("not a problem")
-            logger.warning("Forecast {} incomplete", "pv")
-            logger.critical("broken")
-            report_preparation_issue("ERROR", "optimization.genetic", "reported")
-        assert [(i.severity, i.message, i.parameter) for i in log.issues] == [
-            ("WARNING", "Forecast pv incomplete", None),
-            ("ERROR", "broken", None),
-            ("ERROR", "reported", None),
-        ]
-        # Captured entries name the module that logged them.
-        assert log.issues[0].component == __name__
-        assert (log.errors, log.warnings) == (2, 1)
-
-    def test_stops_capturing_when_closed(self) -> None:
-        with collect_preparation_issues(_log()) as log:
-            pass
-        logger.warning("after the preparation")
-        report_preparation_issue("ERROR", "x", "after the preparation")
-        assert log.issues == []
-
-    def test_ignores_other_tasks(self) -> None:
-        async def other(started: asyncio.Event, go: asyncio.Event) -> None:
-            started.set()
-            await go.wait()
-            logger.warning("from another task")
-
-        async def main() -> PreparationLog:
-            started, go = asyncio.Event(), asyncio.Event()
-            task = asyncio.create_task(other(started, go))
-            await started.wait()
-            with collect_preparation_issues(_log()) as log:
-                go.set()
-                await task
-                logger.warning("from the preparation")
-            return log
-
-        log = asyncio.run(main())
-        assert [issue.message for issue in log.issues] == ["from the preparation"]
-
-    def test_empty_log(self) -> None:
-        with collect_preparation_issues(_log()) as log:
-            pass
-        assert (log.issues, log.errors, log.warnings) == ([], 0, 0)
-        dumped = log.model_dump(mode="json")
-        assert (dumped["errors"], dumped["warnings"], dumped["algorithm"]) == (0, 0, "GENETIC")
 
 
 class StubOptimizer:
@@ -203,7 +83,7 @@ class StubOptimizer:
 
     def __init__(self, fail_run: bool = False) -> None:
         self.fail_run = fail_run
-        self.log_during_run: Optional[PreparationLog] = None
+        self.log_during_run: Optional[RunLog] = None
 
     def run_clock(self) -> RunClock:
         return RunClock(slot_seconds=3600)
@@ -355,7 +235,7 @@ class TestPreparationLogEndpoint:
         self, stub_ems: EnergyManagement, client: Any, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         log = _log()
-        with collect_preparation_issues(log):
+        with collect_run_issues(log):
             report_preparation_issue(
                 "ERROR", "optimization.genetic", "Bad.", parameter="seed", consequence="Ignored."
             )
@@ -366,6 +246,7 @@ class TestPreparationLogEndpoint:
         assert (body["algorithm"], body["errors"], body["warnings"]) == ("GENETIC", 1, 0)
         assert body["issues"][0] | {"timestamp": None} == {
             "timestamp": None,
+            "stage": None,
             "severity": "ERROR",
             "component": "optimization.genetic",
             "parameter": "seed",

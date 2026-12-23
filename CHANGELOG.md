@@ -316,6 +316,9 @@ a client or an automation.
   - `GET /v1/config/{path}` answers 404 with the problem `Error on config value retrieval` when
     the path names no setting, for example `no_such_key`. Before, the route answered 400. An index
     of a list with a value, but out of bounds or not a number, still answers 400.
+  - The access log of the AEOZ application and AEOZdash no longer lists the health checks and the
+    footer updates of AEOZdash every few seconds; with the uvicorn log level `debug` or `trace`
+    they stay (Akkudoktor-EOS/EOS#1794).
 - OHMRAKEL42 heat planning gives the same plan on macOS (arm64) as on Linux and Windows. The
   linear program of the heat plan (HiGHS) and `numpy.interp` are compiled code whose last bits
   differ between platforms (the macOS builds fuse multiply-add), and the thermal preparation took

@@ -229,6 +229,13 @@ a client or an automation.
   - **Repeated jobs run at the start.** A job without a startup delay, such as saving the
     configuration or the database, ran for the first time only once the host had been up longer
     than its interval. It now runs at the start.
+  - **Sensors of heat sources and zones without a channel.** The sensors of
+    `devices.heat_sources` and `thermal.zones` need no `measurement.channels` entry any more: the
+    setting that names a sensor says what it measures (temperatures in degC, presence 0 or 1,
+    powers in W). Before, the heat pump was not planned and the warning said "No measurement
+    channel definition for ...". A sensor that also has a `measurement.channels` entry keeps that
+    entry and is listed once by `GET /v1/measurement/keys`, not twice
+    (Akkudoktor-EOS/EOS#1745).
 - OHMRAKEL42 heat planning gives the same plan on macOS (arm64) as on Linux and Windows. The
   linear program of the heat plan (HiGHS) and `numpy.interp` are compiled code whose last bits
   differ between platforms (the macOS builds fuse multiply-add), and the thermal preparation took

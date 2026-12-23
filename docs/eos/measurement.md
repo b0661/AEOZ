@@ -211,3 +211,33 @@ presence of people, for the heat planning of OHMRAKEL42 (thermal zones and the p
 Measurements are never compacted: they keep their recorded resolution, so meter outages stay
 unknown and the thermal state estimation finds the room history of up to a week.
 `database.keep_duration_h` limits their history.
+
+## Heat Source and Thermal Zone Sensors
+
+The sensors of heat sources (`devices.heat_sources`) and thermal zones (`thermal.zones`) are stored
+under the measurement keys given in their settings, e.g. `room_temperature_measurement_key` or
+`electric_power_measurement_key`. They need no `measurement.channels` entry: the setting says what
+the sensor measures.
+
+- Temperatures (room, outdoor, target, distribution, delivery and source temperature) are in `degC`.
+- Presence (`presence_measurement_key`) is `0` (absent) or `1` (present).
+- Powers (`electric_power_measurement_key`, `thermal_power_measurement_key`) are in `W`. A reading
+  holds until the next one, for at most 600 s; a longer gap has no energy value.
+
+A `measurement.channels` entry for the same key takes precedence, e.g. for a power sensor in `kW`
+or with a longer gap:
+
+```json
+{
+  "measurement": {
+    "channels": {
+      "heatpump_power_w": {
+        "quantity": "power",
+        "unit": "W",
+        "integration_method": "linear",
+        "max_gap_seconds": 1800
+      }
+    }
+  }
+}
+```

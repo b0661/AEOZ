@@ -208,6 +208,9 @@ a client or an automation.
     following hour could miss the end of the horizon (up to its last hour). The adaptive PV
     forecast, which derives its days the same way, is fixed as well
     (Akkudoktor-EOS/EOS#1763).
+  - `GET /pvforecast` answers 503 with the problem `PV forecast prediction failed` when the AEOZ
+    application has no PV forecast, for example on a fresh instance without PV planes, instead of 500 with two
+    tracebacks. The answer names no cause; the log names it with one traceback.
 - OHMRAKEL42 heat planning gives the same plan on macOS (arm64) as on Linux and Windows. The
   linear program of the heat plan (HiGHS) and `numpy.interp` are compiled code whose last bits
   differ between platforms (the macOS builds fuse multiply-add), and the thermal preparation took

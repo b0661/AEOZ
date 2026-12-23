@@ -204,10 +204,11 @@ This method is recommended for easy deployment and containerized environments.
 docker pull b0661/aeoz:latest
 ```
 
-For a specific version:
+`latest` follows the `main` branch, so it is the current development state. For a release,
+pull its version tag. Release tags have no leading `v`, e.g. `0.4.0`:
 
 ```bash
-docker pull b0661/aeoz:v<version>
+docker pull b0661/aeoz:<version>
 ```
 
 ### 2) Run the Container (M3)

@@ -92,7 +92,11 @@ from aeoz.core.emsrunlog import (
     list_run_logs,
     load_run_log,
 )
-from aeoz.core.logging import logging_track_config, read_file_log
+from aeoz.core.logging import (
+    logging_track_config,
+    read_file_log,
+    uvicorn_log_config,
+)
 from aeoz.core.pydantic import (
     BaseModel,
     PydanticBaseModel,
@@ -2866,6 +2870,7 @@ def run_eos() -> None:
             host=str(config_eos.server.aeoz.host),
             port=config_eos.server.aeoz.port,
             log_level=uv_log_level,
+            log_config=uvicorn_log_config(uv_log_level),
             access_log=True,  # Fix server access logging to True
             reload=bool(config_eos.server.aeoz.reload),
             proxy_headers=True,

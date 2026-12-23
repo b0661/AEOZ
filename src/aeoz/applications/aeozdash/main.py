@@ -96,7 +96,7 @@ from aeoz.applications.aeozdash.viewstate import VisitorView, VisitorViews
 from aeoz.applications.aeozdash.wizard import Wizard
 from aeoz.core.coreabc import get_config
 from aeoz.core.logabc import LOGGING_LEVELS
-from aeoz.core.logging import logging_track_config
+from aeoz.core.logging import logging_track_config, uvicorn_log_config
 from aeoz.core.version import __version__
 from aeoz.server.server import (
     get_default_host,
@@ -1128,6 +1128,7 @@ def run_aeozdash() -> None:
             host=config_aeozdash["aeozdash_host"],
             port=config_aeozdash["aeozdash_port"],
             log_level=uv_log_level,
+            log_config=uvicorn_log_config(uv_log_level),
             access_log=config_aeozdash["access_log"],
             reload=config_aeozdash["reload"],
             proxy_headers=True,

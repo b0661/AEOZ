@@ -14,9 +14,11 @@ from loguru import logger
 from aeoz.applications.aeoz import main as aeoz_main
 from aeoz.core.logging import (
     InterceptHandler,
+    QuietAccessFilter,
     _iter_lines_reverse,
     logging_track_config,
     read_file_log,
+    uvicorn_log_config,
 )
 from aeoz.utils.datetimeutil import to_datetime
 
@@ -43,6 +45,57 @@ class TestLoggingCommonSettings:
             assert config_eos.get_nested_value("/logging/console_level") == "INFO"
             assert config_eos.logging.console_level == "INFO"
             mock_setup.assert_called_once()
+
+
+class TestQuietAccessLog:
+    """Polling requests are hidden from the uvicorn access log, except when debugging."""
+
+    def teardown_method(self):
+        logger.remove()
+
+    @staticmethod
+    def _access_record(request_path: str) -> logging.LogRecord:
+        return logging.LogRecord(
+            "uvicorn.access",
+            logging.INFO,
+            "",
+            0,
+            '%s - "%s %s HTTP/%s" %d',
+            ("127.0.0.1:1", "GET", request_path, "1.1", 200),
+            None,
+        )
+
+    @classmethod
+    def _passes(cls, log_level: str, request_path: str) -> bool:
+        config = uvicorn_log_config(log_level)
+        has_filter = bool(config["handlers"]["access"].get("filters"))
+        record = cls._access_record(request_path)
+        return QuietAccessFilter().filter(record) if has_filter else True
+
+    @pytest.mark.parametrize("path", ["/v1/health", "/aeozdash/footer"])
+    def test_polling_requests_are_dropped(self, path):
+        assert self._passes("info", path) is False
+
+    def test_other_requests_are_kept(self):
+        assert self._passes("info", "/v1/config") is True
+
+    @pytest.mark.parametrize("level", ["debug", "trace", "DEBUG"])
+    def test_polling_requests_are_kept_when_debugging(self, level):
+        assert self._passes(level, "/v1/health") is True
+
+    @pytest.mark.parametrize(
+        "path, level",
+        [("/v1/health", "DEBUG"), ("/aeozdash/footer", "DEBUG"), ("/v1/config", "INFO")],
+    )
+    def test_intercept_handler_logs_polling_requests_at_debug(self, path, level):
+        # After a runtime logging config change, InterceptHandler gets the access log
+        levels: list[str] = []
+        logger.add(lambda message: levels.append(message.record["level"].name), level=0)
+
+        InterceptHandler().emit(self._access_record(path))
+
+        assert levels == [level]
+
 
 
 # -----------------------------

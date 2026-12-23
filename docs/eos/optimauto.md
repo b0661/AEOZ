@@ -70,8 +70,11 @@ GENETIC and OHMRAKEL42 report their problems with all fields. Other warnings and
 during the preparation, e.g. by a forecast provider or by GENETIC0, are listed with the module that
 logged them as component and without parameter and consequence.
 
-The **Plan** page of AEOZdash shows the log in the collapsible section **Parameter Preparation
-Log**, with the number of errors and warnings in its title. `GET
+The **Plan** page of AEOZdash shows the log in the collapsible section **Run Log** of the
+latest optimization run, with the outcome of the run and the number of errors and warnings in its
+title. Besides the problems it shows the exceptions that stopped a part of the run, the stages, the
+software versions and the configuration the run started with, and offers the run log as a JSON
+file to download. `GET
 /v1/energy-management/run-log?mode=OPTIMIZATION` of the AEOZ application returns it as the
 `issues` of the run log of the latest optimization run. Each
 optimization run replaces the log; it is kept even if the optimization fails after the

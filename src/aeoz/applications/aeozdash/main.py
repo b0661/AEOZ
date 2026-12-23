@@ -6,6 +6,7 @@ import traceback
 from pathlib import Path
 from typing import Optional, cast
 from urllib.parse import urlencode
+from uuid import UUID
 
 import psutil
 import uvicorn
@@ -28,7 +29,7 @@ from aeoz.applications.aeozdash.adminaeozdashconfig import (
     error_text,
 )
 from aeoz.applications.aeozdash.admintranslations import TranslationForm
-from aeoz.applications.aeozdash.aeozclient import AeozClient
+from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
 from aeoz.applications.aeozdash.aeozdashconfig import (
     AEOZDASH_CONFIG,
     CONFIG_FILE_NAME,
@@ -58,6 +59,11 @@ from aeoz.applications.aeozdash.footer import Footer
 from aeoz.applications.aeozdash.plan import Plan
 from aeoz.applications.aeozdash.prediction import Prediction
 from aeoz.applications.aeozdash.profile import Profile
+from aeoz.applications.aeozdash.runlog import (
+    RUN_LOG_ROUTE,
+    run_log_download,
+    run_log_file_name,
+)
 from aeoz.applications.aeozdash.theme import aeozdash_headers
 from aeoz.applications.aeozdash.translation import (
     COOKIE_MAX_AGE,
@@ -608,6 +614,38 @@ async def post_aeozdash_translation_file(request: Request) -> Response:
         build_catalogue(code, values, needs_check),
         media_type=GETTEXT_MEDIA_TYPE,
         headers={"Content-Disposition": f'attachment; filename="{code}.po"'},
+    )
+
+
+@app.get(f"{RUN_LOG_ROUTE}/{{filename}}")
+def get_aeozdash_run_log_file(request: Request, filename: str) -> Response:
+    """Download the run log of a run of the AEOZ application.
+
+    AEOZdash fetches the file, so the browser does not need to reach the AEOZ application.
+
+    Args:
+        request (Request): The incoming FastHTML request.
+        filename (str): ``<run_id>.json``.
+
+    Returns:
+        Response: The run log as an attachment; 404 if the AEOZ application has no run log of
+        the run, 502 if it cannot be read.
+    """
+    try:
+        run_id = UUID(filename.removesuffix(".json"))
+    except ValueError:
+        return JSONResponse({"error": "File not found"}, status_code=404)
+    try:
+        content = run_log_download(aeoz_client, run_id)
+    except AeozClientError as e:
+        logger.warning(f"Can not retrieve the run log {run_id}: {e}")
+        return JSONResponse({"error": "AEOZ application not readable"}, status_code=502)
+    if content is None:
+        return JSONResponse({"error": "File not found"}, status_code=404)
+    return Response(
+        content,
+        media_type="application/json",
+        headers={"Content-Disposition": f'attachment; filename="{run_log_file_name(run_id)}"'},
     )
 
 

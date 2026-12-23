@@ -15,6 +15,7 @@ import threading
 from dataclasses import dataclass, replace
 from typing import Any, Callable, Optional, Protocol, TypeVar, Union
 from urllib.parse import quote
+from uuid import UUID
 
 import httpx
 import requests
@@ -479,6 +480,16 @@ class AeozClient:
             detail = response_detail(response)
             raise AeozClientError(f"404: {detail}", status_code=404, detail=detail)
         return self._model(RunLog, self._json(response))
+
+    def saved_run_log(self, run_id: UUID) -> Optional[bytes]:
+        """Saved run log of a run, exactly as the AEOZ application saved it; None if not saved."""
+        response = self._send("GET", f"/v1/energy-management/run-logs/{run_id}", ok=(404,))
+        if response.status_code == 404:
+            if _problem_title(response) == NO_RUN_LOG_TITLE:
+                return None
+            detail = response_detail(response)
+            raise AeozClientError(f"404: {detail}", status_code=404, detail=detail)
+        return bytes(response.content)
 
     # ------------------------------------------------------------------
     # Predictions

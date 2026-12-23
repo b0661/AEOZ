@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2026-12-23 07:37+0000\n"
-"PO-Revision-Date: 2026-12-23 07:37+0000\n"
+"POT-Creation-Date: 2026-12-23 15:19+0000\n"
+"PO-Revision-Date: 2026-12-23 15:19+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
@@ -71,7 +71,7 @@ msgstr ""
 msgid "Cache"
 msgstr ""
 
-#: aeoz/applications/aeozdash/admin.py
+#: aeoz/applications/aeozdash/admin.py aeoz/applications/aeozdash/runlog.py
 msgid "Configuration"
 msgstr ""
 
@@ -283,6 +283,7 @@ msgid "AEOZdash ignores the file and uses its defaults: {error}"
 msgstr ""
 
 #: aeoz/applications/aeozdash/adminaeozdashconfig.py aeoz/applications/aeozdash/admintranslations.py
+#: aeoz/applications/aeozdash/runlog.py
 msgid "Download"
 msgstr ""
 
@@ -826,7 +827,7 @@ msgstr ""
 msgid "Choose What's Shown"
 msgstr ""
 
-#: aeoz/applications/aeozdash/control.py
+#: aeoz/applications/aeozdash/control.py aeoz/applications/aeozdash/runlog.py
 msgid "running"
 msgstr ""
 
@@ -1344,78 +1345,6 @@ msgstr ""
 #, python-brace-format
 msgid "Energy Management Plan ({count})"
 msgstr ""
-
-#: aeoz/applications/aeozdash/plan.py
-#, python-brace-format
-msgid "Can not retrieve the parameter preparation log from {url}: {error}"
-msgstr ""
-
-#: aeoz/applications/aeozdash/plan.py
-msgid "Parameter Preparation Log"
-msgstr ""
-
-#: aeoz/applications/aeozdash/plan.py
-msgid ""
-"No preparation log: no optimization run has prepared its parameters yet, the latest run stopped "
-"before its preparation, or a run is preparing them now."
-msgstr ""
-
-#: aeoz/applications/aeozdash/plan.py
-#, python-brace-format
-msgid "{n} error"
-msgid_plural "{n} errors"
-msgstr[0] ""
-msgstr[1] ""
-
-#: aeoz/applications/aeozdash/plan.py
-#, python-brace-format
-msgid "{n} warning"
-msgid_plural "{n} warnings"
-msgstr[0] ""
-msgstr[1] ""
-
-#: aeoz/applications/aeozdash/plan.py
-#, python-brace-format
-msgid "Parameter Preparation Log ({errors}, {warnings})"
-msgstr ""
-
-#: aeoz/applications/aeozdash/plan.py
-#, python-brace-format
-msgid "{algorithm} run starting {run}."
-msgstr ""
-
-#: aeoz/applications/aeozdash/plan.py
-msgid ""
-"The parameter preparation met no problems: the optimization uses the configuration, measurements "
-"and forecasts as they are."
-msgstr ""
-
-#: aeoz/applications/aeozdash/plan.py
-msgid "Severity"
-msgstr ""
-
-#: aeoz/applications/aeozdash/plan.py
-msgid "Component"
-msgstr ""
-
-#: aeoz/applications/aeozdash/plan.py
-msgid "Parameter"
-msgstr ""
-
-#: aeoz/applications/aeozdash/plan.py
-msgid "Description"
-msgstr ""
-
-#: aeoz/applications/aeozdash/plan.py
-msgid "Consequence"
-msgstr ""
-
-#: aeoz/applications/aeozdash/plan.py
-#, python-brace-format
-msgid "{n} further problem was not listed: the log is full."
-msgid_plural "{n} further problems were not listed: the log is full."
-msgstr[0] ""
-msgstr[1] ""
 
 #: aeoz/applications/aeozdash/plan.py
 msgid "Instruction without id encountered. Can not handle"
@@ -2025,6 +1954,148 @@ msgstr ""
 msgid "No {label} profiles available."
 msgstr ""
 
+#: aeoz/applications/aeozdash/runlog.py
+#, python-brace-format
+msgid "Can not retrieve the run log from {url}: {error}"
+msgstr ""
+
+#: aeoz/applications/aeozdash/runlog.py
+msgid "completed"
+msgstr ""
+
+#: aeoz/applications/aeozdash/runlog.py
+msgid "failed"
+msgstr ""
+
+#: aeoz/applications/aeozdash/runlog.py
+msgid "aborted"
+msgstr ""
+
+#: aeoz/applications/aeozdash/runlog.py
+msgid "ok"
+msgstr ""
+
+#: aeoz/applications/aeozdash/runlog.py
+#, python-brace-format
+msgid "... {n} further frame"
+msgid_plural "... {n} further frames"
+msgstr[0] ""
+msgstr[1] ""
+
+#: aeoz/applications/aeozdash/runlog.py
+#, python-brace-format
+msgid "{run} run starting {start}."
+msgstr ""
+
+#: aeoz/applications/aeozdash/runlog.py
+#, python-brace-format
+msgid "{run} run from {start} to {end}."
+msgstr ""
+
+#: aeoz/applications/aeozdash/runlog.py
+msgid ""
+"The run met no problems: the optimization uses the configuration, measurements and forecasts as "
+"they are."
+msgstr ""
+
+#: aeoz/applications/aeozdash/runlog.py
+msgid "The run met no problems."
+msgstr ""
+
+#: aeoz/applications/aeozdash/runlog.py
+msgid "Severity"
+msgstr ""
+
+#: aeoz/applications/aeozdash/runlog.py
+msgid "Stage"
+msgstr ""
+
+#: aeoz/applications/aeozdash/runlog.py
+msgid "Component"
+msgstr ""
+
+#: aeoz/applications/aeozdash/runlog.py
+msgid "Parameter"
+msgstr ""
+
+#: aeoz/applications/aeozdash/runlog.py
+msgid "Description"
+msgstr ""
+
+#: aeoz/applications/aeozdash/runlog.py
+msgid "Consequence"
+msgstr ""
+
+#: aeoz/applications/aeozdash/runlog.py
+#, python-brace-format
+msgid "{n} further problem was not listed: the log is full."
+msgid_plural "{n} further problems were not listed: the log is full."
+msgstr[0] ""
+msgstr[1] ""
+
+#: aeoz/applications/aeozdash/runlog.py
+msgid "Stages"
+msgstr ""
+
+#: aeoz/applications/aeozdash/runlog.py aeoz/applications/aeozdash/wizard.py
+msgid "Start"
+msgstr ""
+
+#: aeoz/applications/aeozdash/runlog.py
+msgid "End"
+msgstr ""
+
+#: aeoz/applications/aeozdash/runlog.py
+msgid "Outcome"
+msgstr ""
+
+#: aeoz/applications/aeozdash/runlog.py
+msgid "Environment"
+msgstr ""
+
+#: aeoz/applications/aeozdash/runlog.py
+#, python-brace-format
+msgid "AEOZ {aeoz}, Python {python}, {os} {os_release}."
+msgstr ""
+
+#: aeoz/applications/aeozdash/runlog.py
+msgid ""
+"The configuration the run started with: private settings left out, secret values masked, date-"
+"times in UTC."
+msgstr ""
+
+#: aeoz/applications/aeozdash/runlog.py
+msgid "Run Log"
+msgstr ""
+
+#: aeoz/applications/aeozdash/runlog.py
+msgid "No run log: no run has started yet."
+msgstr ""
+
+#: aeoz/applications/aeozdash/runlog.py
+#, python-brace-format
+msgid "Run Log: {outcome} ({errors}, {warnings})"
+msgstr ""
+
+#: aeoz/applications/aeozdash/runlog.py
+#, python-brace-format
+msgid "{n} error"
+msgid_plural "{n} errors"
+msgstr[0] ""
+msgstr[1] ""
+
+#: aeoz/applications/aeozdash/runlog.py
+#, python-brace-format
+msgid "{n} warning"
+msgid_plural "{n} warnings"
+msgstr[0] ""
+msgstr[1] ""
+
+#: aeoz/applications/aeozdash/runlog.py
+#, python-brace-format
+msgid "Run {run_id}. Read the file before you share it."
+msgstr ""
+
 #: aeoz/applications/aeozdash/translationcoverage.py
 msgid "English is the source language, choose another one."
 msgstr ""
@@ -2069,10 +2140,6 @@ msgstr ""
 
 #: aeoz/applications/aeozdash/viewstate.py
 msgid "Configuration (read-only)"
-msgstr ""
-
-#: aeoz/applications/aeozdash/wizard.py
-msgid "Start"
 msgstr ""
 
 #: aeoz/applications/aeozdash/wizard.py

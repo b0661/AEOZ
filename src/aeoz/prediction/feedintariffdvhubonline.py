@@ -22,6 +22,7 @@ class FeedInTariffDvhubOnlineCommonSettings(SettingsBaseModel):
     base_url: str = Field(
         default="https://dvhub.online",
         json_schema_extra={
+            "diagnostics": "omit",
             "description": "Base URL of the dvhub.online price API.",
             "examples": ["https://dvhub.online"],
         },
@@ -29,6 +30,7 @@ class FeedInTariffDvhubOnlineCommonSettings(SettingsBaseModel):
     zone: str = Field(
         default="DE-LU",
         json_schema_extra={
+            "diagnostics": "omit",
             "description": "Bidding zone passed to the dvhub.online price API.",
             "examples": ["DE-LU"],
         },

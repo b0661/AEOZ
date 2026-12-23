@@ -17,7 +17,10 @@ class CacheCommonSettings(SettingsBaseModel):
     subpath: Optional[Path] = Field(
         default="cache",
         validate_default=True,
-        json_schema_extra={"description": "Sub-path for the EOS cache data directory."},
+        json_schema_extra={
+            "diagnostics": "omit",
+            "description": "Sub-path for the EOS cache data directory.",
+        },
     )
 
     cleanup_interval: float = Field(

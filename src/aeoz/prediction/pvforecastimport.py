@@ -23,6 +23,7 @@ class PVForecastImportCommonSettings(SettingsBaseModel):
     import_file_path: Optional[Union[str, Path]] = Field(
         default=None,
         json_schema_extra={
+            "diagnostics": "omit",
             "description": "Path to the file to import PV forecast data from.",
             "examples": [None, "/path/to/pvforecast.json"],
         },
@@ -31,6 +32,7 @@ class PVForecastImportCommonSettings(SettingsBaseModel):
     import_json: Optional[str] = Field(
         default=None,
         json_schema_extra={
+            "diagnostics": "omit",
             "description": "JSON string, dictionary of PV forecast value lists.",
             "examples": ['{"pvforecast_ac_power": [0, 8.05, 352.91]}'],
         },

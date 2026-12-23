@@ -1,16 +1,21 @@
 """Tests of the run log of an energy management run."""
 
 import asyncio
+import json
 import platform
+import re
 import time
+import typing
 from collections.abc import Mapping
+from pathlib import Path
 from typing import Any, Optional
 from unittest.mock import AsyncMock, Mock
 
 import pytest
 from loguru import logger
 
-from aeoz.config.config import ConfigEOS
+from aeoz.config.config import ConfigEOS, SettingsEOS
+from aeoz.config.configsecrets import MASK as SECRET_MASK
 from aeoz.core import ems as ems_module
 from aeoz.core import emsrunlog
 from aeoz.core.ems import EnergyManagement, PredictionUpdateError
@@ -20,9 +25,12 @@ from aeoz.core.emsrunlog import (
     RunEnvironment,
     RunLog,
     collect_run_issues,
+    config_snapshot,
+    is_private_setting,
     report_run_failure,
     report_run_issue,
 )
+from aeoz.core.pydantic import BaseModel
 from aeoz.core.version import __version__
 from aeoz.optimization.optimizer import RunClock
 from aeoz.optimization.preparationlog import report_preparation_issue
@@ -403,6 +411,220 @@ class TestRunEnvironment:
         )
 
 
+# Names of settings that may tell where or who the user is, or how to reach the installation.
+_PRIVATE_LOOKING = re.compile(
+    r"(^|_)(host|port|url|path|subpath|file|ip|serial|user|latitude|longitude|locale|timezone"
+    r"|region|zone|site|entity|ids?|name|label|alias|source|userhorizon|absences|json|sha256"
+    r"|assumptions|address|mac)($|_|s$)"
+)
+
+# Settings with a private-looking name that the snapshot keeps, and why.
+_PUBLIC_SETTINGS = {
+    # Identifiers of configured items, chosen in the configuration itself; the snapshot needs
+    # them to tie devices, zones and controllers together.
+    "BatteriesCommonSettings.device_id",
+    "InverterCommonSettings.device_id",
+    "InverterCommonSettings.battery_id",
+    "HomeApplianceCommonSettings.device_id",
+    "HeatSourceSettings.device_id",
+    "HeatSourceSettings.zone_ids",
+    "HeatPumpProfile.profile_id",
+    "HeatPumpOperatingPoint.point_id",
+    "ThermalZoneSettings.zone_id",
+    "ThermalZoneSettings.presence_area_id",
+    "ThermalTrackingSettings.zone_id",
+    "AirFanLevel.level_id",
+    "AirDistributionSettings.default_fan_level_id",
+    "SmaStpeSettings.battery_id",
+    # Modbus unit IDs and a SMARD data filter: protocol values, not addresses.
+    "SmaStpeSettings.unit_id",
+    "BydBatteryBoxSettings.unit_id",
+    "ElecPriceSMARDCommonSettings.filter_id",
+    # Physical quantities and keys whose names only contain a private-looking word.
+    "LoggingCommonSettings.file_level",
+    "HeatPumpConfiguration.source_temperature_c",
+    "HeatPumpConfiguration.source_temperature_measurement_key",
+    "HeatPumpDefrostSettings.frost_zone_full_below_c",
+    "HeatPumpDefrostSettings.frost_zone_end_c",
+    "WaterDistributionSettings.source_mass_flow_kg_per_s",
+    "ThermalTrackingSettings.source_max_age_seconds",
+}
+
+
+def _models_in(annotation: Any) -> typing.Iterator[type[BaseModel]]:
+    """The models an annotation refers to, also inside Optional, list, dict and unions."""
+    if typing.get_origin(annotation) is None:
+        if isinstance(annotation, type) and issubclass(annotation, BaseModel):
+            yield annotation
+        return
+    for argument in typing.get_args(annotation):
+        yield from _models_in(argument)
+
+
+def _unmarked_private_looking_settings() -> list[str]:
+    """The settings with a private-looking name that are neither marked nor known public."""
+    found: list[str] = []
+    seen: set[type[BaseModel]] = set()
+    pending: list[type[BaseModel]] = [SettingsEOS]
+    while pending:
+        model = pending.pop()
+        if model in seen:
+            continue
+        seen.add(model)
+        for name, field in model.model_fields.items():
+            if is_private_setting(field):
+                continue
+            nested = list(_models_in(field.annotation))
+            pending.extend(nested)
+            qualified = f"{model.__name__}.{name}"
+            if (
+                not nested
+                and _PRIVATE_LOOKING.search(name)
+                and qualified not in _PUBLIC_SETTINGS
+            ):
+                found.append(qualified)
+    return sorted(set(found))
+
+
+# Distinctive values of private and secret settings: none may appear in a snapshot.
+_PRIVATE_VALUES = {
+    "general/latitude": 47.123456,
+    "general/longitude": 9.654321,
+    "general/timezone_override": "Pacific/Chatham",
+    "ems/notify_url": "http://notify-private.example/hook",
+    "server/aeoz/host": "192.0.2.77",
+    "server/aeozdash/public_url": "https://dash-private.example",
+    "adapter/nodered/host": "192.0.2.79",
+    "adapter/homeassistant/config_entity_ids": {"x": "sensor.private_config"},
+    "adapter/homeassistant/load_emr_entity_ids": ["sensor.private_load"],
+    "adapter/control/controllers": {
+        "meter1": {"controller_type": "sma:energy-meter", "serial": 1357924680},
+        "inverter1": {
+            "controller_type": "sma:sunny-tripower-smart-energy",
+            "host": "192.0.2.78",
+            "battery_id": "battery1",
+            "grid_power_key": "meter1:grid_net_w",
+        },
+    },
+    "elecprice/tibber/home_id": "home-private-4711",
+    "elecprice/tibber/access_token": "token-private-0815",
+    "pvforecast/solcast/site_id": "site-private-2468",
+    "pvforecast/solcast/api_key": "apikey-private-1357",
+    "pvforecast/homeassistant/base_url": "http://ha-private.example:8123",
+    "pvforecast/homeassistant/entity_id": "sensor.private_pv",
+    "pvforecast/planes": [
+        {"name": "garage-roof-private", "userhorizon": [11.1111, 22.2222]},
+    ],
+    "presence/absences": [
+        {"start": "2026-12-24T08:00:00+01:00", "label": "holiday-private"},
+    ],
+}
+
+
+# The texts of ``_PRIVATE_VALUES`` that tell something private.
+_PRIVATE_TEXTS = (
+    "47.123456",
+    "9.654321",
+    "Pacific/Chatham",
+    "notify-private",
+    "192.0.2.77",
+    "dash-private",
+    "192.0.2.79",
+    "sensor.private_config",
+    "sensor.private_load",
+    "1357924680",
+    "192.0.2.78",
+    "home-private-4711",
+    "token-private-0815",
+    "site-private-2468",
+    "apikey-private-1357",
+    "ha-private",
+    "sensor.private_pv",
+    "garage-roof-private",
+    "11.1111",
+    "holiday-private",
+)
+
+class TestConfigSnapshot:
+    """The configuration a run log keeps: no private settings, no secrets."""
+
+    def test_every_private_looking_setting_is_classified(self) -> None:
+        # A new setting with a private-looking name gets the marker
+        # json_schema_extra={"diagnostics": "omit"}, or goes into _PUBLIC_SETTINGS with a reason.
+        assert _unmarked_private_looking_settings() == []
+
+    def test_private_and_secret_values_never_appear(
+        self, config_eos: ConfigEOS, tmp_path: Path
+    ) -> None:
+        for path, value in _PRIVATE_VALUES.items():
+            config_eos.set_nested_value(path, value)
+        import_file = tmp_path / "prices-private.json"
+        import_file.write_text("{}", encoding="utf-8")
+        config_eos.set_nested_value("elecprice/elecpriceimport/import_file_path", import_file)
+        snapshot = config_snapshot(config_eos)
+        assert snapshot is not None
+        text = json.dumps(snapshot)
+        assert [leak for leak in (*_PRIVATE_TEXTS, "prices-private") if leak in text] == []
+
+    def test_marked_settings_are_left_out(self, config_eos: ConfigEOS) -> None:
+        for path, value in _PRIVATE_VALUES.items():
+            config_eos.set_nested_value(path, value)
+        snapshot = config_snapshot(config_eos)
+        assert snapshot is not None
+        assert "latitude" not in snapshot["general"]
+        assert "host" not in snapshot["server"]["aeoz"]
+        assert "absences" not in snapshot["presence"]
+        assert "home_id" not in snapshot["elecprice"]["tibber"]
+        # Inside dicts and lists of models: the rest of the item stays.
+        controllers = snapshot["adapter"]["control"]["controllers"]
+        assert "serial" not in controllers["meter1"]
+        assert "host" not in controllers["inverter1"]
+        assert controllers["inverter1"]["battery_id"] == "battery1"
+        plane = snapshot["pvforecast"]["planes"][0]
+        assert "name" not in plane and "userhorizon" not in plane
+        assert "peakpower" in plane
+        # Kept: what explains the run.
+        assert snapshot["optimization"]["algorithm"] == config_eos.optimization.algorithm
+
+    def test_secrets_are_masked(self, config_eos: ConfigEOS) -> None:
+        config_eos.set_nested_value("elecprice/tibber/access_token", "token-private-0815")
+        snapshot = config_snapshot(config_eos)
+        assert snapshot is not None
+        assert snapshot["elecprice"]["tibber"]["access_token"] == SECRET_MASK
+
+    def test_device_date_times_are_in_utc(self, config_eos: ConfigEOS) -> None:
+        config_eos.set_nested_value("general/timezone_override", "Europe/Berlin")
+        config_eos.set_nested_value(
+            "devices/home_appliances",
+            {"washer": {"deadline_datetime": "2026-09-16T07:30:00+02:00"}},
+        )
+        snapshot = config_snapshot(config_eos)
+        assert snapshot is not None
+        deadline = snapshot["devices"]["home_appliances"]["washer"]["deadline_datetime"]
+        assert to_datetime(deadline).offset == 0
+        assert to_datetime(deadline, in_timezone="UTC").format("HH:mm") == "05:30"
+
+    def test_no_computed_settings(self, config_eos: ConfigEOS) -> None:
+        snapshot = config_snapshot(config_eos)
+        assert snapshot is not None
+        assert "timezone" not in snapshot["general"]
+        assert "config_file_path" not in snapshot["general"]
+
+    def test_a_failing_snapshot_is_none_and_warned(
+        self, config_eos: ConfigEOS, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        def fail(*args: Any, **kwargs: Any) -> dict[str, Any]:
+            raise RuntimeError("dump failed")
+
+        monkeypatch.setattr(type(config_eos), "model_dump", fail)
+        log = _log()
+        with collect_run_issues(log):
+            assert config_snapshot(config_eos) is None
+        assert [(i.severity, i.message) for i in log.issues] == [
+            ("WARNING", "Run log configuration snapshot not taken: dump failed")
+        ]
+
+
 class StubOptimizer:
     """An optimizer whose preparation reports one problem and logs one warning."""
 
@@ -520,6 +742,9 @@ class TestEnergyManagementRunLog:
             (OPTIMIZATION, "WARNING", __name__, "Solver did not converge"),
         ]
         assert log.failures == []
+        # The configuration the run started with, without private settings.
+        assert log.config is not None and "latitude" not in log.config["general"]
+        assert log.config["optimization"]["algorithm"] == "GENETIC"
         # Published when the run starts.
         assert optimizer.log_during_run is log
         assert EnergyManagement.stage() == EnergyManagementStage.IDLE
@@ -660,6 +885,7 @@ class TestEnergyManagementRunLog:
         log = EnergyManagement.run_log()
         assert log is not None and (log.mode, log.outcome) == (PREDICT, "completed")
         assert _stages(log) == [(FORECAST, "ok")]
+        assert log.config is not None and "general" in log.config
         with pytest.raises(PredictionUpdateError):
             await stub_ems.update_prediction_provider("Provider")
         log = EnergyManagement.run_log()

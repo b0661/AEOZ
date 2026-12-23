@@ -17,7 +17,12 @@ from aeoz.core.coreabc import (
 )
 from aeoz.core.emplan import EnergyManagementPlan
 from aeoz.core.emsettings import EnergyManagementMode, EnergyManagementStage
-from aeoz.core.emsrunlog import RunLog, collect_run_issues, report_run_failure
+from aeoz.core.emsrunlog import (
+    RunLog,
+    collect_run_issues,
+    config_snapshot,
+    report_run_failure,
+)
 from aeoz.core.pydantic import PydanticBaseModel, computed_field
 from aeoz.optimization.optimization import (
     OptimizationAlgorithm,
@@ -276,6 +281,7 @@ class EnergyManagement(
             run_log = RunLog(mode=EnergyManagementMode.PREDICTION, start_datetime=start)
             EnergyManagement._publish_run_log(run_log)
             with collect_run_issues(run_log):
+                run_log.config = config_snapshot(self.config)
                 EnergyManagement._enter_stage(run_log, EnergyManagementStage.FORECAST_RETRIEVAL)
                 try:
                     # The results of the last run may depend on the former data.
@@ -382,6 +388,7 @@ class EnergyManagement(
             )
             EnergyManagement._publish_run_log(run_log)
             with collect_run_issues(run_log):
+                run_log.config = config_snapshot(self.config)
                 try:
                     # Through the class: tests run ``run()`` on a stand-in energy management.
                     result = await EnergyManagement._run_stages(

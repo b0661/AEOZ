@@ -8,7 +8,7 @@
       "name": "Apache 2.0",
       "url": "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
-    "version": "v0.4.0.dev2612231090702017"
+    "version": "v0.4.0.dev2612231247273942"
   },
   "paths": {
     "/v1/measurement/battery-capacity/{battery_id}": {
@@ -4291,7 +4291,8 @@
             "examples": [
               "127.0.0.1",
               "localhost"
-            ]
+            ],
+            "diagnostics": "omit"
           },
           "port": {
             "type": "integer",
@@ -4300,7 +4301,8 @@
             "default": 8603,
             "examples": [
               8603
-            ]
+            ],
+            "diagnostics": "omit"
           },
           "verbose": {
             "anyOf": [
@@ -4351,7 +4353,8 @@
             "examples": [
               null,
               "user"
-            ]
+            ],
+            "diagnostics": "omit"
           },
           "reload": {
             "anyOf": [
@@ -4393,7 +4396,8 @@
             "examples": [
               null,
               "198.51.100.10"
-            ]
+            ],
+            "diagnostics": "omit"
           }
         },
         "type": "object",
@@ -4410,7 +4414,8 @@
             "examples": [
               "127.0.0.1",
               "localhost"
-            ]
+            ],
+            "diagnostics": "omit"
           },
           "port": {
             "type": "integer",
@@ -4419,7 +4424,8 @@
             "default": 8604,
             "examples": [
               8604
-            ]
+            ],
+            "diagnostics": "omit"
           },
           "public_url": {
             "anyOf": [
@@ -4434,7 +4440,8 @@
             "description": "Public AEOZdash base URL for redirects and error-page links, including an optional proxy path prefix. Set this for reverse proxies or mapped ports; it does not change the bind address. Without it, direct access uses the request host and AEOZdash port. Raw forwarded headers are not used.",
             "examples": [
               "https://energy.example.com/dashboard"
-            ]
+            ],
+            "diagnostics": "omit"
           }
         },
         "type": "object",
@@ -4735,7 +4742,8 @@
                 "type": "null"
               }
             ],
-            "description": "Last explicitly stored capacity estimate; does not override the effective nominal capacity."
+            "description": "Last explicitly stored capacity estimate; does not override the effective nominal capacity.",
+            "diagnostics": "omit"
           },
           "battery_profile": {
             "type": "string",
@@ -5293,7 +5301,8 @@
                 "type": "null"
               }
             ],
-            "description": "Last explicitly stored capacity estimate; does not override the effective nominal capacity."
+            "description": "Last explicitly stored capacity estimate; does not override the effective nominal capacity.",
+            "diagnostics": "omit"
           },
           "battery_profile": {
             "type": "string",
@@ -6415,7 +6424,8 @@
             "description": "Host name or IP address of the battery management unit (BMU). Its fixed Ethernet address is 192.168.16.254; EOS needs a route to 192.168.16.0/24 or a forwarded address.",
             "examples": [
               "192.168.16.254"
-            ]
+            ],
+            "diagnostics": "omit"
           },
           "port": {
             "type": "integer",
@@ -6426,7 +6436,8 @@
             "default": 8080,
             "examples": [
               8080
-            ]
+            ],
+            "diagnostics": "omit"
           },
           "unit_id": {
             "type": "integer",
@@ -6547,7 +6558,8 @@
             "description": "Host name or IP address of the battery management unit (BMU). Its fixed Ethernet address is 192.168.16.254; EOS needs a route to 192.168.16.0/24 or a forwarded address.",
             "examples": [
               "192.168.16.254"
-            ]
+            ],
+            "diagnostics": "omit"
           },
           "port": {
             "type": "integer",
@@ -6558,7 +6570,8 @@
             "default": 8080,
             "examples": [
               8080
-            ]
+            ],
+            "diagnostics": "omit"
           },
           "unit_id": {
             "type": "integer",
@@ -6665,7 +6678,8 @@
             ],
             "title": "Subpath",
             "description": "Sub-path for the EOS cache data directory.",
-            "default": "cache"
+            "default": "cache",
+            "diagnostics": "omit"
           },
           "cleanup_interval": {
             "type": "number",
@@ -8740,7 +8754,8 @@
             "examples": [
               null,
               "/path/to/prices.json"
-            ]
+            ],
+            "diagnostics": "omit"
           },
           "import_json": {
             "anyOf": [
@@ -8755,7 +8770,8 @@
             "description": "JSON string, dictionary of electricity fee forecast value lists.",
             "examples": [
               "{\"elecfee_consumption_amt_wh\": [0.0003384, 0.0003318, 0.0003284]}"
-            ]
+            ],
+            "diagnostics": "omit"
           }
         },
         "type": "object",
@@ -8880,7 +8896,8 @@
             "default": "DE-LU",
             "examples": [
               "AT"
-            ]
+            ],
+            "diagnostics": "omit"
           }
         },
         "type": "object",
@@ -8961,7 +8978,8 @@
             "examples": [
               null,
               "/path/to/prices.json"
-            ]
+            ],
+            "diagnostics": "omit"
           },
           "import_json": {
             "anyOf": [
@@ -8976,7 +8994,8 @@
             "description": "JSON string, dictionary of electricity price forecast value lists.",
             "examples": [
               "{\"elecprice_marketprice_wh\": [0.0003384, 0.0003318, 0.0003284]}"
-            ]
+            ],
+            "diagnostics": "omit"
           }
         },
         "type": "object",
@@ -9003,7 +9022,8 @@
             "default": "DE",
             "examples": [
               "DE"
-            ]
+            ],
+            "diagnostics": "omit"
           }
         },
         "type": "object",
@@ -9040,7 +9060,8 @@
             "description": "Optional Tibber home id. If omitted, the first home with a subscription is used.",
             "examples": [
               "00000000-0000-0000-0000-000000000000"
-            ]
+            ],
+            "diagnostics": "omit"
           }
         },
         "type": "object",
@@ -9302,7 +9323,8 @@
             "examples": [
               null,
               "http://127.0.0.1:8080/api/eos/solution-ready"
-            ]
+            ],
+            "diagnostics": "omit"
           }
         },
         "type": "object",
@@ -9349,7 +9371,8 @@
             "examples": [
               null,
               "http://127.0.0.1:8080/api/eos/solution-ready"
-            ]
+            ],
+            "diagnostics": "omit"
           },
           "modes": {
             "items": {
@@ -9902,7 +9925,8 @@
             "default": "https://dvhub.online",
             "examples": [
               "https://dvhub.online"
-            ]
+            ],
+            "diagnostics": "omit"
           },
           "zone": {
             "type": "string",
@@ -9911,7 +9935,8 @@
             "default": "DE-LU",
             "examples": [
               "DE-LU"
-            ]
+            ],
+            "diagnostics": "omit"
           }
         },
         "type": "object",
@@ -9926,7 +9951,8 @@
             "default": "DE-LU",
             "examples": [
               "DE-LU"
-            ]
+            ],
+            "diagnostics": "omit"
           }
         },
         "type": "object",
@@ -10007,7 +10033,8 @@
             "examples": [
               null,
               "/path/to/feedintariff.json"
-            ]
+            ],
+            "diagnostics": "omit"
           },
           "import_json": {
             "anyOf": [
@@ -10022,7 +10049,8 @@
             "description": "JSON string, dictionary of feed in tariff forecast value lists.",
             "examples": [
               "{\"fead_in_tariff_wh\": [0.000078, 0.000078, 0.000023]}"
-            ]
+            ],
+            "diagnostics": "omit"
           }
         },
         "type": "object",
@@ -10111,7 +10139,8 @@
             "type": "string",
             "format": "path",
             "title": "Data Folder Path",
-            "description": "Path to EOS data folder."
+            "description": "Path to EOS data folder.",
+            "diagnostics": "omit"
           },
           "data_output_subpath": {
             "anyOf": [
@@ -10125,7 +10154,8 @@
             ],
             "title": "Data Output Subpath",
             "description": "Sub-path for the EOS output data folder.",
-            "default": "output"
+            "default": "output",
+            "diagnostics": "omit"
           },
           "latitude": {
             "anyOf": [
@@ -10140,7 +10170,8 @@
             ],
             "title": "Latitude",
             "description": "Latitude in decimal degrees between -90 and 90. North is positive (ISO 19115) (\u00b0)",
-            "default": 52.52
+            "default": 52.52,
+            "diagnostics": "omit"
           },
           "longitude": {
             "anyOf": [
@@ -10155,7 +10186,8 @@
             ],
             "title": "Longitude",
             "description": "Longitude in decimal degrees within -180 to 180 (\u00b0)",
-            "default": 13.405
+            "default": 13.405,
+            "diagnostics": "omit"
           },
           "timezone_override": {
             "anyOf": [
@@ -10171,7 +10203,8 @@
             "examples": [
               null,
               "Europe/Berlin"
-            ]
+            ],
+            "diagnostics": "omit"
           }
         },
         "type": "object",
@@ -10218,7 +10251,8 @@
             "type": "string",
             "format": "path",
             "title": "Data Folder Path",
-            "description": "Path to EOS data folder."
+            "description": "Path to EOS data folder.",
+            "diagnostics": "omit"
           },
           "data_output_subpath": {
             "anyOf": [
@@ -10232,7 +10266,8 @@
             ],
             "title": "Data Output Subpath",
             "description": "Sub-path for the EOS output data folder.",
-            "default": "output"
+            "default": "output",
+            "diagnostics": "omit"
           },
           "latitude": {
             "anyOf": [
@@ -10247,7 +10282,8 @@
             ],
             "title": "Latitude",
             "description": "Latitude in decimal degrees between -90 and 90. North is positive (ISO 19115) (\u00b0)",
-            "default": 52.52
+            "default": 52.52,
+            "diagnostics": "omit"
           },
           "longitude": {
             "anyOf": [
@@ -10262,7 +10298,8 @@
             ],
             "title": "Longitude",
             "description": "Longitude in decimal degrees within -180 to 180 (\u00b0)",
-            "default": 13.405
+            "default": 13.405,
+            "diagnostics": "omit"
           },
           "timezone_override": {
             "anyOf": [
@@ -10278,7 +10315,8 @@
             "examples": [
               null,
               "Europe/Berlin"
-            ]
+            ],
+            "diagnostics": "omit"
           },
           "timezone": {
             "anyOf": [
@@ -15212,7 +15250,8 @@
           "source": {
             "type": "string",
             "minLength": 1,
-            "title": "Source"
+            "title": "Source",
+            "diagnostics": "omit"
           },
           "quality_flags": {
             "items": {
@@ -15354,7 +15393,8 @@
           "source": {
             "type": "string",
             "minLength": 1,
-            "title": "Source"
+            "title": "Source",
+            "diagnostics": "omit"
           },
           "quality": {
             "type": "string",
@@ -15376,7 +15416,8 @@
                 "type": "null"
               }
             ],
-            "title": "Source Sha256"
+            "title": "Source Sha256",
+            "diagnostics": "omit"
           },
           "electric_power_basis": {
             "type": "string",
@@ -15394,7 +15435,8 @@
             },
             "type": "array",
             "title": "Assumptions",
-            "default": []
+            "default": [],
+            "diagnostics": "omit"
           }
         },
         "additionalProperties": false,
@@ -16236,7 +16278,8 @@
               {
                 "devices/batteries/battery1/profile_adjustment/nominal_capacity_wh": "sensor.battery1_capacity"
               }
-            ]
+            ],
+            "diagnostics": "omit"
           },
           "load_emr_entity_ids": {
             "anyOf": [
@@ -16260,7 +16303,8 @@
                 "sensor.load_emr1_kwh",
                 "sensor.load_emr2_kwh"
               ]
-            ]
+            ],
+            "diagnostics": "omit"
           },
           "grid_export_emr_entity_ids": {
             "anyOf": [
@@ -16280,7 +16324,8 @@
               [
                 "sensor.grid_export_energy_total_kwh"
               ]
-            ]
+            ],
+            "diagnostics": "omit"
           },
           "grid_import_emr_entity_ids": {
             "anyOf": [
@@ -16300,7 +16345,8 @@
               [
                 "sensor.grid_import_energy_total_kwh"
               ]
-            ]
+            ],
+            "diagnostics": "omit"
           },
           "pv_production_emr_entity_ids": {
             "anyOf": [
@@ -16324,7 +16370,8 @@
                 "sensor.pv_emr1_kwh",
                 "sensor.pv_emr2_kwh"
               ]
-            ]
+            ],
+            "diagnostics": "omit"
           },
           "device_measurement_entity_ids": {
             "anyOf": [
@@ -16345,7 +16392,8 @@
                 "battery1-soc-factor": "sensor.battery1_soc_factor",
                 "ev11-soc-factor": "sensor.ev11_soc_factor"
               }
-            ]
+            ],
+            "diagnostics": "omit"
           },
           "device_instruction_entity_ids": {
             "anyOf": [
@@ -16365,7 +16413,8 @@
               [
                 "sensor.eos_battery1"
               ]
-            ]
+            ],
+            "diagnostics": "omit"
           },
           "solution_entity_ids": {
             "anyOf": [
@@ -16385,7 +16434,8 @@
               [
                 "sensor.eos_battery1_idle_mode_mode"
               ]
-            ]
+            ],
+            "diagnostics": "omit"
           }
         },
         "type": "object",
@@ -16412,7 +16462,8 @@
               {
                 "devices/batteries/battery1/profile_adjustment/nominal_capacity_wh": "sensor.battery1_capacity"
               }
-            ]
+            ],
+            "diagnostics": "omit"
           },
           "load_emr_entity_ids": {
             "anyOf": [
@@ -16436,7 +16487,8 @@
                 "sensor.load_emr1_kwh",
                 "sensor.load_emr2_kwh"
               ]
-            ]
+            ],
+            "diagnostics": "omit"
           },
           "grid_export_emr_entity_ids": {
             "anyOf": [
@@ -16456,7 +16508,8 @@
               [
                 "sensor.grid_export_energy_total_kwh"
               ]
-            ]
+            ],
+            "diagnostics": "omit"
           },
           "grid_import_emr_entity_ids": {
             "anyOf": [
@@ -16476,7 +16529,8 @@
               [
                 "sensor.grid_import_energy_total_kwh"
               ]
-            ]
+            ],
+            "diagnostics": "omit"
           },
           "pv_production_emr_entity_ids": {
             "anyOf": [
@@ -16500,7 +16554,8 @@
                 "sensor.pv_emr1_kwh",
                 "sensor.pv_emr2_kwh"
               ]
-            ]
+            ],
+            "diagnostics": "omit"
           },
           "device_measurement_entity_ids": {
             "anyOf": [
@@ -16521,7 +16576,8 @@
                 "battery1-soc-factor": "sensor.battery1_soc_factor",
                 "ev11-soc-factor": "sensor.ev11_soc_factor"
               }
-            ]
+            ],
+            "diagnostics": "omit"
           },
           "device_instruction_entity_ids": {
             "anyOf": [
@@ -16541,7 +16597,8 @@
               [
                 "sensor.eos_battery1"
               ]
-            ]
+            ],
+            "diagnostics": "omit"
           },
           "solution_entity_ids": {
             "anyOf": [
@@ -16561,7 +16618,8 @@
               [
                 "sensor.eos_battery1_idle_mode_mode"
               ]
-            ]
+            ],
+            "diagnostics": "omit"
           },
           "homeassistant_entity_ids": {
             "items": {
@@ -17771,7 +17829,8 @@
             "examples": [
               null,
               "/path/to/yearly_load.json"
-            ]
+            ],
+            "diagnostics": "omit"
           },
           "import_json": {
             "anyOf": [
@@ -17786,7 +17845,8 @@
             "description": "JSON string, dictionary of load forecast value lists.",
             "examples": [
               "{\"loadforecast_power_w\": [676.71, 876.19, 527.13]}"
-            ]
+            ],
+            "diagnostics": "omit"
           }
         },
         "type": "object",
@@ -17811,7 +17871,8 @@
             "default": 12345,
             "examples": [
               12345
-            ]
+            ],
+            "diagnostics": "omit"
           }
         },
         "type": "object",
@@ -18424,7 +18485,8 @@
             "examples": [
               "127.0.0.1",
               "localhost"
-            ]
+            ],
+            "diagnostics": "omit"
           },
           "port": {
             "anyOf": [
@@ -18440,7 +18502,8 @@
             "default": 1880,
             "examples": [
               1880
-            ]
+            ],
+            "diagnostics": "omit"
           }
         },
         "type": "object",
@@ -21570,7 +21633,8 @@
             "default": "sensor.pv_forecast",
             "examples": [
               "sensor.pv1_power_now"
-            ]
+            ],
+            "diagnostics": "omit"
           },
           "attribute": {
             "type": "string",
@@ -21626,7 +21690,8 @@
             "description": "Base URL of the Home Assistant instance. Only required when EOS is not running as a Home Assistant add-on (no SUPERVISOR_TOKEN available).",
             "examples": [
               "http://homeassistant.local:8123"
-            ]
+            ],
+            "diagnostics": "omit"
           },
           "token": {
             "anyOf": [
@@ -21668,7 +21733,8 @@
             "examples": [
               null,
               "/path/to/pvforecast.json"
-            ]
+            ],
+            "diagnostics": "omit"
           },
           "import_json": {
             "anyOf": [
@@ -21683,7 +21749,8 @@
             "description": "JSON string, dictionary of PV forecast value lists.",
             "examples": [
               "{\"pvforecast_ac_power\": [0, 8.05, 352.91]}"
-            ]
+            ],
+            "diagnostics": "omit"
           }
         },
         "type": "object",
@@ -21720,7 +21787,8 @@
             "description": "pvnode.com site id of the saved plant ('Anlagen-ID'). When set, the saved (possibly calibrated) site is used. Leave empty to send the configured pvforecast.planes inline instead.",
             "examples": [
               "abcd-1234"
-            ]
+            ],
+            "diagnostics": "omit"
           },
           "forecast_days": {
             "type": "integer",
@@ -21753,7 +21821,8 @@
             "description": "Readable PV string name.",
             "examples": [
               null
-            ]
+            ],
+            "diagnostics": "omit"
           },
           "measurement_key": {
             "anyOf": [
@@ -21924,7 +21993,8 @@
                 15.0,
                 25.0
               ]
-            ]
+            ],
+            "diagnostics": "omit"
           },
           "peakpower": {
             "anyOf": [
@@ -22150,7 +22220,8 @@
             "default": "",
             "examples": [
               "abcd-1234-efgh-5678"
-            ]
+            ],
+            "diagnostics": "omit"
           }
         },
         "type": "object",
@@ -22175,7 +22246,8 @@
             "default": 12345,
             "examples": [
               12345
-            ]
+            ],
+            "diagnostics": "omit"
           }
         },
         "type": "object",
@@ -22424,7 +22496,8 @@
             "type": "array",
             "maxItems": 32,
             "title": "Absences",
-            "description": "Reported absences (from/until); they beat the learned presence pattern."
+            "description": "Reported absences (from/until); they beat the learned presence pattern.",
+            "diagnostics": "omit"
           },
           "absence_return_hold_minutes": {
             "type": "integer",
@@ -22986,6 +23059,19 @@
             "$ref": "#/components/schemas/RunEnvironment",
             "description": "Versions of the software that ran the run."
           },
+          "config": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Config",
+            "description": "The configuration the run started with: private settings (location, paths, hosts, URLs, entity and site IDs, ...) left out, secret values masked, date-times in UTC. None if it could not be taken."
+          },
           "stages": {
             "items": {
               "$ref": "#/components/schemas/RunStage"
@@ -23429,7 +23515,8 @@
             "description": "Serial number of the SMA Energy Meter. Telegrams of other meters are ignored.",
             "examples": [
               1900123456
-            ]
+            ],
+            "diagnostics": "omit"
           },
           "interface_ip": {
             "type": "string",
@@ -23439,7 +23526,8 @@
             "examples": [
               "0.0.0.0",
               "192.168.1.10"
-            ]
+            ],
+            "diagnostics": "omit"
           },
           "rejoin_after": {
             "type": "number",
@@ -23498,7 +23586,8 @@
             "description": "Serial number of the SMA Energy Meter. Telegrams of other meters are ignored.",
             "examples": [
               1900123456
-            ]
+            ],
+            "diagnostics": "omit"
           },
           "interface_ip": {
             "type": "string",
@@ -23508,7 +23597,8 @@
             "examples": [
               "0.0.0.0",
               "192.168.1.10"
-            ]
+            ],
+            "diagnostics": "omit"
           },
           "rejoin_after": {
             "type": "number",
@@ -23669,7 +23759,8 @@
             "description": "Host name or IP address of the inverter (Modbus TCP).",
             "examples": [
               "192.168.178.6"
-            ]
+            ],
+            "diagnostics": "omit"
           },
           "port": {
             "type": "integer",
@@ -23680,7 +23771,8 @@
             "default": 502,
             "examples": [
               502
-            ]
+            ],
+            "diagnostics": "omit"
           },
           "unit_id": {
             "type": "integer",
@@ -23801,7 +23893,8 @@
             "description": "Host name or IP address of the inverter (Modbus TCP).",
             "examples": [
               "192.168.178.6"
-            ]
+            ],
+            "diagnostics": "omit"
           },
           "port": {
             "type": "integer",
@@ -23812,7 +23905,8 @@
             "default": 502,
             "examples": [
               502
-            ]
+            ],
+            "diagnostics": "omit"
           },
           "unit_id": {
             "type": "integer",
@@ -25134,7 +25228,8 @@
             "description": "Locale used to parse weekday names in `day_of_week` when given as string. If not set, Pendulum's default locale is used. Examples: 'en', 'de', 'fr', etc.",
             "examples": [
               null
-            ]
+            ],
+            "diagnostics": "omit"
           }
         },
         "type": "object",
@@ -25243,7 +25338,8 @@
             "description": "Locale used to parse weekday names in `day_of_week` when given as string. If not set, Pendulum's default locale is used. Examples: 'en', 'de', 'fr', etc.",
             "examples": [
               null
-            ]
+            ],
+            "diagnostics": "omit"
           }
         },
         "type": "object",
@@ -25427,7 +25523,8 @@
             "description": "Locale used to parse weekday names in `day_of_week` when given as string. If not set, Pendulum's default locale is used. Examples: 'en', 'de', 'fr', etc.",
             "examples": [
               null
-            ]
+            ],
+            "diagnostics": "omit"
           },
           "value": {
             "anyOf": [
@@ -25552,7 +25649,8 @@
             "description": "Locale used to parse weekday names in `day_of_week` when given as string. If not set, Pendulum's default locale is used. Examples: 'en', 'de', 'fr', etc.",
             "examples": [
               null
-            ]
+            ],
+            "diagnostics": "omit"
           },
           "value": {
             "anyOf": [
@@ -25915,7 +26013,8 @@
             "examples": [
               null,
               "/path/to/weather_data.json"
-            ]
+            ],
+            "diagnostics": "omit"
           },
           "import_json": {
             "anyOf": [
@@ -25930,7 +26029,8 @@
             "description": "JSON string, dictionary of weather forecast value lists.",
             "examples": [
               "{\"weather_temp_air\": [18.3, 17.8, 16.9]}"
-            ]
+            ],
+            "diagnostics": "omit"
           }
         },
         "type": "object",

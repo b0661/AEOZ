@@ -1070,6 +1070,7 @@ class BydBatteryBoxSettings(ControllerBaseSettings):
     )
     host: str = Field(
         json_schema_extra={
+            "diagnostics": "omit",
             "description": (
                 "Host name or IP address of the battery management unit (BMU). Its fixed "
                 "Ethernet address is 192.168.16.254; EOS needs a route to 192.168.16.0/24 or a "
@@ -1083,6 +1084,7 @@ class BydBatteryBoxSettings(ControllerBaseSettings):
         ge=1,
         le=65535,
         json_schema_extra={
+            "diagnostics": "omit",
             "description": "TCP port of the BMU (Modbus RTU over TCP).",
             "examples": [BYD_PORT],
         },

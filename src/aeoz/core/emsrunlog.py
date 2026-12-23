@@ -5,6 +5,7 @@ application log or the user's configuration at hand:
 
 - the run: run ID, start and end, algorithm and outcome,
 - the environment: AEOZ, Python and operating system version,
+- the configuration the run started with, without private settings and with secrets masked,
 - the stages the run went through, each with its outcome,
 - the issues: problems the parameter preparation reported, and any other warning or error
   logged during the run, each with the stage it happened in,
@@ -14,7 +15,10 @@ application log or the user's configuration at hand:
 Recording never raises: the run log must not stop a run. The log is served by an
 unauthenticated REST API and may be shared by its user: secrets in its texts (passwords of
 URLs, tokens and API keys in ``key=value`` form, bearer tokens) are masked, texts are cut to
-``MAX_TEXT_LENGTH``, and the number of issues, failures and frames is bounded.
+``MAX_TEXT_LENGTH``, and the number of issues, failures and frames is bounded. The
+configuration snapshot leaves out every setting whose field is marked private with
+``json_schema_extra={"diagnostics": "omit"}`` (location, paths, hosts, URLs, entity and site
+IDs, ...) and masks the values of secret settings.
 
 - Code that reports a problem calls ``report_run_issue()``; optimizers use
   ``aeoz.optimization.preparationlog.report_preparation_issue()``.
@@ -33,22 +37,36 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from pathlib import Path
 from traceback import walk_tb
-from typing import TYPE_CHECKING, Literal, Optional
+from typing import TYPE_CHECKING, Any, Literal, Optional
 from uuid import UUID, uuid4
 
 from loguru import logger
 
+from aeoz.config.configsecrets import redact
 from aeoz.core.emsettings import EnergyManagementMode, EnergyManagementStage
-from aeoz.core.pydantic import Field, PrivateAttr, PydanticBaseModel, computed_field
+from aeoz.core.pydantic import (
+    BaseModel,
+    Field,
+    PrivateAttr,
+    PydanticBaseModel,
+    computed_field,
+)
 from aeoz.core.version import __version__
 from aeoz.utils.datetimeutil import DateTime, to_datetime
 
 if TYPE_CHECKING:
     from loguru import Record
 
+    from aeoz.config.config import ConfigEOS
+
 RunSeverity = Literal["WARNING", "ERROR"]
 RunOutcome = Literal["running", "completed", "failed", "aborted"]
 RunStageOutcome = Literal["running", "ok", "failed"]
+
+# Marker of a private setting: ``json_schema_extra={DIAGNOSTICS: OMIT}`` on its field keeps it
+# out of the configuration snapshot of a run log.
+DIAGNOSTICS = "diagnostics"
+OMIT = "omit"
 
 # Longest text kept in an entry; longer texts are cut, so large values do not fill the log.
 MAX_TEXT_LENGTH = 500
@@ -329,6 +347,16 @@ class RunLog(PydanticBaseModel):
         default_factory=RunEnvironment.current,
         json_schema_extra={"description": "Versions of the software that ran the run."},
     )
+    config: Optional[dict[str, Any]] = Field(
+        default=None,
+        json_schema_extra={
+            "description": (
+                "The configuration the run started with: private settings (location, paths, "
+                "hosts, URLs, entity and site IDs, ...) left out, secret values masked, "
+                "date-times in UTC. None if it could not be taken."
+            ),
+        },
+    )
     stages: list[RunStage] = Field(
         default_factory=list,
         json_schema_extra={"description": "The stages of the run, in the order entered."},
@@ -446,6 +474,78 @@ class RunLog(PydanticBaseModel):
             self.outcome = outcome
         except Exception as exc:  # recording never fails the run
             logger.debug("Run log not closed: {}", exc)
+
+
+def is_private_setting(field: Any) -> bool:
+    """Whether a settings field is marked private: kept out of the configuration snapshot.
+
+    Args:
+        field: The ``FieldInfo`` of a field of a settings model.
+
+    Returns:
+        True if the field's ``json_schema_extra`` holds ``{"diagnostics": "omit"}``.
+    """
+    extra = getattr(field, "json_schema_extra", None)
+    return isinstance(extra, dict) and extra.get(DIAGNOSTICS) == OMIT
+
+
+def _without_private(model: Any, dumped: Any) -> Any:
+    """Remove the private settings of a model from its JSON dump, in place.
+
+    Walks the model instance alongside its dump, so nested models in lists, tuples and dicts
+    and the selected member of a union are followed. Absolute date-times are converted to UTC,
+    so the snapshot does not tell the installation's UTC offset.
+
+    Args:
+        model: A settings model instance, or a value inside one.
+        dumped: The JSON dump of ``model``.
+
+    Returns:
+        The cleaned dump.
+    """
+    if isinstance(model, BaseModel) and isinstance(dumped, dict):
+        for name, field in type(model).model_fields.items():
+            if name not in dumped:
+                continue
+            if is_private_setting(field):
+                del dumped[name]
+                continue
+            value = getattr(model, name, None)
+            if isinstance(value, DateTime):
+                dumped[name] = to_datetime(value, in_timezone="UTC", as_string=True)
+            else:
+                dumped[name] = _without_private(value, dumped[name])
+    elif isinstance(model, (list, tuple)) and isinstance(dumped, list):
+        for index, item in enumerate(model[: len(dumped)]):
+            dumped[index] = _without_private(item, dumped[index])
+    elif isinstance(model, dict) and isinstance(dumped, dict):
+        for key, item in model.items():
+            if (dumped_key := str(key)) in dumped:
+                dumped[dumped_key] = _without_private(item, dumped[dumped_key])
+    return dumped
+
+
+def config_snapshot(config: "ConfigEOS") -> Optional[dict[str, Any]]:
+    """The configuration as a run log keeps it. Never raises.
+
+    Settable settings only (no computed fields), without the private settings, with the values
+    of secret settings masked and absolute date-times in UTC.
+
+    Args:
+        config: The AEOZ configuration.
+
+    Returns:
+        The snapshot, or None if it could not be taken (logged as a warning).
+    """
+    try:
+        dumped = config.model_dump(mode="json", exclude_computed_fields=True)
+        snapshot = redact(_without_private(config, dumped))
+        if not isinstance(snapshot, dict):
+            raise TypeError(f"configuration dump is a {type(snapshot).__name__}")
+        return snapshot
+    except Exception as exc:  # recording never fails the run
+        logger.warning("Run log configuration snapshot not taken: {}", exc)
+        return None
 
 
 # Run log of the run that runs in the current context.

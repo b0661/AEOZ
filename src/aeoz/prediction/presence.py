@@ -158,6 +158,7 @@ class PresenceCommonSettings(SettingsBaseModel):
         default_factory=list,
         max_length=32,
         description="Reported absences (from/until); they beat the learned presence pattern.",
+        json_schema_extra={"diagnostics": "omit"},
     )
     absence_return_hold_minutes: int = Field(
         default=120,

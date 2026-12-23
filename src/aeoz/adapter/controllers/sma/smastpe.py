@@ -382,6 +382,7 @@ class SmaStpeSettings(ControllerBaseSettings):
     )
     host: str = Field(
         json_schema_extra={
+            "diagnostics": "omit",
             "description": "Host name or IP address of the inverter (Modbus TCP).",
             "examples": ["192.168.178.6"],
         },
@@ -390,7 +391,11 @@ class SmaStpeSettings(ControllerBaseSettings):
         default=502,
         ge=1,
         le=65535,
-        json_schema_extra={"description": "Modbus TCP port.", "examples": [502]},
+        json_schema_extra={
+            "diagnostics": "omit",
+            "description": "Modbus TCP port.",
+            "examples": [502],
+        },
     )
     unit_id: int = Field(
         default=SMA_UNIT_ID,

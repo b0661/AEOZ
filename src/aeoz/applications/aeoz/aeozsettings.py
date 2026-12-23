@@ -36,6 +36,7 @@ class AEOZServerSettings(SettingsBaseModel):
     host: str = Field(
         default=get_default_host(),
         json_schema_extra={
+            "diagnostics": "omit",
             "description": "AEOZ application IP address. Defaults to 127.0.0.1.",
             "examples": ["127.0.0.1", "localhost"],
         },
@@ -43,6 +44,7 @@ class AEOZServerSettings(SettingsBaseModel):
     port: int = Field(
         default=get_default_port(),
         json_schema_extra={
+            "diagnostics": "omit",
             "description": "AEOZ application IP port number. Defaults to 8603.",
             "examples": [
                 8603,
@@ -68,6 +70,7 @@ class AEOZServerSettings(SettingsBaseModel):
     run_as_user: Optional[str] = Field(
         default=None,
         json_schema_extra={
+            "diagnostics": "omit",
             "description": (
                 "The name of the target user to switch to. If ``None`` (default), the current "
                 "effective user is used and no privilege change is attempted."
@@ -113,6 +116,7 @@ class AEOZServerSettings(SettingsBaseModel):
     mdns_host: Optional[str] = Field(
         default=None,
         json_schema_extra={
+            "diagnostics": "omit",
             "description": (
                 "IP address to announce via mDNS instead of the detected one. Defaults to "
                 "None: the address the AEOZ application listens on (`host`), or for 0.0.0.0 and :: the "

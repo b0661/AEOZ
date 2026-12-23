@@ -79,6 +79,7 @@ class SmaEnergyMeterSettings(ControllerBaseSettings):
     )
     serial: int = Field(
         json_schema_extra={
+            "diagnostics": "omit",
             "description": "Serial number of the SMA Energy Meter. Telegrams of other meters are ignored.",
             "examples": [1900123456],
         },
@@ -86,6 +87,7 @@ class SmaEnergyMeterSettings(ControllerBaseSettings):
     interface_ip: str = Field(
         default=ANY_INTERFACE_IP,
         json_schema_extra={
+            "diagnostics": "omit",
             "description": (
                 "Local IPv4 address of the network interface that joins the Speedwire multicast "
                 "group. 0.0.0.0 selects the default interface of the operating system."

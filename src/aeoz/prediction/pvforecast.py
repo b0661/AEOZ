@@ -43,7 +43,10 @@ class PVForecastPlaneSetting(SettingsBaseModel):
     """PV Forecast Plane Configuration."""
 
     name: Optional[str] = Field(
-        default=None, description="Readable PV string name.", examples=[None]
+        default=None,
+        description="Readable PV string name.",
+        examples=[None],
+        json_schema_extra={"diagnostics": "omit"},
     )
     measurement_key: Optional[str] = Field(
         default=None,
@@ -112,6 +115,7 @@ class PVForecastPlaneSetting(SettingsBaseModel):
     userhorizon: Optional[List[float]] = Field(
         default=None,
         json_schema_extra={
+            "diagnostics": "omit",
             "description": "Elevation of horizon in degrees, at equally spaced azimuth clockwise from north.",
             "examples": [[10.0, 20.0, 30.0], [5.0, 15.0, 25.0]],
         },

@@ -83,6 +83,7 @@ class HomeAssistantAdapterCommonSettings(SettingsBaseModel):
     config_entity_ids: Optional[dict[str, str]] = Field(
         default=None,
         json_schema_extra={
+            "diagnostics": "omit",
             "description": (
                 "Mapping of EOS config keys to Home Assistant entity IDs.\n"
                 "The config key has to be given by a ‘/’-separated path\n"
@@ -100,6 +101,7 @@ class HomeAssistantAdapterCommonSettings(SettingsBaseModel):
     load_emr_entity_ids: Optional[list[str]] = Field(
         default=None,
         json_schema_extra={
+            "diagnostics": "omit",
             "description": "Entity ID(s) of load energy meter readings [kWh]",
             "examples": [
                 ["sensor.load_energy_total_kwh"],
@@ -111,6 +113,7 @@ class HomeAssistantAdapterCommonSettings(SettingsBaseModel):
     grid_export_emr_entity_ids: Optional[list[str]] = Field(
         default=None,
         json_schema_extra={
+            "diagnostics": "omit",
             "description": "Entity ID(s) of export to grid energy meter readings [kWh]",
             "examples": [
                 ["sensor.grid_export_energy_total_kwh"],
@@ -121,6 +124,7 @@ class HomeAssistantAdapterCommonSettings(SettingsBaseModel):
     grid_import_emr_entity_ids: Optional[list[str]] = Field(
         default=None,
         json_schema_extra={
+            "diagnostics": "omit",
             "description": "Entity ID(s) of import from grid energy meter readings [kWh]",
             "examples": [
                 ["sensor.grid_import_energy_total_kwh"],
@@ -131,6 +135,7 @@ class HomeAssistantAdapterCommonSettings(SettingsBaseModel):
     pv_production_emr_entity_ids: Optional[list[str]] = Field(
         default=None,
         json_schema_extra={
+            "diagnostics": "omit",
             "description": "Entity ID(s) of PV production energy meter readings [kWh]",
             "examples": [
                 ["sensor.pv_energy_total_kwh"],
@@ -142,6 +147,7 @@ class HomeAssistantAdapterCommonSettings(SettingsBaseModel):
     device_measurement_entity_ids: Optional[dict[str, str]] = Field(
         default=None,
         json_schema_extra={
+            "diagnostics": "omit",
             "description": (
                 "Mapping of EOS device measurement keys to Home Assistant entity IDs. "
                 "Registered keys such as 'battery1-soc-factor' are accepted; legacy "
@@ -159,6 +165,7 @@ class HomeAssistantAdapterCommonSettings(SettingsBaseModel):
     device_instruction_entity_ids: Optional[list[str]] = Field(
         default=None,
         json_schema_extra={
+            "diagnostics": "omit",
             "description": (
                 "Entity IDs for device (resource) instructions to be updated by EOS.\n"
                 f"The device ids (resource ids) have to be prepended by '{HOMEASSISTANT_ENTITY_ID_PREFIX}' to build the entity_id.\n"
@@ -176,6 +183,7 @@ class HomeAssistantAdapterCommonSettings(SettingsBaseModel):
     solution_entity_ids: Optional[list[str]] = Field(
         default=None,
         json_schema_extra={
+            "diagnostics": "omit",
             "description": (
                 "Entity IDs for optimization solution keys to be updated by EOS.\n"
                 f"The solution keys have to be prepended by '{HOMEASSISTANT_ENTITY_ID_PREFIX}' to build the entity_id.\n"

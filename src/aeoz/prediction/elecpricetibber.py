@@ -98,6 +98,7 @@ class ElecPriceTibberCommonSettings(SettingsBaseModel):
     home_id: Optional[str] = Field(
         default=None,
         json_schema_extra={
+            "diagnostics": "omit",
             "description": (
                 "Optional Tibber home id. If omitted, the first home with a subscription is used."
             ),

@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2026-12-23 15:37+0000\n"
-"PO-Revision-Date: 2026-12-23 15:37+0000\n"
+"POT-Creation-Date: 2026-12-23 16:28+0000\n"
+"PO-Revision-Date: 2026-12-23 16:28+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
@@ -77,6 +77,10 @@ msgstr ""
 
 #: aeoz/applications/aeozdash/admin.py
 msgid "Database"
+msgstr ""
+
+#: aeoz/applications/aeozdash/admin.py aeoz/applications/aeozdash/adminrunlogs.py
+msgid "Run logs"
 msgstr ""
 
 #: aeoz/applications/aeozdash/admin.py
@@ -282,8 +286,8 @@ msgstr ""
 msgid "AEOZdash ignores the file and uses its defaults: {error}"
 msgstr ""
 
-#: aeoz/applications/aeozdash/adminaeozdashconfig.py aeoz/applications/aeozdash/admintranslations.py
-#: aeoz/applications/aeozdash/runlog.py
+#: aeoz/applications/aeozdash/adminaeozdashconfig.py aeoz/applications/aeozdash/adminrunlogs.py
+#: aeoz/applications/aeozdash/admintranslations.py aeoz/applications/aeozdash/runlog.py
 msgid "Download"
 msgstr ""
 
@@ -315,6 +319,108 @@ msgstr ""
 
 #: aeoz/applications/aeozdash/adminaeozdashconfig.py aeoz/applications/aeozdash/control.py
 msgid "Settings"
+msgstr ""
+
+#: aeoz/applications/aeozdash/adminrunlogs.py
+msgid "No file selected."
+msgstr ""
+
+#: aeoz/applications/aeozdash/adminrunlogs.py
+#, python-brace-format
+msgid "The file is larger than {size} MiB."
+msgstr ""
+
+#: aeoz/applications/aeozdash/adminrunlogs.py
+#, python-brace-format
+msgid "The file is no run log: {count} errors."
+msgstr ""
+
+#: aeoz/applications/aeozdash/adminrunlogs.py
+msgid "View"
+msgstr ""
+
+#: aeoz/applications/aeozdash/adminrunlogs.py aeoz/applications/aeozdash/admintranslations.py
+#: aeoz/applications/aeozdash/profile.py
+msgid "Share"
+msgstr ""
+
+#: aeoz/applications/aeozdash/adminrunlogs.py
+msgid "No run log is saved."
+msgstr ""
+
+#: aeoz/applications/aeozdash/adminrunlogs.py aeoz/applications/aeozdash/runlog.py
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Start"
+msgstr ""
+
+#: aeoz/applications/aeozdash/adminrunlogs.py
+msgid "Run"
+msgstr ""
+
+#: aeoz/applications/aeozdash/adminrunlogs.py aeoz/applications/aeozdash/runlog.py
+msgid "Outcome"
+msgstr ""
+
+#: aeoz/applications/aeozdash/adminrunlogs.py
+msgid "Errors/Warnings"
+msgstr ""
+
+#: aeoz/applications/aeozdash/adminrunlogs.py
+msgid "Run log file"
+msgstr ""
+
+#: aeoz/applications/aeozdash/adminrunlogs.py
+msgid "Upload and view"
+msgstr ""
+
+#: aeoz/applications/aeozdash/adminrunlogs.py
+msgid "The link opens a GitHub issue that contains this run log."
+msgstr ""
+
+#: aeoz/applications/aeozdash/adminrunlogs.py
+msgid ""
+"The run log is too large to include automatically. Download it and attach the file to the GitHub "
+"issue."
+msgstr ""
+
+#: aeoz/applications/aeozdash/adminrunlogs.py
+msgid ""
+"Read the run log before you share it: the issue is public. Private settings are left out and "
+"secrets are masked, but messages may still name something you do not want to share."
+msgstr ""
+
+#: aeoz/applications/aeozdash/adminrunlogs.py
+msgid "Open GitHub issue"
+msgstr ""
+
+#: aeoz/applications/aeozdash/adminrunlogs.py
+msgid ""
+"The AEOZ application saves the run log of a run that failed, was aborted or had an error. Upload "
+"a run log file, e.g. from an issue, to view it; it is not kept."
+msgstr ""
+
+#: aeoz/applications/aeozdash/adminrunlogs.py
+#, python-brace-format
+msgid "Can not retrieve the run logs from {url}: {error}"
+msgstr ""
+
+#: aeoz/applications/aeozdash/adminrunlogs.py
+msgid "Uploaded run log, shown here only and not kept."
+msgstr ""
+
+#: aeoz/applications/aeozdash/adminrunlogs.py
+#, python-brace-format
+msgid "No run log of run {run_id} is saved."
+msgstr ""
+
+#: aeoz/applications/aeozdash/adminrunlogs.py
+#, python-brace-format
+msgid "The saved run log of run {run_id} is not valid."
+msgstr ""
+
+#: aeoz/applications/aeozdash/adminrunlogs.py
+#, python-brace-format
+msgid "Can not retrieve the run log {run_id}: {error}"
 msgstr ""
 
 #: aeoz/applications/aeozdash/admintranslations.py
@@ -430,10 +536,6 @@ msgstr ""
 msgid ""
 "Your translations are too large to include automatically. Download the translation and attach the"
 " file to the GitHub issue."
-msgstr ""
-
-#: aeoz/applications/aeozdash/admintranslations.py aeoz/applications/aeozdash/profile.py
-msgid "Share"
 msgstr ""
 
 #: aeoz/applications/aeozdash/admintranslations.py aeoz/applications/aeozdash/profile.py
@@ -2087,16 +2189,8 @@ msgstr[1] ""
 msgid "Stages"
 msgstr ""
 
-#: aeoz/applications/aeozdash/runlog.py aeoz/applications/aeozdash/wizard.py
-msgid "Start"
-msgstr ""
-
 #: aeoz/applications/aeozdash/runlog.py
 msgid "End"
-msgstr ""
-
-#: aeoz/applications/aeozdash/runlog.py
-msgid "Outcome"
 msgstr ""
 
 #: aeoz/applications/aeozdash/runlog.py
@@ -2143,7 +2237,9 @@ msgstr[1] ""
 
 #: aeoz/applications/aeozdash/runlog.py
 #, python-brace-format
-msgid "Run {run_id}. Read the file before you share it."
+msgid ""
+"Run {run_id}. Read the file before you share it. The run logs of earlier runs that need attention"
+" are in Admin, Run logs."
 msgstr ""
 
 #: aeoz/applications/aeozdash/translationcoverage.py

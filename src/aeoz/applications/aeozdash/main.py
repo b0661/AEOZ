@@ -28,6 +28,11 @@ from aeoz.applications.aeozdash.adminaeozdashconfig import (
     download_text,
     error_text,
 )
+from aeoz.applications.aeozdash.adminrunlogs import (
+    ADMIN_RUN_LOGS_ROUTE,
+    RUN_LOG_MAX_BYTES,
+    run_logs_action,
+)
 from aeoz.applications.aeozdash.admintranslations import TranslationForm
 from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
 from aeoz.applications.aeozdash.aeozdashconfig import (
@@ -666,6 +671,33 @@ def get_aeozdash_config_file(request: Request) -> Response:
     )
 
 
+async def post_aeozdash_run_logs(request: Request) -> HTMLResponse:
+    """Answer the controls of the card Run logs of the Admin page.
+
+    The form field ``action`` selects ``view`` or ``share`` of the saved run log ``run_id``, or
+    ``upload`` of the run log file ``file`` to view it; the uploaded file is not kept.
+
+    A plain Starlette route, like ``post_aeozdash_config()``: it reads an uploaded file.
+
+    Args:
+        request (Request): The incoming request.
+
+    Returns:
+        HTMLResponse: The card Run logs.
+    """
+    form = await request.form()
+    upload = form.get("file")
+    content = await upload.read(RUN_LOG_MAX_BYTES + 1) if isinstance(upload, UploadFile) else None
+    card = await asyncio.to_thread(
+        run_logs_action,
+        aeoz_client,
+        str(form.get("action", "")),
+        str(form.get("run_id", "")),
+        content,
+    )
+    return HTMLResponse(to_xml(card))
+
+
 async def post_aeozdash_config(request: Request) -> HTMLResponse:
     """Answer the controls of the AEOZdash configuration on the Admin page (ADR 0022).
 
@@ -713,6 +745,7 @@ async def post_aeozdash_config(request: Request) -> HTMLResponse:
 
 
 app.add_route(Route(AEOZDASH_CONFIG_ROUTE, post_aeozdash_config, methods=["POST"]))
+app.add_route(Route(ADMIN_RUN_LOGS_ROUTE, post_aeozdash_run_logs, methods=["POST"]))
 app.add_route(Route("/aeozdash/translations", post_aeozdash_translations, methods=["POST"]))
 app.add_route(
     Route(

@@ -26,7 +26,7 @@ from aeoz.config.config import SettingsEOS
 from aeoz.config.readiness import ConfigReadiness
 from aeoz.core.emplan import EnergyManagementPlan
 from aeoz.core.emsettings import EnergyManagementMode
-from aeoz.core.emsrunlog import NO_RUN_LOG_TITLE, RunLog
+from aeoz.core.emsrunlog import NO_RUN_LOG_TITLE, RunLog, RunLogSummary
 from aeoz.core.pydantic import PydanticDateTimeSeries, ValidationError
 from aeoz.optimization.optimization import OptimizationSolution
 from aeoz.utils.datetimeutil import DateTime, to_datetime
@@ -480,6 +480,16 @@ class AeozClient:
             detail = response_detail(response)
             raise AeozClientError(f"404: {detail}", status_code=404, detail=detail)
         return self._model(RunLog, self._json(response))
+
+    def run_logs(self) -> list[RunLogSummary]:
+        """Summaries of the saved run logs, newest first."""
+        values = self._get("/v1/energy-management/run-logs")
+        if not isinstance(values, list):
+            raise AeozClientError(
+                "AEOZ application answered an invalid list of run logs",
+                detail=str(values)[:200],
+            )
+        return [self._model(RunLogSummary, value) for value in values]
 
     def saved_run_log(self, run_id: UUID) -> Optional[bytes]:
         """Saved run log of a run, exactly as the AEOZ application saved it; None if not saved."""

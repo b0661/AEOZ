@@ -97,3 +97,42 @@ curl "http://localhost:8603/v1/logging/log?tail=true&limit=1&level=WARNING"
 The `/v1/logging/log` endpoint needs file logging to be enabled. Otherwise old or no logging
 information is provided.
 :::
+
+## Reviewing a failed run
+
+Each energy management run keeps a **run log** (ADR 0023): what a run did and met, without the
+application log. It holds
+
+- the run: run ID, mode, algorithm, start and end, and the outcome (`completed`, `failed`,
+  `aborted`),
+- the versions of AEOZ, Python and the operating system,
+- the stages of the run with their outcome,
+- the issues: the problems the parameter preparation reported with the fallback applied, and
+  every other warning and error logged during the run, each with its stage,
+- the failures: the exceptions that stopped a part of the run, with the file, line and function
+  of each frame (no source lines, no variables),
+- the forecast coverage of an optimization run (see the optimization documentation),
+- the configuration the run started with.
+
+The configuration leaves out every private setting: the location, paths, hosts, ports, URLs,
+entity and site IDs, and free texts that name people or places. Secret values are masked as
+`***`, also in messages (passwords of URLs, tokens and API keys in `key=value` form, bearer
+tokens). Messages are kept otherwise, cut to 500 characters.
+
+Where to find it:
+
+- The **Run Log** card of the **Plan** page of AEOZdash shows the latest optimization run.
+- The AEOZ application saves the run log of a run that failed, was aborted or had an error to
+  `run-logs/<run_id>.json` in the data output directory, readable by its owner only, and keeps
+  the newest `ems.run_log_keep` (default 10, 0 saves none). The card **Run logs** of the
+  **Admin** page lists, shows, downloads and shares them.
+- `GET /v1/energy-management/run-log` returns the latest run log (`?mode=OPTIMIZATION` of the
+  latest optimization run), `GET /v1/energy-management/run-logs` lists the saved ones and
+  `GET /v1/energy-management/run-logs/{run_id}` returns one (`?download=true` as a file).
+- A failed `POST /v1/prediction/update` answers with the `run_id` of its run log.
+
+:::{admonition} Read before sharing
+:class: warning
+Read a run log before you attach it to an issue. Private settings are left out and secrets are
+masked, but a message may still name something you do not want to share, e.g. a device name.
+:::

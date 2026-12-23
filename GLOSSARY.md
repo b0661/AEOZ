@@ -195,6 +195,17 @@ A default or heuristic value used during parameter preparation to replace an inv
 input. Every fallback is explicitly reported as an error and must never be applied silently.
 _Avoid_: dummy value, demo value
 
+**Run log**:
+The record of one energy management run (ADR 0023): its stages, the issues met (including every
+fallback of the parameter preparation), the failures with their exception chain, the software
+versions, the configuration it started with (private settings left out) and the forecast
+coverage. The run log of a run that needs attention is saved and can be shared.
+_Avoid_: diagnostic report, parameter preparation log (now the issues of the run log)
+
+**Forecast coverage**:
+How much of the control horizon a forecast input of an optimization run covered, as its
+parameter preparation reports it to the run log: available, missing and filled slots, no values.
+
 ## Heating
 
 **Heat source**:

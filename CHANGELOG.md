@@ -77,6 +77,20 @@ a client or an automation.
 
 ### Added
 
+- **Run log of every energy management run** ([#86](https://github.com/b0661/AEOZ/issues/86),
+  ADR 0023). Each run keeps a run log: its stages, the problems of the parameter preparation and
+  every other warning or error of the run, the exceptions that stopped a part of it with their
+  frames, the AEOZ, Python and OS versions, the configuration it started with (private settings
+  left out, secrets masked) and, for GENETIC and OHMRAKEL42, the forecast coverage of the
+  control horizon. The run log of a run that failed, was aborted or had an error is saved in
+  the data output path; the new setting `ems.run_log_keep` (default 10) sets how many are kept.
+  New endpoints `GET /v1/energy-management/run-log`, `/run-logs` and `/run-logs/{run_id}`; a
+  failed prediction update answers with the `run_id` of its run log. AEOZdash shows the Run Log
+  card on the Plan page and the card Run logs on the Admin page, which lists, views, downloads,
+  uploads and shares run logs (a new issue form, filled in after a review). This takes the
+  parent project's diagnostic reports, `0dbcda84` (Akkudoktor-EOS/EOS#1776), in a different
+  form, and covers the forecast coverage asked for in Akkudoktor-EOS/EOS#1809: at the next sync
+  of the parent project's `main` branch `0dbcda84` is Done (already in AEOZ).
 - **Warning about ignored environment variables.** At startup the configuration warns about
   each set environment variable that it no longer reads, and names the one to use instead:
   variables of settings that a configuration migration moved or removed, e.g.

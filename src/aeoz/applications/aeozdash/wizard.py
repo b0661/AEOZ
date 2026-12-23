@@ -51,7 +51,6 @@ from aeoz.applications.aeozdash.context import request_url_for
 from aeoz.applications.aeozdash.geocoding import (
     Location,
     LocationServiceError,
-    coordinates,
     search_locations,
 )
 from aeoz.applications.aeozdash.markdown import Markdown
@@ -59,6 +58,7 @@ from aeoz.applications.aeozdash.translation import N_, display_language, tr
 from aeoz.applications.aeozdash.viewstate import VisitorView
 from aeoz.config.config import ConfigEOS
 from aeoz.config.readiness import ConfigReadiness, ReadinessItem
+from aeoz.utils.location import coordinates
 
 WIZARD_PATH = "/aeozdash/wizard"
 
@@ -909,6 +909,70 @@ def _external_link(text: str, href: str) -> Any:
     return A(text, href=href, target="_blank", rel="noopener noreferrer")
 
 
+def _apply_location_button(latitude: float, longitude: float) -> Any:
+    """Button that applies a pair of coordinates from either source by the same action."""
+    return ConfigButton(
+        tr("Use this location"),
+        hx_post=request_url_for(WIZARD_PATH),
+        hx_target="#page-content",
+        hx_swap="innerHTML",
+        hx_vals=json.dumps(
+            {"action": "apply_location", "latitude": latitude, "longitude": longitude}
+        ),
+    )
+
+
+def homeassistant_location_preview(aeoz: AeozClient) -> Div:
+    """Preview of the home coordinates Home Assistant knows, to apply or dismiss.
+
+    The AEOZ application reads them from Home Assistant; nothing changes until the visitor
+    applies them. Only the preview is replaced, so unfinished entries of the form stay.
+
+    Args:
+        aeoz: Client of the AEOZ application.
+
+    Returns:
+        Div: The coordinates with the buttons to apply or dismiss them, or why there are none.
+    """
+    try:
+        location = aeoz.homeassistant_location()
+        if not isinstance(location, dict):
+            raise ValueError("Invalid location")
+        lat, lon = coordinates(location.get("latitude"), location.get("longitude"))
+    except AeozClientError as e:
+        if e.status_code == 503:
+            return Div(
+                Error(tr("Set up access in the Home Assistant step or enter coordinates manually."))
+            )
+        return Div(Error(_homeassistant_location_error()))
+    except (ValueError, TypeError, OverflowError):
+        return Div(Error(_homeassistant_location_error()))
+
+    return Div(
+        P(tr("Latitude"), f" {lat}° · ", tr("Longitude"), f" {lon}°"),
+        Div(
+            _apply_location_button(lat, lon),
+            Button(
+                tr("Dismiss"),
+                type="button",
+                cls="px-4 py-2 rounded border",
+                hx_post=request_url_for(WIZARD_PATH),
+                hx_target="#wizard-ha-preview",
+                hx_vals=json.dumps({"action": "dismiss_homeassistant_location"}),
+            ),
+            cls="flex flex-wrap gap-2",
+        ),
+        cls="space-y-2 mt-2",
+    )
+
+
+def _homeassistant_location_error() -> str:
+    """Message for a Home Assistant location that could not be read."""
+    return tr(
+        "Could not read the Home Assistant location. Try again or enter coordinates manually."
+    )
+
+
 def LocationSearch(locations: list[Location], status: Any, query: str = "") -> Card:
     """Card of the place search, with the places found to apply.
 
@@ -934,6 +998,8 @@ def LocationSearch(locations: list[Location], status: Any, query: str = "") -> C
             ),
             Input(type="hidden", name="action", value="search_location"),
             Button(tr("Search"), type="submit", cls="px-4 py-2 rounded border"),
+            # FastHTML can drop multipart fields when Ingress forwards a request without a length.
+            enctype="application/x-www-form-urlencoded",
             hx_post=request_url_for(WIZARD_PATH),
             hx_target="#page-content",
             hx_swap="innerHTML",
@@ -942,19 +1008,7 @@ def LocationSearch(locations: list[Location], status: Any, query: str = "") -> C
         *[
             Div(
                 P(f"{place['name']} ({place['latitude']:.4f}, {place['longitude']:.4f})"),
-                ConfigButton(
-                    tr("Use this location"),
-                    hx_post=request_url_for(WIZARD_PATH),
-                    hx_target="#page-content",
-                    hx_swap="innerHTML",
-                    hx_vals=json.dumps(
-                        {
-                            "action": "apply_location",
-                            "latitude": place["latitude"],
-                            "longitude": place["longitude"],
-                        }
-                    ),
-                ),
+                _apply_location_button(place["latitude"], place["longitude"]),
             )
             for place in locations
         ],
@@ -966,6 +1020,19 @@ def LocationSearch(locations: list[Location], status: Any, query: str = "") -> C
             _external_link("GeoNames", "https://www.geonames.org/"),
             " · ",
             _external_link("CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/"),
+        ),
+        Div(
+            Button(
+                tr("Preview location from Home Assistant"),
+                type="button",
+                cls="px-4 py-2 rounded border",
+                hx_post=request_url_for(WIZARD_PATH),
+                hx_target="#wizard-ha-preview",
+                hx_disabled_elt="this",
+                hx_vals=json.dumps({"action": "preview_homeassistant_location"}),
+            ),
+            Div(id="wizard-ha-preview", aria_live="polite"),
+            cls="border-t pt-4 mt-4",
         ),
         header=H3(tr("Find location")),
     )
@@ -1063,7 +1130,9 @@ def Wizard(
         data (Optional[dict], optional): Request data: the step to show in ``wizard_step`` and
             optionally an ``action`` (``update`` a configuration value, ``add_entry`` or
             ``delete_entry`` of a group, ``save_to_file``, and in the location step
-            ``search_location`` or ``apply_location``, see ``location_search()``).
+            ``search_location`` or ``apply_location``, see ``location_search()``, and
+            ``preview_homeassistant_location`` or ``dismiss_homeassistant_location``, which
+            answer only the preview, see ``homeassistant_location_preview()``).
         view (VisitorView): View state of the visitor.
 
     Returns:
@@ -1076,6 +1145,12 @@ def Wizard(
     locations: list[Location] = []
     location_status = None
     action = data.get("action")
+    # Only the preview is replaced, so a lookup cannot overwrite unfinished manual entries.
+    if step.id == "location":
+        if action == "preview_homeassistant_location":
+            return homeassistant_location_preview(aeoz)
+        if action == "dismiss_homeassistant_location":
+            return Div()
     try:
         if step.id == "location":
             locations, location_status = location_search(aeoz, data)

@@ -7,6 +7,7 @@ from unittest.mock import MagicMock
 import pytest
 import requests
 import yaml
+from bs4 import BeautifulSoup
 from fasthtml.common import to_xml
 
 from aeoz.applications.aeozdash import configuration, wizard
@@ -384,6 +385,82 @@ class TestWizardPage:
             )
         assert languages == ["de"]
         assert "Keine Orte gefunden" in html
+
+    def test_location_search_form_through_ingress(self, eos: dict[str, list]) -> None:
+        """Send the query and the current wizard step without multipart encoding."""
+        html = to_xml(Wizard(AEOZ, {"wizard_step": "location"}, view=VisitorView()))
+        page = BeautifulSoup(html, "html.parser")
+        query = page.select_one("input[name=location_query]")
+        assert query is not None
+        form = query.find_parent("form")
+        assert form is not None
+        assert form["enctype"] == "application/x-www-form-urlencoded"
+        assert form.select_one("input[name=action][value=search_location]") is not None
+        wizard_page = form.find_parent(id="wizard")
+        assert wizard_page is not None
+        # The AEOZdash script adds the step of this attribute to every request from within.
+        assert wizard_page["data-aeozdash-wizard-step"] == "location"
+
+    def test_homeassistant_location_preview_dismiss_and_apply(
+        self, eos: dict[str, list]
+    ) -> None:
+        """Only the confirmation of the pair shown changes the configuration."""
+        aeoz = MagicMock(spec=AeozClient)
+        aeoz.homeassistant_location.return_value = {"latitude": 0.0, "longitude": -8.123456}
+        step = {"wizard_step": "location"}
+
+        def render(**action: Any) -> BeautifulSoup:
+            with using_display_language("de"):
+                page = Wizard(aeoz, {**step, **action}, view=VisitorView())
+                return BeautifulSoup(to_xml(page), "html.parser")
+
+        page = render()
+        aeoz.homeassistant_location.assert_not_called()
+        button = page.find("button", string="Standort aus Home Assistant anzeigen")
+        assert button is not None
+        assert button["hx-target"] == "#wizard-ha-preview"
+        assert page.select_one("#wizard-ha-preview[aria-live=polite]") is not None
+        action = json.loads(str(button["hx-vals"]))
+        preview = render(**action)
+        aeoz.homeassistant_location.assert_called_once_with()
+        assert "Breitengrad" in preview.text and "0.0°" in preview.text
+        assert "Längengrad" in preview.text and "-8.123456°" in preview.text
+        assert "general.latitude" not in preview.text
+        dismiss = preview.find("button", string="Verwerfen")
+        assert dismiss is not None
+        assert dismiss["hx-target"] == "#wizard-ha-preview"
+        assert not render(**json.loads(str(dismiss["hx-vals"]))).text.strip()
+        aeoz.homeassistant_location.assert_called_once()
+        aeoz.update_config.assert_not_called()
+        assert eos == {"update": [], "save": []}
+
+        apply = render(**action).find("button", string="Diesen Standort übernehmen")
+        assert apply is not None
+        result = render(**json.loads(str(apply["hx-vals"])))
+        aeoz.update_config.assert_called_once_with(
+            {"general": {"latitude": 0.0, "longitude": -8.123456}}
+        )
+        assert "Standort übernommen" in result.text
+        assert result.select_one("#wizard-location-query") is not None
+
+    @pytest.mark.parametrize("failure", ["unreachable", "access", "invalid"])
+    def test_homeassistant_location_unavailable(
+        self, eos: dict[str, list], failure: str
+    ) -> None:
+        """A failed preview offers manual entry without the details of the failure."""
+        aeoz = MagicMock(spec=AeozClient)
+        if failure == "invalid":
+            aeoz.homeassistant_location.return_value = {"latitude": 52, "longitude": "private"}
+        else:
+            aeoz.homeassistant_location.side_effect = AeozClientError(
+                "private", status_code=503 if failure == "access" else None, detail="private"
+            )
+        data = {"wizard_step": "location", "action": "preview_homeassistant_location"}
+        html = to_xml(Wizard(aeoz, data, view=VisitorView()))
+        assert "enter coordinates manually" in html
+        assert "private" not in html
+        assert "apply_location" not in html
+        aeoz.update_config.assert_not_called()
 
     def test_apply_location_updates_both_coordinates(self, eos):
         aeoz = MagicMock(spec=AeozClient)

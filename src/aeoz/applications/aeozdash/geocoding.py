@@ -5,10 +5,9 @@ places found with their coordinates. The visitor applies one of them; AEOZdash t
 coordinates through the AEOZ application. The search terms are not logged: they can name a home.
 """
 
-import math
-from typing import Any, TypedDict
-
 import requests
+
+from aeoz.utils.location import LocationCoordinates, coordinates
 
 #: Geocoding search of Open-Meteo.
 GEOCODING_URL = "https://geocoding-api.open-meteo.com/v1/search"
@@ -21,38 +20,10 @@ class LocationServiceError(Exception):
     """The place search gave an answer that can not be used."""
 
 
-class Location(TypedDict):
+class Location(LocationCoordinates):
     """A place found, as the visitor sees it before applying it."""
 
     name: str
-    latitude: float
-    longitude: float
-
-
-def coordinates(latitude: Any, longitude: Any) -> tuple[float, float]:
-    """Check geographic coordinates from the place search or a request.
-
-    Args:
-        latitude: Latitude in decimal degrees, north positive.
-        longitude: Longitude in decimal degrees, east positive.
-
-    Returns:
-        The latitude and longitude as numbers.
-
-    Raises:
-        ValueError: A coordinate is no finite number in its range, or a boolean.
-        TypeError: A coordinate is no number and no text.
-    """
-    if isinstance(latitude, bool) or isinstance(longitude, bool):
-        raise ValueError("Invalid coordinates")
-    lat, lon = float(latitude), float(longitude)
-    if (
-        not math.isfinite(lat)
-        or not math.isfinite(lon)
-        or not (-90 <= lat <= 90 and -180 <= lon <= 180)
-    ):
-        raise ValueError("Invalid coordinates")
-    return lat, lon
 
 
 def search_locations(query: str, language: str) -> list[Location]:

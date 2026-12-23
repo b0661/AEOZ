@@ -122,6 +122,10 @@ a client or an automation.
     (`server.aeoz.mdns_enabled`, off by default). The default setup is unchanged:
     `docker-compose.yaml` keeps the bridge network with port mapping. See
     [Network Discovery](docs/eos/integration.md).
+  - In **Setup → Location**, preview the Home Assistant location beside the Open-Meteo search.
+    **Use this location** applies both coordinates together. The new endpoint
+    `GET /v1/homeassistant/location` of the AEOZ application works in the add-on and with a
+    configured Home Assistant connection (Akkudoktor-EOS/EOS#1723).
 - **Run log of every energy management run** ([#86](https://github.com/b0661/AEOZ/issues/86),
   ADR 0023). Each run keeps a run log: its stages, the problems of the parameter preparation and
   every other warning or error of the run, the exceptions that stopped a part of it with their
@@ -284,6 +288,8 @@ a client or an automation.
     built links, form actions and redirects from the root. It now uses a non-empty
     `X-Forwarded-Prefix` first and ignores a trailing slash, also behind another reverse proxy
     that strips a path prefix (see the server API guide).
+  - **Location search in Home Assistant.** The search form of the place search sends its fields
+    URL-encoded, so a search through the ingress of Home Assistant keeps its search term.
 - OHMRAKEL42 heat planning gives the same plan on macOS (arm64) as on Linux and Windows. The
   linear program of the heat plan (HiGHS) and `numpy.interp` are compiled code whose last bits
   differ between platforms (the macOS builds fuse multiply-add), and the thermal preparation took

@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2026-12-23 19:24+0000\n"
-"PO-Revision-Date: 2026-12-23 19:24+0000\n"
+"POT-Creation-Date: 2026-12-23 21:30+0000\n"
+"PO-Revision-Date: 2026-12-23 21:30+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
@@ -2821,6 +2821,30 @@ msgid "Location applied. You can adjust the coordinates below."
 msgstr ""
 
 #: aeoz/applications/aeozdash/wizard.py
+msgid "Use this location"
+msgstr ""
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Set up access in the Home Assistant step or enter coordinates manually."
+msgstr ""
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Latitude"
+msgstr ""
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Longitude"
+msgstr ""
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Dismiss"
+msgstr ""
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Could not read the Home Assistant location. Try again or enter coordinates manually."
+msgstr ""
+
+#: aeoz/applications/aeozdash/wizard.py
 msgid "Search for a town or postal code. The search term is sent to Open-Meteo."
 msgstr ""
 
@@ -2833,11 +2857,11 @@ msgid "Search"
 msgstr ""
 
 #: aeoz/applications/aeozdash/wizard.py
-msgid "Use this location"
+msgid "Location data: GeoNames via Open-Meteo (CC BY 4.0)."
 msgstr ""
 
 #: aeoz/applications/aeozdash/wizard.py
-msgid "Location data: GeoNames via Open-Meteo (CC BY 4.0)."
+msgid "Preview location from Home Assistant"
 msgstr ""
 
 #: aeoz/applications/aeozdash/wizard.py

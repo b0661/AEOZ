@@ -19,7 +19,7 @@ import pytest
 import requests
 
 if TYPE_CHECKING:
-    from playwright.sync_api import Browser, ConsoleMessage, Page, Request
+    from playwright.sync_api import Browser, ConsoleMessage, Page, Request, Route
 
 pytestmark = pytest.mark.browser
 
@@ -296,4 +296,26 @@ class TestAEOZdashInBrowser:
         page.once("dialog", lambda dialog: dialog.accept())
         page.select_option("#translation-form select[name='language']", "de")
         page.wait_for_selector("#translation-texts[data-language='de']")
+        assert dash.errors == []
+
+    def test_language_switch_while_a_request_is_running(self, dash: DashPage) -> None:
+        """A language switch while "Show all texts" still loads is sent, not dropped."""
+        page = dash.page
+        assert dash.open_page("/aeozdash/admin") == 200
+        page.click("summary:has-text('Translate')")
+        page.fill("#translation-form input[name='language'][type='text']", "fr")
+        page.click("#translation-form button:has-text('Start a new language')")
+        page.wait_for_selector("#translation-texts[data-language='fr']")
+        page.locator("#translation-texts input[type='text']").first.fill("Premier")
+
+        # The answer to "Show all texts" is held back: the request is still running
+        held: list[Route] = []
+        page.route("**/aeozdash/translations", held.append, times=1)
+        with page.expect_request("**/aeozdash/translations"):
+            page.check("#translation-form input[name='show_all']")
+
+        page.once("dialog", lambda dialog: dialog.accept())
+        page.select_option("#translation-form select[name='language']", "de")
+        page.wait_for_selector("#translation-texts[data-language='de']")
+        page.unroute_all(behavior="ignoreErrors")
         assert dash.errors == []

@@ -319,6 +319,9 @@ def _controls(code: str, shipped: list[str], show_all: bool) -> Div:
                 tr("Show all texts"),
             ),
             hx_trigger="change",
+            # A change while the answer to the previous one is still loading replaces that
+            # request: queued, it would run after the answer swapped this form out, and get lost.
+            hx_sync="replace",
             cls="flex flex-wrap items-center gap-3",
             **target,
         ),

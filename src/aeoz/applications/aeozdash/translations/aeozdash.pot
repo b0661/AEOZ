@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2026-12-23 15:19+0000\n"
-"PO-Revision-Date: 2026-12-23 15:19+0000\n"
+"POT-Creation-Date: 2026-12-23 15:37+0000\n"
+"PO-Revision-Date: 2026-12-23 15:37+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
@@ -1983,6 +1983,56 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: aeoz/applications/aeozdash/runlog.py
+msgid "complete"
+msgstr ""
+
+#: aeoz/applications/aeozdash/runlog.py
+msgid "incomplete"
+msgstr ""
+
+#: aeoz/applications/aeozdash/runlog.py
+msgid "unavailable"
+msgstr ""
+
+#: aeoz/applications/aeozdash/runlog.py
+msgid "Forecast Coverage"
+msgstr ""
+
+#: aeoz/applications/aeozdash/runlog.py
+msgid ""
+"How much of the control horizon each forecast input covered; the preparation filled the other "
+"slots with the fallback."
+msgstr ""
+
+#: aeoz/applications/aeozdash/runlog.py
+msgid "Input"
+msgstr ""
+
+#: aeoz/applications/aeozdash/runlog.py aeoz/applications/aeozdash/wizard.py
+msgid "Status"
+msgstr ""
+
+#: aeoz/applications/aeozdash/runlog.py
+msgid "Available slots"
+msgstr ""
+
+#: aeoz/applications/aeozdash/runlog.py
+msgid "Available until"
+msgstr ""
+
+#: aeoz/applications/aeozdash/runlog.py
+msgid "First missing"
+msgstr ""
+
+#: aeoz/applications/aeozdash/runlog.py
+msgid "Fallback"
+msgstr ""
+
+#: aeoz/applications/aeozdash/runlog.py
+msgid "Provider"
+msgstr ""
+
+#: aeoz/applications/aeozdash/runlog.py
 #, python-brace-format
 msgid "{run} run starting {start}."
 msgstr ""
@@ -2675,10 +2725,6 @@ msgstr ""
 
 #: aeoz/applications/aeozdash/wizard.py
 msgid "Example"
-msgstr ""
-
-#: aeoz/applications/aeozdash/wizard.py
-msgid "Status"
 msgstr ""
 
 #: aeoz/applications/aeozdash/wizard.py

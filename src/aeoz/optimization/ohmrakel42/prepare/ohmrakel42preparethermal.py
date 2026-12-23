@@ -55,7 +55,11 @@ from aeoz.optimization.ohmrakel42.prepare.ohmrakel42prepareforecast import (
 from aeoz.optimization.ohmrakel42.prepare.ohmrakel42preparethermalinput import (
     build_thermal_device,
 )
-from aeoz.optimization.preparationlog import report_preparation_issue
+from aeoz.optimization.preparationlog import (
+    forecast_source,
+    report_forecast_coverage,
+    report_preparation_issue,
+)
 from aeoz.prediction.presence import (
     PresenceCommonSettings,
     PresenceEstimate,
@@ -370,6 +374,21 @@ class ThermalResolver(ConfigMixin, MeasurementMixin, PredictionMixin):
         history_hours = zone.state_history_hours
 
         outdoor = await read_series(self.prediction, grid, "weather_temp_air")
+        outdoor_source = forecast_source(
+            "weather_temperature", "weather_temp_air", self.config.weather.provider, False
+        )
+        report_forecast_coverage(
+            outdoor_source.input,
+            outdoor,
+            origin=grid.origin,
+            interval_seconds=grid.interval_seconds,
+            first=grid.first,
+            last=grid.first + slots,
+            filled_slots=0,
+            fallback="heat source left out of the planning",
+            keys=outdoor_source.keys,
+            provider=outdoor_source.provider,
+        )
         outdoor = outdoor[grid.first : grid.first + slots]
         if len(outdoor) < slots or not np.all(np.isfinite(outdoor)):
             raise ValueError(

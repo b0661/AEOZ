@@ -449,6 +449,58 @@ async def test_provider_power_is_integrated_once_and_update_is_awaited(
     prediction.update_data.assert_awaited_once()
 
 
+@pytest.mark.asyncio
+async def test_forecast_coverage_of_the_control_horizon_is_reported(
+    configured_request, monkeypatch
+):
+    """Gap at the end (load), gap in the middle (price), no data (tariff), supplied (PV)."""
+    config, _, _, data = configured_request
+    data["forecasts"] = {"pv_forecast_wh": data["forecasts"]["pv_forecast_wh"]}
+    prices = [0.0003] * 48
+    prices[10] = np.nan  # 10:00 to 11:00 covers the slots 10:15, 10:30 and 10:45
+
+    async def read(key, **kwargs):
+        if key == "feed_in_tariff_wh":
+            raise KeyError(key)
+        # The load forecast ends at 11:00, before the control horizon does at 11:15.
+        values = [2000.0] * 11 if key == "loadforecast_power_w" else prices
+        return pd.Series(
+            values, index=pd.date_range("2026-09-12T00:00:00Z", periods=len(values), freq="h")
+        )
+
+    prediction = Mock(update_data=AsyncMock(), key_to_raw_series=AsyncMock(side_effect=read))
+    monkeypatch.setattr(geneticprepare, "get_prediction", Mock(return_value=prediction))
+    log = RunLog(start_datetime=RUN.ems.start_datetime)
+    with collect_run_issues(log):
+        await resolve(GeneticRequest.model_validate(data))
+    coverage = {entry.input: entry for entry in log.forecast_coverage}
+    assert list(coverage) == ["pv_forecast", "load", "elec_price", "feed_in_tariff"]
+    # The control horizon is 10:15 to 11:15 in quarter-hour slots.
+    for entry in coverage.values():
+        assert (entry.horizon_start, entry.horizon_end, entry.slots) == (
+            to_datetime("2026-09-12T10:15:00Z"),
+            to_datetime("2026-09-12T11:15:00Z"),
+            4,
+        )
+    pv, load, price, tariff = coverage.values()
+    assert (pv.status, pv.provider, pv.keys, pv.fallback) == ("complete", "request", [], "zero")
+    assert (load.status, load.available_slots, load.filled_slots) == ("incomplete", 3, 1)
+    assert load.first_missing == load.available_until == to_datetime("2026-09-12T11:00:00Z")
+    assert (load.keys, load.provider) == (["loadforecast_power_w"], config.load.provider)
+    assert load.fallback == "fixed default value"
+    assert (price.status, price.available_slots, price.filled_slots) == ("incomplete", 1, 3)
+    assert price.first_missing == to_datetime("2026-09-12T10:15:00Z")
+    assert price.available_until == to_datetime("2026-09-12T11:15:00Z")
+    assert price.fallback is not None and price.fallback.startswith("last known value")
+    assert (tariff.status, tariff.filled_slots, tariff.provider) == (
+        "unavailable",
+        4,
+        config.feedintariff.provider,
+    )
+    # The run log holds no forecast value.
+    assert "2000" not in log.model_dump_json(include={"forecast_coverage"})
+
+
 @pytest.mark.parametrize(
     "stamp,interval,expected",
     [

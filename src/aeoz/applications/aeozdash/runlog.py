@@ -20,7 +20,7 @@ from aeoz.applications.aeozdash.components import ConfigSection, Error
 from aeoz.applications.aeozdash.context import request_url_for
 from aeoz.applications.aeozdash.translation import tr, trn
 from aeoz.core.emsettings import EnergyManagementMode
-from aeoz.core.emsrunlog import RunFailure, RunIssue, RunLog, RunStage
+from aeoz.core.emsrunlog import ForecastCoverage, RunFailure, RunIssue, RunLog, RunStage
 from aeoz.utils.datetimeutil import DateTime, to_datetime
 
 # Collapsible run log on the Plan page; its open state is kept across reloads.
@@ -202,6 +202,70 @@ def RunFailureItem(failure: RunFailure, timezone: str) -> Div:
     return Div(*parts, cls="space-y-1")
 
 
+def _coverage_status_text(status: str) -> str:
+    """The status of a forecast coverage as shown."""
+    texts = {
+        "complete": tr("complete"),
+        "incomplete": tr("incomplete"),
+        "unavailable": tr("unavailable"),
+    }
+    return texts.get(status, status)
+
+
+def ForecastCoverageRow(coverage: ForecastCoverage, timezone: str) -> Tr:
+    """The coverage of one forecast input as a table row."""
+    status = coverage.status
+    attrs = (
+        _ERROR_STYLE
+        if status == "unavailable"
+        else _WARNING_STYLE
+        if status == "incomplete"
+        else {}
+    )
+    return Tr(
+        Td(Code(coverage.input)),
+        Td(_coverage_status_text(status), **attrs),
+        Td(f"{coverage.available_slots}/{coverage.slots}"),
+        Td(_time(coverage.available_until, timezone)),
+        Td(_time(coverage.first_missing, timezone)),
+        Td(coverage.fallback or ""),
+        Td(coverage.provider or ""),
+    )
+
+
+def _coverage(log: RunLog, timezone: str) -> list[Any]:
+    """The forecast coverage of the run, open if an input is not complete."""
+    if not log.forecast_coverage:
+        return []
+    complete = all(entry.status == "complete" for entry in log.forecast_coverage)
+    return [
+        ConfigSection(
+            tr("Forecast Coverage"),
+            P(
+                tr(
+                    "How much of the control horizon each forecast input covered; the "
+                    "preparation filled the other slots with the fallback."
+                ),
+                cls="text-xs opacity-70",
+            ),
+            _table(
+                (
+                    tr("Input"),
+                    tr("Status"),
+                    tr("Available slots"),
+                    tr("Available until"),
+                    tr("First missing"),
+                    tr("Fallback"),
+                    tr("Provider"),
+                ),
+                [ForecastCoverageRow(entry, timezone) for entry in log.forecast_coverage],
+            ),
+            open=not complete,
+            compact=True,
+        )
+    ]
+
+
 def _summary(log: RunLog, timezone: str) -> P:
     """Mode, algorithm, start and end of the run."""
     run = " ".join(
@@ -329,8 +393,9 @@ def RunLogCard(
         card_id: Element ID of the card; its open state is kept across reloads.
 
     Returns:
-        The collapsible log: outcome, failures, problems, then stages, environment and
-        configuration collapsed, and a download of the JSON file.
+        The collapsible log: outcome, failures, problems, the forecast coverage (open if an
+        input is not complete), then stages, environment and configuration collapsed, and a
+        download of the JSON file.
     """
     if error is not None:
         return ConfigSection(tr("Run Log"), Error(error), open=open)(
@@ -354,6 +419,7 @@ def RunLogCard(
     content = [_summary(log, timezone)]
     content.extend(RunFailureItem(failure, timezone) for failure in log.failures)
     content.extend(_issues(log))
+    content.extend(_coverage(log, timezone))
     content.extend(_details(log, timezone))
     content.append(
         Div(

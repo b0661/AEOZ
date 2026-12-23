@@ -10,7 +10,9 @@ application log or the user's configuration at hand:
 - the issues: problems the parameter preparation reported, and any other warning or error
   logged during the run, each with the stage it happened in,
 - the failures: the exceptions that stopped a stage, with type, message and the file, line and
-  function of each frame (no source lines, no local variables).
+  function of each frame (no source lines, no local variables),
+- the forecast coverage: how much of the control horizon each forecast input of an
+  optimization run covered (counts and times, no forecast values).
 
 Recording never raises: the run log must not stop a run. The log is served by an
 unauthenticated REST API and may be shared by its user: secrets in its texts (passwords of
@@ -69,6 +71,7 @@ if TYPE_CHECKING:
 RunSeverity = Literal["WARNING", "ERROR"]
 RunOutcome = Literal["running", "completed", "failed", "aborted"]
 RunStageOutcome = Literal["running", "ok", "failed"]
+ForecastCoverageStatus = Literal["complete", "incomplete", "unavailable"]
 
 # Marker of a private setting: ``json_schema_extra={DIAGNOSTICS: OMIT}`` on its field keeps it
 # out of the configuration snapshot of a run log.
@@ -313,6 +316,92 @@ class RunFailure(PydanticBaseModel):
     )
 
 
+class ForecastCoverage(PydanticBaseModel):
+    """How much of the control horizon a forecast input of an optimization run covered.
+
+    A slot is available if the source held a valid value for it; the preparation fills the
+    others with its fallback. Holds counts and times only, never forecast values.
+    """
+
+    input: str = Field(
+        json_schema_extra={
+            "description": "The forecast input.",
+            "examples": ["pv_forecast", "load", "elec_price", "feed_in_tariff"],
+        },
+    )
+    keys: list[str] = Field(
+        default_factory=list,
+        json_schema_extra={
+            "description": "Prediction keys read; empty if the request supplied the values.",
+            "examples": [["pvforecast_ac_power"]],
+        },
+    )
+    provider: Optional[str] = Field(
+        default=None,
+        json_schema_extra={
+            "description": (
+                "Configured provider of the input, 'request' if the request supplied the "
+                "values; None if no provider is configured."
+            ),
+            "examples": ["PVForecastAkkudoktor", "request"],
+        },
+    )
+    horizon_start: DateTime = Field(
+        json_schema_extra={"description": "Start of the control horizon."},
+    )
+    horizon_end: DateTime = Field(
+        json_schema_extra={"description": "End of the control horizon."},
+    )
+    interval_seconds: int = Field(
+        json_schema_extra={"description": "Slot length [s].", "examples": [900, 3600]},
+    )
+    slots: int = Field(
+        json_schema_extra={"description": "Number of slots of the control horizon."},
+    )
+    available_slots: int = Field(
+        json_schema_extra={"description": "Number of slots the source held a valid value for."},
+    )
+    filled_slots: int = Field(
+        default=0,
+        json_schema_extra={"description": "Number of slots the preparation filled."},
+    )
+    available_until: Optional[DateTime] = Field(
+        default=None,
+        json_schema_extra={
+            "description": "End of the last available slot; None if no slot is available.",
+        },
+    )
+    first_missing: Optional[DateTime] = Field(
+        default=None,
+        json_schema_extra={
+            "description": "Start of the first slot not available; None if all are.",
+        },
+    )
+    fallback: Optional[str] = Field(
+        default=None,
+        json_schema_extra={
+            "description": "How the preparation fills a slot that is not available.",
+            "examples": ["zero", "last known value"],
+        },
+    )
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def missing_slots(self) -> int:
+        """Number of slots the source held no valid value for."""
+        return max(0, self.slots - self.available_slots)
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def status(self) -> ForecastCoverageStatus:
+        """complete: all slots available; unavailable: none; incomplete: some."""
+        if self.missing_slots == 0:
+            return "complete"
+        if self.available_slots == 0:
+            return "unavailable"
+        return "incomplete"
+
+
 class RunLog(PydanticBaseModel):
     """What happened in an energy management run."""
 
@@ -391,6 +480,15 @@ class RunLog(PydanticBaseModel):
         json_schema_extra={
             "description": (
                 f"The exceptions that stopped a part of the run; the first {MAX_FAILURES} at most."
+            ),
+        },
+    )
+    forecast_coverage: list[ForecastCoverage] = Field(
+        default_factory=list,
+        json_schema_extra={
+            "description": (
+                "How much of the control horizon each forecast input of an optimization run "
+                "covered, as the parameter preparation reported it; one entry per input."
             ),
         },
     )
@@ -740,6 +838,26 @@ def report_run_failure(message: str, exc: BaseException, depth: int = 1) -> None
     log = _open_log.get()
     if log is not None:
         log.record_failure(exc, message)
+
+
+def record_forecast_coverage(coverage: ForecastCoverage) -> None:
+    """Add the coverage of a forecast input to the open run log.
+
+    A later entry of the same input replaces the earlier one. Without an open run log nothing
+    is recorded. Never raises.
+
+    Args:
+        coverage: The coverage of the input.
+    """
+    log = _open_log.get()
+    if log is None:
+        return
+    try:
+        log.forecast_coverage = [
+            entry for entry in log.forecast_coverage if entry.input != coverage.input
+        ] + [coverage]
+    except Exception as exc:  # reporting never fails the run
+        logger.debug("Forecast coverage not recorded: {}", exc)
 
 
 def _capture(log: RunLog, record: "Record") -> None:

@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2026-12-23 15:19+0000\n"
-"PO-Revision-Date: 2026-12-23 15:19+0000\n"
+"POT-Creation-Date: 2026-12-23 15:37+0000\n"
+"PO-Revision-Date: 2026-12-23 15:37+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
 "Language-Team: de <LL@li.org>\n"
@@ -2075,6 +2075,58 @@ msgstr[0] "... {n} weiterer Aufruf"
 msgstr[1] "... {n} weitere Aufrufe"
 
 #: aeoz/applications/aeozdash/runlog.py
+msgid "complete"
+msgstr "vollständig"
+
+#: aeoz/applications/aeozdash/runlog.py
+msgid "incomplete"
+msgstr "unvollständig"
+
+#: aeoz/applications/aeozdash/runlog.py
+msgid "unavailable"
+msgstr "nicht verfügbar"
+
+#: aeoz/applications/aeozdash/runlog.py
+msgid "Forecast Coverage"
+msgstr "Prognoseabdeckung"
+
+#: aeoz/applications/aeozdash/runlog.py
+msgid ""
+"How much of the control horizon each forecast input covered; the preparation filled the other "
+"slots with the fallback."
+msgstr ""
+"Wie viel des Steuerhorizonts jede Prognose abdeckte; die Vorbereitung füllte die übrigen "
+"Intervalle mit dem Ersatz."
+
+#: aeoz/applications/aeozdash/runlog.py
+msgid "Input"
+msgstr "Eingang"
+
+#: aeoz/applications/aeozdash/runlog.py aeoz/applications/aeozdash/wizard.py
+msgid "Status"
+msgstr "Status"
+
+#: aeoz/applications/aeozdash/runlog.py
+msgid "Available slots"
+msgstr "Verfügbare Intervalle"
+
+#: aeoz/applications/aeozdash/runlog.py
+msgid "Available until"
+msgstr "Verfügbar bis"
+
+#: aeoz/applications/aeozdash/runlog.py
+msgid "First missing"
+msgstr "Erste Lücke"
+
+#: aeoz/applications/aeozdash/runlog.py
+msgid "Fallback"
+msgstr "Ersatz"
+
+#: aeoz/applications/aeozdash/runlog.py
+msgid "Provider"
+msgstr "Anbieter"
+
+#: aeoz/applications/aeozdash/runlog.py
 #, python-brace-format
 msgid "{run} run starting {start}."
 msgstr "{run}-Lauf, Beginn {start}."
@@ -2089,8 +2141,8 @@ msgid ""
 "The run met no problems: the optimization uses the configuration, measurements and forecasts as "
 "they are."
 msgstr ""
-"Der Lauf fand keine Probleme: Die Optimierung verwendet Konfiguration, Messwerte und "
-"Prognosen unverändert."
+"Der Lauf fand keine Probleme: Die Optimierung verwendet Konfiguration, Messwerte und Prognosen "
+"unverändert."
 
 #: aeoz/applications/aeozdash/runlog.py
 msgid "The run met no problems."
@@ -2157,8 +2209,8 @@ msgid ""
 "The configuration the run started with: private settings left out, secret values masked, date-"
 "times in UTC."
 msgstr ""
-"Die Konfiguration zu Beginn des Laufs: private Einstellungen weggelassen, geheime "
-"Werte maskiert, Zeitpunkte in UTC."
+"Die Konfiguration zu Beginn des Laufs: private Einstellungen weggelassen, geheime Werte maskiert,"
+" Zeitpunkte in UTC."
 
 #: aeoz/applications/aeozdash/runlog.py
 msgid "Run Log"
@@ -3144,10 +3196,6 @@ msgstr "Die Konfiguration kann nicht von '{host}' gelesen werden: {error}"
 #: aeoz/applications/aeozdash/wizard.py
 msgid "Example"
 msgstr "Beispiel"
-
-#: aeoz/applications/aeozdash/wizard.py
-msgid "Status"
-msgstr "Status"
 
 #: aeoz/applications/aeozdash/wizard.py
 msgid "Save configuration"

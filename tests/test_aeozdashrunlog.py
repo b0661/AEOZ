@@ -6,6 +6,7 @@ from unittest.mock import MagicMock
 from uuid import uuid4
 
 import pytest
+from bs4 import BeautifulSoup
 from fasthtml.common import to_xml
 from starlette.testclient import TestClient
 
@@ -14,7 +15,13 @@ from aeoz.applications.aeozdash.aeozclient import AeozClient
 from aeoz.config.config import ConfigEOS
 from aeoz.core.ems import EnergyManagement
 from aeoz.core.emsettings import EnergyManagementMode, EnergyManagementStage
-from aeoz.core.emsrunlog import NO_RUN_LOG_TITLE, RunIssue, RunLog, save_run_log
+from aeoz.core.emsrunlog import (
+    NO_RUN_LOG_TITLE,
+    ForecastCoverage,
+    RunIssue,
+    RunLog,
+    save_run_log,
+)
 from aeoz.utils.datetimeutil import to_datetime
 
 
@@ -54,6 +61,15 @@ def _failed_log() -> RunLog:
     log.end_stage("failed")
     log.close("failed")
     return log
+
+
+def _section(page: BeautifulSoup, title: str) -> Any:
+    """The collapsible section of a title."""
+    for details in page.find_all("details"):
+        summary = details.find("summary")
+        if summary is not None and summary.get_text(strip=True) == title:
+            return details
+    raise AssertionError(f"No section {title}")
 
 
 def _html(log: Optional[RunLog], error: Optional[str] = None, **kwargs: Any) -> str:
@@ -112,6 +128,38 @@ class TestRunLogCard:
         for text in ("Stages", "Environment", "Configuration", '"interval": 900'):
             assert text in html
         assert log.environment.python in html
+
+    def test_forecast_coverage_opens_when_an_input_is_not_complete(self) -> None:
+        def coverage(input: str, available: int) -> ForecastCoverage:
+            return ForecastCoverage(
+                input=input,
+                keys=["key"],
+                provider="Provider" + input,
+                horizon_start=to_datetime("2026-12-09T10:00:00Z"),
+                horizon_end=to_datetime("2026-12-09T14:00:00Z"),
+                interval_seconds=3600,
+                slots=4,
+                available_slots=available,
+                filled_slots=4 - available,
+                available_until=to_datetime("2026-12-09T12:00:00Z"),
+                first_missing=to_datetime("2026-12-09T12:00:00Z"),
+                fallback="zero",
+            )
+
+        log = _log()
+        log.forecast_coverage = [coverage("load", 4)]
+        complete = BeautifulSoup(_html(log), "html.parser")
+        assert "Forecast Coverage" in complete.get_text()
+        assert not _section(complete, "Forecast Coverage").has_attr("open")
+        log.forecast_coverage = [coverage("load", 4), coverage("pv_forecast", 2), coverage("elec_price", 0)]
+        page = BeautifulSoup(_html(log), "html.parser")
+        assert _section(page, "Forecast Coverage").has_attr("open")
+        text = page.get_text()
+        for expected in ("pv_forecast", "incomplete", "2/4", "unavailable", "0/4", "Providerload"):
+            assert expected in text
+
+    def test_no_forecast_coverage_section_without_entries(self) -> None:
+        assert "Forecast Coverage" not in _html(_log())
 
     def test_times_in_the_location_zone(self) -> None:
         html = to_xml(runlog.RunLogCard(_log(), None, open=False, timezone="Europe/Berlin"))

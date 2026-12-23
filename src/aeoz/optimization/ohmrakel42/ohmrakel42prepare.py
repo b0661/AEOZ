@@ -76,7 +76,13 @@ from aeoz.optimization.ohmrakel42.prepare.ohmrakel42prepareforecast import (
 from aeoz.optimization.ohmrakel42.prepare.ohmrakel42preparethermal import (
     ThermalResolver,
 )
-from aeoz.optimization.preparationlog import report_preparation_issue
+from aeoz.optimization.preparationlog import (
+    ForecastSource,
+    fill_fallback,
+    forecast_source,
+    report_forecast_coverage,
+    report_preparation_issue,
+)
 from aeoz.prediction.presence import PresenceAbsence
 from aeoz.utils.datetimeutil import DateTime
 from aeoz.utils.jit import set_cache_folder
@@ -195,6 +201,7 @@ def _fill(
     values: np.ndarray,
     length: int,
     constant: Optional[float] = None,
+    source: Optional[ForecastSource] = None,
 ) -> tuple[np.ndarray, bool]:
     """Replace missing or invalid values within the control horizon.
 
@@ -210,6 +217,8 @@ def _fill(
         length: Length of the result; the series is extended with NaN to it.
         constant: Substitute of an energy series. Without it, a missing value is the last
             known value before it, else the next known one, else 0.
+        source: Source of the series; given, its coverage of the control horizon is reported
+            to the run log.
 
     Returns:
         The series, valid within the control horizon, and whether any value was known.
@@ -244,6 +253,20 @@ def _fill(
             parameter=name,
             consequence=f"Using {substitute} there"
             + ("." if constant is None else " and in the others."),
+        )
+    if source is not None:
+        report_forecast_coverage(
+            source.input,
+            values,
+            origin=grid.origin,
+            interval_seconds=grid.interval_seconds,
+            first=first,
+            last=last,
+            filled_slots=len(replaced),
+            fallback=fill_fallback(constant),
+            keys=source.keys,
+            provider=source.provider,
+            non_negative=constant is not None,
         )
     filled[~np.isfinite(filled)] = np.nan
     return filled, known
@@ -429,18 +452,58 @@ class PlanningResolver(ConfigMixin, MeasurementMixin, PredictionMixin):
         length = max(len(pv), len(load), len(prices), len(tariffs), last)
         if supplied.feed_in_tariff_per_wh is None and self.config.feedintariff.provider is None:
             tariffs = _without_remuneration(tariffs, length)
+        config = self.config
+        # Without an inverter PV is no input of the planning, so it has no coverage.
+        pv_source = (
+            None
+            if no_inverter
+            else forecast_source(
+                "pv_forecast",
+                "pvforecast_ac_power",
+                config.pvforecast.provider,
+                supplied.pv_forecast_wh is not None,
+            )
+        )
         if no_inverter:
             pv = np.zeros(length)
-        pv, _ = _fill(grid, "PV forecast", pv, length, constant=0.0)
+        pv, _ = _fill(grid, "PV forecast", pv, length, constant=0.0, source=pv_source)
         load, _ = _fill(
             grid,
             "load forecast",
             load,
             length,
             constant=FALLBACK_LOAD_W * grid.interval_seconds / 3600,
+            source=forecast_source(
+                "load",
+                "loadforecast_power_w",
+                config.load.provider,
+                supplied.total_load is not None,
+            ),
         )
-        prices, price_known = _fill(grid, "electricity price", prices, length)
-        tariffs, _ = _fill(grid, "feed-in tariff", tariffs, length)
+        prices, price_known = _fill(
+            grid,
+            "electricity price",
+            prices,
+            length,
+            source=forecast_source(
+                "elec_price",
+                "elecprice_marketprice_wh",
+                config.elecprice.provider,
+                supplied.electricity_price_per_wh is not None,
+            ),
+        )
+        tariffs, _ = _fill(
+            grid,
+            "feed-in tariff",
+            tariffs,
+            length,
+            source=forecast_source(
+                "feed_in_tariff",
+                "feed_in_tariff_wh",
+                config.feedintariff.provider,
+                supplied.feed_in_tariff_per_wh is not None,
+            ),
+        )
         return slice_forecasts(grid, pv, load, prices, tariffs), price_known, warnings
 
     def _problem(

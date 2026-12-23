@@ -48,7 +48,8 @@ to `MANUAL`, save the configuration in the last step of the assistant. See the
 1. **Start** explains the assistant.
 2. **Location**: latitude and longitude of your home. The `EOS` looks up the time zone from them.
    **Find location** searches a place name or postal code with the geocoding service of
-   Open-Meteo; **Use this location** applies both coordinates of a result.
+   Open-Meteo; **Use this location** applies both coordinates of a result. **Preview location
+   from Home Assistant** shows the coordinates Home Assistant knows, to apply or dismiss.
 3. **Horizons and energy management**: how far the `EOS` predicts and plans ahead, whether the
    energy management runs and how often. See [automatic optimization](optimauto.md).
 4. **PV system**: the PV forecast provider and what it needs, e.g. the planes of your PV system. See
@@ -79,6 +80,13 @@ system, the **PV system** step explains how to provide a forecast of zeros.
   for non-commercial use, see its [terms](https://open-meteo.com/en/terms). The place data are from
   [GeoNames](https://www.geonames.org/) via [Open-Meteo](https://open-meteo.com/) under
   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- **The preview of the Home Assistant location does not contact Open-Meteo.** **Dismiss** leaves
+  your entries in place. **Use this location** applies both coordinates at once and keeps a time
+  zone you set. The add-on reads the location through the Supervisor. For a separate
+  installation, set `adapter.homeassistant.base_url` and `adapter.homeassistant.token` in the
+  **Home Assistant** step; the Home Assistant adapter can stay off. Anyone with access to the REST
+  API of the AEOZ application can request the home coordinates
+  (`GET /v1/homeassistant/location`), so restrict access to trusted users.
 - **The energy management is off by default.** Outside of Home Assistant `ems.mode` is `DISABLED`
   and the `EOS` neither predicts nor optimizes on its own. Set it to `OPTIMIZATION` in the step
   **Horizons and energy management**. `PREDICTION` only updates the predictions, which is useful

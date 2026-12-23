@@ -5,6 +5,7 @@ from typing import Any
 import pytest
 
 from aeoz.applications.aeozdash import geocoding
+from aeoz.utils.location import coordinates
 
 
 class Response:
@@ -94,4 +95,4 @@ class TestLocationSearch:
     @pytest.mark.parametrize("lat,lon", [("nan", 1), (91, 1), (1, -181), (True, 1), (None, 1)])
     def test_rejects_invalid_coordinates(self, lat, lon):
         with pytest.raises((ValueError, TypeError)):
-            geocoding.coordinates(lat, lon)
+            coordinates(lat, lon)

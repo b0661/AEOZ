@@ -299,6 +299,21 @@ class AeozClient:
         return self._get("/v1/health")
 
     # ------------------------------------------------------------------
+    # Home Assistant
+    # ------------------------------------------------------------------
+
+    def homeassistant_location(self) -> dict[str, Any]:
+        """Home coordinates Home Assistant knows, ``latitude`` and ``longitude``.
+
+        The AEOZ application only reads them; the configuration stays unchanged.
+
+        Raises:
+            AeozClientError: Not reachable, or an error status, e.g. 503 without Home Assistant
+                access or 502 without valid coordinates from Home Assistant.
+        """
+        return self._get("/v1/homeassistant/location")
+
+    # ------------------------------------------------------------------
     # Configuration
     # ------------------------------------------------------------------
 

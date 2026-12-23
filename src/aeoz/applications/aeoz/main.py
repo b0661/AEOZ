@@ -49,6 +49,7 @@ from aeoz.applications.aeoz.api.error import (
     create_error_page,
     register_problem_handlers,
 )
+from aeoz.applications.aeoz.api.homeassistant import router as homeassistant_router
 from aeoz.applications.aeoz.api.legacyload import legacy_load_forecast
 from aeoz.applications.aeoz.api.measurement import router as measurement_router
 from aeoz.applications.aeoz.api.presence import router as presence_router
@@ -358,6 +359,7 @@ The genetic optimization API fields were renamed from German to English. For bac
 # Application generic exception handling
 # ----------------------
 
+app.include_router(homeassistant_router)
 app.include_router(measurement_router)
 app.include_router(presence_router)
 app.include_router(profile_router)

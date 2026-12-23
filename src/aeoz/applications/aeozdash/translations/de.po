@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2026-12-23 19:24+0000\n"
-"PO-Revision-Date: 2026-12-23 19:24+0000\n"
+"POT-Creation-Date: 2026-12-23 21:30+0000\n"
+"PO-Revision-Date: 2026-12-23 21:32+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
 "Language-Team: de <LL@li.org>\n"
@@ -3305,6 +3305,32 @@ msgid "Location applied. You can adjust the coordinates below."
 msgstr "Standort übernommen. Du kannst die Koordinaten unten anpassen."
 
 #: aeoz/applications/aeozdash/wizard.py
+msgid "Use this location"
+msgstr "Diesen Standort übernehmen"
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Set up access in the Home Assistant step or enter coordinates manually."
+msgstr "Richte den Zugriff im Schritt „Home Assistant“ ein oder gib die Koordinaten manuell ein."
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Latitude"
+msgstr "Breitengrad"
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Longitude"
+msgstr "Längengrad"
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Dismiss"
+msgstr "Verwerfen"
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Could not read the Home Assistant location. Try again or enter coordinates manually."
+msgstr ""
+"Der Standort aus Home Assistant konnte nicht abgerufen werden. Versuche es erneut oder gib die "
+"Koordinaten manuell ein."
+
+#: aeoz/applications/aeozdash/wizard.py
 msgid "Search for a town or postal code. The search term is sent to Open-Meteo."
 msgstr "Suche nach einem Ort oder einer Postleitzahl. Der Suchbegriff wird an Open-Meteo übermittelt."
 
@@ -3317,12 +3343,12 @@ msgid "Search"
 msgstr "Suchen"
 
 #: aeoz/applications/aeozdash/wizard.py
-msgid "Use this location"
-msgstr "Diesen Standort übernehmen"
-
-#: aeoz/applications/aeozdash/wizard.py
 msgid "Location data: GeoNames via Open-Meteo (CC BY 4.0)."
 msgstr "Ortsdaten: GeoNames über Open-Meteo (CC BY 4.0)."
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Preview location from Home Assistant"
+msgstr "Standort aus Home Assistant anzeigen"
 
 #: aeoz/applications/aeozdash/wizard.py
 msgid "Find location"

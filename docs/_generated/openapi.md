@@ -1,6 +1,6 @@
 # AEOZ
 
-**Version**: `v0.4.0.dev2612232173858293`
+**Version**: `v0.4.0.dev2612232162129033`
 
 <!-- pyml disable line-length -->
 **Description**: AEOZ provides an Energy Optimization System (EOS). The EOS is a comprehensive solution for simulating and optimizing an energy system based on renewable energy sources. With a focus on photovoltaic (PV) systems, battery storage (batteries), load management (consumer requirements), heat pumps, electric vehicles, and consideration of electricity price data, this system enables forecasting and optimization of energy flow and costs over a specified period.
@@ -1271,6 +1271,35 @@ Health check endpoint to verify that the AEOZ application is alive.
 **Responses**:
 
 - **200**: Successful Response
+
+---
+
+## GET /v1/homeassistant/location
+
+<!-- pyml disable line-length -->
+**Links**: [local](http://localhost:8603/docs#/default/preview_the_home_assistant_location_v1_homeassistant_location_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/preview_the_home_assistant_location_v1_homeassistant_location_get)
+<!-- pyml enable line-length -->
+
+Preview the Home Assistant location
+
+<!-- pyml disable line-length -->
+```python
+"""
+Preview the home coordinates from Home Assistant without changing the configuration.
+
+Uses the configured Home Assistant access or the add-on Supervisor, even when
+the measurement adapter is inactive. Only the two coordinates are returned.
+"""
+```
+<!-- pyml enable line-length -->
+
+**Responses**:
+
+- **200**: Successful Response
+
+- **502**: Home Assistant did not provide valid coordinates
+
+- **503**: Home Assistant access is not configured
 
 ---
 

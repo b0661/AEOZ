@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2026-12-23 16:28+0000\n"
-"PO-Revision-Date: 2026-12-23 16:28+0000\n"
+"POT-Creation-Date: 2026-12-23 17:12+0000\n"
+"PO-Revision-Date: 2026-12-23 17:12+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
@@ -359,6 +359,10 @@ msgstr ""
 
 #: aeoz/applications/aeozdash/adminrunlogs.py aeoz/applications/aeozdash/runlog.py
 msgid "Outcome"
+msgstr ""
+
+#: aeoz/applications/aeozdash/adminrunlogs.py
+msgid "Failed stage"
 msgstr ""
 
 #: aeoz/applications/aeozdash/adminrunlogs.py

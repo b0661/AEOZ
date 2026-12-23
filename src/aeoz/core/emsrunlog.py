@@ -59,6 +59,7 @@ from aeoz.core.pydantic import (
     PrivateAttr,
     PydanticBaseModel,
     computed_field,
+    field_validator,
 )
 from aeoz.core.version import __version__
 from aeoz.utils.datetimeutil import DateTime, to_datetime
@@ -495,6 +496,15 @@ class RunLog(PydanticBaseModel):
     # Contents (all but the timestamp) of the problems listed or counted, to add each once.
     _known: set[str] = PrivateAttr(default_factory=set)
 
+    @field_validator("start_datetime", "end_datetime")
+    @classmethod
+    def _in_utc(cls, value: Optional[DateTime]) -> Optional[DateTime]:
+        """Hold the start and end in UTC, as every instant of the log.
+
+        A shared log then tells neither the host's nor the installation's UTC offset.
+        """
+        return None if value is None else to_datetime(value, in_timezone="UTC")
+
     @computed_field  # type: ignore[prop-decorator]
     @property
     def errors(self) -> int:
@@ -506,6 +516,31 @@ class RunLog(PydanticBaseModel):
     def warnings(self) -> int:
         """Number of issues of severity WARNING."""
         return sum(1 for issue in self.issues if issue.severity == "WARNING")
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def failed_stage(self) -> Optional[EnergyManagementStage]:
+        """Stage of the first failure, else the first stage that failed; None if none did."""
+        for failure in self.failures:
+            if failure.stage:
+                return failure.stage
+        for stage in self.stages:
+            if stage.outcome == "failed":
+                return stage.stage
+        return None
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def horizon_hours(self) -> Optional[float]:
+        """Control horizon of an optimization run [h], as its preparation planned it.
+
+        Taken from the forecast coverage; None without one, e.g. for a prediction run or
+        GENETIC0.
+        """
+        if not self.forecast_coverage:
+            return None
+        coverage = self.forecast_coverage[0]
+        return (coverage.horizon_end.timestamp() - coverage.horizon_start.timestamp()) / 3600
 
     def current_stage(self) -> Optional[EnergyManagementStage]:
         """The stage the run is in, or None before the first and after the last stage."""
@@ -521,7 +556,7 @@ class RunLog(PydanticBaseModel):
         """
         try:
             self.end_stage()
-            self.stages.append(RunStage(stage=stage, start_datetime=to_datetime()))
+            self.stages.append(RunStage(stage=stage, start_datetime=to_datetime(in_timezone="UTC")))
         except Exception as exc:  # recording never fails the run
             logger.debug("Run log stage not recorded: {}", exc)
 
@@ -536,7 +571,7 @@ class RunLog(PydanticBaseModel):
             if self.current_stage() is None:
                 return
             stage = self.stages[-1]
-            stage.end_datetime = to_datetime()
+            stage.end_datetime = to_datetime(in_timezone="UTC")
             if stage.outcome != "failed":
                 stage.outcome = outcome
         except Exception as exc:  # recording never fails the run
@@ -561,7 +596,7 @@ class RunLog(PydanticBaseModel):
                 return
             self.failures.append(
                 RunFailure(
-                    timestamp=to_datetime(),
+                    timestamp=to_datetime(in_timezone="UTC"),
                     message=None if message is None else clean_text(message),
                     stage=stage,
                     exceptions=_exceptions(exc),
@@ -581,7 +616,7 @@ class RunLog(PydanticBaseModel):
         """
         try:
             self.end_stage()
-            self.end_datetime = to_datetime()
+            self.end_datetime = to_datetime(in_timezone="UTC")
             self.outcome = outcome
         except Exception as exc:  # recording never fails the run
             logger.debug("Run log not closed: {}", exc)
@@ -804,7 +839,7 @@ def report_run_issue(
         _add(
             log,
             RunIssue(
-                timestamp=to_datetime(),
+                timestamp=to_datetime(in_timezone="UTC"),
                 stage=log.current_stage(),
                 severity=severity,
                 component=clean_text(component),
@@ -867,7 +902,7 @@ def _capture(log: RunLog, record: "Record") -> None:
         _add(
             log,
             RunIssue(
-                timestamp=to_datetime(record["time"]),
+                timestamp=to_datetime(record["time"], in_timezone="UTC"),
                 stage=log.current_stage(),
                 severity=severity,
                 component=clean_text(str(record["name"])),
@@ -941,6 +976,10 @@ class RunLogSummary(PydanticBaseModel):
     outcome: RunOutcome = Field(json_schema_extra={"description": "Outcome of the run."})
     errors: int = Field(json_schema_extra={"description": "Number of ERROR issues listed."})
     warnings: int = Field(json_schema_extra={"description": "Number of WARNING issues listed."})
+    failed_stage: Optional[EnergyManagementStage] = Field(
+        default=None,
+        json_schema_extra={"description": "Stage that failed first, if any."},
+    )
 
     @classmethod
     def of(cls, log: RunLog) -> "RunLogSummary":
@@ -954,6 +993,7 @@ class RunLogSummary(PydanticBaseModel):
             outcome=log.outcome,
             errors=log.errors,
             warnings=log.warnings,
+            failed_stage=log.failed_stage,
         )
 
 
@@ -1020,7 +1060,11 @@ def save_run_log(log: RunLog, output: Optional[Path], keep: int) -> Optional[Pat
     Returns:
         The path of the saved file, or None if the log was not saved.
     """
-    if keep <= 0 or not needs_saving(log):
+    if not needs_saving(log):
+        return None
+    if keep <= 0:
+        # The run ID still reaches the application log; the run log stays in memory.
+        logger.info("Run log {} not saved: ems.run_log_keep is 0", log.run_id)
         return None
     try:
         directory = run_log_directory(output)
@@ -1044,6 +1088,7 @@ def save_run_log(log: RunLog, output: Optional[Path], keep: int) -> Optional[Pat
             old.unlink()
     except OSError as exc:
         logger.warning("Old run logs not removed: {}", exc)
+    logger.info("Run log {} saved: {}", log.run_id, path)
     return path
 
 

@@ -25,7 +25,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   `GET /v1/energy-management/run-log?mode=OPTIMIZATION`: it returns the run log of the latest
   optimization run, which holds the problems of the parameter preparation as `issues`, as
   before, and adds the stages, failures and configuration of the run
-  ([#86](https://github.com/b0661/AEOZ/issues/86)).
+  ([#86](https://github.com/b0661/AEOZ/issues/86)). The models `PreparationLog` and
+  `PreparationIssue` of the OpenAPI schema are renamed `RunLog` and `RunIssue`.
 - **Breaking: AEOZdash keeps its settings itself.** The display settings of the Plan page
   (visibility, names, colors, chart types, line widths and dashes, device names, units, table
   open on load) are in the AEOZdash configuration, `AEOZdash.config.json` in the AEOZdash user

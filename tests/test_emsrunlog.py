@@ -27,6 +27,7 @@ from aeoz.core.emsrunlog import (
     RUN_LOG_DIRECTORY,
     RunEnvironment,
     RunLog,
+    RunLogSummary,
     collect_run_issues,
     config_snapshot,
     is_private_setting,
@@ -39,8 +40,11 @@ from aeoz.core.emsrunlog import (
 from aeoz.core.pydantic import BaseModel
 from aeoz.core.version import __version__
 from aeoz.optimization.optimizer import RunClock
-from aeoz.optimization.preparationlog import report_preparation_issue
-from aeoz.utils.datetimeutil import DateTime, to_datetime
+from aeoz.optimization.preparationlog import (
+    report_forecast_coverage,
+    report_preparation_issue,
+)
+from aeoz.utils.datetimeutil import DateTime, to_datetime, to_duration
 
 ACQUISITION = EnergyManagementStage.DATA_ACQUISITION
 OPTIMIZATION = EnergyManagementStage.OPTIMIZATION
@@ -1043,3 +1047,87 @@ class TestEnergyManagementRunLog:
             await stub_ems.run(start_datetime=START, mode=OPTIMIZE)
         (summary,) = list_run_logs(config_eos.general.data_output_path)
         assert summary.outcome == "aborted"
+
+
+class TestRunLogInstants:
+    """Every instant of a run log is in UTC: a shared log tells no UTC offset (timezones skill)."""
+
+    @pytest.mark.parametrize("host_timezone", ["Asia/Kathmandu", "America/St_Johns"])
+    def test_in_utc_on_any_host(self, set_other_timezone: Any, host_timezone: str) -> None:
+        set_other_timezone(host_timezone)
+        log = RunLog(start_datetime=to_datetime("2026-12-09T11:00:00+01:00"))
+        with collect_run_issues(log):
+            log.begin_stage(EnergyManagementStage.OPTIMIZATION)
+            report_preparation_issue("ERROR", "prediction", "Reported.")
+            logger.warning("Captured.")
+            try:
+                raise RuntimeError("Failed")
+            except RuntimeError as exc:
+                log.record_failure(exc)
+            log.close("failed")
+        instants = [
+            log.start_datetime,
+            log.end_datetime,
+            log.stages[0].start_datetime,
+            log.stages[0].end_datetime,
+            log.failures[0].timestamp,
+            *(issue.timestamp for issue in log.issues),
+        ]
+        assert len(log.issues) == 2
+        assert all(
+            instant is not None and instant.utcoffset() == to_duration(0) for instant in instants
+        )
+        assert log.start_datetime == to_datetime("2026-12-09T10:00:00Z")
+        assert "+05:45" not in log.model_dump_json() and "-03:30" not in log.model_dump_json()
+
+
+class TestRunLogSummaryFields:
+    def test_failed_stage(self) -> None:
+        log = _log()
+        assert log.failed_stage is None
+        log.begin_stage(EnergyManagementStage.DATA_ACQUISITION)
+        log.end_stage("failed")
+        log.begin_stage(EnergyManagementStage.OPTIMIZATION)
+        assert log.failed_stage == EnergyManagementStage.DATA_ACQUISITION
+        try:
+            raise RuntimeError("Failed")
+        except RuntimeError as exc:
+            log.record_failure(exc)
+        # The stage of the first failure counts first.
+        assert log.failed_stage == EnergyManagementStage.OPTIMIZATION
+        log.close("failed")
+        assert RunLogSummary.of(log).failed_stage == EnergyManagementStage.OPTIMIZATION
+
+    def test_horizon_from_the_forecast_coverage(self) -> None:
+        log = _log()
+        assert log.horizon_hours is None
+        with collect_run_issues(log):
+            report_forecast_coverage(
+                "load",
+                [1.0] * 30,
+                origin=to_datetime("2026-12-09T00:00:00Z"),
+                interval_seconds=900,
+                first=4,
+                last=4 + 96,
+                filled_slots=0,
+                fallback=None,
+            )
+        assert log.horizon_hours == 24.0
+        assert log.model_dump(mode="json")["horizon_hours"] == 24.0
+
+    def test_a_saved_run_log_is_logged_with_its_run_id(
+        self, tmp_path: Path, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        log = _closed("failed")
+        path = save_run_log(log, tmp_path, keep=10)
+        assert f"Run log {log.run_id} saved: {path}" in caplog.text
+
+    def test_without_saving_the_run_id_is_logged_too(
+        self, tmp_path: Path, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        log = _closed("failed")
+        assert save_run_log(log, tmp_path, keep=0) is None
+        assert f"Run log {log.run_id} not saved: ems.run_log_keep is 0" in caplog.text
+        completed = _closed("completed")
+        save_run_log(completed, tmp_path, keep=0)
+        assert str(completed.run_id) not in caplog.text

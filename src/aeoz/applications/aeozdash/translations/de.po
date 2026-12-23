@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2026-12-23 16:28+0000\n"
-"PO-Revision-Date: 2026-12-23 16:28+0000\n"
+"POT-Creation-Date: 2026-12-23 17:12+0000\n"
+"PO-Revision-Date: 2026-12-23 17:12+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
 "Language-Team: de <LL@li.org>\n"
@@ -416,6 +416,10 @@ msgid "Outcome"
 msgstr "Ergebnis"
 
 #: aeoz/applications/aeozdash/adminrunlogs.py
+msgid "Failed stage"
+msgstr "Fehlgeschlagene Phase"
+
+#: aeoz/applications/aeozdash/adminrunlogs.py
 msgid "Errors/Warnings"
 msgstr "Fehler/Warnungen"
 
@@ -435,13 +439,18 @@ msgstr "Der Link öffnet ein GitHub-Issue, das dieses Laufprotokoll enthält."
 msgid ""
 "The run log is too large to include automatically. Download it and attach the file to the GitHub "
 "issue."
-msgstr "Das Laufprotokoll ist zu groß, um es automatisch einzufügen. Laden Sie es herunter und hängen Sie die Datei an das GitHub-Issue an."
+msgstr ""
+"Das Laufprotokoll ist zu groß, um es automatisch einzufügen. Laden Sie es herunter und hängen Sie"
+" die Datei an das GitHub-Issue an."
 
 #: aeoz/applications/aeozdash/adminrunlogs.py
 msgid ""
 "Read the run log before you share it: the issue is public. Private settings are left out and "
 "secrets are masked, but messages may still name something you do not want to share."
-msgstr "Lesen Sie das Laufprotokoll, bevor Sie es teilen: Das Issue ist öffentlich. Private Einstellungen sind weggelassen und Geheimnisse maskiert, aber Meldungen können noch etwas nennen, das Sie nicht teilen möchten."
+msgstr ""
+"Lesen Sie das Laufprotokoll, bevor Sie es teilen: Das Issue ist öffentlich. Private Einstellungen"
+" sind weggelassen und Geheimnisse maskiert, aber Meldungen können noch etwas nennen, das Sie "
+"nicht teilen möchten."
 
 #: aeoz/applications/aeozdash/adminrunlogs.py
 msgid "Open GitHub issue"
@@ -451,7 +460,10 @@ msgstr "GitHub-Issue öffnen"
 msgid ""
 "The AEOZ application saves the run log of a run that failed, was aborted or had an error. Upload "
 "a run log file, e.g. from an issue, to view it; it is not kept."
-msgstr "Die AEOZ-Anwendung speichert das Laufprotokoll eines Laufs, der fehlschlug, abgebrochen wurde oder einen Fehler hatte. Laden Sie eine Laufprotokolldatei hoch, z. B. aus einem Issue, um sie anzuzeigen; sie wird nicht aufbewahrt."
+msgstr ""
+"Die AEOZ-Anwendung speichert das Laufprotokoll eines Laufs, der fehlschlug, abgebrochen wurde "
+"oder einen Fehler hatte. Laden Sie eine Laufprotokolldatei hoch, z. B. aus einem Issue, um sie "
+"anzuzeigen; sie wird nicht aufbewahrt."
 
 #: aeoz/applications/aeozdash/adminrunlogs.py
 #, python-brace-format
@@ -2338,7 +2350,9 @@ msgstr[1] "{n} Warnungen"
 msgid ""
 "Run {run_id}. Read the file before you share it. The run logs of earlier runs that need attention"
 " are in Admin, Run logs."
-msgstr "Lauf {run_id}. Lesen Sie die Datei, bevor Sie sie teilen. Die Laufprotokolle früherer Läufe mit Problemen finden Sie unter Admin, Laufprotokolle."
+msgstr ""
+"Lauf {run_id}. Lesen Sie die Datei, bevor Sie sie teilen. Die Laufprotokolle früherer Läufe mit "
+"Problemen finden Sie unter Admin, Laufprotokolle."
 
 #: aeoz/applications/aeozdash/translationcoverage.py
 msgid "English is the source language, choose another one."

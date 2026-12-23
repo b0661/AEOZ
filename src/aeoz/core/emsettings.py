@@ -10,6 +10,16 @@ from aeoz.config.configabc import SettingsBaseModel, is_home_assistant_addon
 from aeoz.core.pydantic import Field, computed_field, field_validator
 
 
+class EnergyManagementStage(StrEnum):
+    """Enumeration of the main stages in the energy management lifecycle."""
+
+    IDLE = "IDLE"
+    DATA_ACQUISITION = "DATA_AQUISITION"
+    FORECAST_RETRIEVAL = "FORECAST_RETRIEVAL"
+    OPTIMIZATION = "OPTIMIZATION"
+    CONTROL_DISPATCH = "CONTROL_DISPATCH"
+
+
 class EnergyManagementMode(StrEnum):
     """Energy management mode."""
 

@@ -14,7 +14,8 @@ from aeoz.config.config import ConfigEOS
 from aeoz.core import ems
 from aeoz.core.cache import CacheFileStore
 from aeoz.core.coreabc import get_ems, get_prediction
-from aeoz.core.ems import EnergyManagement, EnergyManagementStage
+from aeoz.core.ems import EnergyManagement
+from aeoz.core.emsettings import EnergyManagementStage
 from aeoz.core.pydantic import PydanticDateTimeDataFrame
 from aeoz.measurement.measurement import Measurement
 from aeoz.prediction.elecfeefixed import ElecFeeFixed

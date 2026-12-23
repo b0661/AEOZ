@@ -4,7 +4,6 @@ import traceback
 import urllib.request
 from asyncio import Lock, get_running_loop
 from collections.abc import Mapping
-from enum import StrEnum
 from typing import Any, ClassVar, Optional
 
 from loguru import logger
@@ -17,7 +16,7 @@ from aeoz.core.coreabc import (
     SingletonMixin,
 )
 from aeoz.core.emplan import EnergyManagementPlan
-from aeoz.core.emsettings import EnergyManagementMode
+from aeoz.core.emsettings import EnergyManagementMode, EnergyManagementStage
 from aeoz.core.pydantic import PydanticBaseModel, computed_field
 from aeoz.optimization.optimization import (
     OptimizationAlgorithm,
@@ -27,16 +26,6 @@ from aeoz.optimization.optimizer import OptimizerRun, RunClock
 from aeoz.optimization.optimizerregistry import get_optimizer
 from aeoz.optimization.preparationlog import PreparationLog, collect_preparation_issues
 from aeoz.utils.datetimeutil import DateTime, to_datetime
-
-
-class EnergyManagementStage(StrEnum):
-    """Enumeration of the main stages in the energy management lifecycle."""
-
-    IDLE = "IDLE"
-    DATA_ACQUISITION = "DATA_AQUISITION"
-    FORECAST_RETRIEVAL = "FORECAST_RETRIEVAL"
-    OPTIMIZATION = "OPTIMIZATION"
-    CONTROL_DISPATCH = "CONTROL_DISPATCH"
 
 
 async def ems_manage_energy() -> None:

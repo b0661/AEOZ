@@ -10,7 +10,7 @@ import yaml
 
 import aeoz.adapter.homeassistant as homeassistant_module
 from aeoz.adapter.homeassistant import HomeAssistantAdapter
-from aeoz.core.ems import EnergyManagementStage
+from aeoz.core.emsettings import EnergyManagementStage
 from aeoz.core.pydantic import ValidationError
 
 

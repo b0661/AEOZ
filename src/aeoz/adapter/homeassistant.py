@@ -14,7 +14,7 @@ from urllib3.exceptions import ConnectTimeoutError
 from aeoz.adapter.adapterabc import AdapterProvider, instruction_payload
 from aeoz.config.configabc import SettingsBaseModel
 from aeoz.core.coreabc import documentation_mode, get_adapter
-from aeoz.core.ems import EnergyManagementStage
+from aeoz.core.emsettings import EnergyManagementStage
 from aeoz.core.pydantic import (
     Field,
     PrivateAttr,

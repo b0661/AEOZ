@@ -49,7 +49,7 @@ from aeoz.adapter.controllers.sma.smaenergymeter import (
     SmaEnergyMeter,
     SmaEnergyMeterSettings,
 )
-from aeoz.core.ems import EnergyManagementStage
+from aeoz.core.emsettings import EnergyManagementStage
 from aeoz.core.pydantic import ValidationError
 from aeoz.utils.datetimeutil import to_datetime
 

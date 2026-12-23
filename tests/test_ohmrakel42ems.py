@@ -578,3 +578,47 @@ class TestPredictionUpdateFailure:
         assert solution is not None
         assert all(w.code != "prediction_update_failed" for w in solution.warnings)
         assert prediction.update_data.await_count == 1  # only the EMS run
+
+
+class TestPredictionRefresh:
+    """One successful update of the predictions per run of the energy management."""
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("first_update_fails", [False, True])
+    async def test_the_run_updates_the_predictions_once(
+        self,
+        ems_world: EnergyManagement,
+        config_eos: ConfigEOS,
+        monkeypatch: pytest.MonkeyPatch,
+        first_update_fails: bool,
+    ) -> None:
+        """A failed update is tried once more by the planning; standalone requests update."""
+        configure(config_eos, SIMPLE_DEVICES)
+        series = forecast_series("optimize_input_1.json", 3600)
+        by_key = {
+            "pvforecast_ac_power": series["pv_forecast_wh"],
+            "loadforecast_power_w": series["total_load"],
+            "elecprice_marketprice_wh": series["electricity_price_per_wh"],
+            "feed_in_tariff_wh": series["feed_in_tariff_per_wh"],
+        }
+
+        async def read(_prediction: Any, *, key: str, **kwargs: Any) -> Any:
+            return np.asarray(by_key[key], dtype=float)
+
+        update = AsyncMock(
+            side_effect=[RuntimeError("provider unavailable"), None] if first_update_fails else None
+        )
+        prediction = Mock(update_data=update)
+        monkeypatch.setattr(EnergyManagement, "prediction", prediction)
+        monkeypatch.setattr(PlanningResolver, "prediction", prediction)
+        monkeypatch.setattr(forecast_module, "bounded_forecast_array", read)
+
+        assert await run(ems_world, START, Ohmrakel42Request(soc=dict(SIMPLE_SOC))) is not None
+        assert update.await_count == (2 if first_update_fails else 1)
+
+        # A preparation outside of the energy management updates the predictions every time.
+        update.side_effect = None
+        update.reset_mock()
+        for _ in range(2):
+            await PlanningResolver(Ohmrakel42Request(soc=dict(SIMPLE_SOC)), START, START).resolve()
+        assert update.await_count == 2

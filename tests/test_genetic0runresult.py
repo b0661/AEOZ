@@ -152,7 +152,7 @@ def offline_ems(monkeypatch):
     monkeypatch.setattr(geneticprepare, "get_config", lambda: ems.config)
     # Stand-in requests are already resolved.
     monkeypatch.setattr(
-        geneticprepare, "resolve_request", AsyncMock(side_effect=lambda request, *args: request)
+        geneticprepare, "resolve_request", AsyncMock(side_effect=lambda request, *args, **kwargs: request)
     )
     monkeypatch.setattr(genetic0prepare, "get_config", lambda: ems.config)
     monkeypatch.setattr(ohmrakel42prepareclock, "get_config", lambda: ems.config)
@@ -301,7 +301,7 @@ async def test_optimization_routes_only_selected_algorithm(
     if supplied and algorithm == OptimizationAlgorithm.GENETIC:
         # GENETIC completes the supplied request.
         preparers[selected_name].assert_awaited_once_with(
-            sentinel_parameters, ANY, ANY, None
+            sentinel_parameters, ANY, ANY, None, predictions_updated=True
         )
     elif supplied:
         preparers[selected_name].assert_not_awaited()

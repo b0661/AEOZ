@@ -540,11 +540,24 @@ class EnergyManagement(
         try:
             # The preparation never fails: invalid inputs get fallbacks (ADR 0006). An
             # exception here is a bug, handled like one in the run or the conversion.
+            # The predictions were updated above; after a failed update the preparation tries
+            # once more.
             if request is None:
-                parameters = await optimizer.prepare(start, observation, warm_start, overrides)
+                parameters = await optimizer.prepare(
+                    start,
+                    observation,
+                    warm_start,
+                    overrides,
+                    predictions_updated=not prediction_failed,
+                )
             else:
                 parameters = await optimizer.prepare_from_request(
-                    request, start, observation, warm_start, overrides
+                    request,
+                    start,
+                    observation,
+                    warm_start,
+                    overrides,
+                    predictions_updated=not prediction_failed,
                 )
 
             # --- Optimization (CPU-bound → MUST offload) ---

@@ -93,6 +93,8 @@ async def prepare(
     observation_datetime: DateTime,
     warm_start: Optional[Genetic0Result],
     overrides: Optional[Mapping[str, Any]] = None,
+    *,
+    predictions_updated: bool = False,
 ) -> Genetic0Parameters:
     """Prepare the parameters of a run from configuration, predictions and measurements.
 
@@ -101,6 +103,8 @@ async def prepare(
         observation_datetime: Moment of the run that measurements refer to.
         warm_start: Result of the previous GENETIC0 run, if any.
         overrides: Run-time overrides of ``generations`` and ``seed``.
+        predictions_updated: The energy management has updated the predictions in this run;
+            they are not updated again.
 
     Returns:
         The optimization parameters of the run; always valid, never ``None``.
@@ -108,7 +112,12 @@ async def prepare(
     start_solution = None
     if warm_start is not None and warm_start.start_solution:
         start_solution = warm_start.start_solution
-    request = await prepare_request(start_datetime, observation_datetime, start_solution)
+    request = await prepare_request(
+        start_datetime,
+        observation_datetime,
+        start_solution,
+        predictions_updated=predictions_updated,
+    )
     # The solution shows the home appliance the preparation put into the request.
     return await _complete(
         request, start_datetime, overrides, home_appliance_enabled=request.dishwasher is not None
@@ -121,6 +130,8 @@ async def prepare_from_request(
     observation_datetime: DateTime,
     warm_start: Optional[Genetic0Result],
     overrides: Optional[Mapping[str, Any]] = None,
+    *,
+    predictions_updated: bool = False,
 ) -> Genetic0Parameters:
     """Complete a client's optimization request into the parameters of a run.
 
@@ -131,6 +142,7 @@ async def prepare_from_request(
         warm_start: Result of the previous GENETIC0 run; not used, the request carries its own
             start solution.
         overrides: Run-time overrides of ``generations`` and ``seed``.
+        predictions_updated: Not used, the request carries the forecasts.
 
     Returns:
         The optimization parameters of the run.
@@ -343,6 +355,8 @@ async def prepare_request(
     start_datetime: DateTime,
     observation_datetime: DateTime,
     start_solution: Optional[list[float]] = None,
+    *,
+    predictions_updated: bool = False,
 ) -> Genetic0Request:
     """Prepare the forecast and device parameters from configuration, predictions and measurements.
 
@@ -357,6 +371,8 @@ async def prepare_request(
         observation_datetime: Moment of the run that measured states of charge refer to.
         start_solution: Start solution of the previous run (warm start), passed in by the
             parameter preparation.
+        predictions_updated: The energy management has updated the predictions in this run;
+            they are not updated again.
 
     Returns:
         The forecast and device parameters of the run.
@@ -384,10 +400,13 @@ async def prepare_request(
     )
 
     # Assure predictions are up to date; stored predictions are used if the update fails.
-    try:
-        await prediction.update_data()
-    except Exception as error:
-        logger.error("GENETIC0: Prediction update failed, using the stored predictions: {}", error)
+    if not predictions_updated:
+        try:
+            await prediction.update_data()
+        except Exception as error:
+            logger.error(
+                "GENETIC0: Prediction update failed, using the stored predictions: {}", error
+            )
 
     async def read(key: str, fill_method: FillMethod) -> Optional[np.ndarray]:
         try:

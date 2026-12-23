@@ -63,10 +63,12 @@ class Optimizer(Protocol[P, Q, R]):
     async def prepare(
         self, start_datetime: DateTime, observation_datetime: DateTime,
         warm_start: R | None, overrides: Mapping[str, Any] | None = None,
+        *, predictions_updated: bool = False,
     ) -> P
     async def prepare_from_request(
         self, request: Q, start_datetime: DateTime, observation_datetime: DateTime,
         warm_start: R | None, overrides: Mapping[str, Any] | None = None,
+        *, predictions_updated: bool = False,
     ) -> P
     def run(self, parameters: P) -> R
     def api(self) -> OptimizerApi | None
@@ -84,6 +86,10 @@ moment of the run that measurements (e.g. a measured state of charge) refer to.
 of a run without an explicit start; the optimizer reads them from its settings in its parameter
 preparation, and the energy management reads no optimizer's settings.
 
+- `predictions_updated` is true when the energy management has updated the predictions in this
+  run without error: the preparation then reads them without updating them again. Callers
+  outside of the energy management leave it false, so the preparation updates the predictions
+  it reads, once per preparation.
 - `run()` is deterministic: the same optimization parameters give the same result. Generations,
   individuals, seed and penalties are part of the optimization parameters. A run-time override
   (e.g. `?ngen=`) reaches the preparation as `overrides` (`{"generations": 10}`), never beside the

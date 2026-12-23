@@ -106,6 +106,8 @@ async def prepare(
     observation_datetime: DateTime,
     warm_start: Optional[GeneticResult],
     overrides: Optional[Mapping[str, Any]] = None,
+    *,
+    predictions_updated: bool = False,
 ) -> GeneticParameters:
     """Prepare the parameters of a run from configuration, predictions and measurements.
 
@@ -114,12 +116,18 @@ async def prepare(
         observation_datetime: Unrounded moment of the run that measurements refer to.
         warm_start: Result of the previous GENETIC run, if any.
         overrides: Run-time overrides of ``generations``, ``individuals`` and ``seed``.
+        predictions_updated: The energy management has updated the predictions in this run;
+            they are not updated again.
 
     Returns:
         The optimization parameters of the run; always valid, never ``None``.
     """
     request = await resolve_request(
-        GeneticRequest(), start_datetime, observation_datetime, warm_start
+        GeneticRequest(),
+        start_datetime,
+        observation_datetime,
+        warm_start,
+        predictions_updated=predictions_updated,
     )
     return _complete(request, start_datetime, observation_datetime, overrides, warm_start)
 
@@ -130,6 +138,8 @@ async def prepare_from_request(
     observation_datetime: DateTime,
     warm_start: Optional[GeneticResult],
     overrides: Optional[Mapping[str, Any]] = None,
+    *,
+    predictions_updated: bool = False,
 ) -> GeneticParameters:
     """Complete a client's optimization request into the parameters of a run.
 
@@ -140,12 +150,20 @@ async def prepare_from_request(
         observation_datetime: Unrounded moment of the run that measurements refer to.
         warm_start: Result of the previous GENETIC run, if any.
         overrides: Run-time overrides of ``generations``, ``individuals`` and ``seed``.
+        predictions_updated: The energy management has updated the predictions in this run;
+            they are not updated again.
 
     Returns:
         The optimization parameters of the run; always valid. Inputs of the request that cannot
         serve the run are replaced like those of the configuration.
     """
-    parameters = await resolve_request(request, start_datetime, observation_datetime, warm_start)
+    parameters = await resolve_request(
+        request,
+        start_datetime,
+        observation_datetime,
+        warm_start,
+        predictions_updated=predictions_updated,
+    )
     return _complete(parameters, start_datetime, observation_datetime, overrides, warm_start)
 
 
@@ -463,6 +481,8 @@ async def resolve_request(
     start_datetime: DateTime,
     observation_datetime: DateTime,
     warm_start: Optional[GeneticResult],
+    *,
+    predictions_updated: bool = False,
 ) -> GeneticOptimizationParameters:
     """Complete a request with configured devices, measurements and forecasts.
 
@@ -475,6 +495,8 @@ async def resolve_request(
             start datetime seed the run when the request carries no genome. A request that
             echoes the genome without a start datetime keeps it as sent; the run parameters
             get the start datetime of that run (``_complete()``).
+        predictions_updated: The energy management has updated the predictions in this run;
+            they are not updated again. Otherwise they are updated once if a forecast is read.
 
     Returns:
         The forecast and device parameters of the run; always valid.
@@ -896,7 +918,7 @@ async def resolve_request(
     origin = start.start_of("day")
     end = start.add(hours=_prediction_hours())
     interval = to_duration(settings.interval_sec)
-    updated = False
+    updated = predictions_updated
 
     async def forecast(
         supplied: Optional[list[float]], key: str, energy: bool = False

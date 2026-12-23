@@ -221,6 +221,14 @@ a client or an automation.
   - `GET /pvforecast` answers 503 with the problem `PV forecast prediction failed` when the AEOZ
     application has no PV forecast, for example on a fresh instance without PV planes, instead of 500 with two
     tracebacks. The answer names no cause; the log names it with one traceback.
+  - **One update of the predictions per run.** A run of the energy management updated the
+    predictions and the parameter preparation of GENETIC, GENETIC0 or OHMRAKEL42 then updated
+    them a second time. The preparation now uses the update of the run; if that update failed,
+    it tries once more. A preparation outside of the energy management still updates the
+    predictions.
+  - **Repeated jobs run at the start.** A job without a startup delay, such as saving the
+    configuration or the database, ran for the first time only once the host had been up longer
+    than its interval. It now runs at the start.
 - OHMRAKEL42 heat planning gives the same plan on macOS (arm64) as on Linux and Windows. The
   linear program of the heat plan (HiGHS) and `numpy.interp` are compiled code whose last bits
   differ between platforms (the macOS builds fuse multiply-add), and the thermal preparation took

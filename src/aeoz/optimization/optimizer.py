@@ -61,6 +61,8 @@ class Optimizer(Protocol[ParametersT, RequestT_contra, ResultT]):
         observation_datetime: DateTime,
         warm_start: Optional[ResultT],
         overrides: Optional[Mapping[str, Any]] = None,
+        *,
+        predictions_updated: bool = False,
     ) -> ParametersT:
         """Prepare the optimization parameters from configuration, predictions and measurements.
 
@@ -71,6 +73,9 @@ class Optimizer(Protocol[ParametersT, RequestT_contra, ResultT]):
             warm_start: Result of the optimizer's previous run, if any.
             overrides: Run-time overrides of settings (e.g. ``{"generations": 10}``). Keys the
                 optimizer does not know are logged as errors and ignored.
+            predictions_updated: The energy management has updated the predictions in this run
+                without error; the preparation does not update them again. Callers outside of
+                the energy management leave it ``False``, so the preparation updates them.
 
         Returns:
             Complete optimization parameters for one run.
@@ -84,6 +89,8 @@ class Optimizer(Protocol[ParametersT, RequestT_contra, ResultT]):
         observation_datetime: DateTime,
         warm_start: Optional[ResultT],
         overrides: Optional[Mapping[str, Any]] = None,
+        *,
+        predictions_updated: bool = False,
     ) -> ParametersT:
         """Complete a client's optimization request into optimization parameters.
 
@@ -93,6 +100,7 @@ class Optimizer(Protocol[ParametersT, RequestT_contra, ResultT]):
             observation_datetime: Moment of the run that measurements refer to.
             warm_start: Result of the optimizer's previous run, if any.
             overrides: Run-time overrides of settings, as for ``prepare()``.
+            predictions_updated: As for ``prepare()``.
 
         Returns:
             Complete optimization parameters for one run.

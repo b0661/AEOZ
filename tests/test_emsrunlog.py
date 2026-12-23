@@ -765,6 +765,8 @@ class StubOptimizer:
         observation_datetime: DateTime,
         warm_start: Any,
         overrides: Optional[Mapping[str, Any]] = None,
+        *,
+        predictions_updated: bool = False,
     ) -> str:
         report_preparation_issue(
             "ERROR", "optimization.stub", "Bad value.", parameter="value", consequence="Using 1."
@@ -779,6 +781,8 @@ class StubOptimizer:
         observation_datetime: DateTime,
         warm_start: Any,
         overrides: Optional[Mapping[str, Any]] = None,
+        *,
+        predictions_updated: bool = False,
     ) -> str:
         report_preparation_issue("WARNING", "request", "Request value ignored.")
         return "parameters"

@@ -91,15 +91,48 @@ mDNS uses multicast, which does not cross routers and network bridges. Discovery
 
 - The AEOZ application installed from source or as a systemd service on a host in the same network as the
   client.
-- The AEOZ application in Docker with the host network (`network_mode: host` in `docker-compose.yaml`,
-  `--network host` for `docker run`) on Linux. The shipped Docker setup uses a bridge network
-  with port mapping; switch it to the host network to make the AEOZ application discoverable.
+- The AEOZ application in Docker with the host network on Linux, see
+  [Docker with the host network](#network-discovery-docker-host).
 
-Discovery does not work for the AEOZ application in a Docker bridge network: the bridge does not forward
-multicast to the local network. `mdns_host` does not change that, it only sets the announced
-address. Docker Desktop on macOS and Windows runs containers in a virtual machine, so multicast
-does not reach the local network there either, even with host networking. In these cases enter
-the address of the AEOZ application in the client by hand.
+Discovery does not work for the AEOZ application in a Docker bridge network: the bridge does not
+forward multicast to the local network. The shipped Docker setup (`docker-compose.yaml`, the
+`docker run` examples) uses a bridge network with port mapping. `mdns_host` does not change that,
+it only sets the announced address. Docker Desktop on macOS and Windows runs containers in a
+virtual machine, so multicast does not reach the local network there either, even with host
+networking. In these cases enter the address of the AEOZ application in the client by hand.
+
+(network-discovery-docker-host)=
+
+### Docker with the host network
+
+On Linux, the override file `docker-compose.host.yaml` runs the AEOZ application in the network of
+the host, so the announcement reaches the local network:
+
+```bash
+docker compose -f docker-compose.yaml -f docker-compose.host.yaml up -d
+```
+
+For `docker run`, replace `-p 8603:8603 -p 8604:8604` with `--network host`.
+
+With the host network:
+
+- The AEOZ application and AEOZdash listen directly on the host ports `AEOZ_SERVER__AEOZ__PORT`
+  and `AEOZ_SERVER__AEOZDASH__PORT` (`.env`, default 8603 and 8604). There is no port mapping,
+  and the ports must be free on the host.
+- The AEOZ application is reachable on all addresses of the host and shares the network of the
+  host.
+- Other containers can no longer reach the AEOZ application by the service name `eos` in the
+  compose network. They reach it on an address of the host instead.
+- It works on Linux only. Docker Desktop on macOS and Windows has no host network that reaches
+  the local network, use the shipped bridge setup there.
+
+:::{admonition} Security
+:class: warning
+The container shares the network stack of the host: it is no longer isolated from the host
+network and reaches services that the host offers only on its loopback address. Use the override
+only with the mDNS announcement switched on (`server.aeoz.mdns_enabled`, off by default); without
+it, the shipped bridge setup offers the same with an isolated container.
+:::
 
 ## AEOZdash
 

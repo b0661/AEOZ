@@ -319,6 +319,11 @@ a client or an automation.
   - The access log of the AEOZ application and AEOZdash no longer lists the health checks and the
     footer updates of AEOZdash every few seconds; with the uvicorn log level `debug` or `trace`
     they stay (Akkudoktor-EOS/EOS#1794).
+  - The Home Assistant adapter converts readings to the unit of the measurement: a battery level
+    in % becomes a state of charge factor, powers in kW or MW become W, temperatures in °F or K
+    become °C and energy meters in Wh or MWh become kWh. An entity without a unit is stored
+    unchanged; a unit that cannot be converted is reported and not stored
+    (Akkudoktor-EOS/EOS#1795).
 - OHMRAKEL42 heat planning gives the same plan on macOS (arm64) as on Linux and Windows. The
   linear program of the heat plan (HiGHS) and `numpy.interp` are compiled code whose last bits
   differ between platforms (the macOS builds fuse multiply-add), and the thermal preparation took

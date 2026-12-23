@@ -199,6 +199,15 @@ a client or an automation.
 
 ### Fixed
 
+- From the sync of the parent project's `main` branch to `0dbcda84`
+  ([#91](https://github.com/b0661/AEOZ/issues/91)):
+  - **Local PV forecast around UTC midnight.** With `pvforecast.akkudoktor.forecast_days` left
+    empty, the local Akkudoktor PV forecast requests enough days to cover `prediction.hours` also
+    with a response fetched shortly before UTC midnight and reused from the cache for up to an
+    hour. Before, for example with `prediction.hours` 72, the energy management runs in the
+    following hour could miss the end of the horizon (up to its last hour). The adaptive PV
+    forecast, which derives its days the same way, is fixed as well
+    (Akkudoktor-EOS/EOS#1763).
 - OHMRAKEL42 heat planning gives the same plan on macOS (arm64) as on Linux and Windows. The
   linear program of the heat plan (HiGHS) and `numpy.interp` are compiled code whose last bits
   differ between platforms (the macOS builds fuse multiply-add), and the thermal preparation took

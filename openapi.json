@@ -8,7 +8,7 @@
       "name": "Apache 2.0",
       "url": "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
-    "version": "v0.4.0.dev2612231000485382"
+    "version": "v0.4.0.dev2612231090702017"
   },
   "paths": {
     "/v1/measurement/battery-capacity/{battery_id}": {
@@ -9487,6 +9487,7 @@
           "IDLE",
           "DATA_AQUISITION",
           "FORECAST_RETRIEVAL",
+          "OPTIMIZATION_PREPARATION",
           "OPTIMIZATION",
           "CONTROL_DISPATCH"
         ],
@@ -22741,6 +22742,21 @@
             "title": "Timestamp",
             "description": "When the failure was recorded."
           },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message",
+            "description": "What failed, in plain words, if known.",
+            "examples": [
+              "Adapter update failed."
+            ]
+          },
           "stage": {
             "anyOf": [
               {
@@ -22896,6 +22912,17 @@
             "title": "Run Id",
             "description": "Identifier of the run."
           },
+          "mode": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EnergyManagementMode"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Energy management mode of the run: PREDICTION or OPTIMIZATION."
+          },
           "algorithm": {
             "anyOf": [
               {
@@ -22907,6 +22934,22 @@
             ],
             "title": "Algorithm",
             "description": "Optimization algorithm of the run, if any."
+          },
+          "interval_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interval Seconds",
+            "description": "Slot length of the optimization run [s], if any.",
+            "examples": [
+              900,
+              3600
+            ]
           },
           "start_datetime": {
             "type": "string",
@@ -22936,7 +22979,7 @@
               "aborted"
             ],
             "title": "Outcome",
-            "description": "running: the run has not ended. completed: the run ended as planned. failed: an exception stopped the run, see the failures. aborted: the run stopped early, e.g. for an unknown algorithm, see the issues.",
+            "description": "running: the run has not ended. completed: the run ended as planned; a stage may have failed without stopping the run, see the stages. failed: an exception stopped the run, or a prediction run's update failed, see the failures. aborted: the run stopped early, e.g. for an unknown algorithm or a shutdown, see the issues.",
             "default": "running"
           },
           "environment": {

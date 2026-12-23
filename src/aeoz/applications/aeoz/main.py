@@ -2221,7 +2221,7 @@ def fastapi_energy_management_optimization_preparation_log_get() -> RunLog:
     lists these problems with the fallback applied or the part left out. It is empty when the
     preparation met no problems, and it is kept even if the optimization run failed afterwards.
     """
-    log = get_ems().preparation_log()
+    log = get_ems().optimization_run_log()
     if log is None:
         raise EOSProblem(
             status=404,

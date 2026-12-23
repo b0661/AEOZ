@@ -71,7 +71,8 @@ def ems_world(config_eos: ConfigEOS, monkeypatch: pytest.MonkeyPatch, fake_measu
         "_last_run_datetime",
         "_plan",
         "_optimization_solution",
-        "_preparation_log",
+        "_run_log",
+        "_optimization_run_log",
     ):
         monkeypatch.setattr(cls, name, None)
     monkeypatch.setattr(cls, "_optimizer_runs", {})
@@ -268,7 +269,7 @@ class TestEnergyManagement:
         assert {i.resource_id for i in plan.instructions} == {"ev1", "dishwasher"}
         assert EnergyManagement.stage() == EnergyManagementStage.IDLE
         # The preparation log tells why the battery and PV are missing from the plan.
-        log = ems_world.preparation_log()
+        log = ems_world.optimization_run_log()
         assert log is not None and log.algorithm == "OHMRAKEL42"
         entries = [(i.severity, i.component, i.consequence) for i in log.issues]
         assert (
@@ -547,7 +548,7 @@ class TestPredictionUpdateFailure:
         assert "Bad Gateway" not in failed[0].message  # first line only, no traceback
         plan = ems_world.plan()
         assert plan is not None and {"bat1", "ev1"} <= {i.resource_id for i in plan.instructions}
-        log = EnergyManagement.preparation_log()
+        log = EnergyManagement.optimization_run_log()
         assert log is not None
         assert any(
             issue.severity == "ERROR" and "Prediction update failed" in issue.message

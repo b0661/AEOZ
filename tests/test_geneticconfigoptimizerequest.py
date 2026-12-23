@@ -1162,7 +1162,8 @@ async def test_automatic_run_without_inverter_or_predictions_is_not_cancelled(
     ems = EnergyManagement()
     monkeypatch.setattr(EnergyManagement, "_optimizer_runs", {})
     monkeypatch.setattr(EnergyManagement, "_plan", None)
-    monkeypatch.setattr(EnergyManagement, "_preparation_log", None)
+    monkeypatch.setattr(EnergyManagement, "_run_log",
+        "_optimization_run_log", None)
     prediction = Mock(
         update_data=AsyncMock(), key_to_raw_series=AsyncMock(side_effect=KeyError("none"))
     )
@@ -1178,7 +1179,7 @@ async def test_automatic_run_without_inverter_or_predictions_is_not_cancelled(
     assert ems.plan() is not None
     assert "Energy management run canceled" not in caplog.text
     assert "No usable inverter" in caplog.text
-    log = EnergyManagement.preparation_log()
+    log = EnergyManagement.optimization_run_log()
     assert log is not None and log.algorithm == "GENETIC"
     assert (
         "ERROR",

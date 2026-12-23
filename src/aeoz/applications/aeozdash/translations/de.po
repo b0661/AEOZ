@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2026-12-23 15:37+0000\n"
-"PO-Revision-Date: 2026-12-23 15:37+0000\n"
+"POT-Creation-Date: 2026-12-23 16:28+0000\n"
+"PO-Revision-Date: 2026-12-23 16:28+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
 "Language-Team: de <LL@li.org>\n"
@@ -124,6 +124,10 @@ msgstr "Konfiguration"
 #: aeoz/applications/aeozdash/admin.py
 msgid "Database"
 msgstr "Datenbank"
+
+#: aeoz/applications/aeozdash/admin.py aeoz/applications/aeozdash/adminrunlogs.py
+msgid "Run logs"
+msgstr "Laufprotokolle"
 
 #: aeoz/applications/aeozdash/admin.py
 msgid "AEOZdash server"
@@ -336,8 +340,8 @@ msgstr "Es gibt noch keine Datei: AEOZdash verwendet seine Standardwerte."
 msgid "AEOZdash ignores the file and uses its defaults: {error}"
 msgstr "AEOZdash ignoriert die Datei und verwendet seine Standardwerte: {error}"
 
-#: aeoz/applications/aeozdash/adminaeozdashconfig.py aeoz/applications/aeozdash/admintranslations.py
-#: aeoz/applications/aeozdash/runlog.py
+#: aeoz/applications/aeozdash/adminaeozdashconfig.py aeoz/applications/aeozdash/adminrunlogs.py
+#: aeoz/applications/aeozdash/admintranslations.py aeoz/applications/aeozdash/runlog.py
 msgid "Download"
 msgstr "Herunterladen"
 
@@ -370,6 +374,108 @@ msgstr "Speichern"
 #: aeoz/applications/aeozdash/adminaeozdashconfig.py aeoz/applications/aeozdash/control.py
 msgid "Settings"
 msgstr "Einstellungen"
+
+#: aeoz/applications/aeozdash/adminrunlogs.py
+msgid "No file selected."
+msgstr "Keine Datei ausgewählt."
+
+#: aeoz/applications/aeozdash/adminrunlogs.py
+#, python-brace-format
+msgid "The file is larger than {size} MiB."
+msgstr "Die Datei ist größer als {size} MiB."
+
+#: aeoz/applications/aeozdash/adminrunlogs.py
+#, python-brace-format
+msgid "The file is no run log: {count} errors."
+msgstr "Die Datei ist kein Laufprotokoll: {count} Fehler."
+
+#: aeoz/applications/aeozdash/adminrunlogs.py
+msgid "View"
+msgstr "Anzeigen"
+
+#: aeoz/applications/aeozdash/adminrunlogs.py aeoz/applications/aeozdash/admintranslations.py
+#: aeoz/applications/aeozdash/profile.py
+msgid "Share"
+msgstr "Teilen"
+
+#: aeoz/applications/aeozdash/adminrunlogs.py
+msgid "No run log is saved."
+msgstr "Es ist kein Laufprotokoll gespeichert."
+
+#: aeoz/applications/aeozdash/adminrunlogs.py aeoz/applications/aeozdash/runlog.py
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Start"
+msgstr "Start"
+
+#: aeoz/applications/aeozdash/adminrunlogs.py
+msgid "Run"
+msgstr "Lauf"
+
+#: aeoz/applications/aeozdash/adminrunlogs.py aeoz/applications/aeozdash/runlog.py
+msgid "Outcome"
+msgstr "Ergebnis"
+
+#: aeoz/applications/aeozdash/adminrunlogs.py
+msgid "Errors/Warnings"
+msgstr "Fehler/Warnungen"
+
+#: aeoz/applications/aeozdash/adminrunlogs.py
+msgid "Run log file"
+msgstr "Laufprotokolldatei"
+
+#: aeoz/applications/aeozdash/adminrunlogs.py
+msgid "Upload and view"
+msgstr "Hochladen und anzeigen"
+
+#: aeoz/applications/aeozdash/adminrunlogs.py
+msgid "The link opens a GitHub issue that contains this run log."
+msgstr "Der Link öffnet ein GitHub-Issue, das dieses Laufprotokoll enthält."
+
+#: aeoz/applications/aeozdash/adminrunlogs.py
+msgid ""
+"The run log is too large to include automatically. Download it and attach the file to the GitHub "
+"issue."
+msgstr "Das Laufprotokoll ist zu groß, um es automatisch einzufügen. Laden Sie es herunter und hängen Sie die Datei an das GitHub-Issue an."
+
+#: aeoz/applications/aeozdash/adminrunlogs.py
+msgid ""
+"Read the run log before you share it: the issue is public. Private settings are left out and "
+"secrets are masked, but messages may still name something you do not want to share."
+msgstr "Lesen Sie das Laufprotokoll, bevor Sie es teilen: Das Issue ist öffentlich. Private Einstellungen sind weggelassen und Geheimnisse maskiert, aber Meldungen können noch etwas nennen, das Sie nicht teilen möchten."
+
+#: aeoz/applications/aeozdash/adminrunlogs.py
+msgid "Open GitHub issue"
+msgstr "GitHub-Issue öffnen"
+
+#: aeoz/applications/aeozdash/adminrunlogs.py
+msgid ""
+"The AEOZ application saves the run log of a run that failed, was aborted or had an error. Upload "
+"a run log file, e.g. from an issue, to view it; it is not kept."
+msgstr "Die AEOZ-Anwendung speichert das Laufprotokoll eines Laufs, der fehlschlug, abgebrochen wurde oder einen Fehler hatte. Laden Sie eine Laufprotokolldatei hoch, z. B. aus einem Issue, um sie anzuzeigen; sie wird nicht aufbewahrt."
+
+#: aeoz/applications/aeozdash/adminrunlogs.py
+#, python-brace-format
+msgid "Can not retrieve the run logs from {url}: {error}"
+msgstr "Die Laufprotokolle können nicht von {url} abgerufen werden: {error}"
+
+#: aeoz/applications/aeozdash/adminrunlogs.py
+msgid "Uploaded run log, shown here only and not kept."
+msgstr "Hochgeladenes Laufprotokoll, nur hier angezeigt und nicht aufbewahrt."
+
+#: aeoz/applications/aeozdash/adminrunlogs.py
+#, python-brace-format
+msgid "No run log of run {run_id} is saved."
+msgstr "Für den Lauf {run_id} ist kein Laufprotokoll gespeichert."
+
+#: aeoz/applications/aeozdash/adminrunlogs.py
+#, python-brace-format
+msgid "The saved run log of run {run_id} is not valid."
+msgstr "Das gespeicherte Laufprotokoll des Laufs {run_id} ist ungültig."
+
+#: aeoz/applications/aeozdash/adminrunlogs.py
+#, python-brace-format
+msgid "Can not retrieve the run log {run_id}: {error}"
+msgstr "Das Laufprotokoll {run_id} kann nicht abgerufen werden: {error}"
 
 #: aeoz/applications/aeozdash/admintranslations.py
 msgid "source language"
@@ -490,10 +596,6 @@ msgid ""
 msgstr ""
 "Deine Übersetzungen sind für die automatische Übernahme zu groß. Lade die Übersetzung herunter "
 "und hänge die Datei an das GitHub-Issue an."
-
-#: aeoz/applications/aeozdash/admintranslations.py aeoz/applications/aeozdash/profile.py
-msgid "Share"
-msgstr "Teilen"
 
 #: aeoz/applications/aeozdash/admintranslations.py aeoz/applications/aeozdash/profile.py
 #, python-brace-format
@@ -2183,17 +2285,9 @@ msgstr[1] "{n} weitere Probleme wurden nicht aufgeführt: Das Protokoll ist voll
 msgid "Stages"
 msgstr "Phasen"
 
-#: aeoz/applications/aeozdash/runlog.py aeoz/applications/aeozdash/wizard.py
-msgid "Start"
-msgstr "Start"
-
 #: aeoz/applications/aeozdash/runlog.py
 msgid "End"
 msgstr "Ende"
-
-#: aeoz/applications/aeozdash/runlog.py
-msgid "Outcome"
-msgstr "Ergebnis"
 
 #: aeoz/applications/aeozdash/runlog.py
 msgid "Environment"
@@ -2241,8 +2335,10 @@ msgstr[1] "{n} Warnungen"
 
 #: aeoz/applications/aeozdash/runlog.py
 #, python-brace-format
-msgid "Run {run_id}. Read the file before you share it."
-msgstr "Lauf {run_id}. Lesen Sie die Datei, bevor Sie sie teilen."
+msgid ""
+"Run {run_id}. Read the file before you share it. The run logs of earlier runs that need attention"
+" are in Admin, Run logs."
+msgstr "Lauf {run_id}. Lesen Sie die Datei, bevor Sie sie teilen. Die Laufprotokolle früherer Läufe mit Problemen finden Sie unter Admin, Laufprotokolle."
 
 #: aeoz/applications/aeozdash/translationcoverage.py
 msgid "English is the source language, choose another one."

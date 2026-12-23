@@ -81,6 +81,13 @@ optimization run replaces the log; it is kept even if the optimization fails aft
 preparation, so it can explain the failure. The problems are also
 written to the log of the AEOZ application, as before.
 
+The run log of a run that failed, was aborted or had an error is saved by the AEOZ application
+(see `ems.run_log_keep`). The card **Run logs** of the **Admin** page of AEOZdash lists them and
+lets you view, download and share one: **Share** shows the complete run log for review first, then
+**Open GitHub issue** opens a new issue with the run log form, filled in with the run log;
+nothing is sent until you submit the issue on GitHub. **Upload and view** shows a run log file,
+e.g. one attached to an issue; it is not kept.
+
 The REST API has no authentication, so the log masks secrets in its texts as `***`: the password
 of a URL, tokens, API keys and passwords given as `key=value` or `key: value`, and bearer tokens.
 It lists at most 100 problems and counts the further ones.

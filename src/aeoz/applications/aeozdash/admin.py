@@ -26,6 +26,7 @@ from monsterui.franken import (  # Select, TODO: Select from FrankenUI does not 
 )
 
 from aeoz.applications.aeozdash.adminaeozdashconfig import AdminAEOZdashConfig
+from aeoz.applications.aeozdash.adminrunlogs import AdminRunLogs
 from aeoz.applications.aeozdash.admintranslations import AdminTranslations
 from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
 from aeoz.applications.aeozdash.components import ConfigButton, Error, Success
@@ -43,6 +44,7 @@ CATEGORY_TITLES = {
     "cache": N_("Cache"),
     "configuration": N_("Configuration"),
     "database": N_("Database"),
+    "run_logs": N_("Run logs"),
 }
 
 
@@ -557,6 +559,7 @@ def Admin(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
         AdminCache(aeoz, data, config),
         AdminConfig(aeoz, data, config, config_backup),
         AdminDatabase(aeoz, data, config),
+        AdminRunLogs(aeoz),
         AdminAEOZdashConfig(),
         AdminTranslations(),
     ]:

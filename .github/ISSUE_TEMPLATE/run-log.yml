@@ -1,0 +1,85 @@
+name: Run log
+description: Share the run log of an energy management run that failed or had problems.
+title: "[RUN LOG]: ..."
+labels: ["bug"]
+
+body:
+- type: markdown
+  attributes:
+    value: >
+      Thank you for sharing a run log. AEOZdash fills this form for you:
+      open **Admin**, **Run logs**, select the run and press **Share**.
+      The run log leaves out private settings (location, paths, hosts, URLs, IDs)
+      and masks secrets, but read it before you submit the issue: it is public.
+
+- type: input
+  id: run_id
+  attributes:
+    label: "Run ID"
+    description: Identifier of the run, as in the run log.
+  validations:
+    required: true
+
+- type: input
+  id: aeoz_version
+  attributes:
+    label: "AEOZ version"
+    description: Version of the AEOZ application that ran the run.
+  validations:
+    required: true
+
+- type: input
+  id: outcome
+  attributes:
+    label: "Outcome"
+    description: Outcome of the run, with its mode and algorithm.
+    placeholder: "e.g. failed (OPTIMIZATION GENETIC)"
+  validations:
+    required: true
+
+- type: input
+  id: failed_stage
+  attributes:
+    label: "Failed stage"
+    description: Stage of the run that failed, if any.
+    placeholder: "e.g. OPTIMIZATION"
+  validations:
+    required: false
+
+- type: textarea
+  id: exceptions
+  attributes:
+    label: "Exceptions"
+    description: Types and messages of the exceptions that stopped a part of the run, if any.
+  validations:
+    required: false
+
+- type: textarea
+  id: description
+  attributes:
+    label: "What happened"
+    description: >
+      What did you expect, and what did the run do instead? Anything else that helps,
+      e.g. a recent change of the configuration.
+  validations:
+    required: false
+
+- type: textarea
+  id: run_log
+  attributes:
+    label: "Run log"
+    description: >
+      The run log as JSON. If the field is empty, download the run log in AEOZdash and
+      attach the file to the issue.
+    render: json
+  validations:
+    required: false
+
+- type: checkboxes
+  id: consent
+  attributes:
+    label: "Publication"
+    options:
+      - label: >
+          I have read the run log; it may be published in this issue.
+        required: true

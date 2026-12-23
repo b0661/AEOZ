@@ -382,6 +382,7 @@ def RunLogCard(
     open: bool,
     timezone: str,
     card_id: str = RUN_LOG_ID,
+    download: bool = True,
 ) -> Any:
     """The collapsible run log of an energy management run.
 
@@ -391,6 +392,7 @@ def RunLogCard(
         open: Whether the log is rendered open.
         timezone: Zone to show the times of the run in, the location's zone.
         card_id: Element ID of the card; its open state is kept across reloads.
+        download: Offer the run log of the AEOZ application as a file to download.
 
     Returns:
         The collapsible log: outcome, failures, problems, the forecast coverage (open if an
@@ -421,6 +423,8 @@ def RunLogCard(
     content.extend(_issues(log))
     content.extend(_coverage(log, timezone))
     content.extend(_details(log, timezone))
+    if not download:
+        return ConfigSection(title, *content, open=open)(id=card_id, data_keep_open="true")
     content.append(
         Div(
             A(
@@ -430,7 +434,11 @@ def RunLogCard(
                 cls="uk-btn uk-btn-default",
             ),
             P(
-                tr("Run {run_id}. Read the file before you share it.", run_id=str(log.run_id)),
+                tr(
+                    "Run {run_id}. Read the file before you share it. The run logs of earlier "
+                    "runs that need attention are in Admin, Run logs.",
+                    run_id=str(log.run_id),
+                ),
                 cls="text-xs opacity-70",
             ),
             cls="flex flex-wrap items-center gap-2",

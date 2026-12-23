@@ -16,6 +16,8 @@
                "device_measurement_data_keys": null
            },
            "homeassistant": {
+               "base_url": null,
+               "token": null,
                "config_entity_ids": null,
                "load_emr_entity_ids": null,
                "grid_export_emr_entity_ids": null,
@@ -510,13 +512,13 @@
                "site_id": 12345
            },
            "homeassistant": {
+               "base_url": null,
+               "token": null,
                "entity_id": "sensor.pv_forecast",
                "attribute": "forecast",
                "datetime_key": "datetime",
                "value_key": "watts",
-               "value_unit": "W",
-               "base_url": null,
-               "token": null
+               "value_unit": "W"
            },
            "pvlib": {},
            "pvnode": {

@@ -37,8 +37,32 @@ Typical use cases in Home Assistant:
 
 #### 1. Enable and configure the Home Assistant adapter
 
-The EOS must be configured with access to the Home Assistant API. The AEOZ application must run
-as a Home Assistant add-on.
+The AEOZ application must be configured with access to the Home Assistant API.
+
+As a **Home Assistant add-on**, the AEOZ application uses the API of the add-on system and the
+access Home Assistant grants the add-on. Leave `adapter.homeassistant.base_url` and
+`adapter.homeassistant.token` empty.
+
+If the AEOZ application runs **outside of an add-on**, e.g. in its own container next to Home
+Assistant Container, set the address of Home Assistant and a long-lived access token
+(Home Assistant: *Profile → Security → Long-lived access tokens*):
+
+```json
+{
+  "adapter": {
+    "provider": ["HomeAssistant"],
+    "homeassistant": {
+      "base_url": "http://homeassistant.local:8123"
+    }
+  }
+}
+```
+
+Keep the token out of the configuration file by passing it in the environment
+variable `AEOZ_ADAPTER__HOMEASSISTANT__TOKEN`. The AEOZ application can only write the
+entities the token's user may write: a user without administrator rights can read states but
+not write them, which is enough when no `solution_entity_ids` and
+`device_instruction_entity_ids` are set.
 
 #### 2. Define source entity IDs
 

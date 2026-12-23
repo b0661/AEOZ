@@ -1,7 +1,6 @@
 """Home Assistant adapter."""
 
 import asyncio
-import os
 import threading
 import time
 from typing import Any, Callable, NamedTuple, Optional, TypeVar, Union
@@ -12,7 +11,10 @@ from loguru import logger
 from urllib3.exceptions import ConnectTimeoutError
 
 from aeoz.adapter.adapterabc import AdapterProvider, instruction_payload
-from aeoz.config.configabc import SettingsBaseModel
+from aeoz.config.homeassistantaccess import (
+    HomeAssistantAccessSettings,
+    homeassistant_api,
+)
 from aeoz.core.coreabc import documentation_mode, get_adapter
 from aeoz.core.emsettings import EnergyManagementStage
 from aeoz.core.pydantic import (
@@ -22,15 +24,6 @@ from aeoz.core.pydantic import (
     field_validator,
 )
 from aeoz.utils.datetimeutil import to_datetime
-
-# Supervisor API endpoint and token (injected automatically in add-on container)
-CORE_API = "http://supervisor/core/api"
-TOKEN = os.environ.get("SUPERVISOR_TOKEN")
-
-HEADERS = {
-    "Authorization": f"Bearer {TOKEN}",
-    "Content-Type": "application/json",
-}
 
 HOMEASSISTANT_ENTITY_ID_PREFIX = "sensor.eos_"
 
@@ -77,7 +70,7 @@ def _cannot_connect(error: requests.ConnectionError) -> bool:
     return False
 
 
-class HomeAssistantAdapterCommonSettings(SettingsBaseModel):
+class HomeAssistantAdapterCommonSettings(HomeAssistantAccessSettings):
     """Common settings for the home assistant adapter."""
 
     config_entity_ids: Optional[dict[str, str]] = Field(
@@ -294,6 +287,14 @@ class HomeAssistantAdapter(AdapterProvider):
         """Return the unique identifier for the adapter provider."""
         return "HomeAssistant"
 
+    def _api_base_and_headers(self) -> tuple[str, dict[str, str]]:
+        """Return the Home Assistant REST API base URL and request headers (``homeassistant_api``).
+
+        Raises:
+            RuntimeError: If no access token is available.
+        """
+        return homeassistant_api(self.config.adapter.homeassistant, "adapter.homeassistant")
+
     def get_homeassistant_entity_ids(self) -> list[str]:
         """Retrieve the available entity IDs from Home Assistant.
 
@@ -305,13 +306,12 @@ class HomeAssistantAdapter(AdapterProvider):
             >>> print(entity_ids)
             ["sensor.pv_all", "sensor.battery1_soc"]
         """
-        if not TOKEN:
-            raise RuntimeError("Missing SUPERVISOR_TOKEN environment variable.")
+        base_url, headers = self._api_base_and_headers()
 
         entity_ids = []
 
-        url = f"{CORE_API}/states"
-        resp = requests.get(url, headers=HEADERS, timeout=10)
+        url = f"{base_url}/states"
+        resp = requests.get(url, headers=headers, timeout=10)
         if resp.ok:
             data = resp.json()
             entity_ids = [
@@ -487,12 +487,11 @@ class HomeAssistantAdapter(AdapterProvider):
         Example:
             >>> set_entity_state("sensor.energy_optimizer_status", "running")
         """
-        if not TOKEN:
-            raise RuntimeError("Missing SUPERVISOR_TOKEN environment variable.")
+        base_url, headers = self._api_base_and_headers()
 
-        url = f"{CORE_API}/states/{entity_id}"
+        url = f"{base_url}/states/{entity_id}"
         data = {"state": state_value, "attributes": attributes or {}}
-        resp = requests.post(url, headers=HEADERS, json=data, timeout=10)
+        resp = requests.post(url, headers=headers, json=data, timeout=10)
         if resp.status_code not in (200, 201):
             error_msg = f"Failed to update {entity_id}: {resp.text}"
             logger.error(error_msg)
@@ -515,11 +514,10 @@ class HomeAssistantAdapter(AdapterProvider):
             >>> print(state)
             "on"
         """
-        if not TOKEN:
-            raise RuntimeError("Missing SUPERVISOR_TOKEN environment variable.")
+        base_url, headers = self._api_base_and_headers()
 
-        url = f"{CORE_API}/states/{entity_id}"
-        resp = requests.get(url, headers=HEADERS, timeout=10)
+        url = f"{base_url}/states/{entity_id}"
+        resp = requests.get(url, headers=headers, timeout=10)
         if resp.ok:
             data = resp.json()
             debug_msg = f"{entity_id}: {data['state']}"

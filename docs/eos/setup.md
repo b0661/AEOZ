@@ -104,10 +104,11 @@ system, the **PV system** step explains how to provide a forecast of zeros.
   only checks that an entity is mapped, not that it delivers a value. Look at the **Run
   Log** of the **Plan** page of AEOZdash or the log of the AEOZ application to see whether the `EOS` plans
   with the real state of charge.
-- **The Home Assistant adapter needs the add-on.** It reaches Home Assistant only when the AEOZ application runs as
-  a Home Assistant add-on; there is no setting for an address or a token. If the AEOZ application runs
-  elsewhere, let Home Assistant send the measurements with `PUT /v1/measurement/value`, e.g. with a
-  `rest_command`.
+- **The Home Assistant adapter outside of the add-on needs an address and a token.** As a Home
+  Assistant add-on the AEOZ application reaches Home Assistant through the add-on system. If it runs
+  elsewhere, e.g. next to Home Assistant Container, set `adapter.homeassistant.base_url` and a
+  long-lived access token in `adapter.homeassistant.token`, see the
+  [Home Assistant adapter](#adapter-homeassistant-page).
 - **The EOS does not switch your devices.** With the Home Assistant adapter the `EOS` writes its
   instruction for a device to the entity `sensor.eos_<device_id>`. An automation in Home Assistant
   has to act on it.

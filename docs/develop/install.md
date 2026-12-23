@@ -239,6 +239,9 @@ docker run -d \
   b0661/aeoz:latest
 ```
 
+For discovery of the AEOZ application via mDNS on Linux, use `--network host` instead of the port
+mappings, see [Docker with the host network](#network-discovery-docker-host).
+
 ### 3) Verify the Container is Running (M3)
 
 ```bash
@@ -282,6 +285,10 @@ You may use either method M1 or method M2 to get the source code.
         docker compose up --build
 
 ```
+
+`docker-compose.yaml` runs the AEOZ application in a bridge network with port mapping. For
+discovery of the AEOZ application via mDNS on Linux, add the host network override
+`docker-compose.host.yaml`, see [Docker with the host network](#network-discovery-docker-host).
 
 ### 3) Verify the Container is Running (M4)
 

@@ -112,6 +112,16 @@ a client or an automation.
     the entities belong to the device "AEOZ", so an Akkudoktor-EOS instance can share the broker.
   - The AEOZdash footer shows the version of the running AEOZ application, and that of AEOZdash
     if it differs, on every page (Akkudoktor-EOS/EOS#1767).
+  - **Host network override for mDNS discovery.** On Linux,
+    `docker compose -f docker-compose.yaml -f docker-compose.host.yaml up -d` runs the AEOZ
+    application in the network of the host, so its mDNS announcement reaches the local network.
+    The AEOZ application and AEOZdash then listen directly on the host ports
+    `AEOZ_SERVER__AEOZ__PORT` and `AEOZ_SERVER__AEOZDASH__PORT` of `.env`, and other containers
+    no longer reach them by the service name `eos`. The container then shares the network stack
+    of the host, so use the override only with the mDNS announcement switched on
+    (`server.aeoz.mdns_enabled`, off by default). The default setup is unchanged:
+    `docker-compose.yaml` keeps the bridge network with port mapping. See
+    [Network Discovery](docs/eos/integration.md).
 - **Run log of every energy management run** ([#86](https://github.com/b0661/AEOZ/issues/86),
   ADR 0023). Each run keeps a run log: its stages, the problems of the parameter preparation and
   every other warning or error of the run, the exceptions that stopped a part of it with their

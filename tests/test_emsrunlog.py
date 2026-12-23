@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import os
 import platform
 import re
 import time
@@ -10,6 +11,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, Optional
 from unittest.mock import AsyncMock, Mock
+from uuid import uuid4
 
 import pytest
 from loguru import logger
@@ -22,13 +24,17 @@ from aeoz.core.ems import EnergyManagement, PredictionUpdateError
 from aeoz.core.emsettings import EnergyManagementMode, EnergyManagementStage
 from aeoz.core.emsrunlog import (
     MAX_TEXT_LENGTH,
+    RUN_LOG_DIRECTORY,
     RunEnvironment,
     RunLog,
     collect_run_issues,
     config_snapshot,
     is_private_setting,
+    list_run_logs,
+    load_run_log,
     report_run_failure,
     report_run_issue,
+    save_run_log,
 )
 from aeoz.core.pydantic import BaseModel
 from aeoz.core.version import __version__
@@ -625,6 +631,114 @@ class TestConfigSnapshot:
         ]
 
 
+def _closed(outcome: str = "completed", error: bool = False) -> RunLog:
+    """A closed run log with the given outcome, with one ERROR issue if ``error``."""
+    log = _log()
+    if error:
+        with collect_run_issues(log):
+            report_run_issue("ERROR", "test", "Broken.")
+    log.close(outcome)  # type: ignore[arg-type]
+    return log
+
+
+class TestSaveRunLog:
+    """Run logs of failed, aborted or erroneous runs are saved; the newest few are kept."""
+
+    @pytest.mark.parametrize(
+        ("outcome", "error", "saved"),
+        [
+            ("completed", False, False),
+            ("completed", True, True),
+            ("failed", False, True),
+            ("aborted", False, True),
+        ],
+    )
+    def test_saves_only_runs_that_need_attention(
+        self, tmp_path: Path, outcome: str, error: bool, saved: bool
+    ) -> None:
+        log = _closed(outcome, error)
+        path = save_run_log(log, tmp_path, keep=10)
+        assert (path is not None) == saved
+        if path is not None:
+            assert path == tmp_path / RUN_LOG_DIRECTORY / f"{log.run_id}.json"
+            loaded = RunLog.model_validate_json(path.read_bytes())
+            assert loaded.model_dump() == log.model_dump()
+
+    def test_the_directory_and_files_are_private(self, tmp_path: Path) -> None:
+        path = save_run_log(_closed("failed"), tmp_path, keep=10)
+        assert path is not None
+        assert (path.parent.stat().st_mode & 0o777) == 0o700
+        assert (path.stat().st_mode & 0o777) == 0o600
+        # No temporary file is left behind.
+        assert [entry.name for entry in path.parent.iterdir()] == [path.name]
+
+    def test_keeps_the_newest(self, tmp_path: Path) -> None:
+        older = [_closed("failed") for _ in range(3)]
+        for seconds, log in enumerate(older, start=1):
+            path = save_run_log(log, tmp_path, keep=10)
+            assert path is not None
+            os.utime(path, ns=(seconds * 10**9, seconds * 10**9))
+        newest = _closed("failed")
+        save_run_log(newest, tmp_path, keep=2)
+        assert [s.run_id for s in list_run_logs(tmp_path)] == [newest.run_id, older[2].run_id]
+
+    def test_keep_zero_saves_none(self, tmp_path: Path) -> None:
+        assert save_run_log(_closed("failed"), tmp_path, keep=0) is None
+        assert not (tmp_path / RUN_LOG_DIRECTORY).exists()
+
+    def test_without_output_path_the_log_is_not_saved(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        log = _closed("failed")
+        with caplog.at_level("WARNING"):
+            assert save_run_log(log, None, keep=10) is None
+        assert f"Run log {log.run_id} not saved" in caplog.text
+
+    def test_a_symbolic_link_directory_is_refused(self, tmp_path: Path) -> None:
+        target = tmp_path / "elsewhere"
+        target.mkdir()
+        (tmp_path / RUN_LOG_DIRECTORY).symlink_to(target)
+        assert save_run_log(_closed("failed"), tmp_path, keep=10) is None
+        assert list(target.iterdir()) == []
+
+    def test_load_returns_the_saved_text(self, tmp_path: Path) -> None:
+        log = _closed("failed")
+        path = save_run_log(log, tmp_path, keep=10)
+        assert path is not None
+        assert load_run_log(tmp_path, log.run_id) == path.read_bytes()
+
+    def test_load_of_an_unknown_run_fails(self, tmp_path: Path) -> None:
+        save_run_log(_closed("failed"), tmp_path, keep=10)
+        with pytest.raises(FileNotFoundError):
+            load_run_log(tmp_path, uuid4())
+        with pytest.raises(FileNotFoundError):
+            load_run_log(None, uuid4())
+
+    def test_load_refuses_a_symbolic_link(self, tmp_path: Path) -> None:
+        log = _closed("failed")
+        path = save_run_log(log, tmp_path, keep=10)
+        assert path is not None
+        other = uuid4()
+        (path.parent / f"{other}.json").symlink_to(path)
+        with pytest.raises(FileNotFoundError):
+            load_run_log(tmp_path, other)
+
+    def test_list_summarises_and_skips_other_files(self, tmp_path: Path) -> None:
+        log = _closed("completed", error=True)
+        save_run_log(log, tmp_path, keep=10)
+        directory = tmp_path / RUN_LOG_DIRECTORY
+        (directory / "notes.json").write_text("{}", encoding="utf-8")
+        (directory / f"{uuid4()}.json").write_text("broken", encoding="utf-8")
+        (summary,) = list_run_logs(tmp_path)
+        assert (summary.run_id, summary.outcome, summary.errors, summary.algorithm) == (
+            log.run_id,
+            "completed",
+            1,
+            "GENETIC",
+        )
+        assert list_run_logs(None) == []
+
+
 class StubOptimizer:
     """An optimizer whose preparation reports one problem and logs one warning."""
 
@@ -892,3 +1006,40 @@ class TestEnergyManagementRunLog:
         assert log is not None and log.outcome == "failed"
         assert log.failures[0].message == "Prediction provider Provider update failed."
         assert EnergyManagement.optimization_run_log() is None
+
+    @pytest.mark.asyncio
+    async def test_the_log_of_a_failed_run_is_saved(
+        self, stub_ems: EnergyManagement, monkeypatch: pytest.MonkeyPatch, config_eos: ConfigEOS
+    ) -> None:
+        _use(monkeypatch, StubOptimizer(fail_run=True))
+        await stub_ems.run(start_datetime=START, mode=OPTIMIZE)
+        log = EnergyManagement.optimization_run_log()
+        assert log is not None
+        saved = load_run_log(config_eos.general.data_output_path, log.run_id)
+        assert RunLog.model_validate_json(saved).outcome == "failed"
+
+    @pytest.mark.asyncio
+    async def test_the_log_of_a_clean_run_is_not_saved(
+        self, stub_ems: EnergyManagement, monkeypatch: pytest.MonkeyPatch, config_eos: ConfigEOS
+    ) -> None:
+        provider = Mock(update_data=AsyncMock(side_effect=[None, RuntimeError("down")]))
+        stub_ems.prediction.provider_by_id = Mock(return_value=provider)
+        output = config_eos.general.data_output_path
+        await stub_ems.update_prediction_provider("Provider")
+        assert list_run_logs(output) == []
+        with pytest.raises(PredictionUpdateError):
+            await stub_ems.update_prediction_provider("Provider")
+        log = EnergyManagement.run_log()
+        assert log is not None
+        assert [s.run_id for s in list_run_logs(output)] == [log.run_id]
+
+    @pytest.mark.asyncio
+    async def test_a_cancelled_run_is_saved(
+        self, stub_ems: EnergyManagement, monkeypatch: pytest.MonkeyPatch, config_eos: ConfigEOS
+    ) -> None:
+        _use(monkeypatch, StubOptimizer())
+        stub_ems.prediction.update_data = AsyncMock(side_effect=asyncio.CancelledError())
+        with pytest.raises(asyncio.CancelledError):
+            await stub_ems.run(start_datetime=START, mode=OPTIMIZE)
+        (summary,) = list_run_logs(config_eos.general.data_output_path)
+        assert summary.outcome == "aborted"

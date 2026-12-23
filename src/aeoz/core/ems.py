@@ -22,6 +22,7 @@ from aeoz.core.emsrunlog import (
     collect_run_issues,
     config_snapshot,
     report_run_failure,
+    save_run_log,
 )
 from aeoz.core.pydantic import PydanticBaseModel, computed_field
 from aeoz.optimization.optimization import (
@@ -280,29 +281,32 @@ class EnergyManagement(
             start = self.set_start_datetime(to_datetime(in_timezone=self.config.general.timezone))
             run_log = RunLog(mode=EnergyManagementMode.PREDICTION, start_datetime=start)
             EnergyManagement._publish_run_log(run_log)
-            with collect_run_issues(run_log):
-                run_log.config = config_snapshot(self.config)
-                EnergyManagement._enter_stage(run_log, EnergyManagementStage.FORECAST_RETRIEVAL)
-                try:
-                    # The results of the last run may depend on the former data.
-                    CacheEnergyManagementStore().clear()
-                    async with self.prediction._container_lock:
-                        await provider.update_data(
-                            force_enable=force_enable, force_update=force_update
-                        )
-                except CancelledError:
-                    run_log.close("aborted")
-                    raise
-                except Exception as e:
-                    report_run_failure(f"Prediction provider {provider_id} update failed.", e)
-                    run_log.close("failed")
-                    raise PredictionUpdateError(
-                        f"Prediction provider '{provider_id}' failed, "
-                        "see the log of the AEOZ application."
-                    ) from None
-                finally:
-                    EnergyManagement._stage = EnergyManagementStage.IDLE
-                run_log.close("completed")
+            try:
+                with collect_run_issues(run_log):
+                    run_log.config = config_snapshot(self.config)
+                    EnergyManagement._enter_stage(run_log, EnergyManagementStage.FORECAST_RETRIEVAL)
+                    try:
+                        # The results of the last run may depend on the former data.
+                        CacheEnergyManagementStore().clear()
+                        async with self.prediction._container_lock:
+                            await provider.update_data(
+                                force_enable=force_enable, force_update=force_update
+                            )
+                    except CancelledError:
+                        run_log.close("aborted")
+                        raise
+                    except Exception as e:
+                        report_run_failure(f"Prediction provider {provider_id} update failed.", e)
+                        run_log.close("failed")
+                        raise PredictionUpdateError(
+                            f"Prediction provider '{provider_id}' failed, "
+                            "see the log of the AEOZ application."
+                        ) from None
+                    finally:
+                        EnergyManagement._stage = EnergyManagementStage.IDLE
+                    run_log.close("completed")
+            finally:
+                EnergyManagement._save_run_log(self.config, run_log)
 
     async def run(
         self,
@@ -387,34 +391,48 @@ class EnergyManagement(
                 start_datetime=start,
             )
             EnergyManagement._publish_run_log(run_log)
-            with collect_run_issues(run_log):
-                run_log.config = config_snapshot(self.config)
-                try:
-                    # Through the class: tests run ``run()`` on a stand-in energy management.
-                    result = await EnergyManagement._run_stages(
-                        self,
-                        run_log,
-                        mode=mode,
-                        algorithm=algorithm,
-                        request=request,
-                        overrides=overrides,
-                        force_enable=force_enable,
-                        force_update=force_update,
-                        prediction_requested=prediction_requested,
-                    )
-                except CancelledError:
-                    run_log.close("aborted")
-                    raise
-                except Exception as exc:
+            try:
+                with collect_run_issues(run_log):
+                    run_log.config = config_snapshot(self.config)
+                    try:
+                        # Through the class: tests run ``run()`` on a stand-in energy management.
+                        result = await EnergyManagement._run_stages(
+                            self,
+                            run_log,
+                            mode=mode,
+                            algorithm=algorithm,
+                            request=request,
+                            overrides=overrides,
+                            force_enable=force_enable,
+                            force_update=force_update,
+                            prediction_requested=prediction_requested,
+                        )
+                    except CancelledError:
+                        run_log.close("aborted")
+                        raise
+                    except Exception as exc:
+                        if run_log.outcome == "running":
+                            run_log.record_failure(exc, "Energy management run failed.")
+                            run_log.close("failed")
+                        raise
+                    finally:
+                        EnergyManagement._stage = EnergyManagementStage.IDLE
                     if run_log.outcome == "running":
-                        run_log.record_failure(exc, "Energy management run failed.")
-                        run_log.close("failed")
-                    raise
-                finally:
-                    EnergyManagement._stage = EnergyManagementStage.IDLE
-                if run_log.outcome == "running":
-                    run_log.close("completed")
+                        run_log.close("completed")
+            finally:
+                EnergyManagement._save_run_log(self.config, run_log)
             return result
+
+    @staticmethod
+    def _save_run_log(config: Any, run_log: RunLog) -> None:
+        """Save a closed run log as configured, if it needs saving. Never raises."""
+        try:
+            output = config.general.data_output_path
+            keep = config.ems.run_log_keep
+        except Exception as exc:  # recording never fails the run
+            logger.warning("Run log {} not saved: {}", run_log.run_id, exc)
+            return
+        save_run_log(run_log, output, keep)
 
     @staticmethod
     def _publish_run_log(run_log: RunLog) -> None:

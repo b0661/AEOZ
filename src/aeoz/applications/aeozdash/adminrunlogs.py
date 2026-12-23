@@ -90,17 +90,6 @@ def parse_run_log(content: bytes) -> RunLog:
         ) from exc
 
 
-def _failed_stage(log: RunLog) -> str:
-    """The stage of the first failure, else of the first failed stage, else empty."""
-    for failure in log.failures:
-        if failure.stage:
-            return str(failure.stage)
-    for stage in log.stages:
-        if stage.outcome == "failed":
-            return str(stage.stage)
-    return ""
-
-
 def _run_text(mode: Any, algorithm: Optional[str]) -> str:
     """Mode and algorithm of a run, e.g. ``OPTIMIZATION GENETIC``."""
     return " ".join(text for text in (str(mode) if mode else "", algorithm or "") if text)
@@ -122,7 +111,7 @@ def share_issue_url(log: RunLog, content: bytes) -> tuple[str, bool]:
     """
     run = _run_text(log.mode, log.algorithm)
     outcome = f"{log.outcome} ({run})" if run else str(log.outcome)
-    stage = _failed_stage(log)
+    stage = str(log.failed_stage) if log.failed_stage else ""
     exceptions = "\n".join(
         f"{exception.type}: {exception.message}"
         for failure in log.failures
@@ -181,6 +170,7 @@ def _row(summary: RunLogSummary, timezone: str) -> Tr:
         Td(str(to_datetime(summary.start_datetime, in_timezone=timezone, as_string=True))),
         Td(_run_text(summary.mode, summary.algorithm)),
         Td(str(summary.outcome)),
+        Td(str(summary.failed_stage) if summary.failed_stage else ""),
         Td(f"{summary.errors}/{summary.warnings}"),
         Td(
             Div(
@@ -208,6 +198,7 @@ def _list(summaries: list[RunLogSummary], timezone: str) -> Any:
                     Th(tr("Start")),
                     Th(tr("Run")),
                     Th(tr("Outcome")),
+                    Th(tr("Failed stage")),
                     Th(tr("Errors/Warnings")),
                     Th(""),
                 )

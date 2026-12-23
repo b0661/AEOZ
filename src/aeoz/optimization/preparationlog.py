@@ -27,7 +27,7 @@ from aeoz.core.emsrunlog import (
     record_forecast_coverage,
     report_run_issue,
 )
-from aeoz.utils.datetimeutil import DateTime
+from aeoz.utils.datetimeutil import DateTime, to_datetime
 
 
 def report_preparation_issue(
@@ -165,7 +165,8 @@ def report_forecast_coverage(
         missing = next((index for index in range(first, last) if index not in known), None)
 
         def slot_start(index: int) -> DateTime:
-            return origin.add(seconds=index * interval_seconds)
+            # The run log holds instants in UTC.
+            return to_datetime(origin.add(seconds=index * interval_seconds), in_timezone="UTC")
 
         record_forecast_coverage(
             ForecastCoverage(

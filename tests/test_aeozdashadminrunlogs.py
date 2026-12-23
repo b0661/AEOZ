@@ -148,6 +148,10 @@ class TestAdminRunLogsCard:
         page = _page(AdminRunLogsCard(aeoz))
         text = page.get_text()
         assert "OPTIMIZATION GENETIC" in text and "failed" in text
+        # The stage that failed has its own column.
+        assert "Failed stage" in text
+        cells = [td.get_text() for td in page.select("tbody td")]
+        assert "OPTIMIZATION" in cells
         values = [json.loads(str(b["hx-vals"])) for b in page.select("button[hx-vals]")]
         assert {"action": "view", "run_id": str(saved.run_id)} in values
         assert {"action": "share", "run_id": str(saved.run_id)} in values

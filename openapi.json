@@ -8,7 +8,7 @@
       "name": "Apache 2.0",
       "url": "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
-    "version": "v0.4.0.dev2612231717389218"
+    "version": "v0.4.0.dev2612231767686268"
   },
   "paths": {
     "/v1/measurement/battery-capacity/{battery_id}": {
@@ -23410,13 +23410,40 @@
             "title": "Warnings",
             "description": "Number of issues of severity WARNING.",
             "readOnly": true
+          },
+          "failed_stage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EnergyManagementStage"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Stage of the first failure, else the first stage that failed; None if none did.",
+            "readOnly": true
+          },
+          "horizon_hours": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Horizon Hours",
+            "description": "Control horizon of an optimization run [h], as its preparation planned it.\n\nTaken from the forecast coverage; None without one, e.g. for a prediction run or\nGENETIC0.",
+            "readOnly": true
           }
         },
         "type": "object",
         "required": [
           "start_datetime",
           "errors",
-          "warnings"
+          "warnings",
+          "failed_stage",
+          "horizon_hours"
         ],
         "title": "RunLog",
         "description": "What happened in an energy management run."
@@ -23491,6 +23518,17 @@
             "type": "integer",
             "title": "Warnings",
             "description": "Number of WARNING issues listed."
+          },
+          "failed_stage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EnergyManagementStage"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Stage that failed first, if any."
           }
         },
         "type": "object",

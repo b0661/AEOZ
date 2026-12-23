@@ -63,12 +63,9 @@ from aeoz.core.emplan import (
     FRBCInstruction,
     OMBCInstruction,
 )
+from aeoz.core.emsrunlog import RunIssue, RunLog
 from aeoz.devices.devicesabc import BatteryOperationMode
 from aeoz.optimization.optimization import OptimizationSolution
-from aeoz.optimization.preparationlog import (
-    PreparationIssue,
-    PreparationLog,
-)
 from aeoz.utils.datetimeutil import to_datetime
 
 # bar width for 1 hour bars (time given in millseconds)
@@ -1945,7 +1942,7 @@ def PlanTable(cards: list[Any], open: bool, *, view: PlanView) -> Div:
     )
 
 
-def fetch_preparation_log(aeoz: AeozClient) -> tuple[Optional[PreparationLog], Optional[str]]:
+def fetch_preparation_log(aeoz: AeozClient) -> tuple[Optional[RunLog], Optional[str]]:
     """Get the preparation log of the latest optimization run from the AEOZ application.
 
     Args:
@@ -1965,7 +1962,7 @@ def fetch_preparation_log(aeoz: AeozClient) -> tuple[Optional[PreparationLog], O
         )
 
 
-def PreparationIssueRow(issue: PreparationIssue) -> Tr:
+def PreparationIssueRow(issue: RunIssue) -> Tr:
     """One problem of the parameter preparation as a table row.
 
     Args:
@@ -1996,7 +1993,7 @@ def PreparationIssueRow(issue: PreparationIssue) -> Tr:
 
 
 def PreparationLogCard(
-    log: Optional[PreparationLog], error: Optional[str], open: bool, timezone: str
+    log: Optional[RunLog], error: Optional[str], open: bool, timezone: str
 ) -> Details:
     """The collapsible log of the problems the parameter preparation of the latest run met.
 

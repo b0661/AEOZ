@@ -18,9 +18,9 @@ from aeoz.applications.aeozdash.aeozdashconfig import AEOZDASH_CONFIG
 from aeoz.applications.aeozdash.plan import AliasMenu, PlanView, column_axis
 from aeoz.config.config import SettingsEOS
 from aeoz.core.emplan import EnergyManagementPlan, FRBCInstruction
+from aeoz.core.emsrunlog import RunIssue, RunLog
 from aeoz.core.pydantic import PydanticDateTimeDataFrame
 from aeoz.optimization.optimization import OptimizationSolution
-from aeoz.optimization.preparationlog import PreparationIssue, PreparationLog
 from aeoz.utils.datetimeutil import DateTime, to_datetime
 
 
@@ -43,21 +43,23 @@ class TestAliasMenu:
         assert remove.find_parent("form") is not None
 
 
-def _preparation_log(*issues: PreparationIssue) -> PreparationLog:
-    return PreparationLog(
+def _preparation_log(*issues: RunIssue) -> RunLog:
+    return RunLog(
         algorithm="GENETIC",
         start_datetime=to_datetime("2026-12-09T10:00:00Z"),
         issues=list(issues),
     )
 
 
-def _issue(severity: str, component: str, **kwargs: str) -> PreparationIssue:
-    return PreparationIssue(
-        timestamp=to_datetime("2026-12-09T10:00:01Z"),
-        severity=severity,  # type: ignore[arg-type]
-        component=component,
-        message=kwargs.pop("message", "A problem."),
-        **kwargs,
+def _issue(severity: str, component: str, **kwargs: str) -> RunIssue:
+    return RunIssue.model_validate(
+        {
+            "timestamp": to_datetime("2026-12-09T10:00:01Z"),
+            "severity": severity,
+            "component": component,
+            "message": kwargs.pop("message", "A problem."),
+            **kwargs,
+        }
     )
 
 

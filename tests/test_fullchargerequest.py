@@ -14,6 +14,7 @@ import pytest
 from test_requestfixtures import START, FakeMeasurement, resolve_task
 
 from aeoz.config.config import ConfigEOS
+from aeoz.core.emsrunlog import RunLog, collect_run_issues
 from aeoz.devices.profile.batteryprofile import BatteryProfileSettings
 from aeoz.devices.profile.profilestore import get_profile_store
 from aeoz.devices.settings.batteryresolution import BatteryOperatingPoint
@@ -42,7 +43,6 @@ from aeoz.optimization.ohmrakel42.prepare.ohmrakel42preparedevices import (
 from aeoz.optimization.ohmrakel42.prepare.ohmrakel42preparefullcharge import (
     FULL_CHARGE_MIN_LEAD_HOURS,
 )
-from aeoz.optimization.preparationlog import PreparationLog, collect_preparation_issues
 from aeoz.utils.datetimeutil import DateTime, to_datetime
 
 NOW = to_datetime(START, in_timezone="Europe/Berlin")
@@ -269,8 +269,8 @@ class TestOperatingPoint:
             return InverterOperatingPoint(temperature_degC=70.0)
 
         monkeypatch.setattr(InverterCommonSettings, "measure_operating_point", hot)
-        log = PreparationLog(algorithm="OHMRAKEL42", start_datetime=to_datetime())
-        with collect_preparation_issues(log):
+        log = RunLog(algorithm="OHMRAKEL42", start_datetime=to_datetime())
+        with collect_run_issues(log):
             task = await resolve_task(config_eos, devices(interval_days=None), {"storage": 40})
         inverter = task.problem.inverters[0]
         assert (inverter.max_power_w, inverter.max_ac_charge_power_w) == (0.0, 0.0)

@@ -16,6 +16,7 @@ from aeoz.config.configmigrate import migrate_config_data
 from aeoz.core.coreabc import get_measurement
 from aeoz.core.ems import EnergyManagement
 from aeoz.core.emsettings import EnergyManagementMode, EnergyManagementStage
+from aeoz.core.emsrunlog import RunLog, collect_run_issues
 from aeoz.core.pydantic import ValidationError
 from aeoz.optimization.genetic import geneticprepare
 from aeoz.optimization.genetic.geneticrequest import (
@@ -27,7 +28,6 @@ from aeoz.optimization.optimization import (
     OptimizationAlgorithm,
     OptimizationCommonSettings,
 )
-from aeoz.optimization.preparationlog import PreparationLog, collect_preparation_issues
 from aeoz.prediction.pvforecastforecastsolar import PVForecastForecastSolar
 from aeoz.utils.datetimeutil import to_datetime
 
@@ -1123,8 +1123,8 @@ def test_unset_settings_use_their_defaults(configured_request, monkeypatch, capl
     monkeypatch.setattr(config.optimization.genetic, "horizon_hours", 0)
     monkeypatch.setattr(config.optimization.genetic, "generations", None)
     monkeypatch.setattr(config.optimization.genetic, "individuals", None)
-    log = PreparationLog(algorithm="GENETIC", start_datetime=ems.start_datetime)
-    with collect_preparation_issues(log):
+    log = RunLog(algorithm="GENETIC", start_datetime=ems.start_datetime)
+    with collect_run_issues(log):
         settings = geneticprepare.run_settings(ems.start_datetime, ems.observation_datetime)
     # The preparation log names each setting and the default used, once.
     assert [(i.component, i.parameter, i.consequence) for i in log.issues] == [

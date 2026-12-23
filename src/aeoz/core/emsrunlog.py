@@ -1,0 +1,639 @@
+"""Run log of an energy management run.
+
+The run log records what a user or a maintainer needs to understand a run without the
+application log or the user's configuration at hand:
+
+- the run: run ID, start and end, algorithm and outcome,
+- the environment: AEOZ, Python and operating system version,
+- the stages the run went through, each with its outcome,
+- the issues: problems the parameter preparation reported, and any other warning or error
+  logged during the run, each with the stage it happened in,
+- the failures: the exceptions that stopped a stage, with type, message and the file, line and
+  function of each frame (no source lines, no local variables).
+
+Recording never raises: the run log must not stop a run. The log is served by an
+unauthenticated REST API and may be shared by its user: secrets in its texts (passwords of
+URLs, tokens and API keys in ``key=value`` form, bearer tokens) are masked, texts are cut to
+``MAX_TEXT_LENGTH``, and the number of issues, failures and frames is bounded.
+
+- Code that reports a problem calls ``report_run_issue()``; optimizers use
+  ``aeoz.optimization.preparationlog.report_preparation_issue()``.
+- The energy management opens the log of a run with ``collect_run_issues()``, enters each
+  stage with ``RunLog.begin_stage()``, records exceptions with ``RunLog.record_failure()`` and
+  closes the log with ``RunLog.close()``.
+"""
+
+import platform
+import re
+import site
+import sysconfig
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
+from pathlib import Path
+from traceback import walk_tb
+from typing import TYPE_CHECKING, Literal, Optional
+from uuid import UUID, uuid4
+
+from loguru import logger
+
+from aeoz.core.emsettings import EnergyManagementStage
+from aeoz.core.pydantic import Field, PrivateAttr, PydanticBaseModel, computed_field
+from aeoz.core.version import __version__
+from aeoz.utils.datetimeutil import DateTime, to_datetime
+
+if TYPE_CHECKING:
+    from loguru import Record
+
+RunSeverity = Literal["WARNING", "ERROR"]
+RunOutcome = Literal["running", "completed", "failed", "aborted"]
+RunStageOutcome = Literal["running", "ok", "failed"]
+
+# Longest text kept in an entry; longer texts are cut, so large values do not fill the log.
+MAX_TEXT_LENGTH = 500
+
+# Most entries kept in a log; further problems are only counted.
+MAX_ISSUES = 100
+
+# Most failures kept in a log, exceptions kept of one failure and frames kept of one exception.
+MAX_FAILURES = 10
+MAX_EXCEPTIONS = 10
+MAX_FRAMES = 50
+
+# Replacement of a secret in the texts of an entry.
+MASK = "***"
+
+# Words that say a value is missing, e.g. "token: not set"; they are not masked.
+_NOT_A_VALUE = r"(?!(?:not|none|null|missing|unset|empty)\b)"
+
+# Secrets in texts: the password of a URL, the value of a secret key in ``key=value``,
+# ``key: value`` or a query string (quoted values as a whole), and the credentials of an
+# Authorization header or a bearer token. Group 1 is kept, group 2 is masked. Words that say a
+# value is missing ("token: not set") are kept. The patterns run on texts already cut to
+# ``MAX_TEXT_LENGTH`` and have bounded repetitions, so masking stays fast.
+_SECRET_PATTERNS = (
+    re.compile(r"([a-zA-Z][a-zA-Z0-9+.-]{0,32}://[^\s:/@]{0,256}:)([^\s/]{1,256})(?=@)"),
+    re.compile(
+        r"((?<![\w-])(?:[\w-]{0,64}?(?:token|api[_-]?key|apikey|password|passwd|pwd|secret"
+        r"|sesskey)|(?<=[?&])(?:key|appid|access_key|auth))[\"']?\s{0,8}[:=]\s{0,8})"
+        rf"{_NOT_A_VALUE}('[^']*'?|\"[^\"]*\"?|[^\s&\"',;)]+)",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"(\bauthorization[\"']?\s{0,8}[:=]\s{0,8}(?:(?:basic|bearer|token)\s+)?)"
+        rf"{_NOT_A_VALUE}([^\s\"',;]+)",
+        re.IGNORECASE,
+    ),
+    re.compile(rf"(\bbearer\s+){_NOT_A_VALUE}(?!token\b)([A-Za-z0-9._~+/=-]+)", re.IGNORECASE),
+)
+
+# Extra field of the log records written by report_run_issue(); the capture skips them.
+_REPORTED = "run_issue"
+
+# Loguru level numbers: records from WARNING on are captured, from ERROR on as errors.
+_WARNING_LEVEL_NO = 30
+_ERROR_LEVEL_NO = 40
+
+
+def _traceback_roots() -> tuple[Path, ...]:
+    """Directories the files of a traceback are shown relative to.
+
+    The directory that holds the ``aeoz`` package (so a file shows as ``aeoz/core/ems.py``),
+    the site-packages and the standard library. Directories that cannot be found are left out.
+    """
+    roots: list[Path] = [Path(__file__).resolve().parents[2]]
+    try:
+        roots.extend(Path(path) for path in site.getsitepackages())
+        roots.append(Path(site.getusersitepackages()))
+    except Exception:  # noqa: S110 - some environments have no site-packages
+        pass
+    for name in ("purelib", "platlib", "stdlib", "platstdlib"):
+        path = sysconfig.get_paths().get(name)
+        if path:
+            roots.append(Path(path))
+    # The most specific root first: site-packages lies below the standard library on some
+    # systems.
+    return tuple(sorted(set(roots), key=lambda root: len(root.parts), reverse=True))
+
+
+_TRACEBACK_ROOTS = _traceback_roots()
+
+
+class RunEnvironment(PydanticBaseModel):
+    """Versions of the software that ran an energy management run."""
+
+    aeoz: str = Field(json_schema_extra={"description": "AEOZ version."})
+    python: str = Field(json_schema_extra={"description": "Python version."})
+    os: str = Field(json_schema_extra={"description": "Operating system, e.g. 'Linux'."})
+    os_release: str = Field(
+        json_schema_extra={"description": "Release of the operating system."},
+    )
+
+    @classmethod
+    def current(cls) -> "RunEnvironment":
+        """The environment of this process."""
+        return cls(
+            aeoz=__version__,
+            python=platform.python_version(),
+            os=platform.system(),
+            os_release=platform.release(),
+        )
+
+
+class RunStage(PydanticBaseModel):
+    """A stage an energy management run went through."""
+
+    stage: EnergyManagementStage = Field(
+        json_schema_extra={"description": "The stage."},
+    )
+    start_datetime: DateTime = Field(
+        json_schema_extra={"description": "When the run entered the stage."},
+    )
+    end_datetime: Optional[DateTime] = Field(
+        default=None,
+        json_schema_extra={"description": "When the run left the stage; None while in it."},
+    )
+    outcome: RunStageOutcome = Field(
+        default="running",
+        json_schema_extra={
+            "description": (
+                "running: the run is in the stage, no failure so far. ok: the stage ended "
+                "without failure. failed: an exception stopped a part of the stage, see the "
+                "failures."
+            ),
+        },
+    )
+
+
+class RunIssue(PydanticBaseModel):
+    """A problem met during an energy management run, and what was done about it."""
+
+    timestamp: DateTime = Field(
+        json_schema_extra={"description": "When the problem was met."},
+    )
+    stage: Optional[EnergyManagementStage] = Field(
+        default=None,
+        json_schema_extra={
+            "description": "Stage of the run the problem was met in; None outside a stage.",
+        },
+    )
+    severity: RunSeverity = Field(
+        json_schema_extra={
+            "description": (
+                "WARNING: a fallback was used that may be intended. ERROR: an input "
+                "is invalid or missing, or a part of the run failed."
+            ),
+        },
+    )
+    component: str = Field(
+        json_schema_extra={
+            "description": (
+                "Configuration section or part of AEOZ the problem is in, e.g. "
+                "'optimization.genetic' or 'devices.batteries.battery1'."
+            ),
+            "examples": ["optimization.genetic", "devices.batteries.battery1"],
+        },
+    )
+    parameter: Optional[str] = Field(
+        default=None,
+        json_schema_extra={
+            "description": "Name of the parameter concerned, if any.",
+            "examples": ["horizon_hours"],
+        },
+    )
+    message: str = Field(
+        json_schema_extra={"description": "The problem in plain words."},
+    )
+    consequence: Optional[str] = Field(
+        default=None,
+        json_schema_extra={
+            "description": "Fallback applied or what was left out, if known.",
+            "examples": ["Default value 48 used."],
+        },
+    )
+
+
+class RunFrame(PydanticBaseModel):
+    """A frame of a traceback, without source text or frame data."""
+
+    file: Optional[str] = Field(
+        json_schema_extra={
+            "description": (
+                "File relative to the directory of the aeoz package, the site-packages or the "
+                "Python standard library; None for a file outside them."
+            ),
+            "examples": ["aeoz/core/ems.py"],
+        },
+    )
+    line: int = Field(json_schema_extra={"description": "Line number."})
+    function: str = Field(json_schema_extra={"description": "Function name."})
+
+
+class RunException(PydanticBaseModel):
+    """An exception of a failure."""
+
+    type: str = Field(
+        json_schema_extra={
+            "description": "Qualified name of the exception type.",
+            "examples": ["ValueError", "requests.exceptions.ConnectionError"],
+        },
+    )
+    message: str = Field(
+        json_schema_extra={"description": "The exception message, secrets masked and cut."},
+    )
+    frames: list[RunFrame] = Field(
+        default_factory=list,
+        json_schema_extra={
+            "description": f"The frames, outermost first; the innermost {MAX_FRAMES} at most.",
+        },
+    )
+    omitted_frames: int = Field(
+        default=0,
+        json_schema_extra={"description": "Number of outer frames not listed."},
+    )
+
+
+class RunFailure(PydanticBaseModel):
+    """An exception that stopped a part of an energy management run."""
+
+    timestamp: DateTime = Field(
+        json_schema_extra={"description": "When the failure was recorded."},
+    )
+    stage: Optional[EnergyManagementStage] = Field(
+        default=None,
+        json_schema_extra={"description": "Stage of the run that failed."},
+    )
+    exceptions: list[RunException] = Field(
+        default_factory=list,
+        json_schema_extra={
+            "description": (
+                "The exception that was raised first, followed by its causes or the exceptions "
+                f"it occurred while handling; {MAX_EXCEPTIONS} at most."
+            ),
+        },
+    )
+
+
+class RunLog(PydanticBaseModel):
+    """What happened in an energy management run."""
+
+    run_id: UUID = Field(
+        default_factory=uuid4,
+        json_schema_extra={"description": "Identifier of the run."},
+    )
+    algorithm: Optional[str] = Field(
+        default=None,
+        json_schema_extra={"description": "Optimization algorithm of the run, if any."},
+    )
+    start_datetime: DateTime = Field(
+        json_schema_extra={"description": "Start of the run."},
+    )
+    end_datetime: Optional[DateTime] = Field(
+        default=None,
+        json_schema_extra={"description": "End of the run; None while it runs."},
+    )
+    outcome: RunOutcome = Field(
+        default="running",
+        json_schema_extra={
+            "description": (
+                "running: the run has not ended. completed: the run ended as planned. "
+                "failed: an exception stopped the run, see the failures. aborted: the run "
+                "stopped early, e.g. for an unknown algorithm, see the issues."
+            ),
+        },
+    )
+    environment: RunEnvironment = Field(
+        default_factory=RunEnvironment.current,
+        json_schema_extra={"description": "Versions of the software that ran the run."},
+    )
+    stages: list[RunStage] = Field(
+        default_factory=list,
+        json_schema_extra={"description": "The stages of the run, in the order entered."},
+    )
+    issues: list[RunIssue] = Field(
+        default_factory=list,
+        json_schema_extra={
+            "description": f"The problems, in the order they were met; at most {MAX_ISSUES}.",
+        },
+    )
+    omitted: int = Field(
+        default=0,
+        json_schema_extra={
+            "description": "Number of further problems not listed because the log is full.",
+        },
+    )
+    failures: list[RunFailure] = Field(
+        default_factory=list,
+        json_schema_extra={
+            "description": (
+                f"The exceptions that stopped a part of the run; the first {MAX_FAILURES} at most."
+            ),
+        },
+    )
+    # Contents (all but the timestamp) of the problems listed or counted, to add each once.
+    _known: set[str] = PrivateAttr(default_factory=set)
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def errors(self) -> int:
+        """Number of issues of severity ERROR."""
+        return sum(1 for issue in self.issues if issue.severity == "ERROR")
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def warnings(self) -> int:
+        """Number of issues of severity WARNING."""
+        return sum(1 for issue in self.issues if issue.severity == "WARNING")
+
+    def current_stage(self) -> Optional[EnergyManagementStage]:
+        """The stage the run is in, or None before the first and after the last stage."""
+        if self.stages and self.stages[-1].end_datetime is None:
+            return self.stages[-1].stage
+        return None
+
+    def begin_stage(self, stage: EnergyManagementStage) -> None:
+        """Enter ``stage``; a stage the run is still in ends as ``ok``. Never raises.
+
+        Args:
+            stage: The stage the run enters.
+        """
+        try:
+            self.end_stage()
+            self.stages.append(RunStage(stage=stage, start_datetime=to_datetime()))
+        except Exception as exc:  # recording never fails the run
+            logger.debug("Run log stage not recorded: {}", exc)
+
+    def end_stage(self, outcome: Literal["ok", "failed"] = "ok") -> None:
+        """Leave the stage the run is in, if any. Never raises.
+
+        Args:
+            outcome: ``"failed"`` if an exception stopped the stage. A stage that failed
+                before stays failed.
+        """
+        try:
+            if self.current_stage() is None:
+                return
+            stage = self.stages[-1]
+            stage.end_datetime = to_datetime()
+            if stage.outcome != "failed":
+                stage.outcome = outcome
+        except Exception as exc:  # recording never fails the run
+            logger.debug("Run log stage not ended: {}", exc)
+
+    def record_failure(self, exc: BaseException) -> None:
+        """Record an exception that stopped a part of the run. Never raises.
+
+        The stage the run is in is marked failed, but not left: the energy management decides
+        whether the run goes on in that stage. Only the first ``MAX_FAILURES`` failures are
+        kept.
+
+        Args:
+            exc: The exception.
+        """
+        try:
+            stage = self.current_stage()
+            if stage is not None:
+                self.stages[-1].outcome = "failed"
+            if len(self.failures) >= MAX_FAILURES:
+                return
+            self.failures.append(
+                RunFailure(timestamp=to_datetime(), stage=stage, exceptions=_exceptions(exc))
+            )
+        except Exception as error:  # recording never fails the run
+            logger.debug("Run log failure not recorded: {}", error)
+
+    def close(self, outcome: Literal["completed", "failed", "aborted"]) -> None:
+        """End the run: leave the stage it is in and set the outcome and end. Never raises.
+
+        A stage the run is still in ends as ``ok``, or stays ``failed`` if a failure was
+        recorded in it.
+
+        Args:
+            outcome: The outcome of the run.
+        """
+        try:
+            self.end_stage()
+            self.end_datetime = to_datetime()
+            self.outcome = outcome
+        except Exception as exc:  # recording never fails the run
+            logger.debug("Run log not closed: {}", exc)
+
+
+# Run log of the run that runs in the current context.
+_open_log: ContextVar[Optional[RunLog]] = ContextVar("run_log", default=None)
+
+
+def _cut(text: str) -> str:
+    """Return the text, cut to ``MAX_TEXT_LENGTH`` characters."""
+    if len(text) <= MAX_TEXT_LENGTH:
+        return text
+    return text[: MAX_TEXT_LENGTH - 1] + "…"
+
+
+def clean_text(text: str) -> str:
+    """Return the text cut to ``MAX_TEXT_LENGTH`` characters, with its secrets masked.
+
+    The text is cut before masking, so the patterns never run on long texts; a secret cut in
+    half is still masked.
+
+    Args:
+        text: Any text that goes into a run log.
+
+    Returns:
+        The text as it may be stored in a run log.
+    """
+    text = _cut(text)
+    for pattern in _SECRET_PATTERNS:
+        text = pattern.sub(lambda match: match.group(1) + MASK, text)
+    return _cut(text)
+
+
+def _relative_file(filename: str) -> Optional[str]:
+    """The file relative to the first traceback root it lies below, or None."""
+    path = Path(filename)
+    if not path.is_absolute() or ".." in path.parts:
+        return None
+    for root in _TRACEBACK_ROOTS:
+        if path.is_relative_to(root):
+            return path.relative_to(root).as_posix()
+    return None
+
+
+def _type_name(exc: BaseException) -> str:
+    """The exception type, qualified by its module unless it is a builtin."""
+    cls = type(exc)
+    if cls.__module__ == "builtins":
+        return cls.__qualname__
+    return f"{cls.__module__}.{cls.__qualname__}"
+
+
+def _message(exc: BaseException) -> str:
+    """The cleaned message of an exception; empty if it has none or cannot give one."""
+    try:
+        return clean_text(str(exc))
+    except Exception:
+        return ""
+
+
+def _exceptions(exc: BaseException) -> list[RunException]:
+    """The exception chain of ``exc``: explicit causes, then unsuppressed contexts."""
+    chain: list[RunException] = []
+    seen: set[int] = set()
+    current: Optional[BaseException] = exc
+    while current is not None and id(current) not in seen and len(chain) < MAX_EXCEPTIONS:
+        seen.add(id(current))
+        frames = [
+            RunFrame(
+                file=_relative_file(frame.f_code.co_filename),
+                line=line,
+                function=frame.f_code.co_name,
+            )
+            for frame, line in walk_tb(current.__traceback__)
+        ]
+        omitted = max(0, len(frames) - MAX_FRAMES)
+        chain.append(
+            RunException(
+                type=_type_name(current),
+                message=_message(current),
+                frames=frames[omitted:],
+                omitted_frames=omitted,
+            )
+        )
+        if current.__cause__ is not None:
+            current = current.__cause__
+        else:
+            current = None if current.__suppress_context__ else current.__context__
+    return chain
+
+
+def _add(log: RunLog, issue: RunIssue) -> None:
+    """Append the issue to the log unless it is already there or the log is full.
+
+    An issue is already there if one with the same content (all but the timestamp) is. A full
+    log only counts the issue in ``omitted``.
+    """
+    content = issue.model_dump_json(exclude={"timestamp"})
+    if content in log._known:
+        return
+    log._known.add(content)
+    if len(log.issues) >= MAX_ISSUES:
+        log.omitted += 1
+        return
+    log.issues.append(issue)
+
+
+def report_run_issue(
+    severity: RunSeverity,
+    component: str,
+    message: str,
+    parameter: Optional[str] = None,
+    consequence: Optional[str] = None,
+    log_prefix: str = "",
+    depth: int = 1,
+) -> None:
+    """Log a problem of the run and add it to the open run log.
+
+    The application log gets ``log_prefix``, ``message`` and ``consequence`` as one line. Without
+    an open run log (e.g. outside an energy management run) the problem is only logged. A
+    problem already in the log is not added again. Never raises.
+
+    Args:
+        severity: ``"ERROR"`` for an invalid or missing input or a failed part of the run,
+            ``"WARNING"`` for a fallback that may be intended.
+        component: Configuration section or part of AEOZ the problem is in, e.g.
+            ``"optimization.genetic"`` or ``"devices.batteries.battery1"``.
+        message: The problem in plain words; no secrets and no large values. Secrets in the
+            forms listed in the module documentation are masked in the entry.
+        parameter: Name of the parameter concerned, if any.
+        consequence: Fallback applied or what was left out, if any.
+        log_prefix: Prefix of the line in the application log only, e.g. ``"GENETIC: "``.
+        depth: Number of calls between the code the application log names as the origin of
+            the line and this function; 1 names the caller.
+    """
+    text = log_prefix + message
+    if consequence is not None:
+        text += f" {consequence}" if message.endswith((".", "!", "?")) else f". {consequence}"
+    try:
+        logger.opt(depth=depth).bind(**{_REPORTED: True}).log(severity, text)
+    except Exception:  # noqa: S110 - reporting never fails the run
+        pass
+    log = _open_log.get()
+    if log is None:
+        return
+    try:
+        _add(
+            log,
+            RunIssue(
+                timestamp=to_datetime(),
+                stage=log.current_stage(),
+                severity=severity,
+                component=clean_text(component),
+                parameter=None if parameter is None else clean_text(parameter),
+                message=clean_text(message),
+                consequence=None if consequence is None else clean_text(consequence),
+            ),
+        )
+    except Exception as exc:  # reporting never fails the run
+        logger.debug("Run issue not recorded: {}", exc)
+
+
+def _capture(log: RunLog, record: "Record") -> None:
+    """Add a warning or error logged during the run to the log; never raises."""
+    try:
+        severity: RunSeverity = "ERROR" if record["level"].no >= _ERROR_LEVEL_NO else "WARNING"
+        _add(
+            log,
+            RunIssue(
+                timestamp=to_datetime(record["time"]),
+                stage=log.current_stage(),
+                severity=severity,
+                component=clean_text(str(record["name"])),
+                message=clean_text(str(record["message"])),
+            ),
+        )
+    except Exception:  # noqa: S110 - a failing capture must not fail the run
+        pass
+
+
+@contextmanager
+def collect_run_issues(log: RunLog) -> Iterator[RunLog]:
+    """Collect the problems of the run that runs in this context into ``log``.
+
+    Problems reported with ``report_run_issue()`` and any other warning or error logged in this
+    context (the current task, not other tasks or threads) are added to ``log``.
+
+    Args:
+        log: The run log; problems are appended to its ``issues``.
+
+    Yields:
+        ``log``.
+    """
+
+    def accepts(record: "Record") -> bool:
+        return (
+            record["level"].no >= _WARNING_LEVEL_NO
+            and not record["extra"].get(_REPORTED, False)
+            and _open_log.get() is log
+        )
+
+    token = _open_log.set(log)
+    sink_id: Optional[int] = None
+    try:
+        sink_id = logger.add(
+            lambda message: _capture(log, message.record),
+            level="WARNING",
+            filter=accepts,
+            format="{message}",
+            catch=True,
+        )
+    except Exception as exc:  # without the capture only reported issues are kept
+        logger.debug("Run log capture not available: {}", exc)
+    try:
+        yield log
+    finally:
+        _open_log.reset(token)
+        if sink_id is not None:
+            try:
+                logger.remove(sink_id)
+            except ValueError:
+                pass

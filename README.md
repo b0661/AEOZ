@@ -72,7 +72,7 @@ docker run -d \
 
 ## System Requirements
 
-- **Python**: 3.11 or higher
+- **Python**: 3.11.5 or higher
 - **Architecture**: amd64, aarch64 (armv8)
 - **OS**: Linux, Windows, macOS
 

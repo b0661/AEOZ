@@ -58,10 +58,15 @@ optimization run. This is a hard rule.
   - is reported with `report_preparation_issue()` of
     `aeoz.optimization.preparationlog` at `ERROR`, naming the input (`component`,
     `parameter`) and the substitute value (`consequence`); it writes the EOS log too and
-    feeds the parameter preparation log of the Plan page,
+    becomes an issue of the **run log** of the run (`aeoz.core.emsrunlog`, Run Log card of
+    the Plan page),
   - never changes the user's configuration (no write-back),
   - never invents devices: a device that cannot be resolved is left out or
     neutralised, never replaced by a demo device,
   - never lets an exception escape from the preparation.
+- Every forecast input the preparation reads reports its **coverage** of the control horizon
+  with `report_forecast_coverage()` of `aeoz.optimization.preparationlog`: the raw series
+  before filling, the slots filled and a short fixed fallback text; counts and times only,
+  never forecast values.
 - A parameter set that is still invalid after preparation is a bug: cover the
   case with a test and fix the preparation.

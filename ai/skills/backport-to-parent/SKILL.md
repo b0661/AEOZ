@@ -50,6 +50,10 @@ the standards, not AEOZ's. Read them from the worktree before planning. Known di
   variables `EOS_...`; ports 8503 and 8504.
 - **Optimization parameters**: the parent validates them before planning and lets some inputs fail
   the run (its `energy-domain` skill); AEOZ never fails a run. Ported code follows the parent.
+- **Diagnostics**: the run log (`core/emsrunlog.py`) is the AEOZ form of the parent's diagnostic
+  reports (`core/emsdiagnostics.py`). A backport maps run-log features onto the parent's report
+  (a field, a snapshot exclusion, an event); it carries the run-log architecture over only when
+  the user asks for it.
 - **Skills**: the parent has no `device-controller`, `eos-fastapi`, `optimizer-architecture` or
   `parent-project-port` skill. Code ported from an area such a skill governs still follows it;
   carrying the skill over is a scope decision.

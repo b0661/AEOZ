@@ -116,7 +116,9 @@ system, the **PV system** step explains how to provide a forecast of zeros.
   Assistant add-on the AEOZ application reaches Home Assistant through the add-on system. If it runs
   elsewhere, e.g. next to Home Assistant Container, set `adapter.homeassistant.base_url` and a
   long-lived access token in `adapter.homeassistant.token`, see the
-  [Home Assistant adapter](#adapter-homeassistant-page).
+  [Home Assistant adapter](#adapter-homeassistant-page). If you prefer to send measurements from
+  your own Home Assistant automation, use `PUT /v1/measurement/value`, for example with a
+  `rest_command`.
 - **The EOS does not switch your devices.** With the Home Assistant adapter the `EOS` writes its
   instruction for a device to the entity `sensor.eos_<device_id>`. An automation in Home Assistant
   has to act on it.

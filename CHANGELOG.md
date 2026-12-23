@@ -98,6 +98,8 @@ a client or an automation.
     the entity `eos_last_update`; the other entities carry no time, so an unchanged plan does not
     trigger automations, and writes to the devices, again. The default base topic is `aeoz` and
     the entities belong to the device "AEOZ", so an Akkudoktor-EOS instance can share the broker.
+  - The AEOZdash footer shows the version of the running AEOZ application, and that of AEOZdash
+    if it differs, on every page (Akkudoktor-EOS/EOS#1767).
 - **Run log of every energy management run** ([#86](https://github.com/b0661/AEOZ/issues/86),
   ADR 0023). Each run keeps a run log: its stages, the problems of the parameter preparation and
   every other warning or error of the run, the exceptions that stopped a part of it with their

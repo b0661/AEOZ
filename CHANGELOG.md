@@ -147,6 +147,8 @@ a client or an automation.
     forecast and the battery has no reserve floor, also with `adapter_supports_peak_shaving`. The
     default `"window"` keeps the reserve as before. GENETIC ignores the setting
     (Akkudoktor-EOS/EOS#1761).
+  - AEOZdash offers the weather provider as a list in the configuration and the setup wizard
+    (Akkudoktor-EOS/EOS#1799).
 - **Run log of every energy management run** ([#86](https://github.com/b0661/AEOZ/issues/86),
   ADR 0023). Each run keeps a run log: its stages, the problems of the parameter preparation and
   every other warning or error of the run, the exceptions that stopped a part of it with their

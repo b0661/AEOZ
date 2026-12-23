@@ -1,6 +1,7 @@
 """Tests for the shared AEOZdash components."""
 
 import pytest
+from bs4 import BeautifulSoup
 from fasthtml.common import to_xml
 
 from aeoz.applications.aeozdash.components import (
@@ -9,7 +10,33 @@ from aeoz.applications.aeozdash.components import (
     Info,
     Success,
     UpdateError,
+    make_config_update_value_form,
 )
+
+
+class TestConfigUpdateValueForm:
+    """The form selects exactly one option, including when there is no match."""
+
+    @pytest.mark.parametrize(
+        ("value", "selected"),
+        [
+            ('"OpenMeteo"', "OpenMeteo"),
+            ("OpenMeteo", "OpenMeteo"),
+            ("UnknownProvider", ""),
+            ("null", ""),
+        ],
+    )
+    def test_selected_option(self, value: str, selected: str) -> None:
+        form = make_config_update_value_form(["BrightSky", "OpenMeteo", "None"])
+        page = BeautifulSoup(to_xml(form("weather.provider", value)), "html.parser")
+        options = page.select("option[selected]")
+        assert [option["value"] for option in options] == [selected]
+        assert options[0].has_attr("disabled") == (selected == "")
+
+    def test_literal_null_option(self) -> None:
+        form = make_config_update_value_form(["loadforecast_power_w", "null"])
+        page = BeautifulSoup(to_xml(form("load.example", "null")), "html.parser")
+        assert [option["value"] for option in page.select("option[selected]")] == ["null"]
 
 
 class TestStatusMessages:

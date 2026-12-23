@@ -330,6 +330,24 @@ class TestWizardPage:
         assert "pvforecast.solcast.api_key" in html
         assert "pvforecast.vrm.token" not in html
 
+    def test_weather_provider_select(self, eos: dict[str, list], config: dict[str, Any]) -> None:
+        """Offer the providers of the AEOZ application and show the selected one's settings."""
+        config["weather"]["provider"] = "WeatherImport"
+        html = to_xml(Wizard(AEOZ, {"wizard_step": "weather"}, view=VisitorView()))
+        page = BeautifulSoup(html, "html.parser")
+        options = page.select("#weather-provider-value-select option[value]:not([disabled])")
+        assert [option["value"] for option in options] == [
+            *config["weather"]["providers"],
+            "None",
+        ]
+        assert (
+            page.select_one(
+                '#weather-provider-value-select option[value="WeatherImport"][selected]'
+            )
+            is not None
+        )
+        assert "weather.weatherimport.import_file_path" in html
+
     def test_update(self, eos):
         data = {
             "wizard_step": "location",

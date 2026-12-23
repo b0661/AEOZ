@@ -865,7 +865,11 @@ async def test_home_assistant_soc_read_mid_slot_is_fresh_for_resolver(
     ems.set_start_datetime(run_time, interval_seconds=900)
     assert ems.start_datetime == run_time.subtract(minutes=11)
     monkeypatch.setattr(geneticprepare, "get_measurement", Mock(return_value=isolated_measurement))
-    monkeypatch.setattr(HomeAssistantAdapter, "get_entity_state", lambda self, entity_id: "0.42")
+    monkeypatch.setattr(
+        HomeAssistantAdapter,
+        "get_entity_state_and_unit",
+        lambda self, entity_id: ("0.42", None),
+    )
 
     await HomeAssistantAdapter()._update_data()
 
@@ -899,7 +903,11 @@ async def test_meter_only_adapter_reading_does_not_mask_api_soc(
     monkeypatch.setattr(geneticprepare, "get_measurement", Mock(return_value=measurement))
     # SoC arrives through the measurement API, the meter through Home Assistant.
     await measurement.update_value(run_time.subtract(minutes=4), "storage-soc-factor", 0.42)
-    monkeypatch.setattr(HomeAssistantAdapter, "get_entity_state", lambda self, entity_id: "1234.5")
+    monkeypatch.setattr(
+        HomeAssistantAdapter,
+        "get_entity_state_and_unit",
+        lambda self, entity_id: ("1234.5", None),
+    )
 
     await HomeAssistantAdapter()._update_data()
 
@@ -926,7 +934,9 @@ async def test_home_assistant_meter_readings_stay_on_slot_start(
     run_time = to_datetime("2026-09-12T10:26:00Z", in_timezone="UTC")
     ems.set_start_datetime(run_time, interval_seconds=900)
     monkeypatch.setattr(
-        HomeAssistantAdapter, "get_entity_state", lambda self, entity_id: "1234.5"
+        HomeAssistantAdapter,
+        "get_entity_state_and_unit",
+        lambda self, entity_id: ("1234.5", None),
     )
 
     await HomeAssistantAdapter()._update_data()

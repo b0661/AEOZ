@@ -20,12 +20,11 @@ from bokeh.models import (
 from bokeh.models.renderers import GlyphRenderer
 from bokeh.plotting import figure
 from fasthtml.common import Button as FhButton
-from fasthtml.common import Form, Input, Script, Style, Table, Tbody, Td, Th, Thead, Tr
+from fasthtml.common import Form, Input, Script, Style
 from loguru import logger
 from monsterui.franken import (
     Card,
     CheckboxX,
-    Code,
     Details,
     Div,
     DivLAligned,
@@ -54,7 +53,8 @@ from aeoz.applications.aeozdash.bokeh import (
 )
 from aeoz.applications.aeozdash.components import ConfigSection, Error
 from aeoz.applications.aeozdash.context import request_url_for
-from aeoz.applications.aeozdash.translation import tr, trn
+from aeoz.applications.aeozdash.runlog import RUN_LOG_ID, RunLogCard, fetch_run_log
+from aeoz.applications.aeozdash.translation import tr
 from aeoz.config.config import SettingsEOS
 from aeoz.core.emplan import (
     DDBCInstruction,
@@ -64,7 +64,6 @@ from aeoz.core.emplan import (
     OMBCInstruction,
 )
 from aeoz.core.emsettings import EnergyManagementMode
-from aeoz.core.emsrunlog import RunIssue, RunLog
 from aeoz.devices.devicesabc import BatteryOperationMode
 from aeoz.optimization.optimization import OptimizationSolution
 from aeoz.utils.datetimeutil import to_datetime
@@ -287,8 +286,6 @@ class PlanView:
 # solution chart are options in the gear menu of the chart.
 PLAN_TABLE_ID = "ems-plan-table"
 
-# Collapsible log of the problems of the parameter preparation.
-PREPARATION_LOG_ID = "ems-preparation-log"
 PLAN_OPTIONS = (
     "plan_table_open",
     # Units of the solution chart (gear menu of the chart)
@@ -1943,141 +1940,6 @@ def PlanTable(cards: list[Any], open: bool, *, view: PlanView) -> Div:
     )
 
 
-def fetch_preparation_log(aeoz: AeozClient) -> tuple[Optional[RunLog], Optional[str]]:
-    """Get the preparation log of the latest optimization run from the AEOZ application.
-
-    Args:
-        aeoz: Client of the AEOZ application.
-
-    Returns:
-        The log and None; None and None while there is no log; None and the error otherwise.
-    """
-    try:
-        return aeoz.run_log(EnergyManagementMode.OPTIMIZATION), None
-    except AeozClientError as e:
-        logger.warning(f"Can not retrieve the parameter preparation log from {aeoz.base_url}: {e}")
-        return None, tr(
-            "Can not retrieve the parameter preparation log from {url}: {error}",
-            url=aeoz.base_url,
-            error=e,
-        )
-
-
-def PreparationIssueRow(issue: RunIssue) -> Tr:
-    """One problem of the parameter preparation as a table row.
-
-    Args:
-        issue: The problem.
-
-    Returns:
-        The row; errors and warnings differ in icon and color.
-    """
-    # The theme has a color for errors only; warnings take amber-600.
-    if issue.severity == "ERROR":
-        icon, severity_attrs = "circle-x", {"cls": "text-destructive"}
-    else:
-        icon, severity_attrs = "triangle-alert", {"style": "color: #d97706;"}
-    return Tr(
-        Td(
-            DivLAligned(
-                UkIcon(icon, height=16, width=16),
-                P(issue.severity, cls="text-xs font-bold"),
-                cls="gap-1",
-            ),
-            **severity_attrs,
-        ),
-        Td(Code(issue.component), cls="break-all"),
-        Td(Code(issue.parameter) if issue.parameter else ""),
-        Td(issue.message),
-        Td(issue.consequence or ""),
-    )
-
-
-def PreparationLogCard(
-    log: Optional[RunLog], error: Optional[str], open: bool, timezone: str
-) -> Details:
-    """The collapsible log of the problems the parameter preparation of the latest run met.
-
-    Args:
-        log: The preparation log, None before the first run or if it cannot be retrieved.
-        error: Why the log cannot be retrieved, if so.
-        open: Whether the log is rendered open.
-        timezone: Zone to show the start of the run in, the location's zone.
-
-    Returns:
-        The collapsible log.
-    """
-    if error is not None:
-        title = tr("Parameter Preparation Log")
-        content: list[Any] = [Error(error)]
-    elif log is None:
-        title = tr("Parameter Preparation Log")
-        content = [
-            P(
-                tr(
-                    "No preparation log: no optimization run has prepared its parameters yet, "
-                    "the latest run stopped before its preparation, or a run is preparing them "
-                    "now."
-                ),
-                cls="text-sm",
-            )
-        ]
-    else:
-        errors = trn("{n} error", "{n} errors", log.errors)
-        warnings = trn("{n} warning", "{n} warnings", log.warnings)
-        title = tr(
-            "Parameter Preparation Log ({errors}, {warnings})", errors=errors, warnings=warnings
-        )
-        run = to_datetime(log.start_datetime, in_timezone=timezone, as_string=True)
-        content = [
-            P(
-                tr("{algorithm} run starting {run}.", algorithm=log.algorithm, run=run),
-                cls="text-xs opacity-70",
-            )
-        ]
-        if not log.issues:
-            content.append(
-                P(
-                    tr(
-                        "The parameter preparation met no problems: the optimization uses the "
-                        "configuration, measurements and forecasts as they are."
-                    ),
-                    cls="text-sm",
-                )
-            )
-        else:
-            content.append(
-                Div(
-                    Table(
-                        Thead(
-                            Tr(
-                                Th(tr("Severity")),
-                                Th(tr("Component")),
-                                Th(tr("Parameter")),
-                                Th(tr("Description")),
-                                Th(tr("Consequence")),
-                            )
-                        ),
-                        Tbody(*(PreparationIssueRow(issue) for issue in log.issues)),
-                        cls="text-xs",
-                    ),
-                    cls="overflow-x-auto",
-                )
-            )
-        if log.omitted:
-            content.append(
-                P(
-                    trn(
-                        "{n} further problem was not listed: the log is full.",
-                        "{n} further problems were not listed: the log is full.",
-                        log.omitted,
-                    ),
-                    cls="text-sm",
-                )
-            )
-    return ConfigSection(title, *content, open=open)(id=PREPARATION_LOG_ID, data_keep_open="true")
-
-
 def battery_icon(operation_mode_id: Optional[str]) -> str:
     """Icon of a battery instruction: charging only while it charges from the grid.
 
@@ -2214,13 +2076,13 @@ def Plan(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
         open_sections.discard(str(data["close"]))
 
     # Shown even without a plan: it may explain why a run failed.
-    preparation_log, preparation_log_error = fetch_preparation_log(aeoz)
-    log_open = keep_open_state and PREPARATION_LOG_ID in open_sections
+    run_log, run_log_error = fetch_run_log(aeoz, EnergyManagementMode.OPTIMIZATION)
+    log_open = keep_open_state and RUN_LOG_ID in open_sections
 
-    def preparation_log_card(config: Optional[SettingsEOS]) -> Details:
-        return PreparationLogCard(
-            preparation_log,
-            preparation_log_error,
+    def run_log_card(config: Optional[SettingsEOS]) -> Details:
+        return RunLogCard(
+            run_log,
+            run_log_error,
             open=log_open,
             timezone=config_timezone(config),
         )
@@ -2230,7 +2092,7 @@ def Plan(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
     except AeozClientError as e:
         logger.warning(f"Can not read from {aeoz.base_url}: {e}")
         message = tr("Can not read from {url}: {error}", url=aeoz.base_url, error=e)
-        return Div(Error(message), preparation_log_card(None), cls="space-y-4")
+        return Div(Error(message), run_log_card(None), cls="space-y-4")
     config = snapshot.config
     settings = plan_settings()
     changed: Optional[AEOZdashPlanSettings] = None
@@ -2278,7 +2140,7 @@ def Plan(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
     except Exception as e:
         logger.warning(f"Can not create plan chart: {e}")
         rows.append(Error(tr("Can not create plan chart: {e}", e=e)))
-    rows.append(preparation_log_card(config))
+    rows.append(run_log_card(config))
     if keep_open_state:
         table_open = PLAN_TABLE_ID in open_sections
     else:

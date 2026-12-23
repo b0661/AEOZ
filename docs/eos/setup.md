@@ -92,8 +92,8 @@ system, the **PV system** step explains how to provide a forecast of zeros.
   charge with `PUT /v1/measurement/value` and no adapter is selected, the step keeps reporting that
   no source for the state of charge is known - you can ignore this. The other way round, a step
   without a warning does not prove that the state of charge arrives: the **Home Assistant** step
-  only checks that an entity is mapped, not that it delivers a value. Look at the **Parameter
-  Preparation Log** of the **Plan** page of AEOZdash or the log of the AEOZ application to see whether the `EOS` plans
+  only checks that an entity is mapped, not that it delivers a value. Look at the **Run
+  Log** of the **Plan** page of AEOZdash or the log of the AEOZ application to see whether the `EOS` plans
   with the real state of charge.
 - **The Home Assistant adapter needs the add-on.** It reaches Home Assistant only when the AEOZ application runs as
   a Home Assistant add-on; there is no setting for an address or a token. If the AEOZ application runs

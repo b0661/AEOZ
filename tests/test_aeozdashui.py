@@ -29,7 +29,8 @@ def client(config_eos):
     from aeoz.applications.aeozdash import main
 
     with patch(
-        "aeoz.applications.aeozdash.footer.get_alive", return_value="Connection refused"
+        "aeoz.applications.aeozdash.footer.get_health",
+        return_value=("Connection refused", None),
     ):
         yield TestClient(main.app)
 

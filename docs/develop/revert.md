@@ -88,13 +88,13 @@ If your configuration changed since the downgrade, you may restore a previous ba
 ### 1) Pull the desired image version (M3/M4)
 
 ```bash
-docker pull b0661/aeoz:v<version>
+docker pull b0661/aeoz:<version>
 ```
 
-Example:
+Example (release tags have no leading `v`):
 
 ```bash
-docker pull b0661/aeoz:v0.1.0
+docker pull b0661/aeoz:0.4.0
 ```
 
 ### 2) Stop and remove the current container (M3/M4)

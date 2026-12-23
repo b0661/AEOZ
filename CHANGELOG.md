@@ -413,6 +413,46 @@ a client or an automation.
   and the issue template "Translation" takes catalogues from translators without a development
   setup.
 
+### Parent project sync
+
+- Synced Akkudoktor-EOS/EOS `main` to `0dbcda84cea8bad7a8eb38dce9ef92afc01f7980` from `c397a90b3f785c4e175ea167de857642c442a771`
+  ([#91](https://github.com/b0661/AEOZ/issues/91)). The place search of `9a22492a`
+  (Akkudoktor-EOS/EOS#1759) is ported ahead of `f5a1a4a6`, which previews the location next to
+  it. `97dbe363` skips the second update of the predictions in all three optimizers, not only in
+  OHMRAKEL42. The MQTT adapter of `1e609f67` names its device "AEOZ" and uses the default base
+  topic `aeoz` and unique IDs starting with `aeoz_`, unlike in the parent project, so both share a
+  broker.
+  Not ported:
+  - `0579708d` feat(prediction): add read-only forecast overview endpoint: AEOZdash reads the
+    forecasts from its own snapshot, and AEOZ has no Home Assistant integration that would use
+    the endpoint.
+  - `3f332dda` chore: prepare release v0.4.2, `3fdaf429` chore: bump dev version to 0.4.2.dev:
+    releases of the parent project.
+  - `c12e5d24` build(deps): combine open Dependabot updates, `7abdcb05` build(deps): combine seven
+    Dependabot updates: AEOZ takes its own Dependabot updates.
+  - `0dbcda84` feat(ems): capture local diagnostic reports for failed runs: already in AEOZ in a
+    different form, the run log ([#86](https://github.com/b0661/AEOZ/issues/86)).
+  Ported in part:
+  - `97dbe363` fix(ems): update the predictions once per run and start repeated jobs at once:
+    without the change of the parent's compatibility request (`optimizecompat.py`); AEOZ passes
+    `predictions_updated` through the optimizer interface instead.
+  - `9a22492a` feat(eosdash): add setup languages and location search: only the place search; the
+    languages of the setup are already in AEOZ
+    ([#80](https://github.com/b0661/AEOZ/pull/80)).
+  - `4db73baa` docs: explain NumPy x86-64-v2 startup requirements: only the install guide, without
+    the notes in `DOCS.md` and `README.md`, which `d09e83d0` removes again.
+  - `d09e83d0` docs: keep the x86-64-v2 requirement in the install guide only: only the install
+    guide; AEOZ has no notes in `DOCS.md` and `README.md` to remove.
+  - `25a03d89` fix(eosdash): normalize Home Assistant ingress prefixes: without the change of the
+    ingress test of the language form, which AEOZdash does not have; its ingress test checks the
+    prefix with a trailing slash instead.
+  - `83774131` fix(config): answer 404 for an unknown configuration key: without the test of the
+    former search settings, which AEOZ does not have.
+  - `1c1063d1` feat(ohmrakel42): keep the battery reserve for unplanned consumption: without the
+    paragraphs of `upgrade-ohmrakel42.md` on the parent's former answer formats and operation
+    modes, which AEOZ does not have, and without the German texts of the setting descriptions,
+    which AEOZdash does not translate.
+
 ## 0.4.0 (2026-12-17)
 
 ### Read before upgrading

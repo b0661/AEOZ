@@ -15,6 +15,7 @@ from conftest import ohmrakel42_resolver, ohmrakel42_views
 from test_requestfixtures import (  # noqa: F401  (registers the fixture)
     BATTERY,
     DISHWASHER,
+    START,
     VEHICLE,
     ems_eos,
     fake_measurement_fixture,
@@ -23,6 +24,7 @@ from test_requestfixtures import (  # noqa: F401  (registers the fixture)
 )
 
 from aeoz.config.config import ConfigEOS
+from aeoz.core.emsrunlog import RunLog, collect_run_issues
 from aeoz.devices.profile.batteryprofile import BatteryProfileSettings
 from aeoz.devices.profile.profilestore import get_profile_store
 from aeoz.devices.settings.batterysettings import BatteriesCommonSettings
@@ -753,6 +755,54 @@ class TestPlanningResolver:
             assert any(f"Prediction '{key}' not readable" in m for m in errors), (key, errors)
         # Without a feed-in tariff provider the missing tariff is 0, not an error.
         assert not any("feed-in tariff missing or invalid" in m for m in errors), errors
+
+    @pytest.mark.asyncio
+    async def test_the_forecast_coverage_of_the_control_horizon_is_reported(
+        self, config_eos: ConfigEOS, fake_measurement: Any, monkeypatch: Any
+    ) -> None:
+        """No PV data, a load forecast that ends early, a price gap, a tariff without provider."""
+        origin = to_datetime("2026-09-15T22:00:00Z")  # local midnight of the run
+        prices = [0.0003] * 48
+        prices[12] = float("nan")  # 10:00Z, in the control horizon 08:00Z to 08:00Z
+
+        class Prediction:
+            async def update_data(self) -> None:
+                pass
+
+            async def key_to_raw_series(self, key: str, dropna: bool = False) -> Any:
+                import pandas as pd
+
+                if key == "loadforecast_power_w":
+                    values = [500.0] * 20  # ends at 18:00Z
+                elif key == "elecprice_marketprice_wh":
+                    values = prices
+                else:
+                    raise KeyError(key)
+                index = pd.date_range(origin.isoformat(), periods=len(values), freq="h")
+                return pd.Series(values, index=index)
+
+        monkeypatch.setattr(PlanningResolver, "prediction", Prediction())
+        devices = {k: MANY_DEVICES[k] for k in ("batteries", "inverters")}
+        log = RunLog(start_datetime=to_datetime(START))
+        with collect_run_issues(log):
+            await resolve_task(config_eos, devices, {"bat1": 40, "bat2": 70}, forecasts={})
+        coverage = {entry.input: entry for entry in log.forecast_coverage}
+        assert list(coverage) == ["pv_forecast", "load", "elec_price", "feed_in_tariff"]
+        for entry in coverage.values():
+            assert (entry.horizon_start, entry.horizon_end, entry.slots) == (
+                to_datetime("2026-09-16T08:00:00Z"),
+                to_datetime("2026-09-17T08:00:00Z"),
+                24,
+            )
+        pv, load, price, tariff = coverage.values()
+        assert (pv.status, pv.filled_slots, pv.fallback) == ("unavailable", 24, "zero")
+        assert (pv.keys, pv.provider) == (["pvforecast_ac_power"], config_eos.pvforecast.provider)
+        assert (load.status, load.available_slots, load.filled_slots) == ("incomplete", 10, 14)
+        assert load.first_missing == load.available_until == to_datetime("2026-09-16T18:00:00Z")
+        assert (price.status, price.missing_slots, price.filled_slots) == ("incomplete", 1, 1)
+        assert price.first_missing == to_datetime("2026-09-16T10:00:00Z")
+        # Without a provider no feed-in tariff is paid: 0 is the value, not a gap.
+        assert (tariff.status, tariff.provider) == ("complete", None)
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize(

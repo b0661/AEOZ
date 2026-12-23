@@ -22,6 +22,7 @@ from test_requestfixtures import (
 )
 
 from aeoz.config.config import ConfigEOS
+from aeoz.core.emsrunlog import RunLog, collect_run_issues
 from aeoz.measurement.quality import MeasurementSample
 from aeoz.optimization.ohmrakel42.ohmrakel42api import thermal_plans_of
 from aeoz.optimization.ohmrakel42.ohmrakel42convert import solution_frames
@@ -566,6 +567,30 @@ class TestThermalResolver:
         extra = change(thermal_world)
         task = await resolve_task(config_eos, DEVICES, {"bat1": 50}, extra=extra)
         assert_not_planned(task, message)
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("present", [True, False])
+    async def test_the_coverage_of_the_outdoor_temperature_is_reported(
+        self, present: bool, config_eos: ConfigEOS, thermal_world: dict[str, Any]
+    ) -> None:
+        thermal_world["prediction"].present = present
+        log = RunLog(start_datetime=NOW)
+        with collect_run_issues(log):
+            task = await resolve_task(config_eos, DEVICES, {"bat1": 50}, extra=THERMAL)
+        # Reporting the coverage does not change the planning: with the forecast the heat pump
+        # is planned, without it left out.
+        if present:
+            assert task.thermal != () and task.warnings == ()
+        else:
+            assert_not_planned(task, "lacks the outdoor temperature")
+        coverage = {entry.input: entry for entry in log.forecast_coverage}
+        weather = coverage["weather_temperature"]
+        assert weather.keys == ["weather_temp_air"]
+        assert weather.status == ("complete" if present else "unavailable")
+        assert (weather.filled_slots, weather.fallback) == (
+            0,
+            "heat source left out of the planning",
+        )
 
     @pytest.mark.asyncio
     async def test_the_heat_is_inferred_from_the_power_where_no_heat_is_measured(

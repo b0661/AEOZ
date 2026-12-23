@@ -61,7 +61,13 @@ from aeoz.optimization.genetic.geneticrequest import (
 from aeoz.optimization.genetic.geneticresult import GeneticResult
 from aeoz.optimization.genetic.geneticsettings import TerminalValueMode
 from aeoz.optimization.optimizer import RunClock
-from aeoz.optimization.preparationlog import report_preparation_issue
+from aeoz.optimization.preparationlog import (
+    ForecastSource,
+    fill_fallback,
+    forecast_source,
+    report_forecast_coverage,
+    report_preparation_issue,
+)
 from aeoz.utils.datetimeutil import DateTime, to_datetime, to_duration
 
 # Problems the preparation meets go to the preparation log and to the application log.
@@ -936,16 +942,42 @@ async def resolve_request(
     # The series share the shortest length, at least the end of the control horizon.
     length = max(min(len(pv), len(load), len(prices), len(tariffs)), last)
     span = _Span(origin, settings.interval_sec, first, last)
-    pv = _fill(span, "PV forecast", pv[:length], length, constant=0.0)
+    pv = _fill(
+        span,
+        "PV forecast",
+        pv[:length],
+        length,
+        constant=0.0,
+        source=forecast_source(
+            "pv_forecast",
+            "pvforecast_ac_power",
+            config.pvforecast.provider,
+            supplied.pv_forecast_wh is not None,
+        ),
+    )
     load = _fill(
         span,
         "load forecast",
         load[:length],
         length,
         constant=FALLBACK_LOAD_W * settings.interval_sec / 3600,
+        source=forecast_source(
+            "load", "loadforecast_power_w", config.load.provider, supplied.total_load is not None
+        ),
     )
     price_unknown = not any(math.isfinite(value) for value in prices[:length])
-    prices = _fill(span, "electricity price", prices[:length], length)
+    prices = _fill(
+        span,
+        "electricity price",
+        prices[:length],
+        length,
+        source=forecast_source(
+            "elec_price",
+            "elecprice_marketprice_wh",
+            config.elecprice.provider,
+            supplied.electricity_price_per_wh is not None,
+        ),
+    )
     if price_unknown and inverter is not None and inverter.max_ac_charge_power_w != 0:
         # With the fallback price of 0 charging from the grid would look free.
         _report(
@@ -956,7 +988,18 @@ async def resolve_request(
             f"'{inverter.device_id}' max_ac_charge_power_w 0).",
         )
         inverter = inverter.model_copy(update={"max_ac_charge_power_w": 0.0})
-    tariffs = _fill(span, "feed-in tariff", tariffs[:length], length)
+    tariffs = _fill(
+        span,
+        "feed-in tariff",
+        tariffs[:length],
+        length,
+        source=forecast_source(
+            "feed_in_tariff",
+            "feed_in_tariff_wh",
+            config.feedintariff.provider,
+            supplied.feed_in_tariff_per_wh is not None,
+        ),
+    )
     start_solution = _genome(request.start_solution, "start_solution of the request")
     start_solution_time = request.start_solution_datetime
     if warm_start is not None:
@@ -1062,6 +1105,7 @@ def _fill(
     values: list[float],
     length: int,
     constant: Optional[float] = None,
+    source: Optional[ForecastSource] = None,
 ) -> list[float]:
     """Replace missing or invalid values within the control horizon.
 
@@ -1076,6 +1120,8 @@ def _fill(
         length: Length of the result; the series is extended with NaN to it.
         constant: Substitute of an energy series. Without it, a missing value is the last known
             value before it, else the next known one, else 0.
+        source: Source of the series; given, its coverage of the control horizon is reported
+            to the run log.
 
     Returns:
         The series, valid within the control horizon.
@@ -1108,6 +1154,20 @@ def _fill(
             f"first at {left.isoformat()} ({value}).",
             parameter=name,
             consequence=f"Replaced by {substitute}.",
+        )
+    if source is not None:
+        report_forecast_coverage(
+            source.input,
+            values,
+            origin=span.origin,
+            interval_seconds=span.interval_sec,
+            first=span.first,
+            last=span.last,
+            filled_slots=len(replaced),
+            fallback=fill_fallback(constant),
+            keys=source.keys,
+            provider=source.provider,
+            non_negative=constant is not None,
         )
     return filled
 

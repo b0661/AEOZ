@@ -8,7 +8,7 @@
       "name": "Apache 2.0",
       "url": "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
-    "version": "v0.4.0.dev2612231374109790"
+    "version": "v0.4.0.dev2612231592943329"
   },
   "paths": {
     "/v1/measurement/battery-capacity/{battery_id}": {
@@ -10198,6 +10198,159 @@
         "type": "object",
         "title": "FeedInTariffSMARDCommonSettings",
         "description": "Settings for SMARD feed-in prices shared with ``elecprice.smard``."
+      },
+      "ForecastCoverage": {
+        "properties": {
+          "input": {
+            "type": "string",
+            "title": "Input",
+            "description": "The forecast input.",
+            "examples": [
+              "pv_forecast",
+              "load",
+              "elec_price",
+              "feed_in_tariff"
+            ]
+          },
+          "keys": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Keys",
+            "description": "Prediction keys read; empty if the request supplied the values.",
+            "examples": [
+              [
+                "pvforecast_ac_power"
+              ]
+            ]
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider",
+            "description": "Configured provider of the input, 'request' if the request supplied the values; None if no provider is configured.",
+            "examples": [
+              "PVForecastAkkudoktor",
+              "request"
+            ]
+          },
+          "horizon_start": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Horizon Start",
+            "description": "Start of the control horizon."
+          },
+          "horizon_end": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Horizon End",
+            "description": "End of the control horizon."
+          },
+          "interval_seconds": {
+            "type": "integer",
+            "title": "Interval Seconds",
+            "description": "Slot length [s].",
+            "examples": [
+              900,
+              3600
+            ]
+          },
+          "slots": {
+            "type": "integer",
+            "title": "Slots",
+            "description": "Number of slots of the control horizon."
+          },
+          "available_slots": {
+            "type": "integer",
+            "title": "Available Slots",
+            "description": "Number of slots the source held a valid value for."
+          },
+          "filled_slots": {
+            "type": "integer",
+            "title": "Filled Slots",
+            "description": "Number of slots the preparation filled.",
+            "default": 0
+          },
+          "available_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available Until",
+            "description": "End of the last available slot; None if no slot is available."
+          },
+          "first_missing": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Missing",
+            "description": "Start of the first slot not available; None if all are."
+          },
+          "fallback": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fallback",
+            "description": "How the preparation fills a slot that is not available.",
+            "examples": [
+              "zero",
+              "last known value"
+            ]
+          },
+          "missing_slots": {
+            "type": "integer",
+            "title": "Missing Slots",
+            "description": "Number of slots the source held no valid value for.",
+            "readOnly": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "complete",
+              "incomplete",
+              "unavailable"
+            ],
+            "title": "Status",
+            "description": "complete: all slots available; unavailable: none; incomplete: some.",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "input",
+          "horizon_start",
+          "horizon_end",
+          "interval_seconds",
+          "slots",
+          "available_slots",
+          "missing_slots",
+          "status"
+        ],
+        "title": "ForecastCoverage",
+        "description": "How much of the control horizon a forecast input of an optimization run covered.\n\nA slot is available if the source held a valid value for it; the preparation fills the\nothers with its fallback. Holds counts and times only, never forecast values."
       },
       "ForecastResponse": {
         "properties": {
@@ -23237,6 +23390,14 @@
             "type": "array",
             "title": "Failures",
             "description": "The exceptions that stopped a part of the run; the first 10 at most."
+          },
+          "forecast_coverage": {
+            "items": {
+              "$ref": "#/components/schemas/ForecastCoverage"
+            },
+            "type": "array",
+            "title": "Forecast Coverage",
+            "description": "How much of the control horizon each forecast input of an optimization run covered, as the parameter preparation reported it; one entry per input."
           },
           "errors": {
             "type": "integer",

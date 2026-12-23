@@ -85,6 +85,28 @@ The REST API has no authentication, so the log masks secrets in its texts as `**
 of a URL, tokens, API keys and passwords given as `key=value` or `key: value`, and bearer tokens.
 It lists at most 100 problems and counts the further ones.
 
+#### Forecast coverage
+
+GENETIC and OHMRAKEL42 also report how much of the control horizon each forecast input covered,
+as `forecast_coverage` of the run log and in the section **Forecast Coverage** of the **Run Log**
+card, which opens when an input is not complete. One entry per input: `pv_forecast`, `load`,
+`elec_price`, `feed_in_tariff` and, for OHMRAKEL42 with heat pumps, `weather_temperature`.
+
+- **Input**, **Provider** and the prediction keys read; the provider is `request` if the request
+  supplied the values.
+- The control horizon (`horizon_start`, `horizon_end`, `interval_seconds`, `slots`).
+- **Available slots**: the slots the source held a valid value for; `missing_slots` the others,
+  `filled_slots` the slots the preparation filled.
+- **Available until**: the end of the last available slot; **First missing**: the start of the
+  first slot that is not available.
+- **Fallback**: how a missing slot is handled, e.g. `zero` or `last known value, else next known
+  value, else zero`; a heat pump without the outdoor temperature is left out of the planning.
+- **Status**: `complete`, `incomplete` (some slots missing) or `unavailable` (none available).
+
+The entries hold counts and times only, never forecast values. A gap the preparation fills is
+also an `ERROR` problem of the run, so the run log of that run is saved. GENETIC0 reports no
+forecast coverage.
+
 ### Battery Instructions
 
 The battery control instructions assume an idealized battery model. Under this model, the battery

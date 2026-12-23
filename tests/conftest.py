@@ -1285,7 +1285,7 @@ def ohmrakel42_views(outcome: Any, plan_ttl_seconds: int = 1800) -> Any:
             outcome.task, outcome.plan, outcome.result, outcome.breakdown, outcome.generated_at
         ),
         energy_management_plan=energy_management_plan_of(
-            outcome.task, outcome.plan, outcome.generated_at
+            outcome.task, outcome.plan, outcome.generated_at, outcome.result
         ),
         thermal_plans=ohmrakel42api.thermal_plans(parameters, result),
     )

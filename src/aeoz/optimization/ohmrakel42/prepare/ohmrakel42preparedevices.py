@@ -74,6 +74,7 @@ from aeoz.optimization.ohmrakel42.prepare.ohmrakel42preparefullcharge import (
 )
 from aeoz.optimization.ohmrakel42.prepare.ohmrakel42preparereserve import (
     default_reserve_time_windows,
+    reserve_load_margin_wh,
     reserve_targets,
     reserve_window_percent,
 )
@@ -325,8 +326,11 @@ class ElectricDevices:
         vehicle_targets: Charge target per vehicle (None where none is active).
         full_charge_targets: Periodic full charge per battery (None where not due).
         reserve_targets: Reserve for unplanned consumption per battery (None where it has none
-            or no reserve window lies in the control horizon); set by
-            ``apply_battery_reserves``.
+            or no reserve window lies in the control horizon, and with ``reserve_mode =
+            "load_margin"``); set by ``apply_battery_reserves``.
+        load_margin_wh: Load per control slot that stands for the reserves of the batteries
+            with ``reserve_mode = "load_margin"`` [Wh]; empty without such a battery. Slot 0
+            holds the part still ahead. Set by ``apply_battery_reserves``.
         battery_settings: Settings behind the batteries (for the search levels).
         vehicle_settings: Settings behind the vehicles.
         charge_rates: Positive grid charge levels of the batteries together, ascending, see
@@ -347,6 +351,7 @@ class ElectricDevices:
     vehicle_targets: list[Optional[VehicleTarget]] = field(default_factory=list)
     full_charge_targets: list[Optional[FullChargeTarget]] = field(default_factory=list)
     reserve_targets: list[Optional[ReserveTargets]] = field(default_factory=list)
+    load_margin_wh: list[float] = field(default_factory=list)
     battery_settings: list[BatteriesCommonSettings] = field(default_factory=list)
     vehicle_settings: list[BatteriesCommonSettings] = field(default_factory=list)
     charge_rates: tuple[float, ...] = (1.0,)
@@ -551,6 +556,53 @@ def battery_reserve(
     return targets
 
 
+def battery_load_margin(
+    device: BatteriesCommonSettings, unit: StorageParams, grid: TimeGrid
+) -> list[float]:
+    """Return the load per control slot that stands for the reserve of a battery [Wh].
+
+    For ``reserve_mode = "load_margin"``: the energy between the minimum SoC and the reserve of
+    the resolved battery, spread over the reserve windows ahead (``reserve_load_margin_wh``).
+
+    Args:
+        device: The battery settings.
+        unit: The resolved battery.
+        grid: Time grid of the planning.
+
+    Returns:
+        The margin per control slot; empty without a reserve or without a reserve window that
+        begins after the run in the control horizon.
+    """
+    windows = device.reserve_soc_time_windows
+    reserve = device.reserve_soc_percentage
+    if reserve is None and (
+        windows is None or all(window.value is None for window in windows.windows)
+    ):
+        return []
+    margin = reserve_load_margin_wh(
+        windows=windows or default_reserve_time_windows(),
+        reserve_percent=None if reserve is None else float(reserve),
+        min_soc_percent=unit.min_soc_pct,
+        max_soc_percent=unit.max_soc_pct,
+        capacity_wh=unit.capacity_wh,
+        slot0_datetime=grid.start,
+        start_slot=0,
+        end_slot=grid.control_slots,
+        slot_seconds=grid.interval_seconds,
+        first_slot_fraction=grid.first_slot_fraction,
+    )
+    if not any(value > 0.0 for value in margin):
+        return []
+    logger.debug(
+        "Battery reserve of {} as load margin: {:.0f} Wh in {} of {} slots.",
+        device.device_id,
+        sum(margin),
+        sum(value > 0.0 for value in margin),
+        len(margin),
+    )
+    return margin
+
+
 def apply_battery_reserves(
     devices: ElectricDevices,
     grid: TimeGrid,
@@ -559,7 +611,8 @@ def apply_battery_reserves(
     """Set the reserve for unplanned consumption of every battery; never fails.
 
     Planned discharge stops at the reserve (``StorageParams.discharge_floor_pct``), the battery
-    itself does not. Runs once the import prices are known, which the resolution of the devices
+    itself does not. A battery with ``reserve_mode = "load_margin"`` gets no floor; its reserve
+    is added to the load of the windows ahead instead (``ElectricDevices.load_margin_wh``). Runs once the import prices are known, which the resolution of the devices
     precedes. A reserve that cannot be computed is left out, with an error log.
 
     Args:
@@ -569,7 +622,15 @@ def apply_battery_reserves(
     """
     for index, (device, unit) in enumerate(zip(devices.battery_settings, devices.batteries)):
         try:
-            reserve = battery_reserve(device, unit, grid, import_price_per_wh)
+            if device.reserve_mode == "load_margin":
+                # The reserve is consumption the forecast may miss: no floor, no target.
+                reserve = None
+                margin = battery_load_margin(device, unit, grid)
+                if margin:
+                    held = devices.load_margin_wh or [0.0] * len(margin)
+                    devices.load_margin_wh = [a + b for a, b in zip(held, margin)]
+            else:
+                reserve = battery_reserve(device, unit, grid, import_price_per_wh)
         except SYSTEM_ERRORS:
             raise
         except Exception as exc:

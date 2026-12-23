@@ -1355,6 +1355,13 @@
       7e-05,
       7e-05
      ]
+    },
+    "load_margin_wh": {
+     "dtype": "<f8",
+     "shape": [
+      0
+     ],
+     "data": []
     }
    },
    "objective": {

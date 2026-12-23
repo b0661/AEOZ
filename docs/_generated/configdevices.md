@@ -100,7 +100,8 @@ config path from ``self.device_id`` without needing an external index.
                    "full_charge_hold_hours": null,
                    "full_charge_max_hold_hours": 12.0,
                    "reserve_soc_percentage": null,
-                   "reserve_soc_time_windows": null
+                   "reserve_soc_time_windows": null,
+                   "reserve_mode": "window"
                }
            },
            "max_batteries": 1,
@@ -170,7 +171,8 @@ config path from ``self.device_id`` without needing an external index.
                    "full_charge_hold_hours": null,
                    "full_charge_max_hold_hours": 12.0,
                    "reserve_soc_percentage": null,
-                   "reserve_soc_time_windows": null
+                   "reserve_soc_time_windows": null,
+                   "reserve_mode": "window"
                }
            },
            "max_electric_vehicles": 1,
@@ -282,6 +284,7 @@ config path from ``self.device_id`` without needing an external index.
                    "full_charge_max_hold_hours": 12.0,
                    "reserve_soc_percentage": null,
                    "reserve_soc_time_windows": null,
+                   "reserve_mode": "window",
                    "effective_nominal_capacity_wh": 8000,
                    "effective_max_charge_power_w": 5000.0,
                    "effective_max_discharge_power_w": 4000.0,
@@ -380,6 +383,7 @@ config path from ``self.device_id`` without needing an external index.
                    "full_charge_max_hold_hours": 12.0,
                    "reserve_soc_percentage": null,
                    "reserve_soc_time_windows": null,
+                   "reserve_mode": "window",
                    "effective_nominal_capacity_wh": 60000,
                    "effective_max_charge_power_w": 5000.0,
                    "effective_max_discharge_power_w": 0.0,
@@ -1230,7 +1234,7 @@ Used for both stationary batteries and EV battery packs.
 | Name | Type | Read-Only | Default | Description |
 | ---- | ---- | --------- | ------- | ----------- |
 | adapter_supports_discharge_limit | `bool` | `rw` | `False` | Enable staged discharge only if the adapter or flow controlling this battery applies SELF_CONSUMPTION's operation_mode_factor as a discharge power ceiling. When false, the planner uses only on/off discharge. |
-| adapter_supports_peak_shaving | `bool` | `rw` | `False` | Enable only if the adapter or flow controlling this battery applies peak_shaving_threshold_w of its instructions. With a grid import limit, the plan then expects that the battery, where the operation mode holds it, still covers the import above the limit, and that its grid charging is reduced to stay within the limit. Without a limit it changes nothing. Stationary batteries only. |
+| adapter_supports_peak_shaving | `bool` | `rw` | `False` | Enable only if the adapter or flow controlling this battery applies peak_shaving_threshold_w of its instructions. With a grid import limit, the plan then expects that the battery, where the operation mode holds it, still covers the import above the limit, and that its grid charging is reduced to stay within the limit. With a reserve ('reserve_soc_percentage', 'reserve_mode' 'window'), the instructions inside the reserve windows carry the grid import the plan expects as the threshold (not while the plan charges it from the grid or holds a full charge) and hold the battery where the reserve limits the planned discharge: the reserve then covers only what the house draws beyond the plan. Without a limit and without such a reserve it changes nothing. Stationary batteries only. |
 | adapter_supports_pv_charge_limit | `bool` | `rw` | `False` | Enable only if the adapter or flow controlling this battery applies pv_charge_limit_w of its instructions as the highest power the battery takes from PV surplus. With a grid export limit, the plan may then feed PV in up to the limit first and charge only the rest, per time step. Without an export limit it does not change the plan. Stationary batteries only. |
 | battery_profile | `str` | `rw` | `generic-lfp` | Name of the battery profile (without '.json') providing the nominal capacity, power limits, efficiency curves and technical SOC bounds. Differences of this unit go into 'profile_adjustment'. |
 | capacity_estimate | `Optional[aeoz.measurement.batterycapacity.BatteryCapacityEstimate]` | `rw` | `None` | Last explicitly stored capacity estimate; does not override the effective nominal capacity. |
@@ -1274,7 +1278,8 @@ Used for both stationary batteries and EV battery packs.
 | min_soc_percentage | `int` | `rw` | `0` | Minimum state of charge (SOC) as percentage of capacity [%]. This is the target SoC for charging. Raised to the technical minimum SOC of the battery profile if that is higher. |
 | profile_adjustment | `BatteryProfileAdjustment` | `rw` | `required` | How this battery unit differs from its battery profile: nominal capacity, installation power limits and periodic full charge. |
 | pv_charge_switchable | `bool` | `rw` | `False` | Whether the optimizer may switch off charging from PV surplus per time step (for example to keep capacity for cheaper grid energy). A step without PV charging is a step without discharging, grid charging and export (operation mode IDLE). False keeps PV charging always on, as GENETIC and GENETIC0 do when no direct marketing is active. Stationary batteries only. |
-| reserve_soc_percentage | `Optional[int]` | `rw` | `None` | Reserve for unplanned consumption of a stationary battery [%] (ignored for electric vehicles). Within 'reserve_soc_time_windows' the plan keeps at least this state of charge for the planned consumption and reaches it by each window start, charging from the grid in the cheapest slots if needed. The battery may still discharge into the reserve down to 'min_soc_percentage' for consumption the forecast does not contain. Between 'min_soc_percentage' and 'max_soc_percentage'; kept within the technical SOC bounds of the battery profile. A window of 'reserve_soc_time_windows' with a 'value' uses that value instead. None disables the reserve in windows without a value. |
+| reserve_mode | `Literal['window', 'load_margin']` | `rw` | `window` | How the reserve of a stationary battery is planned (ignored for electric vehicles). 'window': planned discharge stops at the reserve inside the windows, and the reserve is reached by each window start. 'load_margin': the reserve is no state of charge to keep. The energy between 'min_soc_percentage' and the reserve is added to the load forecast of the windows ahead, spread evenly over each window, so the plan charges for it before a window where that is cheaper than importing later. The cheap hours have to lie before the window start. A window that has begun carries no margin: the plan follows the forecast there and keeps no energy back for that window, so the battery covers the consumption as it comes, also with 'adapter_supports_peak_shaving' (no floor, no import threshold of the reserve). Ahead of a window the plan (load, grid import, costs, state of charge) includes the margin. |
+| reserve_soc_percentage | `Optional[int]` | `rw` | `None` | Reserve for unplanned consumption of a stationary battery [%] (ignored for electric vehicles). Within 'reserve_soc_time_windows' the plan keeps at least this state of charge for the planned consumption and reaches it by each window start, charging from the grid in the cheapest slots if needed. The battery may still discharge into the reserve down to 'min_soc_percentage' for consumption the forecast does not contain: with 'adapter_supports_peak_shaving' it covers the grid import above the planned one from the reserve, otherwise a battery at its reserve is allowed to discharge and spends the reserve on the planned consumption as well. With 'reserve_mode' 'load_margin' the energy up to this state of charge is planned as additional consumption of the windows ahead instead. Between 'min_soc_percentage' and 'max_soc_percentage'; kept within the technical SOC bounds of the battery profile. A window of 'reserve_soc_time_windows' with a 'value' uses that value instead. None disables the reserve in windows without a value. |
 | reserve_soc_time_windows | `Optional[aeoz.config.configabc.ValueTimeWindowSequence]` | `rw` | `None` | Time windows in local time in which the reserve has to be available, e.g. different ones on weekends or only in winter months. A window may set its own reserve [%] as 'value' (e.g. more in winter than in summer); the first window that contains a slot applies. None means 06:00-22:00 every day. |
 | soc_value_steps | `Optional[list[tuple[float, float]]]` | `rw` | `None` | Electric vehicles only; ignored for stationary batteries. Value of the energy stored in the vehicle above 'min_soc_percentage', as steps [[soc_percentage, amount_per_kwh], ...] with strictly ascending state of charge in ]0, 100] and finite amounts that are not negative and do not rise with the state of charge. Every kWh stored (after the charging losses) between the previous step (at first 'min_soc_percentage') and the state of charge of a step, at most 'max_soc_percentage', is credited with the amount of the step [€/kWh] at the moment the target is checked: the deadline, or else the end of the optimization horizon. The optimizer then charges beyond the target where that costs less than it is worth, e.g. in a cheap night or from PV surplus. Energy below the target earns nothing, so the target keeps its penalty. High amounts can outweigh the penalty of the grid import limit (10 per kWh by default), so the plan can exceed the limit: with 5 per kWh and a short time until the departure, a plan took 8.46 kW with a limit of 8 kW. None or an empty list: energy above the target is worth nothing. |
 :::
@@ -1348,7 +1353,8 @@ Used for both stationary batteries and EV battery packs.
                    "full_charge_hold_hours": null,
                    "full_charge_max_hold_hours": 12.0,
                    "reserve_soc_percentage": null,
-                   "reserve_soc_time_windows": null
+                   "reserve_soc_time_windows": null,
+                   "reserve_mode": "window"
                }
            }
        }
@@ -1425,6 +1431,7 @@ Used for both stationary batteries and EV battery packs.
                    "full_charge_max_hold_hours": 12.0,
                    "reserve_soc_percentage": null,
                    "reserve_soc_time_windows": null,
+                   "reserve_mode": "window",
                    "effective_nominal_capacity_wh": 8000,
                    "effective_max_charge_power_w": 5000.0,
                    "effective_max_discharge_power_w": 4000.0,

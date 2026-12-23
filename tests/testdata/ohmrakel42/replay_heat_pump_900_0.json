@@ -5993,6 +5993,13 @@
       0
      ],
      "data": []
+    },
+    "load_margin_wh": {
+     "dtype": "<f8",
+     "shape": [
+      0
+     ],
+     "data": []
     }
    },
    "objective": {

@@ -68,12 +68,13 @@ def _loaded_modules(tmp_path: Path, extra_env: dict[str, str]) -> list[str]:
     )
     env.pop("AEOZ_GENERAL__TIMEZONE_OVERRIDE", None)
     env.update(extra_env)
+    env["PYTHONIOENCODING"] = "utf-8"
     result = subprocess.run(  # noqa: S603
         [sys.executable, "-c", PROBE.format(modules=LAZY_MODULES)],
         cwd=tmp_path,
         env=env,
         capture_output=True,
-        text=True,
+        encoding="utf-8",
         timeout=120,
         check=False,
     )

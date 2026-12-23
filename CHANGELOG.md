@@ -78,6 +78,9 @@ a client or an automation.
 
 ### Added
 
+- From the sync of the parent project's `main` branch to `0dbcda84`
+  ([#91](https://github.com/b0661/AEOZ/issues/91)):
+  - Energy-Charts prices and feed-in tariffs for Croatia: bidding zone `HR`.
 - **Run log of every energy management run** ([#86](https://github.com/b0661/AEOZ/issues/86),
   ADR 0023). Each run keeps a run log: its stages, the problems of the parameter preparation and
   every other warning or error of the run, the exceptions that stopped a part of it with their

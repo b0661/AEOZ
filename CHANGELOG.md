@@ -273,6 +273,12 @@ a client or an automation.
     of the ingress, so a form sent through Home Assistant, e.g. the language of the display,
     could arrive without its fields ("Missing required field"). The Supervisor now buffers them,
     its default.
+  - `GET /strompreis` answers 503 with the problem `Electricity price prediction failed` when the
+    AEOZ application has no electricity prices, for example when it cannot reach the price
+    provider. Without prices, the route answered 500 before, or 200 with `null` values with
+    `ElecFeeFixed` as the fee provider. The route now answers 500 for a `KeyError` of the price
+    read, and no longer 404. The answer names no cause; the log names it in the record of the
+    failed update.
 - OHMRAKEL42 heat planning gives the same plan on macOS (arm64) as on Linux and Windows. The
   linear program of the heat plan (HiGHS) and `numpy.interp` are compiled code whose last bits
   differ between platforms (the macOS builds fuse multiply-add), and the thermal preparation took

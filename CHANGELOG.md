@@ -91,6 +91,13 @@ a client or an automation.
     checks ask for both outside of an add-on, and report them as not needed in an add-on, where
     the AEOZ application reaches Home Assistant through the Supervisor. The address is left out
     of the run log, the token is masked.
+  - **MQTT adapter.** `MQTT` in `adapter.provider` publishes the current solution values and
+    device instructions to an MQTT broker, with Home Assistant MQTT discovery. In the add-on the
+    broker comes from the Supervisor. Together with the Home Assistant adapter the entities get a
+    unique ID and are restored right after a Home Assistant restart. The time of the last run is
+    the entity `eos_last_update`; the other entities carry no time, so an unchanged plan does not
+    trigger automations, and writes to the devices, again. The default base topic is `aeoz` and
+    the entities belong to the device "AEOZ", so an Akkudoktor-EOS instance can share the broker.
 - **Run log of every energy management run** ([#86](https://github.com/b0661/AEOZ/issues/86),
   ADR 0023). Each run keeps a run log: its stages, the problems of the parameter preparation and
   every other warning or error of the run, the exceptions that stopped a part of it with their

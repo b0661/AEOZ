@@ -9,6 +9,7 @@ from aeoz.adapter.homeassistant import (
     HomeAssistantAdapter,
     HomeAssistantAdapterCommonSettings,
 )
+from aeoz.adapter.mqtt import MQTTAdapter, MQTTAdapterCommonSettings
 from aeoz.adapter.nodered import NodeREDAdapter, NodeREDAdapterCommonSettings
 from aeoz.config.configabc import SettingsBaseModel
 from aeoz.core.pydantic import Field, computed_field, field_validator
@@ -21,7 +22,11 @@ class AdapterCommonSettings(SettingsBaseModel):
         default=None,
         json_schema_extra={
             "description": ("List of adapter provider id(s) of provider(s) to be used."),
-            "examples": [["HomeAssistant"], ["Control", "HomeAssistant", "NodeRED"]],
+            "examples": [
+                ["HomeAssistant"],
+                ["Control", "HomeAssistant", "NodeRED"],
+                ["HomeAssistant", "MQTT"],
+            ],
         },
     )
 
@@ -38,6 +43,11 @@ class AdapterCommonSettings(SettingsBaseModel):
     nodered: NodeREDAdapterCommonSettings = Field(
         default_factory=NodeREDAdapterCommonSettings,
         json_schema_extra={"description": "NodeRED adapter settings."},
+    )
+
+    mqtt: MQTTAdapterCommonSettings = Field(
+        default_factory=MQTTAdapterCommonSettings,
+        json_schema_extra={"description": "MQTT adapter settings."},
     )
 
     @computed_field  # type: ignore[prop-decorator]
@@ -66,20 +76,26 @@ class AdapterCommonSettings(SettingsBaseModel):
 homeassistant_adapter = HomeAssistantAdapter()
 control_adapter = ControlAdapter()
 nodered_adapter = NodeREDAdapter()
+mqtt_adapter = MQTTAdapter()
 
 
-def adapter_providers() -> list[Union["ControlAdapter", "HomeAssistantAdapter", "NodeREDAdapter"]]:
+def adapter_providers() -> list[
+    Union["ControlAdapter", "HomeAssistantAdapter", "NodeREDAdapter", "MQTTAdapter"]
+]:
     """Return list of adapter providers."""
-    global homeassistant_adapter, inverter_adapter, nodered_adapter
+    global homeassistant_adapter, inverter_adapter, nodered_adapter, mqtt_adapter
 
     return [
         control_adapter,
         homeassistant_adapter,
         nodered_adapter,
+        mqtt_adapter,
     ]
 
 
-class Adapter(AdapterContainer[ControlAdapter | HomeAssistantAdapter | NodeREDAdapter]):
+class Adapter(
+    AdapterContainer[ControlAdapter | HomeAssistantAdapter | NodeREDAdapter | MQTTAdapter]
+):
     """Adapter container to manage multiple adapter providers."""
 
     providers: list[
@@ -87,6 +103,7 @@ class Adapter(AdapterContainer[ControlAdapter | HomeAssistantAdapter | NodeREDAd
             ControlAdapter,
             HomeAssistantAdapter,
             NodeREDAdapter,
+            MQTTAdapter,
         ]
     ] = Field(
         default_factory=adapter_providers,

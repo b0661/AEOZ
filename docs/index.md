@@ -38,6 +38,7 @@ eos/smalldevices.md
 develop/revert.md
 eos/adapter/adapterhomeassistant.md
 eos/adapter/adapternodered.md
+eos/adapter/adaptermqtt.md
 
 ```
 

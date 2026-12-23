@@ -85,6 +85,12 @@ a client or an automation.
     a place name or postal code with the geocoding service of Open-Meteo and applies both
     coordinates of the result chosen; a district names its town. The search term is sent only on
     **Search** and is not logged. Entering the coordinates by hand stays.
+  - **Home Assistant adapter outside of the add-on.** With `adapter.homeassistant.base_url` and
+    `adapter.homeassistant.token` the Home Assistant adapter reaches Home Assistant directly, for
+    example next to Home Assistant Container, like `pvforecast.homeassistant` does. The setup
+    checks ask for both outside of an add-on, and report them as not needed in an add-on, where
+    the AEOZ application reaches Home Assistant through the Supervisor. The address is left out
+    of the run log, the token is masked.
 - **Run log of every energy management run** ([#86](https://github.com/b0661/AEOZ/issues/86),
   ADR 0023). Each run keeps a run log: its stages, the problems of the parameter preparation and
   every other warning or error of the run, the exceptions that stopped a part of it with their

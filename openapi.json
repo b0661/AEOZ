@@ -8,7 +8,7 @@
       "name": "Apache 2.0",
       "url": "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
-    "version": "v0.4.0.dev2612231913243746"
+    "version": "v0.4.0.dev2612231916921547"
   },
   "paths": {
     "/v1/measurement/battery-capacity/{battery_id}": {
@@ -16550,6 +16550,37 @@
       },
       "HomeAssistantAdapterCommonSettings-Input": {
         "properties": {
+          "base_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Url",
+            "description": "Base URL of the Home Assistant instance. Only required when the AEOZ application is not running as a Home Assistant add-on (no SUPERVISOR_TOKEN available), e.g. with Home Assistant Container.",
+            "examples": [
+              "http://homeassistant.local:8123"
+            ],
+            "diagnostics": "omit"
+          },
+          "token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Token",
+            "description": "Long-lived access token for the Home Assistant instance. Only required when the AEOZ application is not running as a Home Assistant add-on.",
+            "examples": [
+              null
+            ]
+          },
           "config_entity_ids": {
             "anyOf": [
               {
@@ -16734,6 +16765,37 @@
       },
       "HomeAssistantAdapterCommonSettings-Output": {
         "properties": {
+          "base_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Url",
+            "description": "Base URL of the Home Assistant instance. Only required when the AEOZ application is not running as a Home Assistant add-on (no SUPERVISOR_TOKEN available), e.g. with Home Assistant Container.",
+            "examples": [
+              "http://homeassistant.local:8123"
+            ],
+            "diagnostics": "omit"
+          },
+          "token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Token",
+            "description": "Long-lived access token for the Home Assistant instance. Only required when the AEOZ application is not running as a Home Assistant add-on.",
+            "examples": [
+              null
+            ]
+          },
           "config_entity_ids": {
             "anyOf": [
               {
@@ -21916,6 +21978,37 @@
       },
       "PVForecastHomeAssistantCommonSettings": {
         "properties": {
+          "base_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Url",
+            "description": "Base URL of the Home Assistant instance. Only required when the AEOZ application is not running as a Home Assistant add-on (no SUPERVISOR_TOKEN available), e.g. with Home Assistant Container.",
+            "examples": [
+              "http://homeassistant.local:8123"
+            ],
+            "diagnostics": "omit"
+          },
+          "token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Token",
+            "description": "Long-lived access token for the Home Assistant instance. Only required when the AEOZ application is not running as a Home Assistant add-on.",
+            "examples": [
+              null
+            ]
+          },
           "entity_id": {
             "type": "string",
             "title": "Entity Id",
@@ -21965,37 +22058,6 @@
             "examples": [
               "W",
               "kW"
-            ]
-          },
-          "base_url": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Base Url",
-            "description": "Base URL of the Home Assistant instance. Only required when EOS is not running as a Home Assistant add-on (no SUPERVISOR_TOKEN available).",
-            "examples": [
-              "http://homeassistant.local:8123"
-            ],
-            "diagnostics": "omit"
-          },
-          "token": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Token",
-            "description": "Long-lived access token for the Home Assistant instance. Only required when the AEOZ application is not running as a Home Assistant add-on.",
-            "examples": [
-              null
             ]
           }
         },

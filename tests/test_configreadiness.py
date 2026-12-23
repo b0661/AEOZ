@@ -73,7 +73,9 @@ class TestProviderRequirements:
         """Also a new kind of prediction must not bypass the table."""
         from aeoz.prediction.prediction import prediction_providers
 
-        listed = {provider for providers in PROVIDER_REQUIREMENTS.values() for provider in providers}
+        listed = {
+            provider for providers in PROVIDER_REQUIREMENTS.values() for provider in providers
+        }
         registered = {provider.provider_id() for provider in prediction_providers()}
         assert registered - set(NOT_CHECKED) == listed
 
@@ -155,7 +157,9 @@ class TestChecks:
         assert "at least one plane" in check_pv(config)[0]
         set_value(config, "pvforecast.planes", [{"peakpower": None}])
         assert "at least one plane" in check_pv(config)[0]
-        set_value(config, "pvforecast.planes", [{**GEOMETRY, "peakpower": 8.0, "inverter_paco": 8000}])
+        set_value(
+            config, "pvforecast.planes", [{**GEOMETRY, "peakpower": 8.0, "inverter_paco": 8000}]
+        )
         assert check_pv(config) == []
 
         set_value(config, "pvforecast.provider", "PVForecastSolcast")
@@ -195,7 +199,9 @@ class TestChecks:
     def test_pv_pvlib_needs_the_models_of_every_plane(self, config):
         set_value(config, "pvforecast.provider", "PVForecastPVLib")
         set_value(config, "pvforecast.planes", None)
-        assert check_pv(config) == ["PVForecastPVLib needs at least one plane in pvforecast.planes."]
+        assert check_pv(config) == [
+            "PVForecastPVLib needs at least one plane in pvforecast.planes."
+        ]
         plane = {
             "surface_tilt": 30,
             "surface_azimuth": 180,
@@ -522,12 +528,53 @@ class TestChecks:
             )
 
     def test_homeassistant_outside_of_addon(self, config):
-        """The adapter cannot reach Home Assistant outside of an add-on."""
+        """Outside of an add-on the adapter needs base_url and token."""
         set_value(config, "adapter.provider", ["HomeAssistant"])
         set_value(config, "adapter.homeassistant.device_instruction_entity_ids", ["x"])
         todo = check_homeassistant(config, addon=False)
         assert len(todo) == 1
-        assert "add-on" in todo[0]
+        assert "adapter.homeassistant.base_url" in todo[0]
+
+    def test_homeassistant_base_url_without_token(self, config):
+        """Outside of an add-on a base_url without a token is reported."""
+        set_value(config, "adapter.provider", ["HomeAssistant"])
+        set_value(config, "adapter.homeassistant.device_instruction_entity_ids", ["x"])
+        set_value(config, "adapter.homeassistant.base_url", "http://homeassistant.local:8123")
+        assert check_homeassistant(config, addon=False) == [
+            "adapter.homeassistant.token is not set."
+        ]
+
+    @pytest.mark.parametrize(
+        ("base_url", "token"),
+        [("http://homeassistant.local:8123", None), (None, "secret"), ("http://ha:8123", "secret")],
+    )
+    def test_homeassistant_access_in_an_addon(self, config, base_url, token):
+        """In an add-on a base_url or a token is not needed and would bypass the Supervisor."""
+        for name in ("adapter.homeassistant", "pvforecast.homeassistant"):
+            set_value(config, f"{name}.base_url", base_url)
+            set_value(config, f"{name}.token", token)
+        set_value(config, "adapter.provider", ["HomeAssistant"])
+        set_value(config, "adapter.homeassistant.device_instruction_entity_ids", ["x"])
+        assert check_homeassistant(config, addon=True) == [
+            "The AEOZ application runs as a Home Assistant add-on and reaches Home Assistant "
+            "through the Supervisor: remove adapter.homeassistant.base_url and "
+            "adapter.homeassistant.token."
+        ]
+        set_value(config, "pvforecast.provider", "PVForecastHomeAssistant")
+        set_value(config, "pvforecast.homeassistant.entity_id", "sensor.pv")
+        assert check_pv(config, addon=True) == [
+            "The AEOZ application runs as a Home Assistant add-on and reaches Home Assistant "
+            "through the Supervisor: remove pvforecast.homeassistant.base_url and "
+            "pvforecast.homeassistant.token."
+        ]
+
+    def test_homeassistant_base_url_and_token(self, config):
+        """With base_url and token the adapter reaches Home Assistant outside of an add-on."""
+        set_value(config, "adapter.provider", ["HomeAssistant"])
+        set_value(config, "adapter.homeassistant.device_instruction_entity_ids", ["x"])
+        set_value(config, "adapter.homeassistant.base_url", "http://homeassistant.local:8123")
+        set_value(config, "adapter.homeassistant.token", "secret")
+        assert check_homeassistant(config, addon=False) == []
 
     def test_checks_do_not_change_the_configuration(self, config):
         before = json.dumps(config, sort_keys=True)

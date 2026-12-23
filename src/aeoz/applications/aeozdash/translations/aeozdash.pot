@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2026-12-23 19:16+0000\n"
-"PO-Revision-Date: 2026-12-23 19:16+0000\n"
+"POT-Creation-Date: 2026-12-23 19:24+0000\n"
+"PO-Revision-Date: 2026-12-23 19:24+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
@@ -2612,13 +2612,16 @@ msgid ""
 "\n"
 "Skip this step if you do not use Home Assistant.\n"
 "\n"
-"**The AEOZ application must run as a Home Assistant add-on.** The Home Assistant adapter talks to"
-" Home\n"
-"Assistant through the API of the add-on system, with the access Home Assistant grants the\n"
-"add-on. There is no setting for an address or a token. If the AEOZ application runs somewhere "
-"else, remove\n"
-"`HomeAssistant` from `adapter.provider` and let Home Assistant send the measurements with\n"
-"`PUT /v1/measurement/value`, e.g. with a `rest_command`.\n"
+"**As a Home Assistant add-on** the AEOZ application talks to Home Assistant through the API of\n"
+"the add-on system, with the access Home Assistant grants the add-on: leave `base_url` and `token`"
+"\n"
+"empty. **If the AEOZ application runs somewhere else**, e.g. next to Home Assistant Container, "
+"set\n"
+"`base_url` to the address of Home Assistant, e.g. `http://homeassistant.local:8123`, and `token` "
+"to\n"
+"a long-lived access token (Home Assistant: *Profile → Security → Long-lived access tokens*).\n"
+"Instead of the configuration file, the token can also come from the environment variable\n"
+"`AEOZ_ADAPTER__HOMEASSISTANT__TOKEN`.\n"
 "\n"
 "Select `HomeAssistant` in `adapter.provider` (step **Measurements**). Before each energy\n"
 "management run the EOS then **reads** from Home Assistant:\n"
@@ -2877,6 +2880,20 @@ msgstr ""
 
 #: aeoz/config/readiness.py
 #, python-brace-format
+msgid ""
+"The AEOZ application runs as a Home Assistant add-on and reaches Home Assistant through the "
+"Supervisor: remove {name}.base_url and {name}.token."
+msgstr ""
+
+#: aeoz/config/readiness.py
+#, python-brace-format
+msgid ""
+"The AEOZ application does not run as a Home Assistant add-on: set {name}.base_url and "
+"{name}.token."
+msgstr ""
+
+#: aeoz/config/readiness.py
+#, python-brace-format
 msgid "{name} is not set."
 msgstr ""
 
@@ -2957,12 +2974,6 @@ msgid ""
 msgstr ""
 
 #: aeoz/config/readiness.py
-msgid ""
-"EOS does not run as a Home Assistant add-on: set pvforecast.homeassistant.base_url and "
-"pvforecast.homeassistant.token."
-msgstr ""
-
-#: aeoz/config/readiness.py
 msgid "No weather provider is selected."
 msgstr ""
 
@@ -3035,13 +3046,6 @@ msgstr ""
 msgid ""
 "No adapter is selected, so no source for the state of charge is known. Select an adapter, or make"
 " sure your own system sends the state of charge with PUT /v1/measurement/value."
-msgstr ""
-
-#: aeoz/config/readiness.py
-msgid ""
-"The AEOZ application does not run as a Home Assistant add-on, so the Home Assistant adapter "
-"cannot reach Home Assistant. Run it as an add-on, or remove HomeAssistant from adapter.provider "
-"and send the measurements with PUT /v1/measurement/value."
 msgstr ""
 
 #: aeoz/config/readiness.py

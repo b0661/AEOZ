@@ -12,6 +12,7 @@ from aeoz.adapter.adapter import (
 from aeoz.adapter.adapterabc import AdapterContainer
 from aeoz.adapter.control import ControlAdapter
 from aeoz.adapter.homeassistant import HomeAssistantAdapter
+from aeoz.adapter.mqtt import MQTTAdapter
 from aeoz.adapter.nodered import NodeREDAdapter
 from aeoz.core.coreabc import get_adapter
 
@@ -41,17 +42,19 @@ class TestAdapter:
         assert isinstance(adapter, Adapter)
 
     def test_providers_present(self, adapter: AdapterFixture) -> None:
-        """Adapter must contain HA and NodeRED providers."""
-        assert len(adapter.providers) == 3
+        """Adapter must contain the Control, HA, NodeRED and MQTT providers."""
+        assert len(adapter.providers) == 4
         assert any(isinstance(p, ControlAdapter) for p in adapter.providers)
         assert any(isinstance(p, HomeAssistantAdapter) for p in adapter.providers)
         assert any(isinstance(p, NodeREDAdapter) for p in adapter.providers)
+        assert any(isinstance(p, MQTTAdapter) for p in adapter.providers)
 
     def test_adapter_order(self, adapter: AdapterFixture) -> None:
-        """Provider order should match ControlAdapter -> HomeAssistantAdapter -> NodeREDAdapter."""
+        """Provider order: ControlAdapter -> HomeAssistantAdapter -> NodeREDAdapter -> MQTTAdapter."""
         assert isinstance(adapter.providers[0], ControlAdapter)
         assert isinstance(adapter.providers[1], HomeAssistantAdapter)
         assert isinstance(adapter.providers[2], NodeREDAdapter)
+        assert isinstance(adapter.providers[3], MQTTAdapter)
 
     # ----- AdapterCommonSettings -----
 
@@ -71,13 +74,15 @@ class TestAdapter:
         assert settings.provider == ["Control", "HomeAssistant", "NodeRED"]
 
     def test_provider_sub_settings(self, settings: SettingsFixture) -> None:
-        """sub-settings (homeassistant & nodered) must be initialized."""
+        """sub-settings (control, homeassistant, nodered & mqtt) must be initialized."""
         assert hasattr(settings, "control")
         assert hasattr(settings, "homeassistant")
         assert hasattr(settings, "nodered")
         assert settings.control is not None
+        assert hasattr(settings, "mqtt")
         assert settings.homeassistant is not None
         assert settings.nodered is not None
+        assert settings.mqtt is not None
 
 
 def test_instruction_payload_carries_mode_factor_and_peak_threshold() -> None:

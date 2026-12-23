@@ -446,6 +446,7 @@ _PUBLIC_SETTINGS = {
     "AirFanLevel.level_id",
     "AirDistributionSettings.default_fan_level_id",
     "SmaStpeSettings.battery_id",
+    "MQTTAdapterCommonSettings.device_ids",
     # Modbus unit IDs and a SMARD data filter: protocol values, not addresses.
     "SmaStpeSettings.unit_id",
     "BydBatteryBoxSettings.unit_id",

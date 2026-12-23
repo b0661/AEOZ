@@ -5,7 +5,7 @@
 
 Adapters provide simplyfied integrations for home energy management systems. Besides the standard
 REST interface of the EOS, the adapters extend the EOS by specific integration interfaces for Home
-Assistant and NodeRED.
+Assistant, NodeRED and MQTT.
 
 :::{admonition} Warning
 :class: warning
@@ -20,5 +20,6 @@ cyclic energy management runs are configured.
 adapter/adapterhomeassistant.md
 adapter/adapternodered.md
 adapter/adaptercontrol.md
+adapter/adaptermqtt.md
 
 ```

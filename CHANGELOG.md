@@ -267,6 +267,8 @@ a client or an automation.
     channel definition for ...". A sensor that also has a `measurement.channels` entry keeps that
     entry and is listed once by `GET /v1/measurement/keys`, not twice
     (Akkudoktor-EOS/EOS#1745).
+  - Under Home Assistant ingress the AEOZdash footer no longer links the API documentation of the
+    AEOZ application, which the browser cannot reach there.
 - OHMRAKEL42 heat planning gives the same plan on macOS (arm64) as on Linux and Windows. The
   linear program of the heat plan (HiGHS) and `numpy.interp` are compiled code whose last bits
   differ between platforms (the macOS builds fuse multiply-add), and the thermal preparation took

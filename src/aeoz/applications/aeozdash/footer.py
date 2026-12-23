@@ -49,12 +49,14 @@ def running_versions(health: Optional[dict[str, Any]]) -> Optional[str]:
     return f"v{application_version} · AEOZdash v{__version__}"
 
 
-def Footer(aeoz: AeozClient, request_host: str) -> DivFullySpaced:
+def Footer(aeoz: AeozClient, request_host: str, *, api_link: bool = True) -> DivFullySpaced:
     """Footer with the status of the AEOZ application and the project links.
 
     Args:
         aeoz: Client of the AEOZ application.
         request_host: Host of the request, for a link the browser can open.
+        api_link: Link the API documentation of the AEOZ application. Under Home Assistant
+            ingress the browser cannot reach the AEOZ application directly.
     """
     # A bind address is useful inside the container, but cannot be opened by a browser.
     public_host = request_host if aeoz.host in ("0.0.0.0", "::") else aeoz.host  # noqa: S104
@@ -73,7 +75,11 @@ def Footer(aeoz: AeozClient, request_host: str) -> DivFullySpaced:
                 cls=f"aeozdash-footer-status-dot {'is-online' if is_alive else 'is-offline'}",
                 aria_hidden="true",
             ),
-            A(alive, href=docs_url, target="_blank", cls="uk-link aeozdash-footer-status-link"),
+            (
+                A(alive, href=docs_url, target="_blank", cls="uk-link aeozdash-footer-status-link")
+                if api_link
+                else alive
+            ),
             Span(versions, cls="ml-2 text-xs text-muted-foreground") if versions else None,
             cls="aeozdash-footer-status",
         ),

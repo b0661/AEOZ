@@ -1,6 +1,6 @@
 # AEOZ
 
-**Version**: `v0.4.0.dev2612232123564840`
+**Version**: `v0.4.0.dev2612232173858293`
 
 <!-- pyml disable line-length -->
 **Description**: AEOZ provides an Energy Optimization System (EOS). The EOS is a comprehensive solution for simulating and optimizing an energy system based on renewable energy sources. With a focus on photovoltaic (PV) systems, battery storage (batteries), load management (consumer requirements), heat pumps, electric vehicles, and consideration of electricity price data, this system enables forecasting and optimization of energy flow and costs over a specified period.
@@ -210,6 +210,9 @@ Deprecated: Electricity Market Price Prediction per Wh [amount/Wh].
 Electricity prices start at 00.00.00 today and are provided for 48 hours
 in 1-hour intervals. If no prices are available the missing ones at the
 start of the series are filled with the first available price.
+
+The status is 503 if the AEOZ application has no electricity price for today and
+tomorrow.
 
 Note:
     Electricity price charges are added.

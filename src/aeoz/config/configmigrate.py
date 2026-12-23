@@ -633,6 +633,11 @@ MIGRATION_MAP: Dict[
         _migrate_controllers,
     ),
     # - NodeRed
+    # applications
+    # ============
+    # AEOZdash keeps its settings in its own configuration (ADR 0022); the plan page settings
+    # are dropped.
+    "applications/aeozdash": None,
     # devices
     # =======
     # List → dict migration (all device collections)
@@ -684,9 +689,8 @@ MIGRATION_MAP: Dict[
     "elecprice/provider_settings/import_json": "elecprice/elecpriceimport/import_json",
     # eosdash
     # =======
-    # EOSdash was removed; AEOZdash takes over its plan page settings (ADR 0017). Settings that
-    # are also set at the new path keep the value there.
-    "eosdash/plan": "applications/aeozdash/plan",
+    # EOSdash was removed (ADR 0017). Its plan page settings are dropped: AEOZdash keeps them in
+    # its own configuration (ADR 0022), the AEOZ application does not hand them over.
     "eosdash": None,
     # feedintariff
     # ============

@@ -1,5 +1,10 @@
 """Settings for AEOZdash.
 
+- ``AEOZdashSettings``: the AEOZdash configuration, the settings only AEOZdash uses. AEOZdash
+  keeps it itself, in its user data directory (``aeozdashconfig``, ADR 0022).
+- ``AEOZdashServerSettings``: where AEOZdash is served. Part of the configuration of the AEOZ
+  application (``server/aeozdash``), which starts AEOZdash and redirects to it.
+
 Kept in an extra module to avoid cyclic dependencies on package import.
 """
 
@@ -7,7 +12,7 @@ from typing import Annotated, Any, Literal, Optional
 from urllib.parse import urlsplit
 
 from aeoz.config.configabc import SettingsBaseModel, is_home_assistant_addon
-from aeoz.core.pydantic import Field, StringConstraints, field_validator
+from aeoz.core.pydantic import ConfigDict, Field, StringConstraints, field_validator
 from aeoz.server.server import (
     get_default_host,
     get_default_port,
@@ -35,6 +40,9 @@ class AEOZdashPlanSettings(SettingsBaseModel):
     operation mode factor columns of all devices. Only choices of the user are stored,
     everything else uses the defaults of AEOZdash.
     """
+
+    # A misspelt setting in an edited or uploaded file is refused, not ignored.
+    model_config = ConfigDict(extra="forbid")
 
     visible: dict[str, bool] = Field(
         default_factory=dict,
@@ -115,13 +123,23 @@ class AEOZdashPlanSettings(SettingsBaseModel):
     )
 
 
-class AEOZdashCommonSettings(SettingsBaseModel):
-    """AEOZdash application settings.
+class AEOZdashSettings(SettingsBaseModel):
+    """The AEOZdash configuration: the settings only AEOZdash uses.
 
-    Settings of AEOZdash that are not server settings. Server settings are in
-    ``server/aeozdash``.
+    AEOZdash keeps it in ``AEOZdash.config.json`` in its user data directory (ADR 0022). The
+    settings where AEOZdash is served stay in the configuration of the AEOZ application
+    (``server/aeozdash``).
     """
 
+    # A misspelt setting in an edited or uploaded file is refused, not ignored.
+    model_config = ConfigDict(extra="forbid")
+
+    version: str = Field(
+        default="",
+        json_schema_extra={
+            "description": "AEOZ version that wrote the file. Set when AEOZdash writes it."
+        },
+    )
     plan: AEOZdashPlanSettings = Field(
         default_factory=AEOZdashPlanSettings,
         json_schema_extra={"description": "Plan page settings."},

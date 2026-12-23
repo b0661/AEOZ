@@ -1,4 +1,4 @@
-"""The category "Translations" of the Admin page (#78, #81).
+"""The translation cards of the category "AEOZdash configuration" of the Admin page (#78, #81, #83).
 
 Shows how far each language of AEOZdash is translated and lets translators translate in a form.
 Saving keeps the texts in the catalogue of the user, in the user data directory of AEOZdash, and
@@ -31,6 +31,9 @@ from fasthtml.common import (
 )
 from monsterui.franken import Card, Details, Div, DivHStacked, P, Summary, UkIcon
 
+from aeoz.applications.aeozdash.adminaeozdashconfig import (
+    AEOZDASH_CONFIGURATION_CATEGORY,
+)
 from aeoz.applications.aeozdash.components import Error, Success
 from aeoz.applications.aeozdash.context import request_url_for
 from aeoz.applications.aeozdash.translation import (
@@ -532,12 +535,14 @@ def TranslationForm(
 
 
 def AdminTranslations() -> tuple[str, list[Card]]:
-    """Creates the cards of the category "Translations" of the Admin page.
+    """Creates the translation cards of the category "AEOZdash configuration" of the Admin page.
+
+    The translations of the user are kept by AEOZdash itself, like its settings.
 
     Returns:
         The category and its cards: the coverage and the translation form.
     """
-    return "translations", [
+    return AEOZDASH_CONFIGURATION_CATEGORY, [
         CoverageCard(language_coverage()),
         Card(
             Details(

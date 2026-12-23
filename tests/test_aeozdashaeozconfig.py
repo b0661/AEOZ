@@ -1,7 +1,8 @@
-"""Test suite for the AEOZdash configuration module.
+"""Tests of the Config page of AEOZdash, which shows and edits the AEOZ configuration.
 
-This module contains tests for utility functions related to retrieving and processing
-configuration data using Pydantic models.
+The page is ``aeoz.applications.aeozdash.configuration``: it retrieves the configuration of the
+AEOZ application and processes it with Pydantic models. The AEOZdash configuration of ADR 0022
+is tested in ``test_aeozdashconfigfile.py``.
 """
 
 import json

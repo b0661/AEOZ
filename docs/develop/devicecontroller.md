@@ -168,7 +168,9 @@ The unit suffix lets AEOZdash show the unit.
 (`aeoz.applications`, [ADR 0017](../adr/0017-independent-aeoz-applications.md)). The AEOZdash
 view gets its data through a method of the AEOZ application client (`AeozClient`,
 [ADR 0019](../adr/0019-aeozdash-uses-the-aeoz-application-through-one-client.md)), never through
-`requests` calls of its own.
+`requests` calls of its own. Display settings of the view (names, colors, what is shown) go into
+the AEOZdash configuration ([ADR 0022](../adr/0022-aeozdash-has-its-own-configuration.md)); the
+controller settings stay in the AEOZ configuration.
 *Why:* they are the only applications of AEOZ, and one client keeps REST paths and error
 handling in one place.
 

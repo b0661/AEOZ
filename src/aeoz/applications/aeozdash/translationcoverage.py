@@ -13,9 +13,7 @@ or share their catalogue in an issue.
 """
 
 import io
-import os
 import re
-import tempfile
 import threading
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -40,6 +38,7 @@ from aeoz.applications.aeozdash.translation import (
     read_catalogue,
     user_translations_directory,
 )
+from aeoz.applications.aeozdash.userdata import write_atomic
 from aeoz.core.version import __version__
 from aeoz.utils.datetimeutil import to_datetime
 
@@ -602,19 +601,6 @@ def _user_changes(code: str, catalog: Catalog) -> Catalog:
     return changes
 
 
-def _write_atomic(path: Path, content: bytes) -> None:
-    """Write a file so that a reader sees the old or the new content, never a part."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    handle, temporary = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
-    try:
-        with os.fdopen(handle, "wb") as file:
-            file.write(content)
-        os.replace(temporary, path)
-    except BaseException:
-        Path(temporary).unlink(missing_ok=True)
-        raise
-
-
 def save_user_catalogue(
     code: str, values: dict[int, tuple[str, ...]], needs_check: set[int]
 ) -> int:
@@ -643,7 +629,7 @@ def save_user_catalogue(
             )
             count = len(_texts(changes))
             if count:
-                _write_atomic(path, _po_bytes(changes))
+                write_atomic(path, _po_bytes(changes))
             else:
                 path.unlink(missing_ok=True)
     except OSError as exc:

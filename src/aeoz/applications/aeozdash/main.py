@@ -4,7 +4,7 @@ import os
 import sys
 import traceback
 from pathlib import Path
-from typing import cast
+from typing import Optional, cast
 from urllib.parse import urlencode
 
 import psutil
@@ -21,8 +21,20 @@ from starlette.routing import Route
 # Pages
 from aeoz.applications.aeozdash.about import About
 from aeoz.applications.aeozdash.admin import Admin
+from aeoz.applications.aeozdash.adminaeozdashconfig import (
+    AEOZDASH_CONFIG_ROUTE,
+    AEOZdashConfigCard,
+    download_text,
+    error_text,
+)
 from aeoz.applications.aeozdash.admintranslations import TranslationForm
 from aeoz.applications.aeozdash.aeozclient import AeozClient
+from aeoz.applications.aeozdash.aeozdashconfig import (
+    AEOZDASH_CONFIG,
+    CONFIG_FILE_NAME,
+    CONFIG_MAX_BYTES,
+    AEOZdashConfigError,
+)
 
 # helpers
 from aeoz.applications.aeozdash.bokeh import BokehJS
@@ -599,6 +611,70 @@ async def post_aeozdash_translation_file(request: Request) -> Response:
     )
 
 
+@app.get(f"{AEOZDASH_CONFIG_ROUTE}/{CONFIG_FILE_NAME}")
+def get_aeozdash_config_file(request: Request) -> Response:
+    """Download the AEOZdash configuration: the file as it is, the defaults without a file.
+
+    Args:
+        request (Request): The incoming FastHTML request.
+
+    Returns:
+        Response: The file as an attachment.
+    """
+    return Response(
+        download_text(),
+        media_type="application/json; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{CONFIG_FILE_NAME}"'},
+    )
+
+
+async def post_aeozdash_config(request: Request) -> HTMLResponse:
+    """Answer the controls of the AEOZdash configuration on the Admin page (ADR 0022).
+
+    The form field ``action`` selects:
+
+    - ``save``: replace the configuration by the edited text ``content``.
+    - ``upload``: replace the configuration by the uploaded file ``file``.
+    - ``reset``: remove the configuration file; AEOZdash uses its defaults.
+
+    An upload or edit that is not a valid AEOZdash configuration is refused with the reason;
+    an edited text is shown again for a correction.
+
+    A plain Starlette route, like ``post_aeozdash_translations()``: it reads an uploaded file.
+
+    Args:
+        request (Request): The incoming request.
+
+    Returns:
+        HTMLResponse: The card of the AEOZdash configuration.
+    """
+    form = await request.form()
+    action = str(form.get("action", ""))
+    entered: Optional[str] = None
+    try:
+        if action == "save":
+            entered = str(form.get("content", ""))
+            await asyncio.to_thread(AEOZDASH_CONFIG.replace, entered)
+            card = AEOZdashConfigCard(notice=tr("Saved: AEOZdash uses the new settings now."))
+        elif action == "upload":
+            upload = form.get("file")
+            content = (
+                await upload.read(CONFIG_MAX_BYTES + 1) if isinstance(upload, UploadFile) else b""
+            )
+            await asyncio.to_thread(AEOZDASH_CONFIG.replace, content)
+            card = AEOZdashConfigCard(notice=tr("Uploaded: AEOZdash uses the new settings now."))
+        elif action == "reset":
+            await asyncio.to_thread(AEOZDASH_CONFIG.reset)
+            card = AEOZdashConfigCard(notice=tr("Reset: AEOZdash uses its defaults now."))
+        else:
+            card = AEOZdashConfigCard()
+    except AEOZdashConfigError as e:
+        logger.warning(f"AEOZdash configuration not changed: {e}")
+        card = AEOZdashConfigCard(error=error_text(e), entered=entered)
+    return HTMLResponse(to_xml(card))
+
+
+app.add_route(Route(AEOZDASH_CONFIG_ROUTE, post_aeozdash_config, methods=["POST"]))
 app.add_route(Route("/aeozdash/translations", post_aeozdash_translations, methods=["POST"]))
 app.add_route(
     Route(

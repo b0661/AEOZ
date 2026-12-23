@@ -37,6 +37,10 @@ from monsterui.franken import (
 )
 
 from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
+from aeoz.applications.aeozdash.aeozdashconfig import (
+    AEOZDASH_CONFIG,
+    AEOZdashConfigError,
+)
 from aeoz.applications.aeozdash.aeozdashsettings import (
     AEOZDASH_ALIAS_MAX_LEN,
     AEOZDASH_LINE_WIDTH_MAX,
@@ -255,7 +259,7 @@ def tooltip_text(text: str) -> str:
 
 
 # Visibility, aliases, colors and styles ("line" or "bar") of the solution columns chosen
-# by the user are stored in the EOS configuration (applications/aeozdash/plan). The EMS plan commands
+# by the user are stored in the AEOZdash configuration (plan, ADR 0022). The EMS plan commands
 # (operation modes) are stored under mode keys ("mode_SELF_CONSUMPTION"): they apply to
 # the plan timeline and to the operation mode factor columns of all devices in the
 # solution chart.
@@ -267,7 +271,7 @@ class PlanView:
     """What one request of the Plan page shows, besides the data of the AEOZ application.
 
     Attributes:
-        settings: Plan page settings of the configuration.
+        settings: Plan page settings of the AEOZdash configuration.
         open_sections: Ids of the open collapsible elements (marked with data-keep-open);
             their open state is sent with every action so they stay open when the page is
             rendered again.
@@ -438,23 +442,21 @@ def plan_hx_vals(**vals: str) -> str:
     )
 
 
-def plan_settings(config: Optional[SettingsEOS]) -> AEOZdashPlanSettings:
-    """Plan page settings from the EOS configuration, defaults if there are none."""
-    if config is None or config.applications is None:
-        return AEOZdashPlanSettings()
-    return config.applications.aeozdash.plan
+def plan_settings() -> AEOZdashPlanSettings:
+    """Plan page settings of the AEOZdash configuration, the defaults if there are none."""
+    return AEOZDASH_CONFIG.current().plan
 
 
-def plan_settings_put(aeoz: AeozClient, key: str, value: Any) -> Optional[SettingsEOS]:
-    """Store a plan page setting in the EOS configuration (applications/aeozdash/plan/<key>).
+def plan_settings_put(key: str, value: Any) -> Optional[AEOZdashPlanSettings]:
+    """Store a plan page setting in the AEOZdash configuration (``plan/<key>``).
 
     Returns:
-        The configuration after the change, so the setting applies at once; None if it could
-        not be stored.
+        The plan page settings after the change, so the setting applies at once; None if it
+        could not be stored.
     """
     try:
-        return aeoz.set_config(f"applications/aeozdash/plan/{key}", value)
-    except AeozClientError as e:
+        return AEOZDASH_CONFIG.set_value(f"plan/{key}", value).plan
+    except AEOZdashConfigError as e:
         logger.warning(f"Can not store plan setting {key}: {e}")
         return None
 
@@ -807,17 +809,16 @@ def validate_source(source: ColumnDataSource, x_col: str = "date_time") -> None:
 
 
 def solution_settings_action(
-    aeoz: AeozClient, data: dict, settings: AEOZdashPlanSettings
-) -> Optional[SettingsEOS]:
+    data: dict, settings: AEOZdashPlanSettings
+) -> Optional[AEOZdashPlanSettings]:
     """Store a setting changed with the controls of a solution column or command.
 
     Args:
-        aeoz: Client of the AEOZ application.
         data: The action and its values.
         settings: Plan page settings before the change.
 
     Returns:
-        The configuration after the change; None if nothing was changed.
+        The plan page settings after the change; None if nothing was changed.
     """
     action = data.get("action", None)
     col = data.get("renderer", None)
@@ -825,37 +826,35 @@ def solution_settings_action(
         return None
     if action == "visible":
         return plan_settings_put(
-            aeoz, "visible", {**settings.visible, col: bool(data.get(f"{col}-visible", False))}
+            "visible", {**settings.visible, col: bool(data.get(f"{col}-visible", False))}
         )
     elif action == "color":
         color = str(data.get("color", ""))
         if HEX_COLOR_RE.match(color):
-            return plan_settings_put(aeoz, "color", {**settings.color, col: color.upper()})
+            return plan_settings_put("color", {**settings.color, col: color.upper()})
     elif action == "style":
         style = str(data.get("style", ""))
         if style in ("line", "bar"):
-            return plan_settings_put(aeoz, "style", {**settings.style, col: style})
+            return plan_settings_put("style", {**settings.style, col: style})
     elif action == "width":
         try:
             width = int(data.get("width", 0))
         except (TypeError, ValueError):
             width = 0
         if width in SOLUTION_LINE_WIDTHS:
-            return plan_settings_put(aeoz, "width", {**settings.width, col: width})
+            return plan_settings_put("width", {**settings.width, col: width})
     elif action == "dash":
         dash = str(data.get("dash", ""))
         if dash in SOLUTION_LINE_DASHES:
-            return plan_settings_put(aeoz, "line_dash", {**settings.line_dash, col: dash})
+            return plan_settings_put("line_dash", {**settings.line_dash, col: dash})
     elif action == "alias":
         alias = alias_clean(str(data.get("alias", "")))
         aliases = {k: v for k, v in settings.alias.items() if k != col}
         if alias:
             aliases[col] = alias
-        return plan_settings_put(aeoz, "alias", aliases)
+        return plan_settings_put("alias", aliases)
     elif action == "reset":
-        return plan_settings_put(
-            aeoz, "color", {k: v for k, v in settings.color.items() if k != col}
-        )
+        return plan_settings_put("color", {k: v for k, v in settings.color.items() if k != col})
     return None
 
 
@@ -2235,8 +2234,8 @@ def Plan(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
         message = tr("Can not read from {url}: {error}", url=aeoz.base_url, error=e)
         return Div(Error(message), preparation_log_card(None), cls="space-y-4")
     config = snapshot.config
-    settings = plan_settings(config)
-    changed: Optional[SettingsEOS] = None
+    settings = plan_settings()
+    changed: Optional[AEOZdashPlanSettings] = None
 
     # Device alias changed in the plan settings menu
     if data and data.get("category", None) == "device_alias" and data.get("action") == "alias":
@@ -2249,22 +2248,21 @@ def Plan(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
             aliases = {k: v for k, v in settings.device_alias.items() if k != device_id}
             if alias and alias != device_id:
                 aliases[device_id] = alias
-            changed = plan_settings_put(aeoz, "device_alias", aliases)
+            changed = plan_settings_put("device_alias", aliases)
 
     # Setting of a solution column or command changed
     if data and data.get("category", None) == "solution":
-        changed = solution_settings_action(aeoz, data, settings)
+        changed = solution_settings_action(data, settings)
 
     # Option changed in a gear menu
     if data and data.get("category", None) == "plan_option":
         option = str(data.get("option", ""))
         if option in PLAN_OPTIONS:
-            changed = plan_settings_put(aeoz, option, bool(data.get(option, False)))
+            changed = plan_settings_put(option, bool(data.get(option, False)))
 
-    # The changed configuration applies at once
+    # The changed settings apply at once
     if changed is not None:
-        config = changed
-        settings = plan_settings(config)
+        settings = changed
     view = PlanView(settings=settings, open_sections=frozenset(open_sections))
 
     rows = [

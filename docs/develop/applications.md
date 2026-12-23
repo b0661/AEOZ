@@ -11,8 +11,11 @@ AEOZ ships two applications (see ADR 0017):
 | AEOZ application (`aeoz.applications.aeoz.main`) | AEOZdash (`aeoz.applications.aeozdash.main`) | Docker image, Home Assistant add-on, `make run` | `server/aeoz`, `server/aeozdash` |
 <!-- pyml enable line-length -->
 
-The AEOZ application serves the EOS REST API and starts AEOZdash. The settings of the
-applications that are not server settings are in `applications/aeoz` and `applications/aeozdash`.
+The AEOZ application serves the EOS REST API and starts AEOZdash. The settings of the AEOZ
+application that are not server settings are in `applications/aeoz`. AEOZdash keeps the settings
+only it uses itself, in the AEOZdash configuration (`AEOZdash.config.json` in its user data
+directory, ADR 0022); its server settings stay in `server/aeozdash`, which the AEOZ application
+needs to start it.
 The EOS server and EOSdash of the parent project Akkudoktor-EOS are not part of AEOZ.
 
 ## AEOZ application and AEOZdash

@@ -291,18 +291,22 @@ def is_finalize(request):
 def aeozdash_user_data_directory(
     tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch
 ) -> Iterator[Path]:
-    """Keep the user data of AEOZdash, e.g. user translation catalogues, out of the real one.
+    """Keep the user data of AEOZdash out of the real one.
 
-    The directory is a fresh path per test; it is created only by the code that writes to it.
+    The user translation catalogues and the AEOZdash configuration live there. The directory is
+    a fresh path per test; it is created only by the code that writes to it.
     """
     from aeoz.applications.aeozdash import context
+    from aeoz.applications.aeozdash.aeozdashconfig import AEOZDASH_CONFIG
     from aeoz.applications.aeozdash.translation import CATALOGUES
 
     directory = tmp_path_factory.getbasetemp() / "aeozdash-user" / uuid.uuid4().hex
     monkeypatch.setattr(context, "user_data_directory", directory)
     CATALOGUES.changed()
+    AEOZDASH_CONFIG.changed()
     yield directory
     CATALOGUES.changed()
+    AEOZDASH_CONFIG.changed()
 
 
 @pytest.fixture(autouse=True)

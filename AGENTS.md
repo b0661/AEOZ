@@ -62,7 +62,7 @@ Detailed rules live in `ai/skills/`. Load the relevant skill for the task:
 
 | Skill | Load when |
 |---|---|
-| `ai/skills/application-configuration/SKILL.md` | Config, Pydantic models, defaults |
+| `ai/skills/application-configuration/SKILL.md` | Config, Pydantic models, defaults; AEOZ or AEOZdash configuration |
 | `ai/skills/backport-to-parent/SKILL.md` | Backport selected functionality and changes from AEOZ to its parent project (Akkudoktor-EOS) |
 | `ai/skills/commit-messages/SKILL.md` | Creating/checking commit messages |
 | `ai/skills/device-controller/SKILL.md` | Adding or changing a device controller: settings, device page, diagnostics tool, AEOZdash view |

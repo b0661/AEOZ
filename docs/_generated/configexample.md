@@ -31,22 +31,7 @@
            }
        },
        "applications": {
-           "aeoz": {},
-           "aeozdash": {
-               "plan": {
-                   "visible": {},
-                   "alias": {},
-                   "color": {},
-                   "style": {},
-                   "width": {},
-                   "line_dash": {},
-                   "device_alias": {},
-                   "plan_table_open": false,
-                   "energy_kwh": true,
-                   "factor_percent": true,
-                   "price_minor_unit": true
-               }
-           }
+           "aeoz": {}
        },
        "cache": {
            "subpath": "cache",

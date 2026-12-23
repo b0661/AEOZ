@@ -61,13 +61,18 @@ class TestOutdatedEnvironmentVariables:
             f"Environment variable '{old}' is ignored: its setting moved, use '{new}' instead."
         ]
 
-    def test_variable_below_a_moved_section(self) -> None:
-        messages = outdated_environment_variables(
-            {"AEOZ_EOSDASH__PLAN__PLAN_TABLE_OPEN": "true"}, SettingsEOS
-        )
+    @pytest.mark.parametrize(
+        "variable",
+        [
+            "AEOZ_EOSDASH__PLAN__PLAN_TABLE_OPEN",
+            "AEOZ_APPLICATIONS__AEOZDASH__PLAN__PLAN_TABLE_OPEN",
+        ],
+    )
+    def test_variable_of_the_plan_page_settings(self, variable: str) -> None:
+        """AEOZdash keeps its plan page settings itself (ADR 0022): no variable sets them."""
+        messages = outdated_environment_variables({variable: "true"}, SettingsEOS)
         assert messages == [
-            "Environment variable 'AEOZ_EOSDASH__PLAN__PLAN_TABLE_OPEN' is ignored: its setting "
-            "moved, use 'AEOZ_APPLICATIONS__AEOZDASH__PLAN__PLAN_TABLE_OPEN' instead."
+            f"Environment variable '{variable}' is ignored: its setting was removed."
         ]
 
     def test_removed_setting(self) -> None:

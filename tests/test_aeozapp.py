@@ -48,17 +48,16 @@ class TestAeozHealth:
 class TestAeozApplicationsConfig:
     """The ``applications`` configuration section through the AEOZ application REST API."""
 
-    def test_aeozdash_plan_settings_roundtrip(self, aeoz_client, config_eos):
-        """AEOZdash stores its plan page settings at applications/aeozdash/plan."""
+    def test_no_aeozdash_settings(self, aeoz_client):
+        """AEOZdash keeps its settings itself (ADR 0022): the AEOZ application has none of them."""
         response = aeoz_client.put(
             "/v1/config/applications/aeozdash/plan/plan_table_open", json=True
         )
-        assert response.status_code == HTTPStatus.OK
+        assert response.status_code != HTTPStatus.OK
 
         response = aeoz_client.get("/v1/config")
         assert response.status_code == HTTPStatus.OK
-        assert response.json()["applications"]["aeozdash"]["plan"]["plan_table_open"] is True
-        assert config_eos.applications.aeozdash.plan.plan_table_open is True
+        assert "aeozdash" not in response.json()["applications"]
 
 
 class TestAeozdashRedirect:

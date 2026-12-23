@@ -1,4 +1,4 @@
-"""Tests for the AEOZdash settings in the EOS configuration (applications/aeozdash/plan)."""
+"""Tests for the Plan page settings in the AEOZdash configuration (ADR 0022)."""
 
 import re
 from typing import Optional
@@ -9,11 +9,11 @@ from fasthtml.common import to_xml
 
 from aeoz.applications.aeozdash import plan
 from aeoz.applications.aeozdash.aeozclient import AeozClient
+from aeoz.applications.aeozdash.aeozdashconfig import AEOZDASH_CONFIG, config_file
 from aeoz.applications.aeozdash.aeozdashsettings import (
-    AEOZdashCommonSettings,
     AEOZdashPlanSettings,
+    AEOZdashSettings,
 )
-from aeoz.applications.applicationsettings import ApplicationsCommonSettings
 from aeoz.config.config import SettingsEOS
 from aeoz.core.emplan import EnergyManagementPlan
 from aeoz.core.pydantic import BaseModel, PydanticDateTimeDataFrame, ValidationError
@@ -22,7 +22,6 @@ from aeoz.optimization.preparationlog import NO_PREPARATION_LOG_TITLE
 from aeoz.utils.datetimeutil import to_datetime
 
 SERVER = "http://127.0.0.1:8603"
-AEOZ = AeozClient("127.0.0.1", 8603, MagicMock())
 
 
 class TestAEOZdashPlanSettings:
@@ -35,7 +34,7 @@ class TestAEOZdashPlanSettings:
         assert settings.energy_kwh is True
         assert settings.factor_percent is True
         assert settings.price_minor_unit is True
-        assert AEOZdashCommonSettings().plan.model_dump() == settings.model_dump()
+        assert AEOZdashSettings().plan.model_dump() == settings.model_dump()
 
     def test_valid_values(self):
         settings = AEOZdashPlanSettings(
@@ -65,60 +64,40 @@ class TestAEOZdashPlanSettings:
         with pytest.raises(ValidationError):
             AEOZdashPlanSettings(**{field: value})
 
+    def test_unknown_setting_is_refused(self):
+        with pytest.raises(ValidationError):
+            AEOZdashPlanSettings.model_validate({"colour": {}})
 
-class TestAEOZdashConfig:
-    def test_config_has_aeozdash_section(self, config_eos):
-        assert config_eos.applications.aeozdash.plan.model_dump() == AEOZdashPlanSettings().model_dump()
 
-    def test_set_nested_value(self, config_eos):
-        config_eos.set_nested_value("applications/aeozdash/plan/color", {"battery1_soc_factor": "#FF0000"})
-        config_eos.set_nested_value("applications/aeozdash/plan/price_minor_unit", False)
-        assert config_eos.applications.aeozdash.plan.color == {"battery1_soc_factor": "#FF0000"}
-        assert config_eos.applications.aeozdash.plan.price_minor_unit is False
-        with pytest.raises(ValueError):
-            config_eos.set_nested_value("applications/aeozdash/plan/color", {"battery1_soc_factor": "red"})
-
-    def test_merge_settings_from_dict(self, config_eos):
-        config_eos.merge_settings_from_dict(
-            {"applications": {"aeozdash": {"plan": {"device_alias": {"battery1": "House battery"}}}}}
-        )
-        assert config_eos.applications.aeozdash.plan.device_alias == {"battery1": "House battery"}
-        # Other plan settings keep their defaults
-        assert config_eos.applications.aeozdash.plan.energy_kwh is True
+class TestAEOZConfigurationHasNoAEOZdashSettings:
+    def test_no_aeozdash_section(self, config_eos):
+        """The AEOZ application holds no settings of AEOZdash (ADR 0022)."""
+        assert "aeozdash" not in config_eos.applications.model_dump()
 
 
 @pytest.fixture
-def plan_settings_config() -> SettingsEOS:
-    """EOS configuration with plan page settings."""
-    return SettingsEOS(
-        applications=ApplicationsCommonSettings(
-            aeozdash=AEOZdashCommonSettings(
-                plan=AEOZdashPlanSettings(
-                    color={"battery1_soc_factor": "#00FF00"},
-                    alias={"mode_IDLE": "Idle"},
-                    device_alias={"battery1": "House battery"},
-                    price_minor_unit=False,
-                )
-            )
-        )
+def plan_settings_stored() -> AEOZdashPlanSettings:
+    """Plan page settings stored in the AEOZdash configuration."""
+    AEOZDASH_CONFIG.set_value(
+        "plan",
+        {
+            "color": {"battery1_soc_factor": "#00FF00"},
+            "alias": {"mode_IDLE": "Idle"},
+            "device_alias": {"battery1": "House battery"},
+            "price_minor_unit": False,
+        },
     )
-
-
-def put_response(config: SettingsEOS) -> MagicMock:
-    """Response of EOS to a configuration update."""
-    response = MagicMock(status_code=200)
-    response.json.return_value = config.model_dump(mode="json")
-    return response
+    return plan.plan_settings()
 
 
 class TestPlanSettings:
-    def test_defaults_without_config(self):
-        settings = plan.plan_settings(None)
+    def test_defaults_without_a_file(self):
+        settings = plan.plan_settings()
         assert settings.model_dump() == AEOZdashPlanSettings().model_dump()
         assert plan.plan_option("price_minor_unit", settings) is True
 
-    def test_settings_from_config(self, plan_settings_config):
-        settings = plan.plan_settings(plan_settings_config)
+    def test_settings_from_the_aeozdash_configuration(self, plan_settings_stored):
+        settings = plan_settings_stored
         assert plan.solution_column_color("battery1_soc_factor", settings) == "#00FF00"
         assert plan.plan_mode_label("IDLE", settings) == "Idle"
         assert plan.device_alias("battery1", settings) == "House battery"
@@ -130,29 +109,25 @@ class TestPlanSettings:
         assert plan.plan_option("price_minor_unit", settings) is False
         assert plan.plan_option("energy_kwh", settings) is True
 
-    def test_put_returns_the_changed_config(self, plan_settings_config):
-        updated = plan_settings_config.model_copy(deep=True)
-        updated.applications.aeozdash.plan.price_minor_unit = True
-        transport = MagicMock()
-        transport.request.return_value = put_response(updated)
-        changed = plan.plan_settings_put(
-            AeozClient("127.0.0.1", 8603, transport), "price_minor_unit", True
-        )
-        transport.request.assert_called_once_with(
-            "PUT",
-            f"{SERVER}/v1/config/applications/aeozdash/plan/price_minor_unit",
-            timeout=10,
-            json=True,
-        )
-        assert plan.plan_option("price_minor_unit", plan.plan_settings(changed)) is True
+    def test_put_stores_and_returns_the_changed_settings(self, plan_settings_stored):
+        changed = plan.plan_settings_put("price_minor_unit", True)
 
-    def test_put_failure_changes_nothing(self, plan_settings_config):
-        transport = MagicMock()
-        transport.request.side_effect = OSError("no connection")
-        assert (
-            plan.plan_settings_put(AeozClient("127.0.0.1", 8603, transport), "price_minor_unit", True)
-            is None
-        )
+        assert changed is not None
+        assert plan.plan_option("price_minor_unit", changed) is True
+        assert plan.plan_option("price_minor_unit", plan.plan_settings()) is True
+        assert '"price_minor_unit"' not in config_file().read_text()  # back to the default
+        assert changed.device_alias == {"battery1": "House battery"}
+
+    def test_put_failure_changes_nothing(self, plan_settings_stored):
+        with patch(
+            "aeoz.applications.aeozdash.aeozdashconfig.write_atomic", side_effect=OSError("full")
+        ):
+            assert plan.plan_settings_put("price_minor_unit", True) is None
+        assert plan.plan_option("price_minor_unit", plan.plan_settings()) is False
+
+    def test_put_of_an_invalid_value_changes_nothing(self, plan_settings_stored):
+        assert plan.plan_settings_put("color", {"load": "red"}) is None
+        assert plan.plan_settings().color == {"battery1_soc_factor": "#00FF00"}
 
     @pytest.mark.parametrize(
         "data, key, value",
@@ -176,10 +151,10 @@ class TestPlanSettings:
             ({"action": "alias", "renderer": "mode_IDLE", "alias": ""}, "alias", {}),
         ],
     )
-    def test_solution_settings_action(self, plan_settings_config, data, key, value):
+    def test_solution_settings_action(self, plan_settings_stored, data, key, value):
         with patch.object(plan, "plan_settings_put") as put:
-            plan.solution_settings_action(AEOZ, data, plan.plan_settings(plan_settings_config))
-        put.assert_called_once_with(AEOZ, key, value)
+            plan.solution_settings_action(data, plan_settings_stored)
+        put.assert_called_once_with(key, value)
 
     @pytest.mark.parametrize(
         "data",
@@ -191,10 +166,20 @@ class TestPlanSettings:
             {"action": "color", "color": "#ABCDEF"},
         ],
     )
-    def test_solution_settings_action_invalid(self, plan_settings_config, data):
+    def test_solution_settings_action_invalid(self, plan_settings_stored, data):
         with patch.object(plan, "plan_settings_put") as put:
-            plan.solution_settings_action(AEOZ, data, plan.plan_settings(plan_settings_config))
+            plan.solution_settings_action(data, plan_settings_stored)
         put.assert_not_called()
+
+    def test_plan_page_option_is_stored_and_shown_at_once(self):
+        """A gear menu option of the Plan page is stored in the AEOZdash configuration."""
+        transport, _, _ = _plan_transport(_health(GENERATED_AT))
+        aeoz = AeozClient("127.0.0.1", 8603, transport)
+
+        to_xml(plan.Plan(aeoz, {"category": "plan_option", "option": "plan_table_open", "plan_table_open": "true"}))
+
+        assert plan.plan_settings().plan_table_open is True
+        assert all(call.args[0] == "GET" for call in transport.request.call_args_list)
 
 
 class TestCurrencyMinorUnit:

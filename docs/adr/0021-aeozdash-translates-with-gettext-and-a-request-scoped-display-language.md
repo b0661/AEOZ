@@ -55,5 +55,6 @@ the sentences of the readiness check. AEOZdash ports the feature with a differen
   extraction finds them without the core importing AEOZdash.
 - A saved translation is shown to every visitor of that AEOZdash in that language, also before
   it is reviewed; a text marked as needing a check is not shown.
-- AEOZdash has a user data directory of its own. Further user data of AEOZdash, e.g. the display
-  preferences of the Plan page, move there ([#83](https://github.com/b0661/AEOZ/issues/83)).
+- AEOZdash has a user data directory of its own. It also holds the AEOZdash configuration with
+  the display settings of the Plan page (ADR 0022, [#83](https://github.com/b0661/AEOZ/issues/83));
+  the Admin page shows both in its category "AEOZdash configuration".

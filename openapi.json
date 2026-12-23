@@ -8,7 +8,7 @@
       "name": "Apache 2.0",
       "url": "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
-    "version": "v0.4.0.dev2612231247273942"
+    "version": "v0.4.0.dev2612231230502436"
   },
   "paths": {
     "/v1/measurement/battery-capacity/{battery_id}": {
@@ -9309,6 +9309,17 @@
               "OPTIMIZATION"
             ]
           },
+          "run_log_keep": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Run Log Keep",
+            "description": "Number of run logs kept in the run-logs directory of the data output path. The run log of a run that failed, was aborted or had an error is saved; 0 = none, the latest run log stays available in memory only.",
+            "default": 10,
+            "examples": [
+              10
+            ]
+          },
           "notify_url": {
             "anyOf": [
               {
@@ -9355,6 +9366,17 @@
             "description": "Energy management mode [DISABLED | PREDICTION | OPTIMIZATION]. Defaults to DISABLED.",
             "examples": [
               "OPTIMIZATION"
+            ]
+          },
+          "run_log_keep": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Run Log Keep",
+            "description": "Number of run logs kept in the run-logs directory of the data output path. The run log of a run that failed, was aborted or had an error is saved; 0 = none, the latest run log stays available in memory only.",
+            "default": 10,
+            "examples": [
+              10
             ]
           },
           "notify_url": {

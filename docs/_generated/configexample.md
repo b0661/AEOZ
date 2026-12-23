@@ -265,6 +265,7 @@
            "startup_delay": 5.0,
            "interval": 300.0,
            "mode": "OPTIMIZATION",
+           "run_log_keep": 10,
            "notify_url": null
        },
        "feedintariff": {

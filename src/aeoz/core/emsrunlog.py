@@ -25,7 +25,12 @@ IDs, ...) and masks the values of secret settings.
 - Code that catches an exception that stops a part of the run calls ``report_run_failure()``:
   the application log gets the traceback, the run log the failure.
 - The energy management opens the log of a run with ``collect_run_issues()``, enters each
-  stage with ``RunLog.begin_stage()`` and closes the log with ``RunLog.close()``.
+  stage with ``RunLog.begin_stage()``, closes the log with ``RunLog.close()`` and saves it with
+  ``save_run_log()``.
+
+Every run log stays in memory until the next run replaces it. The log of a run that failed,
+was aborted or had an error is also saved to ``<data output path>/run-logs/<run_id>.json``
+(directory readable by its owner only); the newest ``ems.run_log_keep`` saved logs are kept.
 """
 
 import platform
@@ -36,6 +41,8 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from pathlib import Path
+from stat import S_ISREG
+from tempfile import NamedTemporaryFile
 from traceback import walk_tb
 from typing import TYPE_CHECKING, Any, Literal, Optional
 from uuid import UUID, uuid4
@@ -78,6 +85,9 @@ MAX_ISSUES = 100
 MAX_FAILURES = 10
 MAX_EXCEPTIONS = 10
 MAX_FRAMES = 50
+
+# Directory of the saved run logs, below the data output path.
+RUN_LOG_DIRECTORY = "run-logs"
 
 # Replacement of a secret in the texts of an entry.
 MASK = "***"
@@ -789,3 +799,170 @@ def collect_run_issues(log: RunLog) -> Iterator[RunLog]:
                 logger.remove(sink_id)
             except ValueError:
                 pass
+
+
+class RunLogSummary(PydanticBaseModel):
+    """What a list of saved run logs tells of each run."""
+
+    run_id: UUID = Field(json_schema_extra={"description": "Identifier of the run."})
+    mode: Optional[EnergyManagementMode] = Field(
+        default=None,
+        json_schema_extra={"description": "Energy management mode of the run."},
+    )
+    algorithm: Optional[str] = Field(
+        default=None,
+        json_schema_extra={"description": "Optimization algorithm of the run, if any."},
+    )
+    start_datetime: DateTime = Field(json_schema_extra={"description": "Start of the run."})
+    end_datetime: Optional[DateTime] = Field(
+        default=None, json_schema_extra={"description": "End of the run."}
+    )
+    outcome: RunOutcome = Field(json_schema_extra={"description": "Outcome of the run."})
+    errors: int = Field(json_schema_extra={"description": "Number of ERROR issues listed."})
+    warnings: int = Field(json_schema_extra={"description": "Number of WARNING issues listed."})
+
+    @classmethod
+    def of(cls, log: RunLog) -> "RunLogSummary":
+        """The summary of a run log."""
+        return cls(
+            run_id=log.run_id,
+            mode=log.mode,
+            algorithm=log.algorithm,
+            start_datetime=log.start_datetime,
+            end_datetime=log.end_datetime,
+            outcome=log.outcome,
+            errors=log.errors,
+            warnings=log.warnings,
+        )
+
+
+def needs_saving(log: RunLog) -> bool:
+    """Whether a run log is saved: its run failed, was aborted or had an error.
+
+    Args:
+        log: A closed run log.
+
+    Returns:
+        True if the run log is to be saved.
+    """
+    return log.outcome in ("failed", "aborted") or log.errors > 0
+
+
+def run_log_directory(output: Optional[Path]) -> Path:
+    """The directory of the saved run logs; not created.
+
+    Args:
+        output: The data output path of the configuration.
+
+    Returns:
+        The run log directory below the data output path.
+
+    Raises:
+        FileNotFoundError: If no data output path is configured.
+        OSError: If the run log directory is a symbolic link.
+    """
+    if output is None:
+        raise FileNotFoundError("No data output path configured")
+    directory = Path(output) / RUN_LOG_DIRECTORY
+    if directory.is_symlink():
+        raise OSError("Run log directory is a symbolic link")
+    return directory
+
+
+def _saved_files(directory: Path) -> list[Path]:
+    """The saved run log files of a directory, newest first."""
+    files = []
+    for entry in directory.glob("*.json"):
+        try:
+            if str(UUID(entry.stem)) != entry.stem:
+                continue
+        except ValueError:
+            continue
+        if S_ISREG(entry.lstat().st_mode):
+            files.append(entry)
+    files.sort(key=lambda path: path.stat().st_mtime_ns, reverse=True)
+    return files
+
+
+def save_run_log(log: RunLog, output: Optional[Path], keep: int) -> Optional[Path]:
+    """Save a closed run log if it needs saving, and keep the newest ``keep``. Never raises.
+
+    The file is written to a temporary file and moved into place, so a reader never sees a
+    partial log. A log that cannot be saved stays in memory; the problem is logged as a
+    warning.
+
+    Args:
+        log: A closed run log.
+        output: The data output path of the configuration.
+        keep: The number of saved run logs to keep; 0 saves none.
+
+    Returns:
+        The path of the saved file, or None if the log was not saved.
+    """
+    if keep <= 0 or not needs_saving(log):
+        return None
+    try:
+        directory = run_log_directory(output)
+        directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+        path = directory / f"{log.run_id}.json"
+        stream = NamedTemporaryFile(
+            "w", dir=directory, prefix=".", suffix=".tmp", encoding="utf-8", delete=False
+        )
+        temporary = Path(stream.name)
+        try:
+            with stream:
+                stream.write(log.model_dump_json(indent=2))
+            temporary.replace(path)
+        finally:
+            temporary.unlink(missing_ok=True)
+    except Exception as exc:  # recording never fails the run
+        logger.warning("Run log {} not saved: {}", log.run_id, exc)
+        return None
+    try:
+        for old in _saved_files(directory)[keep:]:
+            old.unlink()
+    except OSError as exc:
+        logger.warning("Old run logs not removed: {}", exc)
+    return path
+
+
+def load_run_log(output: Optional[Path], run_id: UUID) -> bytes:
+    """Read a saved run log exactly as it was written.
+
+    Args:
+        output: The data output path of the configuration.
+        run_id: The identifier of the run.
+
+    Returns:
+        The JSON text of the run log.
+
+    Raises:
+        FileNotFoundError: If no run log of the run is saved.
+        OSError: If the run log cannot be read.
+    """
+    path = run_log_directory(output) / f"{run_id}.json"
+    if not S_ISREG(path.lstat().st_mode):
+        raise FileNotFoundError(f"No run log of run {run_id}")
+    return path.read_bytes()
+
+
+def list_run_logs(output: Optional[Path]) -> list[RunLogSummary]:
+    """The summaries of the saved run logs, newest first. Unreadable files are skipped.
+
+    Args:
+        output: The data output path of the configuration.
+
+    Returns:
+        The summaries; empty if no run log is saved or no data output path is configured.
+    """
+    try:
+        files = _saved_files(run_log_directory(output))
+    except OSError:
+        return []
+    summaries = []
+    for path in files:
+        try:
+            summaries.append(RunLogSummary.of(RunLog.model_validate_json(path.read_bytes())))
+        except Exception as exc:
+            logger.debug("Run log {} skipped: {}", path.name, exc)
+    return summaries

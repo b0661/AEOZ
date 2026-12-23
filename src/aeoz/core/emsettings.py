@@ -69,6 +69,20 @@ class EnergyManagementCommonSettings(SettingsBaseModel):
         },
     )
 
+    run_log_keep: int = Field(
+        default=10,
+        ge=0,
+        le=100,
+        json_schema_extra={
+            "description": (
+                "Number of run logs kept in the run-logs directory of the data output path. "
+                "The run log of a run that failed, was aborted or had an error is saved; "
+                "0 = none, the latest run log stays available in memory only."
+            ),
+            "examples": [10],
+        },
+    )
+
     notify_url: Optional[str] = Field(
         default=None,
         json_schema_extra={

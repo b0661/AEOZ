@@ -21,6 +21,7 @@ class LoadImportCommonSettings(SettingsBaseModel):
     import_file_path: Optional[Union[str, Path]] = Field(
         default=None,
         json_schema_extra={
+            "diagnostics": "omit",
             "description": "Path to the file to import load data from.",
             "examples": [None, "/path/to/yearly_load.json"],
         },
@@ -28,6 +29,7 @@ class LoadImportCommonSettings(SettingsBaseModel):
     import_json: Optional[str] = Field(
         default=None,
         json_schema_extra={
+            "diagnostics": "omit",
             "description": "JSON string, dictionary of load forecast value lists.",
             "examples": ['{"loadforecast_power_w": [676.71, 876.19, 527.13]}'],
         },

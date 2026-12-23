@@ -20,6 +20,7 @@ class ElecFeeImportCommonSettings(SettingsBaseModel):
     import_file_path: Optional[Union[str, Path]] = Field(
         default=None,
         json_schema_extra={
+            "diagnostics": "omit",
             "description": "Path to the file to import elecfee data from.",
             "examples": [None, "/path/to/prices.json"],
         },
@@ -28,6 +29,7 @@ class ElecFeeImportCommonSettings(SettingsBaseModel):
     import_json: Optional[str] = Field(
         default=None,
         json_schema_extra={
+            "diagnostics": "omit",
             "description": "JSON string, dictionary of electricity fee forecast value lists.",
             "examples": ['{"elecfee_consumption_amt_wh": [0.0003384, 0.0003318, 0.0003284]}'],
         },

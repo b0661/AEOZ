@@ -93,7 +93,7 @@ class HeatPumpOperatingPoint(HeatPumpModel):
     thermal_power_w: FiniteNumber = Field(gt=0)
     electric_power_w: FiniteNumber = Field(gt=0)
     point_id: Identifier
-    source: Identifier
+    source: Identifier = Field(json_schema_extra={"diagnostics": "omit"})
     quality_flags: tuple[str, ...] = ()
 
     @model_validator(mode="after")
@@ -107,11 +107,13 @@ class HeatPumpOperatingPoint(HeatPumpModel):
 class HeatPumpProvenance(HeatPumpModel):
     """Declared evidence and rating limitations, not an automatic verification."""
 
-    source: Identifier
+    source: Identifier = Field(json_schema_extra={"diagnostics": "omit"})
     quality: Literal["unverified_html", "user_supplied", "manufacturer_documented", "measured"]
-    source_sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
+    source_sha256: str | None = Field(
+        default=None, pattern=r"^[a-f0-9]{64}$", json_schema_extra={"diagnostics": "omit"}
+    )
     electric_power_basis: Literal["total_system", "compressor_only", "unspecified"] = "unspecified"
-    assumptions: tuple[str, ...] = ()
+    assumptions: tuple[str, ...] = Field(default=(), json_schema_extra={"diagnostics": "omit"})
 
 
 class HeatPumpProfile(HeatPumpModel):

@@ -57,6 +57,7 @@ class ElecPriceEnergyChartsCommonSettings(SettingsBaseModel):
     bidding_zone: EnergyChartsBiddingZones = Field(
         default=EnergyChartsBiddingZones.DE_LU,
         json_schema_extra={
+            "diagnostics": "omit",
             "description": (
                 "Bidding Zone: 'AT', 'BE', 'CH', 'CZ', 'DE-LU', 'DE-AT-LU', 'DK1', 'DK2', 'FR', "
                 "'HU', 'IT-NORTH', 'NL', 'NO2', 'PL', 'SE4' or 'SI'"

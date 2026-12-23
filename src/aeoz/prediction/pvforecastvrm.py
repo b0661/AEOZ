@@ -33,7 +33,12 @@ class PVForecastVrmCommonSettings(SettingsBaseModel):
         },
     )
     site_id: int = Field(
-        default=12345, json_schema_extra={"description": "VRM-Installation-ID", "examples": [12345]}
+        default=12345,
+        json_schema_extra={
+            "diagnostics": "omit",
+            "description": "VRM-Installation-ID",
+            "examples": [12345],
+        },
     )
 
 

@@ -47,6 +47,7 @@ class PVForecastSolcastCommonSettings(SettingsBaseModel):
     site_id: str = Field(
         default="",
         json_schema_extra={
+            "diagnostics": "omit",
             "description": "Solcast rooftop site (resource) id. Required.",
             "examples": ["abcd-1234-efgh-5678"],
         },

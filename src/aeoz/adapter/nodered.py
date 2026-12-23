@@ -34,6 +34,7 @@ class NodeREDAdapterCommonSettings(SettingsBaseModel):
     host: Optional[str] = Field(
         default=get_default_host(),
         json_schema_extra={
+            "diagnostics": "omit",
             "description": "Node-RED server IP address. Defaults to 127.0.0.1.",
             "examples": ["127.0.0.1", "localhost"],
         },
@@ -41,6 +42,7 @@ class NodeREDAdapterCommonSettings(SettingsBaseModel):
     port: Optional[int] = Field(
         default=1880,
         json_schema_extra={
+            "diagnostics": "omit",
             "description": "Node-RED server IP port number. Defaults to 1880.",
             "examples": [
                 1880,

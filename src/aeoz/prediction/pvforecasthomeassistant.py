@@ -21,6 +21,7 @@ class PVForecastHomeAssistantCommonSettings(SettingsBaseModel):
     entity_id: str = Field(
         default="sensor.pv_forecast",
         json_schema_extra={
+            "diagnostics": "omit",
             "description": "Home Assistant entity providing the PV forecast.",
             "examples": ["sensor.pv1_power_now"],
         },
@@ -56,6 +57,7 @@ class PVForecastHomeAssistantCommonSettings(SettingsBaseModel):
     base_url: Optional[str] = Field(
         default=None,
         json_schema_extra={
+            "diagnostics": "omit",
             "description": (
                 "Base URL of the Home Assistant instance. Only required when EOS is not "
                 "running as a Home Assistant add-on (no SUPERVISOR_TOKEN available)."

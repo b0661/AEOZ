@@ -55,6 +55,7 @@ class ElecPriceSMARDCommonSettings(SettingsBaseModel):
         default="DE",
         min_length=2,
         json_schema_extra={
+            "diagnostics": "omit",
             "description": "SMARD market region used in the chart-data endpoint.",
             "examples": ["DE"],
         },

@@ -22,6 +22,7 @@ class FeedInTariffImportCommonSettings(SettingsBaseModel):
     import_file_path: Optional[Union[str, Path]] = Field(
         default=None,
         json_schema_extra={
+            "diagnostics": "omit",
             "description": "Path to the file to import feed in tariff data from.",
             "examples": [None, "/path/to/feedintariff.json"],
         },
@@ -29,6 +30,7 @@ class FeedInTariffImportCommonSettings(SettingsBaseModel):
     import_json: Optional[str] = Field(
         default=None,
         json_schema_extra={
+            "diagnostics": "omit",
             "description": "JSON string, dictionary of feed in tariff forecast value lists.",
             "examples": ['{"fead_in_tariff_wh": [0.000078, 0.000078, 0.000023]}'],
         },

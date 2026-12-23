@@ -152,6 +152,7 @@ class AEOZdashServerSettings(SettingsBaseModel):
     host: str = Field(
         default=get_default_host(),
         json_schema_extra={
+            "diagnostics": "omit",
             "description": "AEOZdash IP address. Defaults to the IP address of the AEOZ application.",
             "examples": ["127.0.0.1", "localhost"],
         },
@@ -159,6 +160,7 @@ class AEOZdashServerSettings(SettingsBaseModel):
     port: int = Field(
         default=get_default_port() + 1,
         json_schema_extra={
+            "diagnostics": "omit",
             "description": "AEOZdash IP port number. Defaults to 8604.",
             "examples": [
                 8604,
@@ -168,6 +170,7 @@ class AEOZdashServerSettings(SettingsBaseModel):
     public_url: Optional[str] = Field(
         default=None,
         json_schema_extra={
+            "diagnostics": "omit",
             "description": (
                 "Public AEOZdash base URL for redirects and error-page links, "
                 "including an optional proxy path prefix. Set this for reverse proxies or mapped "

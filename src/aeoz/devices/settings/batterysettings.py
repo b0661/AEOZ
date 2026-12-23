@@ -295,6 +295,7 @@ class BatteriesCommonSettings(DevicesBaseSettings):
             "Last explicitly stored capacity estimate; does not override the "
             "effective nominal capacity."
         ),
+        json_schema_extra={"diagnostics": "omit"},
     )
 
     battery_profile: str = Field(

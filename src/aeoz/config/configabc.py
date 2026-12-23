@@ -224,6 +224,7 @@ class TimeWindow(SettingsBaseModel):
     locale: Optional[str] = Field(
         default=None,
         json_schema_extra={
+            "diagnostics": "omit",
             "description": (
                 "Locale used to parse weekday names in `day_of_week` when given as string. "
                 "If not set, Pendulum's default locale is used. "

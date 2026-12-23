@@ -23,6 +23,7 @@ class WeatherImportCommonSettings(SettingsBaseModel):
     import_file_path: Optional[Union[str, Path]] = Field(
         default=None,
         json_schema_extra={
+            "diagnostics": "omit",
             "description": "Path to the file to import weather data from.",
             "examples": [None, "/path/to/weather_data.json"],
         },
@@ -31,6 +32,7 @@ class WeatherImportCommonSettings(SettingsBaseModel):
     import_json: Optional[str] = Field(
         default=None,
         json_schema_extra={
+            "diagnostics": "omit",
             "description": "JSON string, dictionary of weather forecast value lists.",
             "examples": ['{"weather_temp_air": [18.3, 17.8, 16.9]}'],
         },

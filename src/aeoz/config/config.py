@@ -439,6 +439,7 @@ class GeneralSettings(SettingsBaseModel):
     data_folder_path: Path = Field(
         default_factory=default_data_folder_path,
         json_schema_extra={
+            "diagnostics": "omit",
             "description": "Path to EOS data folder.",
         },
     )
@@ -448,7 +449,10 @@ class GeneralSettings(SettingsBaseModel):
     data_output_subpath: Optional[Path] = Field(
         default="output",
         validate_default=True,
-        json_schema_extra={"description": "Sub-path for the EOS output data folder."},
+        json_schema_extra={
+            "diagnostics": "omit",
+            "description": "Sub-path for the EOS output data folder.",
+        },
     )
 
     latitude: Optional[float] = Field(
@@ -456,19 +460,24 @@ class GeneralSettings(SettingsBaseModel):
         ge=-90.0,
         le=90.0,
         json_schema_extra={
-            "description": "Latitude in decimal degrees between -90 and 90. North is positive (ISO 19115) (°)"
+            "diagnostics": "omit",
+            "description": "Latitude in decimal degrees between -90 and 90. North is positive (ISO 19115) (°)",
         },
     )
     longitude: Optional[float] = Field(
         default=13.405,
         ge=-180.0,
         le=180.0,
-        json_schema_extra={"description": "Longitude in decimal degrees within -180 to 180 (°)"},
+        json_schema_extra={
+            "diagnostics": "omit",
+            "description": "Longitude in decimal degrees within -180 to 180 (°)",
+        },
     )
 
     timezone_override: Optional[str] = Field(
         default=None,
         json_schema_extra={
+            "diagnostics": "omit",
             "description": (
                 "IANA timezone name, e.g. 'Europe/Berlin'. If set, 'timezone' is this "
                 "value instead of the timezone looked up from latitude and longitude, "

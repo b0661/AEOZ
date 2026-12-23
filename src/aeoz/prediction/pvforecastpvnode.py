@@ -52,6 +52,7 @@ class PVForecastPVNodeCommonSettings(SettingsBaseModel):
     site_id: Optional[str] = Field(
         default=None,
         json_schema_extra={
+            "diagnostics": "omit",
             "description": (
                 "pvnode.com site id of the saved plant ('Anlagen-ID'). When set, the "
                 "saved (possibly calibrated) site is used. Leave empty to send the "

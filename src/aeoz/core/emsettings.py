@@ -72,6 +72,7 @@ class EnergyManagementCommonSettings(SettingsBaseModel):
     notify_url: Optional[str] = Field(
         default=None,
         json_schema_extra={
+            "diagnostics": "omit",
             "description": (
                 "URL that receives an HTTP POST with a small JSON event after every "
                 "completed optimization, so a client can fetch the new solution right "

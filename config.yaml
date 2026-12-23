@@ -48,7 +48,6 @@ ports_description:
 # AEOZdash by ingress
 ingress: true
 ingress_port: 8604
-ingress_stream: true
 panel_icon: "mdi:web"
 
 # AEOZ uses several directories under /data - config, cache, output

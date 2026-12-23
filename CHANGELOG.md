@@ -269,6 +269,10 @@ a client or an automation.
     (Akkudoktor-EOS/EOS#1745).
   - Under Home Assistant ingress the AEOZdash footer no longer links the API documentation of the
     AEOZ application, which the browser cannot reach there.
+  - **AEOZdash forms work under Home Assistant ingress.** The add-on streamed the POST requests
+    of the ingress, so a form sent through Home Assistant, e.g. the language of the display,
+    could arrive without its fields ("Missing required field"). The Supervisor now buffers them,
+    its default.
 - OHMRAKEL42 heat planning gives the same plan on macOS (arm64) as on Linux and Windows. The
   linear program of the heat plan (HiGHS) and `numpy.interp` are compiled code whose last bits
   differ between platforms (the macOS builds fuse multiply-add), and the thermal preparation took

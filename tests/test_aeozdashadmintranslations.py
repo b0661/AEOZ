@@ -1,4 +1,4 @@
-"""Tests for the category "Translations" of the AEOZdash Admin page."""
+"""Tests for the translation cards of the category "AEOZdash configuration" of the Admin page."""
 
 from urllib.parse import parse_qs, urlparse
 
@@ -32,7 +32,7 @@ class TestCoverageCard:
     @pytest.fixture
     def card(self) -> BeautifulSoup:
         category, cards = AdminTranslations()
-        assert category == "translations"
+        assert category == "aeozdash_configuration"
         return _page(cards[0])
 
     def test_every_language_with_its_download(self, card: BeautifulSoup) -> None:

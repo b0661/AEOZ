@@ -186,6 +186,11 @@ implementation modules are not shared dependencies: when backporting functionali
 AEOZ applications, identify and port the required shared behaviour rather than introducing a
 cross-application dependency into the parent.
 
+Settings of the AEOZdash configuration (`AEOZdashSettings`, ADR 0022) are a **required
+adaptation**: the parent keeps EOSdash settings in its EOS configuration, so a section such as
+`plan` maps back to `eosdash/plan` there, read and written through the parent's configuration
+API.
+
 ## Handover
 
 Tell the user the AEOZ pin, the `eosmain` baseline and the resulting commits; what was backported

@@ -116,3 +116,5 @@ shared data keys, modes, fallbacks, and the "Prepare the device" section.
 - **DC8 User interface.** Views of a controller go into AEOZdash and the AEOZ application API
   (`aeoz.applications`, ADR 0017). The AEOZdash view gets its data through a method of the AEOZ
   application client (`AeozClient`, ADR 0019), never through `requests` calls of its own.
+  Display settings of the view (names, colors, what is shown) go into the AEOZdash configuration
+  (ADR 0022); the controller settings stay in the AEOZ configuration.

@@ -1236,37 +1236,26 @@ class TestRemovedSettingsMigration:
 class TestApplicationsMigration:
     """Migration of the settings of the removed EOS server and EOSdash (ADR 0017)."""
 
-    def test_migration_moves_eosdash_plan_to_aeozdash(self):
-        """AEOZdash takes over the plan page settings of EOSdash; the eosdash section goes."""
+    def test_migration_drops_the_eosdash_plan_settings(self):
+        """The plan page settings of EOSdash are dropped: AEOZdash keeps its own (ADR 0022)."""
         plan = {"alias": {"battery1_soc_factor": "Battery"}, "plan_table_open": True}
-        migrated = migrate_config_data({"eosdash": {"plan": plan}})
+        migrated = migrate_config_data({"eosdash": {"plan": plan}}).model_dump()
 
-        assert migrated.applications.aeozdash.plan.alias == {"battery1_soc_factor": "Battery"}
-        assert migrated.applications.aeozdash.plan.plan_table_open is True
-        assert "eosdash" not in migrated.model_dump()
+        assert "eosdash" not in migrated
+        assert "aeozdash" not in migrated["applications"]
 
-    def test_migration_keeps_aeozdash_plan_settings_if_set(self):
-        """A plan page setting of AEOZdash is not overwritten by the one of EOSdash."""
+    def test_migration_drops_the_aeozdash_plan_settings(self):
+        """Plan page settings of AEOZdash in the AEOZ configuration are dropped (ADR 0022)."""
         migrated = migrate_config_data(
             {
-                "eosdash": {
-                    "plan": {"alias": {"battery1_soc_factor": "EOSdash"}, "plan_table_open": True}
-                },
                 "applications": {
-                    "aeozdash": {"plan": {"alias": {"battery1_soc_factor": "AEOZdash"}}}
+                    "aeoz": {},
+                    "aeozdash": {"plan": {"alias": {"battery1_soc_factor": "AEOZdash"}}},
                 },
             }
-        )
+        ).model_dump()
 
-        assert migrated.applications.aeozdash.plan.alias == {"battery1_soc_factor": "AEOZdash"}
-        assert migrated.applications.aeozdash.plan.plan_table_open is True
-
-    def test_migration_without_eosdash_plan_uses_defaults(self):
-        """Without EOSdash plan page settings AEOZdash gets the defaults."""
-        migrated = migrate_config_data({})
-
-        assert migrated.applications.aeozdash.plan.alias == {}
-        assert migrated.applications.aeozdash.plan.plan_table_open is False
+        assert "aeozdash" not in migrated["applications"]
 
     def test_migration_moves_eos_server_settings_to_the_aeoz_applications(self):
         """The AEOZ application and AEOZdash take over the server settings of EOS and EOSdash."""

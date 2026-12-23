@@ -15,11 +15,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   (`make run-dash` starts AEOZdash alone). The configuration file is migrated on the first
   start: the `server` settings of EOS and EOSdash (`host`, `port`, `verbose`, `startup_eosdash`,
   `eosdash_supervise_interval_sec`, `run_as_user`, `reload`, `mdns_enabled`, `mdns_host`) move
-  to `server/aeoz`, `eosdash_host`, `eosdash_port` and `eosdash_public_url` to `server/aeozdash`,
-  and the plan page settings `eosdash/plan` to `applications/aeozdash/plan`. A setting that is
-  already set at its new path keeps its value there. Environment variables of the removed
+  to `server/aeoz`, and `eosdash_host`, `eosdash_port` and `eosdash_public_url` to
+  `server/aeozdash`; the plan page settings `eosdash/plan` are dropped (see the next entry). A
+  setting that is already set at its new path keeps its value there. Environment variables of the removed
   settings, e.g. `AEOZ_SERVER__PORT` or `AEOZ_SERVER__EOSDASH_PORT`, are ignored with a warning
   at startup: use `AEOZ_SERVER__AEOZ__...` and `AEOZ_SERVER__AEOZDASH__...` instead.
+- **Breaking: AEOZdash keeps its settings itself.** The display settings of the Plan page
+  (visibility, names, colors, chart types, line widths and dashes, device names, units, table
+  open on load) are in the AEOZdash configuration, `AEOZdash.config.json` in the AEOZdash user
+  data directory (`/data/aeozdash/` in the container and in Home Assistant), and no longer in the
+  EOS configuration (ADR 0022). The settings `eosdash/plan` and `applications/aeozdash/plan` are
+  dropped when the configuration file is migrated, so a customized Plan page needs to be set up
+  again. They are no longer reachable through the REST API (`/v1/config/applications/aeozdash`)
+  or environment variables (`AEOZ_APPLICATIONS__AEOZDASH__...`, ignored with a warning at
+  startup) ([#83](https://github.com/b0661/AEOZ/issues/83)).
 - **Breaking: the AEOZ application names AEOZdash in its settings.** `server/aeoz/startup_eosdash`
   is now `server/aeoz/startup_aeozdash` and `server/aeoz/eosdash_supervise_interval_sec` is
   `server/aeoz/aeozdash_supervise_interval_sec`; the configuration file is migrated, and the
@@ -139,9 +148,9 @@ a client or an automation.
   application and the documentation stay English (ADR 0021,
   [#77](https://github.com/b0661/AEOZ/issues/77)). Ported from the parent project
   (Akkudoktor-EOS/EOS#1759), as gettext catalogues and a display language per request.
-- **Translation coverage on the Admin page.** The section "Translations" shows how far each
-  language of AEOZdash is translated, lists the texts a language still misses and offers the
-  translation template and the catalogues for download
+- **Translation coverage on the Admin page.** The category "AEOZdash configuration" shows how
+  far each language of AEOZdash is translated, lists the texts a language still misses and offers
+  the translation template and the catalogues for download
   ([#78](https://github.com/b0661/AEOZ/issues/78)).
 - **Translate in AEOZdash.** The card "Translate" of the Admin page is a form to translate the
   texts of a language, or start a new one. "Save" keeps the translations in the user data
@@ -150,6 +159,11 @@ a client or an automation.
   GitHub issue with the saved translations, so that AEOZ ships them; "Download translation" and
   "Import a file" exchange catalogues. Each shipped language also links to GitHub's web editor
   ([#81](https://github.com/b0661/AEOZ/issues/81)).
+- **AEOZdash configuration.** AEOZdash keeps the settings only it uses in its own configuration
+  file (ADR 0022). The category "AEOZdash configuration" of the Admin page shows the file and its
+  settings, and offers download, upload, editing as text and a reset to the defaults; an upload
+  or edit that is not valid is refused with the reason. The category also holds the translation
+  cards ([#83](https://github.com/b0661/AEOZ/issues/83)).
 - `GET /v1/config/readiness` gives each readiness message also as an item with its English
   template and values (`area_items`, `hint_items`), so a client can translate it.
 

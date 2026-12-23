@@ -165,3 +165,24 @@ Some of the `configuration keys` have default values by definition. For most of 
 :relative-docs: ..
 :relative-images:
 ```
+
+## AEOZdash Configuration
+
+AEOZdash keeps the settings only it uses itself, in its own configuration (ADR 0022): today the
+display settings of the Plan page (visibility, names, colors, chart types, line widths and dashes
+of the chart columns and commands, device names, units, table open on load). They are not part of
+the EOS configuration and not reachable through the REST API or environment variables.
+
+- File: `AEOZdash.config.json` in the AEOZdash user data directory, `aeozdash/` in the data
+  directory (`AEOZ_DATA_DIR`), `/data/aeozdash/` in the container and in Home Assistant. It holds
+  only the settings that differ from the defaults; without the file the defaults apply.
+- The Plan page menus change it; the changes apply at once.
+- The Admin page shows it under **AEOZdash configuration › Settings**: download it, upload a file,
+  edit it as text, or reset it to the defaults. An upload or edit that is not a valid AEOZdash
+  configuration is refused with the reason.
+- A file that is not valid is ignored with a warning: AEOZdash shows its defaults. Before a change
+  replaces or removes it, it is moved to `AEOZdash.config.json.invalid`.
+
+Where AEOZdash is served (`server/aeozdash`) stays in the EOS configuration: the AEOZ application
+starts AEOZdash and redirects to it. The translations of the user are in the same directory, see
+the translator guide.

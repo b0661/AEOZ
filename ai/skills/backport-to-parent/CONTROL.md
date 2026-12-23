@@ -49,7 +49,7 @@ pictures and documentation links, and the meter badge.
 | `docs/develop/devicecontroller.md`, `ai/skills/device-controller/` | same paths | decision D4 |
 | ADRs 0012 (measurement mapping), 0013 (BYD Battery-Box), 0018 (device pictures) | the numbers after the parent's highest | adapt with their code |
 | `tests/test_adaptcontrol*.py`, `test_aeozapicontrol.py` (`test_serverrestcontrol.py` before the removal), `test_eosdashcontrol.py` (removed, read it at the pin), test data `tests/testdata/bydbatterybox_*` | same names | adapt |
-| tests of the supporting changes: `test_adapter.py`, `test_configmigrate.py`, `test_measurement.py`, `test_emplan.py`, `test_eosdashconfig.py` (`test_aeozdashconfig.py` after the removal), others the commits touch | same names | adapt |
+| tests of the supporting changes: `test_adapter.py`, `test_configmigrate.py`, `test_measurement.py`, `test_emplan.py`, `test_eosdashconfig.py` (`test_aeozdashaeozconfig.py` after the removal), others the commits touch | same names | adapt |
 | `tests/test_aeozdashcontrol.py`, `test_aeozcontroltypes.py` | `test_eosdashcontrol.py`, `test_serverrestcontrol.py` | adapt; merge with the EOS-side tests |
 
 The parent already has `adapter/adapterabc.py`, `core/pydantic.py`, `core/emplan.py`,

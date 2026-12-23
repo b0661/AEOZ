@@ -25,6 +25,7 @@ from monsterui.franken import (  # Select, TODO: Select from FrankenUI does not 
     UkIcon,
 )
 
+from aeoz.applications.aeozdash.adminaeozdashconfig import AdminAEOZdashConfig
 from aeoz.applications.aeozdash.admintranslations import AdminTranslations
 from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
 from aeoz.applications.aeozdash.components import ConfigButton, Error, Success
@@ -38,10 +39,10 @@ EXPORT_FILE_TAG = re.compile(r"[\w .-]+")
 
 # Headings of the categories of the Admin page, by category
 CATEGORY_TITLES = {
+    "aeozdash_configuration": N_("AEOZdash configuration"),
     "cache": N_("Cache"),
     "configuration": N_("Configuration"),
     "database": N_("Database"),
-    "translations": N_("Translations"),
 }
 
 
@@ -556,6 +557,7 @@ def Admin(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
         AdminCache(aeoz, data, config),
         AdminConfig(aeoz, data, config, config_backup),
         AdminDatabase(aeoz, data, config),
+        AdminAEOZdashConfig(),
         AdminTranslations(),
     ]:
         if category != last_category:

@@ -53,10 +53,17 @@ _Avoid_: locale, language setting, UI language
 
 **AEOZdash user data directory**:
 The directory where AEOZdash keeps the data of its users itself, e.g. the translation catalogues
-of the user: `aeozdash/` in the data directory, `/data/aeozdash/` in the container and in Home
-Assistant (`aeoz.applications.aeozdash.context.user_data_directory`, ADR 0021). The AEOZ
-application does not handle it.
-_Avoid_: AEOZdash config dir, dashboard settings
+of the user and the AEOZdash configuration: `aeozdash/` in the data directory, `/data/aeozdash/`
+in the container and in Home Assistant (`aeoz.applications.aeozdash.context.user_data_directory`,
+ADR 0021, ADR 0022). The AEOZ application does not handle it.
+_Avoid_: AEOZdash config dir
+
+**AEOZdash configuration**:
+The settings only AEOZdash uses, e.g. the display settings of the Plan page, kept by AEOZdash
+itself in `AEOZdash.config.json` in the AEOZdash user data directory (`AEOZdashSettings`,
+ADR 0022). Managed on the Admin page; not part of the configuration of the AEOZ application,
+which keeps only where AEOZdash is served (`server/aeozdash`).
+_Avoid_: dashboard settings, `applications/aeozdash`, AEOZdash preferences
 
 **User translation catalogue**:
 A catalogue in the AEOZdash user data directory with the texts a user translated in AEOZdash

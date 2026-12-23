@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2026-12-23 03:20+0000\n"
-"PO-Revision-Date: 2026-12-23 03:20+0000\n"
+"POT-Creation-Date: 2026-12-23 07:37+0000\n"
+"PO-Revision-Date: 2026-12-23 07:37+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
 "Language-Team: de <LL@li.org>\n"
@@ -109,6 +109,10 @@ msgstr ""
 "**Lizenz:** Apache License\n"
 "\n"
 
+#: aeoz/applications/aeozdash/admin.py aeoz/applications/aeozdash/adminaeozdashconfig.py
+msgid "AEOZdash configuration"
+msgstr "AEOZdash-Konfiguration"
+
 #: aeoz/applications/aeozdash/admin.py
 msgid "Cache"
 msgstr "Cache"
@@ -120,10 +124,6 @@ msgstr "Konfiguration"
 #: aeoz/applications/aeozdash/admin.py
 msgid "Database"
 msgstr "Datenbank"
-
-#: aeoz/applications/aeozdash/admin.py
-msgid "Translations"
-msgstr "Übersetzungen"
 
 #: aeoz/applications/aeozdash/admin.py
 msgid "AEOZdash server"
@@ -318,6 +318,58 @@ msgstr "Alte Datensätze aus der Datenbank der AEOZ-Anwendung entfernen."
 msgid "Can not retrieve configuration from {url}: {error}"
 msgstr "Die Konfiguration kann nicht von {url} abgerufen werden: {error}"
 
+#: aeoz/applications/aeozdash/adminaeozdashconfig.py
+#, python-brace-format
+msgid ""
+"AEOZdash keeps these settings itself, in {file}. Changes apply at once. The address and port of "
+"AEOZdash are part of the configuration of the AEOZ application."
+msgstr ""
+"AEOZdash speichert diese Einstellungen selbst, in {file}. Änderungen gelten sofort. Adresse und "
+"Port von AEOZdash gehören zur Konfiguration der AEOZ-Anwendung."
+
+#: aeoz/applications/aeozdash/adminaeozdashconfig.py
+msgid "There is no file yet: AEOZdash uses its defaults."
+msgstr "Es gibt noch keine Datei: AEOZdash verwendet seine Standardwerte."
+
+#: aeoz/applications/aeozdash/adminaeozdashconfig.py
+#, python-brace-format
+msgid "AEOZdash ignores the file and uses its defaults: {error}"
+msgstr "AEOZdash ignoriert die Datei und verwendet seine Standardwerte: {error}"
+
+#: aeoz/applications/aeozdash/adminaeozdashconfig.py aeoz/applications/aeozdash/admintranslations.py
+msgid "Download"
+msgstr "Herunterladen"
+
+#: aeoz/applications/aeozdash/adminaeozdashconfig.py
+msgid "AEOZdash configuration file"
+msgstr "AEOZdash-Konfigurationsdatei"
+
+#: aeoz/applications/aeozdash/adminaeozdashconfig.py
+msgid "Upload"
+msgstr "Hochladen"
+
+#: aeoz/applications/aeozdash/adminaeozdashconfig.py
+msgid "Reset to defaults"
+msgstr "Auf Standardwerte zurücksetzen"
+
+#: aeoz/applications/aeozdash/adminaeozdashconfig.py
+msgid "Reset the AEOZdash configuration? Your settings, e.g. of the Plan page, are removed."
+msgstr "AEOZdash-Konfiguration zurücksetzen? Deine Einstellungen, z. B. der Seite „Plan“, werden entfernt."
+
+#: aeoz/applications/aeozdash/adminaeozdashconfig.py
+msgid "Edit as text"
+msgstr "Als Text bearbeiten"
+
+#: aeoz/applications/aeozdash/adminaeozdashconfig.py aeoz/applications/aeozdash/admintranslations.py
+#: aeoz/applications/aeozdash/components.py aeoz/applications/aeozdash/plan.py
+#: aeoz/applications/aeozdash/profile.py
+msgid "Save"
+msgstr "Speichern"
+
+#: aeoz/applications/aeozdash/adminaeozdashconfig.py aeoz/applications/aeozdash/control.py
+msgid "Settings"
+msgstr "Einstellungen"
+
 #: aeoz/applications/aeozdash/admintranslations.py
 msgid "source language"
 msgstr "Ausgangssprache"
@@ -361,10 +413,6 @@ msgstr "Übersetzt"
 #: aeoz/applications/aeozdash/admintranslations.py
 msgid "State"
 msgstr "Stand"
-
-#: aeoz/applications/aeozdash/admintranslations.py
-msgid "Download"
-msgstr "Herunterladen"
 
 #: aeoz/applications/aeozdash/admintranslations.py
 msgid ""
@@ -462,11 +510,6 @@ msgstr ""
 "das AEOZ-Projekt auf GitHub, damit AEOZ sie für alle mitliefert. Kreuze „Muss geprüft werden“ bei"
 " einer Übersetzung an, bei der du unsicher bist: AEOZdash zeigt sie nicht an."
 
-#: aeoz/applications/aeozdash/admintranslations.py aeoz/applications/aeozdash/components.py
-#: aeoz/applications/aeozdash/plan.py aeoz/applications/aeozdash/profile.py
-msgid "Save"
-msgstr "Speichern"
-
 #: aeoz/applications/aeozdash/admintranslations.py
 msgid "Download translation"
 msgstr "Übersetzung herunterladen"
@@ -495,6 +538,50 @@ msgstr "Verwendet in"
 #: aeoz/applications/aeozdash/admintranslations.py
 msgid "Translate"
 msgstr "Übersetzen"
+
+#: aeoz/applications/aeozdash/aeozdashconfig.py
+#, python-brace-format
+msgid "The AEOZdash configuration is larger than {size} kB."
+msgstr "Die AEOZdash-Konfiguration ist größer als {size} kB."
+
+#: aeoz/applications/aeozdash/aeozdashconfig.py
+#, python-brace-format
+msgid "The AEOZdash configuration is not valid JSON: {error}"
+msgstr "Die AEOZdash-Konfiguration ist kein gültiges JSON: {error}"
+
+#: aeoz/applications/aeozdash/aeozdashconfig.py
+msgid "The AEOZdash configuration must be a JSON object."
+msgstr "Die AEOZdash-Konfiguration muss ein JSON-Objekt sein."
+
+#: aeoz/applications/aeozdash/aeozdashconfig.py
+#, python-brace-format
+msgid "The AEOZdash configuration is not valid: {error}"
+msgstr "Die AEOZdash-Konfiguration ist ungültig: {error}"
+
+#: aeoz/applications/aeozdash/aeozdashconfig.py
+#, python-brace-format
+msgid "Can not write the AEOZdash configuration {file}: {error}"
+msgstr "Die AEOZdash-Konfiguration {file} kann nicht geschrieben werden: {error}"
+
+#: aeoz/applications/aeozdash/aeozdashconfig.py
+#, python-brace-format
+msgid "Can not read the AEOZdash configuration {file}: {error}"
+msgstr "Die AEOZdash-Konfiguration {file} kann nicht gelesen werden: {error}"
+
+#: aeoz/applications/aeozdash/aeozdashconfig.py
+#, python-brace-format
+msgid "Can not keep the invalid AEOZdash configuration {file}: {error}"
+msgstr "Die ungültige AEOZdash-Konfiguration {file} kann nicht aufbewahrt werden: {error}"
+
+#: aeoz/applications/aeozdash/aeozdashconfig.py
+#, python-brace-format
+msgid "Can not set {setting} of the AEOZdash configuration: {error}"
+msgstr "{setting} der AEOZdash-Konfiguration kann nicht gesetzt werden: {error}"
+
+#: aeoz/applications/aeozdash/aeozdashconfig.py
+#, python-brace-format
+msgid "Can not remove the AEOZdash configuration {file}: {error}"
+msgstr "Die AEOZdash-Konfiguration {file} kann nicht entfernt werden: {error}"
 
 #: aeoz/applications/aeozdash/components.py
 msgid "Scrollable content"
@@ -1022,10 +1109,6 @@ msgid "Diagnostic events"
 msgstr "Diagnoseereignisse"
 
 #: aeoz/applications/aeozdash/control.py
-msgid "Settings"
-msgstr "Einstellungen"
-
-#: aeoz/applications/aeozdash/control.py
 #, python-brace-format
 msgid "Change them in the Config tab under 'adapter/control/controllers/{device_id}'."
 msgstr "Ändere sie im Tab Konfiguration unter 'adapter/control/controllers/{device_id}'."
@@ -1114,6 +1197,18 @@ msgstr[1] "Gespeichert: AEOZdash zeigt jetzt deine Übersetzungen ({n} Texte von
 #: aeoz/applications/aeozdash/main.py
 msgid "Deleted: AEOZdash shows the packaged texts again."
 msgstr "Gelöscht: AEOZdash zeigt wieder die mitgelieferten Texte."
+
+#: aeoz/applications/aeozdash/main.py
+msgid "Saved: AEOZdash uses the new settings now."
+msgstr "Gespeichert: AEOZdash verwendet jetzt die neuen Einstellungen."
+
+#: aeoz/applications/aeozdash/main.py
+msgid "Uploaded: AEOZdash uses the new settings now."
+msgstr "Hochgeladen: AEOZdash verwendet jetzt die neuen Einstellungen."
+
+#: aeoz/applications/aeozdash/main.py
+msgid "Reset: AEOZdash uses its defaults now."
+msgstr "Zurückgesetzt: AEOZdash verwendet jetzt seine Standardwerte."
 
 #: aeoz/applications/aeozdash/mapcard.py
 msgid "name (required)"

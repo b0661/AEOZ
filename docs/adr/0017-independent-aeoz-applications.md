@@ -40,7 +40,9 @@ after AEOZ.
   implementation modules must not become dependencies of the other application.
 - The naming rule in `AGENTS.md` and the glossary distinguish the AEOZ application and AEOZdash from
   EOS and EOSdash.
-- Application-specific settings live in their respective configuration sections, `applications/aeoz`
-  and `applications/aeozdash`; their server settings remain in `server/aeoz` and `server/aeozdash`.
+- Settings of the AEOZ application live in the configuration section `applications/aeoz`. AEOZdash
+  keeps the settings only it uses in its own configuration (ADR 0022, which replaced the former
+  section `applications/aeozdash`). The server settings of both remain in `server/aeoz` and
+  `server/aeozdash`: the AEOZ application starts AEOZdash.
 - Both AEOZ applications need their own tests. Tests in AEOZ cover the AEOZ implementations;
   parent-project tests are used as references when adapting relevant functionality.

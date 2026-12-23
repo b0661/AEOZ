@@ -20,6 +20,9 @@ AEOZdash therefore keeps no module-level state about the AEOZ application or the
   visitor unseen the longest is dropped first) keeps `config_visible` and
   `config_update_latest` per visitor. The open sections of the Plan page come with each request
   (`PlanView`) and are not kept at all.
+- The **display settings of the Plan page** are not part of the snapshot: they come from the
+  AEOZdash configuration (ADR 0022), the same for every visitor, and a change applies at once
+  without a call of the AEOZ application.
 
 ## Considered Options
 

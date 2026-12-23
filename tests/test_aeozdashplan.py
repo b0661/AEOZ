@@ -14,6 +14,7 @@ from fasthtml.common import to_xml
 
 from aeoz.applications.aeozdash import plan
 from aeoz.applications.aeozdash.aeozclient import AeozClient
+from aeoz.applications.aeozdash.aeozdashconfig import AEOZDASH_CONFIG
 from aeoz.applications.aeozdash.plan import AliasMenu, PlanView, column_axis
 from aeoz.config.config import SettingsEOS
 from aeoz.core.emplan import EnergyManagementPlan, FRBCInstruction
@@ -213,9 +214,10 @@ def plots(monkeypatch: pytest.MonkeyPatch, config: SettingsEOS) -> list[Any]:
 
 
 @pytest.fixture
-def view(config: SettingsEOS) -> PlanView:
-    """Plan page settings of the configuration, nothing open."""
-    return PlanView(settings=plan.plan_settings(config))
+def view() -> PlanView:
+    """Plan page settings of the AEOZdash configuration that show the grid energy, nothing open."""
+    AEOZDASH_CONFIG.set_value("plan/visible", {"grid_energy_wh": True})
+    return PlanView(settings=plan.plan_settings())
 
 
 @pytest.fixture
@@ -223,7 +225,6 @@ def config() -> SettingsEOS:
     return SettingsEOS.model_validate(
         {
             "general": {"latitude": 52.5, "longitude": 13.4},
-            "applications": {"aeozdash": {"plan": {"visible": {"grid_energy_wh": True}}}},
         }
     )
 
@@ -360,8 +361,7 @@ class TestPlanTimezone:
         config = SettingsEOS.model_validate(
             {
                 "general": {"latitude": None, "longitude": None},
-                "applications": {"aeozdash": {"plan": {"visible": {"grid_energy_wh": True}}}},
-            }
+                }
         )
         assert config.general is not None and config.general.timezone is None
         return config

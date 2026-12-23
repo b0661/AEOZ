@@ -36,9 +36,9 @@ second. The packaged catalogues change only through an issue or a pull request o
 
 ## Translate in AEOZdash
 
-The section **Translations** of the **Admin** page shows how far each language is translated, how
-many texts of yours each has, and offers the template and every catalogue for download. Its card
-**Translate** is a form:
+The category **AEOZdash configuration** of the **Admin** page shows how far each language is
+translated, how many texts of yours each has, and offers the template and every catalogue for
+download. Its card **Translate** is a form:
 
 1. Choose the language, or enter the code of a new one (e.g. `fr`) and click **Start a new
    language**.

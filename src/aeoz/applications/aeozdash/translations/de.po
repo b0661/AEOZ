@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2026-12-23 17:12+0000\n"
-"PO-Revision-Date: 2026-12-23 17:12+0000\n"
+"POT-Creation-Date: 2026-12-23 19:16+0000\n"
+"PO-Revision-Date: 2026-12-23 19:16+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
 "Language-Team: de <LL@li.org>\n"
@@ -3276,6 +3276,52 @@ msgstr "Konfiguration auf '{host}' konnte nicht gespeichert werden: {error}"
 #, python-brace-format
 msgid "Saved the configuration to '{path}' on '{host}'."
 msgstr "Konfiguration in '{path}' auf '{host}' gespeichert."
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Enter a place or postal code with 2 to 120 characters, or try again."
+msgstr "Gib einen Ort oder eine Postleitzahl mit 2 bis 120 Zeichen ein oder versuche es erneut."
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Location search is unavailable. Try again or enter coordinates manually."
+msgstr "Die Ortssuche ist nicht erreichbar. Versuche es erneut oder gib die Koordinaten manuell ein."
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "No places found. Try another search or enter coordinates manually."
+msgstr "Keine Orte gefunden. Suche erneut oder gib die Koordinaten manuell ein."
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Could not confirm the location update. Check the displayed coordinates before trying again."
+msgstr ""
+"Die Übernahme konnte nicht bestätigt werden. Prüfe die angezeigten Koordinaten, bevor du es "
+"erneut versuchst."
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Location applied. You can adjust the coordinates below."
+msgstr "Standort übernommen. Du kannst die Koordinaten unten anpassen."
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Search for a town or postal code. The search term is sent to Open-Meteo."
+msgstr "Suche nach einem Ort oder einer Postleitzahl. Der Suchbegriff wird an Open-Meteo übermittelt."
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Town or postal code"
+msgstr "Ort oder Postleitzahl"
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Search"
+msgstr "Suchen"
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Use this location"
+msgstr "Diesen Standort übernehmen"
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Location data: GeoNames via Open-Meteo (CC BY 4.0)."
+msgstr "Ortsdaten: GeoNames über Open-Meteo (CC BY 4.0)."
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Find location"
+msgstr "Standort suchen"
 
 #: aeoz/applications/aeozdash/wizard.py
 msgid "Can not read from EOS what is still to do."

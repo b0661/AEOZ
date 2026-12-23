@@ -141,6 +141,15 @@ class TestAeozClientConfiguration:
         assert config.general is not None and config.general.latitude == 47.5
         assert client.config_value("general/latitude") == 47.5
 
+    def test_update_config_writes_values_together(self, aeoz) -> None:
+        client, calls = aeoz
+        hours = client.config()["prediction"]["hours"]
+        config = client.update_config({"general": {"latitude": 47.5, "longitude": 9.5}})
+        assert config.general is not None
+        assert (config.general.latitude, config.general.longitude) == (47.5, 9.5)
+        assert calls[-1] == ("put", "/v1/config")
+        assert client.config()["prediction"]["hours"] == hours
+
     def test_set_config_refused(self, aeoz) -> None:
         client, _ = aeoz
         with pytest.raises(AeozClientError) as info:

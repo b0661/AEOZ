@@ -5,6 +5,7 @@ from typing import Any
 from unittest.mock import MagicMock
 
 import pytest
+import requests
 import yaml
 from fasthtml.common import to_xml
 
@@ -339,6 +340,112 @@ class TestWizardPage:
         assert eos["update"] == [data]
         assert eos["save"] == []
         assert f"Step 2 of {len(WIZARD_STEPS)}: Location" in html
+
+    def test_search_does_not_change_config(self, eos, monkeypatch):
+        monkeypatch.setattr(
+            wizard,
+            "search_locations",
+            lambda query, language: [
+                {"name": "München, Bayern, Deutschland", "latitude": 48.137, "longitude": 11.575}
+            ],
+        )
+        aeoz = MagicMock(spec=AeozClient)
+        with using_display_language("de"):
+            html = to_xml(
+                Wizard(
+                    aeoz,
+                    {
+                        "wizard_step": "location",
+                        "action": "search_location",
+                        "location_query": "München",
+                    },
+                    view=VisitorView(),
+                )
+            )
+        assert "München, Bayern, Deutschland" in html
+        assert "Diesen Standort übernehmen" in html
+        aeoz.update_config.assert_not_called()
+
+    def test_search_uses_the_display_language(self, eos, monkeypatch):
+        languages: list[str] = []
+
+        def search(query: str, language: str) -> list:
+            languages.append(language)
+            return []
+
+        monkeypatch.setattr(wizard, "search_locations", search)
+        with using_display_language("de"):
+            html = to_xml(
+                Wizard(
+                    AEOZ,
+                    {"wizard_step": "location", "action": "search_location", "location_query": "x"},
+                    view=VisitorView(),
+                )
+            )
+        assert languages == ["de"]
+        assert "Keine Orte gefunden" in html
+
+    def test_apply_location_updates_both_coordinates(self, eos):
+        aeoz = MagicMock(spec=AeozClient)
+        html = to_xml(
+            Wizard(
+                aeoz,
+                {
+                    "wizard_step": "location",
+                    "action": "apply_location",
+                    "latitude": "48.137",
+                    "longitude": "11.575",
+                },
+                view=VisitorView(),
+            )
+        )
+        aeoz.update_config.assert_called_once_with(
+            {"general": {"latitude": 48.137, "longitude": 11.575}}
+        )
+        assert "Location applied" in html
+
+    @pytest.mark.parametrize(
+        "latitude,refused", [("NaN", False), ("48.137", True)], ids=["invalid", "refused"]
+    )
+    def test_location_not_applied(self, eos, latitude, refused):
+        aeoz = MagicMock(spec=AeozClient)
+        if refused:
+            aeoz.update_config.side_effect = AeozClientError("refused")
+        html = to_xml(
+            Wizard(
+                aeoz,
+                {
+                    "wizard_step": "location",
+                    "action": "apply_location",
+                    "latitude": latitude,
+                    "longitude": "11",
+                },
+                view=VisitorView(),
+            )
+        )
+        assert aeoz.update_config.called is refused
+        assert "Could not confirm the location update" in html
+
+    def test_failed_search_never_updates_coordinates(self, eos, monkeypatch):
+        def fail(*args, **kwargs):
+            raise requests.Timeout("service unavailable")
+
+        monkeypatch.setattr(wizard, "search_locations", fail)
+        aeoz = MagicMock(spec=AeozClient)
+        with using_display_language("de"):
+            html = to_xml(
+                Wizard(
+                    aeoz,
+                    {
+                        "wizard_step": "location",
+                        "action": "search_location",
+                        "location_query": "Berlin",
+                    },
+                    view=VisitorView(),
+                )
+            )
+        aeoz.update_config.assert_not_called()
+        assert "Die Ortssuche ist nicht erreichbar" in html
 
     def test_finish_step(self, eos):
         html = to_xml(Wizard(AEOZ, {"wizard_step": "finish"}, view=VisitorView()))

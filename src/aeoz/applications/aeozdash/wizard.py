@@ -22,7 +22,8 @@ import json
 from dataclasses import dataclass
 from typing import Any, Optional
 
-from fasthtml.common import Div
+import requests
+from fasthtml.common import A, Button, Div, Form, Input, Label
 from monsterui.franken import (
     H3,
     Card,
@@ -47,8 +48,14 @@ from aeoz.applications.aeozdash.configuration import (
     get_config,
 )
 from aeoz.applications.aeozdash.context import request_url_for
+from aeoz.applications.aeozdash.geocoding import (
+    Location,
+    LocationServiceError,
+    coordinates,
+    search_locations,
+)
 from aeoz.applications.aeozdash.markdown import Markdown
-from aeoz.applications.aeozdash.translation import N_, tr
+from aeoz.applications.aeozdash.translation import N_, display_language, tr
 from aeoz.applications.aeozdash.viewstate import VisitorView
 from aeoz.config.config import ConfigEOS
 from aeoz.config.readiness import ConfigReadiness, ReadinessItem
@@ -845,9 +852,119 @@ def save_config(aeoz: AeozClient) -> Any:
     )
 
 
+def location_search(aeoz: AeozClient, data: dict) -> tuple[list[Location], Any]:
+    """Search places at Open-Meteo, or apply a place found, as the request asks.
+
+    A search changes nothing. Applying a place sets both coordinates in one change of the
+    configuration of the AEOZ application.
+
+    Args:
+        aeoz: Client of the AEOZ application.
+        data: Request data: ``action`` ``search_location`` with ``location_query``, or
+            ``apply_location`` with ``latitude`` and ``longitude``.
+
+    Returns:
+        The places found, and a message to show or None.
+    """
+    action = data.get("action")
+    if action == "search_location":
+        try:
+            locations = search_locations(str(data.get("location_query", "")), display_language())
+        except ValueError:
+            return [], Error(
+                tr("Enter a place or postal code with 2 to 120 characters, or try again.")
+            )
+        except (LocationServiceError, requests.RequestException):
+            return [], Error(
+                tr("Location search is unavailable. Try again or enter coordinates manually.")
+            )
+        if not locations:
+            return [], P(tr("No places found. Try another search or enter coordinates manually."))
+        return locations, None
+    if action == "apply_location":
+        try:
+            lat, lon = coordinates(data.get("latitude"), data.get("longitude"))
+            aeoz.update_config({"general": {"latitude": lat, "longitude": lon}})
+        except (ValueError, TypeError, OverflowError, AeozClientError):
+            return [], Error(
+                tr(
+                    "Could not confirm the location update. "
+                    "Check the displayed coordinates before trying again."
+                )
+            )
+        return [], Success(tr("Location applied. You can adjust the coordinates below."))
+    return [], None
+
+
 # ---------------------------------------------------------------------------
 # Visual representation
 # ---------------------------------------------------------------------------
+
+
+def _external_link(text: str, href: str) -> Any:
+    return A(text, href=href, target="_blank", rel="noopener noreferrer")
+
+
+def LocationSearch(locations: list[Location], status: Any, query: str = "") -> Card:
+    """Card of the place search, with the places found to apply.
+
+    Args:
+        locations: The places found.
+        status: Message of the last search or apply, or None.
+        query: The search term to show.
+
+    Returns:
+        Card: The place search.
+    """
+    return Card(
+        P(tr("Search for a town or postal code. The search term is sent to Open-Meteo.")),
+        Form(
+            Label(tr("Town or postal code"), fr="wizard-location-query"),
+            Input(
+                id="wizard-location-query",
+                name="location_query",
+                value=query,
+                minlength="2",
+                maxlength="120",
+                required=True,
+            ),
+            Input(type="hidden", name="action", value="search_location"),
+            Button(tr("Search"), type="submit", cls="px-4 py-2 rounded border"),
+            hx_post=request_url_for(WIZARD_PATH),
+            hx_target="#page-content",
+            hx_swap="innerHTML",
+        ),
+        status,
+        *[
+            Div(
+                P(f"{place['name']} ({place['latitude']:.4f}, {place['longitude']:.4f})"),
+                ConfigButton(
+                    tr("Use this location"),
+                    hx_post=request_url_for(WIZARD_PATH),
+                    hx_target="#page-content",
+                    hx_swap="innerHTML",
+                    hx_vals=json.dumps(
+                        {
+                            "action": "apply_location",
+                            "latitude": place["latitude"],
+                            "longitude": place["longitude"],
+                        }
+                    ),
+                ),
+            )
+            for place in locations
+        ],
+        P(
+            tr("Location data: GeoNames via Open-Meteo (CC BY 4.0)."),
+            " ",
+            _external_link("Open-Meteo", "https://open-meteo.com/"),
+            " · ",
+            _external_link("GeoNames", "https://www.geonames.org/"),
+            " · ",
+            _external_link("CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/"),
+        ),
+        header=H3(tr("Find location")),
+    )
 
 
 def _step_button(label: Any, step: WizardStep, **kwargs: Any) -> Any:
@@ -941,7 +1058,8 @@ def Wizard(
         aeoz (AeozClient): Client of the AEOZ application.
         data (Optional[dict], optional): Request data: the step to show in ``wizard_step`` and
             optionally an ``action`` (``update`` a configuration value, ``add_entry`` or
-            ``delete_entry`` of a group, ``save_to_file``).
+            ``delete_entry`` of a group, ``save_to_file``, and in the location step
+            ``search_location`` or ``apply_location``, see ``location_search()``).
         view (VisitorView): View state of the visitor.
 
     Returns:
@@ -951,8 +1069,12 @@ def Wizard(
     step = wizard_step(data.get("wizard_step"))
 
     save_status = None
+    locations: list[Location] = []
+    location_status = None
     action = data.get("action")
     try:
+        if step.id == "location":
+            locations, location_status = location_search(aeoz, data)
         if action == "update":
             config_update(aeoz, data, view)
         elif action in ("add_entry", "delete_entry"):
@@ -986,6 +1108,10 @@ def Wizard(
     ]
     if step.example:
         content.append(Card(Markdown(tr(step.example)), header=H3(tr("Example"))))
+    if step.id == "location":
+        content.append(
+            LocationSearch(locations, location_status, str(data.get("location_query", "")))
+        )
 
     if step.checked:
         content.append(Card(_todo_list(step, readiness), header=H3(tr("Status"))))

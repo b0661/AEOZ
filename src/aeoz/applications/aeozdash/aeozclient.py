@@ -366,6 +366,18 @@ class AeozClient:
             )
         return self._settings(response)
 
+    def update_config(self, settings: dict[str, Any]) -> SettingsEOS:
+        """Write several configuration values in one change; all others keep their values.
+
+        Args:
+            settings: The values to write, nested by section, e.g.
+                ``{"general": {"latitude": 48.1, "longitude": 11.6}}``.
+
+        Returns:
+            The whole configuration after the change.
+        """
+        return self._settings(self._send("PUT", "/v1/config", json=settings))
+
     def replace_config(self, config: dict[str, Any]) -> SettingsEOS:
         """Replace the whole configuration, e.g. by an imported one.
 

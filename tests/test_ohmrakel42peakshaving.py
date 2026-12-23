@@ -519,7 +519,7 @@ class TestPeakShaving:
         from aeoz.adapter.nodered import NodeREDAdapter
         from aeoz.applications.aeoz import main as aeoz_main
         from aeoz.core import ems as ems_module
-        from aeoz.core.ems import EnergyManagementStage
+        from aeoz.core.emsettings import EnergyManagementStage
 
         # Other tests leave an adapter with a mocked energy management.
         for adapter_class in (HomeAssistantAdapter, NodeREDAdapter):

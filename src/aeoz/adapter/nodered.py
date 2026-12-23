@@ -8,7 +8,7 @@ from loguru import logger
 
 from aeoz.adapter.adapterabc import AdapterProvider, instruction_payload
 from aeoz.config.configabc import SettingsBaseModel
-from aeoz.core.ems import EnergyManagementStage
+from aeoz.core.emsettings import EnergyManagementStage
 from aeoz.core.pydantic import Field, field_validator
 from aeoz.server.server import get_default_host, validate_ip_or_hostname
 from aeoz.utils.datetimeutil import to_datetime

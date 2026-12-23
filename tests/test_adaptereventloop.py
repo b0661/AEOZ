@@ -19,7 +19,7 @@ from aeoz.adapter.nodered import NodeREDAdapter
 from aeoz.core.coreabc import get_measurement
 from aeoz.core.dataabc import DataSequence
 from aeoz.core.emplan import FRBCInstruction
-from aeoz.core.ems import EnergyManagementStage
+from aeoz.core.emsettings import EnergyManagementStage
 from aeoz.utils.datetimeutil import to_datetime
 
 

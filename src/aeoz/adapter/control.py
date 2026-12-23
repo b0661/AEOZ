@@ -25,7 +25,7 @@ from aeoz.adapter.controllers.controlabc import (
 from aeoz.adapter.controllers.sma.smaenergymeter import SmaEnergyMeterSettings
 from aeoz.adapter.controllers.sma.smastpe import SmaStpeSettings
 from aeoz.config.configabc import SettingsBaseModel
-from aeoz.core.ems import EnergyManagementStage
+from aeoz.core.emsettings import EnergyManagementStage
 from aeoz.core.pydantic import Field, computed_field, field_validator
 from aeoz.measurement.measurement import EMR_ROLES, EmrRole
 

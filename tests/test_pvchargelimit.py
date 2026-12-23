@@ -1025,7 +1025,7 @@ class TestInterfaces:
     ) -> None:
         from aeoz.adapter.homeassistant import HomeAssistantAdapter
         from aeoz.adapter.nodered import NodeREDAdapter
-        from aeoz.core.ems import EnergyManagementStage
+        from aeoz.core.emsettings import EnergyManagementStage
 
         # Other tests leave an adapter with a mocked energy management.
         for adapter_class in (HomeAssistantAdapter, NodeREDAdapter):

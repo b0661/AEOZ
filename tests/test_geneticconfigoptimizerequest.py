@@ -14,8 +14,8 @@ from fastapi.testclient import TestClient
 
 from aeoz.config.configmigrate import migrate_config_data
 from aeoz.core.coreabc import get_measurement
-from aeoz.core.ems import EnergyManagement, EnergyManagementStage
-from aeoz.core.emsettings import EnergyManagementMode
+from aeoz.core.ems import EnergyManagement
+from aeoz.core.emsettings import EnergyManagementMode, EnergyManagementStage
 from aeoz.core.pydantic import ValidationError
 from aeoz.optimization.genetic import geneticprepare
 from aeoz.optimization.genetic.geneticrequest import (

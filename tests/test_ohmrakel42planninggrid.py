@@ -28,7 +28,7 @@ from aeoz.core.emplan import (
     EnergyManagementPlan,
     FRBCInstruction,
 )
-from aeoz.core.ems import EnergyManagementStage
+from aeoz.core.emsettings import EnergyManagementStage
 from aeoz.core.pydantic import ValidationError
 from aeoz.devices.devicesabc import BatteryOperationMode
 from aeoz.devices.settings.batterysettings import BatteriesCommonSettings

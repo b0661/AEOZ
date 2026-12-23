@@ -393,7 +393,7 @@ def get_aeozdash(request: Request, page: str = ""):  # type: ignore
             title,
             items,
             About(aeoz_client) if page == START_PAGE else DashboardPageLoader(page),
-            Footer(aeoz_client, request.url.hostname or "localhost"),
+            Footer(aeoz_client, request.url.hostname or "localhost", api_link=not root_path),
             "/aeozdash/footer",
         ),
     )
@@ -441,7 +441,11 @@ def get_aeozdash_footer(request: Request):  # type: ignore
     Returns:
         Footer: The Footer component.
     """
-    return Footer(aeoz_client, request.url.hostname or "localhost")
+    return Footer(
+        aeoz_client,
+        request.url.hostname or "localhost",
+        api_link=not request.scope.get("root_path"),
+    )
 
 
 @app.get("/aeozdash/about")

@@ -9,6 +9,7 @@ from unittest.mock import MagicMock
 import pytest
 from babel.messages.catalog import Catalog, Message
 from babel.messages.pofile import read_po
+from bs4 import BeautifulSoup
 from fasthtml.common import to_xml
 from starlette.testclient import TestClient
 
@@ -118,6 +119,26 @@ class TestDisplayLanguage:
 
 class TestGetRequests:
     """A link to a page displays something, it never executes an action."""
+
+    @pytest.mark.parametrize("path", ["/", "/aeozdash/footer"])
+    def test_api_link_is_only_displayed_outside_ingress(
+        self, client: TestClient, path: str
+    ) -> None:
+        """The footer links to the AEOZ application only when the browser can reach it."""
+        direct = client.get(path)
+        ingress = client.get(path, headers={"X-Ingress-Path": INGRESS})
+        assert direct.status_code == ingress.status_code == 200
+        direct_links = {
+            str(tag["href"]) for tag in BeautifulSoup(direct.text, "html.parser").select("a[href]")
+        }
+        ingress_links = {
+            str(tag["href"]) for tag in BeautifulSoup(ingress.text, "html.parser").select("a[href]")
+        }
+        api_links = {link for link in direct_links if link.endswith(":8603/docs")}
+        assert len(api_links) == 1
+        assert not api_links & ingress_links
+        assert "https://aeoz.readthedocs.io/en/latest/" in ingress_links
+
 
     @pytest.mark.parametrize(
         "page, query, shown",

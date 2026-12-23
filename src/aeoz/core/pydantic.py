@@ -363,6 +363,7 @@ class PydanticModelNestedValueMixin:
 
         Raises:
             KeyError: If a key is not found in the model.
+            AttributeError: If the model declares the key, but its value cannot be read.
             IndexError: If a list index is out of bounds or invalid.
 
         Example:
@@ -395,7 +396,14 @@ class PydanticModelNestedValueMixin:
                 except Exception as e:
                     raise KeyError(f"Invalid dict key at '{path}': {key}; {e}")
             elif isinstance(model, BaseModel):
-                model = getattr(model, key)
+                try:
+                    model = getattr(model, key)
+                except AttributeError:
+                    # A key that the model does not declare is a missing key. A declared key whose
+                    # value cannot be read keeps the AttributeError.
+                    if key in type(model).model_fields or hasattr(type(model), key):
+                        raise
+                    raise KeyError(f"Key '{key}' not found in model.") from None
             else:
                 raise KeyError(f"Key '{key}' not found in model.")
 

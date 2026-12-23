@@ -130,6 +130,23 @@ a client or an automation.
     **Use this location** applies both coordinates together. The new endpoint
     `GET /v1/homeassistant/location` of the AEOZ application works in the add-on and with a
     configured Home Assistant connection (Akkudoktor-EOS/EOS#1723).
+  - **Battery reserve for unplanned consumption only (OHMRAKEL42).** With an adapter or flow that
+    applies the import threshold of the instructions (`adapter_supports_peak_shaving`), the
+    instructions of a battery inside its reserve windows now carry the grid import the plan
+    expects as `peak_shaving_threshold_w` (not while the plan charges the battery from the grid),
+    and hold the battery where the reserve limits the planned discharge. The battery then covers
+    from the reserve what the house draws beyond the plan, and the planned consumption no longer
+    uses the reserve up. The plan itself does not change. Without `adapter_supports_peak_shaving`
+    nothing changes: a battery at its reserve is still sent as "discharge allowed"
+    (Akkudoktor-EOS/EOS#1761).
+  - **Battery reserve as a margin on the load forecast (OHMRAKEL42).** Set `reserve_mode` of a
+    battery to `"load_margin"` to plan its reserve as consumption the forecast may miss: the
+    energy between `min_soc_percentage` and the reserve is added to the load forecast of the
+    reserve windows ahead, spread evenly over each window, so the plan charges for it before a
+    window where that is cheaper than importing later. Inside a window the plan follows the
+    forecast and the battery has no reserve floor, also with `adapter_supports_peak_shaving`. The
+    default `"window"` keeps the reserve as before. GENETIC ignores the setting
+    (Akkudoktor-EOS/EOS#1761).
 - **Run log of every energy management run** ([#86](https://github.com/b0661/AEOZ/issues/86),
   ADR 0023). Each run keeps a run log: its stages, the problems of the parameter preparation and
   every other warning or error of the run, the exceptions that stopped a part of it with their

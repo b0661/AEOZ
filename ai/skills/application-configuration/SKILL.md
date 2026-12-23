@@ -28,3 +28,13 @@ Place every new setting by who reads it (ADR 0022):
   `AEOZDASH_CONFIG.set_value()`, never through the AEOZ application client. The file has no
   environment overrides and no REST API; the Admin page manages it. A change of its persisted
   format needs a migration of the AEOZdash configuration, keyed by its `version`.
+
+## Private settings
+
+The run log keeps a snapshot of the AEOZ configuration of every run, and users share run logs in
+public issues. A setting whose value can identify the user or their installation (location,
+path, host, port, URL, entity or site ID, free text naming people or places) carries
+`json_schema_extra={"diagnostics": "omit"}` on its field; the snapshot leaves it out. Secrets
+are masked anyway. `test_every_private_looking_setting_is_classified` in
+`tests/test_emsrunlog.py` fails for a new private-looking setting without the marker; a setting
+that only looks private goes into its `_PUBLIC_SETTINGS` with the reason.

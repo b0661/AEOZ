@@ -169,8 +169,10 @@ classes `<Name><Role>`. This table is the one maintained copy; ADR 0010 links he
 - An optimizer may import: generic utilities (such as `datetimeutil`; Pydantic only in the roles allowed above), the
   output contract (`OptimizationSolution`, the energy management plan, and in the roles above the contract names) and, in parameter
   preparation only, the configuration settings, including the shared operation-mode enums and
-  settings-side resolution such as battery profiles, and the preparation log
-  (`aeoz.optimization.preparationlog`) to report its fallbacks. Translate those into the optimizer's own
+  settings-side resolution such as battery profiles, and the reporting functions of
+  `aeoz.optimization.preparationlog` (`report_preparation_issue()` for its fallbacks,
+  `report_forecast_coverage()` for the coverage of each forecast input it reads; a new
+  optimizer reports both). Translate those into the optimizer's own
   types during parameter preparation; do not pass settings objects or enums from the
   configuration into the simulation.
 - Code outside an optimizer imports nothing from it but its package

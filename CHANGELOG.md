@@ -8,6 +8,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Read before upgrading
 
+- From the sync of the parent project's `main` branch to `0dbcda84`
+  ([#91](https://github.com/b0661/AEOZ/issues/91)):
+  - **Breaking for REST clients: overlapping interval energy readings answer 200.** Two readings
+    of an `interval_energy` channel closer than its `interval_seconds` made
+    `GET /v1/measurement/energy` and `GET /v1/measurement/household` answer 422 for the whole
+    query, even when the pair lay outside the requested period but inside the read context. Both
+    readings are now left out in full; the intervals they touch carry the flag
+    `overlapping_samples` and are `invalid`, or `partial` with the remaining energy in
+    `observed_energy_wh`. Other intervals are unchanged, and the AEOZ application logs one
+    warning per channel and query. To find an overlap at the edge of the read context, the query
+    reads up to two `interval_seconds` beyond the requested period; readings outside the context
+    add no energy (Akkudoktor-EOS/EOS#1557).
 - **Breaking: EOS and EOSdash are removed.** The AEOZ application and AEOZdash replace them
   (ADR 0017). `python -m aeoz.server.eos`, `python -m aeoz.server.eosdash`,
   `make run-eosdash` and the EOSdash port 8504 are gone. Start the AEOZ application with

@@ -1,6 +1,6 @@
 # AEOZ
 
-**Version**: `v0.4.0.dev2612232019657160`
+**Version**: `v0.4.0.dev2612232123564840`
 
 <!-- pyml disable line-length -->
 **Description**: AEOZ provides an Energy Optimization System (EOS). The EOS is a comprehensive solution for simulating and optimizing an energy system based on renewable energy sources. With a focus on photovoltaic (PV) systems, battery storage (batteries), load management (consumer requirements), heat pumps, electric vehicles, and consideration of electricity price data, this system enables forecasting and optimization of energy flow and costs over a specified period.
@@ -1438,6 +1438,9 @@ Get Energy
 ```python
 """
 Energy in Wh, with temporal coverage and quality; no missing-to-zero filling.
+
+Overlapping interval energy readings are left out; the intervals they touch carry
+the flag `overlapping_samples`.
 """
 ```
 <!-- pyml enable line-length -->
@@ -1472,6 +1475,9 @@ Get Household
 ```python
 """
 Site, household without EV, and base without separately measured devices.
+
+Overlapping interval energy readings are left out; the intervals they touch carry
+the flag `overlapping_samples`.
 """
 ```
 <!-- pyml enable line-length -->

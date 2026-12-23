@@ -1,9 +1,9 @@
 import json
 import threading
-import traceback
 import urllib.request
-from asyncio import Lock, get_running_loop
+from asyncio import CancelledError, Lock, get_running_loop
 from collections.abc import Mapping
+from contextvars import copy_context
 from typing import Any, ClassVar, Optional
 
 from loguru import logger
@@ -17,7 +17,7 @@ from aeoz.core.coreabc import (
 )
 from aeoz.core.emplan import EnergyManagementPlan
 from aeoz.core.emsettings import EnergyManagementMode, EnergyManagementStage
-from aeoz.core.emsrunlog import RunLog, collect_run_issues
+from aeoz.core.emsrunlog import RunLog, collect_run_issues, report_run_failure
 from aeoz.core.pydantic import PydanticBaseModel, computed_field
 from aeoz.optimization.optimization import (
     OptimizationAlgorithm,
@@ -108,9 +108,10 @@ class EnergyManagement(
     # opimization solution of the latest energy management run
     _optimization_solution: ClassVar[Optional[OptimizationSolution]] = None
 
-    # Problems the parameter preparation of the latest optimization run met; published when the
-    # preparation is done, also if the run fails afterwards.
-    _preparation_log: ClassVar[Optional[RunLog]] = None
+    # Run log of the latest energy management run of any mode, and of the latest optimization
+    # run; published when the run starts and filled while it runs.
+    _run_log: ClassVar[Optional[RunLog]] = None
+    _optimization_run_log: ClassVar[Optional[RunLog]] = None
 
     # Parameters and result of the latest run per optimizer of the registry, by optimizer name.
     # The result is the warm start of the optimizer's next run.
@@ -207,14 +208,22 @@ class EnergyManagement(
         return cls._optimization_solution
 
     @classmethod
-    def preparation_log(cls) -> Optional[RunLog]:
-        """Get the problems the parameter preparation of the latest optimization run met.
+    def run_log(cls) -> Optional[RunLog]:
+        """Get the run log of the latest energy management run of any mode.
 
         Returns:
-            The preparation log of the latest optimization run, or None before the first run and
-            while a run prepares its parameters.
+            The run log of the latest or the running run, or None before the first run.
         """
-        return cls._preparation_log
+        return cls._run_log
+
+    @classmethod
+    def optimization_run_log(cls) -> Optional[RunLog]:
+        """Get the run log of the latest energy management run in mode OPTIMIZATION.
+
+        Returns:
+            The run log of the latest or the running optimization run, or None before the first.
+        """
+        return cls._optimization_run_log
 
     @classmethod
     def optimizer_run(cls, name: str) -> Optional[OptimizerRun[Any, Any]]:
@@ -263,22 +272,31 @@ class EnergyManagement(
         provider = self.prediction.provider_by_id(provider_id)
         # Ensure there is only one optimization/ energy management run at a time
         async with EnergyManagement._run_lock:
-            EnergyManagement._stage = EnergyManagementStage.FORECAST_RETRIEVAL
-            try:
-                self.set_start_datetime(to_datetime(in_timezone=self.config.general.timezone))
-                # The results of the last run may depend on the former data.
-                CacheEnergyManagementStore().clear()
-                async with self.prediction._container_lock:
-                    await provider.update_data(force_enable=force_enable, force_update=force_update)
-            except Exception as e:
-                trace = "".join(traceback.TracebackException.from_exception(e).format())
-                logger.error(f"Prediction provider {provider_id} update failed:\n{e}\n{trace}")
-                raise PredictionUpdateError(
-                    f"Prediction provider '{provider_id}' failed, "
-                    "see the log of the AEOZ application."
-                ) from None
-            finally:
-                EnergyManagement._stage = EnergyManagementStage.IDLE
+            start = self.set_start_datetime(to_datetime(in_timezone=self.config.general.timezone))
+            run_log = RunLog(mode=EnergyManagementMode.PREDICTION, start_datetime=start)
+            EnergyManagement._publish_run_log(run_log)
+            with collect_run_issues(run_log):
+                EnergyManagement._enter_stage(run_log, EnergyManagementStage.FORECAST_RETRIEVAL)
+                try:
+                    # The results of the last run may depend on the former data.
+                    CacheEnergyManagementStore().clear()
+                    async with self.prediction._container_lock:
+                        await provider.update_data(
+                            force_enable=force_enable, force_update=force_update
+                        )
+                except CancelledError:
+                    run_log.close("aborted")
+                    raise
+                except Exception as e:
+                    report_run_failure(f"Prediction provider {provider_id} update failed.", e)
+                    run_log.close("failed")
+                    raise PredictionUpdateError(
+                        f"Prediction provider '{provider_id}' failed, "
+                        "see the log of the AEOZ application."
+                    ) from None
+                finally:
+                    EnergyManagement._stage = EnergyManagementStage.IDLE
+                run_log.close("completed")
 
     async def run(
         self,
@@ -343,12 +361,6 @@ class EnergyManagement(
                 return None
 
             logger.info("Starting energy management run.")
-            if mode == EnergyManagementMode.OPTIMIZATION:
-                # The preparation log belongs to the latest optimization run only.
-                EnergyManagement._preparation_log = None
-
-            # --- Data Aquisition ---
-            EnergyManagement._stage = EnergyManagementStage.DATA_ACQUISITION
 
             # Remember/ set the start datetime of this energy management run.
             # None leads to current time as start datetime
@@ -359,157 +371,201 @@ class EnergyManagement(
                 # E.g. consumer windows and midnight-based forecasts use the site clock,
                 # which can differ from the server's local timezone.
                 start_datetime = to_datetime(in_timezone=run_clock.timezone)
-            self.set_start_datetime(start_datetime, interval_seconds=run_clock.slot_seconds)
+            start = self.set_start_datetime(start_datetime, interval_seconds=run_clock.slot_seconds)
 
-            # Throw away any memory cached results of the last energy management run.
-            CacheEnergyManagementStore().clear()
+            optimizing = mode == EnergyManagementMode.OPTIMIZATION
+            run_log = RunLog(
+                mode=EnergyManagementMode(mode),
+                algorithm=str(algorithm) if optimizing else None,
+                interval_seconds=run_clock.slot_seconds if optimizing else None,
+                start_datetime=start,
+            )
+            EnergyManagement._publish_run_log(run_log)
+            with collect_run_issues(run_log):
+                try:
+                    # Through the class: tests run ``run()`` on a stand-in energy management.
+                    result = await EnergyManagement._run_stages(
+                        self,
+                        run_log,
+                        mode=mode,
+                        algorithm=algorithm,
+                        request=request,
+                        overrides=overrides,
+                        force_enable=force_enable,
+                        force_update=force_update,
+                        prediction_requested=prediction_requested,
+                    )
+                except CancelledError:
+                    run_log.close("aborted")
+                    raise
+                except Exception as exc:
+                    if run_log.outcome == "running":
+                        run_log.record_failure(exc, "Energy management run failed.")
+                        run_log.close("failed")
+                    raise
+                finally:
+                    EnergyManagement._stage = EnergyManagementStage.IDLE
+                if run_log.outcome == "running":
+                    run_log.close("completed")
+            return result
 
-            # --- Adapter update     ---
-            try:
-                await self.adapter.update_data(force_enable)
-            except Exception as e:
-                trace = "".join(traceback.TracebackException.from_exception(e).format())
-                error_msg = (
-                    f"Adapter update failed - phase {EnergyManagement._stage}:\n{e}\n{trace}"
-                )
-                logger.error(error_msg)
+    @staticmethod
+    def _publish_run_log(run_log: RunLog) -> None:
+        """Make ``run_log`` the latest run log, and of an optimization run the latest of those."""
+        EnergyManagement._run_log = run_log
+        if run_log.mode == EnergyManagementMode.OPTIMIZATION:
+            EnergyManagement._optimization_run_log = run_log
 
-            # --- Prediction ---
-            EnergyManagement._stage = EnergyManagementStage.FORECAST_RETRIEVAL
+    @staticmethod
+    def _enter_stage(run_log: RunLog, stage: EnergyManagementStage) -> None:
+        """Enter ``stage`` in the energy management and in the run log."""
+        EnergyManagement._stage = stage
+        run_log.begin_stage(stage)
 
-            # Update the predictions
-            logger.info("Starting energy management prediction update.")
-            prediction_failed = False
-            try:
-                await self.prediction.update_data(
-                    force_enable=force_enable, force_update=force_update
-                )
-            except Exception as e:
-                trace = "".join(traceback.TracebackException.from_exception(e).format())
-                error_msg = (
-                    f"Prediction update failed - phase {EnergyManagement._stage}:\n{e}\n{trace}"
-                )
-                logger.error(error_msg)
-                prediction_failed = True
+    async def _run_stages(
+        self,
+        run_log: RunLog,
+        *,
+        mode: EnergyManagementMode,
+        algorithm: OptimizationAlgorithm,
+        request: Optional[Any],
+        overrides: Optional[Mapping[str, Any]],
+        force_enable: Optional[bool],
+        force_update: Optional[bool],
+        prediction_requested: bool,
+    ) -> Optional[Any]:
+        """Run the stages of an energy management run; see ``run()``.
 
-            if mode == EnergyManagementMode.PREDICTION:
-                EnergyManagement._stage = EnergyManagementStage.IDLE
-                if prediction_failed and prediction_requested:
+        Closes ``run_log`` when the run ends otherwise than completed; ``run()`` closes it as
+        completed.
+        """
+        # --- Data Aquisition ---
+        EnergyManagement._enter_stage(run_log, EnergyManagementStage.DATA_ACQUISITION)
+
+        # Throw away any memory cached results of the last energy management run.
+        CacheEnergyManagementStore().clear()
+
+        # --- Adapter update     ---
+        try:
+            await self.adapter.update_data(force_enable)
+        except Exception as e:
+            report_run_failure(f"Adapter update failed - phase {EnergyManagement._stage}.", e)
+
+        # --- Prediction ---
+        EnergyManagement._enter_stage(run_log, EnergyManagementStage.FORECAST_RETRIEVAL)
+
+        # Update the predictions
+        logger.info("Starting energy management prediction update.")
+        prediction_failed = False
+        try:
+            await self.prediction.update_data(force_enable=force_enable, force_update=force_update)
+        except Exception as e:
+            report_run_failure(f"Prediction update failed - phase {EnergyManagement._stage}.", e)
+            prediction_failed = True
+
+        if mode == EnergyManagementMode.PREDICTION:
+            if prediction_failed:
+                run_log.close("failed")
+                if prediction_requested:
                     raise PredictionUpdateError(
                         "At least one enabled prediction provider failed, "
                         "see the log of the AEOZ application. The other providers were updated."
                     )
-                logger.info("Energy management run done (predictions updated)")
-                return None
+            logger.info("Energy management run done (predictions updated)")
+            return None
 
-            # --- Optimization ---
-            EnergyManagement._stage = EnergyManagementStage.OPTIMIZATION
-            optimization_start = to_datetime()
-            logger.info("Starting energy management optimization.")
+        # --- Optimization ---
+        EnergyManagement._enter_stage(run_log, EnergyManagementStage.OPTIMIZATION_PREPARATION)
+        optimization_start = to_datetime()
+        logger.info("Starting energy management optimization.")
 
-            if algorithm is None:
-                algorithm = self.config.optimization.algorithm
+        run_solution: Any
+        optimizer = get_optimizer(algorithm)
 
-            run_solution: Any
-            optimizer = get_optimizer(algorithm)
+        # --- Optimizers of the registry ---
+        if optimizer is None:
+            logger.error(f"Unknown optimization algorithm: '{algorithm}'. Skipping.")
+            run_log.close("aborted")
+            return None
 
-            # --- Optimizers of the registry ---
-            if optimizer is not None:
-                # Prepare optimization parameters
-                logger.info(f"{algorithm}: Starting optimzation parameter preparation.")
-                if EnergyManagement._start_datetime is None:  # Make mypy happy - already set by us
-                    raise RuntimeError(f"{algorithm}: Start datetime not set.")
-                start = EnergyManagement._start_datetime
-                observation = EnergyManagement._observation_datetime or start
-                previous = EnergyManagement._optimizer_runs.get(optimizer.name)
-                warm_start = None if previous is None else previous.result
-                preparation_log = RunLog(algorithm=str(algorithm), start_datetime=start)
-                try:
-                    # The preparation never fails: invalid inputs get fallbacks (ADR 0006). An
-                    # exception here is a bug, handled like one in the run or the conversion.
-                    try:
-                        with collect_run_issues(preparation_log):
-                            if request is None:
-                                parameters = await optimizer.prepare(
-                                    start, observation, warm_start, overrides
-                                )
-                            else:
-                                parameters = await optimizer.prepare_from_request(
-                                    request, start, observation, warm_start, overrides
-                                )
-                    finally:
-                        # Published before the run, so it also explains a failing run.
-                        EnergyManagement._preparation_log = preparation_log
-
-                    # --- Optimization (CPU-bound → MUST offload) ---
-                    loop = get_running_loop()
-                    result = await loop.run_in_executor(None, optimizer.run, parameters)
-
-                    # Build all representations before publishing any of them.
-                    optimization_solution, plan = await optimizer.convert(parameters, result)
-
-                except Exception:
-                    logger.exception(f"{algorithm}: Energy management optimization failed.")
-                    EnergyManagement._stage = EnergyManagementStage.IDLE
-                    return None
-
-                # Publish a consistent set without yielding to another coroutine.
-                EnergyManagement._optimizer_runs[optimizer.name] = OptimizerRun(
-                    parameters=parameters, result=result
-                )
-                EnergyManagement._optimization_solution = optimization_solution
-                EnergyManagement._plan = plan
-                run_solution = result
-
-                logger.debug("{}: Energy management optimizer result:\n{}", algorithm, result)
-
+        # Prepare optimization parameters
+        logger.info(f"{algorithm}: Starting optimzation parameter preparation.")
+        if EnergyManagement._start_datetime is None:  # Make mypy happy - already set by us
+            raise RuntimeError(f"{algorithm}: Start datetime not set.")
+        start = EnergyManagement._start_datetime
+        observation = EnergyManagement._observation_datetime or start
+        previous = EnergyManagement._optimizer_runs.get(optimizer.name)
+        warm_start = None if previous is None else previous.result
+        try:
+            # The preparation never fails: invalid inputs get fallbacks (ADR 0006). An
+            # exception here is a bug, handled like one in the run or the conversion.
+            if request is None:
+                parameters = await optimizer.prepare(start, observation, warm_start, overrides)
             else:
-                logger.error(f"Unknown optimization algorithm: '{algorithm}'. Skipping.")
-                EnergyManagement._stage = EnergyManagementStage.IDLE
-                return None
-
-            optimization_duration = to_datetime() - optimization_start
-            logger.info(
-                "{}: Energy management optimization completed in {:.1f} seconds.",
-                algorithm,
-                optimization_duration.total_seconds(),
-            )
-
-            logger.debug(
-                "{}: Energy management optimization solution:\n{}",
-                algorithm,
-                EnergyManagement._optimization_solution,
-            )
-            logger.debug("{}: Energy management plan:\n{}", algorithm, EnergyManagement._plan)
-
-            logger.info("{}: Energy management run done (optimization updated)", algorithm)
-            notify_optimization_completed(
-                getattr(self.config.ems, "notify_url", None),
-                {
-                    "event": "optimization_completed",
-                    "algorithm": str(algorithm),
-                    "completed_at": to_datetime().to_iso8601_string(),
-                    "duration_s": round(optimization_duration.total_seconds(), 1),
-                },
-            )
-
-            # --- Dispatch control by adapters ---
-            EnergyManagement._stage = EnergyManagementStage.CONTROL_DISPATCH
-
-            # Dispatch (sync → optionally offload)
-            try:
-                await self.adapter.update_data(force_enable)
-            except Exception as e:
-                trace = "".join(traceback.TracebackException.from_exception(e).format())
-                error_msg = (
-                    f"Adapter update failed - phase {EnergyManagement._stage}:\n{e}\n{trace}"
+                parameters = await optimizer.prepare_from_request(
+                    request, start, observation, warm_start, overrides
                 )
-                logger.error(error_msg)
 
-            # --- Idle ---
-            # Remember energy run datetime.
-            EnergyManagement._last_run_datetime = to_datetime()
+            # --- Optimization (CPU-bound → MUST offload) ---
+            EnergyManagement._enter_stage(run_log, EnergyManagementStage.OPTIMIZATION)
+            loop = get_running_loop()
+            # The run's context goes along, so the run log also collects the optimizer's
+            # warnings and errors.
+            result = await loop.run_in_executor(None, copy_context().run, optimizer.run, parameters)
 
-            # energy management run finished
-            EnergyManagement._stage = EnergyManagementStage.IDLE
-            return run_solution
+            # Build all representations before publishing any of them.
+            optimization_solution, plan = await optimizer.convert(parameters, result)
+
+        except Exception as e:
+            report_run_failure(f"{algorithm}: Energy management optimization failed.", e)
+            run_log.close("failed")
+            return None
+
+        # Publish a consistent set without yielding to another coroutine.
+        EnergyManagement._optimizer_runs[optimizer.name] = OptimizerRun(
+            parameters=parameters, result=result
+        )
+        EnergyManagement._optimization_solution = optimization_solution
+        EnergyManagement._plan = plan
+        run_solution = result
+
+        logger.debug("{}: Energy management optimizer result:\n{}", algorithm, result)
+
+        optimization_duration = to_datetime() - optimization_start
+        logger.info(
+            "{}: Energy management optimization completed in {:.1f} seconds.",
+            algorithm,
+            optimization_duration.total_seconds(),
+        )
+
+        logger.debug(
+            "{}: Energy management optimization solution:\n{}",
+            algorithm,
+            EnergyManagement._optimization_solution,
+        )
+        logger.debug("{}: Energy management plan:\n{}", algorithm, EnergyManagement._plan)
+
+        logger.info("{}: Energy management run done (optimization updated)", algorithm)
+        notify_optimization_completed(
+            getattr(self.config.ems, "notify_url", None),
+            {
+                "event": "optimization_completed",
+                "algorithm": str(algorithm),
+                "completed_at": to_datetime().to_iso8601_string(),
+                "duration_s": round(optimization_duration.total_seconds(), 1),
+            },
+        )
+
+        # --- Dispatch control by adapters ---
+        EnergyManagement._enter_stage(run_log, EnergyManagementStage.CONTROL_DISPATCH)
+
+        # Dispatch (sync → optionally offload)
+        try:
+            await self.adapter.update_data(force_enable)
+        except Exception as e:
+            report_run_failure(f"Adapter update failed - phase {EnergyManagement._stage}.", e)
+
+        # --- Idle ---
+        # Remember energy run datetime.
+        EnergyManagement._last_run_datetime = to_datetime()
+        return run_solution

@@ -18,9 +18,10 @@ URLs, tokens and API keys in ``key=value`` form, bearer tokens) are masked, text
 
 - Code that reports a problem calls ``report_run_issue()``; optimizers use
   ``aeoz.optimization.preparationlog.report_preparation_issue()``.
+- Code that catches an exception that stops a part of the run calls ``report_run_failure()``:
+  the application log gets the traceback, the run log the failure.
 - The energy management opens the log of a run with ``collect_run_issues()``, enters each
-  stage with ``RunLog.begin_stage()``, records exceptions with ``RunLog.record_failure()`` and
-  closes the log with ``RunLog.close()``.
+  stage with ``RunLog.begin_stage()`` and closes the log with ``RunLog.close()``.
 """
 
 import platform
@@ -37,7 +38,7 @@ from uuid import UUID, uuid4
 
 from loguru import logger
 
-from aeoz.core.emsettings import EnergyManagementStage
+from aeoz.core.emsettings import EnergyManagementMode, EnergyManagementStage
 from aeoz.core.pydantic import Field, PrivateAttr, PydanticBaseModel, computed_field
 from aeoz.core.version import __version__
 from aeoz.utils.datetimeutil import DateTime, to_datetime
@@ -259,6 +260,13 @@ class RunFailure(PydanticBaseModel):
     timestamp: DateTime = Field(
         json_schema_extra={"description": "When the failure was recorded."},
     )
+    message: Optional[str] = Field(
+        default=None,
+        json_schema_extra={
+            "description": "What failed, in plain words, if known.",
+            "examples": ["Adapter update failed."],
+        },
+    )
     stage: Optional[EnergyManagementStage] = Field(
         default=None,
         json_schema_extra={"description": "Stage of the run that failed."},
@@ -281,9 +289,22 @@ class RunLog(PydanticBaseModel):
         default_factory=uuid4,
         json_schema_extra={"description": "Identifier of the run."},
     )
+    mode: Optional[EnergyManagementMode] = Field(
+        default=None,
+        json_schema_extra={
+            "description": "Energy management mode of the run: PREDICTION or OPTIMIZATION.",
+        },
+    )
     algorithm: Optional[str] = Field(
         default=None,
         json_schema_extra={"description": "Optimization algorithm of the run, if any."},
+    )
+    interval_seconds: Optional[int] = Field(
+        default=None,
+        json_schema_extra={
+            "description": "Slot length of the optimization run [s], if any.",
+            "examples": [900, 3600],
+        },
     )
     start_datetime: DateTime = Field(
         json_schema_extra={"description": "Start of the run."},
@@ -296,9 +317,11 @@ class RunLog(PydanticBaseModel):
         default="running",
         json_schema_extra={
             "description": (
-                "running: the run has not ended. completed: the run ended as planned. "
-                "failed: an exception stopped the run, see the failures. aborted: the run "
-                "stopped early, e.g. for an unknown algorithm, see the issues."
+                "running: the run has not ended. completed: the run ended as planned; a stage "
+                "may have failed without stopping the run, see the stages. failed: an "
+                "exception stopped the run, or a prediction run's update failed, see the "
+                "failures. aborted: the run stopped early, e.g. for an unknown algorithm or "
+                "a shutdown, see the issues."
             ),
         },
     )
@@ -380,7 +403,7 @@ class RunLog(PydanticBaseModel):
         except Exception as exc:  # recording never fails the run
             logger.debug("Run log stage not ended: {}", exc)
 
-    def record_failure(self, exc: BaseException) -> None:
+    def record_failure(self, exc: BaseException, message: Optional[str] = None) -> None:
         """Record an exception that stopped a part of the run. Never raises.
 
         The stage the run is in is marked failed, but not left: the energy management decides
@@ -389,6 +412,7 @@ class RunLog(PydanticBaseModel):
 
         Args:
             exc: The exception.
+            message: What failed, in plain words; secrets are masked.
         """
         try:
             stage = self.current_stage()
@@ -397,7 +421,12 @@ class RunLog(PydanticBaseModel):
             if len(self.failures) >= MAX_FAILURES:
                 return
             self.failures.append(
-                RunFailure(timestamp=to_datetime(), stage=stage, exceptions=_exceptions(exc))
+                RunFailure(
+                    timestamp=to_datetime(),
+                    message=None if message is None else clean_text(message),
+                    stage=stage,
+                    exceptions=_exceptions(exc),
+                )
             )
         except Exception as error:  # recording never fails the run
             logger.debug("Run log failure not recorded: {}", error)
@@ -575,6 +604,29 @@ def report_run_issue(
         )
     except Exception as exc:  # reporting never fails the run
         logger.debug("Run issue not recorded: {}", exc)
+
+
+def report_run_failure(message: str, exc: BaseException, depth: int = 1) -> None:
+    """Log an exception that stopped a part of the run and add it to the open run log.
+
+    The application log gets ``message`` and the traceback of ``exc`` at ERROR. The open run
+    log gets a failure with ``message`` and the exception chain, in the stage the run is in;
+    the log line is not added as an issue too. Without an open run log the failure is only
+    logged. Never raises.
+
+    Args:
+        message: What failed, in plain words, e.g. ``"Adapter update failed."``.
+        exc: The exception.
+        depth: Number of calls between the code the application log names as the origin of
+            the line and this function; 1 names the caller.
+    """
+    try:
+        logger.opt(depth=depth, exception=exc).bind(**{_REPORTED: True}).error(message)
+    except Exception:  # noqa: S110 - reporting never fails the run
+        pass
+    log = _open_log.get()
+    if log is not None:
+        log.record_failure(exc, message)
 
 
 def _capture(log: RunLog, record: "Record") -> None:

@@ -60,8 +60,10 @@ A run goes through these stages (`EnergyManagementStage`):
    charge from Home Assistant. Device states are stamped with the actual run time.
 2. `FORECAST_RETRIEVAL`: the prediction providers update their forecasts. Provider requests run
    in worker threads.
-3. `OPTIMIZATION`: the planning runs in an executor and produces the energy management plan.
-4. `CONTROL_DISPATCH`: the adapters send the **instructions active at this moment**
+3. `OPTIMIZATION_PREPARATION`: the optimizer prepares its parameters from the configuration,
+   measurements and forecasts; invalid or missing inputs get fallbacks.
+4. `OPTIMIZATION`: the planning runs in an executor and produces the energy management plan.
+5. `CONTROL_DISPATCH`: the adapters send the **instructions active at this moment**
    (`EnergyManagementPlan.get_active_instructions()`): for each resource the latest instruction
    whose execution time has passed.
 

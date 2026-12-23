@@ -3,22 +3,30 @@
 import asyncio
 import platform
 import time
-from typing import Any
+from collections.abc import Mapping
+from typing import Any, Optional
+from unittest.mock import AsyncMock, Mock
 
 import pytest
 from loguru import logger
 
+from aeoz.config.config import ConfigEOS
+from aeoz.core import ems as ems_module
 from aeoz.core import emsrunlog
-from aeoz.core.emsettings import EnergyManagementStage
+from aeoz.core.ems import EnergyManagement, PredictionUpdateError
+from aeoz.core.emsettings import EnergyManagementMode, EnergyManagementStage
 from aeoz.core.emsrunlog import (
     MAX_TEXT_LENGTH,
     RunEnvironment,
     RunLog,
     collect_run_issues,
+    report_run_failure,
     report_run_issue,
 )
 from aeoz.core.version import __version__
-from aeoz.utils.datetimeutil import to_datetime
+from aeoz.optimization.optimizer import RunClock
+from aeoz.optimization.preparationlog import report_preparation_issue
+from aeoz.utils.datetimeutil import DateTime, to_datetime
 
 ACQUISITION = EnergyManagementStage.DATA_ACQUISITION
 OPTIMIZATION = EnergyManagementStage.OPTIMIZATION
@@ -138,6 +146,30 @@ class TestReportRunIssue:
         with collect_run_issues(_log()) as log:
             report_run_issue("ERROR", "x", "message")
         assert log.issues == []
+
+
+class TestReportRunFailure:
+    """report_run_failure() logs the traceback and records the failure, not an issue."""
+
+    def test_records_the_failure_in_the_current_stage(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        with collect_run_issues(_log()) as log:
+            log.begin_stage(ACQUISITION)
+            try:
+                raise ConnectionError("token=abc123 refused")
+            except ConnectionError as exc:
+                report_run_failure("Adapter update failed.", exc)
+        (failure,) = log.failures
+        assert (failure.stage, failure.message) == (ACQUISITION, "Adapter update failed.")
+        assert failure.exceptions[0].message == f"token={emsrunlog.MASK} refused"
+        assert _stages(log) == [(ACQUISITION, "failed")]
+        assert log.issues == []
+        assert "Adapter update failed." in caplog.text and "Traceback" in caplog.text
+
+    def test_without_open_log_only_logs(self, caplog: pytest.LogCaptureFixture) -> None:
+        report_run_failure("Adapter update failed.", RuntimeError("down"))
+        assert "Adapter update failed." in caplog.text
 
 
 class TestCollectRunIssues:
@@ -369,3 +401,268 @@ class TestRunEnvironment:
             platform.python_version(),
             platform.system(),
         )
+
+
+class StubOptimizer:
+    """An optimizer whose preparation reports one problem and logs one warning."""
+
+    name = "STUB"
+
+    def __init__(self, fail_run: bool = False) -> None:
+        self.fail_run = fail_run
+        self.log_during_run: Optional[RunLog] = None
+
+    def run_clock(self) -> RunClock:
+        return RunClock(slot_seconds=3600)
+
+    async def prepare(
+        self,
+        start_datetime: DateTime,
+        observation_datetime: DateTime,
+        warm_start: Any,
+        overrides: Optional[Mapping[str, Any]] = None,
+    ) -> str:
+        report_preparation_issue(
+            "ERROR", "optimization.stub", "Bad value.", parameter="value", consequence="Using 1."
+        )
+        logger.warning("Forecast incomplete")
+        return "parameters"
+
+    async def prepare_from_request(
+        self,
+        request: Any,
+        start_datetime: DateTime,
+        observation_datetime: DateTime,
+        warm_start: Any,
+        overrides: Optional[Mapping[str, Any]] = None,
+    ) -> str:
+        report_preparation_issue("WARNING", "request", "Request value ignored.")
+        return "parameters"
+
+    def run(self, parameters: str) -> str:
+        # Runs in an executor thread.
+        self.log_during_run = EnergyManagement.optimization_run_log()
+        logger.warning("Solver did not converge")
+        if self.fail_run:
+            raise RuntimeError("solver crashed")
+        return "result"
+
+    async def convert(self, parameters: str, result: str) -> tuple[Any, Any]:
+        return Mock(), Mock()
+
+
+@pytest.fixture
+def stub_ems(config_eos: ConfigEOS, monkeypatch: pytest.MonkeyPatch) -> EnergyManagement:
+    """A clean energy management without prediction or adapter input/output."""
+    cls = EnergyManagement
+    for name in (
+        "_start_datetime",
+        "_observation_datetime",
+        "_last_run_datetime",
+        "_plan",
+        "_optimization_solution",
+        "_run_log",
+        "_optimization_run_log",
+    ):
+        monkeypatch.setattr(cls, name, None)
+    monkeypatch.setattr(cls, "_optimizer_runs", {})
+    monkeypatch.setattr(cls, "_stage", EnergyManagementStage.IDLE)
+    monkeypatch.setattr(
+        cls, "prediction", Mock(update_data=AsyncMock(), _container_lock=asyncio.Lock())
+    )
+    monkeypatch.setattr(cls, "adapter", Mock(update_data=AsyncMock()))
+    monkeypatch.setattr(ems_module, "CacheEnergyManagementStore", Mock())
+    monkeypatch.setattr(ems_module, "notify_optimization_completed", Mock())
+    return cls()
+
+
+def _use(monkeypatch: pytest.MonkeyPatch, optimizer: Optional[StubOptimizer]) -> None:
+    monkeypatch.setattr(ems_module, "get_optimizer", lambda algorithm: optimizer)
+
+
+START = to_datetime("2026-12-09T10:00:00+01:00", in_timezone="Europe/Berlin")
+OPTIMIZE = EnergyManagementMode.OPTIMIZATION
+PREDICT = EnergyManagementMode.PREDICTION
+FORECAST = EnergyManagementStage.FORECAST_RETRIEVAL
+PREPARATION = EnergyManagementStage.OPTIMIZATION_PREPARATION
+DISPATCH = EnergyManagementStage.CONTROL_DISPATCH
+
+
+def _stages(log: RunLog) -> list[tuple[EnergyManagementStage, str]]:
+    return [(stage.stage, stage.outcome) for stage in log.stages]
+
+
+class TestEnergyManagementRunLog:
+    """The energy management records each run in a run log."""
+
+    @pytest.mark.asyncio
+    async def test_an_optimization_run_records_its_stages_and_issues(
+        self, stub_ems: EnergyManagement, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        optimizer = StubOptimizer()
+        _use(monkeypatch, optimizer)
+        await stub_ems.run(start_datetime=START, mode=OPTIMIZE)
+        log = EnergyManagement.optimization_run_log()
+        assert log is not None and EnergyManagement.run_log() is log
+        assert (log.mode, log.interval_seconds, log.outcome) == (OPTIMIZE, 3600, "completed")
+        assert log.start_datetime == START and log.end_datetime is not None
+        assert _stages(log) == [
+            (ACQUISITION, "ok"),
+            (FORECAST, "ok"),
+            (PREPARATION, "ok"),
+            (OPTIMIZATION, "ok"),
+            (DISPATCH, "ok"),
+        ]
+        # The warning of the solver comes from the executor thread.
+        assert [(i.stage, i.severity, i.component, i.message) for i in log.issues] == [
+            (PREPARATION, "ERROR", "optimization.stub", "Bad value."),
+            (PREPARATION, "WARNING", __name__, "Forecast incomplete"),
+            (OPTIMIZATION, "WARNING", __name__, "Solver did not converge"),
+        ]
+        assert log.failures == []
+        # Published when the run starts.
+        assert optimizer.log_during_run is log
+        assert EnergyManagement.stage() == EnergyManagementStage.IDLE
+
+    @pytest.mark.asyncio
+    async def test_a_new_run_replaces_the_log(
+        self, stub_ems: EnergyManagement, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        _use(monkeypatch, StubOptimizer())
+        await stub_ems.run(start_datetime=START, mode=OPTIMIZE)
+        first = EnergyManagement.optimization_run_log()
+        await stub_ems.run(start_datetime=START, mode=OPTIMIZE, request=object())
+        log = EnergyManagement.optimization_run_log()
+        assert log is not None and first is not None and log is not first
+        assert log.run_id != first.run_id
+        assert [issue.message for issue in log.issues] == [
+            "Request value ignored.",
+            "Solver did not converge",
+        ]
+
+    @pytest.mark.asyncio
+    async def test_a_failed_optimization_records_the_failure(
+        self,
+        stub_ems: EnergyManagement,
+        monkeypatch: pytest.MonkeyPatch,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        _use(monkeypatch, StubOptimizer(fail_run=True))
+        result = await stub_ems.run(start_datetime=START, mode=OPTIMIZE)
+        assert result is None and EnergyManagement.plan() is None
+        log = EnergyManagement.optimization_run_log()
+        assert log is not None and log.outcome == "failed"
+        assert _stages(log)[-1] == (OPTIMIZATION, "failed")
+        (failure,) = log.failures
+        assert failure.stage == OPTIMIZATION
+        assert (failure.message or "").endswith(": Energy management optimization failed.")
+        assert [(e.type, e.message) for e in failure.exceptions] == [
+            ("RuntimeError", "solver crashed")
+        ]
+        # The application log has the traceback; the run log has it as failure, not as issue.
+        assert "solver crashed" in caplog.text and "Traceback" in caplog.text
+        assert all("optimization failed" not in issue.message for issue in log.issues)
+        assert EnergyManagement.stage() == EnergyManagementStage.IDLE
+
+    @pytest.mark.asyncio
+    async def test_a_failed_adapter_update_fails_its_stage_only(
+        self, stub_ems: EnergyManagement, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        _use(monkeypatch, StubOptimizer())
+        stub_ems.adapter.update_data = AsyncMock(side_effect=[ConnectionError("down"), None])
+        await stub_ems.run(start_datetime=START, mode=OPTIMIZE)
+        log = EnergyManagement.optimization_run_log()
+        assert log is not None and log.outcome == "completed"
+        assert _stages(log)[0] == (ACQUISITION, "failed")
+        assert _stages(log)[-1] == (DISPATCH, "ok")
+        (failure,) = log.failures
+        assert failure.stage == ACQUISITION
+        assert failure.exceptions[0].type == "ConnectionError"
+
+    @pytest.mark.asyncio
+    async def test_an_unknown_algorithm_aborts_the_run(
+        self, stub_ems: EnergyManagement, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        _use(monkeypatch, None)
+        assert await stub_ems.run(start_datetime=START, mode=OPTIMIZE) is None
+        log = EnergyManagement.optimization_run_log()
+        assert log is not None and log.outcome == "aborted"
+        assert _stages(log)[-1] == (PREPARATION, "ok")
+        assert [i.severity for i in log.issues] == ["ERROR"]
+        assert "Unknown optimization algorithm" in log.issues[0].message
+
+    @pytest.mark.asyncio
+    async def test_a_prediction_run_keeps_the_latest_optimization_log(
+        self, stub_ems: EnergyManagement, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        _use(monkeypatch, StubOptimizer())
+        await stub_ems.run(start_datetime=START, mode=OPTIMIZE)
+        optimization_log = EnergyManagement.optimization_run_log()
+        await stub_ems.run(start_datetime=START, mode=PREDICT)
+        log = EnergyManagement.run_log()
+        assert log is not None and log is not optimization_log
+        assert (log.mode, log.algorithm, log.interval_seconds, log.outcome) == (
+            PREDICT,
+            None,
+            None,
+            "completed",
+        )
+        assert _stages(log) == [(ACQUISITION, "ok"), (FORECAST, "ok")]
+        assert EnergyManagement.optimization_run_log() is optimization_log
+
+    @pytest.mark.asyncio
+    async def test_a_failed_prediction_run_fails(
+        self, stub_ems: EnergyManagement, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        stub_ems.prediction.update_data = AsyncMock(side_effect=RuntimeError("provider down"))
+        with pytest.raises(PredictionUpdateError):
+            await stub_ems.run(start_datetime=START, mode=PREDICT)
+        log = EnergyManagement.run_log()
+        assert log is not None and log.outcome == "failed"
+        assert _stages(log)[-1] == (FORECAST, "failed")
+        assert [f.exceptions[0].type for f in log.failures] == ["RuntimeError"]
+
+    @pytest.mark.asyncio
+    async def test_an_unexpected_exception_fails_the_run_and_is_raised(
+        self, stub_ems: EnergyManagement, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        _use(monkeypatch, StubOptimizer())
+        monkeypatch.setattr(
+            ems_module, "CacheEnergyManagementStore", Mock(side_effect=RuntimeError("cache"))
+        )
+        with pytest.raises(RuntimeError, match="cache"):
+            await stub_ems.run(start_datetime=START, mode=OPTIMIZE)
+        log = EnergyManagement.run_log()
+        assert log is not None and log.outcome == "failed"
+        assert log.failures[0].message == "Energy management run failed."
+        assert _stages(log) == [(ACQUISITION, "failed")]
+        assert EnergyManagement.stage() == EnergyManagementStage.IDLE
+
+    @pytest.mark.asyncio
+    async def test_a_cancelled_run_is_aborted(
+        self, stub_ems: EnergyManagement, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        _use(monkeypatch, StubOptimizer())
+        stub_ems.prediction.update_data = AsyncMock(side_effect=asyncio.CancelledError())
+        with pytest.raises(asyncio.CancelledError):
+            await stub_ems.run(start_datetime=START, mode=OPTIMIZE)
+        log = EnergyManagement.run_log()
+        assert log is not None and log.outcome == "aborted"
+        assert log.failures == []
+
+    @pytest.mark.asyncio
+    async def test_a_provider_update_is_a_prediction_run(
+        self, stub_ems: EnergyManagement, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        provider = Mock(update_data=AsyncMock(side_effect=[None, RuntimeError("down")]))
+        stub_ems.prediction.provider_by_id = Mock(return_value=provider)
+        await stub_ems.update_prediction_provider("Provider")
+        log = EnergyManagement.run_log()
+        assert log is not None and (log.mode, log.outcome) == (PREDICT, "completed")
+        assert _stages(log) == [(FORECAST, "ok")]
+        with pytest.raises(PredictionUpdateError):
+            await stub_ems.update_prediction_provider("Provider")
+        log = EnergyManagement.run_log()
+        assert log is not None and log.outcome == "failed"
+        assert log.failures[0].message == "Prediction provider Provider update failed."
+        assert EnergyManagement.optimization_run_log() is None

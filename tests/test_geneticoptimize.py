@@ -717,8 +717,8 @@ async def test_golden_output_from_configuration(
     prepared: list[GeneticOptimizationParameters] = []
     resolve = geneticprepare.resolve_request
 
-    async def record_resolve(*args: Any) -> GeneticOptimizationParameters:
-        parameters = await resolve(*args)
+    async def record_resolve(*args: Any, **kwargs: Any) -> GeneticOptimizationParameters:
+        parameters = await resolve(*args, **kwargs)
         prepared.append(parameters)
         return parameters
 

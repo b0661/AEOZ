@@ -134,6 +134,10 @@ class TestGenetic0TariffCoverage:
             parameters = await genetic0prepare.prepare_request(
                 get_ems().start_datetime, get_ems().observation_datetime
             )
+            # Updated by the energy management in this run: not updated again.
+            await genetic0prepare.prepare_request(
+                get_ems().start_datetime, get_ems().observation_datetime, predictions_updated=True
+            )
 
         prediction.update_data.assert_awaited_once()
         assert config_eos.feedintariff.provider == "FeedInTariffDvhubOnline"
@@ -688,7 +692,9 @@ class TestGenetic0PrepareWarmStart:
         start = to_datetime("2026-01-14T10:00:00", in_timezone="Europe/Berlin")
         observation = start.add(minutes=7)
         parameters = await genetic0prepare.prepare(start, observation, warm_start)
-        legacy_prepare.assert_awaited_once_with(start, observation, start_solution)
+        legacy_prepare.assert_awaited_once_with(
+            start, observation, start_solution, predictions_updated=False
+        )
         assert parameters.request is request
 
 

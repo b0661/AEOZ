@@ -447,6 +447,15 @@ async def test_provider_power_is_integrated_once_and_update_is_awaited(
     assert parameters.ems.total_load == [500.0] * len(parameters.ems.total_load)
     assert parameters.ems.feed_in_tariff_per_wh == [-0.00005] * len(parameters.ems.total_load)
     prediction.update_data.assert_awaited_once()
+    # Updated by the energy management in this run: not updated again.
+    await geneticprepare.resolve_request(
+        GeneticRequest.model_validate(data),
+        RUN.ems.start_datetime,
+        RUN.ems.observation_datetime,
+        None,
+        predictions_updated=True,
+    )
+    prediction.update_data.assert_awaited_once()
 
 
 @pytest.mark.asyncio
@@ -589,8 +598,8 @@ async def test_real_ems_returns_coherent_quarter_hour_solution_and_plan(
     if automatic:
         original = geneticprepare.resolve_request
 
-        async def resolve_default(_default: GeneticRequest, *args: Any) -> Any:
-            return await original(request, *args)
+        async def resolve_default(_default: GeneticRequest, *args: Any, **kwargs: Any) -> Any:
+            return await original(request, *args, **kwargs)
 
         monkeypatch.setattr(geneticprepare, "resolve_request", resolve_default)
     solution = await ems.run(

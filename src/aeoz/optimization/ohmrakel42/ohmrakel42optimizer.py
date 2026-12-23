@@ -41,12 +41,18 @@ class Ohmrakel42Optimizer:
         observation_datetime: DateTime,
         warm_start: Optional["Ohmrakel42Result"],
         overrides: Optional[Mapping[str, Any]] = None,
+        *,
+        predictions_updated: bool = False,
     ) -> "Ohmrakel42Parameters":
         """See ``Optimizer.prepare()``."""
         from aeoz.optimization.ohmrakel42 import ohmrakel42prepare
 
         return await ohmrakel42prepare.prepare(
-            start_datetime, observation_datetime, warm_start, overrides
+            start_datetime,
+            observation_datetime,
+            warm_start,
+            overrides,
+            predictions_updated=predictions_updated,
         )
 
     async def prepare_from_request(
@@ -56,12 +62,19 @@ class Ohmrakel42Optimizer:
         observation_datetime: DateTime,
         warm_start: Optional["Ohmrakel42Result"],
         overrides: Optional[Mapping[str, Any]] = None,
+        *,
+        predictions_updated: bool = False,
     ) -> "Ohmrakel42Parameters":
         """See ``Optimizer.prepare_from_request()``."""
         from aeoz.optimization.ohmrakel42 import ohmrakel42prepare
 
         return await ohmrakel42prepare.prepare_from_request(
-            request, start_datetime, observation_datetime, warm_start, overrides
+            request,
+            start_datetime,
+            observation_datetime,
+            warm_start,
+            overrides,
+            predictions_updated=predictions_updated,
         )
 
     def run(self, parameters: "Ohmrakel42Parameters") -> "Ohmrakel42Result":

@@ -28,10 +28,16 @@ class GeneticOptimizer:
         observation_datetime: DateTime,
         warm_start: Optional[GeneticResult],
         overrides: Optional[Mapping[str, Any]] = None,
+        *,
+        predictions_updated: bool = False,
     ) -> GeneticParameters:
         """See ``Optimizer.prepare()``."""
         return await geneticprepare.prepare(
-            start_datetime, observation_datetime, warm_start, overrides
+            start_datetime,
+            observation_datetime,
+            warm_start,
+            overrides,
+            predictions_updated=predictions_updated,
         )
 
     async def prepare_from_request(
@@ -41,10 +47,17 @@ class GeneticOptimizer:
         observation_datetime: DateTime,
         warm_start: Optional[GeneticResult],
         overrides: Optional[Mapping[str, Any]] = None,
+        *,
+        predictions_updated: bool = False,
     ) -> GeneticParameters:
         """See ``Optimizer.prepare_from_request()``."""
         return await geneticprepare.prepare_from_request(
-            request, start_datetime, observation_datetime, warm_start, overrides
+            request,
+            start_datetime,
+            observation_datetime,
+            warm_start,
+            overrides,
+            predictions_updated=predictions_updated,
         )
 
     def run(self, parameters: GeneticParameters) -> GeneticResult:

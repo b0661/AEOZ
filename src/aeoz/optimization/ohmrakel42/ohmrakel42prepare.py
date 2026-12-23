@@ -284,6 +284,8 @@ class PlanningResolver(ConfigMixin, MeasurementMixin, PredictionMixin):
         request: Ohmrakel42Request,
         start_datetime: DateTime,
         observation_datetime: DateTime,
+        *,
+        predictions_updated: bool = False,
     ) -> None:
         """Remember the request and the run's clock.
 
@@ -291,10 +293,13 @@ class PlanningResolver(ConfigMixin, MeasurementMixin, PredictionMixin):
             request: The runtime values of the run.
             start_datetime: Start of slot 0.
             observation_datetime: Moment of the run that measurements refer to.
+            predictions_updated: The energy management has updated the predictions in this run;
+                they are not updated again.
         """
         self.request = request
         self.start_datetime = start_datetime
         self.observation_datetime = observation_datetime
+        self.predictions_updated = predictions_updated
 
     async def resolve(self) -> PlanningTask:
         """Resolve the planning task of the run.
@@ -388,7 +393,8 @@ class PlanningResolver(ConfigMixin, MeasurementMixin, PredictionMixin):
     ) -> tuple[Forecasts, bool, list[PlanningWarning]]:
         """Read or take the four forecast series, fill gaps and cut them to the grid.
 
-        The providers are updated once if a series is read. A failing provider does not stop
+        The providers are updated once if a series is read, unless the energy management has
+        updated them in this run (``predictions_updated``). A failing provider does not stop
         the planning: it plans with the predictions held and notes the failure. Without a feed-in
         tariff provider the feed-in tariff is 0 where the prediction holds no value.
 
@@ -408,7 +414,7 @@ class PlanningResolver(ConfigMixin, MeasurementMixin, PredictionMixin):
             supplied.feed_in_tariff_per_wh,
         )
         warnings: list[PlanningWarning] = []
-        if any(values is None for values in given):
+        if not self.predictions_updated and any(values is None for values in given):
             try:
                 await self.prediction.update_data()
             except Exception as exc:
@@ -655,6 +661,8 @@ async def prepare(
     observation_datetime: DateTime,
     warm_start: Optional[Ohmrakel42Result],
     overrides: Optional[Mapping[str, Any]] = None,
+    *,
+    predictions_updated: bool = False,
 ) -> Ohmrakel42Parameters:
     """Prepare the parameters of a run from the configuration alone.
 
@@ -663,12 +671,19 @@ async def prepare(
         observation_datetime: Moment of the run that measurements refer to.
         warm_start: Result of the previous run, if any.
         overrides: Run-time overrides of settings; OHMRAKEL42 has none, keys are logged.
+        predictions_updated: The energy management has updated the predictions in this run;
+            they are not updated again.
 
     Returns:
         The optimization parameters.
     """
     return await prepare_from_request(
-        Ohmrakel42Request(), start_datetime, observation_datetime, warm_start, overrides
+        Ohmrakel42Request(),
+        start_datetime,
+        observation_datetime,
+        warm_start,
+        overrides,
+        predictions_updated=predictions_updated,
     )
 
 
@@ -678,6 +693,8 @@ async def prepare_from_request(
     observation_datetime: DateTime,
     warm_start: Optional[Ohmrakel42Result],
     overrides: Optional[Mapping[str, Any]] = None,
+    *,
+    predictions_updated: bool = False,
 ) -> Ohmrakel42Parameters:
     """Complete a request into the parameters of a run.
 
@@ -687,6 +704,8 @@ async def prepare_from_request(
         observation_datetime: Moment of the run that measurements refer to.
         warm_start: Result of the previous run, if any.
         overrides: Run-time overrides of settings; OHMRAKEL42 has none, keys are logged.
+        predictions_updated: The energy management has updated the predictions in this run;
+            they are not updated again.
 
     Returns:
         The optimization parameters.
@@ -703,7 +722,9 @@ async def prepare_from_request(
     # may not be allowed to write next to the source and may have no home.
     cache_path = get_config().cache.path()
     set_cache_folder(None if cache_path is None else cache_path / "numba")
-    task = await PlanningResolver(request, start_datetime, observation_datetime).resolve()
+    task = await PlanningResolver(
+        request, start_datetime, observation_datetime, predictions_updated=predictions_updated
+    ).resolve()
     known = {
         *task.battery_ids,
         *task.vehicle_ids,

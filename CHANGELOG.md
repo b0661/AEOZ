@@ -20,6 +20,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   setting that is already set at its new path keeps its value there. Environment variables of the removed
   settings, e.g. `AEOZ_SERVER__PORT` or `AEOZ_SERVER__EOSDASH_PORT`, are ignored with a warning
   at startup: use `AEOZ_SERVER__AEOZ__...` and `AEOZ_SERVER__AEOZDASH__...` instead.
+- **Breaking: the parameter preparation log is part of the run log.**
+  `GET /v1/energy-management/optimization/preparation-log` is removed. Use
+  `GET /v1/energy-management/run-log?mode=OPTIMIZATION`: it returns the run log of the latest
+  optimization run, which holds the problems of the parameter preparation as `issues`, as
+  before, and adds the stages, failures and configuration of the run
+  ([#86](https://github.com/b0661/AEOZ/issues/86)).
 - **Breaking: AEOZdash keeps its settings itself.** The display settings of the Plan page
   (visibility, names, colors, chart types, line widths and dashes, device names, units, table
   open on load) are in the AEOZdash configuration, `AEOZdash.config.json` in the AEOZdash user

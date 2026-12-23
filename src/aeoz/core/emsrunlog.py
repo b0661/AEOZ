@@ -86,6 +86,9 @@ MAX_FAILURES = 10
 MAX_EXCEPTIONS = 10
 MAX_FRAMES = 50
 
+# Title of the problem the REST API answers with while there is no run log.
+NO_RUN_LOG_TITLE = "Run log retrieval failed"
+
 # Directory of the saved run logs, below the data output path.
 RUN_LOG_DIRECTORY = "run-logs"
 

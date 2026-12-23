@@ -8,7 +8,7 @@
       "name": "Apache 2.0",
       "url": "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
-    "version": "v0.4.0.dev2612231230502436"
+    "version": "v0.4.0.dev2612231374109790"
   },
   "paths": {
     "/v1/measurement/battery-capacity/{battery_id}": {
@@ -4084,14 +4084,34 @@
         }
       }
     },
-    "/v1/energy-management/optimization/preparation-log": {
+    "/v1/energy-management/run-log": {
       "get": {
         "tags": [
           "energy-management"
         ],
-        "summary": "Fastapi Energy Management Optimization Preparation Log Get",
-        "description": "Get the problems the parameter preparation of the latest optimization run met.\n\nThe parameter preparation never fails: an invalid or missing input gets a fallback. The log\nlists these problems with the fallback applied or the part left out. It is empty when the\npreparation met no problems, and it is kept even if the optimization run failed afterwards.",
-        "operationId": "fastapi_energy_management_optimization_preparation_log_get_v1_energy_management_optimization_preparation_log_get",
+        "summary": "Fastapi Energy Management Run Log Get",
+        "description": "Get the run log of the latest energy management run.\n\nThe run log tells what happened in the run: its stages, the problems the parameter\npreparation met with the fallback applied, other warnings and errors, the exceptions that\nstopped a part of the run, and the configuration the run started with (private settings left\nout, secrets masked). A run that is still running answers with its log so far.\n\nWith ``mode=OPTIMIZATION`` the log of the latest optimization run is answered, also after a\nlater prediction run.",
+        "operationId": "fastapi_energy_management_run_log_get_v1_energy_management_run_log_get",
+        "parameters": [
+          {
+            "name": "mode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/EnergyManagementMode"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Mode of the run; the latest run of any mode if not given.",
+              "title": "Mode"
+            },
+            "description": "Mode of the run; the latest run of any mode if not given."
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -4099,6 +4119,100 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RunLog"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/energy-management/run-logs": {
+      "get": {
+        "tags": [
+          "energy-management"
+        ],
+        "summary": "Fastapi Energy Management Run Logs Get",
+        "description": "List the saved run logs, newest first.\n\nThe run log of a run that failed, was aborted or had an error is saved in the data output\npath; the newest ``ems.run_log_keep`` are kept.",
+        "operationId": "fastapi_energy_management_run_logs_get_v1_energy_management_run_logs_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RunLogSummary"
+                  },
+                  "type": "array",
+                  "title": "Response Fastapi Energy Management Run Logs Get V1 Energy Management Run Logs Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/energy-management/run-logs/{run_id}": {
+      "get": {
+        "tags": [
+          "energy-management"
+        ],
+        "summary": "Fastapi Energy Management Run Logs Run Id Get",
+        "description": "Get a saved run log, exactly as it was saved.",
+        "operationId": "fastapi_energy_management_run_logs_run_id_get_v1_energy_management_run_logs__run_id__get",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Identifier of the run.",
+              "title": "Run Id"
+            },
+            "description": "Identifier of the run."
+          },
+          {
+            "name": "download",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Answer as a file to save, run-log-<run_id>.json.",
+              "default": false,
+              "title": "Download"
+            },
+            "description": "Answer as a file to save, run-log-<run_id>.json."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunLog"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -23145,6 +23259,89 @@
         ],
         "title": "RunLog",
         "description": "What happened in an energy management run."
+      },
+      "RunLogSummary": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Run Id",
+            "description": "Identifier of the run."
+          },
+          "mode": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EnergyManagementMode"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Energy management mode of the run."
+          },
+          "algorithm": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Algorithm",
+            "description": "Optimization algorithm of the run, if any."
+          },
+          "start_datetime": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start Datetime",
+            "description": "Start of the run."
+          },
+          "end_datetime": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Datetime",
+            "description": "End of the run."
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "running",
+              "completed",
+              "failed",
+              "aborted"
+            ],
+            "title": "Outcome",
+            "description": "Outcome of the run."
+          },
+          "errors": {
+            "type": "integer",
+            "title": "Errors",
+            "description": "Number of ERROR issues listed."
+          },
+          "warnings": {
+            "type": "integer",
+            "title": "Warnings",
+            "description": "Number of WARNING issues listed."
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "start_datetime",
+          "outcome",
+          "errors",
+          "warnings"
+        ],
+        "title": "RunLogSummary",
+        "description": "What a list of saved run logs tells of each run."
       },
       "RunStage": {
         "properties": {

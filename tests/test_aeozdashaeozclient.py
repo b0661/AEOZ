@@ -21,9 +21,10 @@ from aeoz.applications.aeozdash.aeozclient import (
 from aeoz.config.config import ConfigEOS, SettingsEOS
 from aeoz.config.readiness import ConfigReadiness
 from aeoz.core.emplan import EnergyManagementPlan
+from aeoz.core.emsettings import EnergyManagementMode
+from aeoz.core.emsrunlog import NO_RUN_LOG_TITLE, RunLog
 from aeoz.core.pydantic import PydanticDateTimeDataFrame
 from aeoz.optimization.optimization import OptimizationSolution
-from aeoz.optimization.preparationlog import NO_PREPARATION_LOG_TITLE
 from aeoz.utils.datetimeutil import to_datetime
 
 
@@ -218,14 +219,25 @@ class TestAeozClientConfiguration:
 
 
 class TestAeozClientEnergyManagement:
-    def test_no_preparation_log_yet(self) -> None:
-        aeoz, _ = client_answering(answer(404, {"title": NO_PREPARATION_LOG_TITLE}))
-        assert aeoz.preparation_log() is None
+    def test_no_run_log_yet(self) -> None:
+        aeoz, _ = client_answering(answer(404, {"title": NO_RUN_LOG_TITLE}))
+        assert aeoz.run_log() is None
 
-    def test_preparation_log_endpoint_missing(self) -> None:
+    def test_run_log_endpoint_missing(self) -> None:
         aeoz, _ = client_answering(answer(404, {"detail": "Not Found"}))
         with pytest.raises(AeozClientError, match="404: Not Found"):
-            aeoz.preparation_log()
+            aeoz.run_log()
+
+    def test_run_log_of_a_mode(self) -> None:
+        log = RunLog(start_datetime=to_datetime("2026-12-09T10:00:00Z"))
+        aeoz, transport = client_answering(answer(200, log.model_dump(mode="json")))
+        result = aeoz.run_log(EnergyManagementMode.OPTIMIZATION)
+        assert result is not None and result.run_id == log.run_id
+        assert transport.request.call_args.args[:2] == (
+            "GET",
+            "http://localhost:8603/v1/energy-management/run-log",
+        )
+        assert transport.request.call_args.kwargs["params"] == {"mode": "OPTIMIZATION"}
 
 
 class TestAeozClientPredictions:

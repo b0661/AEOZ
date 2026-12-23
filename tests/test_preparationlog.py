@@ -1,20 +1,11 @@
 """Tests of the log of the problems met by the parameter preparation."""
 
-from collections.abc import Mapping
-from typing import Any, Optional
-from unittest.mock import AsyncMock, Mock
-
 import pytest
 from loguru import logger
 
-from aeoz.config.config import ConfigEOS
-from aeoz.core import ems as ems_module
-from aeoz.core.ems import EnergyManagement
-from aeoz.core.emsettings import EnergyManagementMode, EnergyManagementStage
 from aeoz.core.emsrunlog import RunLog, collect_run_issues
-from aeoz.optimization.optimizer import RunClock
 from aeoz.optimization.preparationlog import report_preparation_issue
-from aeoz.utils.datetimeutil import DateTime, to_datetime
+from aeoz.utils.datetimeutil import to_datetime
 
 
 def _log() -> RunLog:
@@ -74,50 +65,3 @@ class TestReportPreparationIssue:
     def test_without_open_log_only_logs(self, caplog: pytest.LogCaptureFixture) -> None:
         report_preparation_issue("WARNING", "devices.batteries.battery1", "No SoC.")
         assert "No SoC." in caplog.text
-
-
-@pytest.fixture
-def client() -> Any:
-    """Client of the AEOZ application."""
-    from fastapi.testclient import TestClient
-
-    from aeoz.applications.aeoz.main import app
-
-    return TestClient(app)
-
-
-class TestPreparationLogEndpoint:
-    """GET /v1/energy-management/optimization/preparation-log."""
-
-    PATH = "/v1/energy-management/optimization/preparation-log"
-
-    def test_without_run_is_a_problem_404(
-        self, client: Any, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        monkeypatch.setattr(EnergyManagement, "_optimization_run_log", None)
-        response = client.get(self.PATH)
-        assert response.status_code == 404
-        assert response.json()["title"] == "Preparation log retrieval failed"
-
-    def test_returns_the_log_of_the_latest_run(
-        self, client: Any, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        log = _log()
-        with collect_run_issues(log):
-            report_preparation_issue(
-                "ERROR", "optimization.genetic", "Bad.", parameter="seed", consequence="Ignored."
-            )
-        monkeypatch.setattr(EnergyManagement, "_optimization_run_log", log)
-        response = client.get(self.PATH)
-        assert response.status_code == 200
-        body = response.json()
-        assert (body["algorithm"], body["errors"], body["warnings"]) == ("GENETIC", 1, 0)
-        assert body["issues"][0] | {"timestamp": None} == {
-            "timestamp": None,
-            "stage": None,
-            "severity": "ERROR",
-            "component": "optimization.genetic",
-            "parameter": "seed",
-            "message": "Bad.",
-            "consequence": "Ignored.",
-        }

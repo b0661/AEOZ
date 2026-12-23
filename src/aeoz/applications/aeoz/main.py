@@ -25,6 +25,7 @@ from typing import (
     cast,
 )
 from urllib.parse import quote, urlsplit
+from uuid import UUID
 
 import pandas as pd
 import psutil
@@ -83,7 +84,13 @@ from aeoz.core.dataabc import DataImportMixin
 from aeoz.core.emplan import EnergyManagementPlan, ResourceStatus
 from aeoz.core.ems import PredictionUpdateError, ems_manage_energy
 from aeoz.core.emsettings import EnergyManagementMode
-from aeoz.core.emsrunlog import RunLog
+from aeoz.core.emsrunlog import (
+    NO_RUN_LOG_TITLE,
+    RunLog,
+    RunLogSummary,
+    list_run_logs,
+    load_run_log,
+)
 from aeoz.core.logging import logging_track_config, read_file_log
 from aeoz.core.pydantic import (
     BaseModel,
@@ -108,7 +115,6 @@ from aeoz.optimization.optimization import (
 )
 from aeoz.optimization.optimizer import OptimizerRun, RunTrigger
 from aeoz.optimization.optimizerregistry import get_optimizer, optimizer_names
-from aeoz.optimization.preparationlog import NO_PREPARATION_LOG_TITLE
 from aeoz.prediction.elecfeeabc import ElecFeeProvider
 from aeoz.prediction.elecfeefixed import ElecFeeFixed
 from aeoz.prediction.elecpriceabc import ElecPriceProvider
@@ -2061,7 +2067,7 @@ async def fastapi_prediction_update(
             force_enable=force_enable,
         )
     except PredictionUpdateError as e:
-        raise EOSProblem(status=503, title="Prediction update failed", detail=str(e)) from e
+        raise _prediction_update_problem(e) from e
 
     return Response()
 
@@ -2095,7 +2101,7 @@ async def fastapi_prediction_update_provider(
             provider_id, force_enable=force_enable, force_update=force_update
         )
     except PredictionUpdateError as e:
-        raise EOSProblem(status=503, title="Prediction update failed", detail=str(e)) from e
+        raise _prediction_update_problem(e) from e
 
     return Response()
 
@@ -2213,26 +2219,87 @@ def fastapi_energy_management_optimization_solution_unknown_get(algorithm: str) 
     )
 
 
-@app.get("/v1/energy-management/optimization/preparation-log", tags=["energy-management"])
-def fastapi_energy_management_optimization_preparation_log_get() -> RunLog:
-    """Get the problems the parameter preparation of the latest optimization run met.
+def _prediction_update_problem(error: PredictionUpdateError) -> EOSProblem:
+    """The 503 problem of a failed prediction update, with the run ID of its run log."""
+    return EOSProblem(
+        status=503,
+        title="Prediction update failed",
+        detail=str(error),
+        extensions=None if error.run_id is None else {"run_id": str(error.run_id)},
+    )
 
-    The parameter preparation never fails: an invalid or missing input gets a fallback. The log
-    lists these problems with the fallback applied or the part left out. It is empty when the
-    preparation met no problems, and it is kept even if the optimization run failed afterwards.
+
+@app.get("/v1/energy-management/run-log", tags=["energy-management"])
+def fastapi_energy_management_run_log_get(
+    mode: Annotated[
+        Optional[EnergyManagementMode],
+        Query(description="Mode of the run; the latest run of any mode if not given."),
+    ] = None,
+) -> RunLog:
+    """Get the run log of the latest energy management run.
+
+    The run log tells what happened in the run: its stages, the problems the parameter
+    preparation met with the fallback applied, other warnings and errors, the exceptions that
+    stopped a part of the run, and the configuration the run started with (private settings left
+    out, secrets masked). A run that is still running answers with its log so far.
+
+    With ``mode=OPTIMIZATION`` the log of the latest optimization run is answered, also after a
+    later prediction run.
     """
-    log = get_ems().optimization_run_log()
-    if log is None:
+    ems = get_ems()
+    log = ems.optimization_run_log() if mode == EnergyManagementMode.OPTIMIZATION else ems.run_log()
+    if log is None or (mode is not None and log.mode != mode):
         raise EOSProblem(
             status=404,
-            title=NO_PREPARATION_LOG_TITLE,
-            detail=(
-                "No optimization run has prepared its parameters yet, the latest run stopped "
-                "before its preparation, or a run is preparing them now."
-            ),
+            title=NO_RUN_LOG_TITLE,
+            detail=f"No {'' if mode is None else mode.value + ' '}run has started yet.",
         )
 
     return log
+
+
+@app.get("/v1/energy-management/run-logs", tags=["energy-management"])
+def fastapi_energy_management_run_logs_get() -> list[RunLogSummary]:
+    """List the saved run logs, newest first.
+
+    The run log of a run that failed, was aborted or had an error is saved in the data output
+    path; the newest ``ems.run_log_keep`` are kept.
+    """
+    return list_run_logs(get_config().general.data_output_path)
+
+
+@app.get(
+    "/v1/energy-management/run-logs/{run_id}",
+    tags=["energy-management"],
+    response_model=RunLog,
+    responses={200: {"content": {"application/json": {}}}},
+)
+def fastapi_energy_management_run_logs_run_id_get(
+    run_id: Annotated[UUID, FastapiPath(description="Identifier of the run.")],
+    download: Annotated[
+        bool, Query(description="Answer as a file to save, run-log-<run_id>.json.")
+    ] = False,
+) -> Response:
+    """Get a saved run log, exactly as it was saved."""
+    try:
+        content = load_run_log(get_config().general.data_output_path, run_id)
+    except FileNotFoundError as e:
+        raise EOSProblem(
+            status=404, title=NO_RUN_LOG_TITLE, detail=f"No run log of run {run_id} is saved."
+        ) from e
+    except OSError as e:
+        raise EOSProblem(
+            status=500,
+            title=NO_RUN_LOG_TITLE,
+            detail=f"The run log of run {run_id} can not be read.",
+            cause=e,
+        ) from e
+    headers = (
+        {"Content-Disposition": f'attachment; filename="run-log-{run_id}.json"'}
+        if download
+        else None
+    )
+    return Response(content=content, media_type="application/json", headers=headers)
 
 
 @app.get("/v1/energy-management/plan", tags=["energy-management"])

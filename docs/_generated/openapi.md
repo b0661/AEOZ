@@ -1,6 +1,6 @@
 # AEOZ
 
-**Version**: `v0.4.0.dev2612231230502436`
+**Version**: `v0.4.0.dev2612231374109790`
 
 <!-- pyml disable line-length -->
 **Description**: AEOZ provides an Energy Optimization System (EOS). The EOS is a comprehensive solution for simulating and optimizing an energy system based on renewable energy sources. With a focus on photovoltaic (PV) systems, battery storage (batteries), load management (consumer requirements), heat pumps, electric vehicles, and consideration of electricity price data, this system enables forecasting and optimization of energy flow and costs over a specified period.
@@ -953,32 +953,6 @@ Raises:
 
 ---
 
-## GET /v1/energy-management/optimization/preparation-log
-
-<!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/fastapi_energy_management_optimization_preparation_log_get_v1_energy-management_optimization_preparation-log_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_energy_management_optimization_preparation_log_get_v1_energy-management_optimization_preparation-log_get)
-<!-- pyml enable line-length -->
-
-Fastapi Energy Management Optimization Preparation Log Get
-
-<!-- pyml disable line-length -->
-```python
-"""
-Get the problems the parameter preparation of the latest optimization run met.
-
-The parameter preparation never fails: an invalid or missing input gets a fallback. The log
-lists these problems with the fallback applied or the part left out. It is empty when the
-preparation met no problems, and it is kept even if the optimization run failed afterwards.
-"""
-```
-<!-- pyml enable line-length -->
-
-**Responses**:
-
-- **200**: Successful Response
-
----
-
 ## POST /v1/energy-management/optimization/run/OHMRAKEL42
 
 <!-- pyml disable line-length -->
@@ -1179,6 +1153,97 @@ Get the latest energy management plan.
 **Responses**:
 
 - **200**: Successful Response
+
+---
+
+## GET /v1/energy-management/run-log
+
+<!-- pyml disable line-length -->
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_energy_management_run_log_get_v1_energy-management_run-log_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_energy_management_run_log_get_v1_energy-management_run-log_get)
+<!-- pyml enable line-length -->
+
+Fastapi Energy Management Run Log Get
+
+<!-- pyml disable line-length -->
+```python
+"""
+Get the run log of the latest energy management run.
+
+The run log tells what happened in the run: its stages, the problems the parameter
+preparation met with the fallback applied, other warnings and errors, the exceptions that
+stopped a part of the run, and the configuration the run started with (private settings left
+out, secrets masked). A run that is still running answers with its log so far.
+
+With ``mode=OPTIMIZATION`` the log of the latest optimization run is answered, also after a
+later prediction run.
+"""
+```
+<!-- pyml enable line-length -->
+
+**Parameters**:
+
+- `mode` (query, optional): Mode of the run; the latest run of any mode if not given.
+
+**Responses**:
+
+- **200**: Successful Response
+
+- **422**: Validation Error
+
+---
+
+## GET /v1/energy-management/run-logs
+
+<!-- pyml disable line-length -->
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_energy_management_run_logs_get_v1_energy-management_run-logs_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_energy_management_run_logs_get_v1_energy-management_run-logs_get)
+<!-- pyml enable line-length -->
+
+Fastapi Energy Management Run Logs Get
+
+<!-- pyml disable line-length -->
+```python
+"""
+List the saved run logs, newest first.
+
+The run log of a run that failed, was aborted or had an error is saved in the data output
+path; the newest ``ems.run_log_keep`` are kept.
+"""
+```
+<!-- pyml enable line-length -->
+
+**Responses**:
+
+- **200**: Successful Response
+
+---
+
+## GET /v1/energy-management/run-logs/{run_id}
+
+<!-- pyml disable line-length -->
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_energy_management_run_logs_run_id_get_v1_energy-management_run-logs__run_id__get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_energy_management_run_logs_run_id_get_v1_energy-management_run-logs__run_id__get)
+<!-- pyml enable line-length -->
+
+Fastapi Energy Management Run Logs Run Id Get
+
+<!-- pyml disable line-length -->
+```python
+"""
+Get a saved run log, exactly as it was saved.
+"""
+```
+<!-- pyml enable line-length -->
+
+**Parameters**:
+
+- `run_id` (path, required): Identifier of the run.
+
+- `download` (query, optional): Answer as a file to save, run-log-<run_id>.json.
+
+**Responses**:
+
+- **200**: Successful Response
+
+- **422**: Validation Error
 
 ---
 

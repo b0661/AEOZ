@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 from loguru import logger
 
 from aeoz.applications.aeoz.api.error import EOSProblem, register_problem_handlers
+from aeoz.optimization.optimizer import OptimizerProblem
 
 
 @pytest.mark.parametrize("api_level", ["TRACE", "DEBUG", "INFO", "WARNING", "ERROR"])
@@ -155,3 +156,32 @@ class TestProblemHandlers:
 
         assert response.status_code == 503
         assert "Traceback" in caplog.text
+
+    def test_problems_of_the_application_and_of_optimizers(self) -> None:
+        """An EOSProblem keeps its extension members; an OptimizerProblem has none."""
+        app = FastAPI()
+        register_problem_handlers(app)
+
+        @app.get("/application")
+        def application() -> None:
+            raise EOSProblem(
+                status=503,
+                title="Prediction update failed",
+                detail="A provider failed.",
+                extensions={"run_id": "run-1", "status": 200},
+            )
+
+        @app.get("/optimizer")
+        def optimizer() -> None:
+            raise OptimizerProblem(status=404, title="No solution", detail="Not yet.")
+
+        with TestClient(app) as client:
+            application_response = client.get("/application")
+            optimizer_response = client.get("/optimizer")
+
+        body = application_response.json()
+        assert application_response.status_code == 503
+        # An extension member never replaces a standard member.
+        assert (body["run_id"], body["status"]) == ("run-1", 503)
+        assert optimizer_response.status_code == 404
+        assert optimizer_response.json()["title"] == "No solution"

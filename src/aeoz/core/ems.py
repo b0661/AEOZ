@@ -5,6 +5,7 @@ from asyncio import CancelledError, Lock, get_running_loop
 from collections.abc import Mapping
 from contextvars import copy_context
 from typing import Any, ClassVar, Optional
+from uuid import UUID
 
 from loguru import logger
 
@@ -47,8 +48,21 @@ class PredictionUpdateError(RuntimeError):
     """An explicitly requested prediction update failed.
 
     The message names no cause, which may hold credentials, e.g. in the URL of a provider. The
-    cause is in the log.
+    cause is in the log and in the run log of the run.
+
+    Attributes:
+        run_id: Identifier of the run whose run log records the failure.
     """
+
+    def __init__(self, message: str, run_id: Optional[UUID] = None) -> None:
+        """Create the error.
+
+        Args:
+            message: The message, without the cause.
+            run_id: Identifier of the run whose run log records the failure.
+        """
+        super().__init__(message)
+        self.run_id = run_id
 
 
 NOTIFY_TIMEOUT_SECONDS = 5.0
@@ -300,7 +314,8 @@ class EnergyManagement(
                         run_log.close("failed")
                         raise PredictionUpdateError(
                             f"Prediction provider '{provider_id}' failed, "
-                            "see the log of the AEOZ application."
+                            "see the log of the AEOZ application.",
+                            run_id=run_log.run_id,
                         ) from None
                     finally:
                         EnergyManagement._stage = EnergyManagementStage.IDLE
@@ -494,7 +509,8 @@ class EnergyManagement(
                 if prediction_requested:
                     raise PredictionUpdateError(
                         "At least one enabled prediction provider failed, "
-                        "see the log of the AEOZ application. The other providers were updated."
+                        "see the log of the AEOZ application. The other providers were updated.",
+                        run_id=run_log.run_id,
                     )
             logger.info("Energy management run done (predictions updated)")
             return None

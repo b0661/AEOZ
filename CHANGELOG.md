@@ -81,6 +81,10 @@ a client or an automation.
 - From the sync of the parent project's `main` branch to `0dbcda84`
   ([#91](https://github.com/b0661/AEOZ/issues/91)):
   - Energy-Charts prices and feed-in tariffs for Croatia: bidding zone `HR`.
+  - **Place search in the setup wizard.** The Location step of the AEOZdash setup wizard searches
+    a place name or postal code with the geocoding service of Open-Meteo and applies both
+    coordinates of the result chosen; a district names its town. The search term is sent only on
+    **Search** and is not logged. Entering the coordinates by hand stays.
 - **Run log of every energy management run** ([#86](https://github.com/b0661/AEOZ/issues/86),
   ADR 0023). Each run keeps a run log: its stages, the problems of the parameter preparation and
   every other warning or error of the run, the exceptions that stopped a part of it with their

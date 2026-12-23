@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2026-12-23 17:12+0000\n"
-"PO-Revision-Date: 2026-12-23 17:12+0000\n"
+"POT-Creation-Date: 2026-12-23 19:16+0000\n"
+"PO-Revision-Date: 2026-12-23 19:16+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
@@ -2795,6 +2795,50 @@ msgstr ""
 #: aeoz/applications/aeozdash/wizard.py
 #, python-brace-format
 msgid "Saved the configuration to '{path}' on '{host}'."
+msgstr ""
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Enter a place or postal code with 2 to 120 characters, or try again."
+msgstr ""
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Location search is unavailable. Try again or enter coordinates manually."
+msgstr ""
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "No places found. Try another search or enter coordinates manually."
+msgstr ""
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Could not confirm the location update. Check the displayed coordinates before trying again."
+msgstr ""
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Location applied. You can adjust the coordinates below."
+msgstr ""
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Search for a town or postal code. The search term is sent to Open-Meteo."
+msgstr ""
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Town or postal code"
+msgstr ""
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Search"
+msgstr ""
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Use this location"
+msgstr ""
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Location data: GeoNames via Open-Meteo (CC BY 4.0)."
+msgstr ""
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Find location"
 msgstr ""
 
 #: aeoz/applications/aeozdash/wizard.py

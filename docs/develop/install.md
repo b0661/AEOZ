@@ -23,6 +23,16 @@ release see the [Revert Guideline](revert-page).
 
 Before installing, ensure you have the following:
 
+### CPU requirements on amd64/x86-64 (M1-M5)
+
+The NumPy version used by AEOZ requires **x86-64-v2** CPU features on amd64/x86-64.
+In a virtual machine, the **guest CPU model** must expose those features even if the physical
+CPU already supports them. A generic or legacy virtual CPU can hide them.
+This x86-specific requirement does not apply to aarch64/ARM64 installations.
+
+If the AEOZ application exits during startup with a NumPy `X86_V2` error, see
+[NumPy X86_V2 startup error](#numpy-x86-v2-startup-error) below.
+
 ### For Source / Release Installation (M1/M2)
 
 - Python 3.11+
@@ -357,6 +367,48 @@ settings, because AEOZdash runs on its own port:
    `https://eos.example.com:8604`. The AEOZ application redirects to that address instead of guessing one
    from the request. Without it, the AEOZ application only redirects to hosts it knows, such as
    `localhost` or its own IP address, and answers with an error page otherwise.
+
+## NumPy X86_V2 startup error
+
+If the add-on or container repeatedly exits before the AEOZ application starts, look for this error in its log:
+
+```text
+RuntimeError: NumPy was built with baseline optimizations:
+(X86_V2) but your machine doesn't support:
+(X86_V2).
+```
+
+The traceback may start with `import pandas`, but the failure occurs while pandas imports NumPy.
+It means the installed NumPy binary cannot run on the CPU features visible to that process.
+The EOS configuration, Home Assistant credentials and energy settings cannot resolve this import error.
+
+NumPy raised its default x86 CPU baseline to x86-64-v2 in
+[NumPy 2.4](https://numpy.org/doc/2.4/release/2.4.0-notes.html#modulate-dispatched-x86-cpu-features).
+See also [Akkudoktor-EOS issue #901](https://github.com/Akkudoktor-EOS/EOS/issues/901), where changing the
+virtual CPU model resolved the same startup failure.
+
+### Home Assistant or Docker in a virtual machine
+
+1. Check both the physical host's CPU capabilities and the CPU model assigned to the VM.
+   A modern host can still present a legacy CPU model to the guest.
+2. Back up the VM and record its current CPU settings. Shut the VM down before changing its
+   virtual CPU model.
+3. Configure the hypervisor to expose x86-64-v2 features to the guest. For example, in Proxmox,
+   select a supported `x86-64-v2` CPU model, or `host` passthrough when appropriate.
+   Choose a model compatible with all intended hosts if the VM may migrate between them.
+   The physical CPU must support the selected model; passthrough cannot add missing instructions.
+4. Start the VM again, then start the AEOZ application and check its log. The NumPy import error should disappear
+   if the required features are now exposed. Check any remaining startup errors separately.
+
+Changing only the AEOZ add-on configuration, reinstalling the same image or restarting the
+container with the same virtual CPU model does not expose additional CPU features.
+
+### Physical CPU without x86-64-v2 support
+
+The current amd64 binary dependencies require a compatible CPU. Run AEOZ on supported hardware
+instead; changing the hypervisor's advertised CPU model does not make an older physical CPU
+execute instructions it lacks. Downgrading individual NumPy/pandas dependencies is not the
+supported fix and can violate the project's locked dependency set.
 
 ## Helpful Docker Commands
 

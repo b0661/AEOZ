@@ -103,6 +103,12 @@ class TestTranslationForm:
         assert all("#translation-texts" in form["hx-include"] for form in page.select("form[hx-post]"))
         assert page.select_one("[data-confirm-switch] select[name=language]") is not None
 
+    def test_language_switch_replaces_a_running_request(self) -> None:
+        page = _page(TranslationForm("fr"))
+        select = page.select_one("form[hx-trigger=change] select[name=language]")
+
+        assert select is not None and select.parent["hx-sync"] == "replace"  # type: ignore[index]
+
     def test_long_texts_get_a_text_area(self, monkeypatch: pytest.MonkeyPatch) -> None:
         text = FormText(3, "Line one\nline two", None, ("",), False, (), (), "")
         monkeypatch.setattr(admintranslations, "form_texts", lambda code, show_all, entered: [text])

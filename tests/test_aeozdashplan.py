@@ -18,7 +18,7 @@ from aeoz.applications.aeozdash.aeozdashconfig import AEOZDASH_CONFIG
 from aeoz.applications.aeozdash.plan import AliasMenu, PlanView, column_axis
 from aeoz.config.config import SettingsEOS
 from aeoz.core.emplan import EnergyManagementPlan, FRBCInstruction
-from aeoz.core.emsrunlog import RunIssue, RunLog
+from aeoz.core.emsrunlog import NO_RUN_LOG_TITLE, RunIssue, RunLog
 from aeoz.core.pydantic import PydanticDateTimeDataFrame
 from aeoz.optimization.optimization import OptimizationSolution
 from aeoz.utils.datetimeutil import DateTime, to_datetime
@@ -126,7 +126,7 @@ class TestPreparationLogCard:
     @pytest.mark.parametrize(
         "status, body, expected_log, expected_error",
         [
-            (404, {"title": "Preparation log retrieval failed"}, False, False),
+            (404, {"title": NO_RUN_LOG_TITLE}, False, False),
             # A server without the endpoint, e.g. the parent project's EOS server, is an error, not "no log".
             (404, {"detail": "Not Found"}, False, True),
             (500, {"title": "Internal"}, False, True),
@@ -148,8 +148,9 @@ class TestPreparationLogCard:
         transport.request.return_value = response
         log, error = plan.fetch_preparation_log(AeozClient("localhost", 8603, transport))
         assert transport.request.call_args.args[1].endswith(
-            "/v1/energy-management/optimization/preparation-log"
+            "/v1/energy-management/run-log"
         )
+        assert transport.request.call_args.kwargs["params"] == {"mode": "OPTIMIZATION"}
         assert (log is not None, error is not None) == (expected_log, expected_error)
 
 

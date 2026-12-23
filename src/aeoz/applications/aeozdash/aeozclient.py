@@ -24,10 +24,10 @@ from aeoz.adapter.controllers.controldiagnostics import DiagnosticView
 from aeoz.config.config import SettingsEOS
 from aeoz.config.readiness import ConfigReadiness
 from aeoz.core.emplan import EnergyManagementPlan
-from aeoz.core.emsrunlog import RunLog
+from aeoz.core.emsettings import EnergyManagementMode
+from aeoz.core.emsrunlog import NO_RUN_LOG_TITLE, RunLog
 from aeoz.core.pydantic import PydanticDateTimeSeries, ValidationError
 from aeoz.optimization.optimization import OptimizationSolution
-from aeoz.optimization.preparationlog import NO_PREPARATION_LOG_TITLE
 from aeoz.utils.datetimeutil import DateTime, to_datetime
 
 T = TypeVar("T")
@@ -469,13 +469,12 @@ class AeozClient:
             )
             return self._snapshot
 
-    def preparation_log(self) -> Optional[RunLog]:
-        """Parameter preparation log of the latest optimization run, None while there is none."""
-        response = self._send(
-            "GET", "/v1/energy-management/optimization/preparation-log", ok=(404,)
-        )
+    def run_log(self, mode: Optional[EnergyManagementMode] = None) -> Optional[RunLog]:
+        """Run log of the latest run of the mode, or of any mode; None while there is none."""
+        params = None if mode is None else {"mode": mode.value}
+        response = self._send("GET", "/v1/energy-management/run-log", ok=(404,), params=params)
         if response.status_code == 404:
-            if _problem_title(response) == NO_PREPARATION_LOG_TITLE:
+            if _problem_title(response) == NO_RUN_LOG_TITLE:
                 return None
             detail = response_detail(response)
             raise AeozClientError(f"404: {detail}", status_code=404, detail=detail)

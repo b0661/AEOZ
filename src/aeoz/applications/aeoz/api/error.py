@@ -12,13 +12,18 @@ from aeoz.optimization.optimizer import OptimizerProblem
 
 @dataclass(slots=True)
 class EOSProblem(Exception):
-    """Application exception returned as RFC 7807 Problem Details."""
+    """Application exception returned as RFC 7807 Problem Details.
+
+    ``extensions`` are extension members of the problem, e.g. ``{"run_id": ...}``; they never
+    replace a standard member.
+    """
 
     status: int
     title: str
     detail: str
     type: str = "about:blank"
     cause: Exception | None = None
+    extensions: Optional[dict[str, Any]] = None
 
     def __str__(self) -> str:
         return self.detail
@@ -32,8 +37,10 @@ def _problem_response(
     detail: str,
     type: str,
     cause: Exception | None = None,
+    extensions: Optional[dict[str, Any]] = None,
 ) -> JSONResponse:
     body = {
+        **(extensions or {}),
         "type": type,
         "title": title,
         "status": status,
@@ -52,15 +59,17 @@ def _problem_response(
 
 
 async def eos_problem_handler(request: Request, exc: Exception) -> JSONResponse:
-    # Starlette dispatches this handler by the registered exception class.
-    exc = cast(EOSProblem, exc)
+    # Starlette dispatches this handler by the registered exception class: an EOSProblem or an
+    # OptimizerProblem; only an EOSProblem has extension members.
+    problem = cast(EOSProblem | OptimizerProblem, exc)
     return _problem_response(
         request=request,
-        status=exc.status,
-        title=exc.title,
-        detail=exc.detail,
-        cause=exc.cause,
-        type=exc.type,
+        status=problem.status,
+        title=problem.title,
+        detail=problem.detail,
+        cause=problem.cause,
+        type=problem.type,
+        extensions=problem.extensions if isinstance(problem, EOSProblem) else None,
     )
 
 

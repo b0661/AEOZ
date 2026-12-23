@@ -16,9 +16,9 @@ from aeoz.applications.aeozdash.aeozdashsettings import (
 )
 from aeoz.config.config import SettingsEOS
 from aeoz.core.emplan import EnergyManagementPlan
+from aeoz.core.emsrunlog import NO_RUN_LOG_TITLE
 from aeoz.core.pydantic import BaseModel, PydanticDateTimeDataFrame, ValidationError
 from aeoz.optimization.optimization import OptimizationSolution
-from aeoz.optimization.preparationlog import NO_PREPARATION_LOG_TITLE
 from aeoz.utils.datetimeutil import to_datetime
 
 SERVER = "http://127.0.0.1:8603"
@@ -346,10 +346,10 @@ def _plan_transport(*health: HealthAnswer) -> tuple[MagicMock, dict[str, MagicMo
         ),
         f"{SERVER}/v1/energy-management/plan": _get_response(_plan_without_instructions()),
     }
-    # The page always reads the parameter preparation log; it is not part of the plan.
-    preparation_log = f"{SERVER}/v1/energy-management/optimization/preparation-log"
+    # The page always reads the run log of the latest optimization; it is not part of the plan.
+    preparation_log = f"{SERVER}/v1/energy-management/run-log"
     no_log = MagicMock(status_code=404)
-    no_log.json.return_value = {"title": NO_PREPARATION_LOG_TITLE}
+    no_log.json.return_value = {"title": NO_RUN_LOG_TITLE}
     transport = MagicMock()
     transport.request.side_effect = lambda method, url, **_: (
         no_log if url == preparation_log else responses[url]

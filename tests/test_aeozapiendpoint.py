@@ -194,6 +194,10 @@ class TestPredictionUpdate:
         assert response.status_code == 503
         assert response.json()["title"] == "Prediction update failed"
         assert "secret" not in response.text
+        # The run log of the run records the failure.
+        log = EnergyManagement.run_log()
+        assert log is not None and log.outcome == "failed"
+        assert response.json()["run_id"] == str(log.run_id)
         assert "WeatherImport" in updates
         assert ("LoadImport" in updates) == (provider == "")
         assert EnergyManagement.stage() == EnergyManagementStage.IDLE

@@ -72,7 +72,8 @@ logged them as component and without parameter and consequence.
 
 The **Plan** page of AEOZdash shows the log in the collapsible section **Parameter Preparation
 Log**, with the number of errors and warnings in its title. `GET
-/v1/energy-management/optimization/preparation-log` of the AEOZ application returns it. Each
+/v1/energy-management/run-log?mode=OPTIMIZATION` of the AEOZ application returns it as the
+`issues` of the run log of the latest optimization run. Each
 optimization run replaces the log; it is kept even if the optimization fails after the
 preparation, so it can explain the failure. The problems are also
 written to the log of the AEOZ application, as before.

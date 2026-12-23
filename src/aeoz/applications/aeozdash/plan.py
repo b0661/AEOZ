@@ -63,6 +63,7 @@ from aeoz.core.emplan import (
     FRBCInstruction,
     OMBCInstruction,
 )
+from aeoz.core.emsettings import EnergyManagementMode
 from aeoz.core.emsrunlog import RunIssue, RunLog
 from aeoz.devices.devicesabc import BatteryOperationMode
 from aeoz.optimization.optimization import OptimizationSolution
@@ -1952,7 +1953,7 @@ def fetch_preparation_log(aeoz: AeozClient) -> tuple[Optional[RunLog], Optional[
         The log and None; None and None while there is no log; None and the error otherwise.
     """
     try:
-        return aeoz.preparation_log(), None
+        return aeoz.run_log(EnergyManagementMode.OPTIMIZATION), None
     except AeozClientError as e:
         logger.warning(f"Can not retrieve the parameter preparation log from {aeoz.base_url}: {e}")
         return None, tr(

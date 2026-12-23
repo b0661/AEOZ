@@ -14,9 +14,6 @@ from typing import Optional
 
 from aeoz.core.emsrunlog import RunSeverity, report_run_issue
 
-# Title of the problem the REST API answers with while there is no preparation log.
-NO_PREPARATION_LOG_TITLE = "Preparation log retrieval failed"
-
 
 def report_preparation_issue(
     severity: RunSeverity,

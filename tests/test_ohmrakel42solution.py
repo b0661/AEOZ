@@ -368,7 +368,9 @@ class TestRunPlanning:
         assert len(frame) == slots
         # One mode per slot and device, the factors in range, SoC as factor of the capacity.
         for device in (*task.battery_ids, *task.vehicle_ids):
-            active = sum(frame[f"{device}_{mode.lower()}_op_mode"] for mode in BatteryOperationMode)
+            active = frame[
+                [f"{device}_{mode.lower()}_op_mode" for mode in BatteryOperationMode]
+            ].sum(axis=1)
             assert bool((active == 1.0).all())
             assert (
                 (frame[f"{device}_soc_factor"] >= 0) & (frame[f"{device}_soc_factor"] <= 1)

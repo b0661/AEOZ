@@ -14,7 +14,7 @@ from aeoz.applications.aeoz.api.measurement import router
 from aeoz.core.coreabc import get_database, get_measurement
 from aeoz.core.pydantic import ValidationError
 from aeoz.measurement.measurement import Measurement, MeasurementCommonSettings
-from aeoz.measurement.quality import MeasurementSample
+from aeoz.measurement.quality import MeasurementSample, SampleQuality
 
 START = datetime(2026, 9, 10, tzinfo=timezone.utc)
 END = START + timedelta(seconds=900)
@@ -48,7 +48,7 @@ async def write(measurement, key, points):
                 date_time=START + timedelta(seconds=t),
                 key=key,
                 value=value,
-                quality=quality if quality else {},
+                quality=SampleQuality.model_validate(quality or {}),
             )
             for t, value, quality in points
         ]

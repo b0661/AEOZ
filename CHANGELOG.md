@@ -20,6 +20,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
     warning per channel and query. To find an overlap at the edge of the read context, the query
     reads up to two `interval_seconds` beyond the requested period; readings outside the context
     add no energy (Akkudoktor-EOS/EOS#1557).
+  - **Breaking: Python 3.11.5 or later.** AEOZ now requires Python 3.11.5 or later so it can
+    install a security update for Soup Sieve, one of its dependencies. If you already run Python
+    3.11.5 or later, there is nothing to do. If you run Python 3.11.0–3.11.4, upgrade Python
+    before updating AEOZ. The container and the add-on bring their own Python.
 - **Breaking: EOS and EOSdash are removed.** The AEOZ application and AEOZdash replace them
   (ADR 0017). `python -m aeoz.server.eos`, `python -m aeoz.server.eosdash`,
   `make run-eosdash` and the EOSdash port 8504 are gone. Start the AEOZ application with

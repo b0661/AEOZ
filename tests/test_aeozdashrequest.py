@@ -53,6 +53,10 @@ class TestIngress:
             return client.get("/aeozdash/about", headers=headers).text
 
         assert f"{INGRESS}/aeozdash/footer" in link(**{"X-Ingress-Path": INGRESS})
+        assert f"{INGRESS}/aeozdash/footer" in link(**{"X-Forwarded-Prefix": INGRESS})
+        # A trailing slash of the prefix is ignored.
+        assert f"{INGRESS}/aeozdash/footer" in link(**{"X-Forwarded-Prefix": INGRESS + "/"})
+        assert f"{INGRESS}//" not in link(**{"X-Forwarded-Prefix": INGRESS + "/"})
         assert "hassio_ingress" not in link()
         assert "evil" not in link(**{"X-Ingress-Path": "//evil.example/"})
         assert context.request_url_for("footer") == "/aeozdash/footer"

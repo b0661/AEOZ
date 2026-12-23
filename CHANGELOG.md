@@ -279,6 +279,11 @@ a client or an automation.
     `ElecFeeFixed` as the fee provider. The route now answers 500 for a `KeyError` of the price
     read, and no longer 404. The answer names no cause; the log names it in the record of the
     failed update.
+  - **AEOZdash takes the path prefix from `X-Forwarded-Prefix`.** Newer Home Assistant versions
+    pass the ingress path in `X-Forwarded-Prefix` instead of `X-Ingress-Path`; AEOZdash then
+    built links, form actions and redirects from the root. It now uses a non-empty
+    `X-Forwarded-Prefix` first and ignores a trailing slash, also behind another reverse proxy
+    that strips a path prefix (see the server API guide).
 - OHMRAKEL42 heat planning gives the same plan on macOS (arm64) as on Linux and Windows. The
   linear program of the heat plan (HiGHS) and `numpy.interp` are compiled code whose last bits
   differ between platforms (the macOS builds fuse multiply-add), and the thermal preparation took

@@ -893,16 +893,6 @@ BASELINE: frozenset[Violation] = frozenset(
         ),
         Violation(
             "stacked-parametrize",
-            "tests.test_elecpriceenergycharts",
-            "TestElecPriceEnergyCharts.test_update_data_refreshes_incomplete_published_intervals",
-        ),
-        Violation(
-            "stacked-parametrize",
-            "tests.test_feedintariffenergycharts",
-            "TestFeedInTariffEnergyCharts.test_update_data_uses_source_cadence_for_coverage",
-        ),
-        Violation(
-            "stacked-parametrize",
             "tests.test_frostphysics",
             "TestRule.test_no_defrost_from_five_degrees",
         ),

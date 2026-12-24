@@ -32,7 +32,7 @@ class FeedInTariffImportCommonSettings(SettingsBaseModel):
         json_schema_extra={
             "diagnostics": "omit",
             "description": "JSON string, dictionary of feed in tariff forecast value lists.",
-            "examples": ['{"fead_in_tariff_wh": [0.000078, 0.000078, 0.000023]}'],
+            "examples": ['{"feed_in_tariff_wh": [0.000078, 0.000078, 0.000023]}'],
         },
     )
 

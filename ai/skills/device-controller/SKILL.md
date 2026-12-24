@@ -68,7 +68,7 @@ Each step is done when its result exists and the hard rules it touches hold.
    class (e.g. `pv_curtailment`). Add it to the table and the toctree in
    `docs/eos/adapter/adaptercontrol.md`.
 8. **Generated docs and changelog**: run `make gen-docs` (configuration reference, OpenAPI) and
-   add the controller type to `CHANGELOG.md`.
+   add a changelog fragment for the controller type (`changelog.d/<name>.adapter.md`).
 
 The work is done when every step has its result and every hard rule below holds for the new
 type. List the rules in the PR body with how each is met, or why it does not apply.

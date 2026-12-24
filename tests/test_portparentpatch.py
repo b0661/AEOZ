@@ -76,10 +76,13 @@ class TestPortParentPatch:
                 "src/akkudoktoreos/core/style.py": 'S = "a"\n',
                 "docs/akkudoktoreos/logo.png": b"\x89PNG\xff2",
                 "CHANGELOG.md": "# Changelog\n\n- parent\n",
+                "changelog.d/limits.fix.md": "EOS limits.\n",
             },
             "parent change",
         )
-        subprocess.run(["git", "rm", "-q", "-r", "src", "docs"], cwd=tmp_path, check=True)
+        subprocess.run(
+            ["git", "rm", "-q", "-r", "src", "docs", "changelog.d"], cwd=tmp_path, check=True
+        )
         renamed = tmp_path / "src/aeoz/core/oldname.py"
         renamed.parent.mkdir(parents=True)
         renamed.write_text("C = 1\n", encoding="utf-8")
@@ -99,7 +102,7 @@ class TestPortParentPatch:
             ("docs/akkudoktoreos/configuration.md", "docs/eos/configuration.md"),
             ("tests/test_eosdashconfig.py", "tests/test_aeozdashconfig.py"),
             ("tests/test_homeassistant.py", "tests/test_adapthomeassistant.py"),
-            ("changelog.d/records.fix.md", None),
+            ("changelog.d/README.md", None),
             ("src/akkudoktoreos/server/dash/translations/de.json", None),
         ],
     )
@@ -142,6 +145,7 @@ class TestPortParentPatch:
         by_path = {r.parent_path: (r.status, r.aeoz_path) for r in results}
         assert by_path == {
             "CHANGELOG.md": ("skipped", None),
+            "changelog.d/limits.fix.md": ("added", "changelog.d/limits.fix.md"),
             "src/akkudoktoreos/core/limits.py": ("merged", "src/aeoz/core/limits.py"),
             "src/akkudoktoreos/core/new.py": ("added", "src/aeoz/core/new.py"),
             "src/akkudoktoreos/gone.py": ("deleted", "src/aeoz/gone.py"),
@@ -155,6 +159,10 @@ class TestPortParentPatch:
             "docs/akkudoktoreos/logo.png": ("binary", "docs/eos/logo.png"),
         }
         assert (repo / "src/aeoz/core/newname.py").exists()
+        notes = {r.parent_path: r.note for r in results if r.note}
+        assert notes == {"changelog.d/limits.fix.md": port_parent_patch.FRAGMENT_NOTE}
+        fragment = [r for r in results if r.parent_path == "changelog.d/limits.fix.md"]
+        assert port_parent_patch.exit_code(fragment) == 0
         assert not (repo / "src/aeoz/core/oldname.py").exists()
         added = (repo / "src/aeoz/core/new.py").read_text(encoding="utf-8")
         assert added == "from aeoz.core import y\n"

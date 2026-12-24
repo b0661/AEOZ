@@ -107,8 +107,9 @@ _Avoid_: backport, cherry-pick (for this)
 
 **Branch sync**:
 The ports of the commits of a parent-project branch since its baseline, the parent commit of the
-last sync or port of that branch. Its sync record in `CHANGELOG.md` names the parent commit it
-synced to.
+last sync or port of that branch. Its sync record, the changelog fragment
+`changelog.d/parent-<branch>.sync.md` until a release moves it to `CHANGELOG.md`, names the parent
+commit it synced to.
 _Avoid_: merge, rebase (for this)
 
 ## Optimization

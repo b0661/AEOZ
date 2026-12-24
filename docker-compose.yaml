@@ -7,6 +7,8 @@ services:
     image: "b0661/aeoz:${VERSION}"
     container_name: "aeoz"
     read_only: true
+    tmpfs:
+      - /tmp
     build:
       context: .
       dockerfile: "Dockerfile"

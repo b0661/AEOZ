@@ -5,6 +5,7 @@ The shared server functions (``aeoz.server``) are tested in ``tests/test_server.
 
 import asyncio
 import importlib
+import json
 import os
 import re
 import signal
@@ -14,6 +15,7 @@ import sys
 import time
 from http import HTTPStatus
 from pathlib import Path
+from unittest.mock import AsyncMock, Mock
 
 import psutil
 import pytest
@@ -21,6 +23,7 @@ import requests
 from conftest import cleanup_aeoz_aeozdash, is_owned_pid
 from loguru import logger
 
+from aeoz.config.config import ConfigEOS, ConfigSaveMode
 from aeoz.core.version import __version__
 from aeoz.server.server import get_default_host, get_host_ip, wait_for_port_free
 
@@ -1022,3 +1025,50 @@ class TestAeozServerReload:
         assert "before init" not in log, log
         # The app runs in the reload worker, a child of the started process.
         assert health.get("pid") in worker_pids
+
+
+class TestSaveAeozState:
+    """Saving the AEOZ application state at the stop."""
+
+    @pytest.fixture
+    def state(self, monkeypatch: pytest.MonkeyPatch) -> AsyncMock:
+        """Replace the other parts of the state; returns the save of the measurements."""
+        from aeoz.applications.aeoz import main as aeoz_main
+
+        measurement = Mock(save=AsyncMock())
+        monkeypatch.setattr(aeoz_main, "get_prediction", lambda: Mock(save=AsyncMock()))
+        monkeypatch.setattr(aeoz_main, "get_measurement", lambda: measurement)
+        monkeypatch.setattr(aeoz_main, "cache_save", Mock())
+        return measurement.save
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("mode", [ConfigSaveMode.AUTOMATIC, ConfigSaveMode.MANUAL])
+    async def test_stop_saves_the_configuration(
+        self, mode: ConfigSaveMode, config_eos: ConfigEOS, state: AsyncMock
+    ) -> None:
+        from aeoz.applications.aeoz import main as aeoz_main
+
+        config_eos.merge_settings_from_dict(
+            {"general": {"config_save_mode": mode, "latitude": 48.1}}
+        )
+        path = config_eos.general.config_file_path
+        assert path is not None
+
+        await aeoz_main.save_eos_state()
+
+        saved = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+        automatic = mode == ConfigSaveMode.AUTOMATIC
+        assert (saved.get("general", {}).get("latitude") == 48.1) is automatic
+        state.assert_awaited_once()
+
+    @pytest.mark.asyncio
+    async def test_stop_saves_the_rest_without_the_configuration(
+        self, state: AsyncMock, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from aeoz.applications.aeoz import main as aeoz_main
+
+        monkeypatch.setattr(aeoz_main, "autosave_config", Mock(side_effect=OSError("disk full")))
+
+        await aeoz_main.save_eos_state()
+
+        state.assert_awaited_once()

@@ -5,15 +5,16 @@ import json
 import os
 import shutil
 import stat
+import tempfile
 from pathlib import Path
-from typing import Any
+from typing import Any, NoReturn
 from unittest.mock import Mock
 
 import pytest
 
 from aeoz.config import configmigrate
 from aeoz.config.config import ConfigEOS, SettingsEOSDefaults
-from aeoz.config.configmigrate import migrate_config_data
+from aeoz.config.configmigrate import migrate_config_data, write_config_file
 from aeoz.core.version import __version__
 
 DIR_TESTDATA = Path(__file__).absolute().parent.joinpath("testdata")
@@ -1320,3 +1321,19 @@ class TestApplicationsMigration:
         assert migrated.server.aeoz.startup_aeozdash is False
         assert migrated.server.aeoz.aeozdash_supervise_interval_sec == 30
         assert "startup_eosdash" not in migrated.model_dump()["server"]["aeoz"]
+
+
+def test_write_without_temporary_directory(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A read-only root file system has no temporary directory; the file is still replaced."""
+
+    def no_directory(*args: object, **kwargs: object) -> NoReturn:
+        raise FileNotFoundError("No usable temporary directory found")
+
+    config_file = tmp_path / "EOS.config.json"
+    config_file.write_text("old", encoding="utf-8")
+    monkeypatch.setattr(tempfile, "TemporaryDirectory", no_directory)
+
+    write_config_file(config_file, "new")
+
+    assert config_file.read_text(encoding="utf-8") == "new"
+    assert not list(tmp_path.glob("*.tmp"))

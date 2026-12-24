@@ -7,6 +7,8 @@ from typing import Any, Callable, NamedTuple, Optional
 from urllib.parse import urlsplit
 
 import pytest
+import requests
+from bs4 import BeautifulSoup
 from fastapi.testclient import TestClient
 from fasthtml.common import to_xml
 
@@ -14,6 +16,7 @@ from aeoz.applications.aeozdash.aeozclient import AeozClient
 from aeoz.applications.aeozdash.translation import using_display_language
 from aeoz.applications.aeozdash.viewstate import VisitorView
 from aeoz.config.config import ConfigEOS
+from aeoz.prediction.pvforecast import PVForecastPlaneSetting
 
 BATTERY: dict[str, Any] = {"device_id": "bat1", "min_soc_percentage": 10}
 PLANE_A: dict[str, Any] = {"surface_tilt": 30.0, "surface_azimuth": 180.0, "peakpower": 5.0}
@@ -517,3 +520,133 @@ class TestWholeValueForms:
         changes = html.count("action: &quot;update&quot;") + html.count('action: "update"')
         assert changes >= 2
         assert html.count("shown:") == changes
+
+
+class TestStalePage:
+    """A form changes a value only if it is still the one the page shows."""
+
+    @staticmethod
+    def submit(
+        application: Application, dashboard: Any, search: str, key: str, value: Callable[[str], str]
+    ) -> dict[str, Any]:
+        """Render the page, return the data its form sends with a new value."""
+        page = to_xml(
+            application.configuration.Configuration(
+                dashboard.aeoz, {"search": search}, view=dashboard.view
+            )
+        )
+        forms = BeautifulSoup(page, "html.parser").find_all("form")
+        form = next(f for f in forms if f.find("input", {"id": "key", "value": key}))
+        data = {str(i["name"]): str(i["value"]) for i in form.find_all("input")}
+        return {**data, "value": value(data["value"])}
+
+    def test_field_of_a_plane_that_moved(
+        self, eos: TestClient, dashboard: Any, update: Any, application: Application
+    ) -> None:
+        key = "pvforecast.planes.1.peakpower"
+        data = self.submit(application, dashboard, "pvforecast.planes", key, lambda shown: "3.5")
+        put_elsewhere(eos, "pvforecast/planes", [PLANE_B, PLANE_C])
+
+        latest = update(data)
+
+        assert "changed meanwhile" in str(latest["error"])
+        assert latest["value"] == "3.5"  # the text is offered again
+        assert [plane["peakpower"] for plane in planes(eos)] == [3.0, 1.0]
+
+        # The page now shows the current value, so the change can be repeated.
+        again = self.submit(application, dashboard, "pvforecast.planes", key, lambda text: text)
+        assert update(again)["error"] is None
+        assert eos.get("/v1/config/pvforecast/planes/1/peakpower").json() == 3.5
+
+    def test_json_text_of_a_group(
+        self, eos: TestClient, dashboard: Any, update: Any, application: Application
+    ) -> None:
+        key = "devices.batteries"
+        data = self.submit(application, dashboard, key, key, lambda text: text.replace("10", "15"))
+        put_elsewhere(eos, "devices/batteries", {name: battery(name) for name in ("bat1", "bat2")})
+
+        assert "changed meanwhile" in str(update(data)["error"])
+        assert batteries(eos) == ["bat1", "bat2"]
+
+    def test_select_forms_send_the_shown_value(self, application: Application) -> None:
+        components = application.components
+        for factory in (
+            components.make_config_update_value_form(["a", "b"]),
+            components.make_config_update_lazy_select_form("source"),
+        ):
+            for value, sent in (('"a"', True), (components.UNKNOWN_VALUE, False)):
+                soup = BeautifulSoup(to_xml(factory("x.y", value)), "html.parser")
+                button = soup.find("button")
+                assert button is not None
+                assert (f"shown: {json.dumps(value)}" in str(button["hx-vals"])) == sent
+
+
+class TestEntryNames:
+    @pytest.mark.parametrize("name", ["Akku 2.0", "a/b"])
+    def test_a_name_that_can_not_be_edited_is_refused(
+        self, eos: TestClient, dashboard: Any, name: str
+    ) -> None:
+        entry = json.dumps(battery(name))
+        latest = dashboard(
+            {"key": "devices.batteries", "action": "add_entry", "entry_key": name, "entry": entry}
+        )
+        assert "contains a dot or a slash" in latest["error"]
+        assert batteries(eos) == ["bat1"]
+
+    def test_a_name_is_no_script(self, application: Application) -> None:
+        """The request values are evaluated as JavaScript in the browser of the user."""
+        components = application.components
+        name = """x"+(XSS=1)+"']"""
+        for factory in (
+            components.make_config_update_form(),
+            components.make_config_update_value_form(["a"]),
+            components.make_config_update_list_form(["a"]),
+            components.make_config_update_list_form(["a"], free_text=True),
+            components.make_config_update_lazy_select_form("source"),
+            components.make_config_update_map_form(),
+            components.make_config_update_time_windows_windows_form("value"),
+            components.make_config_update_optional_model_form(PVForecastPlaneSetting, "null"),
+            components.make_config_update_optional_model_form(PVForecastPlaneSetting, "{}"),
+        ):
+            soup = BeautifulSoup(to_xml(factory(f"devices.{name}.field", "null")), "html.parser")
+            for element in soup.select("[hx-vals]"):
+                script = str(element["hx-vals"]).replace(json.dumps(f"devices.{name}.field"), "")
+                assert "XSS=1" not in script.replace("xss", "XSS")
+
+
+class TestNoAnswer:
+    """The AEOZ application does not answer, e.g. while it restarts.
+
+    htmx shows no answer with an error status, so the page tells it.
+    """
+
+    @pytest.fixture
+    def unreachable(self, config_eos: ConfigEOS) -> AeozClient:
+        class Transport:
+            def request(self, *args: Any, **kwargs: Any) -> None:
+                raise requests.exceptions.ReadTimeout("timed out")
+
+        return AeozClient("localhost", 8603, Transport())
+
+    def test_configuration(self, unreachable: AeozClient, application: Application) -> None:
+        page = to_xml(application.configuration.Configuration(unreachable, view=VisitorView()))
+        assert "Can not retrieve configuration" in page
+
+    @pytest.mark.parametrize(
+        "change",
+        [
+            {"action": "update", "key": "general.latitude", "value": "50.0"},
+            {"action": "add_entry", "key": "devices.batteries", "entry_key": "a", "entry": "{}"},
+        ],
+    )
+    def test_change(
+        self, unreachable: AeozClient, application: Application, change: dict[str, str]
+    ) -> None:
+        page = to_xml(application.configuration.Configuration(unreachable, change, view=VisitorView()))
+        assert f"Check whether {change['key']} was changed" in page
+
+    def test_prediction(self, unreachable: AeozClient) -> None:
+        from aeoz.applications.aeozdash import prediction
+
+        page = to_xml(prediction.Prediction(unreachable))
+        assert "Can not retrieve configuration" in page

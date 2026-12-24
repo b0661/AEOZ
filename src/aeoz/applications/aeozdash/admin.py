@@ -297,6 +297,12 @@ def AdminConfig(
                             path=import_file_path,
                             host=aeozdash_hostname,
                         )
+                        + " "
+                        + tr(
+                            "Settings that are not in the file stay as they are, e.g. devices "
+                            "added since the export. Passwords and tokens are not part of an "
+                            "export, enter them again on a new system."
+                        )
                     )
                 except Exception as e:
                     import_from_file_status = Error(

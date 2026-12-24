@@ -37,6 +37,7 @@ from aeoz.applications.aeozdash.components import (
     ConfigSection,
     Error,
     Input,
+    UpdateError,
     make_config_update_optional_model_form,
 )
 from aeoz.applications.aeozdash.context import request_url_for
@@ -552,10 +553,13 @@ def config_update(aeoz: AeozClient, data: dict, view: VisitorView) -> None:
     still the one shown, with the ``ETag`` of the value read, so nothing changed elsewhere
     meanwhile is lost. Otherwise nothing is changed and the card shows the value as it is.
 
+    A text form sends the value it was opened with in ``current`` instead. The check is the same,
+    but the card keeps the submitted text after an error.
+
     Args:
         aeoz (AeozClient): Client of the AEOZ application.
         data (dict): Request data with the config name in ``key``, the new value in ``value`` and
-            optionally the value the form showed in ``shown``.
+            optionally the value the form showed in ``shown`` or ``current``.
         view (VisitorView): View state of the visitor.
     """
     key = data["key"]
@@ -574,6 +578,8 @@ def config_update(aeoz: AeozClient, data: dict, view: VisitorView) -> None:
     if shown_text is not None:
         # The card shows the value as it is after the change, not one built from an old one
         shown_value = ""
+    else:
+        shown_text = data.get("current")
 
     error = None
     config = None
@@ -617,7 +623,7 @@ def changed_group(
         Any: The group with the change. Every other entry stays as it is now.
 
     Raises:
-        ValueError: If the key is missing or the action is unknown.
+        ValueError: If the key is missing or not possible, or the action is unknown.
         EntryChanged: If the entry to delete is not there any more, or the item to delete is no
             longer the one at its index.
     """
@@ -626,6 +632,15 @@ def changed_group(
         if not entry_key:
             raise ValueError(tr("The name of the entry is missing."))
         if action == "add_entry":
+            if "." in entry_key or "/" in entry_key:
+                # Both separate the parts of a configuration name.
+                raise ValueError(
+                    tr(
+                        "The name '{entry_key}' contains a dot or a slash. Choose a name without "
+                        "them.",
+                        entry_key=entry_key,
+                    )
+                )
             entries[entry_key] = entry
         elif action == "delete_entry":
             if entry_key not in entries:
@@ -721,8 +736,13 @@ def _update_error(
         str: The message.
     """
     if err.status_code is None:
-        reason = str(err)
-    elif secret:
+        # The change may be in effect nevertheless.
+        return tr(
+            "The AEOZ application gave no valid answer. Check whether {key} was changed: {error}",
+            key=key,
+            error=err,
+        )
+    if secret:
         # The details may contain the value
         reason = tr(
             "{status}: the details are not shown, as the value contains a secret",
@@ -878,6 +898,8 @@ def Configuration(
     try:
         config = get_config(aeoz)
     except AeozClientError as e:
+        # The result of an update before is still of interest: it may be in effect.
+        latest = view.config_update_latest.get(str(data.get("key"))) if data else None
         return Div(
             Error(
                 tr(
@@ -885,7 +907,9 @@ def Configuration(
                     url=aeoz.base_url,
                     error=e,
                 )
-            )
+            ),
+            UpdateError(str(latest["error"])) if latest and latest["error"] else None,
+            cls="space-y-4",
         )
 
     # Process configuration data

@@ -1973,7 +1973,9 @@ def InstructionCard(
     if instruction.id is None:
         return Error(tr("Instruction without id encountered. Can not handle"))
     resource_id = instruction.resource_id
-    execution_time = to_datetime(instruction.execution_time, as_string=True)
+    execution_time = to_datetime(
+        instruction.execution_time, as_string=True, in_timezone=config_timezone(config)
+    )
     description = instruction.type
     summary = None
     # Search an icon that fits to device_id

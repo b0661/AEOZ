@@ -1223,6 +1223,20 @@ def _apply_action(
         except json.JSONDecodeError as exc:
             return Error(tr("The document is not valid JSON: {exc}", exc=exc)), name or None, text
         try:
+            if action == "save_as" and any(
+                entry["name"] == target for entry in aeoz.profiles(kind)
+            ):
+                return (
+                    Error(
+                        tr(
+                            "A profile '{target}' already exists. Choose another name, or edit that "
+                            "profile.",
+                            target=target,
+                        )
+                    ),
+                    name or None,
+                    text,
+                )
             aeoz.save_profile(kind, target, document)
         except AeozClientError as exc:
             return (

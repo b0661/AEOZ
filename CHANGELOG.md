@@ -351,6 +351,19 @@ a client or an automation.
     to disk, and the AEOZ application flushes the database when it stops or restarts. A failed save
     of the database or the cache is logged and no longer stops the shutdown
     (Akkudoktor-EOS/EOS#1814).
+  - **AEOZdash, configuration.** Single values and JSON texts are saved only if they still have the
+    value the page shows, so a page that is out of date no longer changes another plane or removes
+    a new battery. The name of a device can no longer inject a script. New entries with a dot or a
+    slash in the name are refused, because AEOZdash cannot edit their fields
+    (Akkudoktor-EOS/EOS#1824).
+  - **AEOZdash without an answer.** When the AEOZ application gives no valid answer to a change,
+    the card says to check whether the change was saved, and the configuration page and the setup
+    assistant keep showing that message (Akkudoktor-EOS/EOS#1824).
+  - **AEOZdash, plan.** The instructions show the times of the location like the chart, not of the
+    host (Akkudoktor-EOS/EOS#1824).
+  - **AEOZdash, profiles and import.** "Save as" no longer replaces an existing profile. The import
+    of a configuration file tells that it keeps settings that are not in the file and has no
+    passwords (Akkudoktor-EOS/EOS#1824).
 - From the sync of the parent project's `main` branch to `0dbcda84`
   ([#91](https://github.com/b0661/AEOZ/issues/91)):
   - **Local PV forecast around UTC midnight.** With `pvforecast.akkudoktor.forecast_days` left

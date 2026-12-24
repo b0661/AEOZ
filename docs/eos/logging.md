@@ -123,9 +123,10 @@ Where to find it:
 
 - The **Run Log** card of the **Plan** page of AEOZdash shows the latest optimization run.
 - The AEOZ application saves the run log of a run that failed, was aborted or had an error to
-  `run-logs/<run_id>.json` in the data output directory, readable by its owner only, and keeps
-  the newest `ems.run_log_keep` (default 10, 0 saves none). The card **Run logs** of the
-  **Admin** page lists, shows, downloads and shares them.
+  `run-logs/<run_id>.json` in the data output directory, readable by its owner only (on Windows
+  the access rights of the data output directory apply), and keeps the newest `ems.run_log_keep`
+  (default 10, 0 saves none). The card **Run logs** of the **Admin** page lists, shows,
+  downloads and shares them.
 - `GET /v1/energy-management/run-log` returns the latest run log (`?mode=OPTIMIZATION` of the
   latest optimization run), `GET /v1/energy-management/run-logs` lists the saved ones and
   `GET /v1/energy-management/run-logs/{run_id}` returns one (`?download=true` as a file).

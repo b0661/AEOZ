@@ -617,6 +617,90 @@ class TestStalePage:
                 assert (f"shown: {json.dumps(value)}" in str(button["hx-vals"])) == sent
 
 
+class TestPeakpowerHelper:
+    """The wizard sets the peak power of the plane its form shows, or of none."""
+
+    @pytest.fixture(autouse=True)
+    def provider(self, eos: TestClient) -> None:
+        put_elsewhere(eos, "pvforecast/provider", "PVForecastAkkudoktor")
+
+    @staticmethod
+    def page(application: Application, dashboard: Any, data: dict[str, Any]) -> str:
+        """Render the wizard of the dashboard for a request."""
+        return to_xml(
+            application.wizard.Wizard(
+                dashboard.aeoz,
+                data,
+                view=dashboard.view,
+            )
+        )
+
+    def form(self, application: Application, dashboard: Any, plane: int) -> dict[str, str]:
+        """Render the PV step and fill in its form for a plane: 3 modules of 500 Wp."""
+        html = self.page(application, dashboard, {"wizard_step": "pv"})
+        button = BeautifulSoup(html, "html.parser").select_one("#wizard-peakpower-set")
+        assert button is not None
+        form = button.find_parent("form")
+        assert form is not None
+        assert form.select_one(f"option[value='{plane}']") is not None
+        hidden = {str(i["name"]): str(i["value"]) for i in form.select("input[type=hidden]")}
+        return {
+            **hidden,
+            "wizard_step": "pv",
+            "plane": str(plane),
+            "modules": "3",
+            "module_power": "500",
+        }
+
+    def test_the_plane_shown_is_changed(self, eos, dashboard, application) -> None:
+        html = self.page(application, dashboard, self.form(application, dashboard, 1))
+
+        assert planes(eos) == [PLANE_A, {**PLANE_B, "peakpower": 1.5}]
+        assert "Set pvforecast.planes.1.peakpower to 1.5 kW." in html
+
+    def test_a_plane_added_elsewhere_is_kept(self, eos, dashboard, application) -> None:
+        data = self.form(application, dashboard, 1)
+        put_elsewhere(eos, "pvforecast/planes", [PLANE_A, PLANE_B, PLANE_C])
+
+        self.page(application, dashboard, data)
+
+        assert planes(eos) == [PLANE_A, {**PLANE_B, "peakpower": 1.5}, PLANE_C]
+
+    @pytest.mark.parametrize(
+        ("plane", "elsewhere"),
+        [
+            pytest.param(1, [PLANE_A], id="deleted"),
+            pytest.param(0, [PLANE_B], id="shifted"),
+        ],
+    )
+    def test_a_deleted_or_shifted_plane_changes_nothing(
+        self, eos, dashboard, application, plane: int, elsewhere: list[dict[str, Any]]
+    ) -> None:
+        data = self.form(application, dashboard, plane)
+        put_elsewhere(eos, "pvforecast/planes", elsewhere)
+
+        html = self.page(application, dashboard, data)
+
+        assert planes(eos) == elsewhere
+        assert dashboard.sent == []
+        assert "The list was changed meanwhile, nothing was changed." in html
+        assert "Set pvforecast.planes" not in html
+
+    def test_a_value_the_application_refuses_is_an_error(
+        self, eos, dashboard, application, monkeypatch
+    ) -> None:
+        data = self.form(application, dashboard, 0)
+        monkeypatch.setattr(
+            application.wizard, "peakpower_from_modules", lambda modules, power: "none"
+        )
+
+        html = self.page(application, dashboard, data)
+
+        assert planes(eos) == [PLANE_A, PLANE_B]
+        assert "Can not" in html and "pvforecast.planes" in html
+        assert "Set pvforecast.planes" not in html
+
+
 class TestEntryNames:
     @pytest.mark.parametrize("name", ["Akku 2.0", "a/b"])
     def test_a_name_that_can_not_be_edited_is_refused(

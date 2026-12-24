@@ -606,26 +606,32 @@ def config_update(aeoz: AeozClient, data: dict, view: VisitorView) -> None:
 
 
 def changed_group(
-    group: Any, items: bool, action: str, entry_key: Optional[str], entry: Any
+    group: Any,
+    items: bool,
+    action: str,
+    entry_key: Optional[str],
+    entry: Any,
+    change: Optional[dict[str, Any]] = None,
 ) -> Any:
-    """Return a group of configuration entries with one entry added or deleted.
+    """Return a group of configuration entries with one entry added, deleted or changed.
 
     Args:
         group (Any): The group as it is now: a map of entries by key, or a list of items.
             None is an empty group.
         items (bool): Whether the group is a list of items, not a map of entries by key.
-        action (str): ``add_entry`` or ``delete_entry``.
+        action (str): ``add_entry`` or ``delete_entry``, or for a list ``change_entry``.
         entry_key (Optional[str]): Key of the entry in a map; index of the item in a list.
             Not needed to add an item to a list.
-        entry (Any): The entry to add, or for a list the item to delete as it was shown.
+        entry (Any): The entry to add, or for a list the item to delete or change as it was shown.
+        change (Optional[dict[str, Any]]): The fields to set in the item to change.
 
     Returns:
         Any: The group with the change. Every other entry stays as it is now.
 
     Raises:
         ValueError: If the key is missing or not possible, or the action is unknown.
-        EntryChanged: If the entry to delete is not there any more, or the item to delete is no
-            longer the one at its index.
+        EntryChanged: If the entry to delete is not there any more, or the item to delete or
+            change is no longer the one at its index.
     """
     if not items:
         entries = dict(group or {})
@@ -658,18 +664,24 @@ def changed_group(
     listed = list(group or [])
     if action == "add_entry":
         return [*listed, entry]
-    if action != "delete_entry":
+    if action not in ("delete_entry", "change_entry"):
         raise ValueError(tr("Unknown change '{action}'.", action=action))
     index = int(entry_key) if entry_key is not None and entry_key.isdigit() else -1
     if not 0 <= index < len(listed) or listed[index] != entry:
+        if action == "delete_entry":
+            raise EntryChanged(
+                tr("The list was changed meanwhile, nothing was deleted. Check the current items.")
+            )
         raise EntryChanged(
-            tr("The list was changed meanwhile, nothing was deleted. Check the current items.")
+            tr("The list was changed meanwhile, nothing was changed. Check the current items.")
         )
+    if action == "change_entry":
+        return [*listed[:index], {**listed[index], **(change or {})}, *listed[index + 1 :]]
     return listed[:index] + listed[index + 1 :]
 
 
 def config_entry_change(aeoz: AeozClient, data: dict, view: VisitorView) -> None:
-    """Add or delete one entry of a group of configuration values on the AEOZ application.
+    """Add, delete or change one entry of a group of configuration values on the AEOZ application.
 
     The group is read as it is now and changed by this one entry, so entries that were added or
     changed elsewhere since the page was shown are kept. The change is sent with the ``ETag`` of
@@ -681,8 +693,8 @@ def config_entry_change(aeoz: AeozClient, data: dict, view: VisitorView) -> None
     Args:
         aeoz (AeozClient): Client of the AEOZ application.
         data (dict): Request data: the config name in ``key``, the change in ``action``
-            (``add_entry`` or ``delete_entry``), and ``entry_key`` and ``entry`` as needed by
-            ``changed_group``. ``entry`` is JSON text.
+            (``add_entry``, ``delete_entry`` or ``change_entry``), and ``entry_key``, ``entry``
+            and ``change`` as needed by ``changed_group``. ``entry`` and ``change`` are JSON text.
     """
     key = data["key"]
     error = None
@@ -694,12 +706,15 @@ def config_entry_change(aeoz: AeozClient, data: dict, view: VisitorView) -> None
         nonlocal secret
         entry_text = data.get("entry")
         entry = json.loads(entry_text) if entry_text else None
+        change_text = data.get("change")
+        change = json.loads(change_text) if change_text else None
         new_group = changed_group(
             group,
             hint is not None and hint.form == "items",
             data["action"],
             data.get("entry_key"),
             entry,
+            change,
         )
         group_text = json.dumps(new_group)
         secret = _without_secrets(key, new_group, group_text) != group_text

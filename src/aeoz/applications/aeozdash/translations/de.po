@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2026-12-24 23:17+0000\n"
-"PO-Revision-Date: 2026-12-24 23:17+0000\n"
+"POT-Creation-Date: 2026-12-25 05:29+0000\n"
+"PO-Revision-Date: 2026-12-25 05:29+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
 "Language-Team: de <LL@li.org>\n"
@@ -990,6 +990,10 @@ msgstr "Unbekannte Änderung '{action}'."
 #: aeoz/applications/aeozdash/configuration.py
 msgid "The list was changed meanwhile, nothing was deleted. Check the current items."
 msgstr "Die Liste wurde inzwischen geändert, es wurde nichts gelöscht. Prüfe die aktuellen Elemente."
+
+#: aeoz/applications/aeozdash/configuration.py
+msgid "The list was changed meanwhile, nothing was changed. Check the current items."
+msgstr "Die Liste wurde inzwischen geändert, es wurde nichts geändert. Prüfe die aktuellen Elemente."
 
 #: aeoz/applications/aeozdash/configuration.py
 #, python-brace-format
@@ -2582,7 +2586,10 @@ msgid ""
 "\n"
 "The most important settings of a plane:\n"
 "\n"
-"- `peakpower` - nominal power of the modules of the plane in kW.\n"
+"- `peakpower` - nominal power of the modules of the plane in kW. **Peak power from modules**\n"
+"  below the planes calculates it from the number of modules and the Wp of one module.\n"
+"  `PVForecastPVLib` does not use it: there, set `module_model`, `modules_per_string` and\n"
+"  `strings_per_inverter` instead.\n"
 "- `surface_azimuth` - orientation, clockwise from north: north = 0, east = 90, south = 180,\n"
 "  west = 270.\n"
 "- `surface_tilt` - tilt from the horizontal in degrees: 0 is flat, 90 is vertical.\n"
@@ -2608,7 +2615,10 @@ msgstr ""
 "\n"
 "Die wichtigsten Einstellungen einer Fläche:\n"
 "\n"
-"- `peakpower`: Nennleistung der Module der Fläche in kW.\n"
+"- `peakpower`: Nennleistung der Module der Fläche in kW. **Leistung aus den Modulen** unterhalb "
+"der Flächen berechnet sie aus der Anzahl der Module und den Wp eines Moduls. `PVForecastPVLib` "
+"nutzt sie nicht: Setze dort stattdessen `module_model`, `modules_per_string` und "
+"`strings_per_inverter`.\n"
 "- `surface_azimuth`: Ausrichtung im Uhrzeigersinn ab Norden: Norden = 0, Osten = 90, Süden = 180,"
 " Westen = 270.\n"
 "- `surface_tilt`: Neigung zur Waagerechten in Grad: 0 ist flach, 90 senkrecht.\n"
@@ -3302,6 +3312,23 @@ msgstr ""
 "der Optimierung.\n"
 
 #: aeoz/applications/aeozdash/wizard.py
+msgid "Enter the number of modules and the Wp of one module."
+msgstr "Gib die Anzahl der Module und die Wp eines Moduls ein."
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "The number of modules must be at least 1 and the Wp of one module between 0 and 2000."
+msgstr "Die Anzahl der Module muss mindestens 1 sein und die Wp eines Moduls zwischen 0 und 2000 liegen."
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Select a plane."
+msgstr "Wähle eine Fläche."
+
+#: aeoz/applications/aeozdash/wizard.py
+#, python-brace-format
+msgid "Set {key} to {value} kW."
+msgstr "{key} auf {value} kW gesetzt."
+
+#: aeoz/applications/aeozdash/wizard.py
 #, python-brace-format
 msgid "Can not save the configuration on '{host}': {error}"
 msgstr "Konfiguration auf '{host}' konnte nicht gespeichert werden: {error}"
@@ -3390,6 +3417,38 @@ msgstr "Die offenen Einstellungen konnten nicht von EOS abgerufen werden."
 #: aeoz/applications/aeozdash/wizard.py
 msgid "Nothing left to do in this step."
 msgstr "In diesem Schritt ist nichts mehr zu erledigen."
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Add a plane in pvforecast.planes first, then come back to calculate its peak power."
+msgstr "Lege zuerst eine Fläche in pvforecast.planes an und berechne danach ihre Leistung."
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Peak power from modules"
+msgstr "Leistung aus den Modulen"
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "plane"
+msgstr "Fläche"
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid ""
+"Enter the number of modules of a plane and the peak power of one module (Wp, on the module label "
+"or data sheet). The assistant sets the peakpower of the plane."
+msgstr ""
+"Gib die Anzahl der Module einer Fläche und die Spitzenleistung eines Moduls ein (Wp, steht auf "
+"dem Typenschild oder im Datenblatt). Der Assistent setzt damit peakpower der Fläche."
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Modules"
+msgstr "Module"
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Wp per module"
+msgstr "Wp je Modul"
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Set peakpower"
+msgstr "peakpower setzen"
 
 #: aeoz/applications/aeozdash/wizard.py
 msgid "Back"

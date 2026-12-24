@@ -668,12 +668,16 @@ class TestSaveRunLog:
             loaded = RunLog.model_validate_json(path.read_bytes())
             assert loaded.model_dump() == log.model_dump()
 
+    @pytest.mark.skipif(os.name == "nt", reason="Windows has no POSIX file modes")
     def test_the_directory_and_files_are_private(self, tmp_path: Path) -> None:
         path = save_run_log(_closed("failed"), tmp_path, keep=10)
         assert path is not None
         assert (path.parent.stat().st_mode & 0o777) == 0o700
         assert (path.stat().st_mode & 0o777) == 0o600
-        # No temporary file is left behind.
+
+    def test_no_temporary_file_is_left_behind(self, tmp_path: Path) -> None:
+        path = save_run_log(_closed("failed"), tmp_path, keep=10)
+        assert path is not None
         assert [entry.name for entry in path.parent.iterdir()] == [path.name]
 
     def test_keeps_the_newest(self, tmp_path: Path) -> None:

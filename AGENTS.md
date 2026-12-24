@@ -50,6 +50,11 @@ parent project (see `GLOSSARY.md`).
   `python-quality` skill.
 - **Optimization parameters are always valid**: their preparation never fails
   and never cancels an optimization run. See the `energy-domain` skill.
+- Keep the test suite small and fast: extend an existing test before writing a
+  new one. The limits for the tests you add or change are in the `testing`
+  skill.
+- Do not load CI needlessly: push when the work is done and checked locally,
+  not after every commit.
 - Commits written or co-written by an agent end with the trailer
   `Assisted-by: <tool> (<model id>)`, see the `commit-messages` skill.
 - Never use the workspace `.venv`: run `uv`, `make` and all Python tools in a

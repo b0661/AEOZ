@@ -525,6 +525,12 @@ a client or an automation.
 
 ### Development
 
+- From the sync of the parent project's `main` branch to `39d7df77`
+  ([#93](https://github.com/b0661/AEOZ/issues/93)):
+  - AGENTS.md and the testing skill set limits for the tests an agent adds or changes: extend an
+    existing test first, one test per fault, at most eight variants per test function, below one
+    second per case. Agents push when the work is done, not after every commit
+    (Akkudoktor-EOS/EOS#1854).
 - The functions that give the same result on every CPU are in `aeoz.utils.deterministicmath`
   (NumPy only) and `aeoz.utils.deterministicmathjit` (numba kernels), the numba wrapper is
   `aeoz.utils.jit`. The developer documentation page "Deterministic math" and the

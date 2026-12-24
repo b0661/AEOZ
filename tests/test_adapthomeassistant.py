@@ -35,7 +35,7 @@ class TestHomeAssistantAddon:
     def test_config_yaml_loadable(self):
         """Verify that config.yaml parses and contains required fields."""
         cfg_path = self.root / "config.yaml"
-        with open(cfg_path) as f:
+        with open(cfg_path, encoding="utf-8") as f:
             cfg = yaml.safe_load(f)
 
         required_fields = ["name", "version", "slug", "description", "arch"]
@@ -151,7 +151,7 @@ class TestHomeAssistantAddon:
 
         # Read config to get architecture info
         cfg_path = self.root / "config.yaml"
-        with open(cfg_path) as f:
+        with open(cfg_path, encoding="utf-8") as f:
             cfg = yaml.safe_load(f)
 
         # Detect host architecture
@@ -232,7 +232,7 @@ class TestHomeAssistantAddon:
         if not build_path.exists():
             pytest.skip("build.yaml not present (optional)")
 
-        with open(build_path) as f:
+        with open(build_path, encoding="utf-8") as f:
             build_cfg = yaml.safe_load(f)
 
         assert "build_from" in build_cfg, "build.yaml must contain 'build_from'"
@@ -247,7 +247,7 @@ class TestHomeAssistantAddon:
         Checks all required fields and common configuration issues.
         """
         cfg_path = self.root / "config.yaml"
-        with open(cfg_path) as f:
+        with open(cfg_path, encoding="utf-8") as f:
             cfg = yaml.safe_load(f)
 
         # Required top-level fields
@@ -326,7 +326,7 @@ class TestHomeAssistantAddon:
     def test_ingress_configuration_consistent(self):
         """If ingress is enabled, ensure port configuration is correct."""
         cfg_path = self.root / "config.yaml"
-        with open(cfg_path) as f:
+        with open(cfg_path, encoding="utf-8") as f:
             cfg = yaml.safe_load(f)
 
         if not cfg.get("ingress"):

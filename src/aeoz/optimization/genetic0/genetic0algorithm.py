@@ -263,19 +263,19 @@ class Genetic0Optimization:
             total_states = 3 * len_bat
 
         # State space: 0 .. (total_states - 1)
-        self.toolbox.register("attr_discharge_state", random.randint, 0, total_states - 1)
+        self.toolbox.register("attr_discharge_state", random.randint, 0, total_states - 1)  # noqa: S311
 
         # EV attributes (separate index space)
         if self.optimize_ev:
             self.toolbox.register(
                 "attr_ev_charge_index",
-                random.randint,
+                random.randint,  # noqa: S311
                 0,
                 len_ev - 1,
             )
 
         # Household appliance start time
-        self.toolbox.register("attr_int", random.randint, start_hour, 23)
+        self.toolbox.register("attr_int", random.randint, start_hour, 23)  # noqa: S311
 
         self.toolbox.register("individual", self.create_individual)
         self.toolbox.register("population", tools.initRepeat, list, self.toolbox.individual)

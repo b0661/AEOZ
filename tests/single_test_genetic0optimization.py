@@ -410,7 +410,7 @@ def run_optimization(
     """
     # Prepare parameters
     if parameters_file:
-        with open(parameters_file, "r") as f:
+        with open(parameters_file, "r", encoding="utf-8") as f:
             parameters = Genetic0Request(**json.load(f))
     elif real_world:
         parameters = asyncio.run(prepare_optimization_real_parameters())

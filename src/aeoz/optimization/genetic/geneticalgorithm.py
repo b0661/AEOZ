@@ -169,7 +169,7 @@ def _cgroup_cpu_limit(cgroup_root: str = "/sys/fs/cgroup") -> Optional[float]:
     and a systemd ``CPUQuota=`` on a native service both count.
     """
     try:
-        with open("/proc/self/cgroup") as own:
+        with open("/proc/self/cgroup", encoding="utf-8") as own:
             path = next(
                 (line.split("::", 1)[1].strip() for line in own if line.startswith("0::")), "/"
             )
@@ -178,7 +178,9 @@ def _cgroup_cpu_limit(cgroup_root: str = "/sys/fs/cgroup") -> Optional[float]:
     limits: list[float] = []
     while True:
         try:
-            with open(os.path.join(cgroup_root, path.lstrip("/"), "cpu.max")) as cpu_max:
+            with open(
+                os.path.join(cgroup_root, path.lstrip("/"), "cpu.max"), encoding="utf-8"
+            ) as cpu_max:
                 quota, period = cpu_max.read().split()[:2]
             if quota != "max":
                 limits.append(int(quota) / int(period))
@@ -2819,13 +2821,13 @@ class GeneticOptimization:
         total_states = self._battery_state_layout().total_states
 
         # State space: 0 .. (total_states - 1)
-        self.toolbox.register("attr_discharge_state", random.randint, 0, total_states - 1)
+        self.toolbox.register("attr_discharge_state", random.randint, 0, total_states - 1)  # noqa: S311
 
         # EV attributes (separate index space)
         if self.optimize_ev:
             self.toolbox.register(
                 "attr_ev_charge_index",
-                random.randint,
+                random.randint,  # noqa: S311
                 0,
                 len_ev - 1,
             )

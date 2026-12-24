@@ -1384,7 +1384,8 @@ class TestConfigSetup:
                         }
                     }
                 }
-            )
+            ),
+            encoding="utf-8",
         )
 
     def test_config_with_battery_is_created(self, uncreated_config_with_battery):

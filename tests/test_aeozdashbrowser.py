@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import time
 from typing import TYPE_CHECKING, Any, Iterator, Literal
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 import requests
@@ -296,6 +296,51 @@ class TestAEOZdashInBrowser:
         page.once("dialog", lambda dialog: dialog.accept())
         page.select_option("#translation-form select[name='language']", "de")
         page.wait_for_selector("#translation-texts[data-language='de']")
+        assert dash.errors == []
+
+    def test_setup_requires_a_provider_selection_before_sending_an_update(
+        self, dash: DashPage
+    ) -> None:
+        """Only an actual option can be submitted, including the explicit None option."""
+        assert dash.open_page("/aeozdash/wizard") == 200
+        dash.page.click("#wizard-step-load")
+        dash.page.wait_for_selector("#wizard[data-aeozdash-wizard-step='load']")
+        dash.page.click("#wizard summary:has-text('load.provider')")
+        select = dash.page.locator("#load-provider-value-select")
+        set_button = dash.page.locator("#load-provider-update-value-form button")
+        # Exercise the placeholder even when a missing provider is displayed as None.
+        select.evaluate("field => field.selectedIndex = 0")
+        assert select.input_value() == ""
+
+        select.evaluate(
+            """field => field.addEventListener('invalid', () => {
+                field.dataset.validationReported = 'true'
+            }, {once: true})"""
+        )
+        updates: list[Request] = []
+
+        def capture_update(request: Request) -> None:
+            if request.method == "PUT" and urlsplit(request.url).path == "/aeozdash/configuration":
+                updates.append(request)
+
+        dash.page.on("request", capture_update)
+        set_button.click()
+        assert select.get_attribute("data-validation-reported") == "true"
+
+        select.select_option("None")
+        with dash.page.expect_response(
+            lambda response: urlsplit(response.url).path == "/aeozdash/configuration"
+            and response.request.method == "PUT"
+        ) as response_info:
+            set_button.click()
+        response = response_info.value
+        assert response.ok
+        assert len(updates) == 1
+        assert 'id="wizard"' in response.text()
+        params = parse_qs(response.request.post_data or "")
+        assert params["key"] == ["load.provider"]
+        assert params["value"] == ["None"]
+        assert params["wizard_step"] == ["load"]
         assert dash.errors == []
 
     def test_language_switch_while_a_request_is_running(self, dash: DashPage) -> None:

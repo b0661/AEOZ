@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2026-12-24 23:17+0000\n"
-"PO-Revision-Date: 2026-12-24 23:17+0000\n"
+"POT-Creation-Date: 2026-12-25 05:29+0000\n"
+"PO-Revision-Date: 2026-12-25 05:29+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
@@ -914,6 +914,10 @@ msgstr ""
 
 #: aeoz/applications/aeozdash/configuration.py
 msgid "The list was changed meanwhile, nothing was deleted. Check the current items."
+msgstr ""
+
+#: aeoz/applications/aeozdash/configuration.py
+msgid "The list was changed meanwhile, nothing was changed. Check the current items."
 msgstr ""
 
 #: aeoz/applications/aeozdash/configuration.py
@@ -2415,7 +2419,10 @@ msgid ""
 "\n"
 "The most important settings of a plane:\n"
 "\n"
-"- `peakpower` - nominal power of the modules of the plane in kW.\n"
+"- `peakpower` - nominal power of the modules of the plane in kW. **Peak power from modules**\n"
+"  below the planes calculates it from the number of modules and the Wp of one module.\n"
+"  `PVForecastPVLib` does not use it: there, set `module_model`, `modules_per_string` and\n"
+"  `strings_per_inverter` instead.\n"
 "- `surface_azimuth` - orientation, clockwise from north: north = 0, east = 90, south = 180,\n"
 "  west = 270.\n"
 "- `surface_tilt` - tilt from the horizontal in degrees: 0 is flat, 90 is vertical.\n"
@@ -2814,6 +2821,23 @@ msgid ""
 msgstr ""
 
 #: aeoz/applications/aeozdash/wizard.py
+msgid "Enter the number of modules and the Wp of one module."
+msgstr ""
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "The number of modules must be at least 1 and the Wp of one module between 0 and 2000."
+msgstr ""
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Select a plane."
+msgstr ""
+
+#: aeoz/applications/aeozdash/wizard.py
+#, python-brace-format
+msgid "Set {key} to {value} kW."
+msgstr ""
+
+#: aeoz/applications/aeozdash/wizard.py
 #, python-brace-format
 msgid "Can not save the configuration on '{host}': {error}"
 msgstr ""
@@ -2897,6 +2921,36 @@ msgstr ""
 
 #: aeoz/applications/aeozdash/wizard.py
 msgid "Nothing left to do in this step."
+msgstr ""
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Add a plane in pvforecast.planes first, then come back to calculate its peak power."
+msgstr ""
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Peak power from modules"
+msgstr ""
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "plane"
+msgstr ""
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid ""
+"Enter the number of modules of a plane and the peak power of one module (Wp, on the module label "
+"or data sheet). The assistant sets the peakpower of the plane."
+msgstr ""
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Modules"
+msgstr ""
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Wp per module"
+msgstr ""
+
+#: aeoz/applications/aeozdash/wizard.py
+msgid "Set peakpower"
 msgstr ""
 
 #: aeoz/applications/aeozdash/wizard.py

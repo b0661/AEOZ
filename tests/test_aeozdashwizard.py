@@ -19,6 +19,7 @@ from aeoz.applications.aeozdash.wizard import (
     WIZARD_STEPS,
     Wizard,
     config_value,
+    peakpower_from_modules,
     step_config_names,
     step_todo,
     wizard_step,
@@ -683,3 +684,136 @@ class TestWizardPage:
         assert "<pre" in html
         assert "sensor.eos_battery1" in html
         assert "add-on" in html
+
+
+class TestPeakpowerHelper:
+    """Peak power of a plane from its modules."""
+
+    @pytest.mark.parametrize(
+        ("modules", "module_power", "expected"),
+        [
+            ("4", "500", 2.0),
+            ("3", "445", 1.335),
+            (20, 430.5, 8.61),
+            ("2", "445,5", 0.891),
+        ],
+    )
+    def test_peakpower_from_modules(self, modules, module_power, expected):
+        assert peakpower_from_modules(modules, module_power) == expected
+
+    @pytest.mark.parametrize(
+        ("modules", "module_power"),
+        [("", "500"), ("4", ""), ("0", "500"), ("2.5", "500"), ("4", "-1"), ("4", "5000")],
+    )
+    def test_peakpower_from_modules_invalid(self, modules, module_power):
+        with pytest.raises(ValueError):
+            peakpower_from_modules(modules, module_power)
+
+    @pytest.fixture
+    def eos(self, monkeypatch, config) -> dict[str, list]:
+        """Replace the access to the AEOZ application; records the changes."""
+        calls: dict[str, list] = {"change": []}
+
+        def change(aeoz, data, view):
+            calls["change"].append(data)
+            view.config_update_latest[data["key"]] = {"error": None, "value": "", "open": True}
+
+        monkeypatch.setattr(wizard, "get_config", lambda aeoz: config)
+        monkeypatch.setattr(wizard, "get_readiness", lambda aeoz: None)
+        monkeypatch.setattr(wizard, "config_entry_change", change)
+        return calls
+
+    def test_shown_with_the_planes(self, eos, config):
+        config["pvforecast"]["provider"] = "PVForecastAkkudoktor"
+        config["pvforecast"]["planes"] = [
+            {"name": "West", "surface_azimuth": 270.0, "surface_tilt": 40.0},
+            {"name": "East", "surface_azimuth": 90.0, "surface_tilt": 25.0},
+        ]
+        html = to_xml(Wizard(AEOZ, {"wizard_step": "pv"}, view=VisitorView()))
+        assert "Peak power from modules" in html
+        assert 'id="wizard-peakpower-set"' in html
+        assert "1: West" in html
+        assert "2: East" in html
+
+    def test_asks_for_a_plane_first(self, eos, config):
+        config["pvforecast"]["provider"] = "PVForecastAkkudoktor"
+        config["pvforecast"]["planes"] = None
+        html = to_xml(Wizard(AEOZ, {"wizard_step": "pv"}, view=VisitorView()))
+        assert "Add a plane in pvforecast.planes first" in html
+        assert 'id="wizard-peakpower-set"' not in html
+
+    def test_not_shown_without_planes_provider(self, eos, config):
+        config["pvforecast"]["provider"] = "PVForecastSolcast"
+        config["pvforecast"]["planes"] = [{"name": "West"}]
+        html = to_xml(Wizard(AEOZ, {"wizard_step": "pv"}, view=VisitorView()))
+        assert 'id="wizard-peakpower-set"' not in html
+
+    def test_not_shown_for_a_provider_without_peakpower(self, eos, config):
+        config["pvforecast"]["provider"] = "PVForecastPVLib"
+        config["pvforecast"]["planes"] = [{"name": "West"}]
+        html = to_xml(Wizard(AEOZ, {"wizard_step": "pv"}, view=VisitorView()))
+        assert "pvforecast.planes" in html
+        assert 'id="wizard-peakpower-set"' not in html
+
+    def test_form_through_ingress(self, eos, config):
+        """Send the form without multipart encoding, like the location search."""
+        config["pvforecast"]["provider"] = "PVForecastAkkudoktor"
+        config["pvforecast"]["planes"] = [{"name": "West"}]
+        html = to_xml(Wizard(AEOZ, {"wizard_step": "pv"}, view=VisitorView()))
+        button = BeautifulSoup(html, "html.parser").select_one("#wizard-peakpower-set")
+        assert button is not None
+        form = button.find_parent("form")
+        assert form is not None
+        assert form["enctype"] == "application/x-www-form-urlencoded"
+        wizard_page = form.find_parent(id="wizard")
+        assert wizard_page is not None
+        # The AEOZdash script adds the step of this attribute to every request from within.
+        assert wizard_page["data-aeozdash-wizard-step"] == "pv"
+
+    def test_invalid_input_sets_nothing(self, eos, config):
+        config["pvforecast"]["provider"] = "PVForecastAkkudoktor"
+        config["pvforecast"]["planes"] = [{"name": "West"}]
+        data = {
+            "wizard_step": "pv",
+            "action": "peakpower_from_modules",
+            "plane": "0",
+            "shown": '[{"name": "West"}]',
+            "modules": "0",
+            "module_power": "500",
+        }
+        html = to_xml(Wizard(AEOZ, data, view=VisitorView()))
+        assert eos["change"] == []
+        assert "at least 1" in html
+
+    def test_texts_in_german(self, eos, config):
+        config["pvforecast"]["provider"] = "PVForecastAkkudoktor"
+        config["pvforecast"]["planes"] = [{"name": "West"}]
+        data = {
+            "wizard_step": "pv",
+            "action": "peakpower_from_modules",
+            "plane": "0",
+            "shown": '[{"name": "West"}]',
+            "modules": "1",
+            "module_power": "500",
+        }
+        with using_display_language("de"):
+            html = to_xml(Wizard(AEOZ, data, view=VisitorView()))
+        assert eos["change"][0]["change"] == '{"peakpower": 0.5}'
+        assert "Leistung aus den Modulen" in html
+        assert "pvforecast.planes.0.peakpower auf 0.5 kW gesetzt." in html
+
+    @pytest.mark.parametrize("shown", ["", "[]", "no json"])
+    def test_a_form_without_the_plane_sets_nothing(self, eos, config, shown):
+        config["pvforecast"]["provider"] = "PVForecastAkkudoktor"
+        config["pvforecast"]["planes"] = [{"name": "West"}]
+        data = {
+            "wizard_step": "pv",
+            "action": "peakpower_from_modules",
+            "plane": "0",
+            "shown": shown,
+            "modules": "3",
+            "module_power": "500",
+        }
+        html = to_xml(Wizard(AEOZ, data, view=VisitorView()))
+        assert eos["change"] == []
+        assert "Select a plane." in html

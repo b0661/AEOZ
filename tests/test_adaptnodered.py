@@ -1,14 +1,11 @@
-from datetime import datetime
 from unittest.mock import MagicMock, patch
 
 import pytest
 
-from aeoz.adapter.adapter import AdapterCommonSettings
-from aeoz.adapter.nodered import NodeREDAdapter, NodeREDAdapterCommonSettings
+from aeoz.adapter.nodered import NodeREDAdapter
 from aeoz.core.emplan import DDBCInstruction, FRBCInstruction
 from aeoz.core.emsettings import EnergyManagementStage
-from aeoz.core.pydantic import BaseModel
-from aeoz.utils.datetimeutil import DateTime, compare_datetimes, to_datetime
+from aeoz.utils.datetimeutil import compare_datetimes, to_datetime
 
 
 @pytest.fixture

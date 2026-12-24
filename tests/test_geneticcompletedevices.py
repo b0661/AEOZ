@@ -7,7 +7,6 @@ import pytest
 
 from aeoz.core.pydantic import ValidationError
 from aeoz.devices.devicesabc import (
-    ConsumerDeadlinePolicy,
     ConsumerScheduleMode,
 )
 from aeoz.devices.settings.batterysettings import BatteriesCommonSettings

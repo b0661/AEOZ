@@ -13,8 +13,6 @@ from typing import TYPE_CHECKING, Any, Optional, cast
 import pytest
 import yaml
 
-from aeoz.core.coreabc import singletons_init
-
 if TYPE_CHECKING:
     from sphinx.domains.python import PythonDomain
     from sphinx.environment import BuildEnvironment
@@ -36,7 +34,6 @@ SPHINX_JOBS = min(4, os.cpu_count() or 1)
 
 
 import os
-import subprocess
 from pathlib import Path
 
 
@@ -159,7 +156,6 @@ class TestSphinxDocumentation:
 
     def test_sphinx_build(self, sphinx_changed: Optional[str], is_finalize: bool):
         """Build Sphinx documentation and ensure no major warnings appear in the build output."""
-
         # Ensure docs folder exists
         if not DIR_DOCS.exists():
             pytest.skip(f"Skipping Sphinx build test - docs folder not present: {DIR_DOCS}")
@@ -223,7 +219,7 @@ class TestSphinxDocumentation:
             if any(marker in line for marker in major_markers)
         ]
 
-        assert not bad_lines, f"Sphinx build contained errors:\n" + "\n".join(bad_lines)
+        assert not bad_lines, "Sphinx build contained errors:\n" + "\n".join(bad_lines)
 
         # Update stored hash
         HASH_FILE.parent.mkdir(parents=True, exist_ok=True)

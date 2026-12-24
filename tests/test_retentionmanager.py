@@ -3,14 +3,14 @@
 import asyncio
 import time
 from typing import Any
-from unittest.mock import AsyncMock, MagicMock, call, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from loguru import logger
 
 import aeoz.server.retentionmanager
 from aeoz.config.config import ConfigEOS
-from aeoz.server.retentionmanager import JobState, RetentionManager
+from aeoz.server.retentionmanager import RetentionManager
 
 # ---------------------------------------------------------------------------
 # Shared helpers

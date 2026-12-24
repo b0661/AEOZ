@@ -105,7 +105,7 @@ class TestStatusMessages:
 
     @pytest.mark.parametrize("component", [Success, Info, Error, UpdateError])
     def test_no_daisy_alert_colors(self, component):
-        """daisyUI's alert colors come from its own theme: dark text on green or gray."""
+        """DaisyUI's alert colors come from its own theme: dark text on green or gray."""
         html = to_xml(component("message"))
         assert "alert-success" not in html
         assert "alert-info" not in html

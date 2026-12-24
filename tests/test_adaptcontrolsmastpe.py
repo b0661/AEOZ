@@ -11,7 +11,7 @@ virtual clock, so the simulations of minutes and hours run in milliseconds.
 import math
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable, NamedTuple, Optional, cast
+from typing import Any, Callable, Optional, cast
 
 import pytest
 from loguru import logger

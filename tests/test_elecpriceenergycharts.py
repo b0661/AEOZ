@@ -755,8 +755,9 @@ class TestElecPriceEnergyCharts:
 
     @pytest.mark.asyncio
     async def test_update_data_covers_full_horizon_after_stale_fetch_outage(self, provider):
-        """Regression test: needed_slots must include the gap when a fetch outage
-        leaves highest_orig_datetime behind the current ems_start_datetime.
+        """Regression test: needed_slots includes the gap of a fetch outage.
+
+        The outage leaves highest_orig_datetime behind the current ems_start_datetime.
 
         Before the fix, `covered_slots` was clamped to 0 whenever
         highest_orig_datetime was older than ems_start_datetime, instead of
@@ -901,8 +902,9 @@ class TestElecPriceEnergyCharts:
     def test_request_forecast_url_bidding_zone_is_value(
         self, mock_get, provider, sample_energycharts_json, bidding_zone
     ):
-        """Test that the bidding zone in the API URL uses the enum *value* (e.g. 'DE-LU'),
-        not the enum repr (e.g. 'EnergyChartsBiddingZones.DE_LU').
+        """Test that the bidding zone in the API URL uses the enum *value*, e.g. 'DE-LU'.
+
+        Not the enum repr, e.g. 'EnergyChartsBiddingZones.DE_LU'.
 
         Regression test for: bzn=EnergyChartsBiddingZones.DE_LU appearing in the URL
         instead of bzn=DE-LU, which caused a 400 Bad Request from the Energy-Charts API.

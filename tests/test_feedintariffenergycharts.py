@@ -519,8 +519,9 @@ class TestFeedInTariffEnergyCharts:
 
     @pytest.mark.asyncio
     async def test_update_data_covers_full_horizon_after_stale_fetch_outage(self, provider):
-        """Regression test: needed_slots must include the gap when a fetch outage
-        leaves highest_orig_datetime behind the current ems_start_datetime.
+        """Regression test: needed_slots includes the gap of a fetch outage.
+
+        The outage leaves highest_orig_datetime behind the current ems_start_datetime.
 
         Same bug/fix as ElecPriceEnergyCharts: `covered_slots` must be allowed
         to go negative when highest_orig_datetime is older than

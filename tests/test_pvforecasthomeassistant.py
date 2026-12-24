@@ -146,8 +146,10 @@ async def test_update_data_raises_when_all_entries_malformed(pvforecast_instance
 async def test_update_data_clears_stale_entries_missing_from_shorter_forecast(
     pvforecast_instance,
 ):
-    """A shorter refresh must not leave stale values behind at now-omitted timestamps,
-    and must not touch retained historical records before the active forecast window.
+    """A shorter refresh leaves no stale values and keeps the retained history.
+
+    It must not leave stale values behind at now-omitted timestamps, and must not touch retained
+    historical records before the active forecast window.
 
     Regression test for two bugs:
     - An early return on empty/short responses left previously-written

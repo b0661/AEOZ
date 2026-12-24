@@ -229,7 +229,6 @@ def temp_store_file():
 @pytest.fixture
 def cache_file_store(temp_store_file, monkeypatch):
     """A pytest fixture that creates a new CacheFileStore instance for testing."""
-
     cache = CacheFileStore()
 
     # Patch the _cache_file method to return the temp file

@@ -847,7 +847,6 @@ def test_the_search_reaches_the_reserve_with_a_single_battery() -> None:
 
 def test_release_allows_discharging_only_where_the_plan_holds_at_the_floor() -> None:
     """A held slot at the floor is released, a held slot above it keeps its energy."""
-
     # 50 % at the start, floor 40 % from slot 1; 1 kWh per slot (10 %).
     floor = (0.0, 40.0, 40.0, 40.0)
     problem = _problem(4, floor)

@@ -144,8 +144,10 @@ class TestPricePredictionProviderBaseApplyFeesValidation:
 
     @pytest.mark.asyncio
     async def test_apply_fees_non_uniform_interval_warns(self, caplog, provider):
-        """Test that a series whose timestamps are not evenly spaced falls back to
-        a fixed 15-minute grid, with a warning, instead of raising."""
+        """Test that a series with unevenly spaced timestamps falls back to a 15-minute grid.
+
+        It warns instead of raising.
+        """
         start_dt = to_datetime("2024-01-01 00:00:00", in_timezone="Europe/Berlin")
         idx = pd.DatetimeIndex(
             [start_dt, start_dt.add(minutes=15), start_dt.add(minutes=50)]
@@ -211,8 +213,10 @@ class TestPricePredictionProviderBaseApplyFees:
 
     @pytest.mark.asyncio
     async def test_apply_fees_missing_fee_provider_falls_back_to_zero(self, provider, monkeypatch):
-        """Test that a KeyError from keys_to_dataframe (no fee provider configured)
-        is treated as zero fees rather than propagating."""
+        """Test that a KeyError from keys_to_dataframe is treated as zero fees.
+
+        The KeyError means no fee provider is configured; it does not propagate.
+        """
         start_dt = to_datetime("2024-01-01 00:00:00", in_timezone="Europe/Berlin")
         idx = pd.DatetimeIndex([start_dt.add(minutes=15 * i) for i in range(4)])
         raw_price_amt_wh = pd.Series([0.0002] * 4, index=idx)
@@ -271,9 +275,10 @@ class TestPricePredictionProviderBaseStoreGrossSeries:
 
     @pytest.mark.asyncio
     async def test_store_gross_series_uses_raw_and_gross_key_hooks(self, provider, monkeypatch):
-        """Test that the raw series is read from `_raw_key` and the result is
-        written to `_gross_key`, both sourced from the subclass hooks rather
-        than hardcoded."""
+        """Test that the raw series is read from `_raw_key` and written to `_gross_key`.
+
+        Both keys come from the subclass hooks rather than being hardcoded.
+        """
         start_dt = to_datetime("2024-01-01 00:00:00", in_timezone="Europe/Berlin")
         end_dt = start_dt.add(hours=1)
         idx = pd.DatetimeIndex([start_dt.add(minutes=15 * i) for i in range(4)])
@@ -305,9 +310,11 @@ class TestPricePredictionProviderBaseStoreGrossSeries:
 
     @pytest.mark.asyncio
     async def test_store_gross_series_without_bounds_defaults_to_none(self, provider, monkeypatch):
-        """Test that omitting start_datetime/end_datetime forwards None, not an
-        implicit "full history" value computed here - bound selection is the
-        caller's responsibility, per `_store_gross_series`'s docstring."""
+        """Test that omitting start_datetime/end_datetime forwards None.
+
+        Not an implicit "full history" value computed here: bound selection is the caller's
+        responsibility, per `_store_gross_series`'s docstring.
+        """
         idx = pd.DatetimeIndex(
             [to_datetime("2024-01-01 00:00:00", in_timezone="Europe/Berlin")]
         )

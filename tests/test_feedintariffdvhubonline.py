@@ -13,7 +13,6 @@ from aeoz.optimization.ohmrakel42.prepare.ohmrakel42prepareforecast import (
 )
 from aeoz.prediction.feedintariffdvhubonline import (
     FeedInTariffDvhubOnline,
-    FeedInTariffDvhubOnlineCommonSettings,
 )
 from aeoz.utils.datetimeutil import to_datetime, to_duration
 

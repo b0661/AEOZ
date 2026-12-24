@@ -7,7 +7,7 @@ from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 from types import ModuleType
-from typing import Optional, Union
+from typing import Optional
 
 import pytest
 import yaml
@@ -20,7 +20,6 @@ from aeoz.core.version import (
     VERSION_DATE_FILE,
     HashConfig,
     _version_calculate,
-    _version_date_hash,
     collect_files,
     hash_files,
     version,
@@ -174,7 +173,6 @@ def write_file(path: Path, content: str):
 
 def test_version_date_hash() -> None:
     """Test which files are used for version hash calculation."""
-
     watched_paths = [DIR_PACKAGE_ROOT]
 
     # Collect files
@@ -195,7 +193,7 @@ def test_version_date_hash() -> None:
 
     if untracked_files:
         error_msg = f"\n{'='*60}"
-        error_msg += f"Version Hash Inspection"
+        error_msg += "Version Hash Inspection"
         error_msg += f"{'='*60}\n"
         error_msg += f"Hash: {hash_digest}"
         error_msg += f"Based on {len(files)} files:\n"

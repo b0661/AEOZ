@@ -521,7 +521,7 @@ class TestAeozdashStop:
                         break
                 else:
                     break
-            except Exception as ex:
+            except Exception:
                 break
             time.sleep(3)
 
@@ -638,7 +638,6 @@ class TestAeozdashLogStream:
     @pytest.mark.asyncio
     async def test_forward_stream_truncates_very_long_line(self, monkeypatch, tmp_path):
         """Test logging from AEOZdash can also handle very long lines."""
-
         eos_dir = tmp_path
         monkeypatch.setenv("AEOZ_DIR", str(eos_dir))
         monkeypatch.setenv("AEOZ_CONFIG_DIR", str(eos_dir))
@@ -699,7 +698,6 @@ class TestAeozdashLogStream:
     @pytest.mark.asyncio
     async def test_forward_stream_drops_lines_when_queue_is_full(self, monkeypatch, tmp_path):
         """Lines that do not fit into the log queue are dropped with a single warning."""
-
         eos_dir = tmp_path
         monkeypatch.setenv("AEOZ_DIR", str(eos_dir))
         monkeypatch.setenv("AEOZ_CONFIG_DIR", str(eos_dir))

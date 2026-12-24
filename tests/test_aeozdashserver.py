@@ -1,7 +1,6 @@
 import re
 import time
 from http import HTTPStatus
-from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
@@ -9,7 +8,7 @@ import requests
 from bs4 import BeautifulSoup
 
 from aeoz.applications.aeozdash import context
-from aeoz.applications.aeozdash.context import AEOZDASH_ROOT, ROOT_PATH, request_url_for
+from aeoz.applications.aeozdash.context import request_url_for
 
 # -----------------------------------------------------
 # URL filtering logic
@@ -261,7 +260,6 @@ class TestAEOZdash:
             path (str): Path passed to request_url_for().
             expected (str): Final produced path.
         """
-
         result = request_url_for(path, root_path = root_path)
         assert result == expected, (
             f"URL rewriting mismatch. "

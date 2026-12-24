@@ -198,7 +198,7 @@ class TestHeaders:
         assert theme.aeozdash_headers()[0] is theme.AEOZDASH_INIT_SCRIPT
 
     def test_htmx_is_configured_before_it_loads(self):
-        """htmx reads its configuration once, when it loads; FastHTML's htmx 4 defaults apply."""
+        """Htmx reads its configuration once, when it loads; FastHTML's htmx 4 defaults apply."""
         headers = list(theme.aeozdash_headers())
         config = headers.index(theme.AEOZDASH_HTMX_CONFIG)
         script = next(i for i, e in enumerate(headers) if "htmx-4" in str(e.attrs.get("id", "")))

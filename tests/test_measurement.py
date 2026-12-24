@@ -183,6 +183,7 @@ class TestMeasurementDataRecord:
 
     def test_dir_includes_measurement_keys(self, record):
         """`dir(record)` should include measurement keys for introspection.
+
         It shall not include the internal 'measurements' attribute.
         """
         keys = dir(record)

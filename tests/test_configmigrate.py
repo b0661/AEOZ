@@ -87,7 +87,7 @@ def _dict_contains(superset: Any, subset: Any, path="") -> list[str]:
 
 
 class TestConfigMigration:
-    """Tests for migrate_config_file()"""
+    """Tests for migrate_config_file()."""
 
     @pytest.fixture
     def tmp_config_file(self, config_default_dirs) -> Path:

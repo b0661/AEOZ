@@ -7,7 +7,6 @@ from threading import Event
 from typing import Any, ClassVar, List, Optional, Union
 from unittest.mock import patch
 
-import pandas as pd
 import pendulum
 import pytest
 import pytest_asyncio

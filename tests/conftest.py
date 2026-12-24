@@ -1,6 +1,5 @@
 
 import bz2
-import hashlib
 import json
 import logging
 import os
@@ -13,7 +12,6 @@ import uuid
 from collections.abc import Sequence
 from contextlib import contextmanager
 from datetime import datetime
-from fnmatch import fnmatch
 from http import HTTPStatus
 from pathlib import Path
 from typing import (
@@ -958,9 +956,11 @@ def server_base(
             return False
 
         def wait_callback(self):
-            """Assert that process is ready to answer queries using provided
-            callback funtion. Will raise TimeoutError if self.callback does not
-            return True before self.timeout seconds"""
+            """Assert that the process answers queries, checked with the provided callback function.
+
+            Raises TimeoutError if self.callback does not return True before self.timeout
+            seconds.
+            """
             from datetime import datetime
 
             while True:

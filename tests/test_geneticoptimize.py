@@ -24,9 +24,6 @@ from aeoz.optimization.genetic import (
     geneticconvert,
     geneticprepare,
 )
-from aeoz.optimization.genetic.geneticalgorithm import (
-    GeneticOptimization,
-)
 from aeoz.optimization.genetic.geneticapi import GeneticSolution
 from aeoz.optimization.genetic.geneticoptimizer import GeneticOptimizer
 from aeoz.optimization.genetic.geneticparameters import (

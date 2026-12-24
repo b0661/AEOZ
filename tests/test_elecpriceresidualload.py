@@ -13,7 +13,6 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from aeoz.config.config import ConfigEOS
 from aeoz.core.coreabc import get_ems
 from aeoz.prediction import elecpricecalibration as calibration
 from aeoz.prediction import elecpriceresidualloadcore as core

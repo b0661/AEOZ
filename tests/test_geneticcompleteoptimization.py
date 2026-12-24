@@ -9,9 +9,6 @@ from aeoz.config.config import ConfigEOS
 from aeoz.core.cache import CacheEnergyManagementStore
 from aeoz.core.coreabc import get_ems
 from aeoz.optimization.genetic.devices.geneticbattery import GeneticBattery
-from aeoz.optimization.genetic.geneticalgorithm import (
-    GeneticOptimization,
-)
 from aeoz.optimization.genetic.geneticrequest import (
     GeneticOptimizationParameters,
 )

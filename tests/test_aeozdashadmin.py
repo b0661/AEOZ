@@ -1,9 +1,8 @@
 """Tests for the cache cards of the AEOZdash Admin page."""
 
 import json
-from collections.abc import Iterator
 from typing import Optional
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 import pytest
 import requests

@@ -306,7 +306,6 @@ def adaptive_client(provider, monkeypatch):
     from fastapi.testclient import TestClient
 
     from aeoz.applications.aeoz.api import pvakkuadaptrest
-    from aeoz.applications.aeoz.api.error import register_problem_handlers
 
     monkeypatch.setattr(pvakkuadaptrest, "provider", lambda: provider)
     app = FastAPI()

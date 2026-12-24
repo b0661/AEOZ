@@ -17,9 +17,6 @@ from aeoz.core.cache import CacheEnergyManagementStore
 from aeoz.core.coreabc import get_ems
 from aeoz.core.pydantic import ValidationError
 from aeoz.optimization.genetic import geneticapi
-from aeoz.optimization.genetic.geneticalgorithm import (
-    GeneticOptimization,
-)
 from aeoz.optimization.genetic.geneticrequest import (
     GeneticOptimizationParameters,
 )

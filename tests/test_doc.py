@@ -212,7 +212,7 @@ def test_openapi_spec_current(config_eos, set_other_timezone):
         assert _comparable_openapi_spec(json.loads(spec_str)) == _comparable_openapi_spec(
             json.loads(expected_spec_str)
         )
-    except AssertionError as e:
+    except AssertionError:
         pytest.fail(
             f"Expected {new_spec_path} to equal {expected_spec_path}.\n"
             + f"If ok: `make gen-docs` or `cp {new_spec_path} {expected_spec_path}`\n"
@@ -244,7 +244,7 @@ def test_openapi_md_current(config_eos, set_other_timezone):
 
     try:
         assert _comparable_openapi_md(spec_md) == _comparable_openapi_md(expected_spec_md)
-    except AssertionError as e:
+    except AssertionError:
         pytest.fail(
             f"Expected {new_spec_md_path} to equal {expected_spec_md_path}.\n"
             + f"If ok: `make gen-docs` or `cp {new_spec_md_path} {expected_spec_md_path}`\n"
@@ -301,7 +301,7 @@ def test_config_md_current(config_eos, set_other_timezone):
 
         try:
             assert tested_config_md == expected_config_md
-        except AssertionError as e:
+        except AssertionError:
             pytest.fail(
                 f"Expected {tested_path} to equal {expected_path}.\n"
                 + f"If ok: `make gen-docs` or `cp {tested_path} {expected_path}`\n"

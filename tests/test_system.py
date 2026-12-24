@@ -1,7 +1,5 @@
 import json
-import os
 import random
-import signal
 import time
 from http import HTTPStatus
 from pathlib import Path
@@ -527,7 +525,6 @@ class TestSystem:
 
     def test_measurement_high_frequency_and_duplicates(self, server_setup_for_class):
         """Simulate production-like high-frequency measurement updates."""
-
         server = server_setup_for_class["server"]
 
         # ----------------------------------------------------------------------
@@ -658,7 +655,6 @@ class TestSystem:
         The 1 Hz timestamps are synthetic (one second apart, in the recent past),
         so the test does not have to wait a real second between updates.
         """
-
         server = server_setup_for_class["server"]
 
         # ----------------------------------------------------------------------

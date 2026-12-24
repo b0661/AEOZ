@@ -440,7 +440,6 @@ def test_openmeteo_request_mode_selection(
     forbidden_keys,
 ):
     """Test that Open-Meteo request switches correctly between forecast and historical modes."""
-
     # Mock response
     mock_response = Mock()
     mock_response.status_code = 200
@@ -543,5 +542,5 @@ async def test_openmeteo_development_forecast_data(provider, config_eos, is_syst
     except Exception as e:
         logger.error(f"Error fetching Open-Meteo data: {e}")
         # Debug-Ausgabe
-        logger.error(f"Request would have been: https://api.open-meteo.com/v1/forecast?latitude=50.0&longitude=10.0&hourly=temperature_2m,relative_humidity_2m,shortwave_radiation&timezone=Europe/Berlin&forecast_days=3")
+        logger.error("Request would have been: https://api.open-meteo.com/v1/forecast?latitude=50.0&longitude=10.0&hourly=temperature_2m,relative_humidity_2m,shortwave_radiation&timezone=Europe/Berlin&forecast_days=3")
         raise

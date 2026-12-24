@@ -1,13 +1,8 @@
 """Pytest test for data records fro dataabc module."""
 
-import asyncio
-import json
 from datetime import datetime, timezone
-from typing import Any, ClassVar, List, Optional, Union
+from typing import ClassVar, Optional
 
-import numpy as np
-import pandas as pd
-import pendulum
 import pytest
 
 from aeoz.config.configabc import SettingsBaseModel
@@ -15,9 +10,8 @@ from aeoz.core.dataabc import (
     DataABC,
     DataRecord,
 )
-from aeoz.core.databaseabc import DatabaseTimestamp
-from aeoz.core.pydantic import Field, ValidationError
-from aeoz.utils.datetimeutil import compare_datetimes, to_datetime, to_duration
+from aeoz.core.pydantic import Field
+from aeoz.utils.datetimeutil import to_datetime
 
 # Derived classes for testing
 # ---------------------------
@@ -280,7 +274,7 @@ class TestDataRecord:
         assert "unknown" not in record
 
     def test_hasattr_equivalence_to_getattr(self, record):
-        """hasattr should return True for all valid keys/configured datas."""
+        """Hasattr should return True for all valid keys/configured datas."""
         assert hasattr(record, "dish_washer_emr")
         assert hasattr(record, "temp")
         assert hasattr(record, "date_time")
@@ -288,7 +282,8 @@ class TestDataRecord:
 
     def test_dir_includes_configured_data_keys(self, record):
         """`dir(record)` should include configured data keys for introspection.
-         It shall not include the internal 'configured datas' attribute.
+
+        It shall not include the internal 'configured datas' attribute.
         """
         keys = dir(record)
         assert "configured datas" not in keys

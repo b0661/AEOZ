@@ -10,8 +10,7 @@ The fake ``SampleDatabase`` exposes the same interface as the real
 in the mixin is defined as ``async def`` here.
 """
 
-import pickle
-from typing import Any, AsyncIterator, Iterator, Literal, Optional, Type, cast
+from typing import Any, AsyncIterator, Iterator, Optional, Type, cast
 
 import pytest
 import pytest_asyncio
@@ -22,7 +21,6 @@ from aeoz.core.databaseabc import (
     DatabaseRecordProtocolLoadPhase,
     DatabaseRecordProtocolMixin,
     DatabaseTimestamp,
-    _DatabaseTimestampUnbound,
 )
 from aeoz.core.pydantic import BaseModel, Field, NDArray, Shape
 from aeoz.core.types import (

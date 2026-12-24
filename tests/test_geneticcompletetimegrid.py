@@ -9,9 +9,6 @@ from conftest import genetic_optimization, genetic_run_parameters
 from aeoz.core.coreabc import get_ems
 from aeoz.core.emplan import FRBCInstruction
 from aeoz.optimization.genetic import geneticconvert
-from aeoz.optimization.genetic.geneticalgorithm import (
-    GeneticOptimization,
-)
 from aeoz.optimization.genetic.geneticrequest import (
     GeneticOptimizationParameters,
 )

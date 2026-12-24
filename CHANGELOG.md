@@ -304,6 +304,12 @@ a client or an automation.
     the current run, so each quarter of an hour left the values of the previous import between the
     new ones. An import now replaces the stored values within the intervals it provides
     (Akkudoktor-EOS/EOS#1825).
+  - **Heat pump without an operating point for the outdoor temperature.** With a profile that has
+    operating points, such as the preset `panasonic_vz12ske`, OHMRAKEL42 planned no heat at all in
+    slots whose temperature the profile does not cover, without naming the cause. The heat pump is
+    now left out of the plan with the warning `thermal_not_planned`, as with a performance map. The
+    warning names the slot, its temperatures and what the profile covers
+    (Akkudoktor-EOS/EOS#1827).
 - From the sync of the parent project's `main` branch to `0dbcda84`
   ([#91](https://github.com/b0661/AEOZ/issues/91)):
   - **Local PV forecast around UTC midnight.** With `pvforecast.akkudoktor.forecast_days` left

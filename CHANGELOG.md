@@ -347,6 +347,10 @@ a client or an automation.
     entered in AEOZdash, even after the value was changed through the REST API. It now shows the
     value read from the AEOZ application; only a rejected entry stays for correction. A dropdown
     of a value that is not set selects `None` (Akkudoktor-EOS/EOS#1810).
+  - **Database writes at the stop.** Saving and closing the LMDB database force its pending writes
+    to disk, and the AEOZ application flushes the database when it stops or restarts. A failed save
+    of the database or the cache is logged and no longer stops the shutdown
+    (Akkudoktor-EOS/EOS#1814).
 - From the sync of the parent project's `main` branch to `0dbcda84`
   ([#91](https://github.com/b0661/AEOZ/issues/91)):
   - **Local PV forecast around UTC midnight.** With `pvforecast.akkudoktor.forecast_days` left

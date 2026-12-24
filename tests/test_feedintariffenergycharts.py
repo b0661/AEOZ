@@ -42,6 +42,7 @@ def provider(config_eos):
     provider.highest_orig_datetime = None
     assert provider.enabled()
     provider._db_reset_state()
+    provider._request_paused_until = None  # no pause left by an earlier test
     return provider
 
 
@@ -601,6 +602,7 @@ def mirror_provider(config_eos):
     provider.highest_orig_datetime = None
     assert provider.enabled()
     provider._db_reset_state()
+    provider._request_paused_until = None  # no pause left by an earlier test
     get_ems().set_start_datetime(to_datetime(START, in_timezone="Europe/Berlin"))
     return provider
 
@@ -610,6 +612,7 @@ async def store_elecprice_raw(index: pd.DatetimeIndex) -> pd.Series:
     raw = pd.Series(np.linspace(0.00005, 0.00015, len(index)), index=index)
     elecprice_provider = ElecPriceSMARD()
     elecprice_provider._db_reset_state()
+    elecprice_provider._request_paused_until = None  # no pause left by an earlier test
     await elecprice_provider.key_from_series("elecprice_marketprice_raw_wh", raw)
     return raw
 
@@ -740,6 +743,7 @@ class TestMirrorMarketChange:
             provider._held_market = None
             provider._requested_market = None
             provider._db_reset_state()
+            provider._request_paused_until = None  # no pause left by an earlier test
         yield providers
         for provider in providers:
             provider._held_market = None

@@ -276,6 +276,25 @@ a client or an automation.
   - **Error of a wrong list index.** The answer to a configuration path with an invalid list index
     names only the path. It repeated the surrounding settings, including masked credentials
     (Akkudoktor-EOS/EOS#1816).
+  - **Feed-in tariff during an outage of the source.** `FeedInTariffAkkudoktor` and
+    `FeedInTariffTibber` extrapolate up to the end of the forecast horizon however old the last
+    known price is. Before, after about a day without an answer, the end of the control horizon
+    had no tariff, and the planning filled it with a fallback value and logged an error
+    (Akkudoktor-EOS/EOS#1819).
+  - **Fixed prices on the days of the clock change.** The examples for fixed prices and fees, and
+    the settings migrated from an older version, define their windows by `end_time`. With
+    `duration` the price was 0 for an hour on the day the clocks go back. `ElecPriceFixed` now
+    warns about slots without a window. If your windows have a `duration`, replace it by an
+    `end_time` (Akkudoktor-EOS/EOS#1819).
+  - **Price source that does not answer.** `ElecPriceEnergyCharts`, `ElecPriceSMARD`,
+    `ElecPriceResidualLoad` and `FeedInTariffEnergyCharts` wait 15 minutes after a timeout before
+    they request again, and plan with the prices they have. Before, every run waited for minutes
+    (Akkudoktor-EOS/EOS#1819).
+  - **REST API during the price extrapolation.** The Akkudoktor and Tibber price providers no
+    longer block other requests while they extrapolate, nor does `ElecPriceResidualLoad` on its
+    first run (Akkudoktor-EOS/EOS#1819).
+  - **Residual-load model during the monthly training.** The model of the previous month stays in
+    use until the new one is complete (Akkudoktor-EOS/EOS#1819).
 - From the sync of the parent project's `main` branch to `0dbcda84`
   ([#91](https://github.com/b0661/AEOZ/issues/91)):
   - **Local PV forecast around UTC midnight.** With `pvforecast.akkudoktor.forecast_days` left

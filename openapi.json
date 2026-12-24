@@ -8781,12 +8781,12 @@
               {
                 "windows": [
                   {
-                    "duration": "8 hours",
+                    "end_time": "08:00",
                     "start_time": "00:00",
                     "value": 0.00288
                   },
                   {
-                    "duration": "16 hours",
+                    "end_time": "00:00",
                     "start_time": "08:00",
                     "value": 0.0034
                   }
@@ -8801,7 +8801,7 @@
               {
                 "windows": [
                   {
-                    "duration": "24 hours",
+                    "end_time": "00:00",
                     "start_time": "00:00",
                     "value": 19.0
                   }
@@ -8816,12 +8816,12 @@
               {
                 "windows": [
                   {
-                    "duration": "8 hours",
+                    "end_time": "08:00",
                     "start_time": "00:00",
                     "value": 0.00288
                   },
                   {
-                    "duration": "16 hours",
+                    "end_time": "00:00",
                     "start_time": "08:00",
                     "value": 0.0034
                   }
@@ -8836,7 +8836,7 @@
               {
                 "windows": [
                   {
-                    "duration": "24 hours",
+                    "end_time": "00:00",
                     "start_time": "00:00",
                     "value": 19.0
                   }
@@ -8858,12 +8858,12 @@
               {
                 "windows": [
                   {
-                    "duration": "8 hours",
+                    "end_time": "08:00",
                     "start_time": "00:00",
                     "value": 0.00288
                   },
                   {
-                    "duration": "16 hours",
+                    "end_time": "00:00",
                     "start_time": "08:00",
                     "value": 0.0034
                   }
@@ -8878,7 +8878,7 @@
               {
                 "windows": [
                   {
-                    "duration": "24 hours",
+                    "end_time": "00:00",
                     "start_time": "00:00",
                     "value": 19.0
                   }
@@ -8893,12 +8893,12 @@
               {
                 "windows": [
                   {
-                    "duration": "8 hours",
+                    "end_time": "08:00",
                     "start_time": "00:00",
                     "value": 0.00288
                   },
                   {
-                    "duration": "16 hours",
+                    "end_time": "00:00",
                     "start_time": "08:00",
                     "value": 0.0034
                   }
@@ -8913,7 +8913,7 @@
               {
                 "windows": [
                   {
-                    "duration": "24 hours",
+                    "end_time": "00:00",
                     "start_time": "00:00",
                     "value": 19.0
                   }
@@ -9105,12 +9105,12 @@
               {
                 "windows": [
                   {
-                    "duration": "8 hours",
+                    "end_time": "08:00",
                     "start_time": "00:00",
                     "value": 0.288
                   },
                   {
-                    "duration": "16 hours",
+                    "end_time": "00:00",
                     "start_time": "08:00",
                     "value": 0.34
                   }
@@ -9132,12 +9132,12 @@
               {
                 "windows": [
                   {
-                    "duration": "8 hours",
+                    "end_time": "08:00",
                     "start_time": "00:00",
                     "value": 0.288
                   },
                   {
-                    "duration": "16 hours",
+                    "end_time": "00:00",
                     "start_time": "08:00",
                     "value": 0.34
                   }
@@ -10183,12 +10183,12 @@
               {
                 "windows": [
                   {
-                    "duration": "8 hours",
+                    "end_time": "08:00",
                     "start_time": "00:00",
                     "value": 0.028
                   },
                   {
-                    "duration": "16 hours",
+                    "end_time": "00:00",
                     "start_time": "08:00",
                     "value": 0.034
                   }
@@ -10210,12 +10210,12 @@
               {
                 "windows": [
                   {
-                    "duration": "8 hours",
+                    "end_time": "08:00",
                     "start_time": "00:00",
                     "value": 0.028
                   },
                   {
-                    "duration": "16 hours",
+                    "end_time": "00:00",
                     "start_time": "08:00",
                     "value": 0.034
                   }

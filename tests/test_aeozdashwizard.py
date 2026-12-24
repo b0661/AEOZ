@@ -298,6 +298,10 @@ class TestWizardPage:
 
     @pytest.mark.parametrize("step_id", [step.id for step in WIZARD_STEPS])
     def test_every_step_renders(self, eos, step_id):
+        """Every step shows its number and its title.
+
+        Variants: one per step of the wizard.
+        """
         html = to_xml(Wizard(AEOZ, {"wizard_step": step_id}, view=VisitorView()))
         number = [step.id for step in WIZARD_STEPS].index(step_id) + 1
         assert f"Step {number} of {len(WIZARD_STEPS)}: {wizard_step(step_id).title}" in html

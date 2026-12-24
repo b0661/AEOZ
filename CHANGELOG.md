@@ -329,6 +329,13 @@ a client or an automation.
   - **Configuration changes right before a stop.** The AEOZ application now also saves the
     configuration when it stops or restarts. Changes since the last automatic save, up to 60
     seconds by default, were lost (Akkudoktor-EOS/EOS#1815).
+  - **Imported times without an offset.** Times in the import files and in `import_json` of the
+    import providers are local times of the location, as with the import endpoints. Before, they
+    were local times of the host, usually UTC in a container (Akkudoktor-EOS/EOS#1820).
+  - **Import without a known key.** Imported predictions and measurements of which no key is known
+    are an error that names the allowed keys; the endpoints answer 400. Before, they were ignored
+    without a message, as was the example for `feedintariff.feedintariffimport.import_json`, which
+    had a misspelled key (Akkudoktor-EOS/EOS#1820).
 - From the sync of the parent project's `main` branch to `0dbcda84`
   ([#91](https://github.com/b0661/AEOZ/issues/91)):
   - **Local PV forecast around UTC midnight.** With `pvforecast.akkudoktor.forecast_days` left

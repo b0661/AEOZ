@@ -8,12 +8,14 @@ The task plan names the **baseline** (the parent commit the earlier sync or port
 
 Fetch `origin` and `eos` first: a stale `origin/main` misclassifies commits as not yet ported. Find the baseline in this order, and write down which source gave it:
 
-1. The newest [sync record](#changelog-record) of the branch in `CHANGELOG.md`; the baseline is its `to` commit. The branch name comes from the parent project: put it into the command only after it matched `^[A-Za-z0-9._/-]+$` (no quote can then end the single quotes; otherwise ask the user), and search for it as a fixed string:
+1. The newest [sync record](#sync-record) of the branch: in its fragment `changelog.d/parent-<branch>.sync.md`, or, after a release collected it, in `CHANGELOG.md`; the baseline is its `to` commit. The branch name comes from the parent project: put it into the command only after it matched `^[A-Za-z0-9._/-]+$` (no quote can then end the single quotes; otherwise ask the user), and search for it as a fixed string:
 
    ```bash
    branch='<branch>'  # checked against ^[A-Za-z0-9._/-]+$
-   grep -nF -- "Synced Akkudoktor-EOS/EOS \`${branch}\`" CHANGELOG.md | head -1
+   grep -nF -- "Synced Akkudoktor-EOS/EOS \`${branch}\`" changelog.d/*.sync.md CHANGELOG.md 2>/dev/null
    ```
+
+   Records are not sorted by age (the collector appends them to their section), so take the newest by history: the `to` SHA that every other `to` SHA is an ancestor of (`git merge-base --is-ancestor <other> <candidate>`).
 
 2. Without a record: the parent commits named in `Ported-from:` trailers on `main` (`git log origin/main --grep='Ported-from: Akkudoktor-EOS/EOS#<n>'`). Order them by parent history, not by local commit order: the candidate is the first of them in `git rev-list --topo-order <pinned HEAD>`. A split or folded commit names a parent commit before all its parts are ported, so the user confirms this baseline.
 3. Otherwise ask the user.
@@ -22,7 +24,7 @@ Check that the baseline is an ancestor of the pinned HEAD (`git merge-base --is-
 
 ## Sync issue
 
-File the AEOZ sync issue (content shown to the user first) once the commit table is agreed and before the first commit, so `Refs:` and the `CHANGELOG.md` lines carry its number from the start. A placeholder costs a rewrite of the whole branch later (`git filter-branch` with a msg filter and a tree filter on `CHANGELOG.md`).
+File the AEOZ sync issue (content shown to the user first) once the commit table is agreed and before the first commit, so `Refs:` and the changelog fragments carry its number from the start. A placeholder costs a rewrite of the whole branch later (`git filter-branch` with a msg filter and a tree filter on `changelog.d/`).
 
 The issue lists the parent commits to port, their application mapping where relevant, and the exclusions. It reflects the commit table: when a row changes class, update the corresponding entry in the issue body in the same step. The commit table remains the single source of truth.
 
@@ -42,7 +44,7 @@ The task plan holds one row per commit of that range, in parent order: number, p
 
 Release commits that only change version strings and the parent changelog are Excl (version-only); the user confirms that once per sync. A change that AEOZ already has but whose test adds coverage is a Part with only its test ("test only").
 
-Done when every row has a class and the user confirmed every Excl and every excluded part. The table is the **single source of truth** for the sync: change a row in the same step as the change it records, right after the local commit exists, and keep a progress log below it (one line per commit: parent SHA → local SHA, goldens changed or not, next commit). When a sync resumes, first reconcile every row with the `Ported-from:` trailers of the branch (`git log origin/main.. --format='%h %(trailers:key=Ported-from,valueonly,separator=%x2C%x20)'`). The [changelog record](#changelog-record) lists the commits not ported with their reasons; the pull request body repeats it. Before the self-review, no Port or Part row is left without its local commit.
+Done when every row has a class and the user confirmed every Excl and every excluded part. The table is the **single source of truth** for the sync: change a row in the same step as the change it records, right after the local commit exists, and keep a progress log below it (one line per commit: parent SHA → local SHA, goldens changed or not, next commit). When a sync resumes, first reconcile every row with the `Ported-from:` trailers of the branch (`git log origin/main.. --format='%h %(trailers:key=Ported-from,valueonly,separator=%x2C%x20)'`). The [sync record](#sync-record) lists the commits not ported with their reasons; the pull request body repeats it. Before the self-review, no Port or Part row is left without its local commit.
 
 ## Application mapping
 
@@ -58,7 +60,7 @@ Adapt the functionality to the AEOZ architecture. Do not recreate the parent's a
 
 Shared functionality is ported only once to its appropriate shared modules. Both AEOZ applications use shared implementations where appropriate; do not duplicate shared logic.
 
-A parent commit is excluded from an application when the functionality is not relevant to that application. Record the assessment and reason in the task plan and changelog record. Ask the user to decide unresolved or consequential exclusions.
+A parent commit is excluded from an application when the functionality is not relevant to that application. Record the assessment and reason in the task plan and the sync record. Ask the user to decide unresolved or consequential exclusions.
 
 ## Order
 
@@ -82,24 +84,26 @@ A style commit (formatting, import order) whose result AEOZ's hooks already prod
 - A failure is pre-existing only when it fails the same way on the commit before the port. The server restart tests can fail under `-n 2` from port contention; rerun them alone before calling a port broken.
 - Before the self-review: the full test run, mypy and `make gen-docs` without a diff (see the `python-environment` skill for a small machine).
 
-## Changelog record
+## Sync record
 
-The last commit of the sync, `docs(changelog): record the sync of <branch> to <short SHA>`, adds the **sync record** under `## Unreleased`, `### Parent project sync`, newest first. Its first line has a fixed form, so the next sync finds it with the `grep` in [Pin](#pin):
+The last commit of the sync, `docs(changelog): record the sync of <branch> to <short SHA>`, writes the **sync record** to the changelog fragment `changelog.d/parent-<branch>.sync.md` (category `sync`; the branch name in lowercase, `/` as `-`). The collector moves it to `### Parent project sync` of `CHANGELOG.md` at the next release. A fragment is one changelog entry, so there is one per branch and release: if the file exists, an earlier sync since the last release wrote it; update it instead of adding a second record. The `to` SHA becomes the pinned HEAD, the `from` SHA stays, and the sync issue and the lines of this sync join the others. Write it without list marker and indentation; the collector adds them. Its first line has a fixed form, so the next sync finds it with the `grep` in [Pin](#pin):
 
 ```markdown
-- Synced Akkudoktor-EOS/EOS `<branch>` to `<full pinned HEAD SHA>` from `<full baseline SHA>`
-  ([#<sync issue>](https://github.com/b0661/AEOZ/issues/<sync issue>)). <Stacked pull requests
-  included, e.g. "Includes the stacked Akkudoktor-EOS/EOS#1615 (head of the parent branch: `<SHA>`).">
-  Not ported:
-  - <n> parent-`main` commits: already on `main`.
-  - `<short SHA>` <parent title>: <reason>.
-  Ported in part:
-  - `<short SHA>` <parent title>: without <excluded parts>.
+Synced Akkudoktor-EOS/EOS `<branch>` to `<full pinned HEAD SHA>` from `<full baseline SHA>`
+([#<sync issue>](https://github.com/b0661/AEOZ/issues/<sync issue>)). <Stacked pull requests
+included, e.g. "Includes the stacked Akkudoktor-EOS/EOS#1615 (head of the parent branch: `<SHA>`).">
+Not ported:
+- <n> parent-`main` commits: already on `main`.
+- `<short SHA>` <parent title>: <reason>.
+Ported in part:
+- `<short SHA>` <parent title>: without <excluded parts>.
 ```
 
-Changes of the sync that a user must act on (a removed query parameter, a new default, a renamed setting) are also listed under `### Read before upgrading` at the top of `## Unreleased`, grouped by audience (configuration, REST clients, Node-RED, planning), and named on the **Breaking:** line of the pull request body.
-
 The first line stays one line, also past 100 characters, so the `grep` finds branch and SHAs together. "Not ported" counts the Present rows and lists every Excl and Done row (reason "already in AEOZ"); "Ported in part" lists the excluded parts of Part and Port rows, also a parent test hunk or documentation section left out of an otherwise ported commit, and a "test only" row. Done when every row of those classes and every excluded part of the commit table has its line, and the `to` and `from` SHAs are the pinned HEAD and the baseline of the task plan.
+
+## Changelog fragments
+
+No commit of the sync changes `CHANGELOG.md`. Each port commit brings the changelog fragment of its parent commit: `scripts/port_parent_patch.py` merges a fragment of the parent's `changelog.d/` as `added`. Reword it for AEOZ (the AEOZ application, AEOZdash, `AEOZ_` names, AEOZ behaviour where the port deviates) and write parent links cross-repository (`Akkudoktor-EOS/EOS#<n>`). A parent commit without fragment whose change users notice gets one, named after its topic. A change that a user must act on (a removed query parameter, a new default, a renamed setting) has a fragment of the category `upgrading`, or `breaking`, and is named on the **Breaking:** line of the pull request body.
 
 ## Rewriting an earlier commit
 

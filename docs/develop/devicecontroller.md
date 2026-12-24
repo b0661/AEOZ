@@ -87,8 +87,8 @@ readings, the SMA Sunny Tripower Smart Energy (`sma/smastpe.py`) controls a batt
    each nested settings class such as `pv_curtailment`, instead of copying it. Add the page to
    the table and the toctree in `docs/eos/adapter/adaptercontrol.md`.
 8. **Update the generated documentation and the changelog.** `make gen-docs` regenerates the
-   configuration reference and the OpenAPI description. Add the new controller type to
-   `CHANGELOG.md`.
+   configuration reference and the OpenAPI description. Describe the new controller type in a
+   changelog fragment, `changelog.d/<name>.adapter.md` (see `changelog.d/README.md`).
 
 In the pull request, state for every hard rule how the new controller meets it, or why it does
 not apply.

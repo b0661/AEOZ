@@ -44,11 +44,11 @@ from typing import Callable, Optional, Sequence
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
-# Parent paths that are generated or kept separately in AEOZ: regenerate them, and write
-# AEOZ's own changelog entry.
+# Parent paths that are generated or kept separately in AEOZ: regenerate them. The parent's
+# changelog fragments are ported like any file (the port skill rewords them for AEOZ).
 SKIPPED_PATHS: tuple[str, ...] = (
     r"CHANGELOG\.md",
-    r"changelog\.d/.*",
+    r"changelog\.d/README\.md",
     r"openapi\.json",
     r"docs/_generated/.*",
     r".*/translations/[^/]+\.json",
@@ -72,6 +72,12 @@ MODULE_MAP: tuple[tuple[str, str], ...] = (
     ("akkudoktoreos.server.eos", "aeoz.applications.aeoz.main"),
 )
 
+# A ported changelog fragment is reworded for AEOZ (BRANCH-SYNC.md of the port skill).
+FRAGMENTS_DIR = "changelog.d/"
+FRAGMENT_NOTE = "changelog fragment: reword for AEOZ"
+# The note of a file merged without formatting; such a file needs attention.
+UNFORMATTED_NOTE = "unformatted"
+
 # Results that need the porter's attention; ``main`` exits with 1 when one occurs.
 ATTENTION = frozenset({"conflict", "no-home", "exists", "deleted", "binary"})
 
@@ -88,7 +94,8 @@ class FileResult:
 
     ``status`` is one of ``merged``, ``conflict``, ``added``, ``exists``, ``no-home``,
     ``deleted``, ``renamed``, ``unchanged``, ``binary``, ``skipped`` and, with
-    ``--output``, ``patched``. ``note`` tells when the file was ported without formatting.
+    ``--output``, ``patched``. ``note`` tells when the file was ported without formatting,
+    and that a ported changelog fragment needs AEOZ wording.
     """
 
     parent_path: str
@@ -373,13 +380,15 @@ def port_commit(
             # Both sides unformatted, so that they still match each other.
             base = prepare(before, aeoz_path, None, modules)
             theirs = prepare(after, aeoz_path, None, modules)
-            note = f"unformatted: {error}"
+            note = f"{UNFORMATTED_NOTE}: {error}"
         if output is not None:
             patch.extend(_patch(status, aeoz_old_path, aeoz_path, base, theirs))
             if note:
                 results.append(FileResult(new_path, aeoz_path, "patched", note=note))
             continue
         result = _port_file(status, new_path, aeoz_path, aeoz_old_path, base, theirs, repo)
+        if aeoz_path.startswith(FRAGMENTS_DIR) and result.status in ("added", "merged", "conflict"):
+            note = "; ".join(filter(None, [note, FRAGMENT_NOTE]))
         results.append(replace(result, note=note))
     if output is not None:
         output.write_text("".join(patch), encoding="utf-8", newline="")
@@ -464,6 +473,21 @@ def report(results: Sequence[FileResult]) -> str:
     return "\n".join(lines)
 
 
+def exit_code(results: list[FileResult]) -> int:
+    """Give the exit code of a port.
+
+    Args:
+        results: The result of each file.
+
+    Returns:
+        1 if a file needs attention (``ATTENTION``) or was merged unformatted, else 0. The
+        note to reword a ported changelog fragment is a reminder only.
+    """
+    return int(
+        any(r.status in ATTENTION or r.note.startswith(UNFORMATTED_NOTE) for r in results)
+    )
+
+
 def main(argv: Optional[Sequence[str]] = None) -> int:
     """Run the command line.
 
@@ -471,7 +495,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         argv: The arguments; ``sys.argv[1:]`` if ``None``.
 
     Returns:
-        1 if a file needs attention (``ATTENTION``) or was merged unformatted, else 0.
+        The exit code, see ``exit_code``.
     """
     parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
     parser.add_argument("commit", help="the parent-project commit, e.g. eos/main~3 or a SHA")
@@ -485,7 +509,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         print(f"Patch written to {args.output}")
     if results:
         print(report(results))
-    return int(any(r.status in ATTENTION or r.note for r in results))
+    return exit_code(results)
 
 
 if __name__ == "__main__":

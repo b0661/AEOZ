@@ -525,6 +525,10 @@ a client or an automation.
 
 ### Development
 
+- The architecture test fails on new code that takes the host's time zone (`to_datetime()` without
+  input and zone, `to_timezone()` without offset, location and date-time), on stacked `parametrize`
+  decorators and on test functions with more than eight variants and no docstring. The existing
+  places are in its baseline.
 - The port skill translates the htmx 2 syntax of parent EOSdash code to the htmx 4 of AEOZdash
   (`hx-on--before-request`), and the testing skill has AEOZdash browser test pages load AEOZdash's
   htmx and its configuration.

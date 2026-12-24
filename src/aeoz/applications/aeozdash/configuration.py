@@ -744,7 +744,8 @@ def _remember_update(view: VisitorView, key: str, error: Optional[str], shown_va
         view (VisitorView): View state of the visitor.
         key (str): Name of the configuration value.
         error (Optional[str]): The error, if any.
-        shown_value (str): The value as it may be shown, without secrets.
+        shown_value (str): The submitted value, with secrets masked, to show if the AEOZ
+            application rejected it.
     """
     # Mark all updates as closed
     for k in view.config_update_latest:
@@ -752,7 +753,8 @@ def _remember_update(view: VisitorView, key: str, error: Optional[str], shown_va
     # Remember this update as latest one
     view.config_update_latest[key] = {
         "error": error,
-        "value": shown_value,
+        # After success, the edit field follows the configuration read from the AEOZ application.
+        "value": shown_value if error is not None else "",
         "open": True,
     }
 

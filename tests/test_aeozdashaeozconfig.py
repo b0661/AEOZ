@@ -13,6 +13,7 @@ from typing import Any, Iterator, Literal, Optional, Union
 from unittest.mock import patch
 
 import pytest
+from bs4 import BeautifulSoup
 from fasthtml.common import to_xml
 from monsterui.core import FastHTML
 from starlette.testclient import TestClient
@@ -864,8 +865,13 @@ class TestAeozConfigurationPage:
     }
 
     @pytest.fixture
+    def values(self, config_eos: ConfigEOS) -> dict[str, Any]:
+        """Current configuration as the AEOZ application returns it to AEOZdash."""
+        return config_eos.model_dump(mode="json")
+
+    @pytest.fixture
     def client(
-        self, config_eos: ConfigEOS, monkeypatch: pytest.MonkeyPatch
+        self, values: dict[str, Any], monkeypatch: pytest.MonkeyPatch
     ) -> Iterator[TestClient]:
         """A client of the AEOZdash app. EOS answers with the configuration of the test.
 
@@ -874,7 +880,6 @@ class TestAeozConfigurationPage:
         """
         from aeoz.applications.aeozdash import main as aeozdash
 
-        values = config_eos.model_dump(mode="json")
         with patch.object(configuration, "get_config", return_value=values):
             yield TestClient(aeozdash.app)
 
@@ -985,3 +990,41 @@ class TestAeozConfigurationPage:
         with patch.object(AeozClient, "set_config") as put:
             client.post("/aeozdash/configuration", data=self.UPDATE_DATA)
         put.assert_called_once()
+
+    def test_edit_field_uses_current_eos_value_after_success(
+        self, client: TestClient, values: dict[str, Any]
+    ) -> None:
+        """An earlier successful edit does not shadow a later API change."""
+        data = {**self.UPDATE_DATA, "search": "general.latitude"}
+        values["general"]["latitude"] = 1.0
+        with patch.object(AeozClient, "set_config", return_value=values) as put:
+            response = client.put("/aeozdash/configuration", data=data)
+        assert response.status_code == 200
+        put.assert_called_once()
+
+        selector = "#general-latitude-update-form input[type='text']"
+        page = BeautifulSoup(response.text, "html.parser")
+        field = page.select_one(selector)
+        assert field is not None
+        assert field["value"] == "1.0"
+
+        values["general"]["latitude"] = 2.5
+        page = BeautifulSoup(config_page(client, "general.latitude").html, "html.parser")
+        field = page.select_one(selector)
+        assert field is not None
+        assert field["value"] == "2.5"
+
+    def test_rejected_edit_keeps_input_and_error(self, client: TestClient) -> None:
+        """A refused update keeps the card open and its input available for correction."""
+        data = {**self.UPDATE_DATA, "value": "invalid", "search": "general.latitude"}
+        error = AeozClientError("Latitude must be a number", 400, "Latitude must be a number")
+        with patch.object(AeozClient, "set_config", side_effect=error):
+            response = client.put("/aeozdash/configuration", data=data)
+        assert response.status_code == 200
+        page = BeautifulSoup(response.text, "html.parser")
+        field = page.select_one("#general-latitude-update-form input[type='text']")
+        assert field is not None
+        assert field["value"] == "invalid"
+        card = field.find_parent("details")
+        assert card is not None and card.has_attr("open")
+        assert "Latitude must be a number" in card.get_text()

@@ -343,6 +343,10 @@ a client or an automation.
     out, so one day without prices no longer stops the whole update and the planning. Seen for the
     bidding zone `HR`
     ([Akkudoktor-EOS/EOS#1829](https://github.com/Akkudoktor-EOS/EOS/issues/1829)).
+  - **Configuration cards after a successful edit.** The update field of a card kept the value
+    entered in AEOZdash, even after the value was changed through the REST API. It now shows the
+    value read from the AEOZ application; only a rejected entry stays for correction. A dropdown
+    of a value that is not set selects `None` (Akkudoktor-EOS/EOS#1810).
 - From the sync of the parent project's `main` branch to `0dbcda84`
   ([#91](https://github.com/b0661/AEOZ/issues/91)):
   - **Local PV forecast around UTC midnight.** With `pvforecast.akkudoktor.forecast_days` left

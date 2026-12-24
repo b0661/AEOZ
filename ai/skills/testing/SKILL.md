@@ -28,6 +28,12 @@ description: Use when adding or updating pytest tests, fixing bugs, or changing 
   `eos_server` through the `xprocess` fixture. If a test must bind these ports
   without them, mark it `@pytest.mark.eos_server` itself: CI runs these tests in
   their own job, all others in parallel.
+- An AEOZdash browser test (`--browser-test`) that builds its own page loads the htmx of AEOZdash
+  with its configuration, as `TestConfigMapFormInBrowser` in `tests/test_aeozdashbrowser.py` does
+  (`AEOZDASH_HTMX_CONFIG` and `inline_script()` of the vendored htmx from
+  `applications/aeozdash/theme.py`). A page with htmx from a CDN tests another htmx version: it
+  passed where AEOZdash ignored a handler. The browser tests run in the CI job `browser-test`; when
+  they cannot run locally, say so and check that job.
 
 ## Size and runtime of the suite
 

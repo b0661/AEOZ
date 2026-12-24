@@ -525,6 +525,9 @@ a client or an automation.
 
 ### Development
 
+- The port skill translates the htmx 2 syntax of parent EOSdash code to the htmx 4 of AEOZdash
+  (`hx-on--before-request`), and the testing skill has AEOZdash browser test pages load AEOZdash's
+  htmx and its configuration.
 - The port skill puts the tests of a parent test file AEOZ does not have into the existing test
   module of the code they test, not into a new file under the parent's name.
 - The skill `cross-platform` gives agents the rules for code and tests that also run on Windows

@@ -52,8 +52,8 @@ It parses the test functions and checks the limits of the ``testing`` skill:
 
 - ``stacked-parametrize``: a test function has one ``parametrize``; stacked ones
   multiply into the full cartesian product of independent axes.
-- ``parametrize-variants``: a test function with more than ``MAX_VARIANTS``
-  variants says why in its docstring. Only literal lists of values are counted.
+
+The number of variants of a test function is checked by ``scripts/check_test_budget.py``.
 
 The output contract and the public request schema partly live in modules these
 rules ban; from them the roles in ``CONTRACT_ROLES`` may import the names in
@@ -68,7 +68,6 @@ existing uses it reveals (ADR 0007).
 
 import ast
 import functools
-import math
 import os
 from pathlib import Path
 from typing import Callable, Iterable, Iterator, Mapping, NamedTuple, Optional
@@ -564,9 +563,6 @@ def _check_aeozdash_state(module: str, path: Path) -> Iterator[Violation]:
 
 HOST_TIMEZONE_EXEMPT = "aeoz.utils.datetimeutil"
 
-# The variants a test function may have without a reason in its docstring (testing skill).
-MAX_VARIANTS = 8
-
 
 def _scoped_nodes(tree: ast.Module) -> Iterator[tuple[str, ast.AST]]:
     """Every node with the qualified name of the function it is in, else ``<module>``.
@@ -665,17 +661,11 @@ def _test_functions(body: list[ast.stmt], prefix: str = "") -> Iterator[tuple[st
 
 
 def _check_test_size(module: str, path: Path) -> Iterator[Violation]:
-    """Test functions keep the variant limits of the testing skill."""
+    """Test functions have one ``parametrize`` (testing skill)."""
     for name, function in _test_functions(_parse(path).body):
         values = [v for d in function.decorator_list if (v := _parametrize_values(d)) is not None]
         if len(values) > 1:
             yield Violation("stacked-parametrize", module, name)
-        literals = [v for v in values if isinstance(v, (ast.List, ast.Tuple))]
-        if len(literals) < len(values):
-            continue  # values built by code are not counted
-        variants = math.prod(len(v.elts) for v in literals)
-        if variants > MAX_VARIANTS and not ast.get_docstring(function):
-            yield Violation("parametrize-variants", module, name)
 
 
 @functools.cache
@@ -786,160 +776,6 @@ BASELINE: frozenset[Violation] = frozenset(
         ),
         Violation("host-timezone", "aeoz.prediction.pvforecastakkudoktor", "main"),
         Violation("host-timezone", "aeoz.thermal.thermalabsences", "AbsenceStore._read"),
-        Violation(
-            "parametrize-variants",
-            "tests.test_adaptcontrolsmastpe",
-            "TestInverterGridMeter.test_method_without_meter",
-        ),
-        Violation(
-            "parametrize-variants",
-            "tests.test_adaptcontrolsmastpepid",
-            "TestEfficiency.test_efficiency",
-        ),
-        Violation(
-            "parametrize-variants",
-            "tests.test_adaptermqtt",
-            "TestMQTTAdapterCommonSettings.test_malformed_host_rejected",
-        ),
-        Violation(
-            "parametrize-variants",
-            "tests.test_aeozapierror",
-            "test_problem_responses_keep_diagnostics_in_logs",
-        ),
-        Violation(
-            "parametrize-variants",
-            "tests.test_aeozapp",
-            "TestAeozdashRedirect.test_invalid_public_url_rejected",
-        ),
-        Violation(
-            "parametrize-variants",
-            "tests.test_aeozdashsettings",
-            "TestAEOZdashPlanSettings.test_invalid_values",
-        ),
-        Violation(
-            "parametrize-variants",
-            "tests.test_aeozdashsettings",
-            "TestPlanSettings.test_solution_settings_action",
-        ),
-        Violation(
-            "parametrize-variants",
-            "tests.test_aeozdashtranslation",
-            "TestPreferredLanguage.test_choice",
-        ),
-        Violation(
-            "parametrize-variants",
-            "tests.test_architecture",
-            "TestOptimizerArchitecture.test_allows",
-        ),
-        Violation(
-            "parametrize-variants",
-            "tests.test_architecture",
-            "TestOptimizerArchitecture.test_detects_violation",
-        ),
-        Violation("parametrize-variants", "tests.test_config", "TestConfigEOS.test_set_nested_key"),
-        Violation(
-            "parametrize-variants",
-            "tests.test_configabc",
-            "TestTimeWindowBoundaries.test_cycle_arrays_use_effective_windows",
-        ),
-        Violation(
-            "parametrize-variants",
-            "tests.test_datetimeutil",
-            "TestToDuration.test_invalid_inputs_raise",
-        ),
-        Violation(
-            "parametrize-variants",
-            "tests.test_datetimeutil",
-            "TestToTime.test_to_time_datetime_strings_use_target_timezone",
-        ),
-        Violation(
-            "parametrize-variants",
-            "tests.test_devicesprofilebattery",
-            "TestStrictProfile.test_required_fields",
-        ),
-        Violation(
-            "parametrize-variants",
-            "tests.test_devicesprofilestore",
-            "TestProfileNames.test_invalid_names_are_rejected",
-        ),
-        Violation(
-            "parametrize-variants", "tests.test_emsrunlog", "TestReportRunIssue.test_masks_secrets"
-        ),
-        Violation(
-            "parametrize-variants",
-            "tests.test_frostphysics",
-            "TestRule.test_no_defrost_from_five_degrees",
-        ),
-        Violation(
-            "parametrize-variants",
-            "tests.test_geneticbattery",
-            "test_discharge_preserves_energy_at_or_below_min_soc",
-        ),
-        Violation(
-            "parametrize-variants",
-            "tests.test_geneticparallelevaluation",
-            "test_auto_workers_keep_one_core_free",
-        ),
-        Violation(
-            "parametrize-variants",
-            "tests.test_geneticparamsfeedin",
-            "test_provider_revenues_survive_preparation_and_simulation",
-        ),
-        Violation(
-            "parametrize-variants",
-            "tests.test_genticinverterefficiencycurve",
-            "TestCurveValidation.test_invalid_curve_is_rejected",
-        ),
-        Violation(
-            "parametrize-variants",
-            "tests.test_genticinverterefficiencycurve",
-            "TestSolveAcForDcEnergy.test_result_is_consistent_with_the_curve",
-        ),
-        Violation(
-            "parametrize-variants",
-            "tests.test_ohmrakel42appliancemidnight",
-            "TestApplianceMidnight.test_until_when_no_cycle_was_completed",
-        ),
-        Violation(
-            "parametrize-variants",
-            "tests.test_ohmrakel42appliancereports",
-            "TestOnceAcrossMidnight.test_no_second_run",
-        ),
-        Violation(
-            "parametrize-variants",
-            "tests.test_ohmrakel42appliancereports",
-            "TestOnceAcrossMidnight.test_the_ends_of_runs",
-        ),
-        Violation(
-            "parametrize-variants",
-            "tests.test_ohmrakel42planningdevices",
-            "TestVehicleOptions.test_a_deadline_before_the_charge_start_moves_to_the_end_of_the_horizon",
-        ),
-        Violation(
-            "parametrize-variants",
-            "tests.test_ohmrakel42planningthermal",
-            "TestThermalResolver.test_the_installation_band_follows_a_fresh_room_target_only",
-        ),
-        Violation(
-            "parametrize-variants",
-            "tests.test_ohmrakel42settings",
-            "TestConfigScope.test_the_field_names_ohmrakel42",
-        ),
-        Violation(
-            "parametrize-variants",
-            "tests.test_thermaldistribution",
-            "TestThermalDistribution.test_positive_physical_parameters_are_strict",
-        ),
-        Violation(
-            "parametrize-variants",
-            "tests.test_thermalmodels",
-            "TestTemperatureInterval.test_temperature_rejects_non_numeric_or_non_finite_values",
-        ),
-        Violation(
-            "parametrize-variants",
-            "tests.test_thermalsettings",
-            "TestThermalSettings.test_durations_are_positive_integer_seconds",
-        ),
         Violation(
             "stacked-parametrize",
             "tests.test_adaptcontrolsmastpediagnostics",
@@ -1913,7 +1749,7 @@ class TestHostTimezone:
 
 
 class TestTestSize:
-    """Test functions keep the variant limits of the testing skill."""
+    """Test functions have one parametrize (testing skill)."""
 
     PARAMETRIZE = "@pytest.mark.parametrize"
 
@@ -1936,10 +1772,6 @@ class TestTestSize:
                 [("stacked-parametrize", "TestA.test_f")],
             ),
             (
-                f"{PARAMETRIZE}('a', [1, 2, 3, 4, 5, 6, 7, 8, 9])\ndef test_f(a):\n    pass\n",
-                [("parametrize-variants", "test_f")],
-            ),
-            (
                 f"{PARAMETRIZE}(argnames='a', argvalues=tuple('abcdefghi'))\n"
                 f"{PARAMETRIZE}('b', [1, 2, 3])\ndef test_f(a, b):\n    pass\n",
                 [("stacked-parametrize", "test_f")],
@@ -1947,7 +1779,7 @@ class TestTestSize:
             (
                 f"{PARAMETRIZE}('a', [1, 2, 3])\n{PARAMETRIZE}('b', [1, 2, 3])\n"
                 "def test_f(a, b):\n    pass\n",
-                [("stacked-parametrize", "test_f"), ("parametrize-variants", "test_f")],
+                [("stacked-parametrize", "test_f")],
             ),
         ],
     )
@@ -1957,14 +1789,11 @@ class TestTestSize:
     @pytest.mark.parametrize(
         "source",
         [
-            f"{PARAMETRIZE}('a', [1, 2, 3, 4, 5, 6, 7, 8])\ndef test_f(a):\n    pass\n",
-            f"{PARAMETRIZE}('a', list(range(20)))\ndef test_f(a):\n    pass\n",
-            f"{PARAMETRIZE}('a', [1, 2, 3, 4, 5, 6, 7, 8, 9])\ndef test_f(a):\n"
-            '    """Nine months of the heating season."""\n',
+            f"{PARAMETRIZE}('a', [1, 2, 3, 4, 5, 6, 7, 8, 9])\ndef test_f(a):\n    pass\n",
             "@pytest.fixture(params=[1, 2, 3, 4, 5, 6, 7, 8, 9])\ndef value(request):\n"
             "    return request.param\n",
         ],
     )
     def test_allows(self, tmp_path: Path, source: str) -> None:
-        """Eight literal variants, values built by code, a reason in the docstring, fixtures."""
+        """One parametrize of any size, fixtures (check_test_budget.py counts the variants)."""
         assert self._violations(tmp_path, source) == []

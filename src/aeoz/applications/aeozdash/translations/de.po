@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2026-12-23 22:26+0000\n"
-"PO-Revision-Date: 2026-12-23 22:26+0000\n"
+"POT-Creation-Date: 2026-12-24 07:07+0000\n"
+"PO-Revision-Date: 2026-12-24 07:07+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
 "Language-Team: de <LL@li.org>\n"
@@ -230,6 +230,15 @@ msgstr "Die aktuelle Konfiguration kann nicht nach '{path}' auf '{host}' exporti
 #, python-brace-format
 msgid "Config imported from '{path}' on '{host}'"
 msgstr "Konfiguration aus '{path}' auf '{host}' importiert"
+
+#: aeoz/applications/aeozdash/admin.py
+msgid ""
+"Settings that are not in the file stay as they are, e.g. devices added since the export. "
+"Passwords and tokens are not part of an export, enter them again on a new system."
+msgstr ""
+"Einstellungen, die nicht in der Datei stehen, bleiben unverändert, z. B. nach dem Export "
+"angelegte Geräte. Passwörter und Tokens sind nicht Teil eines Exports; gib sie auf einem neuen "
+"System erneut ein."
 
 #: aeoz/applications/aeozdash/admin.py
 #, python-brace-format
@@ -965,6 +974,11 @@ msgstr "Der Name des Eintrags fehlt."
 
 #: aeoz/applications/aeozdash/configuration.py
 #, python-brace-format
+msgid "The name '{entry_key}' contains a dot or a slash. Choose a name without them."
+msgstr "Der Name „{entry_key}“ enthält einen Punkt oder einen Schrägstrich. Wähle einen Namen ohne sie."
+
+#: aeoz/applications/aeozdash/configuration.py
+#, python-brace-format
 msgid "'{entry_key}' is not there any more, nothing was deleted. Check the current entries."
 msgstr "'{entry_key}' ist nicht mehr vorhanden, es wurde nichts gelöscht. Prüfe die aktuellen Einträge."
 
@@ -981,6 +995,11 @@ msgstr "Die Liste wurde inzwischen geändert, es wurde nichts gelöscht. Prüfe 
 #, python-brace-format
 msgid "Can not change {key}: {error}"
 msgstr "{key} kann nicht geändert werden: {error}"
+
+#: aeoz/applications/aeozdash/configuration.py
+#, python-brace-format
+msgid "The AEOZ application gave no valid answer. Check whether {key} was changed: {error}"
+msgstr "Die AEOZ-Anwendung hat nicht gültig geantwortet. Prüfe, ob {key} geändert wurde: {error}"
 
 #: aeoz/applications/aeozdash/configuration.py
 #, python-brace-format
@@ -2103,6 +2122,11 @@ msgstr "Vorschau der ungespeicherten Änderungen an „{name}“. Zum Übernehme
 #: aeoz/applications/aeozdash/profile.py
 msgid "Enter a name for the new profile."
 msgstr "Gib einen Namen für das neue Profil ein."
+
+#: aeoz/applications/aeozdash/profile.py
+#, python-brace-format
+msgid "A profile '{target}' already exists. Choose another name, or edit that profile."
+msgstr "Ein Profil „{target}“ gibt es bereits. Wähle einen anderen Namen oder bearbeite dieses Profil."
 
 #: aeoz/applications/aeozdash/profile.py
 #, python-brace-format

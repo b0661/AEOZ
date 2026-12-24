@@ -569,14 +569,16 @@ class TestWizardPage:
         assert 'id="wizard-step-pv"' in html
 
     def test_unavailable_server_on_update(self, eos, monkeypatch, aeoz_offline):
-        """A failing update shows the error instead of failing the page."""
+        """A failing update shows the error instead of failing the page.
+
+        The configuration is read again, only the change gets no answer.
+        """
         monkeypatch.setattr(wizard, "config_update", configuration.config_update)
-        monkeypatch.setattr(wizard, "get_config", configuration.get_config)
         page = Wizard(
             aeoz_offline,
             {"wizard_step": "location", "action": "update", "key": "general.latitude", "value": "1"}, view=VisitorView(),
         )
-        assert "Can not read the configuration from" in to_xml(page)
+        assert "Check whether general.latitude was changed" in to_xml(page)
 
     def test_configuration_error_of_the_server(self, eos, monkeypatch):
         """A configuration the server could not give is no empty setup."""

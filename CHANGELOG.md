@@ -315,6 +315,9 @@ a client or an automation.
     now left out of the plan with the warning `thermal_not_planned`, as with a performance map. The
     warning names the slot, its temperatures and what the profile covers
     (Akkudoktor-EOS/EOS#1827).
+  - **Dropdown without a selection in AEOZdash.** "Set" next to a dropdown that still shows "Select
+    a value..." sent an empty update. The browser now asks for a selection first
+    (Akkudoktor-EOS/EOS#1813).
 - From the sync of the parent project's `main` branch to `0dbcda84`
   ([#91](https://github.com/b0661/AEOZ/issues/91)):
   - **Local PV forecast around UTC midnight.** With `pvforecast.akkudoktor.forecast_days` left

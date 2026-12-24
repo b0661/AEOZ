@@ -96,7 +96,11 @@ from aeoz.applications.aeozdash.viewstate import VisitorView, VisitorViews
 from aeoz.applications.aeozdash.wizard import Wizard
 from aeoz.core.coreabc import get_config
 from aeoz.core.logabc import LOGGING_LEVELS
-from aeoz.core.logging import logging_track_config, uvicorn_log_config
+from aeoz.core.logging import (
+    logging_track_config,
+    logging_until_configured,
+    uvicorn_log_config,
+)
 from aeoz.core.version import __version__
 from aeoz.server.server import (
     get_default_host,
@@ -108,6 +112,7 @@ from aeoz.utils.stringutil import str2bool
 # Config is the EOS configuration
 # Config uses sysv args for initialisation
 # sysv host and port is set for AEOZdash but expected to be set for the AEOZ application
+logging_until_configured()
 config_eos = get_config(init=True)
 
 

@@ -143,17 +143,19 @@ as it is. A device stored under another key than its `device_id`, or a thermal z
 key than its `zone_id`, moves to the key of its id, and the log names it; Home Assistant config
 paths with the old key follow. Two entries with the same id stop the migration.
 
-If the configuration file cannot be loaded, e.g. because of a JSON syntax error or a failed
-migration, the `EOS` logs an error and runs with the default configuration. It then does not save
-the configuration automatically, so the defaults never replace the file. Fix the file and reload it
-with `POST /v1/config/reset` or a restart of the AEOZ application. `PUT /v1/config/file` saves the current
-configuration anyway; it keeps a copy of the file that could not be loaded as
+If the configuration file cannot be loaded at the start, e.g. because of a JSON syntax error, an
+invalid value or a failed migration, the AEOZ application logs an error that names the invalid
+setting, without its value, and runs with the default configuration. It then does not save the
+configuration automatically, so the defaults never replace the file. Fix the file and reload it with
+`POST /v1/config/reset` or a restart of the AEOZ application. `PUT /v1/config/file` saves the
+current configuration anyway; it keeps a copy of the file that could not be loaded as
 `EOS.config.unreadable.<timestamp>`.
 
 Use the following endpoints to interact with the configuration file:
 
 - `PUT /v1/config/file`: Save the current configuration to the configuration file.
-- `PUT /v1/config/reset`: Reload the configuration file, all unsaved runtime configuration is reset.
+- `POST /v1/config/reset`: Reload the configuration file, all unsaved runtime configuration is
+  reset. If the file holds an invalid value, the answer names it and nothing changes.
 
 ### Default Values
 

@@ -295,6 +295,15 @@ a client or an automation.
     first run (Akkudoktor-EOS/EOS#1819).
   - **Residual-load model during the monthly training.** The model of the previous month stays in
     use until the new one is complete (Akkudoktor-EOS/EOS#1819).
+  - **Forecasts with a changed time grid.** The OHMRAKEL42 preparation took the smallest distance
+    between any two stored values of a forecast as the validity of every value. A single closer
+    pair made a complete hourly forecast look full of gaps, for example after an import changed
+    from 15 minutes to one hour, or when another value of the same provider came every 15 minutes.
+    The validity is now determined from the values around it (Akkudoktor-EOS/EOS#1825).
+  - **Imported forecasts without `start_datetime` on a 15-minute grid.** Such an import starts at
+    the current run, so each quarter of an hour left the values of the previous import between the
+    new ones. An import now replaces the stored values within the intervals it provides
+    (Akkudoktor-EOS/EOS#1825).
 - From the sync of the parent project's `main` branch to `0dbcda84`
   ([#91](https://github.com/b0661/AEOZ/issues/91)):
   - **Local PV forecast around UTC midnight.** With `pvforecast.akkudoktor.forecast_days` left

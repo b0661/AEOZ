@@ -322,6 +322,13 @@ a client or an automation.
     of a list, map or time windows setting, the editor of that setting built on the rejected text
     and stopped working. It now builds on the current value; the text field keeps the rejected
     input (Akkudoktor-EOS/EOS#1841).
+  - **Configuration changes in the Docker Compose setup.** The container has a read-only file
+    system, and the AEOZ application needed a temporary directory outside of `/data` to save the
+    configuration, so changes were lost at the next restart. It now saves without one, and
+    `docker-compose.yaml` provides `/tmp` in memory (Akkudoktor-EOS/EOS#1815).
+  - **Configuration changes right before a stop.** The AEOZ application now also saves the
+    configuration when it stops or restarts. Changes since the last automatic save, up to 60
+    seconds by default, were lost (Akkudoktor-EOS/EOS#1815).
 - From the sync of the parent project's `main` branch to `0dbcda84`
   ([#91](https://github.com/b0661/AEOZ/issues/91)):
   - **Local PV forecast around UTC midnight.** With `pvforecast.akkudoktor.forecast_days` left

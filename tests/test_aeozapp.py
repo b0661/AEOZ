@@ -15,8 +15,10 @@ import sys
 import time
 from http import HTTPStatus
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
 
+import lmdb
 import psutil
 import pytest
 import requests
@@ -735,11 +737,96 @@ class TestAeozdashLogStream:
         assert len(drop_warnings) == 1, "Expected one rate-limited warning for two dropped lines"
 
 
+class TestSaveAeozState:
+    """Saving the AEOZ application state at the stop and before a restart."""
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("database_open", [True, False])
+    async def test_flush_follows_database_saves(
+        self, database_open: bool, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from aeoz.applications.aeoz import main as eos
+
+        calls: list[str] = []
+
+        async def record(action: str) -> None:
+            calls.append(action)
+
+        monkeypatch.setattr(
+            eos, "get_prediction", lambda: SimpleNamespace(save=lambda: record("prediction"))
+        )
+        monkeypatch.setattr(
+            eos, "get_measurement", lambda: SimpleNamespace(save=lambda: record("measurement"))
+        )
+        monkeypatch.setattr(
+            eos,
+            "get_database",
+            lambda: SimpleNamespace(is_open=database_open, flush=lambda: record("flush")),
+        )
+        monkeypatch.setattr(eos, "cache_save", lambda: calls.append("cache"))
+
+        await eos.save_eos_state()
+
+        assert calls == ["prediction", "measurement", *(["flush"] if database_open else []), "cache"]
+
+    @pytest.fixture
+    def state(self, monkeypatch: pytest.MonkeyPatch) -> AsyncMock:
+        """Replace the other parts of the state; returns the save of the measurements."""
+        from aeoz.applications.aeoz import main as aeoz_main
+
+        measurement = Mock(save=AsyncMock())
+        monkeypatch.setattr(aeoz_main, "get_prediction", lambda: Mock(save=AsyncMock()))
+        monkeypatch.setattr(aeoz_main, "get_measurement", lambda: measurement)
+        monkeypatch.setattr(aeoz_main, "cache_save", Mock())
+        return measurement.save
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("mode", [ConfigSaveMode.AUTOMATIC, ConfigSaveMode.MANUAL])
+    async def test_stop_saves_the_configuration(
+        self, mode: ConfigSaveMode, config_eos: ConfigEOS, state: AsyncMock
+    ) -> None:
+        from aeoz.applications.aeoz import main as aeoz_main
+
+        config_eos.merge_settings_from_dict(
+            {"general": {"config_save_mode": mode, "latitude": 48.1}}
+        )
+        path = config_eos.general.config_file_path
+        assert path is not None
+
+        await aeoz_main.save_eos_state()
+
+        saved = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+        automatic = mode == ConfigSaveMode.AUTOMATIC
+        assert (saved.get("general", {}).get("latitude") == 48.1) is automatic
+        state.assert_awaited_once()
+
+    @pytest.mark.asyncio
+    async def test_stop_saves_the_rest_without_the_configuration(
+        self, state: AsyncMock, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from aeoz.applications.aeoz import main as aeoz_main
+
+        monkeypatch.setattr(aeoz_main, "autosave_config", Mock(side_effect=OSError("disk full")))
+
+        await aeoz_main.save_eos_state()
+
+        state.assert_awaited_once()
+
 class TestAeozShutdownTask:
     """The shutdown that the admin endpoints start in the background."""
 
     @pytest.mark.asyncio
-    async def test_it_ends_without_an_exception(self, monkeypatch):
+    @pytest.mark.parametrize(
+        ("flush_fails", "cache_fails"),
+        [(False, False), (True, False), (True, True)],
+    )
+    async def test_it_ends_without_an_exception(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        caplog: pytest.LogCaptureFixture,
+        flush_fails: bool,
+        cache_fails: bool,
+    ) -> None:
         """The task saves, stops AEOZdash and signals the process, then simply returns.
 
         An exception left in the task is logged as "Task exception was never retrieved".
@@ -754,14 +841,41 @@ class TestAeozShutdownTask:
         async def no_wait(seconds: float) -> None:
             calls.append(f"sleep {seconds}")
 
-        monkeypatch.setattr(eos, "save_eos_state", lambda: record("save"))
+        async def flush() -> None:
+            await record("flush")
+            if flush_fails:
+                raise lmdb.DiskError("disk unavailable")
+
+        def save_cache() -> None:
+            calls.append("cache")
+            if cache_fails:
+                raise OSError("disk unavailable")
+
+        monkeypatch.setattr(
+            eos, "get_prediction", lambda: SimpleNamespace(save=lambda: record("prediction"))
+        )
+        monkeypatch.setattr(
+            eos, "get_measurement", lambda: SimpleNamespace(save=lambda: record("measurement"))
+        )
+        monkeypatch.setattr(eos, "get_database", lambda: SimpleNamespace(is_open=True, flush=flush))
+        monkeypatch.setattr(eos, "cache_save", save_cache)
         monkeypatch.setattr(eos, "stop_aeozdash", lambda: record("stop aeozdash"))
         monkeypatch.setattr(eos, "terminate_eos", lambda: calls.append("terminate"))
         monkeypatch.setattr(eos.asyncio, "sleep", no_wait)
 
         await eos.server_shutdown_task()
 
-        assert calls == ["save", "sleep 5", "stop aeozdash", "terminate"]
+        assert calls == [
+            "prediction",
+            "measurement",
+            "flush",
+            "cache",
+            "sleep 5",
+            "stop aeozdash",
+            "terminate",
+        ]
+        assert ("Could not save the database" in caplog.text) == flush_fails
+        assert ("Could not save the cache" in caplog.text) == cache_fails
 
     @pytest.mark.parametrize(
         ("os_name", "expected"),
@@ -1025,50 +1139,3 @@ class TestAeozServerReload:
         assert "before init" not in log, log
         # The app runs in the reload worker, a child of the started process.
         assert health.get("pid") in worker_pids
-
-
-class TestSaveAeozState:
-    """Saving the AEOZ application state at the stop."""
-
-    @pytest.fixture
-    def state(self, monkeypatch: pytest.MonkeyPatch) -> AsyncMock:
-        """Replace the other parts of the state; returns the save of the measurements."""
-        from aeoz.applications.aeoz import main as aeoz_main
-
-        measurement = Mock(save=AsyncMock())
-        monkeypatch.setattr(aeoz_main, "get_prediction", lambda: Mock(save=AsyncMock()))
-        monkeypatch.setattr(aeoz_main, "get_measurement", lambda: measurement)
-        monkeypatch.setattr(aeoz_main, "cache_save", Mock())
-        return measurement.save
-
-    @pytest.mark.asyncio
-    @pytest.mark.parametrize("mode", [ConfigSaveMode.AUTOMATIC, ConfigSaveMode.MANUAL])
-    async def test_stop_saves_the_configuration(
-        self, mode: ConfigSaveMode, config_eos: ConfigEOS, state: AsyncMock
-    ) -> None:
-        from aeoz.applications.aeoz import main as aeoz_main
-
-        config_eos.merge_settings_from_dict(
-            {"general": {"config_save_mode": mode, "latitude": 48.1}}
-        )
-        path = config_eos.general.config_file_path
-        assert path is not None
-
-        await aeoz_main.save_eos_state()
-
-        saved = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
-        automatic = mode == ConfigSaveMode.AUTOMATIC
-        assert (saved.get("general", {}).get("latitude") == 48.1) is automatic
-        state.assert_awaited_once()
-
-    @pytest.mark.asyncio
-    async def test_stop_saves_the_rest_without_the_configuration(
-        self, state: AsyncMock, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        from aeoz.applications.aeoz import main as aeoz_main
-
-        monkeypatch.setattr(aeoz_main, "autosave_config", Mock(side_effect=OSError("disk full")))
-
-        await aeoz_main.save_eos_state()
-
-        state.assert_awaited_once()

@@ -553,8 +553,9 @@ def _run_evaluate_with_mocked_sim(
     start_hour: int = 0,
     base_gesamtbilanz: float = 0.0,
 ):
-    """
-    Patch a GeneticOptimization so that:
+    """Patch a GeneticOptimization, call evaluate() and return the fitness tuple.
+
+    The patches:
     - evaluate_inner() returns a controlled base Gesamtbilanz_Euro
     - self.simulation is replaced by mock_sim
     Then call evaluate() and return the fitness tuple.

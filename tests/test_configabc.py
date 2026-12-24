@@ -1614,8 +1614,7 @@ class TestValueTimeWindowSequenceToSeries:
 
 
 class TestAlignToIntervalTimezoneInvariance:
-    """Verify align_to_interval produces identical results regardless of
-    the machine's local timezone.
+    """Verify align_to_interval produces identical results regardless of the local timezone.
 
     Tests are paired: ``_utc`` sets local tz to UTC, ``_non_utc`` sets it to
     a non-UTC zone via ``set_other_timezone()``.  The pair must produce the

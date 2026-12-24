@@ -213,13 +213,6 @@ class TestAcChargingInSimulation:
     @pytest.fixture
     def simulation_setup(self, config_eos):
         """Set up a minimal GeneticSimulation with battery and inverter."""
-        from aeoz.optimization.genetic0.genetic0request import (
-            Genetic0EnergyManagementRequest,
-        )
-        from aeoz.optimization.genetic0.genetic0simulation import (
-            Genetic0Simulation,
-        )
-
         config_eos.merge_settings_from_dict(
             {"prediction": {"hours": 48}, "optimization": {"hours": 24}}
         )
@@ -544,8 +537,9 @@ def _run_evaluate_with_mocked_sim(
     start_hour: int = 0,
     base_gesamtbilanz: float = 0.0,
 ):
-    """
-    Patch a GeneticOptimization so that:
+    """Patch a GeneticOptimization, call evaluate() and return the fitness tuple.
+
+    The patches:
     - evaluate_inner() returns a controlled base Gesamtbilanz_Euro
     - self.simulation is replaced by mock_sim
     Then call evaluate() and return the fitness tuple.

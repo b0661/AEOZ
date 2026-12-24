@@ -30,9 +30,6 @@ from aeoz.optimization.genetic import geneticprepare
 from aeoz.optimization.genetic.devices.geneticbattery import (
     GeneticBattery,
 )
-from aeoz.optimization.genetic.geneticalgorithm import (
-    GeneticOptimization,
-)
 from aeoz.optimization.genetic.geneticfullcharge import (
     FULL_CHARGE_MIN_LEAD_HOURS,
     completion_counter_deadline,

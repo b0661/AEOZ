@@ -7,7 +7,6 @@ opening real device connections.
 
 import asyncio
 import threading
-import time
 from collections.abc import Mapping
 from typing import Any, ClassVar, NamedTuple
 

@@ -593,7 +593,6 @@ class TestWizardPage:
 
     def test_server_error_without_detail(self, monkeypatch):
         """An error answer of the server without ``detail`` is no crash."""
-
         transport = MagicMock()
         transport.request.return_value = MagicMock(
             status_code=500, text="Internal Server Error", json=lambda: {"title": "Internal Server Error"}

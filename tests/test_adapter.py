@@ -1,6 +1,5 @@
 """Tests for Adapter and AdapterContainer integration."""
 
-from datetime import datetime
 from typing import TypeAlias
 
 import pytest

@@ -1,7 +1,5 @@
-import asyncio
-import json
-from datetime import datetime, timezone
-from typing import Any, ClassVar, List, Optional, Union
+from datetime import datetime
+from typing import Any, ClassVar, List, Optional
 from unittest.mock import AsyncMock
 
 import numpy as np
@@ -11,19 +9,15 @@ import pytest
 import pytest_asyncio
 
 from aeoz.config.configabc import SettingsBaseModel
-from aeoz.core.coreabc import get_ems
 from aeoz.core.dataabc import (
     DataABC,
-    DataContainer,
-    DataImportProvider,
-    DataProvider,
     DataRecord,
     DataSequence,
 )
 from aeoz.core.databaseabc import DatabaseTimestamp
-from aeoz.core.pydantic import Field, ValidationError
+from aeoz.core.pydantic import Field
 from aeoz.core.types import FillMethod
-from aeoz.utils.datetimeutil import compare_datetimes, to_datetime, to_duration
+from aeoz.utils.datetimeutil import to_datetime, to_duration
 
 # Derived classes for testing
 # ---------------------------
@@ -541,7 +535,6 @@ class TestDataSequence:
 
     async def test_key_to_array_resample_interval_mean(self, sequence):
         """Test that interval_mean computes a time-weighted mean."""
-
         interval = to_duration("1 hour")
 
         await sequence.insert_by_datetime(
@@ -581,7 +574,6 @@ class TestDataSequence:
 
     async def test_key_to_array_invalid_resample_method(self, sequence):
         """Test invalid resample_method raises an error."""
-
         interval = to_duration("1 hour")
 
         await sequence.insert_by_datetime(
@@ -668,7 +660,6 @@ class TestDataSequence:
 
         assert len(array) > 0
         # Reconstruct the epoch-aligned index that key_to_array must have used
-        import math
         epoch = int(start_dt.timestamp())
         floored_epoch = (epoch // 900) * 900  # floor to nearest 15-min boundary
         idx = pd.date_range(

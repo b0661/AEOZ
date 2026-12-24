@@ -11,7 +11,6 @@ from urllib.parse import urlsplit
 
 import pytest
 from fastapi import FastAPI
-from fastapi.testclient import TestClient
 from fasthtml.common import to_xml
 from monsterui.franken import ButtonT
 
@@ -220,7 +219,7 @@ class TestShareOnGitHub:
 
     @staticmethod
     def query(url: str) -> dict[str, str]:
-        from urllib.parse import parse_qs, urlsplit
+        from urllib.parse import parse_qs
 
         parts = urlsplit(url)
         assert f"{parts.scheme}://{parts.netloc}{parts.path}" == page.SHARE_ISSUE_URL

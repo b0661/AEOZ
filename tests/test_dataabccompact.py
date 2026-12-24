@@ -9,10 +9,8 @@ A temporary SQLite database is configured for the entire test session via the
 use the real Database singleton via DatabaseMixin — have a working backend.
 """
 
-import asyncio
 from typing import List, Optional, Type
 
-import numpy as np
 import pytest
 import pytest_asyncio
 from pendulum import UTC
@@ -613,7 +611,6 @@ class TestDataSequenceCompactIntegrity:
         ``newest - age_threshold`` rounded down.  Tests must use the same value
         to correctly classify which tier a record falls into.
         """
-        import math
         raw_epoch = int(now.subtract(seconds=age_seconds).timestamp())
         floored_epoch = (raw_epoch // interval_seconds) * interval_seconds
         return now.__class__.fromtimestamp(floored_epoch, tz=now.tzinfo)
@@ -1171,8 +1168,9 @@ class TestDataSequenceSparseGuard:
         assert snapped[0].power_w == pytest.approx(111.0), "Earlier record's value must win"
 
     async def test_sparse_collision_with_existing_aligned_record(self, energy_seq):
-        """A misaligned record that snaps onto an already-aligned record must merge
-        into it without raising ValueError.  The aligned record's existing values win.
+        """A misaligned record that snaps onto an aligned record merges into it without an error.
+
+        The aligned record's existing values win.
 
         :00 (aligned, power_w=50, price_eur=None) and :03 (misaligned,
         power_w=None, price_eur=0.30) both map to :00.  Result: power_w=50

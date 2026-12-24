@@ -18,9 +18,6 @@ from aeoz.optimization.genetic.devices.geneticbattery import (
 from aeoz.optimization.genetic.devices.geneticinverter import (
     GeneticInverter,
 )
-from aeoz.optimization.genetic.geneticalgorithm import (
-    GeneticOptimization,
-)
 from aeoz.optimization.genetic.geneticforecast import bounded_forecast_array
 from aeoz.optimization.genetic.geneticrequest import (
     GeneticBatteryRequest,

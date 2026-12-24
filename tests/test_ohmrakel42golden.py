@@ -930,8 +930,10 @@ class TestOhmrakel42Optimizer:
         monkeypatch: pytest.MonkeyPatch,
         set_other_timezone: Callable[[str], str],
     ) -> None:
-        """The thermal preparation and the search give the golden output without scipy's expm
-        and numpy's solve, whose BLAS/LAPACK results depend on the CPU."""
+        """The thermal preparation and the search give the golden output without expm and solve.
+
+        scipy's expm and numpy's solve give BLAS/LAPACK results that depend on the CPU.
+        """
 
         def forbidden(*_: object, **__: object) -> None:
             raise AssertionError("BLAS/LAPACK called; the plan would depend on the CPU")

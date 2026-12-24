@@ -38,7 +38,6 @@ from aeoz.adapter.control import (
     device_control_clear,
 )
 from aeoz.adapter.controllers.controlabc import (
-    ControlDiagnosticEntry,
     ControlDiagnosticLog,
     ControllerBase,
     ControllerBaseSettings,
@@ -439,8 +438,9 @@ class TestReconcile:
 
 
 class TestReconcileDiagnosticLog:
-    """The adapter owns the per-device diagnostic log; it must survive reconfiguration
-    and be dropped only when the device itself is removed.
+    """The adapter owns the per-device diagnostic log.
+
+    The log must survive reconfiguration and be dropped only when the device itself is removed.
     """
 
     @pytest.mark.asyncio

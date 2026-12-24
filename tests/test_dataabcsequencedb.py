@@ -6,7 +6,6 @@ Tests the async DataSequence with database persistence.
 import asyncio
 import shutil
 import tempfile
-import time
 from pathlib import Path
 from typing import AsyncIterator, Optional, Type
 from unittest.mock import AsyncMock
@@ -16,7 +15,7 @@ import pytest_asyncio
 
 from aeoz.core.coreabc import get_database, get_measurement
 from aeoz.core.dataabc import DataProvider, DataRecord, DataSequence
-from aeoz.core.database import Database, LMDBDatabase, SQLiteDatabase
+from aeoz.core.database import Database
 from aeoz.core.databaseabc import (
     DatabaseRecordProtocolLoadPhase,
     DatabaseTimestamp,
@@ -24,7 +23,6 @@ from aeoz.core.databaseabc import (
 from aeoz.core.pydantic import Field
 from aeoz.measurement.measurement import Measurement, MeasurementDataRecord
 from aeoz.utils.datetimeutil import (
-    DateTime,
     Duration,
     to_datetime,
     to_duration,

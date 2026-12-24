@@ -315,7 +315,7 @@ class TestInstanceName:
 
     @pytest.mark.parametrize("hostname", ["h" * 57, "h" * 80, "ä" * 40])
     def test_long_hostname_leaves_room_for_a_rename(self, hostname: str) -> None:
-        """zeroconf can still append "-N" to a name built from a long host name."""
+        """Zeroconf can still append "-N" to a name built from a long host name."""
         name = instance_name(hostname, INSTANCE_ID)
         assert len(name.encode("utf-8")) <= 60
         assert name.startswith("AEOZ (") and name.endswith(") 3f2b")
@@ -434,7 +434,7 @@ class TestMdnsAnnouncement:
     async def test_reordered_addresses_are_no_change(
         self, fake_zeroconf: type[FakeAsyncZeroconf], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        """zeroconf lists IPv4 before IPv6; the same addresses in another order need no update."""
+        """Zeroconf lists IPv4 before IPv6; the same addresses in another order need no update."""
         order = [["2001:db8::20", "198.51.100.20"]]
         monkeypatch.setattr(mdns, "_detect", lambda host, mdns_host: (order[0], ["198.51.100.20"]))
         announcement = make(tmp_path, host="0.0.0.0")

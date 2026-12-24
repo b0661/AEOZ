@@ -1,8 +1,6 @@
 """Test Module for logging Module."""
 import logging
-import os
 import sys
-from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import patch

@@ -86,7 +86,6 @@ class TestConfigEOS:
 
     def test_computed_paths(self, config_eos, monkeypatch):
         """Test computed paths for output and cache."""
-
         # Ensure we do not have the environment patched by conftest.py
         monkeypatch.delenv("AEOZ_GENERAL__DATA_FOLDER_PATH", raising=False)
         monkeypatch.delenv("AEOZ_GENERAL__DATA_CACHE_SUBPATH", raising=False)
@@ -175,7 +174,6 @@ class TestConfigEOS:
             2. user configuration directory
             3. current working directory
         """
-
         config_default_dir_user, config_default_dir_cwd, _, _ = config_default_dirs
         config_file_cwd = Path(config_default_dir_cwd) / ConfigEOS.CONFIG_FILE_NAME
         config_file_user = Path(config_default_dir_user) / ConfigEOS.CONFIG_FILE_NAME
@@ -589,7 +587,6 @@ class TestConfigEOS:
 
     def test_merge_settings_partial(self, config_eos):
         """Test merging only a subset of settings."""
-
         partial_settings: dict[str, Any] = {
             "general": {
                 "latitude": 51.1657  # Only latitude is updated
@@ -1042,7 +1039,6 @@ class TestConfigEOSToConfigFile:
 
     def test_to_config_file_excludes_defaults(self, config_eos):
         """Ensure fields with default values are excluded when saving config."""
-
         # Pick fields that have defaults
         default_latitude = GeneralSettings.model_fields["latitude"].default
         default_longitude = GeneralSettings.model_fields["longitude"].default

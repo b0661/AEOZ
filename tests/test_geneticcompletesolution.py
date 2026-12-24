@@ -5,9 +5,6 @@ from conftest import genetic_optimization
 
 from aeoz.devices.devicesabc import BatteryOperationMode
 from aeoz.optimization.genetic import geneticconvert
-from aeoz.optimization.genetic.geneticalgorithm import (
-    GeneticOptimization,
-)
 
 
 def test_battery_discharge_allowed_remains_local_load_mode(config_eos):

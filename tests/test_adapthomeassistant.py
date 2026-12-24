@@ -14,11 +14,11 @@ from aeoz.adapter.homeassistant import (
 )
 from aeoz.adapter.mqtt import MQTTAdapter
 from aeoz.core.emsettings import EnergyManagementStage
-from aeoz.core.pydantic import ValidationError
 
 
 class TestHomeAssistantAddon:
     """Tests to ensure the repository root is a valid Home Assistant add-on.
+
     Simulates the Home Assistant Supervisor's expectations.
     """
 
@@ -94,6 +94,7 @@ class TestHomeAssistantAddon:
     @pytest.mark.docker
     def test_docker_build_context_valid(self):
         """Runs a Docker build using the root of the repo as Home Assistant supervisor would.
+
         Fails if the build context is invalid or Dockerfile has syntax errors.
         """
         # Check if Docker is available
@@ -242,6 +243,7 @@ class TestHomeAssistantAddon:
 
     def test_addon_configuration_complete(self):
         """Comprehensive validation of add-on configuration.
+
         Checks all required fields and common configuration issues.
         """
         cfg_path = self.root / "config.yaml"

@@ -9,7 +9,6 @@ from pathlib import Path
 from typing import cast
 
 from docutils import SettingsSpec, nodes
-from docutils.core import publish_parts
 from docutils.frontend import get_default_settings
 from docutils.parsers.rst import Directive, Parser, directives
 from docutils.utils import Reporter, new_document
@@ -293,7 +292,6 @@ def validate_rst(text: str) -> list[tuple[int, str]]:
 
 def iter_docstrings(package_name: str):
     """Yield project-owned docstrings of modules, classes, and functions in a package."""
-
     package = importlib.import_module(package_name)
 
     for module_info in pkgutil.walk_packages(package.__path__, package.__name__ + "."):

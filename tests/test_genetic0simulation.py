@@ -1,7 +1,6 @@
 import numpy as np
 import pytest
 
-from aeoz.config.configabc import TimeWindow, TimeWindowSequence
 from aeoz.optimization.genetic0.devices.genetic0battery import Genetic0Battery
 from aeoz.optimization.genetic0.devices.genetic0homeappliance import (
     Genetic0HomeAppliance,
@@ -20,7 +19,6 @@ from aeoz.optimization.genetic0.genetic0request import (
     Genetic0SolarPanelBatteryRequest,
 )
 from aeoz.optimization.genetic0.genetic0simulation import Genetic0Simulation
-from aeoz.utils.datetimeutil import to_duration, to_time
 
 START_HOUR = 0
 

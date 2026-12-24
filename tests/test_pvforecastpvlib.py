@@ -36,7 +36,6 @@ FILE_TESTDATA_CEC_MODULES_PBZ2 = DIR_TESTDATA / "cec_modules.pbz2"
 @pytest.fixture
 def provider(monkeypatch, config_eos):
     """Create a fresh PVForecastPVLib provider."""
-
     monkeypatch.setenv(
         "AEOZ_PVFORECAST__PVFORECAST_PROVIDER",
         "PVForecastPVLib",
@@ -181,7 +180,6 @@ class TestLoadUpdateCECDatabase:
         config_eos,
     ):
         """Test generated inverter database looks sane."""
-
         mock_cec_inverters_path.return_value = FILE_TESTDATA_CEC_INVERTERS_PBZ2
 
         inverters = _cec_inverters()
@@ -218,7 +216,6 @@ class TestLoadUpdateCECDatabase:
         config_eos,
     ):
         """Test generated module database looks sane."""
-
         mock_cec_modules_path.return_value = FILE_TESTDATA_CEC_MODULES_PBZ2
 
         modules = _cec_modules()
@@ -320,14 +317,12 @@ class TestCECDatabase:
 
     def test_modules_database_path(self, config_eos):
         """Module database path ends with expected filename."""
-
         path = _cec_modules_path()
 
         assert path.name == "cec_modules.pbz2"
 
     def test_inverters_database_path(self, config_eos):
         """Inverter database path ends with expected filename."""
-
         path = _cec_inverters_path()
 
         assert path.name == "cec_inverters.pbz2"
@@ -345,7 +340,6 @@ class TestCECDatabase:
         tmp_path,
     ):
         """Database is loaded from pickle."""
-
         database = pd.DataFrame({"A": [1]})
 
         mock_pickle.return_value = database
@@ -373,7 +367,6 @@ class TestCECDatabase:
         tmp_path,
     ):
         """Loading same database twice uses memory cache."""
-
         database = pd.DataFrame({"A": [1]})
 
         mock_pickle.return_value = database
@@ -406,7 +399,6 @@ class TestCECDatabase:
         tmp_path,
     ):
         """Missing database triggers recreation."""
-
         database = pd.DataFrame({"A": [1]})
 
         mock_pickle.return_value = database
@@ -440,7 +432,6 @@ class TestCECDatabase:
         tmp_path,
     ):
         """Database is inserted into cache after loading."""
-
         database = pd.DataFrame({"A": [1]})
 
         mock_pickle.return_value = database
@@ -470,7 +461,6 @@ class TestCECDatabase:
         tmp_path,
     ):
         """Changing mtime forces reload."""
-
         db1 = pd.DataFrame({"A": [1]})
         db2 = pd.DataFrame({"A": [2]})
 
@@ -558,7 +548,6 @@ class TestHelpers:
         expected,
     ):
         """Test extraction of power from model parameters."""
-
         assert (
             provider._get_model_power(
                 params,
@@ -589,7 +578,6 @@ class TestHelpers:
 
     def test_find_closest_module(self, provider):
         """Closest module shall be selected."""
-
         database = pd.DataFrame(
             {
                 "ModuleA": {
@@ -615,7 +603,6 @@ class TestHelpers:
 
     def test_find_closest_inverter(self, provider):
         """Closest inverter shall be selected."""
-
         database = pd.DataFrame(
             {
                 "InvA": {
@@ -641,7 +628,6 @@ class TestHelpers:
 
     def test_find_closest_returns_none(self, provider):
         """No suitable model returns None."""
-
         database = pd.DataFrame(
             {
                 "ModuleA": {
@@ -663,7 +649,6 @@ class TestHelpers:
 
     def test_get_model_by_name(self, provider):
         """Retrieve model by exact name."""
-
         database = {
             "ModuleA": {
                 "STC": 400,
@@ -683,7 +668,6 @@ class TestHelpers:
 
     def test_get_model_by_numeric_string(self, provider):
         """Numeric strings shall search nearest model."""
-
         database = pd.DataFrame(
             {
                 "ModuleA": {
@@ -705,7 +689,6 @@ class TestHelpers:
 
     def test_get_model_by_integer(self, provider):
         """Integer power shall search nearest model."""
-
         database = pd.DataFrame(
             {
                 "ModuleA": {
@@ -727,7 +710,6 @@ class TestHelpers:
 
     def test_get_model_by_float(self, provider):
         """Float power shall search nearest model."""
-
         database = pd.DataFrame(
             {
                 "ModuleA": {
@@ -749,7 +731,6 @@ class TestHelpers:
 
     def test_get_model_invalid_name(self, provider):
         """Unknown model names shall raise KeyError."""
-
         database = {
             "ModuleA": {
                 "STC": 300,
@@ -765,7 +746,6 @@ class TestHelpers:
 
     def test_get_model_invalid_type(self, provider):
         """Unsupported model specification returns None."""
-
         database: dict = {}
 
         model = provider._get_model(
@@ -778,7 +758,6 @@ class TestHelpers:
 
     def test_get_model_empty_database(self, provider):
         """Empty database returns None."""
-
         database = pd.DataFrame()
 
         model = provider._find_closest_model(
@@ -799,7 +778,6 @@ class TestStaticMethods:
 
     def test_add_cyclic_hour_features(self):
         """Hour sine/cosine features shall be added."""
-
         index = pd.date_range(
             "2024-06-01",
             periods=24,
@@ -818,7 +796,6 @@ class TestStaticMethods:
 
     def test_add_cyclic_hour_features_preserves_dataframe(self):
         """Original weather columns shall be preserved."""
-
         index = pd.date_range(
             "2024-06-01",
             periods=4,
@@ -843,7 +820,6 @@ class TestStaticMethods:
 
     def test_add_cyclic_hour_features_midnight(self):
         """Midnight encoding shall be (0,+1)."""
-
         index = pd.DatetimeIndex(
             [
                 "2024-06-01 00:00",
@@ -860,7 +836,6 @@ class TestStaticMethods:
 
     def test_add_cyclic_hour_features_noon(self):
         """Noon encoding shall be (0,-1)."""
-
         index = pd.DatetimeIndex(
             [
                 "2024-06-01 12:00",
@@ -877,7 +852,6 @@ class TestStaticMethods:
 
     def test_add_cyclic_hour_features_requires_datetimeindex(self):
         """DatetimeIndex is required."""
-
         weather = pd.DataFrame(index=[0, 1, 2])
 
         with pytest.raises(
@@ -888,7 +862,6 @@ class TestStaticMethods:
 
     def test_compute_solar_angles(self):
         """Solar angles shall be added."""
-
         index = pd.date_range(
             "2024-06-01",
             periods=8,
@@ -911,7 +884,6 @@ class TestStaticMethods:
 
     def test_compute_solar_angles_preserves_columns(self):
         """Existing weather columns shall remain."""
-
         index = pd.date_range(
             "2024-06-01",
             periods=3,
@@ -940,7 +912,6 @@ class TestStaticMethods:
 
     def test_compute_solar_angles_elevation_range(self):
         """Solar elevation shall stay within physical limits."""
-
         index = pd.date_range(
             "2024-06-01",
             periods=24,
@@ -961,7 +932,6 @@ class TestStaticMethods:
 
     def test_compute_solar_angles_azimuth_range(self):
         """Solar azimuth shall stay within physical limits."""
-
         index = pd.date_range(
             "2024-06-01",
             periods=24,
@@ -991,12 +961,10 @@ class TestProvider:
 
     def test_provider_id(self, provider):
         """Provider shall return correct identifier."""
-
         assert provider.provider_id() == "PVForecastPVLib"
 
     def test_singleton_instance(self, provider):
         """Provider behaves as singleton."""
-
         another = PVForecastPVLib()
 
         assert provider is another
@@ -1013,7 +981,6 @@ class TestProvider:
         provider,
     ):
         """Wrong provider name disables provider."""
-
         monkeypatch.setenv(
             "AEOZ_PVFORECAST__PVFORECAST_PROVIDER",
             "InvalidProvider",
@@ -1030,7 +997,6 @@ class TestProvider:
         config_eos,
     ):
         """No PV planes shall raise."""
-
         config_eos.pvforecast.planes = []
 
         with pytest.raises(
@@ -1049,7 +1015,6 @@ class TestProvider:
         sample_settings_4planes,
     ):
         """Weather dataframe shall be requested with correct parameters."""
-
         weather = pd.DataFrame()
 
 
@@ -1088,7 +1053,6 @@ class TestProvider:
         sample_settings_4planes,
     ):
         """Expected weather keys shall be requested."""
-
         with patch.object(
             Prediction,
             "keys_to_dataframe",
@@ -1126,7 +1090,6 @@ class TestProvider:
         sample_settings_4planes,
     ):
         """Weather dataframe shall be renamed before calculation."""
-
         weather = pd.DataFrame(
             {
                 "weather_temp_air": [20],
@@ -1176,7 +1139,6 @@ class TestProvider:
         sample_settings_1plane,
     ):
         """PVLib calculation shall be executed once."""
-
         with patch.object(
             Prediction,
             "keys_to_dataframe",
@@ -1203,7 +1165,6 @@ class TestProvider:
         sample_settings_4planes,
     ):
         """Calculated values shall be stored."""
-
         weather = pd.DataFrame()
 
         forecast = pd.DataFrame(
@@ -1250,7 +1211,6 @@ class TestProvider:
         sample_settings_4planes,
     ):
         """Empty forecast shall not write values."""
-
         with patch.object(
             Prediction,
             "keys_to_dataframe",
@@ -1295,7 +1255,6 @@ class TestCalculation:
         sample_settings_1plane,
     ):
         """Location shall be created with configured coordinates."""
-
         weather = pd.DataFrame(
             {
                 "ghi": [0.0],
@@ -1337,7 +1296,6 @@ class TestCalculation:
         sample_settings_1plane,
     ):
         """ModelChain.run_model shall be executed."""
-
         weather = pd.DataFrame(
             {
                 "ghi": [0.0],
@@ -1380,7 +1338,6 @@ class TestCalculation:
         sample_settings_4planes,
     ):
         """Negative power shall be clipped to zero."""
-
         weather = pd.DataFrame(
             {
                 "ghi": [0.0],
@@ -1429,7 +1386,6 @@ class TestCalculation:
         sample_settings_4planes,
     ):
         """Returned dataframe contains expected columns."""
-
         weather = pd.DataFrame(
             {
                 "ghi": [0.0],
@@ -1474,7 +1430,6 @@ class TestCalculation:
         sample_settings_4planes,
     ):
         """Returned dataframe preserves weather index."""
-
         index = pd.date_range(
             "2024-06-01",
             periods=4,
@@ -1533,7 +1488,6 @@ class TestCalculation:
         planes sharing the 10000 W inverter must contribute 10000 W together
         instead of 15480 W, and every plane's output must carry the loss.
         """
-
         index = pd.date_range(
             "2024-06-01",
             periods=2,
@@ -1587,7 +1541,6 @@ class TestCalculation:
         sample_settings_1plane,
     ):
         """Configured loss shall reduce power even below the inverter rating."""
-
         index = pd.date_range(
             "2024-06-01",
             periods=1,
@@ -1634,12 +1587,10 @@ class TestCalculation:
 
     def test_get_model_power_none(self, provider):
         """Unknown model parameters return None."""
-
         assert provider._get_model_power({}, "module") is None
 
     def test_find_closest_model_empty(self, provider):
         """Empty model database returns None."""
-
         model = provider._find_closest_model(
             400,
             pd.DataFrame(),
@@ -1663,7 +1614,6 @@ class TestIntegration:
         sample_settings_1plane,
     ):
         """A realistic weather profile shall produce PV power."""
-
         index = pd.date_range(
             "2024-06-21 08:00",
             periods=16,
@@ -1706,7 +1656,6 @@ class TestIntegration:
         sample_settings_4planes,
     ):
         """Four PV planes shall produce positive total power."""
-
         index = pd.date_range(
             "2024-06-21 11:00",
             periods=8,
@@ -1739,7 +1688,6 @@ class TestIntegration:
         sample_settings_1plane,
     ):
         """No irradiance shall result in zero power."""
-
         index = pd.date_range(
             "2024-06-21",
             periods=8,
@@ -1772,7 +1720,6 @@ class TestIntegration:
         sample_settings_1plane,
     ):
         """Returned dataframe shall preserve the weather index."""
-
         index = pd.date_range(
             "2024-06-21 10:00",
             periods=12,

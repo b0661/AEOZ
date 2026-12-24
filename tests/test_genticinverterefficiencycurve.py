@@ -7,7 +7,6 @@ base load. ``ac_to_dc_efficiency_curve`` does the same for charging the battery
 from the grid. Without a curve the behaviour must stay exactly the legacy one.
 """
 
-from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 import numpy as np

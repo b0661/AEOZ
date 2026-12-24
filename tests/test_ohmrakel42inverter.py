@@ -11,7 +11,6 @@ from typing import Any, Optional
 import numpy as np
 import pytest
 
-from aeoz.core.pydantic import ValidationError
 from aeoz.devices.settings.invertersettings import InverterCommonSettings
 from aeoz.optimization.ohmrakel42.devices.ohmrakel42inverter import InverterParams
 from aeoz.optimization.ohmrakel42.devices.ohmrakel42storage import StorageParams

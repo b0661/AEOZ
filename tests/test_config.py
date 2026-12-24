@@ -532,13 +532,13 @@ class TestConfigEOS:
         if not exception:
             config_eos.set_nested_value(path, value)
             for expected_path, expected_value in expected:
-                actual_value = eval(f"config_eos.{expected_path}")
+                actual_value = eval(f"config_eos.{expected_path}")  # noqa: S307 - path of the test parameters
                 assert_values_equal(actual_value, expected_value)
         else:
             try:
                 config_eos.set_nested_value(path, value)
                 for expected_path, expected_value in expected:
-                    actual_value = eval(f"config_eos.{expected_path}")
+                    actual_value = eval(f"config_eos.{expected_path}")  # noqa: S307 - path of the test parameters
                     assert_values_equal(actual_value, expected_value)
                 pytest.fail(
                     f"Expected exception {exception} but none was raised. Set '{expected_path}' to '{actual_value}'"

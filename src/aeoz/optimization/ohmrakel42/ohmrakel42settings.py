@@ -4,6 +4,7 @@ Kept in a module of its own, free of the compiled optimizer code, so that readin
 configuration does not import the numerical packages.
 """
 
+import math
 from enum import StrEnum
 from typing import Literal, Optional, Union
 
@@ -11,7 +12,15 @@ from aeoz.config.configabc import (
     ConfigScope,
     SettingsBaseModel,
 )
-from aeoz.core.pydantic import Field, computed_field
+from aeoz.core.pydantic import Field, computed_field, field_validator
+
+# Prices of the objective, with their default (see ``Ohmrakel42Settings.penalties``).
+DEFAULT_PENALTIES: dict[str, float | int | str] = {
+    "ev_soc_miss": 10,
+    "ac_charge_break_even": 1.0,
+    "battery_full_charge_miss": 10,
+    "battery_reserve_miss": 10,
+}
 
 
 class SearchEffort(StrEnum):
@@ -172,18 +181,48 @@ class Ohmrakel42Settings(SettingsBaseModel):
     )
 
     penalties: dict[str, Union[float, int, str]] = Field(
-        default_factory=lambda: dict[str, float | int | str](
-            ev_soc_miss=10,
-            ac_charge_break_even=1.0,
-            battery_full_charge_miss=10,
-            battery_reserve_miss=10,
-        ),
+        default_factory=lambda: dict(DEFAULT_PENALTIES),
         json_schema_extra={
             "x-scope": [str(ConfigScope.OHMRAKEL42)],
             "description": "Penalty parameters of the objective.",
             "examples": [{"ev_soc_miss": 10}],
         },
     )
+
+    @field_validator("penalties", mode="after")
+    @classmethod
+    def validate_penalties(
+        cls, value: dict[str, Union[float, int, str]]
+    ) -> dict[str, Union[float, int, str]]:
+        """Require finite prices of at least 0; a negative one would reward missing the target.
+
+        A number given as text is converted. A name the optimizer does not know, for example one
+        of an earlier version, is kept without effect; the preparation of a run reports it.
+
+        Args:
+            value: The penalty prices by name.
+
+        Returns:
+            The prices, with numbers given as text converted.
+
+        Raises:
+            ValueError: A known price is not a finite number of at least 0.
+        """
+        prices: dict[str, Union[float, int, str]] = {}
+        for name, price in value.items():
+            if name not in DEFAULT_PENALTIES:
+                prices[name] = price
+                continue
+            try:
+                number = float(price)
+            except (ValueError, OverflowError) as exc:
+                raise ValueError(
+                    f"penalties.{name} must be a finite number, got {price!r}."
+                ) from exc
+            if not math.isfinite(number) or number < 0:
+                raise ValueError(f"penalties.{name} must be finite and at least 0, got {price!r}.")
+            prices[name] = number if isinstance(price, str) else price
+        return prices
 
     search: Ohmrakel42SearchSettings = Field(
         default_factory=Ohmrakel42SearchSettings,

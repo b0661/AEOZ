@@ -58,7 +58,10 @@ from aeoz.optimization.ohmrakel42.ohmrakel42searchspace import (
     SearchSettings,
     SearchSpace,
 )
-from aeoz.optimization.ohmrakel42.ohmrakel42settings import SearchEffort
+from aeoz.optimization.ohmrakel42.ohmrakel42settings import (
+    DEFAULT_PENALTIES,
+    SearchEffort,
+)
 from aeoz.optimization.ohmrakel42.ohmrakel42terminalvalue import (
     trailing_window,
 )
@@ -567,6 +570,15 @@ class PlanningResolver(ConfigMixin, MeasurementMixin, PredictionMixin):
         """Build the objective settings: terminal value, targets and penalty prices."""
         settings = self.config.optimization.ohmrakel42
         penalties = settings.penalties
+        unknown = sorted(name for name in penalties if name not in DEFAULT_PENALTIES)
+        if unknown:
+            _report(
+                "WARNING",
+                "optimization.ohmrakel42",
+                f"Unknown penalties {unknown}. Known are: {', '.join(DEFAULT_PENALTIES)}.",
+                parameter="penalties",
+                consequence="Ignored.",
+            )
         auto = str(settings.terminal_value_mode) == "AUTO"
         window_slots = max(int(settings.terminal_value_window_hours) * grid.slots_per_hour, 1)
         window_estimate: Optional[np.ndarray] = None
@@ -754,9 +766,24 @@ async def prepare_from_request(
             parameter="changed_devices",
             consequence=f"Ignored. Planned devices are {sorted(known)}.",
         )
+    ttl_seconds = get_config().thermal.plan_ttl_seconds
+    interval = get_config().ems.interval
+    if task.thermal and ttl_seconds <= interval:
+        # The next run starts at the earliest one interval after the end of this one.
+        _report(
+            "WARNING",
+            "thermal",
+            f"The thermal plan is valid for {ttl_seconds} s, but the next run starts after "
+            f"{interval:g} s at the earliest.",
+            parameter="plan_ttl_seconds",
+            consequence=(
+                "The heat source may run without a plan. Set thermal.plan_ttl_seconds higher "
+                "than ems.interval plus the duration of two runs."
+            ),
+        )
     return Ohmrakel42Parameters(
         task=task,
         warm_start=None if warm_start is None else warm_start.warm_start,
         changed_devices=changed,
-        plan_ttl_seconds=get_config().thermal.plan_ttl_seconds,
+        plan_ttl_seconds=ttl_seconds,
     )

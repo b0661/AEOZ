@@ -93,9 +93,13 @@ operated in three discrete operation modes with fill rate based control (FRBC):
 | **FORCED_CHARGE**        | Charge.                                                               |
 
 The **operation mode factor** (0.0–1.0) specifies the normalized power rate relative to the
-battery's nominal maximum charge or discharge power. A value of 1.0 corresponds to full-rate
-charging or discharging, while 0.0 indicates no power transfer. Intermediate values scale the power
-proportionally.
+highest charge or discharge power the optimizer plans the battery with. With a measured battery
+temperature this is the limit of the profile at that temperature, which can be well below the
+nominal power. The native solution of OHMRAKEL42
+(`GET /v1/energy-management/optimization/solution/OHMRAKEL42`) names it per device in
+`storage_limits` (`max_charge_power_w`, `max_discharge_power_w`). A value of 1.0 corresponds to
+full-rate charging or discharging, while 0.0 indicates no power transfer. Intermediate values scale
+the power proportionally.
 
 The optional **peak shaving threshold** (`peak_shaving_threshold_w`, W) is the grid import limit
 (`devices.grid_connection.import_limit_w`), and inside a reserve window of the battery
@@ -194,7 +198,7 @@ default values used:
   is lowered to it.
 
 A profile that inhibits charging at the measured battery temperature is not a configuration
-error; the optimization reports it as error.
+error: OHMRAKEL42 plans on with a charging power of 0 W.
 
 :::{admonition} Note
 :class: note
@@ -272,7 +276,7 @@ The operation mode the battery is currently operated.
   "active_operation_mode_id": "GRID_SUPPORT_IMPORT",
   "operation_mode_factor": "0.375",
   "previous_operation_mode_id": "SELF_CONSUMPTION",
-  "transistion_timestamp": "20250725T12:00:12"
+  "transition_timestamp": "20250725T12:00:12"
 }
 ```
 
@@ -305,9 +309,9 @@ The current power that the battery is charged or discharged with \[W\].
       "value": "905.5"
     },
     {
-      "commodity_quantity": "ELECTRIC.POWER.L2",
+      "commodity_quantity": "ELECTRIC.POWER.L3",
       "value": "1100.7"
-    },
+    }
   ]
 }
 ```

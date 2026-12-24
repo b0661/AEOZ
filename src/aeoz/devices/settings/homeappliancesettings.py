@@ -35,7 +35,7 @@ class HomeApplianceCommonSettings(DevicesBaseSettings):
 
     The number of remaining cycles to plan is determined at runtime by
     reading ``cycles_completed_measurement_key`` from the measurement
-    store inside ``HomeApplianceDevice.setup_run``.
+    store when the planning request is resolved.
 
     ``num_cycles`` is required when ``cycle_time_windows`` is ``None``
     (unconstrained); when windows are provided it is derived from
@@ -50,10 +50,6 @@ class HomeApplianceCommonSettings(DevicesBaseSettings):
         consumption_wh: 1500
         duration_h: 2
         num_cycles: 1
-        ports:
-          - port_id: p_ac
-            bus_id: bus_ac
-            direction: sink
 
     Single-cycle, constrained to one window
     ----------------------------------------
@@ -64,10 +60,6 @@ class HomeApplianceCommonSettings(DevicesBaseSettings):
         device_id: dishwasher
         consumption_wh: 1500
         duration_h: 2
-        ports:
-          - port_id: p_ac
-            bus_id: bus_ac
-            direction: sink
         cycle_time_windows:
           windows:
             - start_time: "10:00"
@@ -84,10 +76,6 @@ class HomeApplianceCommonSettings(DevicesBaseSettings):
         consumption_wh: 2000
         duration_h: 2
         min_cycle_gap_h: 1
-        ports:
-          - port_id: p_ac
-            bus_id: bus_ac
-            direction: sink
         cycle_time_windows:
           windows:
             - start_time: "07:00"
@@ -205,8 +193,7 @@ class HomeApplianceCommonSettings(DevicesBaseSettings):
         json_schema_extra={
             "description": (
                 "Measurement store key holding the number of cycles already "
-                "completed in the current planning day. Read by "
-                "HomeApplianceDevice.setup_run via context.resolve_measurement. "
+                "completed in the current planning day. Read at the start of a planning. "
                 "Defaults to '{device_id}.cycles_completed' when null."
             ),
             "examples": ["dishwasher.cycles_completed", None],

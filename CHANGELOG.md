@@ -525,6 +525,8 @@ a client or an automation.
 
 ### Development
 
+- The skill `cross-platform` gives agents the rules for code and tests that also run on Windows
+  and macOS: text encodings, paths, file modes, symlinks, replacing files, temporary directories.
 - ruff checks and formats the tests with the rules of the source code. Usual test code (pytest's
   `assert`, fake credentials, random test data, subprocesses) is allowed in `tests/`. The requests
   of the server and system tests end after a timeout instead of blocking the test job.

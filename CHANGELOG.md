@@ -339,6 +339,10 @@ a client or an automation.
   - **Map settings in AEOZdash.** **Set** no longer saves an entry without key or value, for
     example in `adapter.homeassistant.device_measurement_entity_ids`. The browser asks for the
     missing field (Akkudoktor-EOS/EOS#1842).
+  - **Electricity prices with gaps from Energy-Charts.** Slots without a published price are left
+    out, so one day without prices no longer stops the whole update and the planning. Seen for the
+    bidding zone `HR`
+    ([Akkudoktor-EOS/EOS#1829](https://github.com/Akkudoktor-EOS/EOS/issues/1829)).
 - From the sync of the parent project's `main` branch to `0dbcda84`
   ([#91](https://github.com/b0661/AEOZ/issues/91)):
   - **Local PV forecast around UTC midnight.** With `pvforecast.akkudoktor.forecast_days` left

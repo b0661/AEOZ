@@ -84,7 +84,16 @@ class TestServerSettingsValidation:
 
     @pytest.mark.parametrize(
         "value",
-        ["eos.example.com", "127.0.0.1", "::1", "0.0.0.0", "::", "fe80::1", "169.254.1.1", "224.0.0.251"],
+        [
+            "eos.example.com",
+            "127.0.0.1",
+            "::1",
+            "0.0.0.0",
+            "::",
+            "fe80::1",
+            "169.254.1.1",
+            "224.0.0.251",
+        ],
     )
     def test_invalid_mdns_host(self, value: str) -> None:
         """Host names and addresses other hosts can not reach are refused."""
@@ -147,6 +156,7 @@ class TestSwitchUser:
             pytest.skip("The tests run as root")
         switch_user(user)
         switch_user("unknown")
+
 
 @pytest.mark.skipif(os.name == "nt", reason="Needs POSIX users")
 class TestFixDataDirectoriesPermissions:

@@ -41,7 +41,7 @@ from aeoz.optimization.genetic0.genetic0visualize import (
 )
 from aeoz.utils.datetimeutil import DateTime, Duration, to_datetime
 
-ems_eos = get_ems(init=True) # init once
+ems_eos = get_ems(init=True)  # init once
 
 DIR_TESTDATA = Path(__file__).parent / "testdata" / "genetic0"
 
@@ -246,7 +246,14 @@ def compare_nested(actual: Any, expected: Any) -> None:
             FIXED_START,
             "optimize_result_2_be",
         ),
-        ("optimize_input_2.json", "optimize_result_2.json", 3, 0, DST_START, "optimize_result_2_dst"),
+        (
+            "optimize_input_2.json",
+            "optimize_result_2.json",
+            3,
+            0,
+            DST_START,
+            "optimize_result_2_dst",
+        ),
     ],
 )
 async def test_optimize(
@@ -267,9 +274,7 @@ async def test_optimize(
     # Assure configuration holds the correct values
     config_eos.merge_settings_from_dict(
         {
-            "prediction": {
-                "hours": 48
-            },
+            "prediction": {"hours": 48},
             "optimization": {
                 "algorithm": "GENETIC0",
                 "genetic0": {
@@ -279,21 +284,21 @@ async def test_optimize(
                     "penalties": {
                         "ev_soc_miss": 10,
                         "ac_charge_break_even": break_even,
-                    }
-                }
+                    },
+                },
             },
             "devices": {
                 "max_electric_vehicles": 1,
-                "electric_vehicles": { "ev1":
-                    {
+                "electric_vehicles": {
+                    "ev1": {
                         "charge_rates": [0.0, 0.375, 0.5, 0.625, 0.75, 0.875, 1.0],
                     }
                 },
                 # Covers the home appliance part of the solution conversion.
                 "max_home_appliances": 1,
                 "home_appliances": {"dishwasher1": {"device_id": "dishwasher1"}},
-             }
-         }
+            },
+        }
     )
 
     # Load input and output data
@@ -302,9 +307,7 @@ async def test_optimize(
         input_data = Genetic0Request(**json.load(f_in))
 
     # Fake energy management run start datetime
-    ems_eos.set_start_datetime(
-        to_datetime(start, in_timezone=config_eos.general.timezone)
-    )
+    ems_eos.set_start_datetime(to_datetime(start, in_timezone=config_eos.general.timezone))
     assert ems_eos.start_datetime.hour == fixed_start_hour
 
     # Throw away any cached results of the last energy management run.
@@ -368,9 +371,7 @@ async def test_optimize(
 
     # Check the correct generic optimization solution is created; the prediction series were
     # read from FakePrediction by the parameter preparation.
-    optimization_solution = await genetic0convert.optimization_solution(
-        parameters, result
-    )
+    optimization_solution = await genetic0convert.optimization_solution(parameters, result)
     check_golden(
         mask_now(optimization_solution.model_dump(mode="json")),
         f"{golden_stem}_optimization_solution.json",
@@ -392,7 +393,6 @@ async def test_optimize(
 
     reader = PdfReader(BytesIO(pdf))
     assert len(reader.pages) == 6
-
 
     # Everything passed, remove generated files
     TESTDATA_FILE.unlink()
@@ -448,7 +448,10 @@ class TestGenetic0SocClampedOperationFactors:
                 "devices": {
                     "max_batteries": 1,
                     "batteries": {
-                        "battery1": {"device_id": "battery1", "profile_adjustment": {"nominal_capacity_wh": 8000}}
+                        "battery1": {
+                            "device_id": "battery1",
+                            "profile_adjustment": {"nominal_capacity_wh": 8000},
+                        }
                     },
                     "max_inverters": 0,
                     "inverters": None,
@@ -468,8 +471,7 @@ class TestGenetic0SocClampedOperationFactors:
         assert bat.max_charge_power_w is not None
         expected = headroom_wh / (bat.max_charge_power_w * bat.charging_efficiency)
         ac, dc, dis = genetic0convert._soc_clamped_operation_factors(
-            RUN_1, solution,
-            1.0, 1.0, True, float(bat.max_soc_percentage) - 1.0
+            RUN_1, solution, 1.0, 1.0, True, float(bat.max_soc_percentage) - 1.0
         )
         assert ac == pytest.approx(expected)
         assert dc == pytest.approx(1.0)
@@ -479,12 +481,10 @@ class TestGenetic0SocClampedOperationFactors:
         bat = RUN_1.request.pv_battery
         assert bat is not None
         assert genetic0convert._soc_clamped_operation_factors(
-            RUN_1, solution,
-            1.0, 1.0, True, float(bat.max_soc_percentage)
+            RUN_1, solution, 1.0, 1.0, True, float(bat.max_soc_percentage)
         ) == (0.0, 0.0, True)
         assert genetic0convert._soc_clamped_operation_factors(
-            RUN_1, solution,
-            0.0, 0.0, True, float(bat.min_soc_percentage)
+            RUN_1, solution, 0.0, 0.0, True, float(bat.min_soc_percentage)
         ) == (0.0, 0.0, False)
 
     def test_without_battery_parameters_factors_are_unchanged(self, solution):
@@ -549,8 +549,7 @@ class TestGenetic0SolutionWithProfileInverter:
             bat.max_charge_power_w * inverter.ac_to_dc_efficiency * bat.charging_efficiency
         )
         ac, _, _ = genetic0convert._soc_clamped_operation_factors(
-            RUN_1, solution,
-            1.0, 1.0, True, float(bat.max_soc_percentage) - 1.0
+            RUN_1, solution, 1.0, 1.0, True, float(bat.max_soc_percentage) - 1.0
         )
         assert ac == pytest.approx(expected)
 
@@ -567,7 +566,11 @@ class TestGenetic0SolutionWithProfileInverter:
     def test_the_stored_inverter_is_used_whatever_the_configuration(self, solution, config_eos):
         """The conversion reads no configuration (ADR 0003)."""
         config_eos.merge_settings_from_dict(
-            {"devices": {"inverters": {"inverter1": {"profile_adjustment": {"nominal_power_w": None}}}}}
+            {
+                "devices": {
+                    "inverters": {"inverter1": {"profile_adjustment": {"nominal_power_w": None}}}
+                }
+            }
         )
         assert genetic0convert._inverter_parameters(RUN_1) is RUN_1.request.inverter
 

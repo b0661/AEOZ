@@ -27,7 +27,6 @@ PACKAGE_NAME = "aeoz"
 # Locations to ignore (regex). Note the escaped dot for literal '.'
 IGNORE_LOCATIONS = [
     r"\.__new__$",
-
     # Pydantic
     r"\.model_copy$",
     r"\.model_dump$",
@@ -40,13 +39,10 @@ IGNORE_LOCATIONS = [
     r"\.FieldInfo.*",
     r"\.ComputedFieldInfo.*",
     r"\.PrivateAttr$",
-
     # numpydantic
     r"\.Shape.*",
-
     # pathlib
     r"\.Path.*",
-
     # PVLib
     r"\.pvlib.*",
     r"\.PVSystem.*",
@@ -56,69 +52,51 @@ IGNORE_LOCATIONS = [
     r"\.retrieve_sam.*",
     r"\.get_solarposition.*",
     r"\.TEMPERATURE_MODEL_PARAMETERS.*",
-
     # MarkdownIt
     r"\.MarkdownIt.*",
-
     # FastAPI
     r"\.FastAPI.*",
     r"\.FileResponse.*",
     r"\.PdfResponse.*",
     r"\.HTTPException$",
-
     # bokeh
     r"\.bokeh.*",
     r"\.figure.*",
     r"\.ColumnDataSource.*",
     r"\.LinearAxis.*",
     r"\.Range1d.*",
-
     # BeautifulSoup
     r"\.BeautifulSoup.*",
-
     # ExponentialSmoothing
     r"\.ExponentialSmoothing.*",
-
     # Pendulum
     r"\.Date$",
     r"\.DateTime$",
     r"\.Duration$",
-
     # ABC
     r"\.abstractmethod$",
-
     # numpytypes
     r"\.NDArray$",
-
     # typing
     r"\.ParamSpec",
     r"\.TypeVar",
     r"\.Annotated",
-
     # contextlib
     r"\.asynccontextmanager$",
-
     # concurrent
     r"\.ThreadPoolExecutor.*",
-
     # asyncio
     r"\.Lock.*",
-
     # scipy
     r"\.RegularGridInterpolator.*",
-
     # pylogging
     r"\.InterceptHandler.filter$",
-
     # itertools
     r"\.chain$",
-
     # functools
     r"\.partial$",
-
     # fnmatch
     r"\.fnmatch$",
-
 ]
 
 # ---------------------------------------------------------------------------
@@ -159,11 +137,21 @@ napoleon_config = NapoleonConfig(
     napoleon_google_docstring=getattr(sphinx_conf, "napoleon_google_docstring", True),
     napoleon_numpy_docstring=getattr(sphinx_conf, "napoleon_numpy_docstring", False),
     napoleon_include_init_with_doc=getattr(sphinx_conf, "napoleon_include_init_with_doc", False),
-    napoleon_include_private_with_doc=getattr(sphinx_conf, "napoleon_include_private_with_doc", False),
-    napoleon_include_special_with_doc=getattr(sphinx_conf, "napoleon_include_special_with_doc", True),
-    napoleon_use_admonition_for_examples=getattr(sphinx_conf, "napoleon_use_admonition_for_examples", False),
-    napoleon_use_admonition_for_notes=getattr(sphinx_conf, "napoleon_use_admonition_for_notes", False),
-    napoleon_use_admonition_for_references=getattr(sphinx_conf, "napoleon_use_admonition_for_references", False),
+    napoleon_include_private_with_doc=getattr(
+        sphinx_conf, "napoleon_include_private_with_doc", False
+    ),
+    napoleon_include_special_with_doc=getattr(
+        sphinx_conf, "napoleon_include_special_with_doc", True
+    ),
+    napoleon_use_admonition_for_examples=getattr(
+        sphinx_conf, "napoleon_use_admonition_for_examples", False
+    ),
+    napoleon_use_admonition_for_notes=getattr(
+        sphinx_conf, "napoleon_use_admonition_for_notes", False
+    ),
+    napoleon_use_admonition_for_references=getattr(
+        sphinx_conf, "napoleon_use_admonition_for_references", False
+    ),
     napoleon_use_ivar=getattr(sphinx_conf, "napoleon_use_ivar", False),
     napoleon_use_param=getattr(sphinx_conf, "napoleon_use_param", True),
     napoleon_use_rtype=getattr(sphinx_conf, "napoleon_use_rtype", True),
@@ -266,7 +254,9 @@ def validate_rst(text: str) -> list[tuple[int, str]]:
         def system_message(self, level, message, *children, **kwargs):
             line = kwargs.get("line", None)
             warnings.append((line or 0, message))
-            return nodes.system_message(message, level=level, type=self.levels[level], *children, **kwargs)
+            return nodes.system_message(
+                message, level=level, type=self.levels[level], *children, **kwargs
+            )
 
     # Docutils expects the SettingsSpec subclass itself here. The stubs bundled with
     # our current docutils/types-docutils pins still describe this argument as an
@@ -317,7 +307,10 @@ def iter_docstrings(package_name: str):
                     if meth.__name__ not in obj.__dict__:
                         continue
                     if meth.__doc__:
-                        yield f"{module.__name__}.{obj.__name__}.{meth.__name__}", inspect.getdoc(meth)
+                        yield (
+                            f"{module.__name__}.{obj.__name__}.{meth.__name__}",
+                            inspect.getdoc(meth),
+                        )
 
 
 def map_converted_to_original(orig: str, conv: str) -> dict[int, int]:

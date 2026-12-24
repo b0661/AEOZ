@@ -25,7 +25,9 @@ def assert_values_equal(actual, expected):
         # Convert both to numpy arrays for comparison
         actual_arr = np.array(actual)
         expected_arr = np.array(expected)
-        assert np.array_equal(actual_arr, expected_arr), f"Expected {expected_arr}, but got {actual_arr}"
+        assert np.array_equal(actual_arr, expected_arr), (
+            f"Expected {expected_arr}, but got {actual_arr}"
+        )
     else:
         assert actual == expected, f"Expected {expected}, but got {actual}"
 
@@ -92,9 +94,11 @@ class TestConfigEOS:
         monkeypatch.delenv("AEOZ_GENERAL__DATA_OUTPUT_SUBPATH", raising=False)
 
         # Don't actually try to create the data folder
-        with patch("pathlib.Path.mkdir"), \
-             patch("pathlib.Path.is_dir", return_value=True), \
-             patch("pathlib.Path.exists", return_value=True):
+        with (
+            patch("pathlib.Path.mkdir"),
+            patch("pathlib.Path.is_dir", return_value=True),
+            patch("pathlib.Path.exists", return_value=True),
+        ):
             config_eos.merge_settings_from_dict(
                 {
                     "general": {
@@ -196,7 +200,9 @@ class TestConfigEOS:
         assert config_eos.general.config_file_path == config_file_user
 
     @patch("aeoz.config.config.user_config_dir")
-    def test_get_config_file_path(self, user_config_dir_patch, config_eos, config_default_dirs, monkeypatch):
+    def test_get_config_file_path(
+        self, user_config_dir_patch, config_eos, config_default_dirs, monkeypatch
+    ):
         """Test that _get_config_file_path identifies the correct config file."""
         config_default_dir_user, _, _, _ = config_default_dirs
         user_config_dir_patch.return_value = str(config_default_dir_user)
@@ -413,7 +419,9 @@ class TestConfigEOS:
             (
                 "devices/max_home_appliances",
                 1,
-                [("devices.max_home_appliances", 1), ],
+                [
+                    ("devices.max_home_appliances", 1),
+                ],
                 None,
             ),
             # Correct value to generate a windows list
@@ -597,7 +605,7 @@ class TestConfigEOS:
         assert config_eos.general.latitude == 51.1657
         assert config_eos.general.longitude == 13.405  # Should remain unchanged
 
-        #-----------------
+        # -----------------
 
         partial_settings = {
             "weather": {
@@ -608,7 +616,7 @@ class TestConfigEOS:
         config_eos.merge_settings_from_dict(partial_settings)
         assert config_eos.weather.provider == "BrightSky"
 
-        #-----------------
+        # -----------------
 
         partial_settings = {
             "general": {
@@ -628,13 +636,15 @@ class TestConfigEOS:
         assert config_eos.general.latitude is None
         assert config_eos.weather.provider == "ClearOutside"
 
-        #-----------------
+        # -----------------
 
         partial_settings = {
             "devices": {
                 "max_electric_vehicles": 1,
                 "electric_vehicles": {
-                    "ev1": {"charge_rates": [0.0, 0.375, 0.5, 0.625, 0.75, 0.875, 1.0],}
+                    "ev1": {
+                        "charge_rates": [0.0, 0.375, 0.5, 0.625, 0.75, 0.875, 1.0],
+                    }
                 },
             }
         }
@@ -642,19 +652,28 @@ class TestConfigEOS:
         config_eos.merge_settings_from_dict(partial_settings)
         assert config_eos.devices.max_electric_vehicles == 1
         assert len(config_eos.devices.electric_vehicles) == 1
-        assert_values_equal(config_eos.devices.electric_vehicles["ev1"].charge_rates, [0.0, 0.375, 0.5, 0.625, 0.75, 0.875, 1.0])
+        assert_values_equal(
+            config_eos.devices.electric_vehicles["ev1"].charge_rates,
+            [0.0, 0.375, 0.5, 0.625, 0.75, 0.875, 1.0],
+        )
 
         # Assure re-apply generates the same config
         config_eos.merge_settings_from_dict(partial_settings)
         assert config_eos.devices.max_electric_vehicles == 1
         assert len(config_eos.devices.electric_vehicles) == 1
-        assert_values_equal(config_eos.devices.electric_vehicles["ev1"].charge_rates, [0.0, 0.375, 0.5, 0.625, 0.75, 0.875, 1.0])
+        assert_values_equal(
+            config_eos.devices.electric_vehicles["ev1"].charge_rates,
+            [0.0, 0.375, 0.5, 0.625, 0.75, 0.875, 1.0],
+        )
 
         # Assure update keeps same values
         config_eos.update()
         assert config_eos.devices.max_electric_vehicles == 1
         assert len(config_eos.devices.electric_vehicles) == 1
-        assert_values_equal(config_eos.devices.electric_vehicles["ev1"].charge_rates, [0.0, 0.375, 0.5, 0.625, 0.75, 0.875, 1.0])
+        assert_values_equal(
+            config_eos.devices.electric_vehicles["ev1"].charge_rates,
+            [0.0, 0.375, 0.5, 0.625, 0.75, 0.875, 1.0],
+        )
 
     def test_merge_settings_empty(self, config_eos):
         """Test merging an empty dictionary does not change settings."""
@@ -699,7 +718,9 @@ class TestConfigEOS:
         config_eos_file.reset_settings()
         assert config_eos_file.optimization.genetic.individuals == 150
 
-        config_eos_file.merge_settings_from_dict({"optimization": {"genetic": {"individuals": 300}}})
+        config_eos_file.merge_settings_from_dict(
+            {"optimization": {"genetic": {"individuals": 300}}}
+        )
 
         assert config_eos_file.optimization.genetic.individuals == 300
 
@@ -723,7 +744,9 @@ class TestConfigEOS:
         """Reset drops runtime settings and falls back to the config file."""
         write_config_file(config_eos_file, {"optimization": {"genetic": {"individuals": 200}}})
 
-        config_eos_file.merge_settings_from_dict({"optimization": {"genetic": {"individuals": 300}}})
+        config_eos_file.merge_settings_from_dict(
+            {"optimization": {"genetic": {"individuals": 300}}}
+        )
         assert config_eos_file.optimization.genetic.individuals == 300
 
         config_eos_file.reset_settings()
@@ -906,7 +929,8 @@ class TestConfigEOS:
     def test_revert_settings_restores_defaults(self, config_eos_file, backup):
         """Default values of the backup supersede the config file, also if they are left out."""
         write_config_file(
-            config_eos_file, {"ems": {"mode": "OPTIMIZATION"}, "elecprice": {"provider": "ElecPriceFixed"}}
+            config_eos_file,
+            {"ems": {"mode": "OPTIMIZATION"}, "elecprice": {"provider": "ElecPriceFixed"}},
         )
         assert config_eos_file.ems.mode == "OPTIMIZATION"
         self.write_backup(config_eos_file, backup)
@@ -1014,7 +1038,6 @@ def test_credentials_are_not_logged(config_eos):
 
 
 class TestConfigEOSToConfigFile:
-
     def test_to_config_file_writes_file(self, config_eos):
         config_path = config_eos.general.config_file_path
 
@@ -1159,7 +1182,10 @@ class TestUnreadableConfigFile:
         from aeoz.core.coreabc import get_config
 
         content = json.dumps(
-            {"general": {"version": __version__, "latitude": 95.0}, "server": {"aeoz": {"port": 9999}}}
+            {
+                "general": {"version": __version__, "latitude": 95.0},
+                "server": {"aeoz": {"port": 9999}},
+            }
         ).encode()
         uncreated_config.write_bytes(content)
         monkeypatch.setattr(ConfigEOS, "_config_autosave", "")
@@ -1244,7 +1270,9 @@ class TestDeviceSettings:
         devices = DevicesCommonSettings.model_validate(
             {
                 "batteries": {"house": {}},
-                "electric_vehicles": {"car": {"profile_adjustment": {"nominal_capacity_wh": 60000}}},
+                "electric_vehicles": {
+                    "car": {"profile_adjustment": {"nominal_capacity_wh": 60000}}
+                },
             }
         )
         errors, warnings = devices.check_device_profiles()
@@ -1396,9 +1424,7 @@ class TestConfigSetup:
         assert config.devices.batteries is not None
         assert config.devices.batteries["battery1"].effective_nominal_capacity_wh == 10240
 
-    def test_config_with_battery_is_created_with_trace_logging(
-        self, uncreated_config_with_battery
-    ):
+    def test_config_with_battery_is_created_with_trace_logging(self, uncreated_config_with_battery):
         """With trace logging the configuration is rendered during its creation."""
         from loguru import logger
 

@@ -185,7 +185,9 @@ class TestPlanAppliance:
             return
 
         planned = plan_appliance(new, SLOT0)
-        assert planned.separation.slots == new.run_slots + int(np.ceil(new.min_cycle_gap_h / slot_h))
+        assert planned.separation.slots == new.run_slots + int(
+            np.ceil(new.min_cycle_gap_h / slot_h)
+        )
         firsts = [run.allowed_starts[0] for run in planned.runs]
         assert firsts == sorted(firsts)
         for run in planned.runs:

@@ -48,6 +48,8 @@ def _load_script() -> ModuleType:
 
 
 update_translations = _load_script()
+
+
 # Placeholders of a text, e.g. {"device_id"} for "{device_id} is offline."
 def _write_catalogue(directory: Path, code: str, *messages: tuple[object, object, bool]) -> None:
     """Write a catalogue of (id, translation, fuzzy) entries."""
@@ -148,7 +150,9 @@ class TestUserCatalogues:
             clock[0] += translation.USER_CATALOGUE_RECHECK_S
             assert tr("Apply") == "Valider"
 
-    def test_changed_applies_at_once(self, french: None, aeozdash_user_data_directory: Path) -> None:
+    def test_changed_applies_at_once(
+        self, french: None, aeozdash_user_data_directory: Path
+    ) -> None:
         with using_display_language("fr"):
             assert tr("Apply") == "Appliquer"
             directory = aeozdash_user_data_directory / "translations"
@@ -229,9 +233,7 @@ class TestLanguageMiddleware:
         def language(request: Request) -> PlainTextResponse:
             return PlainTextResponse(display_language())
 
-        app = Starlette(
-            routes=[Route("/", language)], middleware=[Middleware(LanguageMiddleware)]
-        )
+        app = Starlette(routes=[Route("/", language)], middleware=[Middleware(LanguageMiddleware)])
         return TestClient(app)
 
     def test_language_of_each_request(self, client: TestClient) -> None:

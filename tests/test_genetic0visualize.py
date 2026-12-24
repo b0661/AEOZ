@@ -24,7 +24,6 @@ output_file = DIR_TESTDATA / "test_example_report_new.pdf"
 output_png_file = DIR_TESTDATA / "test_example_report_new_pdf.png"
 
 
-
 def test_generate_pdf_example(config_eos):
     """Test generation of example visualization report."""
     # Generate PDF

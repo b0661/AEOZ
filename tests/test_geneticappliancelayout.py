@@ -17,9 +17,7 @@ from aeoz.optimization.genetic.geneticrequest import (
 from aeoz.utils.datetimeutil import DateTime, to_datetime
 
 
-def _layout(
-    slot0_datetime: DateTime, horizon_slots: int, **fields: Any
-) -> ApplianceGeneLayout:
+def _layout(slot0_datetime: DateTime, horizon_slots: int, **fields: Any) -> ApplianceGeneLayout:
     """Lay out one DAILY appliance on an hourly grid starting at ``slot0_datetime``."""
     request = GeneticHomeApplianceRequest(
         **{

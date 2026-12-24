@@ -79,10 +79,11 @@ class TestOhmrakel42TerminalValue:
         assert _marginals(curve) == pytest.approx([0.4])
         assert curve.value(5000.0) == pytest.approx(0.4)
 
-    @pytest.mark.parametrize(("max_export_wh_per_slot", "exported_kwh"), [(None, 7.0), (500.0, 1.0)])
+    @pytest.mark.parametrize(
+        ("max_export_wh_per_slot", "exported_kwh"), [(None, 7.0), (500.0, 1.0)]
+    )
     def test_export_tail_only_with_direct_marketing(
-        self,
-        max_export_wh_per_slot: float | None, exported_kwh: float
+        self, max_export_wh_per_slot: float | None, exported_kwh: float
     ) -> None:
         """Surplus beyond the residual load is worth export within the positive-tariff bandwidth."""
         without = _curve(grid_export_allowed=False)

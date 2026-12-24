@@ -34,5 +34,7 @@ class TestGridConnectionSettings:
             GridConnectionSettings(**{field: value})
 
     def test_the_configuration_holds_the_grid_connection(self, config_eos) -> None:
-        config_eos.merge_settings_from_dict({"devices": {"grid_connection": {"import_limit_w": 9000}}})
+        config_eos.merge_settings_from_dict(
+            {"devices": {"grid_connection": {"import_limit_w": 9000}}}
+        )
         assert config_eos.devices.grid_connection.import_limit_w == 9000

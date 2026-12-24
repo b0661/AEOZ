@@ -48,7 +48,9 @@ class TestIngress:
         self, dash: Any, client: TestClient, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """A visitor never gets links with the ingress path of another one."""
-        monkeypatch.setattr(dash, "About", lambda *args, **kwargs: context.request_url_for("footer"))
+        monkeypatch.setattr(
+            dash, "About", lambda *args, **kwargs: context.request_url_for("footer")
+        )
 
         def link(**headers: str) -> str:
             return client.get("/aeozdash/about", headers=headers).text
@@ -144,7 +146,6 @@ class TestGetRequests:
         assert not api_links & ingress_links
         assert "https://aeoz.readthedocs.io/en/latest/" in ingress_links
 
-
     @pytest.mark.parametrize(
         "page, query, shown",
         [
@@ -234,7 +235,9 @@ class TestConfigExport:
     @staticmethod
     def export(tag: str) -> str:
         data = {"category": "configuration", "action": "export_to_file", "export_to_file_tag": tag}
-        _, cards = admin.AdminConfig(AeozClient("localhost", 8603, MagicMock()), data, {"ems": {"interval": 300}}, {})
+        _, cards = admin.AdminConfig(
+            AeozClient("localhost", 8603, MagicMock()), data, {"ems": {"interval": 300}}, {}
+        )
         return "".join(to_xml(card) for card in cards)
 
     def test_export(self, directory: Path) -> None:
@@ -401,9 +404,7 @@ class TestTranslationForm:
         with using_display_language("fr"):
             assert tr(first_text) == "Premier"
         # The new language can be chosen
-        chosen = client.post(
-            "/aeozdash/language", data={"language": "fr"}, follow_redirects=False
-        )
+        chosen = client.post("/aeozdash/language", data={"language": "fr"}, follow_redirects=False)
         assert chosen.status_code == 303
 
         # The download holds the saved text
@@ -467,7 +468,12 @@ class TestTranslationForm:
 
         answer = client.post(
             "/aeozdash/translations",
-            data={"action": "new", "language": "xx", "entered_language": "fr", f"t{first}_0": "Premier"},
+            data={
+                "action": "new",
+                "language": "xx",
+                "entered_language": "fr",
+                f"t{first}_0": "Premier",
+            },
         )
 
         assert "'xx' is no known language." in answer.text
@@ -479,7 +485,12 @@ class TestTranslationForm:
 
         answer = client.post(
             "/aeozdash/translations",
-            data={"action": "show", "language": "pl", "entered_language": "fr", f"t{first}_0": "Premier"},
+            data={
+                "action": "show",
+                "language": "pl",
+                "entered_language": "fr",
+                f"t{first}_0": "Premier",
+            },
         )
 
         assert 'action="/aeozdash/translations/pl.po"' in answer.text

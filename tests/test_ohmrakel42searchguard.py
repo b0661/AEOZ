@@ -200,8 +200,7 @@ class TestDeviceSearch:
     @pytest.mark.parametrize("ac_limit_w", [24000.0, 12000.0, None])
     @pytest.mark.parametrize("ac_efficiency", [1.0, 0.95])
     def test_fill_the_grid_limit_uses_the_grid_energy_of_the_simulation(
-        self,
-        ac_limit_w: Any, ac_efficiency: float
+        self, ac_limit_w: Any, ac_efficiency: float
     ) -> None:
         """The level fits below the import limit, and the next larger one would not.
 
@@ -257,7 +256,9 @@ class TestDeviceSearch:
         # Where no level is added, none of the list fits that the thinned raster lacks.
         listed = {float(level) for level in table.values[0, :fill, 0]}
         for slot in set(range(slots)) - set(filled.tolist()):
-            largest = max(level for level in rates if excess_wh(slot, level) <= 1e-6 or level == 0.0)
+            largest = max(
+                level for level in rates if excess_wh(slot, level) <= 1e-6 or level == 0.0
+            )
             assert largest in listed
 
     def test_battery_failure_keeps_plan_valid(self) -> None:
@@ -447,9 +448,7 @@ class TestDeviceSearch:
             assert np.count_nonzero(result.plan.battery_grid_charge) == 20
             limited = secure_full_charge(problem, objective, empty_plan(problem), rounds=12)
             assert np.count_nonzero(limited.battery_grid_charge) == 12
-            limited = secure_full_charge(
-                problem, objective, empty_plan(problem), candidate_slots=1
-            )
+            limited = secure_full_charge(problem, objective, empty_plan(problem), candidate_slots=1)
             assert np.count_nonzero(limited.battery_grid_charge) == 12
             seed = empty_plan(problem)
             assert secure_full_charge(problem, objective, seed, rounds=0) is seed

@@ -172,10 +172,13 @@ class TestElecPriceEnergyCharts:
         self, mock_get, provider, sample_energycharts_json, fetch_fails: bool
     ) -> None:
         """Keep the container locked until the cached fetch has stopped touching shared state."""
+
         class PriceContainer(DataContainer[ElecPriceEnergyCharts]):
             """Isolate the container lock to the current test's event loop."""
 
-        get_ems().set_start_datetime(to_datetime("2024-12-11 00:00:00", in_timezone="Europe/Berlin"))
+        get_ems().set_start_datetime(
+            to_datetime("2024-12-11 00:00:00", in_timezone="Europe/Berlin")
+        )
         container = PriceContainer(providers=[provider])
         loop = asyncio.get_running_loop()
         fetch_started = asyncio.Event()
@@ -391,9 +394,9 @@ class TestElecPriceEnergyCharts:
                 start_datetime=last_original,
                 end_datetime=published_end,
             )
-            expected_index = response_index[response_index >= pd.Timestamp(last_original)].tz_convert(
-                "UTC"
-            )
+            expected_index = response_index[
+                response_index >= pd.Timestamp(last_original)
+            ].tz_convert("UTC")
             assert fetched.index.equals(expected_index)
             np.testing.assert_allclose(fetched.to_numpy(), 0.0002)
         else:
@@ -490,8 +493,9 @@ class TestElecPriceEnergyCharts:
             ) as raw_reads,
             patch.object(ElecPriceEnergyCharts, "key_to_array", return_value=np.full(48, 0.0001)),
             patch.object(provider, "_store_gross_series"),
-            patch.object(provider, "_resolution_seconds", wraps=provider._resolution_seconds)
-            as resolution,
+            patch.object(
+                provider, "_resolution_seconds", wraps=provider._resolution_seconds
+            ) as resolution,
             patch.object(provider, "_predict", side_effect=predict) as prediction,
         ):
             pandas.Timestamp.now.return_value = fixed_now
@@ -528,14 +532,16 @@ class TestElecPriceEnergyCharts:
             "unix_seconds": [],
             "price": [],
             "unit": "",
-            "deprecated": False
+            "deprecated": False,
         }
         mock_response = Mock()
         mock_response.status_code = 200
         mock_response.content = json.dumps(incomplete_data)
         mock_get.return_value = mock_response
         with caplog.at_level("WARNING"):
-            with pytest.raises(ValueError, match="No Energy-Charts electricity price data available"):
+            with pytest.raises(
+                ValueError, match="No Energy-Charts electricity price data available"
+            ):
                 await provider._update_data(force_update=True)
 
     @pytest.mark.asyncio
@@ -562,7 +568,9 @@ class TestElecPriceEnergyCharts:
             interval=to_duration("15 minutes"),
         )
         assert len(result) == provider.config.prediction.hours * 4
-        assert result.index.to_series().diff().dropna().dt.total_seconds().unique().tolist() == [900.0]
+        assert result.index.to_series().diff().dropna().dt.total_seconds().unique().tolist() == [
+            900.0
+        ]
 
     @pytest.mark.asyncio
     async def test_update_data_adds_fees(self, provider, elecfee_provider, config_eos):
@@ -604,7 +612,11 @@ class TestElecPriceEnergyCharts:
                         },
                         "consumption_percent_amt": {
                             "windows": [
-                                {"start_time": "00:00", "duration": "24 hours", "value": percent_amt},
+                                {
+                                    "start_time": "00:00",
+                                    "duration": "24 hours",
+                                    "value": percent_amt,
+                                },
                             ],
                         },
                     },
@@ -638,7 +650,7 @@ class TestElecPriceEnergyCharts:
         )
         raw_result_kwh = raw_result * 1000
 
-        slots_for_test = (0*4, 7*4, 15*4, 20*4)
+        slots_for_test = (0 * 4, 7 * 4, 15 * 4, 20 * 4)
         for slot in slots_for_test:
             assert raw_result_kwh.iloc[slot] == pytest.approx(0.1)
 
@@ -652,10 +664,14 @@ class TestElecPriceEnergyCharts:
 
         rate_amt = 1.0 + percent_amt / 100.0
         for idx, slot in enumerate(slots_for_test):
-            assert result_kwh.iloc[slot] == pytest.approx((raw_result_kwh.iloc[slot] + amt_kwh[idx]) * rate_amt)
+            assert result_kwh.iloc[slot] == pytest.approx(
+                (raw_result_kwh.iloc[slot] + amt_kwh[idx]) * rate_amt
+            )
 
     @pytest.mark.asyncio
-    async def test_update_data_applies_fees_to_predicted_tail(self, provider, elecfee_provider, config_eos):
+    async def test_update_data_applies_fees_to_predicted_tail(
+        self, provider, elecfee_provider, config_eos
+    ):
         """Predicted timestamps beyond the fetched data must still get fees applied.
 
         Regression test for a bug where the ETS/median-extrapolated tail of the
@@ -695,7 +711,11 @@ class TestElecPriceEnergyCharts:
                         },
                         "consumption_percent_amt": {
                             "windows": [
-                                {"start_time": "00:00", "duration": "24 hours", "value": percent_amt},
+                                {
+                                    "start_time": "00:00",
+                                    "duration": "24 hours",
+                                    "value": percent_amt,
+                                },
                             ],
                         },
                     },
@@ -858,7 +878,9 @@ class TestElecPriceEnergyCharts:
     @pytest.mark.asyncio
     @patch("requests.get")
     @patch("aeoz.core.cache.CacheFileStore")
-    async def test_cache_integration(self, mock_cache, mock_get, provider, sample_energycharts_json):
+    async def test_cache_integration(
+        self, mock_cache, mock_get, provider, sample_energycharts_json
+    ):
         """Test caching of 8-day electricity price data."""
         # Mock response object
         mock_response = Mock()
@@ -998,7 +1020,9 @@ class TestExtrapolationHistory:
         with (
             patch.object(ElecPriceEnergyCharts, "_request_forecast", return_value=prices),
             patch.object(
-                ElecPriceEnergyCharts, "_predict", side_effect=lambda history, slots, **_: np.zeros(slots)
+                ElecPriceEnergyCharts,
+                "_predict",
+                side_effect=lambda history, slots, **_: np.zeros(slots),
             ) as predict,
         ):
             await provider._update_data(force_update=True)
@@ -1039,7 +1063,9 @@ class TestMissingPrices:
         with (
             patch.object(ElecPriceEnergyCharts, "_request_forecast", return_value=prices),
             patch.object(
-                ElecPriceEnergyCharts, "_predict", side_effect=lambda history, slots, **_: np.zeros(slots)
+                ElecPriceEnergyCharts,
+                "_predict",
+                side_effect=lambda history, slots, **_: np.zeros(slots),
             ) as predict,
         ):
             await provider._update_data(force_update=True)
@@ -1076,7 +1102,9 @@ class TestSourceDoesNotAnswer:
             with (
                 patch.object(provider, "_request_forecast", side_effect=error) as request,
                 patch.object(
-                    provider_class, "_predict_ets", side_effect=lambda h, **kw: np.zeros(kw["hours"])
+                    provider_class,
+                    "_predict_ets",
+                    side_effect=lambda h, **kw: np.zeros(kw["hours"]),
                 ),
             ):
                 await provider.update_data(force_enable=True, **kwargs)

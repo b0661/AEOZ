@@ -73,7 +73,6 @@ def provider(config_eos):
 
 
 class TestFeedInTariffTibber:
-
     def test_provider_is_registered_and_used_for_direct_marketing(self, provider, config_eos):
         assert provider.enabled()
         assert "FeedInTariffTibber" in config_eos.feedintariff.provider
@@ -86,7 +85,9 @@ class TestFeedInTariffTibber:
         series = provider._parse_data(response)
 
         assert series.tolist() == pytest.approx([(0.10 + index / 100) / 1000 for index in range(8)])
-        assert series.index.to_series().diff().dropna().dt.total_seconds().unique().tolist() == [900.0]
+        assert series.index.to_series().diff().dropna().dt.total_seconds().unique().tolist() == [
+            900.0
+        ]
 
     @patch("requests.post")
     def test_request_is_strictly_quarter_hourly_and_requests_energy(
@@ -106,7 +107,9 @@ class TestFeedInTariffTibber:
         assert mock_post.call_args.kwargs["headers"]["Authorization"] == "Bearer token-123"
 
     @pytest.mark.asyncio
-    async def test_update_keeps_four_distinct_prices_per_hour(self, provider, quarter_hour_points, monkeypatch):
+    async def test_update_keeps_four_distinct_prices_per_hour(
+        self, provider, quarter_hour_points, monkeypatch
+    ):
         response = TibberGraphQLResponse.model_validate(_payload(quarter_hour_points))
         monkeypatch.setattr(provider, "_request_forecast", lambda **_: response)
 
@@ -173,7 +176,10 @@ class TestFeedInTariffTibber:
             await provider._update_data(force_update=True)
 
         start = to_datetime("2026-07-15T00:00:00+02:00", in_timezone="Europe/Berlin")
-        window: dict[str, Any] = {"start_datetime": start, "end_datetime": start + to_duration("3 hours")}
+        window: dict[str, Any] = {
+            "start_datetime": start,
+            "end_datetime": start + to_duration("3 hours"),
+        }
         raw = await provider.key_to_raw_series("feed_in_tariff_raw_wh", **window)
         gross = await provider.key_to_raw_series("feed_in_tariff_wh", **window)
         assert len(raw) == 12  # 8 published and 4 forecast slots

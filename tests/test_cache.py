@@ -131,6 +131,7 @@ class TestCacheUntilUpdateDecorators:
             @cache_energy_management
             def compute(value):
                 return value * factor
+
             return compute
 
         double = make_function(2)
@@ -893,7 +894,6 @@ class TestCacheFileDecorators:
         # force_update must win even though until_date comes first in the call.
         assert my_function(until_date=until, force_update=True) == "New result"  # type: ignore[call-arg]
 
-
     def test_call_time_control_parameters_apply_to_the_call_only(self, cache_file_store):
         """A force_update given once does not stick to later calls."""
         cache_file_store.clear(clear_all=True)
@@ -1207,7 +1207,6 @@ class TestFuncCodeHash:
 
         assert _get_func_code_hash(f) != _get_func_code_hash(g)
 
-
     @staticmethod
     def compile_function(source: str):
         """Compile ``def f`` from source, so compared functions share the qualified name."""
@@ -1225,9 +1224,15 @@ class TestFuncCodeHash:
             # Positional default
             ("def f(x, factor=5): return x * factor", "def f(x, factor=6): return x * factor"),
             # Keyword-only default
-            ("def f(x, *, factor=5): return x * factor", "def f(x, *, factor=6): return x * factor"),
+            (
+                "def f(x, *, factor=5): return x * factor",
+                "def f(x, *, factor=6): return x * factor",
+            ),
             # Constant in a nested function
-            ("def f(x): return list(map(lambda v: v + 1, x))", "def f(x): return list(map(lambda v: v + 2, x))"),
+            (
+                "def f(x): return list(map(lambda v: v + 1, x))",
+                "def f(x): return list(map(lambda v: v + 2, x))",
+            ),
         ],
     )
     def test_hash_distinguishes_functions(self, source_a, source_b):

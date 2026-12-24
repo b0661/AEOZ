@@ -244,9 +244,7 @@ class TestElecPriceResidualLoad:
             "2026-11-24 00:00:00", in_timezone="Europe/Berlin"
         )
 
-        with patch(
-            "aeoz.prediction.elecpriceresidualload.get_engine", return_value=StubEngine()
-        ):
+        with patch("aeoz.prediction.elecpriceresidualload.get_engine", return_value=StubEngine()):
             await provider._apply_model()
 
         stored = await provider.key_to_raw_series(
@@ -288,6 +286,7 @@ class TestResidualLoadEngine:
     def test_the_weather_refresh_takes_the_utc_date(self, tmp_path) -> None:
         # 00:30 in Berlin is still the day before in UTC, the zone of the weather request.
         local_now = pd.Timestamp("2026-01-10T00:30:00", tz="Europe/Berlin")
+
         def no_network(url: str, params: dict | None = None) -> bytes:
             raise AssertionError(f"no request expected: {url}")
 
@@ -410,7 +409,9 @@ class TestTailCurve:
         class Plateau:
             def predict(self, X: pd.DataFrame) -> np.ndarray:
                 # rises to 31 ct at 62 GW, then flat; a small hour term shows that the line ignores the hour
-                return 0.5 * np.minimum(X["resid_gw"].to_numpy(), 62.0) + 0.01 * X["hour"].to_numpy()
+                return (
+                    0.5 * np.minimum(X["resid_gw"].to_numpy(), 62.0) + 0.01 * X["hour"].to_numpy()
+                )
 
         curve = core.TailCurve(Plateau(), knee_gw=60.0, base=30.0, intercept=0.1, growth=0.1)
         assert (curve.knee_gw, curve.base, curve.intercept, curve.growth) == (60.0, 30.0, 0.1, 0.1)
@@ -458,7 +459,9 @@ class TestTailCurve:
         assert at(new, top) == pytest.approx(new.base * np.exp(new.intercept + new.growth * 40.0))
 
     @pytest.mark.parametrize("knee_quantile", [0.985, 0.95])
-    def test_tail_curve_is_monotone_and_never_below_the_tree(self, tail_inputs, knee_quantile: float) -> None:
+    def test_tail_curve_is_monotone_and_never_below_the_tree(
+        self, tail_inputs, knee_quantile: float
+    ) -> None:
         """Monotone in the residual load for every hour and weekday type; nowhere below the plain tree."""
         new = core.PriceCurve(tail_knee_quantile=knee_quantile).curve(tail_inputs, MONDAY)
         old = core.PriceCurve(tail_knee_quantile=None).curve(tail_inputs, MONDAY)
@@ -479,7 +482,9 @@ class TestTailCurve:
         assert core.tail_line(
             resid.iloc[:200], tail_inputs.price.iloc[:200], MONDAY, knee_q, base_q
         ) == (0.0, 0.0)
-        assert core.tail_line(resid.iloc[:0], tail_inputs.price.iloc[:0], MONDAY, knee_q, base_q) == (
+        assert core.tail_line(
+            resid.iloc[:0], tail_inputs.price.iloc[:0], MONDAY, knee_q, base_q
+        ) == (
             0.0,
             0.0,
         )
@@ -541,7 +546,9 @@ class TestTailCurve:
         above = (resid_gw > tail_curve.knee_gw).to_numpy()
         assert below.any()
         assert above.any()
-        np.testing.assert_array_equal(fc_tail.point.to_numpy()[below], fc_plain.point.to_numpy()[below])
+        np.testing.assert_array_equal(
+            fc_tail.point.to_numpy()[below], fc_plain.point.to_numpy()[below]
+        )
         assert (fc_tail.point.to_numpy()[above] >= fc_plain.point.to_numpy()[above]).all()
         # the error records stay consistent: forecast minus the curve at the forecast residual load is the damped offset
         delta = fc_tail.point - with_tail.price_from_resid(tail_inputs, day, fc_tail.resid_hat)
@@ -622,7 +629,8 @@ class TestLoadCorrection:
             rows = corrected["n"] == n
             assert rows.any()
             np.testing.assert_allclose(
-                (corrected.loc[rows, "load_mw"] - base.loc[rows, "load_mw"]).to_numpy(), weight * 2000.0
+                (corrected.loc[rows, "load_mw"] - base.loc[rows, "load_mw"]).to_numpy(),
+                weight * 2000.0,
             )
             np.testing.assert_allclose(
                 (corrected.loc[rows, "resid_mw"] - base.loc[rows, "resid_mw"]).to_numpy(),
@@ -651,7 +659,9 @@ class TestLoadCorrection:
         """The reference error is limited to the configured bound in both directions."""
         stage_a = _load_stage_a()
         assert stage_a.load_error(_load_knowledge(20000.0), LOAD_MONTH) == core.LOAD_ERROR_LIMIT_MW
-        assert stage_a.load_error(_load_knowledge(-20000.0), LOAD_MONTH) == -core.LOAD_ERROR_LIMIT_MW
+        assert (
+            stage_a.load_error(_load_knowledge(-20000.0), LOAD_MONTH) == -core.LOAD_ERROR_LIMIT_MW
+        )
         forecast = stage_a.predict(_load_knowledge(20000.0), month=LOAD_MONTH)
         rows = forecast["n"] == 3
         np.testing.assert_allclose(
@@ -763,9 +773,7 @@ class TestPriceBasisMigration:
         )
         raw_issue = to_datetime("2026-11-24T13:00:00+01:00", in_timezone="Europe/Berlin")
         day = raw_issue.date()
-        quantile_days = [
-            core.local_day_hours(day + Duration(days=n)) for n in core.TARGET_DAYS
-        ]
+        quantile_days = [core.local_day_hours(day + Duration(days=n)) for n in core.TARGET_DAYS]
         hrs = quantile_days[0].append(quantile_days[1:])
         price = pd.Series(10.0, index=hrs)
         forecast = core.DayForecast(day, price, price, 0.0, 24)
@@ -991,9 +999,7 @@ class TestAnchorFromNormalHours:
         day = to_datetime("2025-05-30", in_timezone=core.TZ_LOCAL).date()
         curve = core.PriceCurve()
         meas = tail_inputs.meas
-        start = core.local_midnight_utc(
-            core.week_start(day) - Duration(days=7 * core.CURVE_WEEKS)
-        )
+        start = core.local_midnight_utc(core.week_start(day) - Duration(days=7 * core.CURVE_WEEKS))
         cutoff = core.issue_time(core.week_start(day))
         known = meas[np.asarray(core.measurement_available_at(meas.index) <= cutoff)]
         window = known[known.index >= start]
@@ -1002,7 +1008,9 @@ class TestAnchorFromNormalHours:
         assert curve.anchor_threshold(tail_inputs, day) == pytest.approx(
             float(np.quantile(resid.to_numpy(), core.ANCHOR_NORMAL_QUANTILE)), abs=1e-9
         )
-        assert core.PriceCurve(anchor_normal_quantile=None).anchor_threshold(tail_inputs, day) is None
+        assert (
+            core.PriceCurve(anchor_normal_quantile=None).anchor_threshold(tail_inputs, day) is None
+        )
         # no curve for the week (no history): no threshold
         empty = core.Inputs(
             price=tail_inputs.price.iloc[:0], meas=tail_inputs.meas.iloc[:0], weather={}
@@ -1042,7 +1050,9 @@ class TestAnchorFromNormalHours:
         pd.testing.assert_series_equal(fc.point, old.point)
         assert fc.offset == old.offset
         on = core.forecast_day(tail_inputs, knowledge, stage_a, core.PriceCurve())
-        assert on.threshold_mw == pytest.approx(core.PriceCurve().anchor_threshold(tail_inputs, day))
+        assert on.threshold_mw == pytest.approx(
+            core.PriceCurve().anchor_threshold(tail_inputs, day)
+        )
         assert on.offset == fc.offset  # ``offset`` keeps its meaning: all D+1 hours
 
     def test_anchor_with_only_normal_hours_has_one_offset(self) -> None:
@@ -1091,8 +1101,7 @@ class TestAnchorFromNormalHours:
 
     @pytest.mark.parametrize(("normal_hours", "expect_offset"), [(5, 0.0), (6, 2.0)])
     def test_fewer_than_six_normal_hours_give_a_zero_normal_offset(
-        self,
-        normal_hours: int, expect_offset: float
+        self, normal_hours: int, expect_offset: float
     ) -> None:
         """With fewer than ``ANCHOR_NORMAL_MIN_HOURS`` normal D+1 hours the normal offset is 0.0."""
         resid = np.concatenate([np.full(normal_hours, 40.0), np.full(24 - normal_hours, 60.0)])
@@ -1109,7 +1118,9 @@ class TestAnchorFromNormalHours:
         k, frame, base, d1 = _anchor_case(np.full(24, 40.0), diff)
         price = k.price.copy()
         price.loc[d1.index[:6]] = np.nan
-        fc = core.anchor_forecast(replace(k, price=price), frame, base, d1, threshold_mw=THRESHOLD_MW)
+        fc = core.anchor_forecast(
+            replace(k, price=price), frame, base, d1, threshold_mw=THRESHOLD_MW
+        )
         assert fc.anchor_hours == 18
         assert fc.offset == fc.offset_normal == 0.0
         np.testing.assert_array_equal(fc.point.to_numpy(), base.to_numpy())
@@ -1117,7 +1128,9 @@ class TestAnchorFromNormalHours:
     def test_error_record_matches_the_hourly_adjustment(self) -> None:
         """The record of price errors uses the hourly adjustment: ``e_p = actual - curve(actual load) - adjustment``."""
         inputs = _anchor_inputs()
-        inputs.meas.loc[:, "load_mw"] = 38_000.0 + 12_000.0 * np.sin(np.arange(len(inputs.meas)) / 5.0)
+        inputs.meas.loc[:, "load_mw"] = 38_000.0 + 12_000.0 * np.sin(
+            np.arange(len(inputs.meas)) / 5.0
+        )
         inputs.price.loc[:] = 8.0 + 0.2 * np.maximum(inputs.meas["load_mw"] / 1000.0 - 30.0, 0.0)
         knowledge = core.build_knowledge(inputs, ANCHOR_DAY)
         stage_a = _StubStageA(ANCHOR_DAY)
@@ -1138,7 +1151,9 @@ class TestAnchorFromNormalHours:
         assert rec is not None
         idx = fc.point.index
         actual = inputs.meas.reindex(idx)
-        act_resid = actual["load_mw"] - actual["wind_on_mw"] - actual["wind_off_mw"] - actual["pv_mw"]
+        act_resid = (
+            actual["load_mw"] - actual["wind_on_mw"] - actual["wind_off_mw"] - actual["pv_mw"]
+        )
         expected = (
             inputs.price.reindex(idx)
             - curve.price_from_resid(inputs, ANCHOR_DAY, act_resid)
@@ -1146,6 +1161,7 @@ class TestAnchorFromNormalHours:
         )
         got = np.concatenate([rec["n"][str(n)]["e_p"] for n in core.TARGET_DAYS])
         np.testing.assert_allclose(got, expected.to_numpy(), atol=1e-9)
+
 
 def test_a_month_is_available_once_all_its_models_are_trained(monkeypatch) -> None:
     """A forecast during the training keeps using the previous month."""

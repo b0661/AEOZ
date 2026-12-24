@@ -249,8 +249,7 @@ class TestVehicleValueSteps:
     @pytest.mark.parametrize("deadline", [None, 3])
     @pytest.mark.parametrize("seed", [1, 2, 3])
     def test_vehicle_with_value_steps_and_battery_finds_the_optimum(
-        self,
-        seed: int, deadline: Optional[int]
+        self, seed: int, deadline: Optional[int]
     ) -> None:
         """A battery with four and a vehicle with three actions in 4 slots: 12^4 plans."""
         slots = 4
@@ -293,7 +292,9 @@ class TestVehicleValueSteps:
         assert found == pytest.approx(optimum, abs=1e-3)
 
     @pytest.mark.parametrize("deadline", [None, 3])
-    def test_the_bounds_of_the_value_steps_are_states_of_the_grid(self, deadline: Optional[int]) -> None:
+    def test_the_bounds_of_the_value_steps_are_states_of_the_grid(
+        self, deadline: Optional[int]
+    ) -> None:
         """On a coarse grid the value is exact: energy is charged up to the step, not beyond it."""
         slots = 4
         spec = sc.Vehicle(100000.0, 50.0, 10000.0, 0, 100, 50.0)

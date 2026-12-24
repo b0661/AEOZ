@@ -286,9 +286,7 @@ def test_reserve_targets_of_a_run(config_eos: ConfigEOS):
     battery = _battery(optimization, _parameters(WINTER_PRICES, reserve_soc_percentage=40))
     targets = optimization._battery_reserve_targets(battery)
     assert targets is not None
-    assert [slot for slot, floor in enumerate(targets.floor_percent) if floor] == list(
-        range(6, 22)
-    )
+    assert [slot for slot, floor in enumerate(targets.floor_percent) if floor] == list(range(6, 22))
 
     # A window outside the horizon: no reserve in this run.
     outside = {"windows": [{"start_time": "06:00", "duration": "1 hour", "date": "2027-01-01"}]}
@@ -311,9 +309,7 @@ def test_window_values_alone_enable_the_reserve_of_a_run(config_eos: ConfigEOS):
             {"start_time": "17:00", "duration": "2 hours"},
         ]
     }
-    battery = _battery(
-        optimization, _parameters(WINTER_PRICES, reserve_soc_time_windows=windows)
-    )
+    battery = _battery(optimization, _parameters(WINTER_PRICES, reserve_soc_time_windows=windows))
     targets = optimization._battery_reserve_targets(battery)
     assert targets is not None
     # Only the window with a value has a reserve.

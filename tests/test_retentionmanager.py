@@ -252,8 +252,14 @@ class TestRetentionManager:
         manager.register("job1", MagicMock(), interval_attr="k")
         summary = manager._jobs["job1"].summary()
         assert set(summary.keys()) == {
-            "name", "interval_attr", "interval_s", "last_run_at",
-            "last_duration_s", "last_error", "run_count", "is_running",
+            "name",
+            "interval_attr",
+            "interval_s",
+            "last_run_at",
+            "last_duration_s",
+            "last_error",
+            "run_count",
+            "is_running",
         }
 
     def test_summary_interval_s_reflects_config(self) -> None:
@@ -481,10 +487,10 @@ class TestRetentionManager:
         await manager.tick()
         await asyncio.sleep(0)  # yield so ensure_future tasks are scheduled
         await asyncio.sleep(0)  # second yield ensures tasks have started
-        assert finished == []        # job still blocked
+        assert finished == []  # job still blocked
         barrier.set()
         await manager.shutdown()
-        assert finished == [True]    # job completed before shutdown returned
+        assert finished == [True]  # job completed before shutdown returned
 
     @pytest.mark.asyncio
     async def test_shutdown_waits_for_multiple_in_flight_tasks(self) -> None:

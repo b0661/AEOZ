@@ -60,9 +60,11 @@ async def test_update_data_resolves_tz_and_sets_power(pvforecast_instance):
         "timezone": "Europe/Berlin",
         "watts": {"2025-01-01 12:00:00": 1200.0, "2025-01-01 13:00:00": 1500.0},
     }
-    with patch.object(pvforecast_instance, "_request_forecast", return_value=body), \
-         patch.object(PVForecastForecastSolar, "update_value") as mock_update, \
-         patch.object(PVForecastForecastSolar, "delete_by_datetime") as mock_delete:
+    with (
+        patch.object(pvforecast_instance, "_request_forecast", return_value=body),
+        patch.object(PVForecastForecastSolar, "update_value") as mock_update,
+        patch.object(PVForecastForecastSolar, "delete_by_datetime") as mock_delete,
+    ):
         await pvforecast_instance._update_data()
 
         assert mock_update.call_count == 2

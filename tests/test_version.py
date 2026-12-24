@@ -64,12 +64,11 @@ def guard_version_date_file():
             )
     else:
         if before_content is not None:
-            pytest.fail(
-                f"Test deleted VERSION_DATE_FILE: {VERSION_DATE_FILE}"
-            )
+            pytest.fail(f"Test deleted VERSION_DATE_FILE: {VERSION_DATE_FILE}")
 
 
 # --- Git helpers ---
+
 
 def get_git_tracked_files(repo_path: Path) -> Optional[set[Path]]:
     """Get set of all files tracked by git in the repository.
@@ -78,11 +77,7 @@ def get_git_tracked_files(repo_path: Path) -> Optional[set[Path]]:
     """
     try:
         result = subprocess.run(
-            ["git", "ls-files"],
-            cwd=repo_path,
-            capture_output=True,
-            text=True,
-            check=True
+            ["git", "ls-files"], cwd=repo_path, capture_output=True, text=True, check=True
         )
         # Convert relative paths to absolute paths
         tracked_files = {
@@ -98,12 +93,7 @@ def get_git_tracked_files(repo_path: Path) -> Optional[set[Path]]:
 def is_git_repository(path: Path) -> bool:
     """Check if path is inside a git repository."""
     try:
-        subprocess.run(
-            ["git", "rev-parse", "--git-dir"],
-            cwd=path,
-            capture_output=True,
-            check=True
-        )
+        subprocess.run(["git", "rev-parse", "--git-dir"], cwd=path, capture_output=True, check=True)
         return True
     except (subprocess.CalledProcessError, FileNotFoundError):
         return False
@@ -117,7 +107,7 @@ def get_git_root(path: Path) -> Optional[Path]:
             cwd=path,
             capture_output=True,
             text=True,
-            check=True
+            check=True,
         )
         return Path(result.stdout.strip())
     except (subprocess.CalledProcessError, FileNotFoundError):
@@ -125,8 +115,7 @@ def get_git_root(path: Path) -> Optional[Path]:
 
 
 def check_files_in_git(
-    files: list[Path],
-    base_path: Optional[Path] = None
+    files: list[Path], base_path: Optional[Path] = None
 ) -> tuple[list[Path], list[Path]]:
     """Check which files are tracked by git.
 
@@ -169,7 +158,9 @@ def write_file(path: Path, content: str):
     path.write_text(content, encoding="utf-8")
     return path
 
+
 # -- Test version calculation ---
+
 
 def test_version_date_hash() -> None:
     """Test which files are used for version hash calculation."""
@@ -180,7 +171,7 @@ def test_version_date_hash() -> None:
         paths=watched_paths,
         allowed_suffixes=ALLOWED_SUFFIXES,
         excluded_dir_patterns=EXCLUDED_DIR_PATTERNS,
-        excluded_files=EXCLUDED_FILES
+        excluded_files=EXCLUDED_FILES,
     )
 
     files = collect_files(config)
@@ -192,9 +183,9 @@ def test_version_date_hash() -> None:
     untracked_files: list[Path] = untracked
 
     if untracked_files:
-        error_msg = f"\n{'='*60}"
+        error_msg = f"\n{'=' * 60}"
         error_msg += "Version Hash Inspection"
-        error_msg += f"{'='*60}\n"
+        error_msg += f"{'=' * 60}\n"
         error_msg += f"Hash: {hash_digest}"
         error_msg += f"Based on {len(files)} files:\n"
 
@@ -224,7 +215,7 @@ def test_version_date_hash() -> None:
             except ValueError:
                 error_msg += f"  {i:3d}. {file_path}\n"
 
-        error_msg += f"\n{'='*60}\n"
+        error_msg += f"\n{'=' * 60}\n"
 
         pytest.fail(error_msg)
 
@@ -317,7 +308,7 @@ def test_version_dev_precision_8(monkeypatch):
 
     # Compute expected suffix using the same logic as _version_calculate
     hash_value = int(fake_hash, 16)
-    expected_hash_digits = str(hash_value % (10 ** 8)).zfill(8)
+    expected_hash_digits = str(hash_value % (10**8)).zfill(8)
 
     expected_date_digits = to_datetime(fake_date, in_timezone="UTC", as_string="YYMMDDHH")
 
@@ -343,7 +334,7 @@ def test_version_dev_precision_8_different_hash(monkeypatch):
 
     # Compute expected suffix using the same logic as _version_calculate
     hash_value = int(fake_hash, 16)
-    expected_hash_digits = str(hash_value % (10 ** 8)).zfill(8)
+    expected_hash_digits = str(hash_value % (10**8)).zfill(8)
 
     expected_date_digits = to_datetime(fake_date, in_timezone="UTC", as_string="YYMMDDHH")
 
@@ -355,14 +346,10 @@ def test_version_dev_precision_8_different_hash(monkeypatch):
     assert result == expected
 
 
-
 # --- 1️⃣ Test get_version.py ---
 def test_get_version_prints_non_empty():
     result = subprocess.run(
-        [sys.executable, str(GET_VERSION_SCRIPT)],
-        capture_output=True,
-        text=True,
-        check=True
+        [sys.executable, str(GET_VERSION_SCRIPT)], capture_output=True, text=True, check=True
     )
     version = result.stdout.strip()
     assert version, "get_version.py should print a non-empty version"
@@ -407,7 +394,7 @@ def test_update_version_multiple_formats(tmp_path):
 
     subprocess.run(
         [sys.executable, str(UPDATE_SCRIPT), new_version] + [str(f.resolve()) for f in files],
-        check=True
+        check=True,
     )
 
     # Verify updates
@@ -440,7 +427,9 @@ class TestWriteVersionDate:
 
     def test_same_hour_is_not_written(self, update_version: ModuleType, tmp_path: Path) -> None:
         """A date in the same hour gives the same dev version, so the file stays as it is."""
-        date_file = write_file(tmp_path / "_version_date.py", 'VERSION_DATE = "2026-11-12T14:00:00Z"\n')
+        date_file = write_file(
+            tmp_path / "_version_date.py", 'VERSION_DATE = "2026-11-12T14:00:00Z"\n'
+        )
 
         written = update_version.write_version_date(to_datetime("2026-11-12T14:59:59Z"), date_file)
 
@@ -451,7 +440,9 @@ class TestWriteVersionDate:
         self, update_version: ModuleType, tmp_path: Path
     ) -> None:
         """A stored date in the same hour but not in the Z format is rewritten in the Z format."""
-        date_file = write_file(tmp_path / "_version_date.py", 'VERSION_DATE = "2026-11-12T14:00:00+00:00"\n')
+        date_file = write_file(
+            tmp_path / "_version_date.py", 'VERSION_DATE = "2026-11-12T14:00:00+00:00"\n'
+        )
 
         written = update_version.write_version_date(to_datetime("2026-11-12T14:59:59Z"), date_file)
 
@@ -460,7 +451,9 @@ class TestWriteVersionDate:
 
     def test_other_hour_is_written(self, update_version: ModuleType, tmp_path: Path) -> None:
         """A date in another hour replaces the stored date."""
-        date_file = write_file(tmp_path / "_version_date.py", 'VERSION_DATE = "2026-02-24T16:58:00Z"\n')
+        date_file = write_file(
+            tmp_path / "_version_date.py", 'VERSION_DATE = "2026-02-24T16:58:00Z"\n'
+        )
 
         written = update_version.write_version_date(to_datetime("2026-11-12T15:00:00Z"), date_file)
 
@@ -553,7 +546,7 @@ def test_bump_dev_version_appends_dev(tmp_path):
         [sys.executable, str(BUMP_DEV_SCRIPT), str(version_file.resolve())],
         capture_output=True,
         text=True,
-        check=True
+        check=True,
     )
     new_version = result.stdout.strip()
     assert new_version == "0.2.0.dev"
@@ -581,21 +574,37 @@ def test_workflow_git(tmp_path):
 
     # --- Step 2: Update files ---
     subprocess.run(
-        [sys.executable, str(UPDATE_SCRIPT), new_version, str(config_file.resolve()), str(version_file.resolve())],
+        [
+            sys.executable,
+            str(UPDATE_SCRIPT),
+            new_version,
+            str(config_file.resolve()),
+            str(version_file.resolve()),
+        ],
         cwd=tmp_path,
-        check=True
+        check=True,
     )
 
     # --- Step 3: Commit updated files if needed ---
-    subprocess.run(["git", "add", str(config_file.resolve()), str(version_file.resolve())], cwd=tmp_path, check=True)
+    subprocess.run(
+        ["git", "add", str(config_file.resolve()), str(version_file.resolve())],
+        cwd=tmp_path,
+        check=True,
+    )
     diff_result = subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=tmp_path)
     assert diff_result.returncode == 1, "There should be staged changes to commit"
-    subprocess.run(["git", "commit", "-m", f"chore: bump version to {new_version}"], cwd=tmp_path, check=True)
+    subprocess.run(
+        ["git", "commit", "-m", f"chore: bump version to {new_version}"], cwd=tmp_path, check=True
+    )
 
     # --- Step 4: Tag version ---
     tag_name = f"v{new_version}"
-    subprocess.run(["git", "tag", "-a", tag_name, "-m", f"Release {new_version}"], cwd=tmp_path, check=True)
-    tags = subprocess.run(["git", "tag"], cwd=tmp_path, capture_output=True, text=True, check=True).stdout
+    subprocess.run(
+        ["git", "tag", "-a", tag_name, "-m", f"Release {new_version}"], cwd=tmp_path, check=True
+    )
+    tags = subprocess.run(
+        ["git", "tag"], cwd=tmp_path, capture_output=True, text=True, check=True
+    ).stdout
     assert tag_name in tags
 
     # --- Step 5: Bump dev version ---
@@ -604,7 +613,7 @@ def test_workflow_git(tmp_path):
         cwd=tmp_path,
         capture_output=True,
         text=True,
-        check=True
+        check=True,
     )
     dev_version = result.stdout.strip()
     assert dev_version.endswith(".dev")

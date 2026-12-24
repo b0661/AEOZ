@@ -103,7 +103,13 @@ class TestAgentCommit:
             [sys.executable, "-m", "pre_commit", "run", "--files", "a.py"]
         ]
         assert run.commands[-1] == [
-            "git", "-c", "core.hooksPath=/dev/null", "commit", "-q", "-F", str(workdir / "msg.txt")
+            "git",
+            "-c",
+            "core.hooksPath=/dev/null",
+            "commit",
+            "-q",
+            "-F",
+            str(workdir / "msg.txt"),
         ]
 
     def test_failing_hooks_stop_the_commit(self, workdir: Path) -> None:

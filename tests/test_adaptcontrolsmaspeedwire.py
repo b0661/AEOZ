@@ -10,8 +10,9 @@ from aeoz.adapter.controllers.sma.smaspeedwire import (
 )
 
 
-def make_packet(records: bytes, *, susy_id: int = 270, serial: int = 258,
-                ticker: int = 3_451_005) -> bytes:
+def make_packet(
+    records: bytes, *, susy_id: int = 270, serial: int = 258, ticker: int = 3_451_005
+) -> bytes:
     """Build a synthetic documented Speedwire tag envelope."""
     protocol_payload = (
         struct.pack(">H", ENERGY_METER_PROTOCOL_ID)
@@ -33,9 +34,7 @@ def record(channel: int, index: int, kind: int, tariff: int, value: int) -> byte
 class TestDecodeDatagram(unittest.TestCase):
     def test_power_import_and_export(self) -> None:
         packet = make_packet(
-            record(0, 1, 4, 0, 2350)
-            + record(0, 2, 4, 0, 0)
-            + record(0, 21, 4, 0, 1600)
+            record(0, 1, 4, 0, 2350) + record(0, 2, 4, 0, 0) + record(0, 21, 4, 0, 1600)
         )
         result = decode_datagram(packet, source_ip="192.0.2.10")
         values = result.by_name()
@@ -55,10 +54,7 @@ class TestDecodeDatagram(unittest.TestCase):
         self.assertEqual(result.by_name()["active_power_import_energy"].unit, "kWh")
 
     def test_current_and_voltage_scaling(self) -> None:
-        packet = make_packet(
-            record(0, 31, 4, 0, 12_345)
-            + record(0, 32, 4, 0, 230_100)
-        )
+        packet = make_packet(record(0, 31, 4, 0, 12_345) + record(0, 32, 4, 0, 230_100))
         values = decode_datagram(packet).by_name()
         self.assertEqual(values["l1_current"].value, 12.345)
         self.assertEqual(values["l1_voltage"].value, 230.1)

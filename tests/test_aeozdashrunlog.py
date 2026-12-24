@@ -25,7 +25,9 @@ from aeoz.core.emsrunlog import (
 from aeoz.utils.datetimeutil import to_datetime
 
 
-def _log(*issues: RunIssue, mode: EnergyManagementMode = EnergyManagementMode.OPTIMIZATION) -> RunLog:
+def _log(
+    *issues: RunIssue, mode: EnergyManagementMode = EnergyManagementMode.OPTIMIZATION
+) -> RunLog:
     return RunLog(
         mode=mode,
         algorithm="GENETIC" if mode == EnergyManagementMode.OPTIMIZATION else None,
@@ -73,7 +75,9 @@ def _section(page: BeautifulSoup, title: str) -> Any:
 
 
 def _html(log: Optional[RunLog], error: Optional[str] = None, **kwargs: Any) -> str:
-    return to_xml(runlog.RunLogCard(log, error, open=kwargs.pop("open", False), timezone="UTC", **kwargs))
+    return to_xml(
+        runlog.RunLogCard(log, error, open=kwargs.pop("open", False), timezone="UTC", **kwargs)
+    )
 
 
 class TestRunLogCard:
@@ -151,7 +155,11 @@ class TestRunLogCard:
         complete = BeautifulSoup(_html(log), "html.parser")
         assert "Forecast Coverage" in complete.get_text()
         assert not _section(complete, "Forecast Coverage").has_attr("open")
-        log.forecast_coverage = [coverage("load", 4), coverage("pv_forecast", 2), coverage("elec_price", 0)]
+        log.forecast_coverage = [
+            coverage("load", 4),
+            coverage("pv_forecast", 2),
+            coverage("elec_price", 0),
+        ]
         page = BeautifulSoup(_html(log), "html.parser")
         assert _section(page, "Forecast Coverage").has_attr("open")
         text = page.get_text()

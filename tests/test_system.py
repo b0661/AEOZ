@@ -18,7 +18,6 @@ FILE_TESTDATA_EOSSERVER_CONFIG_1 = DIR_TESTDATA.joinpath("eosserver_config_1.jso
 
 
 class TestSystem:
-
     def test_prediction_brightsky(self, server_setup_for_class, is_system_test, is_in_test_dir):
         """Test weather prediction by BrightSky."""
         server = server_setup_for_class["server"]
@@ -33,17 +32,23 @@ class TestSystem:
         # Assure we are working in test environment
         assert is_in_test_dir(config_folder_path, eos_dir)
 
-        result = requests.put(f"{server}/v1/config/weather/provider", json="BrightSky", timeout=REQUEST_TIMEOUT)
+        result = requests.put(
+            f"{server}/v1/config/weather/provider", json="BrightSky", timeout=REQUEST_TIMEOUT
+        )
         assert result.status_code == HTTPStatus.OK
 
         # Assure prediction is enabled
-        result = requests.get(f"{server}/v1/prediction/providers?enabled=true", timeout=REQUEST_TIMEOUT)
+        result = requests.get(
+            f"{server}/v1/prediction/providers?enabled=true", timeout=REQUEST_TIMEOUT
+        )
         assert result.status_code == HTTPStatus.OK
         providers = result.json()
         assert "BrightSky" in providers
 
         if is_system_test:
-            result = requests.post(f"{server}/v1/prediction/update/BrightSky", timeout=REQUEST_TIMEOUT)
+            result = requests.post(
+                f"{server}/v1/prediction/update/BrightSky", timeout=REQUEST_TIMEOUT
+            )
             assert result.status_code == HTTPStatus.OK
 
             result = requests.get(
@@ -67,17 +72,23 @@ class TestSystem:
         server = server_setup_for_class["server"]
         eos_dir = server_setup_for_class["eos_dir"]
 
-        result = requests.put(f"{server}/v1/config/weather/provider", json="ClearOutside", timeout=REQUEST_TIMEOUT)
+        result = requests.put(
+            f"{server}/v1/config/weather/provider", json="ClearOutside", timeout=REQUEST_TIMEOUT
+        )
         assert result.status_code == HTTPStatus.OK
 
         # Assure prediction is enabled
-        result = requests.get(f"{server}/v1/prediction/providers?enabled=true", timeout=REQUEST_TIMEOUT)
+        result = requests.get(
+            f"{server}/v1/prediction/providers?enabled=true", timeout=REQUEST_TIMEOUT
+        )
         assert result.status_code == HTTPStatus.OK
         providers = result.json()
         assert "ClearOutside" in providers
 
         if is_system_test:
-            result = requests.post(f"{server}/v1/prediction/update/ClearOutside", timeout=REQUEST_TIMEOUT)
+            result = requests.post(
+                f"{server}/v1/prediction/update/ClearOutside", timeout=REQUEST_TIMEOUT
+            )
             assert result.status_code == HTTPStatus.OK, f"Failed: {result.headers} {result.text}"
 
             result = requests.get(
@@ -109,13 +120,17 @@ class TestSystem:
         assert result.status_code == HTTPStatus.OK
 
         # Assure prediction is enabled
-        result = requests.get(f"{server}/v1/prediction/providers?enabled=true", timeout=REQUEST_TIMEOUT)
+        result = requests.get(
+            f"{server}/v1/prediction/providers?enabled=true", timeout=REQUEST_TIMEOUT
+        )
         assert result.status_code == HTTPStatus.OK
         providers = result.json()
         assert "PVForecastAkkudoktor" in providers
 
         if is_system_test:
-            result = requests.post(f"{server}/v1/prediction/update/PVForecastAkkudoktor", timeout=REQUEST_TIMEOUT)
+            result = requests.post(
+                f"{server}/v1/prediction/update/PVForecastAkkudoktor", timeout=REQUEST_TIMEOUT
+            )
             assert result.status_code == HTTPStatus.OK, f"Failed: {result.headers} {result.text}"
 
             result = requests.get(
@@ -147,13 +162,17 @@ class TestSystem:
         assert result.status_code == HTTPStatus.OK
 
         # Assure prediction is enabled
-        result = requests.get(f"{server}/v1/prediction/providers?enabled=true", timeout=REQUEST_TIMEOUT)
+        result = requests.get(
+            f"{server}/v1/prediction/providers?enabled=true", timeout=REQUEST_TIMEOUT
+        )
         assert result.status_code == HTTPStatus.OK
         providers = result.json()
         assert "ElecPriceAkkudoktor" in providers
 
         if is_system_test:
-            result = requests.post(f"{server}/v1/prediction/update/ElecPriceAkkudoktor", timeout=REQUEST_TIMEOUT)
+            result = requests.post(
+                f"{server}/v1/prediction/update/ElecPriceAkkudoktor", timeout=REQUEST_TIMEOUT
+            )
             assert result.status_code == HTTPStatus.OK
 
             result = requests.get(
@@ -177,17 +196,23 @@ class TestSystem:
         server = server_setup_for_class["server"]
         eos_dir = server_setup_for_class["eos_dir"]
 
-        result = requests.put(f"{server}/v1/config/load/provider", json="LoadAkkudoktor", timeout=REQUEST_TIMEOUT)
+        result = requests.put(
+            f"{server}/v1/config/load/provider", json="LoadAkkudoktor", timeout=REQUEST_TIMEOUT
+        )
         assert result.status_code == HTTPStatus.OK
 
         # Assure prediction is enabled
-        result = requests.get(f"{server}/v1/prediction/providers?enabled=true", timeout=REQUEST_TIMEOUT)
+        result = requests.get(
+            f"{server}/v1/prediction/providers?enabled=true", timeout=REQUEST_TIMEOUT
+        )
         assert result.status_code == HTTPStatus.OK
         providers = result.json()
         assert "LoadAkkudoktor" in providers
 
         if is_system_test:
-            result = requests.post(f"{server}/v1/prediction/update/LoadAkkudoktor", timeout=REQUEST_TIMEOUT)
+            result = requests.post(
+                f"{server}/v1/prediction/update/LoadAkkudoktor", timeout=REQUEST_TIMEOUT
+            )
             assert result.status_code == HTTPStatus.OK
 
             result = requests.get(
@@ -219,7 +244,9 @@ class TestSystem:
         assert result.status_code == HTTPStatus.OK
 
         # Assure prediction is enabled
-        result = requests.get(f"{server}/v1/prediction/providers?enabled=true", timeout=REQUEST_TIMEOUT)
+        result = requests.get(
+            f"{server}/v1/prediction/providers?enabled=true", timeout=REQUEST_TIMEOUT
+        )
         assert result.status_code == HTTPStatus.OK
         providers = result.json()
         assert "ElecPriceImport" in providers
@@ -318,7 +345,9 @@ class TestSystem:
             },
             timeout=REQUEST_TIMEOUT,
         )
-        assert result.status_code == HTTPStatus.OK, f"Failed to PUT string float value: {result.text}"
+        assert result.status_code == HTTPStatus.OK, (
+            f"Failed to PUT string float value: {result.text}"
+        )
 
         # Non-numeric string value must be rejected
         result = requests.put(
@@ -459,7 +488,9 @@ class TestSystem:
             "tz": "UTC",
             "datetime_columns": [],
         }
-        result = requests.put(f"{server}/v1/measurement/dataframe", json=dataframe_payload, timeout=REQUEST_TIMEOUT)
+        result = requests.put(
+            f"{server}/v1/measurement/dataframe", json=dataframe_payload, timeout=REQUEST_TIMEOUT
+        )
         assert result.status_code == HTTPStatus.OK, f"Failed to PUT dataframe: {result.text}"
 
         # Verify data was loaded for both columns
@@ -486,7 +517,11 @@ class TestSystem:
             "tz": "UTC",
             "datetime_columns": [],
         }
-        result = requests.put(f"{server}/v1/measurement/dataframe", json=invalid_dataframe_payload, timeout=REQUEST_TIMEOUT)
+        result = requests.put(
+            f"{server}/v1/measurement/dataframe",
+            json=invalid_dataframe_payload,
+            timeout=REQUEST_TIMEOUT,
+        )
         assert result.status_code == HTTPStatus.UNPROCESSABLE_ENTITY, (
             f"Expected 422 for inconsistent dataframe columns, got {result.status_code}"
         )
@@ -505,7 +540,9 @@ class TestSystem:
             "load1_emr": [60.5, 55.3],
             "pv2_emr": [150.8, 175.2],
         }
-        result = requests.put(f"{server}/v1/measurement/data", json=data_payload, timeout=REQUEST_TIMEOUT)
+        result = requests.put(
+            f"{server}/v1/measurement/data", json=data_payload, timeout=REQUEST_TIMEOUT
+        )
         assert result.status_code == HTTPStatus.OK, f"Failed to PUT data dict: {result.text}"
 
         # Verify all three keys received the values
@@ -566,19 +603,31 @@ class TestSystem:
                     "load1_emr_kwh",
                     "load2_emr_kwh",
                 ],
-            }
+            },
         }
 
         result = requests.put(f"{server}/v1/config", json=config, timeout=REQUEST_TIMEOUT)
         assert result.status_code == HTTPStatus.OK
 
-        result = requests.delete(f"{server}/v1/measurement/range", params={"key": "pv1_emr_kwh"}, timeout=REQUEST_TIMEOUT)
+        result = requests.delete(
+            f"{server}/v1/measurement/range", params={"key": "pv1_emr_kwh"}, timeout=REQUEST_TIMEOUT
+        )
         assert result.status_code in (HTTPStatus.OK, HTTPStatus.NOT_FOUND)
-        result = requests.delete(f"{server}/v1/measurement/range", params={"key": "pv2_emr_kwh"}, timeout=REQUEST_TIMEOUT)
+        result = requests.delete(
+            f"{server}/v1/measurement/range", params={"key": "pv2_emr_kwh"}, timeout=REQUEST_TIMEOUT
+        )
         assert result.status_code in (HTTPStatus.OK, HTTPStatus.NOT_FOUND)
-        result = requests.delete(f"{server}/v1/measurement/range", params={"key": "load1_emr_kwh"}, timeout=REQUEST_TIMEOUT)
+        result = requests.delete(
+            f"{server}/v1/measurement/range",
+            params={"key": "load1_emr_kwh"},
+            timeout=REQUEST_TIMEOUT,
+        )
         assert result.status_code in (HTTPStatus.OK, HTTPStatus.NOT_FOUND)
-        result = requests.delete(f"{server}/v1/measurement/range", params={"key": "load2_emr_kwh"}, timeout=REQUEST_TIMEOUT)
+        result = requests.delete(
+            f"{server}/v1/measurement/range",
+            params={"key": "load2_emr_kwh"},
+            timeout=REQUEST_TIMEOUT,
+        )
         assert result.status_code in (HTTPStatus.OK, HTTPStatus.NOT_FOUND)
 
         # ----------------------------------------------------------------------
@@ -602,7 +651,6 @@ class TestSystem:
             ("pv2_emr_kwh", 0.76),
             ("load1_emr_kwh", 500),
             ("load2_emr_kwh", 0.0),
-
             # invalid
             ("invalid-key-1", 123),
             ("invalid-key-2", 456),
@@ -692,15 +740,21 @@ class TestSystem:
             "measurement": {
                 "pv_production_emr_keys": ["pv1_emr_kwh"],
                 "load_emr_keys": ["load1_emr_kwh"],
-            }
+            },
         }
 
         result = requests.put(f"{server}/v1/config", json=config, timeout=REQUEST_TIMEOUT)
         assert result.status_code == HTTPStatus.OK, f"Failed: {result.status_code} {result}"
 
-        result = requests.delete(f"{server}/v1/measurement/range", params={"key": "pv1_emr_kwh"}, timeout=REQUEST_TIMEOUT)
+        result = requests.delete(
+            f"{server}/v1/measurement/range", params={"key": "pv1_emr_kwh"}, timeout=REQUEST_TIMEOUT
+        )
         assert result.status_code in (HTTPStatus.OK, HTTPStatus.NOT_FOUND)
-        result = requests.delete(f"{server}/v1/measurement/range", params={"key": "load1_emr_kwh"}, timeout=REQUEST_TIMEOUT)
+        result = requests.delete(
+            f"{server}/v1/measurement/range",
+            params={"key": "load1_emr_kwh"},
+            timeout=REQUEST_TIMEOUT,
+        )
         assert result.status_code in (HTTPStatus.OK, HTTPStatus.NOT_FOUND)
 
         # ----------------------------------------------------------------------
@@ -754,7 +808,6 @@ class TestSystem:
                 if response.status_code == HTTPStatus.INTERNAL_SERVER_ERROR:
                     errors.append(("other", ts, response.text))
 
-
             # 1. Duplicate timestamp (same second, slightly later)
             if random.random() < 0.5:
                 time.sleep(0.05)  # slight delay
@@ -802,7 +855,9 @@ class TestSystem:
 
             # 4. Assure database in memory data is saved to database
             if i in (0, 4, 9, 14, 19):
-                response = requests.post(f"{server}/v1/admin/database/save", timeout=REQUEST_TIMEOUT)
+                response = requests.post(
+                    f"{server}/v1/admin/database/save", timeout=REQUEST_TIMEOUT
+                )
                 assert response.status_code == HTTPStatus.OK
 
         # ----------------------------------------------------------------------
@@ -830,12 +885,12 @@ class TestSystem:
         assert len(data) == len(set(sent_timestamps))
 
         parsed = [to_datetime(ts) for ts in data.keys()]
-        assert all(parsed[i] <= parsed[i+1] for i in range(len(parsed)-1)), \
+        assert all(parsed[i] <= parsed[i + 1] for i in range(len(parsed) - 1)), (
             "Timestamps are not sorted"
+        )
 
         unique_keys = set(data.keys())
-        assert len(unique_keys) == len(data), \
-            "Duplicate timestamps detected in API output"
+        assert len(unique_keys) == len(data), "Duplicate timestamps detected in API output"
 
     def test_admin_cache(self, server_setup_for_class, is_system_test):
         """Test whether cache is reconstructed from cached files."""
@@ -857,7 +912,9 @@ class TestSystem:
             assert cache_saved == cache
 
             # Clear expired cache - should clear nothing as all cache files expire in the future
-            result = requests.post(f"{server}/v1/admin/cache/clear-expired", timeout=REQUEST_TIMEOUT)
+            result = requests.post(
+                f"{server}/v1/admin/cache/clear-expired", timeout=REQUEST_TIMEOUT
+            )
             assert result.status_code == HTTPStatus.OK
             cache_cleared = result.json()
             assert cache_cleared == cache
@@ -893,7 +950,7 @@ class TestSystem:
         # Reset electricity market price
         result = requests.delete(
             f"{server}/v1/prediction/range",
-            params = {
+            params={
                 "key": "elecprice_marketprice_wh",
             },
             timeout=REQUEST_TIMEOUT,
@@ -913,13 +970,13 @@ class TestSystem:
         # Get the same data by v1 interface
         result = requests.get(
             f"{server}/v1/prediction/list",
-            params = {
+            params={
                 "key": "elecprice_marketprice_wh",
                 "start_datetime": to_datetime(start_datetime, as_string=True),
                 "end_datetime": to_datetime(end_datetime, as_string=True),
-                "interval" : "1 hour",
-                "fill_method" : "ffill",
-                "resample_method" : "interval_mean",
+                "interval": "1 hour",
+                "fill_method": "ffill",
+                "resample_method": "interval_mean",
             },
             timeout=REQUEST_TIMEOUT,
         )

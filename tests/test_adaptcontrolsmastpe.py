@@ -41,18 +41,14 @@ from aeoz.utils.datetimeutil import to_datetime
 GRID_KEY = "meter1:grid_net_w"
 
 # The battery profile shipped with EOS; read directly, so no configuration is needed.
-GENERIC_LFP_FILE = (
-    Path(s.__file__).parents[3] / "data" / "profile" / "battery" / "generic-lfp.json"
-)
+GENERIC_LFP_FILE = Path(s.__file__).parents[3] / "data" / "profile" / "battery" / "generic-lfp.json"
 GENERIC_LFP_PROFILE: BatteryProfile = BatteryProfileSettings.from_json_file(GENERIC_LFP_FILE)
 
 
 def generic_lfp_profile(**changes: Any) -> BatteryProfile:
     """The generic LFP profile with some document fields changed."""
     document = BatteryProfileSettings.model_validate_json(GENERIC_LFP_FILE.read_text())
-    return BatteryProfileSettings.model_validate(
-        {**document.model_dump(), **changes}
-    ).to_limits()
+    return BatteryProfileSettings.model_validate({**document.model_dump(), **changes}).to_limits()
 
 
 # ---------------------------------------------------------------------------
@@ -87,11 +83,15 @@ def _log(capacity: int = 100) -> ControlDiagnosticLog:
 
 
 def u32(value: float) -> list[int]:
-    return list(s.ModbusTcpClient.convert_to_registers(int(value), s._DATATYPE.UINT32, word_order="big"))
+    return list(
+        s.ModbusTcpClient.convert_to_registers(int(value), s._DATATYPE.UINT32, word_order="big")
+    )
 
 
 def s32(value: float) -> list[int]:
-    return list(s.ModbusTcpClient.convert_to_registers(int(value), s._DATATYPE.INT32, word_order="big"))
+    return list(
+        s.ModbusTcpClient.convert_to_registers(int(value), s._DATATYPE.INT32, word_order="big")
+    )
 
 
 def u32_nan() -> list[int]:
@@ -142,7 +142,9 @@ class FakeInverter:
         self.bat_dc_w += (target - self.bat_dc_w) * (1.0 - math.exp(-dt / self.tau_s))
         if (self.soc >= 100 and self.bat_dc_w < 0) or (self.soc <= 0 and self.bat_dc_w > 0):
             self.bat_dc_w = 0.0
-        self.soc = max(0.0, min(100.0, self.soc - self.bat_dc_w * dt / 3600.0 / self.cap_wh * 100.0))
+        self.soc = max(
+            0.0, min(100.0, self.soc - self.bat_dc_w * dt / 3600.0 / self.cap_wh * 100.0)
+        )
         dc_w = self.pv_w + self.bat_dc_w
         ac_w = dc_w * self.eff if dc_w > 0 else dc_w / self.eff
         self.ac_w = min(ac_w, self.limit_percent / 100.0 * self.rated_w)
@@ -168,7 +170,9 @@ class FakeInverter:
         put(s.REG_BAT_MAX_DISCHARGE, u32(self.max_discharge))
         put(s.REG_PV_WMOD, u32(self.wmod))
         # Grid power of the meter of the inverter, NaN without a meter.
-        put(s.REG_METER_GRID_IMPORT, u32(max(0.0, -self.grid_export_w)) if self.meter else u32_nan())
+        put(
+            s.REG_METER_GRID_IMPORT, u32(max(0.0, -self.grid_export_w)) if self.meter else u32_nan()
+        )
         put(s.REG_METER_GRID_EXPORT, u32(max(0.0, self.grid_export_w)) if self.meter else u32_nan())
         regs[s.REG_PV_LIMIT_PERCENT] = 0x8000 if self.limit_na else self.limit_percent
         return [regs[address + k] for k in range(count)]
@@ -282,7 +286,9 @@ class TestRegisterHelpers:
 class TestOpenDelegated:
     def test_full_window_and_grid_setpoint(self) -> None:
         limits = s._BatteryLimits(10000, 5000, 4500)
-        assert s._open_delegated_params(limits) == s._DelegatedParams(s.OPMOD_AUTO, 0, 5000, 0, 4500, 0)
+        assert s._open_delegated_params(limits) == s._DelegatedParams(
+            s.OPMOD_AUTO, 0, 5000, 0, 4500, 0
+        )
         assert s._open_delegated_params(limits, grid_w=-300).grid_w == -300
 
 
@@ -307,9 +313,7 @@ class TestDelegatedForMode:
         )
 
     def test_idle_closes_both_battery_windows(self) -> None:
-        assert self.params(Mode.IDLE) == s._DelegatedParams(
-            s.OPMOD_OFF, 0, 0, 0, 0, 0
-        )
+        assert self.params(Mode.IDLE) == s._DelegatedParams(s.OPMOD_OFF, 0, 0, 0, 0, 0)
 
     def test_self_consumption_uses_auto_with_zero_grid_setpoint(self) -> None:
         assert self.params(
@@ -317,21 +321,15 @@ class TestDelegatedForMode:
             0.5,
             charge_max_w=2500,
             discharge_max_w=2250,
-        ) == s._DelegatedParams(
-            s.OPMOD_AUTO, 0, 2500, 0, 2250, 0
-        )
+        ) == s._DelegatedParams(s.OPMOD_AUTO, 0, 2500, 0, 2250, 0)
 
     def test_grid_support_export_scales_grid_setpoint(self) -> None:
         params = self.params(Mode.GRID_SUPPORT_EXPORT, 0.5)
-        assert params == s._DelegatedParams(
-            s.OPMOD_AUTO, 0, 5000, 0, 4500, 2250
-        )
+        assert params == s._DelegatedParams(s.OPMOD_AUTO, 0, 5000, 0, 4500, 2250)
 
     def test_grid_support_import_scales_grid_setpoint(self) -> None:
         params = self.params(Mode.GRID_SUPPORT_IMPORT, 0.4)
-        assert params == s._DelegatedParams(
-            s.OPMOD_AUTO, 0, 5000, 0, 4500, -2000
-        )
+        assert params == s._DelegatedParams(s.OPMOD_AUTO, 0, 5000, 0, 4500, -2000)
 
     def test_fault_hands_over_to_the_inverter(self) -> None:
         assert self.params(Mode.FAULT) == s._open_delegated_params(self.LIMITS)
@@ -346,16 +344,8 @@ class TestDelegatedForMode:
 
     @pytest.mark.parametrize("factor", [0.0, 0.25, 1.0])
     def test_grid_support_scales_linearly(self, factor: float) -> None:
-        assert (
-            self.params(Mode.GRID_SUPPORT_EXPORT, factor).grid_w
-            == round(factor * 4500)
-        )
-        assert (
-            self.params(Mode.GRID_SUPPORT_IMPORT, factor).grid_w
-            == -round(factor * 5000)
-        )
-
-
+        assert self.params(Mode.GRID_SUPPORT_EXPORT, factor).grid_w == round(factor * 4500)
+        assert self.params(Mode.GRID_SUPPORT_IMPORT, factor).grid_w == -round(factor * 5000)
 
 
 # ---------------------------------------------------------------------------
@@ -385,7 +375,9 @@ class TestSettings:
     def test_provided_keys_are_reported(self) -> None:
         assert make_settings().shared_data_keys == s.INVERTER_KEYS
 
-    @pytest.mark.parametrize("key", ["no-colon", ":missing-device", "missing-key:", "two:colons:x", "a b:c"])
+    @pytest.mark.parametrize(
+        "key", ["no-colon", ":missing-device", "missing-key:", "two:colons:x", "a b:c"]
+    )
     def test_malformed_grid_power_key_is_rejected(self, key: str) -> None:
         with pytest.raises(ValueError):
             make_settings(grid_power_key=key)
@@ -573,8 +565,16 @@ class TestPlanConversion:
             valid_until=at(60),
         )
         first, second = plan_commands(controller, plan)
-        assert (first.mode, first.date_time, first.valid_until) == (Mode.SELF_CONSUMPTION, at(0), at(30))
-        assert (second.mode, second.date_time, second.valid_until) == (Mode.FORCED_CHARGE, at(30), at(60))
+        assert (first.mode, first.date_time, first.valid_until) == (
+            Mode.SELF_CONSUMPTION,
+            at(0),
+            at(30),
+        )
+        assert (second.mode, second.date_time, second.valid_until) == (
+            Mode.FORCED_CHARGE,
+            at(30),
+            at(60),
+        )
         assert second.operation_factor == 0.5
 
     def test_label_is_the_mode_name(self, controller: s.SmaStpe) -> None:
@@ -731,7 +731,9 @@ class TestDelegatedModes:
         assert last_delegated(inverter)[0][:4] == [0, 2500, 0, 1200]
 
     def test_technical_soc_bounds_of_the_profile_apply(self) -> None:
-        profile = generic_lfp_profile(technical_min_soc_percent=20.0, technical_max_soc_percent=90.0)
+        profile = generic_lfp_profile(
+            technical_min_soc_percent=20.0, technical_max_soc_percent=90.0
+        )
         for soc, window in ((90.0, [0, 0, 0, 4500]), (20.0, [0, 5000, 0, 0])):
             inverter = FakeInverter(temp_c=25.0, soc=soc)
             thread, _ = make_thread(inverter, profile=profile)
@@ -1146,9 +1148,7 @@ class TestBatteryContextFromConfig:
         configured_devices.merge_settings_from_dict(
             {
                 "devices": {
-                    "inverters": {
-                        "inverter2": {"device_id": "inverter2", "battery_id": "battery1"}
-                    }
+                    "inverters": {"inverter2": {"device_id": "inverter2", "battery_id": "battery1"}}
                 }
             }
         )
@@ -1481,7 +1481,9 @@ def run(
     return trace
 
 
-def limited(inverter: FakeInverter, clock: Clock, **inverter_args: Any) -> tuple[FakeInverter, s.SmaStpeControl, ControlSharedDataStore]:
+def limited(
+    inverter: FakeInverter, clock: Clock, **inverter_args: Any
+) -> tuple[FakeInverter, s.SmaStpeControl, ControlSharedDataStore]:
     thread, shared = make_thread(inverter, pv=PV)
     return inverter, thread, shared
 
@@ -1574,7 +1576,12 @@ class TestPvLimitControl:
         inverter = FakeInverter(pv_w=6000, load_w=1000, soc=100)
         thread, shared = make_thread(inverter, pv=PV)
         trace = run(
-            inverter, thread, shared, clock, 1800, events={900.0: lambda d: setattr(d, "load_w", 3000.0)}
+            inverter,
+            thread,
+            shared,
+            clock,
+            1800,
+            events={900.0: lambda d: setattr(d, "load_w", 3000.0)},
         )
         before = [limit for elapsed, _, limit, _ in trace if 880 <= elapsed < 900][-1]
         settled = [grid for elapsed, grid, *_ in trace if elapsed > 1300]
@@ -1582,7 +1589,9 @@ class TestPvLimitControl:
         assert all(-60 < grid < 300 for grid in settled)
         assert min(grid for elapsed, grid, *_ in trace if elapsed >= 900) > -2500
 
-    def test_battery_that_can_charge_again_does_not_make_the_limit_cycle(self, clock: Clock) -> None:
+    def test_battery_that_can_charge_again_does_not_make_the_limit_cycle(
+        self, clock: Clock
+    ) -> None:
         inverter = FakeInverter(pv_w=6000, load_w=1000, soc=100)
         thread, shared = make_thread(inverter, pv=PV)
         run(inverter, thread, shared, clock, 600)
@@ -1612,7 +1621,9 @@ class TestPvLimitControl:
         thread, shared = make_thread(inverter, pv=PV)
         run(inverter, thread, shared, clock, 900)
         assert inverter.limit_percent < 100
-        trace = run(inverter, thread, shared, clock, 600, events={0.0: lambda d: setattr(d, "pv_w", 2000.0)})
+        trace = run(
+            inverter, thread, shared, clock, 600, events={0.0: lambda d: setattr(d, "pv_w", 2000.0)}
+        )
         assert min(grid for elapsed, grid, *_ in trace if elapsed > 150) > -150
         assert inverter.limit_percent == 100
 
@@ -1639,7 +1650,9 @@ class TestPvLimitControl:
 
 
 class TestPvLimitRelease:
-    def limited_inverter(self, clock: Clock) -> tuple[FakeInverter, s.SmaStpeControl, ControlSharedDataStore]:
+    def limited_inverter(
+        self, clock: Clock
+    ) -> tuple[FakeInverter, s.SmaStpeControl, ControlSharedDataStore]:
         inverter = FakeInverter(pv_w=6000, load_w=1000, soc=100)
         thread, shared = make_thread(inverter, pv=PV)
         run(inverter, thread, shared, clock, 600)
@@ -1692,9 +1705,9 @@ class TestPvLimitRelease:
         assert thread._pv_limiter is not None and thread._pv_limiter.percent < 100
 
 
-#----------------------------
+# ----------------------------
 # Dianostic log
-#----------------------------
+# ----------------------------
 
 """Diagnostic series of the SMA STP-SE controller.
 
@@ -1753,16 +1766,22 @@ class TestSmaStpeDiagnostics:
         diag.thread._apply_command(command(Mode.NON_EXPORT, 0.8))
         diag.thread._read_status()
         view = diag.controller.diagnostic_view()
-        assert view.get_series("readings_updated.ac_power_w").iloc[-1] == pytest.approx(inverter.ac_w, abs=1)
+        assert view.get_series("readings_updated.ac_power_w").iloc[-1] == pytest.approx(
+            inverter.ac_w, abs=1
+        )
         assert view.get_series("readings_updated.dc_pv_power_w").iloc[-1] == inverter.pv_w
         assert view.get_series("readings_updated.soc_percent").iloc[-1] == 50.0
         assert view.get_series("readings_updated.temperature_c").iloc[-1] == 25.0
         # the controller works with export (+), the shared store holds import (+)
-        assert view.get_series("grid_input.grid_power_w").iloc[-1] == pytest.approx(inverter.grid_export_w)
+        assert view.get_series("grid_input.grid_power_w").iloc[-1] == pytest.approx(
+            inverter.grid_export_w
+        )
         assert view.get_series("command_received.mode").iloc[-1] == "NON_EXPORT"
         assert view.get_series("command_received.operation_factor").iloc[-1] == 0.8
         graphs = {graph.title: graph for graph in view.graphs}
-        assert {"Power (W)", "Percent (%)", "Temperature (°C)", "Duration (ms)", "Time (s)"} <= set(graphs)
+        assert {"Power (W)", "Percent (%)", "Temperature (°C)", "Duration (ms)", "Time (s)"} <= set(
+            graphs
+        )
         assert "Modes and states" in graphs
 
     def test_read_duration_is_recorded(self, diag: _SmaDiag) -> None:
@@ -1841,7 +1860,9 @@ class TestInverterGridMeter:
 
         thread._read_input_registers = read_input  # type: ignore[method-assign]
         messages: list[str] = []
-        sink = logger.add(lambda message: messages.append(message.record["message"]), level="WARNING")
+        sink = logger.add(
+            lambda message: messages.append(message.record["message"]), level="WARNING"
+        )
         try:
             thread._connect()
             thread._connect()

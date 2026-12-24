@@ -1,4 +1,3 @@
-
 import bz2
 import json
 import logging
@@ -67,9 +66,11 @@ def symlink_or_skip() -> Callable[[Path, Path], None]:
 
     return create
 
+
 # -----------------------------------------------
 # Adapt pytest logging handling to Loguru logging
 # -----------------------------------------------
+
 
 @pytest.fixture
 def caplog(caplog: LogCaptureFixture):
@@ -109,6 +110,7 @@ def propagate_logs():
     This option controls the standard logging logs, not loguru ones.
     For this reason, we first install a PropagateHandler for compatibility.
     """
+
     class PropagateHandler(logging.Handler):
         def emit(self, record):
             if logging.getLogger(record.name).isEnabledFor(record.levelno):
@@ -143,10 +145,9 @@ def disable_loguru_colors(monkeypatch: pytest.MonkeyPatch) -> None:
 # Provide pytest options for specific test setups
 # -----------------------------------------------
 
+
 def pytest_addoption(parser):
-    parser.addoption(
-        "--finalize", action="store_true", default=False, help="Run with all tests."
-    )
+    parser.addoption("--finalize", action="store_true", default=False, help="Run with all tests.")
     parser.addoption(
         "--check-config-side-effect",
         action="store_true",
@@ -441,11 +442,11 @@ def cec_databases(monkeypatch, cec_databases_data) -> tuple[pd.DataFrame, pd.Dat
     modules, inverters = cec_databases_data
 
     def fake_update_cec_database() -> None:
-        #print(f"_update_cec_database faked")
+        # print(f"_update_cec_database faked")
         pass
 
     def fake_load_cec_database(path: Path) -> pd.DataFrame:
-        #print(f"_loadcec_database faked")
+        # print(f"_loadcec_database faked")
         if "inverter" in path.name:
             return inverters
         if "module" in path.name:
@@ -453,11 +454,11 @@ def cec_databases(monkeypatch, cec_databases_data) -> tuple[pd.DataFrame, pd.Dat
         raise ValueError(f"Unexpected CEC database path in test: {path}")
 
     def fake_cec_inverters() -> pd.DataFrame:
-        #print(f"_cec_inverters faked")
+        # print(f"_cec_inverters faked")
         return inverters
 
     def fake_cec_modules() -> pd.DataFrame:
-        #print(f"_cec_modules faked")
+        # print(f"_cec_modules faked")
         return modules
 
     monkeypatch.setattr(
@@ -560,6 +561,7 @@ def config_eos_factory(
 
     The singleton instance is reset during fixture teardown.
     """
+
     def _create(init: dict[str, bool] | None = None) -> ConfigEOS:
         init = init or {
             "with_init_settings": True,
@@ -821,6 +823,7 @@ def cleanup_aeoz_aeozdash(
 @pytest.fixture
 def is_in_test_dir() -> Callable[[Path, str], bool]:
     """Check containment after resolving temporary-directory aliases."""
+
     def contains(path: Path, eos_dir: str) -> bool:
         return path.resolve().is_relative_to(Path(eos_dir).resolve())
 
@@ -1081,7 +1084,9 @@ def set_other_timezone():
     yield _set_timezone
 
     # Restore the original timezone
-    cast(Callable[[pendulum.Timezone | pendulum.FixedTimezone], None], pendulum.set_local_timezone)(original_timezone)
+    cast(Callable[[pendulum.Timezone | pendulum.FixedTimezone], None], pendulum.set_local_timezone)(
+        original_timezone
+    )
     assert pendulum.local_timezone() == original_timezone
 
 
@@ -1227,9 +1232,17 @@ def learning_model() -> ThermalRC2Parameters:
     )
 
 
-def learning_history() -> tuple[list[MeasurementSample], list[MeasurementSample], list[MeasurementSample]]:
-    room = [learning_sample("room", LEARNING_NOW - Duration(minutes=240 - k), 20.0) for k in range(241)]
-    return room, [learning_sample("outdoor", LEARNING_NOW, 5.0)], [learning_sample("power", LEARNING_NOW, 1500.0)]
+def learning_history() -> tuple[
+    list[MeasurementSample], list[MeasurementSample], list[MeasurementSample]
+]:
+    room = [
+        learning_sample("room", LEARNING_NOW - Duration(minutes=240 - k), 20.0) for k in range(241)
+    ]
+    return (
+        room,
+        [learning_sample("outdoor", LEARNING_NOW, 5.0)],
+        [learning_sample("power", LEARNING_NOW, 1500.0)],
+    )
 
 
 def learning_observer(**updates: Any):

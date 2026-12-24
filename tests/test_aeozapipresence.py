@@ -28,7 +28,7 @@ def presence_provider(config_eos, tmp_path):
     )
     provider = next(row for row in get_prediction().providers if isinstance(row, PresenceHistory))
     provider._absence_store = None
-    get_measurement()._db_reset_state() # ensure empty database
+    get_measurement()._db_reset_state()  # ensure empty database
     return provider
 
 
@@ -81,7 +81,9 @@ class TestAbsenceErrors:
     ) -> None:
         prediction = Mock()
         prediction.provider_by_id.side_effect = ValueError("provider missing")
-        monkeypatch.setattr("aeoz.applications.aeoz.api.presence.get_prediction", lambda: prediction)
+        monkeypatch.setattr(
+            "aeoz.applications.aeoz.api.presence.get_prediction", lambda: prediction
+        )
         url = "/v1/thermal/absences"
         response = TestClient(app).get(url)
         assert response.status_code == 503

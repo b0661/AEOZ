@@ -55,6 +55,7 @@ async def resolve(request: GeneticRequest, warm_start: Any = None) -> GeneticOpt
         request, RUN.ems.start_datetime, RUN.ems.observation_datetime, warm_start
     )
 
+
 ems_eos = get_ems(init=True)  # init once
 
 NOW = to_datetime("2026-11-20T12:00:00", in_timezone="Europe/Berlin")
@@ -255,9 +256,7 @@ def test_parameters_parse_naive_deadline_as_local_time():
 
 @pytest.mark.parametrize("host_timezone", ["UTC", "Europe/Berlin", "America/New_York"])
 @pytest.mark.parametrize("deadline_timezone", ["UTC", "Asia/Tokyo"])
-def test_parameters_hold_the_deadline_in_utc(
-    set_other_timezone, host_timezone, deadline_timezone
-):
+def test_parameters_hold_the_deadline_in_utc(set_other_timezone, host_timezone, deadline_timezone):
     set_other_timezone(host_timezone)
     deadline = to_datetime("2026-11-21T07:00:00", in_timezone=deadline_timezone)
     parameters = GeneticBatteryRequest(
@@ -383,7 +382,12 @@ def full_charge_request(config_eos, monkeypatch):
                     }
                 },
                 "electric_vehicles": {},
-                "inverters": {"inverter": {"battery_id": "storage", "profile_adjustment": {"nominal_power_w": 5000}}},
+                "inverters": {
+                    "inverter": {
+                        "battery_id": "storage",
+                        "profile_adjustment": {"nominal_power_w": 5000},
+                    }
+                },
                 "home_appliances": {},
             },
         }
@@ -403,7 +407,6 @@ def full_charge_request(config_eos, monkeypatch):
         },
     }
     return config_eos, start, measurement, data
-
 
 
 @pytest.mark.asyncio
@@ -443,6 +446,7 @@ async def test_hot_inverter_does_not_cancel_the_request(full_charge_request, mon
 
     assert parameters.inverter is not None
     assert parameters.inverter.max_power_wh > 0.0
+
 
 def _history(start: DateTime, full_days_ago: Optional[float]) -> tuple[list[DateTime], list[float]]:
     """Hourly SoC history over 30 days, full once ``full_days_ago`` (if given)."""

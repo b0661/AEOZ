@@ -122,9 +122,7 @@ class TestControlDiagnosticLog:
         log = ControlDiagnosticLog(capacity=10)
         assert log.enabled is True
         for i in range(3):
-            log.record(
-                ControlDiagnosticEntry(to_datetime(in_timezone="UTC"), f"e{i}", {"i": i})
-            )
+            log.record(ControlDiagnosticEntry(to_datetime(in_timezone="UTC"), f"e{i}", {"i": i}))
 
         snap = log.snapshot()
         assert [e.event for e in snap] == ["e0", "e1", "e2"]
@@ -273,7 +271,7 @@ class FakeCommandThread(ControllerThreadBase[ControlCommand]):
         device_id: str,
         shared_data: ControlSharedDataStore,
         diagnostic_log: ControlDiagnosticLog,
-        **kwargs: Any
+        **kwargs: Any,
     ):
         super().__init__(device_id, shared_data, diagnostic_log, **kwargs)
         self.connect_calls = 0
@@ -578,6 +576,7 @@ class FakeCommandController(FakeController):
     def _emplan_to_commands(self, plan):
         return [] if plan is None else list(plan)
 
+
 class TestControllerBase:
     def test_controller_requires_correct_settings_type(self):
         class OtherSettings(ControllerBaseSettings):
@@ -630,17 +629,12 @@ class TestControllerBase:
         )
         # live field change is ignored
         assert (
-            controller.settings_changed(
-                FakeControllerSettings(diagnostic_log_capacity=500)
-            )
+            controller.settings_changed(FakeControllerSettings(diagnostic_log_capacity=500))
             is False
         )
         # non-live field change is detected
         assert (
-            controller.settings_changed(
-                FakeControllerSettings(measurement_max_age_s=5.0)
-            )
-            is True
+            controller.settings_changed(FakeControllerSettings(measurement_max_age_s=5.0)) is True
         )
 
     @pytest.mark.asyncio
@@ -669,10 +663,7 @@ class TestControllerBase:
 
             def _create_control_thread(self) -> MonitorThreadBase:
                 return FakeMonitorThread(
-                    "mismatch",
-                    self.shared_data,
-                    self.diagnostic_log,
-                    poll_interval=0.01
+                    "mismatch", self.shared_data, self.diagnostic_log, poll_interval=0.01
                 )
 
         controller = MismatchController(
@@ -717,9 +708,10 @@ class TestControllerBase:
         assert controller.drain_diagnostic_log() == ()
 
 
-#-----------------------------------------------------------------
+# -----------------------------------------------------------------
 # Diagnostic log and series of the device controller base classes.
-#-----------------------------------------------------------------
+# -----------------------------------------------------------------
+
 
 class _DiagThread(MonitorThreadBase):
     """Thread that only records diagnostic events."""
@@ -820,9 +812,13 @@ class TestControlDiagnostics:
         for i in range(1, 21):
             diag.thread.record_cycle(i)
         assert len(diag.log.snapshot()) == 5
-        assert len(diag.controller.diagnostic_view().get_series("readings_updated.ac_power_w")) == 20
+        assert (
+            len(diag.controller.diagnostic_view().get_series("readings_updated.ac_power_w")) == 20
+        )
         diag.log.drain()
-        assert len(diag.controller.diagnostic_view().get_series("readings_updated.ac_power_w")) == 20
+        assert (
+            len(diag.controller.diagnostic_view().get_series("readings_updated.ac_power_w")) == 20
+        )
 
     def test_incremental_polling_and_reset(self, diag: _Diag) -> None:
         for i in range(1, 4):
@@ -851,7 +847,6 @@ class TestControlDiagnostics:
         diag.thread.record_cycle(2)
         series = replacement.diagnostic_view().get_series("readings_updated.ac_power_w")
         assert list(series.values) == [10.0, 20.0]
-
 
     def test_writer_thread_and_reader(self) -> None:
         """A writer thread and an incremental reader: every point arrives once, in order.

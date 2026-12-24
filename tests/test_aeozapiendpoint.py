@@ -199,7 +199,11 @@ class TestNaiveTimes:
         stored = self.put(client, "2026-07-01T12:00:00+02:00", 3)
         assert stored == {"01 06:00": 1, "01 07:00": 2, "01 10:00": 3}
 
-        period = {"key": KEY, "start_datetime": "2026-07-01T09:00", "end_datetime": "2026-07-01T12:00"}
+        period = {
+            "key": KEY,
+            "start_datetime": "2026-07-01T09:00",
+            "end_datetime": "2026-07-01T12:00",
+        }
         read = client.get("/v1/measurement/series", params=period)
         assert self.instants(read) == {"01 07:00": 2}
 
@@ -243,7 +247,6 @@ class TestNaiveTimes:
         read = client.get("/v1/prediction/series", params=period)
         assert self.instants(read) == {"01 06:00": 1}
         assert self.instants(client.delete("/v1/prediction/range", params=period)) == {}
-
 
     def test_a_location_without_time_zone_means_utc(
         self, client: TestClient, config_eos: ConfigEOS
@@ -580,7 +583,9 @@ class TestDeprecatedForecasts:
 
         assert response.json()[: len(expected)] == pytest.approx(expected.tolist())
 
-    @pytest.mark.parametrize("entry", [{"Last": 1.0}, {"time": "2026-07-01T08:00"}, {"time": "x", "Last": 1}])
+    @pytest.mark.parametrize(
+        "entry", [{"Last": 1.0}, {"time": "2026-07-01T08:00"}, {"time": "x", "Last": 1}]
+    )
     def test_invalid_gesamtlast_keeps_the_measurements(
         self, client: TestClient, entry: dict
     ) -> None:
@@ -1439,9 +1444,7 @@ class TestMeasurementKeysOfThermalPlanning:
         config_eos.merge_settings_from_dict(
             {
                 "measurement": {
-                    "channels": {
-                        "living_room_temp_c": {"quantity": "temperature", "unit": "degC"}
-                    }
+                    "channels": {"living_room_temp_c": {"quantity": "temperature", "unit": "degC"}}
                 }
             }
         )

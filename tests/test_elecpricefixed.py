@@ -27,16 +27,8 @@ class TestElecPriceFixedCommonSettings:
         settings_dict = {
             "elecprice_marketprice_amt_kwh": {
                 "windows": [
-                    {
-                        "start_time": "00:00",
-                        "duration": "8 hours",
-                        "value": 0.288
-                    },
-                    {
-                        "start_time": "08:00",
-                        "duration": "16 hours",
-                        "value": 0.34
-                    }
+                    {"start_time": "00:00", "duration": "8 hours", "value": 0.288},
+                    {"start_time": "08:00", "duration": "16 hours", "value": 0.34},
                 ]
             }
         }
@@ -68,19 +60,17 @@ def provider(config_eos):
     # Create time windows
     elecprice_marketprice_amt_kwh = ValueTimeWindowSequence(
         windows=[
-            ValueTimeWindow.model_validate(dict(
-                start_time="00:00",
-                duration="8 hours",
-                value=0.288
-            )),
-            ValueTimeWindow.model_validate(dict(
-                start_time="08:00",
-                duration="16 hours",
-                value=0.34
-            ))
+            ValueTimeWindow.model_validate(
+                dict(start_time="00:00", duration="8 hours", value=0.288)
+            ),
+            ValueTimeWindow.model_validate(
+                dict(start_time="08:00", duration="16 hours", value=0.34)
+            ),
         ]
     )
-    config_eos.elecprice.elecpricefixed = ElecPriceFixedCommonSettings(elecprice_marketprice_amt_kwh=elecprice_marketprice_amt_kwh)
+    config_eos.elecprice.elecpricefixed = ElecPriceFixedCommonSettings(
+        elecprice_marketprice_amt_kwh=elecprice_marketprice_amt_kwh
+    )
     provider = ElecPriceFixed()
     assert provider.enabled()
     provider._db_reset_state()
@@ -155,10 +145,14 @@ class TestElecPriceFixed:
         assert "No time windows configured for `elecprice_marketprice_raw_wh`" in caplog.text
 
     @pytest.mark.asyncio
-    async def test_update_data_without_elecprice_marketprice_amt_kwh(self, caplog, provider, config_eos):
+    async def test_update_data_without_elecprice_marketprice_amt_kwh(
+        self, caplog, provider, config_eos
+    ):
         """Test update_data fails without time windows."""
         # Set empty time windows
-        empty_settings = ElecPriceFixedCommonSettings(elecprice_marketprice_amt_kwh=ValueTimeWindowSequence(windows=[]))
+        empty_settings = ElecPriceFixedCommonSettings(
+            elecprice_marketprice_amt_kwh=ValueTimeWindowSequence(windows=[])
+        )
         config_eos.elecprice.elecpricefixed = empty_settings
 
         with caplog.at_level("WARNING"):
@@ -187,7 +181,7 @@ class TestElecPriceFixed:
 
         assert len(hourly_array) == 24
         assert abs(hourly_array[0] - 0.000288) < 1e-6  # Night rate
-        assert abs(hourly_array[8] - 0.00034) < 1e-6   # Day rate
+        assert abs(hourly_array[8] - 0.00034) < 1e-6  # Day rate
 
         # Resample to 15-minute intervals
         quarter_hour_array = await provider.key_to_array(
@@ -235,20 +229,26 @@ class TestElecPriceFixedIntegration:
         # Configure with realistic German electricity prices (2024)
         elecprice_marketprice_amt_kwh = ValueTimeWindowSequence(
             windows=[
-                ValueTimeWindow.model_validate(dict(
-                    start_time="00:00",
-                    duration="8 hours",
-                    value=0.288  # Night rate
-                )),
-                ValueTimeWindow.model_validate(dict(
-                    start_time="08:00",
-                    duration="16 hours",
-                    value=0.34   # Day rate
-                ))
+                ValueTimeWindow.model_validate(
+                    dict(
+                        start_time="00:00",
+                        duration="8 hours",
+                        value=0.288,  # Night rate
+                    )
+                ),
+                ValueTimeWindow.model_validate(
+                    dict(
+                        start_time="08:00",
+                        duration="16 hours",
+                        value=0.34,  # Day rate
+                    )
+                ),
             ]
         )
 
-        config_eos.elecprice.elecpricefixed = ElecPriceFixedCommonSettings(elecprice_marketprice_amt_kwh=elecprice_marketprice_amt_kwh)
+        config_eos.elecprice.elecpricefixed = ElecPriceFixedCommonSettings(
+            elecprice_marketprice_amt_kwh=elecprice_marketprice_amt_kwh
+        )
         config_eos.prediction.hours = 168  # 7 days
 
         # Update data
@@ -264,7 +264,7 @@ class TestElecPriceFixedIntegration:
                 {
                     "start_time": str(window.start_time),
                     "duration": str(window.duration),
-                    "value": window.value
+                    "value": window.value,
                 }
                 for window in config_eos.elecprice.elecpricefixed.elecprice_marketprice_amt_kwh.windows
             ]
@@ -327,9 +327,7 @@ class TestUncoveredSlots:
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize("host_timezone", ["Europe/Berlin", "UTC", "Asia/Singapore"])
-    async def test_a_gap_is_reported(
-        self, config_eos, caplog, host_timezone, set_other_timezone
-    ):
+    async def test_a_gap_is_reported(self, config_eos, caplog, host_timezone, set_other_timezone):
         set_other_timezone(host_timezone)
         windows = [
             {"start_time": "00:00", "duration": "8 hours", "value": 0.288},

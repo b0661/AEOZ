@@ -250,8 +250,8 @@ async def energy_seq():
 
     # Ensure compaction metadata is not left over from prior singleton
     assert seq._db_metadata is not None
-    assert seq._db_metadata.get('last_compact_cutoff_900') == None
-    assert seq._db_metadata.get('last_compact_cutoff_3600') == None
+    assert seq._db_metadata.get("last_compact_cutoff_900") == None
+    assert seq._db_metadata.get("last_compact_cutoff_3600") == None
 
     return seq
 
@@ -276,8 +276,8 @@ async def dense_energy_seq():
 
     # Ensure compaction metadata is not left over from prior singleton
     assert seq._db_metadata is not None
-    assert seq._db_metadata.get('last_compact_cutoff_900') == None
-    assert seq._db_metadata.get('last_compact_cutoff_3600') == None
+    assert seq._db_metadata.get("last_compact_cutoff_900") == None
+    assert seq._db_metadata.get("last_compact_cutoff_3600") == None
 
     now = to_datetime().in_timezone("UTC")
     base = _aligned_base(now.subtract(weeks=4), interval_minutes=15)
@@ -304,8 +304,8 @@ async def price_seq():
 
     # Ensure compaction metadata is not left over from prior singleton
     assert seq._db_metadata is not None
-    assert seq._db_metadata.get('last_compact_cutoff_900') == None
-    assert seq._db_metadata.get('last_compact_cutoff_3600') == None
+    assert seq._db_metadata.get("last_compact_cutoff_900") == None
+    assert seq._db_metadata.get("last_compact_cutoff_3600") == None
 
     return seq
 
@@ -330,8 +330,8 @@ async def dense_price_seq():
 
     # Ensure compaction metadata is not left over from prior singleton
     assert seq._db_metadata is not None
-    assert seq._db_metadata.get('last_compact_cutoff_900') == None
-    assert seq._db_metadata.get('last_compact_cutoff_3600') == None
+    assert seq._db_metadata.get("last_compact_cutoff_900") == None
+    assert seq._db_metadata.get("last_compact_cutoff_3600") == None
 
     now = to_datetime().in_timezone("UTC")
     base = _aligned_base(now.subtract(weeks=4), interval_minutes=15)
@@ -373,7 +373,6 @@ async def energy_and_price_container():
 
 @pytest.mark.asyncio
 class TestDataSequenceCompactTiers:
-
     async def test_default_tiers_two_entries(self, energy_seq):
         tiers = energy_seq.db_compact_tiers()
         assert len(tiers) == 2
@@ -404,9 +403,9 @@ class TestDataSequenceCompactTiers:
 # DataSequence — compaction behaviour
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.asyncio
 class TestDataSequenceCompact:
-
     async def test_empty_tiers_disables_compaction(self):
         class NoCompact(EnergySequence):
             def db_compact_tiers(self):
@@ -500,10 +499,7 @@ class TestDataSequenceCompact:
         await seq.db_compact()
 
         two_weeks_ago = now.subtract(weeks=2)
-        recent_records = [
-            r for r in seq.records
-            if r.date_time and r.date_time >= two_weeks_ago
-        ]
+        recent_records = [r for r in seq.records if r.date_time and r.date_time >= two_weeks_ago]
         # Should still have ~4 records per hour = 15-min resolution
         if len(recent_records) > 1:
             diffs = []
@@ -514,7 +510,7 @@ class TestDataSequenceCompact:
             # Average spacing should be ~15 min, not 60 min
             avg_spacing = sum(diffs) / len(diffs)
             assert avg_spacing <= 20 * 60, (
-                f"Expected ~15min spacing in recent 2 weeks, got {avg_spacing/60:.1f} min"
+                f"Expected ~15min spacing in recent 2 weeks, got {avg_spacing / 60:.1f} min"
             )
 
     async def test_price_sequence_compacts_older_than_2weeks_to_1h(self, dense_price_seq):
@@ -538,7 +534,7 @@ class TestDataSequenceCompact:
                 diffs.append(diff)
             avg_spacing = sum(diffs) / len(diffs)
             assert avg_spacing >= 50 * 60, (
-                f"Expected ~1h spacing for old price data, got {avg_spacing/60:.1f} min"
+                f"Expected ~1h spacing for old price data, got {avg_spacing / 60:.1f} min"
             )
 
     async def test_compact_with_custom_tiers_argument(self, dense_energy_seq):
@@ -579,30 +575,26 @@ class TestDataSequenceCompact:
         _, db_max_ts = await seq.db_timestamp_range()
         # DatabaseTimestamp already imported at top of file
         db_max_epoch = int(DatabaseTimestamp.to_datetime(db_max_ts).timestamp())
-        two_weeks_cutoff_epoch = ((db_max_epoch - 14*24*3600) // 3600) * 3600
-        two_hours_cutoff_epoch  = ((db_max_epoch - 2*3600)    // 900)  * 900
+        two_weeks_cutoff_epoch = ((db_max_epoch - 14 * 24 * 3600) // 3600) * 3600
+        two_hours_cutoff_epoch = ((db_max_epoch - 2 * 3600) // 900) * 900
 
         for rec in seq.records:
             if rec.date_time is None:
                 continue
             epoch = int(rec.date_time.timestamp())
             if epoch < two_weeks_cutoff_epoch:
-                assert epoch % 3600 == 0, (
-                    f"Old record {rec.date_time} not on hour boundary"
-                )
+                assert epoch % 3600 == 0, f"Old record {rec.date_time} not on hour boundary"
             elif epoch < two_hours_cutoff_epoch:
-                assert epoch % 900 == 0, (
-                    f"Mid record {rec.date_time} not on 15-min boundary"
-                )
+                assert epoch % 900 == 0, f"Mid record {rec.date_time} not on 15-min boundary"
 
 
 # ---------------------------------------------------------------------------
 # DataSequence — data integrity after compaction
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.asyncio
 class TestDataSequenceCompactIntegrity:
-
     @staticmethod
     def _tier_cutoff(now, age_seconds: int, interval_seconds: int):
         """Compute the floored compaction cutoff the same way _db_compact_tier does.
@@ -649,7 +641,7 @@ class TestDataSequenceCompactIntegrity:
 
         for i in range(1, len(counts)):
             assert counts[i] <= counts[i - 1], (
-                f"Record count increased from {counts[i-1]} to {counts[i]} at tier {i}"
+                f"Record count increased from {counts[i - 1]} to {counts[i]} at tier {i}"
             )
 
     async def test_no_duplicate_timestamps_after_compaction(self, dense_energy_seq):
@@ -670,14 +662,8 @@ class TestDataSequenceCompactIntegrity:
         await seq.db_compact()
 
         # Use UTC timestamp to account for DST change in records sequence
-        epochs = [
-            int(r.date_time.timestamp())
-            for r in seq.records
-            if r.date_time is not None
-        ]
-        assert epochs == sorted(epochs), (
-            "Records must be ascending by UTC instant after compaction"
-        )
+        epochs = [int(r.date_time.timestamp()) for r in seq.records if r.date_time is not None]
+        assert epochs == sorted(epochs), "Records must be ascending by UTC instant after compaction"
 
     async def test_compacted_old_timestamps_on_1h_boundaries(self, dense_energy_seq):
         """Records older than the floored 2-week cutoff must be on whole-hour UTC boundaries.
@@ -695,7 +681,7 @@ class TestDataSequenceCompactIntegrity:
         _, db_max_ts = await seq.db_timestamp_range()
         # DatabaseTimestamp already imported at top of file
         db_max_epoch = int(DatabaseTimestamp.to_datetime(db_max_ts).timestamp())
-        two_weeks_cutoff_epoch = ((db_max_epoch - 14*24*3600) // 3600) * 3600
+        two_weeks_cutoff_epoch = ((db_max_epoch - 14 * 24 * 3600) // 3600) * 3600
         two_weeks_cutoff_dt = DateTime.fromtimestamp(two_weeks_cutoff_epoch, tz=UTC)
 
         old_records = [r for r in seq.records if r.date_time and r.date_time < two_weeks_cutoff_dt]
@@ -703,9 +689,7 @@ class TestDataSequenceCompactIntegrity:
         assert len(old_records) > 0, "Expected compacted records older than 2-week floored cutoff"
         for rec in old_records:
             epoch = int(rec.date_time.timestamp())
-            assert epoch % 3600 == 0, (
-                f"Old record at {rec.date_time} is not on an hour boundary"
-            )
+            assert epoch % 3600 == 0, f"Old record at {rec.date_time} is not on an hour boundary"
 
     async def test_compacted_mid_timestamps_on_15min_boundaries(self, energy_seq):
         """Records compacted by the 15-min tier must land on 15-min UTC boundaries.
@@ -739,9 +723,9 @@ class TestDataSequenceCompactIntegrity:
 
         # Records before window_end_epoch must all be on 15-min boundaries
         compacted = [
-            r for r in seq.records
-            if r.date_time is not None
-            and int(r.date_time.timestamp()) < window_end_epoch
+            r
+            for r in seq.records
+            if r.date_time is not None and int(r.date_time.timestamp()) < window_end_epoch
         ]
 
         assert len(compacted) > 0, (
@@ -769,8 +753,8 @@ class TestDataSequenceCompactIntegrity:
         _, db_max_ts = await seq.db_timestamp_range()
         # DatabaseTimestamp already imported at top of file
         db_max_epoch = int(DatabaseTimestamp.to_datetime(db_max_ts).timestamp())
-        two_weeks_cutoff_epoch = ((db_max_epoch - 14*24*3600) // 3600) * 3600
-        two_hours_cutoff_epoch  = ((db_max_epoch - 2*3600)    // 900)  * 900
+        two_weeks_cutoff_epoch = ((db_max_epoch - 14 * 24 * 3600) // 3600) * 3600
+        two_hours_cutoff_epoch = ((db_max_epoch - 2 * 3600) // 900) * 900
 
         for rec in seq.records:
             if rec.date_time is None:
@@ -790,9 +774,9 @@ class TestDataSequenceCompactIntegrity:
 # DataContainer — delegation
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.asyncio
 class TestDataContainerCompact:
-
     async def test_compact_delegates_to_all_providers(self, energy_and_price_container):
         container, ep, pp = energy_and_price_container
         now = to_datetime().in_timezone("UTC")
@@ -835,7 +819,7 @@ class TestDataContainerCompact:
         if len(recent) > 1:
             diff = (recent[1].date_time - recent[0].date_time).total_seconds()
             assert diff <= 20 * 60, (
-                f"PriceProvider recent data should be ~15min, got {diff/60:.1f} min"
+                f"PriceProvider recent data should be ~15min, got {diff / 60:.1f} min"
             )
 
     async def test_compact_raises_on_provider_failure(self):
@@ -844,6 +828,7 @@ class TestDataContainerCompact:
         Monkey-patching is blocked by Pydantic v2's __setattr__ validation, so
         we use a subclass that overrides db_compact instead.
         """
+
         class BrokenProvider(EnergyProvider):
             async def db_compact(self, *args, **kwargs):
                 raise ValueError("simulated failure")
@@ -893,9 +878,9 @@ class TestDataContainerCompact:
 #                                    are merged key-by-key; count decreases by 1
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.asyncio
 class TestDataSequenceSparseGuard:
-
     # ------------------------------------------------------------------
     # Case 1: sparse + already aligned → pure skip
     # ------------------------------------------------------------------
@@ -1031,10 +1016,7 @@ class TestDataSequenceSparseGuard:
         # inserted records (same arithmetic _db_compact_tier uses), not
         # offset-relative floor division.  This is correct on any host timezone.
         interval_sec = 10 * 60
-        snapped_buckets = {
-            (int(dt.timestamp()) // interval_sec) * interval_sec
-            for dt in dts
-        }
+        snapped_buckets = {(int(dt.timestamp()) // interval_sec) * interval_sec for dt in dts}
         n_snapped = len(snapped_buckets)
 
         assert after == 1 + n_snapped, (
@@ -1053,7 +1035,10 @@ class TestDataSequenceSparseGuard:
         interval_minutes = 10
         age_minutes = 30
         age_td, interval_td, dts = await self._make_snapping_seq(
-            seq, now, offsets_minutes=[3, 8, 13, 18], interval_minutes=interval_minutes,
+            seq,
+            now,
+            offsets_minutes=[3, 8, 13, 18],
+            interval_minutes=interval_minutes,
             age_minutes=age_minutes,
         )
         await seq._db_compact_tier(age_td, interval_td)
@@ -1115,10 +1100,12 @@ class TestDataSequenceSparseGuard:
         raw_base = now.subtract(minutes=52).set(second=0, microsecond=0)
         base = raw_base.subtract(seconds=int(raw_base.timestamp()) % interval_sec)
 
-        await seq.db_insert_record(EnergyRecord(date_time=base.add(minutes=3),
-                                          power_w=100.0, price_eur=None))
-        await seq.db_insert_record(EnergyRecord(date_time=base.add(minutes=4),
-                                          power_w=None, price_eur=0.25))
+        await seq.db_insert_record(
+            EnergyRecord(date_time=base.add(minutes=3), power_w=100.0, price_eur=None)
+        )
+        await seq.db_insert_record(
+            EnergyRecord(date_time=base.add(minutes=4), power_w=None, price_eur=0.25)
+        )
         await seq.db_insert_record(EnergyRecord(date_time=base.add(minutes=13), power_w=10.0))
         await seq.db_insert_record(EnergyRecord(date_time=base.add(minutes=17), power_w=20.0))
         # Anchor: makes db_max ≈ now → cutoff = now - 30min (after all test records)
@@ -1130,7 +1117,8 @@ class TestDataSequenceSparseGuard:
 
         snapped_epoch = int(base.timestamp())
         snapped = [
-            r for r in seq.records
+            r
+            for r in seq.records
             if r.date_time is not None and int(r.date_time.timestamp()) == snapped_epoch
         ]
         assert len(snapped) == 1, "The :03 and :04 records must merge into one :00 bucket"
@@ -1161,7 +1149,8 @@ class TestDataSequenceSparseGuard:
         await seq._db_compact_tier(to_duration("30 minutes"), to_duration("10 minutes"))
         snapped_epoch = int(base.timestamp())
         snapped = [
-            r for r in seq.records
+            r
+            for r in seq.records
             if r.date_time is not None and int(r.date_time.timestamp()) == snapped_epoch
         ]
         assert len(snapped) == 1, ":03 and :04 must floor-snap into one :00 record"
@@ -1184,10 +1173,10 @@ class TestDataSequenceSparseGuard:
         raw_base = now.subtract(minutes=52).set(second=0, microsecond=0)
         base = raw_base.subtract(seconds=int(raw_base.timestamp()) % interval_sec)
 
-        await seq.db_insert_record(EnergyRecord(date_time=base,
-                                          power_w=50.0, price_eur=None))
-        await seq.db_insert_record(EnergyRecord(date_time=base.add(minutes=3),
-                                          power_w=None, price_eur=0.30))
+        await seq.db_insert_record(EnergyRecord(date_time=base, power_w=50.0, price_eur=None))
+        await seq.db_insert_record(
+            EnergyRecord(date_time=base.add(minutes=3), power_w=None, price_eur=0.30)
+        )
         await seq.db_insert_record(EnergyRecord(date_time=base.add(minutes=13), power_w=10.0))
         await seq.db_insert_record(EnergyRecord(date_time=base.add(minutes=17), power_w=20.0))
         # Anchor: db_max ≈ now → cutoff = now - 30min, after all test records
@@ -1199,12 +1188,13 @@ class TestDataSequenceSparseGuard:
 
         snapped_epoch = int(base.timestamp())
         snapped = [
-            r for r in seq.records
+            r
+            for r in seq.records
             if r.date_time is not None and int(r.date_time.timestamp()) == snapped_epoch
         ]
         assert len(snapped) == 1, ":00 and :03 must merge into one :00 record"
         rec = snapped[0]
-        assert rec.power_w == pytest.approx(50.0),   "Aligned record's power_w must win"
+        assert rec.power_w == pytest.approx(50.0), "Aligned record's power_w must win"
         assert rec.price_eur == pytest.approx(0.30), ":03 record's price_eur must fill in"
         assert rec.date_time is not None
         assert int(rec.date_time.timestamp()) % interval_sec == 0
@@ -1224,10 +1214,10 @@ class TestDataSequenceSparseGuard:
         raw_base = now.subtract(minutes=52).set(second=0, microsecond=0)
         base = raw_base.subtract(seconds=int(raw_base.timestamp()) % interval_sec)
 
-        for offset_min in [2, 3, 4]:   # all snap to :00
-            await seq.db_insert_record(EnergyRecord(
-                date_time=base.add(minutes=offset_min), power_w=float(offset_min)
-            ))
+        for offset_min in [2, 3, 4]:  # all snap to :00
+            await seq.db_insert_record(
+                EnergyRecord(date_time=base.add(minutes=offset_min), power_w=float(offset_min))
+            )
         await seq.db_insert_record(EnergyRecord(date_time=base.add(minutes=13), power_w=10.0))
         # Anchor: db_max ≈ now → cutoff = now - 30min, after all test records
         await seq.db_insert_record(EnergyRecord(date_time=now.subtract(seconds=1), power_w=0.0))
@@ -1235,11 +1225,7 @@ class TestDataSequenceSparseGuard:
 
         await seq._db_compact_tier(to_duration("30 minutes"), to_duration("10 minutes"))
 
-        timestamps = [
-            int(r.date_time.timestamp())
-            for r in seq.records
-            if r.date_time is not None
-        ]
+        timestamps = [int(r.date_time.timestamp()) for r in seq.records if r.date_time is not None]
         assert len(timestamps) == len(set(timestamps)), "Duplicate timestamps after collision merge"
 
     # ------------------------------------------------------------------
@@ -1318,8 +1304,7 @@ class TestMeasurementCompaction:
             # state_history_hours is at most 168 h. Measurements have no tiers; one that is
             # added must not reach into that history.
             assert all(
-                age.total_seconds() >= 7 * 24 * 3600
-                for age, _ in measurement.db_compact_tiers()
+                age.total_seconds() >= 7 * 24 * 3600 for age, _ in measurement.db_compact_tiers()
             )
         finally:
             Measurement.reset_instance()

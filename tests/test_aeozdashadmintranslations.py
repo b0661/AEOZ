@@ -80,7 +80,16 @@ class TestTranslationForm:
         ]
 
     def test_fields_carry_the_placeholder_check(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        text = FormText(7, "Can not set {key}: {error}", None, ("{key} falsch",), True, ("error", "key"), ("admin.py",), "")
+        text = FormText(
+            7,
+            "Can not set {key}: {error}",
+            None,
+            ("{key} falsch",),
+            True,
+            ("error", "key"),
+            ("admin.py",),
+            "",
+        )
         monkeypatch.setattr(admintranslations, "form_texts", lambda code, show_all, entered: [text])
 
         page = _page(TranslationForm("de"))
@@ -100,7 +109,9 @@ class TestTranslationForm:
 
         assert texts is not None and texts["data-language"] == "fr"
         assert page.select_one("[name=entered_language]")["value"] == "fr"  # type: ignore[index]
-        assert all("#translation-texts" in form["hx-include"] for form in page.select("form[hx-post]"))
+        assert all(
+            "#translation-texts" in form["hx-include"] for form in page.select("form[hx-post]")
+        )
         assert page.select_one("[data-confirm-switch] select[name=language]") is not None
 
     def test_language_switch_replaces_a_running_request(self) -> None:

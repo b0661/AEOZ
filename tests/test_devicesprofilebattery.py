@@ -5,6 +5,7 @@ strategies, the out-of-range behaviors, the hard-cutoff handling, the
 precomputed lookup path and the JSON file entry point of the
 BatteryProfileSettings configuration model.
 """
+
 import json
 from pathlib import Path
 from typing import Any
@@ -207,9 +208,7 @@ class TestEfficiencyCurveLookup:
     """Tests for the configuration model's reference lookup implementation."""
 
     def test_linear_interpolation(self):
-        curve = make_efficiency_curve(
-            c_rate=[0.1, 0.5], efficiency=[0.8, 1.0]
-        )
+        curve = make_efficiency_curve(c_rate=[0.1, 0.5], efficiency=[0.8, 1.0])
         assert curve.lookup(0.1) == pytest.approx(0.8)
         assert curve.lookup(0.3) == pytest.approx(0.9)
         assert curve.lookup(0.5) == pytest.approx(1.0)
@@ -225,29 +224,30 @@ class TestEfficiencyCurveLookup:
 
     def test_nearest_tie_selects_lower_breakpoint(self):
         curve = make_efficiency_curve(
-            c_rate=[0.1, 0.5], efficiency=[0.8, 0.9],
+            c_rate=[0.1, 0.5],
+            efficiency=[0.8, 0.9],
             interpolation=EfficiencyInterpolation.NEAREST,
         )
         assert curve.lookup(0.3) == pytest.approx(0.8)
 
     def test_none_interpolation_requires_exact_breakpoint(self):
         curve = make_efficiency_curve(
-            c_rate=[0.1, 0.5], efficiency=[0.8, 0.9],
+            c_rate=[0.1, 0.5],
+            efficiency=[0.8, 0.9],
             interpolation=EfficiencyInterpolation.NONE,
         )
         assert curve.lookup(0.5) == pytest.approx(0.9)
         assert curve.lookup(0.3) is None
 
     def test_out_of_range_clamps_to_endpoints(self):
-        curve = make_efficiency_curve(
-            c_rate=[0.1, 0.5], efficiency=[0.8, 0.9]
-        )
+        curve = make_efficiency_curve(c_rate=[0.1, 0.5], efficiency=[0.8, 0.9])
         assert curve.lookup(0.0) == pytest.approx(0.8)
         assert curve.lookup(1.0) == pytest.approx(0.9)
 
     def test_out_of_range_rejects_query(self):
         curve = make_efficiency_curve(
-            c_rate=[0.1, 0.5], efficiency=[0.8, 0.9],
+            c_rate=[0.1, 0.5],
+            efficiency=[0.8, 0.9],
             out_of_range_behavior=OutOfRangeBehavior.REJECT,
         )
         assert curve.lookup(0.0) is None
@@ -276,9 +276,7 @@ class TestPrecomputedEfficiencyCurve:
             OutOfRangeBehavior.REJECT,
         ],
     )
-    def test_precomputed_lookup_matches_reference(
-        self, interpolation, out_of_range_behavior
-    ):
+    def test_precomputed_lookup_matches_reference(self, interpolation, out_of_range_behavior):
         curve = make_efficiency_curve(
             c_rate=[0.05, 0.2, 0.5, 1.0],
             efficiency=[0.88, 0.94, 0.97, 0.91],
@@ -315,12 +313,8 @@ class TestBatteryProfileEfficiency:
     """Tests for efficiency-curve conversion and access on BatteryProfile."""
 
     def test_to_limits_precomputes_both_efficiency_curves(self):
-        charge_curve = make_efficiency_curve(
-            c_rate=[0.1, 0.5], efficiency=[0.9, 0.96]
-        )
-        discharge_curve = make_efficiency_curve(
-            c_rate=[0.1, 0.5], efficiency=[0.91, 0.95]
-        )
+        charge_curve = make_efficiency_curve(c_rate=[0.1, 0.5], efficiency=[0.9, 0.96])
+        discharge_curve = make_efficiency_curve(c_rate=[0.1, 0.5], efficiency=[0.91, 0.95])
         profile = make_limits(
             charge_efficiency=charge_curve,
             discharge_efficiency=discharge_curve,
@@ -331,12 +325,8 @@ class TestBatteryProfileEfficiency:
 
     def test_charge_and_discharge_efficiencies_are_independent(self):
         profile = make_limits(
-            charge_efficiency=make_efficiency_curve(
-                c_rate=[0.1, 0.5], efficiency=[0.8, 0.9]
-            ),
-            discharge_efficiency=make_efficiency_curve(
-                c_rate=[0.1, 0.5], efficiency=[0.7, 0.95]
-            ),
+            charge_efficiency=make_efficiency_curve(c_rate=[0.1, 0.5], efficiency=[0.8, 0.9]),
+            discharge_efficiency=make_efficiency_curve(c_rate=[0.1, 0.5], efficiency=[0.7, 0.95]),
         ).to_limits()
 
         assert profile.charge_efficiency_at(0.3) == pytest.approx(0.85)
@@ -344,12 +334,8 @@ class TestBatteryProfileEfficiency:
 
     def test_efficiency_accessors_use_absolute_c_rate(self):
         profile = make_limits(
-            charge_efficiency=make_efficiency_curve(
-                c_rate=[0.1, 0.5], efficiency=[0.8, 0.9]
-            ),
-            discharge_efficiency=make_efficiency_curve(
-                c_rate=[0.1, 0.5], efficiency=[0.7, 0.9]
-            ),
+            charge_efficiency=make_efficiency_curve(c_rate=[0.1, 0.5], efficiency=[0.8, 0.9]),
+            discharge_efficiency=make_efficiency_curve(c_rate=[0.1, 0.5], efficiency=[0.7, 0.9]),
         ).to_limits()
 
         assert profile.charge_efficiency_at(-0.3) == pytest.approx(0.85)
@@ -818,7 +804,9 @@ class TestPrecompute:
             discharge_values=charge_values,
             axes=axes,
         )
-        charge_map, discharge_map = limits.precompute_charge_discharge_limit_map(t_step=1.0, s_step=1.0)
+        charge_map, discharge_map = limits.precompute_charge_discharge_limit_map(
+            t_step=1.0, s_step=1.0
+        )
         for t in axes.temperature_degC:
             for s in axes.soc_percent:
                 ref_charge = limits.max_charge_crate(t, s)
@@ -845,7 +833,9 @@ class TestPrecompute:
             discharge_values=values,
             axes=axes,
         )
-        charge_map, _ = limits.precompute_charge_discharge_limit_map(t_step=10.0, s_step=100.0, apply_cutoffs=False)
+        charge_map, _ = limits.precompute_charge_discharge_limit_map(
+            t_step=10.0, s_step=100.0, apply_cutoffs=False
+        )
         assert charge_map.lookup(0.0, 0.0) == pytest.approx(1.0)
         assert charge_map.lookup(10.0, 100.0) == pytest.approx(4.0)
 
@@ -1030,9 +1020,7 @@ class TestBatteryProfile:
                 if ref_charge is None:
                     assert limits.max_charge_crate(t, s) is None
                 else:
-                    assert limits.max_charge_crate(t, s) == pytest.approx(
-                        ref_charge, abs=1e-9
-                    )
+                    assert limits.max_charge_crate(t, s) == pytest.approx(ref_charge, abs=1e-9)
                 if ref_discharge is None:
                     assert limits.max_discharge_crate(t, s) is None
                 else:
@@ -1133,6 +1121,7 @@ class TestFromJsonFile:
 
 # --- Integration test --------------------------------------------------
 
+
 class TestFromBatteryModel:
     """Tests for the BatteryProfileSettings.from_profile_name entry point.
 
@@ -1194,9 +1183,7 @@ class TestFromBatteryModel:
             BatteryProfileSettings.from_profile_name("does-not-exist")
 
     def test_custom_steps_are_respected(self):
-        limits = BatteryProfileSettings.from_profile_name(
-            "generic-lfp", t_step=5.0, s_step=10.0
-        )
+        limits = BatteryProfileSettings.from_profile_name("generic-lfp", t_step=5.0, s_step=10.0)
         assert limits.charge_map.t_step == pytest.approx(5.0)
         assert limits.charge_map.s_step == pytest.approx(10.0)
 
@@ -1212,6 +1199,7 @@ class TestFromBatteryModel:
         assert from_model.battery_model == from_path.battery_model
         assert from_model.chemistry == from_path.chemistry
         assert from_model.limit_unit == from_path.limit_unit
+
 
 # --- nominal capacity -----------------------------------------------------
 
@@ -1287,7 +1275,9 @@ class TestProfileStore:
         original = make_limits(battery_model="my-battery", charge_values=make_grid(value=0.3))
         path = original.save_profile("my-battery")
         assert path == get_profile_store().user_dir(BatteryProfileSettings) / "my-battery.json"
-        assert BatteryProfileSettings.load_profile("my-battery").model_dump() == original.model_dump()
+        assert (
+            BatteryProfileSettings.load_profile("my-battery").model_dump() == original.model_dump()
+        )
 
     def test_model_name_is_free_text(self):
         """The profile name, not the model name, is the file name."""
@@ -1323,7 +1313,9 @@ class TestProfileStore:
         assert isinstance(make_limits().compile_profile(), BatteryProfile)
 
     def test_changed_file_is_recompiled(self):
-        make_limits(battery_model="edited", charge_values=make_grid(value=0.2)).save_profile("edited")
+        make_limits(battery_model="edited", charge_values=make_grid(value=0.2)).save_profile(
+            "edited"
+        )
         before = get_profile_store().get(BatteryProfileSettings, "edited")
         assert before.max_charge_crate(25.0, 50.0) == pytest.approx(0.2)
 
@@ -1371,18 +1363,15 @@ class TestRoundTrip:
 
     def test_round_trip_preserves_efficiency_curves(self):
         original = make_limits(
-            charge_efficiency=make_efficiency_curve(
-                c_rate=[0.1, 0.5], efficiency=[0.9, 0.96]
-            ),
+            charge_efficiency=make_efficiency_curve(c_rate=[0.1, 0.5], efficiency=[0.9, 0.96]),
             discharge_efficiency=make_efficiency_curve(
-                c_rate=[0.1, 0.5], efficiency=[0.91, 0.95],
+                c_rate=[0.1, 0.5],
+                efficiency=[0.91, 0.95],
                 interpolation=EfficiencyInterpolation.NEAREST,
                 out_of_range_behavior=OutOfRangeBehavior.REJECT,
             ),
         )
-        restored = BatteryProfileSettings.model_validate_json(
-            original.model_dump_json()
-        )
+        restored = BatteryProfileSettings.model_validate_json(original.model_dump_json())
 
         assert restored.model_dump() == original.model_dump()
         assert restored.charge_efficiency is not None
@@ -1459,9 +1448,7 @@ class TestStrictProfile:
             BatteryProfileSettings.model_validate(document)
 
     def test_bundled_generic_profile_is_valid_and_generic(self, config_eos):
-        path = (
-            config_eos.package_root_path / "data" / "profile" / "battery" / "generic-lfp.json"
-        )
+        path = config_eos.package_root_path / "data" / "profile" / "battery" / "generic-lfp.json"
         profile = BatteryProfileSettings.model_validate(json.loads(path.read_text()))
         # Generic: C-rate limits, no capacity of its own.
         assert profile.nominal_capacity_wh is None

@@ -314,9 +314,7 @@ async def test_the_model_gives_the_stored_prices(
     await provider.key_from_series("elecprice_marketprice_raw_wh", quarter / 1e5)
     provider.highest_orig_datetime = to_datetime(quarter.index.max().isoformat(), in_timezone=ZONE)
     clock.issue(MODEL_DAY, minute=45)
-    monkeypatch.setattr(
-        "aeoz.prediction.elecpriceresidualload.get_engine", lambda folder: engine
-    )
+    monkeypatch.setattr("aeoz.prediction.elecpriceresidualload.get_engine", lambda folder: engine)
     await provider._apply_model()
     stored = await provider.key_to_raw_series(
         key="elecprice_marketprice_raw_wh",

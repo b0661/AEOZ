@@ -273,13 +273,15 @@ class TestAcChargingInSimulation:
 
             simulation = GeneticSimulation()
             simulation.prepare(
-                GeneticEnergyManagementRequest.model_validate(dict(
-                    pv_prognose_wh=[0.0] * prediction_hours,  # No PV
-                    strompreis_euro_pro_wh=[0.0003] * prediction_hours,  # ~30ct/kWh
-                    einspeiseverguetung_euro_pro_wh=0.00008,
-                    preis_euro_pro_wh_akku=0.0001,
-                    gesamtlast=[1000.0] * prediction_hours,  # 1 kW constant load
-                )).to_parameters(),
+                GeneticEnergyManagementRequest.model_validate(
+                    dict(
+                        pv_prognose_wh=[0.0] * prediction_hours,  # No PV
+                        strompreis_euro_pro_wh=[0.0003] * prediction_hours,  # ~30ct/kWh
+                        einspeiseverguetung_euro_pro_wh=0.00008,
+                        preis_euro_pro_wh_akku=0.0001,
+                        gesamtlast=[1000.0] * prediction_hours,  # 1 kW constant load
+                    )
+                ).to_parameters(),
                 optimization_hours=config_eos.optimization.genetic.horizon_hours,
                 prediction_hours=prediction_hours,
                 inverter=inverter,
@@ -335,9 +337,7 @@ class TestAcChargingInSimulation:
         total_loss = battery_loss + inverter_loss
 
         expected_grid = 1000.0 + ac_energy
-        assert result["Netzbezug_Wh_pro_Stunde"][hour_idx] == pytest.approx(
-            expected_grid, rel=1e-3
-        )
+        assert result["Netzbezug_Wh_pro_Stunde"][hour_idx] == pytest.approx(expected_grid, rel=1e-3)
         assert result["Verluste_Pro_Stunde"][hour_idx] == pytest.approx(total_loss, rel=1e-3)
 
     def test_ac_charge_disabled_by_zero_efficiency(self, simulation_setup):
@@ -360,9 +360,7 @@ class TestAcChargingInSimulation:
 
     def test_ac_charge_disabled_by_zero_max_power(self, simulation_setup):
         """With max_ac_charge_power_w=0, AC charging is disabled."""
-        sim, akku, inverter = simulation_setup(
-            ac_to_dc_efficiency=0.95, max_ac_charge_power_w=0
-        )
+        sim, akku, inverter = simulation_setup(ac_to_dc_efficiency=0.95, max_ac_charge_power_w=0)
 
         sim.ac_charge_hours[1] = 1.0
         sim.dc_charge_hours[:] = 0
@@ -379,9 +377,7 @@ class TestAcChargingInSimulation:
         # battery max_charge_power_w = 5000, ac_to_dc_efficiency = 0.95
         # max_ac_charge_power_w = 2000
         # max_dc_factor = (2000 * 0.95) / 5000 = 0.38
-        sim, akku, inverter = simulation_setup(
-            ac_to_dc_efficiency=0.95, max_ac_charge_power_w=2000
-        )
+        sim, akku, inverter = simulation_setup(ac_to_dc_efficiency=0.95, max_ac_charge_power_w=2000)
 
         sim.ac_charge_hours[1] = 1.0  # Request full power
         sim.dc_charge_hours[:] = 0
@@ -398,15 +394,11 @@ class TestAcChargingInSimulation:
         ac_energy = dc_energy / 0.95
         expected_grid = 1000.0 + ac_energy  # load + AC charge
 
-        assert result["Netzbezug_Wh_pro_Stunde"][hour_idx] == pytest.approx(
-            expected_grid, rel=1e-2
-        )
+        assert result["Netzbezug_Wh_pro_Stunde"][hour_idx] == pytest.approx(expected_grid, rel=1e-2)
 
     def test_discharge_with_dc_to_ac_efficiency(self, simulation_setup):
         """dc_to_ac_efficiency affects how much AC energy is delivered from battery."""
-        sim, akku, inverter = simulation_setup(
-            dc_to_ac_efficiency=0.90, battery_initial_soc_pct=80
-        )
+        sim, akku, inverter = simulation_setup(dc_to_ac_efficiency=0.90, battery_initial_soc_pct=80)
 
         # No PV, no AC charge, discharge only
         sim.ac_charge_hours[:] = 0
@@ -503,7 +495,7 @@ def _make_mock_simulation(
     charging_efficiency: float = 0.95,
     discharging_efficiency: float = 0.95,
     capacity_wh: float = 10_000.0,
-    initial_soc_percentage: float = 0.0,   # fraction of capacity already stored (0 = empty)
+    initial_soc_percentage: float = 0.0,  # fraction of capacity already stored (0 = empty)
     min_soc_wh: float = 0.0,
     max_charge_power_w: float = 5_000.0,
     # Arrays (must be same length)
@@ -516,9 +508,9 @@ def _make_mock_simulation(
     if ac_charge_hours is None:
         ac_charge_hours = [0.0] * n
     if elect_price_hourly is None:
-        elect_price_hourly = [0.0003] * n        # 30 ct/kWh flat
+        elect_price_hourly = [0.0003] * n  # 30 ct/kWh flat
     if load_energy_array is None:
-        load_energy_array = [1000.0] * n          # 1 kWh constant load
+        load_energy_array = [1000.0] * n  # 1 kWh constant load
 
     inv = SimpleNamespace(
         ac_to_dc_efficiency=ac_to_dc_efficiency,
@@ -658,7 +650,7 @@ class TestAcChargeBreakEvenPenalty:
             ac_charge_hours=ac_charge,
             elect_price_hourly=prices,
             load_energy_array=loads,
-            initial_soc_percentage=0.0,   # empty battery → no free PV energy
+            initial_soc_percentage=0.0,  # empty battery → no free PV energy
         )
         base = 0.0
         fitness = _run_evaluate_with_mocked_sim(config_eos, sim, base_gesamtbilanz=base)
@@ -712,7 +704,7 @@ class TestAcChargeBreakEvenPenalty:
         # Empty battery: best_uncovered = 0.0006 < 0.000627 → penalty fires
         # With PV (50% SoC → ~4512 Wh deliverable free AC): covers the 0.0006 hour (1000 Wh)
         #   → best_uncovered drops to 0.0003 → penalty fires with LARGER excess
-        prices = [0.0005] + [0.0003] * (n - 2) + [0.0006]   # expensive hour at end
+        prices = [0.0005] + [0.0003] * (n - 2) + [0.0006]  # expensive hour at end
         ac_charge = [1.0] + [0.0] * (n - 1)
         loads = [1000.0] * n
 
@@ -724,7 +716,7 @@ class TestAcChargeBreakEvenPenalty:
             ac_charge_hours=list(ac_charge),
             elect_price_hourly=list(prices),
             load_energy_array=list(loads),
-            initial_soc_percentage=0.0,   # no free PV energy
+            initial_soc_percentage=0.0,  # no free PV energy
         )
         sim_with_pv = _make_mock_simulation(
             ac_to_dc_efficiency=0.93,
@@ -735,7 +727,7 @@ class TestAcChargeBreakEvenPenalty:
             elect_price_hourly=list(prices),
             load_energy_array=list(loads),
             capacity_wh=10_000.0,
-            initial_soc_percentage=50.0,    # 5000 Wh free PV energy → ~4512 Wh deliverable AC
+            initial_soc_percentage=50.0,  # 5000 Wh free PV energy → ~4512 Wh deliverable AC
         )
 
         fitness_empty = _run_evaluate_with_mocked_sim(config_eos, sim_empty, base_gesamtbilanz=0.0)
@@ -748,7 +740,6 @@ class TestAcChargeBreakEvenPenalty:
         # With PV the expensive hour is covered for free → uncovered best price is lower
         # → excess_cost_per_wh = break_even - best_uncovered is larger → penalty is BIGGER
         assert fitness_pv > fitness_empty, "PV covers expensive hour → uncovered best is cheaper"
-
 
     def test_free_pv_energy_exposes_only_cheap_future_prices(self, config_eos):
         """When PV covers ALL expensive hours, best_uncovered_price = 0 → max penalty."""
@@ -841,7 +832,7 @@ class TestAcChargeBreakEvenPenalty:
             elect_price_hourly=[0.001] * n,
             load_energy_array=[1000.0] * n,
         )
-        sim.battery = None   # no battery → penalty skipped
+        sim.battery = None  # no battery → penalty skipped
 
         base = 2.5
         fitness = _run_evaluate_with_mocked_sim(config_eos, sim, base_gesamtbilanz=base)
@@ -890,7 +881,7 @@ class TestAcChargeBreakEvenPenalty:
         bat_dis = 0.95
         inv_dis = 0.95
 
-        initial_soc_wh = (initial_soc_pct / 100.0) * capacity_wh   # 6000
+        initial_soc_wh = (initial_soc_pct / 100.0) * capacity_wh  # 6000
         free_ac_wh = max(0.0, initial_soc_wh - min_soc_wh) * bat_dis * inv_dis
 
         # = (6000 - 500) * 0.95 * 0.95 = 5500 * 0.9025 = 4963.75

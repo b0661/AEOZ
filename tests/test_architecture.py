@@ -211,9 +211,7 @@ PREPARATION_BANNED_MODULES: tuple[str, ...] = (
     "aeoz.applications",
 )
 PREPARATION_BANNED_NAMES: dict[str, frozenset[str]] = {
-    "aeoz.core.coreabc": frozenset(
-        {"EnergyManagementSystemMixin", "StartMixin", "get_ems"}
-    ),
+    "aeoz.core.coreabc": frozenset({"EnergyManagementSystemMixin", "StartMixin", "get_ems"}),
 }
 
 # The shared device configuration: never imports an optimizer (ADR 0004).
@@ -393,9 +391,7 @@ def _check(module: str, imported: str, optimizers: Optimizers) -> Iterator[Viola
                 and _within_any(source, SETTINGS_ALLOWED_MODULES + PYDANTIC_MODULES)
             )
         ):
-            rule = (
-                "optimizer-pydantic" if _within_any(source, PYDANTIC_MODULES) else "world-access"
-            )
+            rule = "optimizer-pydantic" if _within_any(source, PYDANTIC_MODULES) else "world-access"
             yield Violation(rule, module, source)
             return
         if _names_hit(WORLD_NAMES, source, name) or (
@@ -487,7 +483,12 @@ def _local_names(function: Function) -> set[str]:
         for node in _scope_nodes(function)
         if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store)
     )
-    declared = {name for node in _scope_nodes(function) if isinstance(node, ast.Global) for name in node.names}
+    declared = {
+        name
+        for node in _scope_nodes(function)
+        if isinstance(node, ast.Global)
+        for name in node.names
+    }
     return names - declared
 
 
@@ -555,10 +556,7 @@ def collect_violations() -> frozenset[Violation]:
 
 # Known violations when the test was introduced. Remove fixed entries; add only
 # the existing uses revealed by a new list entry (ADR 0007).
-BASELINE: frozenset[Violation] = frozenset(
-    {
-    }
-)
+BASELINE: frozenset[Violation] = frozenset({})
 
 # Made-up optimizers for the rule checks, so no real one is named in them.
 SYNTHETIC_OPTIMIZERS: dict[str, tuple[str, ...]] = {
@@ -889,8 +887,7 @@ class TestOptimizerArchitecture:
         "source",
         [
             "from aeoz.core.pydantic import PydanticDateTimeDataFrame\n",
-            "from aeoz.devices.devicesabc import ApplianceOperationMode, "
-            "BatteryOperationMode\n",
+            "from aeoz.devices.devicesabc import ApplianceOperationMode, BatteryOperationMode\n",
             "from aeoz.config.configabc import TimeWindow, TimeWindowSequence\n",
             "from aeoz.optimization.optimization import OptimizationSolution\n",
         ],
@@ -947,8 +944,7 @@ class TestOptimizerArchitecture:
         ("source", "expected"),
         [
             (
-                "from aeoz.core.pydantic import PydanticBaseModel, "
-                "PydanticDateTimeDataFrame\n",
+                "from aeoz.core.pydantic import PydanticBaseModel, PydanticDateTimeDataFrame\n",
                 Violation(
                     "optimizer-pydantic",
                     "aeoz.optimization.alpha.alphaconvert",
@@ -993,7 +989,10 @@ class TestPydanticImport:
         ("module", "source"),
         [
             ("aeoz.prediction.pvforecast", "from pydantic import Field\n"),
-            ("aeoz.applications.aeozdash.carditems", "from pydantic_core import PydanticUndefined\n"),
+            (
+                "aeoz.applications.aeozdash.carditems",
+                "from pydantic_core import PydanticUndefined\n",
+            ),
             ("aeoz.config.config", "import pydantic_settings\n"),
             ("aeoz.core.dataabc", "from numpydantic import NDArray\n"),
             ("aeoz.applications.aeozdash.configuration", "from pydantic.fields import FieldInfo\n"),

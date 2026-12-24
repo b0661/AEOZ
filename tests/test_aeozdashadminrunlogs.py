@@ -222,7 +222,9 @@ class TestRoute:
         assert "Optimization failed" in answer.text
 
     def test_view(self, client: TestClient, saved: RunLog) -> None:
-        answer = client.post(ADMIN_RUN_LOGS_ROUTE, data={"action": "view", "run_id": str(saved.run_id)})
+        answer = client.post(
+            ADMIN_RUN_LOGS_ROUTE, data={"action": "view", "run_id": str(saved.run_id)}
+        )
         assert f'id="{ADMIN_RUN_LOG_ID}"' in answer.text
 
     def test_admin_page_has_the_card(self, client: TestClient) -> None:

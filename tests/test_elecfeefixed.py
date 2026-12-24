@@ -108,24 +108,36 @@ def elecfeefixed_settings():
     """
     consumption_amt_kwh = ValueTimeWindowSequence(
         windows=[
-            ValueTimeWindow.model_validate(dict(start_time="00:00", duration="8 hours", value=0.288)),
-            ValueTimeWindow.model_validate(dict(start_time="08:00", duration="16 hours", value=0.34)),
+            ValueTimeWindow.model_validate(
+                dict(start_time="00:00", duration="8 hours", value=0.288)
+            ),
+            ValueTimeWindow.model_validate(
+                dict(start_time="08:00", duration="16 hours", value=0.34)
+            ),
         ]
     )
     consumption_percent_amt = ValueTimeWindowSequence(
         windows=[
-            ValueTimeWindow.model_validate(dict(start_time="00:00", duration="24 hours", value=19.0)),
+            ValueTimeWindow.model_validate(
+                dict(start_time="00:00", duration="24 hours", value=19.0)
+            ),
         ]
     )
     feedin_amt_kwh = ValueTimeWindowSequence(
         windows=[
-            ValueTimeWindow.model_validate(dict(start_time="00:00", duration="8 hours", value=0.08)),
-            ValueTimeWindow.model_validate(dict(start_time="08:00", duration="16 hours", value=0.10)),
+            ValueTimeWindow.model_validate(
+                dict(start_time="00:00", duration="8 hours", value=0.08)
+            ),
+            ValueTimeWindow.model_validate(
+                dict(start_time="08:00", duration="16 hours", value=0.10)
+            ),
         ]
     )
     feedin_percent_amt = ValueTimeWindowSequence(
         windows=[
-            ValueTimeWindow.model_validate(dict(start_time="00:00", duration="24 hours", value=5.0)),
+            ValueTimeWindow.model_validate(
+                dict(start_time="00:00", duration="24 hours", value=5.0)
+            ),
         ]
     )
 
@@ -224,13 +236,11 @@ class TestElecFeeFixed:
         # --- feedin_amt_kwh -> elecfee_feedin_amt_wh (converted /1000) ---
         for i in range(32):
             assert abs(records[i].elecfee_feedin_amt_wh - 0.00008) < 1e-9, (
-                f"Expected night feedin fee at interval {i}, "
-                f"got {records[i].elecfee_feedin_amt_wh}"
+                f"Expected night feedin fee at interval {i}, got {records[i].elecfee_feedin_amt_wh}"
             )
         for i in range(32, 40):
             assert abs(records[i].elecfee_feedin_amt_wh - 0.0001) < 1e-9, (
-                f"Expected day feedin fee at interval {i}, "
-                f"got {records[i].elecfee_feedin_amt_wh}"
+                f"Expected day feedin fee at interval {i}, got {records[i].elecfee_feedin_amt_wh}"
             )
 
         # --- feedin_percent_amt -> elecfee_feedin_percent_amt (no conversion) ---
@@ -282,18 +292,24 @@ class TestElecFeeFixed:
         partial_settings = ElecFeeFixedCommonSettings(
             consumption_amt_kwh=ValueTimeWindowSequence(
                 windows=[
-                    ValueTimeWindow.model_validate(dict(start_time="00:00", duration="24 hours", value=0.3)),
+                    ValueTimeWindow.model_validate(
+                        dict(start_time="00:00", duration="24 hours", value=0.3)
+                    ),
                 ]
             ),
             consumption_percent_amt=ValueTimeWindowSequence(windows=[]),
             feedin_amt_kwh=ValueTimeWindowSequence(
                 windows=[
-                    ValueTimeWindow.model_validate(dict(start_time="00:00", duration="24 hours", value=0.1)),
+                    ValueTimeWindow.model_validate(
+                        dict(start_time="00:00", duration="24 hours", value=0.1)
+                    ),
                 ]
             ),
             feedin_percent_amt=ValueTimeWindowSequence(
                 windows=[
-                    ValueTimeWindow.model_validate(dict(start_time="00:00", duration="24 hours", value=5.0)),
+                    ValueTimeWindow.model_validate(
+                        dict(start_time="00:00", duration="24 hours", value=5.0)
+                    ),
                 ]
             ),
         )
@@ -384,24 +400,36 @@ class TestElecFeeFixedIntegration:
         # Configure with realistic German electricity fees (2024)
         consumption_amt_kwh = ValueTimeWindowSequence(
             windows=[
-                ValueTimeWindow.model_validate(dict(start_time="00:00", duration="8 hours", value=0.288)),
-                ValueTimeWindow.model_validate(dict(start_time="08:00", duration="16 hours", value=0.34)),
+                ValueTimeWindow.model_validate(
+                    dict(start_time="00:00", duration="8 hours", value=0.288)
+                ),
+                ValueTimeWindow.model_validate(
+                    dict(start_time="08:00", duration="16 hours", value=0.34)
+                ),
             ]
         )
         consumption_percent_amt = ValueTimeWindowSequence(
             windows=[
-                ValueTimeWindow.model_validate(dict(start_time="00:00", duration="24 hours", value=19.0)),
+                ValueTimeWindow.model_validate(
+                    dict(start_time="00:00", duration="24 hours", value=19.0)
+                ),
             ]
         )
         feedin_amt_kwh = ValueTimeWindowSequence(
             windows=[
-                ValueTimeWindow.model_validate(dict(start_time="00:00", duration="8 hours", value=0.08)),
-                ValueTimeWindow.model_validate(dict(start_time="08:00", duration="16 hours", value=0.10)),
+                ValueTimeWindow.model_validate(
+                    dict(start_time="00:00", duration="8 hours", value=0.08)
+                ),
+                ValueTimeWindow.model_validate(
+                    dict(start_time="08:00", duration="16 hours", value=0.10)
+                ),
             ]
         )
         feedin_percent_amt = ValueTimeWindowSequence(
             windows=[
-                ValueTimeWindow.model_validate(dict(start_time="00:00", duration="24 hours", value=5.0)),
+                ValueTimeWindow.model_validate(
+                    dict(start_time="00:00", duration="24 hours", value=5.0)
+                ),
             ]
         )
 

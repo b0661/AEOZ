@@ -261,9 +261,7 @@ class TestPredictionProvider:
             start_datetime=sample_start_datetime - to_duration("2 hours"),
             end_datetime=sample_start_datetime + to_duration("2 hours"),
         )
-        assert len(provider) == 1, (
-            "Only one record should remain after deletion by datetime."
-        )
+        assert len(provider) == 1, "Only one record should remain after deletion by datetime."
         assert provider.records[0].date_time == sample_start_datetime - to_duration("3 hours"), (
             "Unexpected record remains."
         )
@@ -641,7 +639,9 @@ def test_cached_requests_declare_every_setting_they_read(config_eos):
         unused = sorted(
             p
             for p in paths
-            if not any(read == p or read.startswith(p + "/") or p.startswith(read + "/") for read in reads)
+            if not any(
+                read == p or read.startswith(p + "/") or p.startswith(read + "/") for read in reads
+            )
         )
         if missing or unused:
             problems.append((module, method.name, missing, unused))

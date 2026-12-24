@@ -134,7 +134,9 @@ class TestPairRow:
 class TestFitSolarResponse:
     """Response version 2: scale-free weights and support-day gating."""
 
-    def test_solar_response_learns_repeatable_shape_without_learning_common_cloud_error(self) -> None:
+    def test_solar_response_learns_repeatable_shape_without_learning_common_cloud_error(
+        self,
+    ) -> None:
         index = pd.date_range("2026-09-01T06:00Z", "2026-09-10T16:00Z", freq="15min")
         index = index[(index.hour >= 6) & (index.hour < 17)]
         basis = solar_basis(index, 51.0, 7.4)
@@ -166,7 +168,9 @@ class TestFitSolarResponse:
     CUTOFF = pd.Timestamp("2026-09-11T00:00Z")
 
     def test_the_fit_does_not_depend_on_the_plant_size(self) -> None:
-        large = fit_solar_response(solar_history(1000.0), self.CUTOFF, "Europe/Berlin", 51.0, 7.4, 5)
+        large = fit_solar_response(
+            solar_history(1000.0), self.CUTOFF, "Europe/Berlin", 51.0, 7.4, 5
+        )
         small = fit_solar_response(solar_history(40.0), self.CUTOFF, "Europe/Berlin", 51.0, 7.4, 5)
         assert large["fitted"] and small["fitted"]
         np.testing.assert_allclose(small["coefficients"], large["coefficients"], atol=1e-9)
@@ -177,9 +181,7 @@ class TestFitSolarResponse:
         assert len(support) == len(fit["coefficients"])
         assert any(days < 5 for days in support)
         assert all(
-            coefficient == 0
-            for coefficient, days in zip(fit["coefficients"], support)
-            if days < 5
+            coefficient == 0 for coefficient, days in zip(fit["coefficients"], support) if days < 5
         )
 
     def test_the_fit_does_not_depend_on_a_scale_of_the_history(self) -> None:
@@ -326,7 +328,9 @@ class TestSelectResponses:
         assert choice["method"] == "weather"
         assert choice["validated"] and choice["days"] == 4
         assert select_responses(pairs[:10] * 50, 3, 32, 0.02)["6-24h"]["method"] == "calibrated"
-        assert select_responses(pairs, 3, 32, 0.02, ("calibrated",))["6-24h"]["method"] == "calibrated"
+        assert (
+            select_responses(pairs, 3, 32, 0.02, ("calibrated",))["6-24h"]["method"] == "calibrated"
+        )
         # A better MAE alone must not worsen energy bias.
         pairs = [
             dict(

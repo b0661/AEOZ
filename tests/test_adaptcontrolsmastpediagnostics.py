@@ -69,7 +69,16 @@ def default_registers() -> dict[int, int]:
     put(40035, u32(1785))
     put(40723, u32(5))
     # control registers read back as 0: they are volatile
-    for address in (s.REG_WCTL_SPT, s.REG_WCTL_ACT, s.REG_BMS_OPMOD, 40793, 40795, 40797, 40799, 40801):
+    for address in (
+        s.REG_WCTL_SPT,
+        s.REG_WCTL_ACT,
+        s.REG_BMS_OPMOD,
+        40793,
+        40795,
+        40797,
+        40799,
+        40801,
+    ):
         put(address, u32(0))
     return regs
 
@@ -179,7 +188,9 @@ def run(
 class TestReadOnly:
     @pytest.mark.parametrize("mode", [mode.value for mode in Mode])
     @pytest.mark.parametrize("pv", [None, 10000.0], ids=["no-pv-limit", "pv-limit"])
-    def test_never_writes(self, fake_client: type[FakeClient], mode: str, pv: Optional[float]) -> None:
+    def test_never_writes(
+        self, fake_client: type[FakeClient], mode: str, pv: Optional[float]
+    ) -> None:
         shared = ControlSharedDataStore()
         shared.publish_sync({"meter:grid_net_w": -3000.0})  # export: all control paths are used
         code, output = run(mode=mode, pv_rated_power_w=pv, count=4, shared=shared)
@@ -219,7 +230,9 @@ class TestReadOnly:
         # the only way to the inverter is the write of the control thread, behind the switch
         assert source.count("super()._write_registers(") == 1
         guarded = inspect.getsource(m.DiagnosticsControl._write_registers)
-        assert guarded.index("if not self.write_registers") < guarded.index("super()._write_registers(")
+        assert guarded.index("if not self.write_registers") < guarded.index(
+            "super()._write_registers("
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -321,14 +334,20 @@ class TestStartupReport:
         _, output = run()
         assert "holding  40187 x6" in output and " ms " in output
 
-    def test_unreachable_inverter_is_an_error_with_exit_code_2(self, fake_client: type[FakeClient]) -> None:
+    def test_unreachable_inverter_is_an_error_with_exit_code_2(
+        self, fake_client: type[FakeClient]
+    ) -> None:
         fake_client.connectable = False
         code, output = run()
         assert code == 2
         assert "ERROR connecting" in output
 
-    def test_missing_battery_is_an_error_with_exit_code_2(self, fake_client: type[FakeClient]) -> None:
-        fake_client.registers.update(dict(zip((s.REG_BAT_MAX_CHARGE, s.REG_BAT_MAX_CHARGE + 1), u32(0xFFFFFFFF))))
+    def test_missing_battery_is_an_error_with_exit_code_2(
+        self, fake_client: type[FakeClient]
+    ) -> None:
+        fake_client.registers.update(
+            dict(zip((s.REG_BAT_MAX_CHARGE, s.REG_BAT_MAX_CHARGE + 1), u32(0xFFFFFFFF)))
+        )
         code, output = run()
         assert code == 2 and "battery limits" in output
 
@@ -526,7 +545,9 @@ class TestRegisterWrites:
         assert m.describe_write(12345, (1, 2)) == "2 register(s): [1, 2]"
 
     def test_describe_write_of_the_pv_limit(self) -> None:
-        assert m.describe_write(s.REG_PV_LIMIT_PERCENT, (11,)) == "PV limit 11 % of the rated AC power"
+        assert (
+            m.describe_write(s.REG_PV_LIMIT_PERCENT, (11,)) == "PV limit 11 % of the rated AC power"
+        )
 
 
 class TestWritesFromEvents:
@@ -562,7 +583,10 @@ class TestWritesFromEvents:
 
     def test_events_without_a_preceding_write_are_ignored(self) -> None:
         e = self.entry
-        assert m.writes_from_events([e("modbus_write", address=1, values=(1,), error=None, ms=1.0)]) == []
+        assert (
+            m.writes_from_events([e("modbus_write", address=1, values=(1,), error=None, ms=1.0)])
+            == []
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -607,7 +631,9 @@ class TestExtras:
         _, output = run()
         assert "Operation.RunStt" in output and "n/a" in output
 
-    def test_extras_are_read_again_after_the_extra_interval(self, fake_client: type[FakeClient]) -> None:
+    def test_extras_are_read_again_after_the_extra_interval(
+        self, fake_client: type[FakeClient]
+    ) -> None:
         _, once = run(count=3, extra_interval_s=1e9)
         _, always = run(count=3, extra_interval_s=0.0)
         assert once.count("== Extra information") == 1
@@ -671,12 +697,20 @@ class TestDecoding:
 
     def test_kind_must_match(self) -> None:
         block = m.Transaction("holding", 100, 2, words=u32(5))
-        value = m.values_from_transactions([m.RegisterSpec("a", 100, "u32", kind="input")], [block])[0]
+        value = m.values_from_transactions(
+            [m.RegisterSpec("a", 100, "u32", kind="input")], [block]
+        )[0]
         assert value.error == "not read"
 
     def test_catalogue_uses_the_register_addresses_of_the_controller(self) -> None:
         addresses = {spec.address for spec in m.CONTROL_REGISTERS}
-        assert {s.REG_DC1_POWER, s.REG_AC_POWER, s.REG_DC2_POWER, s.REG_BAT_SOC, s.REG_BAT_TEMPERATURE} <= addresses
+        assert {
+            s.REG_DC1_POWER,
+            s.REG_AC_POWER,
+            s.REG_DC2_POWER,
+            s.REG_BAT_SOC,
+            s.REG_BAT_TEMPERATURE,
+        } <= addresses
         assert {spec.address for spec in m.STARTUP_REGISTERS} == {
             s.REG_BAT_NOM_CAPACITY,
             s.REG_BAT_MAX_CHARGE,
@@ -687,10 +721,14 @@ class TestDecoding:
         # every register the controller reads in a cycle is in the catalogue, and the other way round
         lines: list[str] = []
         run(out=lines, as_json=True)
-        cycle = next(json.loads(line) for line in lines if json.loads(line)["section"] == "cycle")["data"]
+        cycle = next(json.loads(line) for line in lines if json.loads(line)["section"] == "cycle")[
+            "data"
+        ]
         for transaction in cycle["transactions"]:
             first, count = transaction["address"], transaction["count"]
-            assert any(first <= spec.address < first + count for spec in m.CONTROL_REGISTERS), transaction
+            assert any(first <= spec.address < first + count for spec in m.CONTROL_REGISTERS), (
+                transaction
+            )
         assert all(register["error"] is None for register in cycle["registers"])
         assert len(cycle["registers"]) == len(m.CONTROL_REGISTERS)
 
@@ -711,8 +749,12 @@ class TestOutput:
     def test_json_cycle_contains_the_values_and_the_writes(self) -> None:
         lines: list[str] = []
         run(out=lines, as_json=True, mode="FORCED_CHARGE", factor=0.6)
-        cycle = next(json.loads(line) for line in lines if json.loads(line)["section"] == "cycle")["data"]
-        assert cycle["registers"][1]["name"] == "GridMs.TotW" and cycle["registers"][1]["raw"] == -350
+        cycle = next(json.loads(line) for line in lines if json.loads(line)["section"] == "cycle")[
+            "data"
+        ]
+        assert (
+            cycle["registers"][1]["name"] == "GridMs.TotW" and cycle["registers"][1]["raw"] == -350
+        )
         assert any("battery setpoint -3000 W" in w["meaning"] for w in cycle["writes"])
         assert {w["action"] for w in cycle["writes"]} == {"dry run"}
         assert cycle["timing"]["modbus transactions"] == 4
@@ -720,15 +762,24 @@ class TestOutput:
     def test_json_cycle_contains_the_diagnostic_events(self) -> None:
         lines: list[str] = []
         run(out=lines, as_json=True, mode="FORCED_CHARGE")
-        cycle = next(json.loads(line) for line in lines if json.loads(line)["section"] == "cycle")["data"]
+        cycle = next(json.loads(line) for line in lines if json.loads(line)["section"] == "cycle")[
+            "data"
+        ]
         events = {event["event"] for event in cycle["events"]}
-        assert {"command_received", "setpoint_calculated", "readings_updated", "modbus_read"} <= events
+        assert {
+            "command_received",
+            "setpoint_calculated",
+            "readings_updated",
+            "modbus_read",
+        } <= events
         assert cycle["events"][0]["date_time"]  # ISO string
 
     def test_json_startup_contains_the_transactions(self) -> None:
         lines: list[str] = []
         run(out=lines, as_json=True)
-        startup = next(json.loads(line) for line in lines if json.loads(line)["section"] == "startup")["data"]
+        startup = next(
+            json.loads(line) for line in lines if json.loads(line)["section"] == "startup"
+        )["data"]
         assert startup["transactions"][0]["address"] == s.REG_BAT_NOM_CAPACITY
         assert startup["battery limits"]["capacity_wh"] == 10000
 
@@ -739,7 +790,9 @@ class TestMeter:
         created: list[dict[str, Any]] = []
 
         class FakeMeter:
-            def __init__(self, device_id: str, shared: Any, diagnostic_log: Any, **kwargs: Any) -> None:
+            def __init__(
+                self, device_id: str, shared: Any, diagnostic_log: Any, **kwargs: Any
+            ) -> None:
                 arguments = {
                     "shared": shared,
                     "diagnostic_log": diagnostic_log,
@@ -757,9 +810,17 @@ class TestMeter:
         module = types.ModuleType("aeoz.adapter.controllers.sma.smaenergymeter")
         module.SmaEnergyMeterThread = FakeMeter  # type: ignore[attr-defined]
         monkeypatch.setitem(sys.modules, module.__name__, module)
-        code, output = run(meter_serial=1900123456, meter_interface_ip="192.168.178.10", grid_power_key="meter1:grid_net_w")
+        code, output = run(
+            meter_serial=1900123456,
+            meter_interface_ip="192.168.178.10",
+            grid_power_key="meter1:grid_net_w",
+        )
         assert code == 0
-        assert events[0].startswith("create meter1") and "1900123456" in events[0] and "192.168.178.10" in events[0]
+        assert (
+            events[0].startswith("create meter1")
+            and "1900123456" in events[0]
+            and "192.168.178.10" in events[0]
+        )
         assert events[1:] == ["start", "stop"]
         assert "SMA Energy Meter 1900123456" in output
         # the meter has a diagnostic log of its own, disabled: it does not mix into the inverter's
@@ -792,12 +853,36 @@ class TestMeter:
 class TestCommandLine:
     def test_parse_arguments(self) -> None:
         options = m.parse_args(
-            ["--host", "h", "--port", "1502", "--unit-id", "5", "--mode", "NON_EXPORT", "--factor", "0.5",
-             "--meter-serial", "42", "--pv-rated-power-w", "8000", "--interval", "2", "--count", "3", "--json"]
+            [
+                "--host",
+                "h",
+                "--port",
+                "1502",
+                "--unit-id",
+                "5",
+                "--mode",
+                "NON_EXPORT",
+                "--factor",
+                "0.5",
+                "--meter-serial",
+                "42",
+                "--pv-rated-power-w",
+                "8000",
+                "--interval",
+                "2",
+                "--count",
+                "3",
+                "--json",
+            ]
         )
         assert (options.host, options.port, options.unit_id) == ("h", 1502, 5)
         assert (options.mode, options.factor, options.meter_serial) == ("NON_EXPORT", 0.5, 42)
-        assert (options.pv_rated_power_w, options.interval_s, options.count, options.as_json) == (8000.0, 2.0, 3, True)
+        assert (options.pv_rated_power_w, options.interval_s, options.count, options.as_json) == (
+            8000.0,
+            2.0,
+            3,
+            True,
+        )
         assert not options.write_registers
 
     def test_write_registers_switch(self) -> None:
@@ -805,8 +890,14 @@ class TestCommandLine:
 
     def test_defaults(self) -> None:
         options = m.parse_args(["--host", "h"])
-        assert options.mode == "SELF_CONSUMPTION" and options.interval_s == 5.0 and options.count == 0
-        assert options.meter_serial is None and options.pv_rated_power_w is None and not options.as_json
+        assert (
+            options.mode == "SELF_CONSUMPTION" and options.interval_s == 5.0 and options.count == 0
+        )
+        assert (
+            options.meter_serial is None
+            and options.pv_rated_power_w is None
+            and not options.as_json
+        )
 
     def test_host_is_required(self) -> None:
         with pytest.raises(SystemExit):

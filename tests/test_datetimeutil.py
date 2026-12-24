@@ -62,7 +62,6 @@ class TestTimeParsing:
             ("14h30", (14, 30, 0)),
             ("14-30", (14, 30, 0)),
             ("14 30", (14, 30, 0)),
-
             # 12-hour AM/PM formats
             ("12:00 AM", (0, 0, 0)),
             ("12:00 PM", (12, 0, 0)),
@@ -70,30 +69,25 @@ class TestTimeParsing:
             ("2:30:45 PM", (14, 30, 45)),
             ("2PM", (14, 0, 0)),
             ("11AM", (11, 0, 0)),
-
             # Compact & decimal
             ("3", (3, 0, 0)),
             ("23.75", (23, 45, 0)),
-
             # Offset-based / ISO-like
             ("08:00:00.000000+01:00", (8, 0, 0)),
             ("14:30 +05:30", (14, 30, 0)),
             ("14:30 -03:00", (14, 30, 0)),
             ("22:15 -0800", (22, 15, 0)),
-
             # Alternative separators
             ("14-30", (14, 30, 0)),
             ("14 30", (14, 30, 0)),
             ("14-30-45", (14, 30, 45)),
             ("14 30 45", (14, 30, 45)),
-
             # Timezones by abbreviation
             ("14:30 UTC", (14, 30, 0)),
             ("14:30 GMT", (14, 30, 0)),
             ("2:30 PM EST", (14, 30, 0)),
             ("9:15 CST", (9, 15, 0)),
             ("23:59 PST", (23, 59, 0)),
-
             # Named timezones
             ("14h30 Europe/Berlin", (14, 30, 0)),
             ("14:30 America/New_York", (14, 30, 0)),
@@ -113,13 +107,13 @@ class TestTimeParsing:
     @pytest.mark.parametrize(
         "input_str",
         [
-            "",              # empty
-            "25:00",         # invalid hour
-            "14:61",         # invalid minute
-            "2:30 XM",       # bad AM/PM
-            "noonish",       # nonsense
-            "2400",          # invalid compact
-            "24.999",        # beyond 23.999
+            "",  # empty
+            "25:00",  # invalid hour
+            "14:61",  # invalid minute
+            "2:30 XM",  # bad AM/PM
+            "noonish",  # nonsense
+            "2400",  # invalid compact
+            "24.999",  # beyond 23.999
             "14:30 Mars/Terra",  # invalid tz
         ],
     )
@@ -148,7 +142,9 @@ class TestTimeParsing:
         assert isinstance(t, pendulum.Time)
         assert t.tzinfo is not None
         # compare normalized zone name
-        assert tz_name.split("/")[-1] in str(t.tzinfo) or tz_name in str(t.tzinfo), f"{str(t.tzinfo)} vs. expected {tz_name}"
+        assert tz_name.split("/")[-1] in str(t.tzinfo) or tz_name in str(t.tzinfo), (
+            f"{str(t.tzinfo)} vs. expected {tz_name}"
+        )
 
     @pytest.mark.parametrize(
         "time_str",
@@ -531,7 +527,7 @@ class TestToTime:
     def test_to_time_datetime_datetime_input(self):
         """Test to_time with datetime.datetime input."""
         dt_datetime = datetime.datetime(2023, 10, 15, 14, 30, 45)
-        result = to_time(dt_datetime, in_timezone = "UTC")
+        result = to_time(dt_datetime, in_timezone="UTC")
         assert isinstance(result, Time)
         assert result.hour == 14
         assert result.minute == 30
@@ -562,7 +558,13 @@ class TestToTime:
             ((14, 30, 45, 123456), 14, 30, 45, 123456),
         ]
 
-        for tuple_input, expected_hour, expected_minute, expected_second, expected_microsecond in test_cases:
+        for (
+            tuple_input,
+            expected_hour,
+            expected_minute,
+            expected_second,
+            expected_microsecond,
+        ) in test_cases:
             result = to_time(tuple_input)
             assert isinstance(result, Time)
             assert result.hour == expected_hour
@@ -580,9 +582,9 @@ class TestToTime:
 
     def test_to_time_to_naive(self):
         """Test to_time with to_naive=True."""
-        #result = to_time("14:30", in_timezone="Europe/Berlin", to_naive=True)
+        # result = to_time("14:30", in_timezone="Europe/Berlin", to_naive=True)
         result = to_time("14:30", to_naive=True)
-        #result = to_time("14:30")
+        # result = to_time("14:30")
         assert isinstance(result, Time)
         assert result.hour == 14
         assert result.minute == 30
@@ -642,7 +644,7 @@ class TestToTime:
     def test_to_time_pendulum_datetime_input(self):
         """Test to_time with pendulum DateTime input."""
         dt = pendulum.datetime(2023, 10, 15, 14, 30, 45)
-        result = to_time(dt, in_timezone = "UTC")
+        result = to_time(dt, in_timezone="UTC")
         assert isinstance(result, Time)
         assert result.hour == 14
         assert result.minute == 30
@@ -706,7 +708,7 @@ class TestToTime:
         assert to_time("2026-01-15T23:45", as_string="HH:mm:ss") == "23:45:00"
         assert to_time("23:45", as_string="HH:mm:ss") == "23:45:00"
 
-    @patch('aeoz.utils.datetimeutil.logger.trace')
+    @patch("aeoz.utils.datetimeutil.logger.trace")
     def test_to_time_logging_on_parse_failures(self, mock_trace):
         """Test that parsing failures are logged appropriately."""
         # This test verifies that failed parsing attempts are logged
@@ -754,6 +756,7 @@ class TestTimeUtilityIntegration:
 
     def test_time_pydantic_integration(self):
         """Test Time class integration with Pydantic models."""
+
         class TestModel(PydanticBaseModel):
             test_time: Time
 
@@ -762,17 +765,10 @@ class TestTimeUtilityIntegration:
         assert isinstance(model.test_time, Time)
         assert model.test_time.hour == 14
 
-
     def test_time_class_uses_to_time_logic(self):
         """Test that Time class validation uses the same logic as to_time."""
         # Test with various inputs that both should handle identically
-        test_cases = [
-            "14:30",
-            14.5,
-            (14, 30),
-            datetime.time(14, 30),
-            pendulum.time(14, 30)
-        ]
+        test_cases = ["14:30", 14.5, (14, 30), datetime.time(14, 30), pendulum.time(14, 30)]
 
         class TestModel(PydanticBaseModel):
             test_time: Time
@@ -791,6 +787,7 @@ class TestTimeUtilityIntegration:
 # date and time types used in pydantic
 # ------------------------------------
 
+
 class ScheduleModel(PydanticBaseModel):
     start_time: Time
     run_duration: Duration
@@ -799,14 +796,15 @@ class ScheduleModel(PydanticBaseModel):
 
 
 class TestPendulumTypes:
-
     def test_valid_schedule_model(self):
-        model = ScheduleModel.model_validate(dict(
-            start_time="14:30:00",
-            run_duration=to_duration("PT2H"),
-            scheduled_at=to_datetime("2025-07-04T09:00:00+02:00"),
-            run_on=to_datetime("2025-07-04")
-        ))
+        model = ScheduleModel.model_validate(
+            dict(
+                start_time="14:30:00",
+                run_duration=to_duration("PT2H"),
+                scheduled_at=to_datetime("2025-07-04T09:00:00+02:00"),
+                run_on=to_datetime("2025-07-04"),
+            )
+        )
 
         assert isinstance(model.start_time, pendulum.Time)
         assert isinstance(model.run_duration, pendulum.Duration)
@@ -820,12 +818,14 @@ class TestPendulumTypes:
         assert model.run_on.to_date_string() == "2025-07-04"
 
     def test_json_serialization(self):
-        model = ScheduleModel.model_validate(dict(
-            start_time=pendulum.time(6, 15),
-            run_duration=pendulum.duration(minutes=45),
-            scheduled_at=pendulum.datetime(2025, 7, 4, 6, 15, tz="Europe/Berlin"),
-            run_on=pendulum.date(2025, 7, 4)
-        ))
+        model = ScheduleModel.model_validate(
+            dict(
+                start_time=pendulum.time(6, 15),
+                run_duration=pendulum.duration(minutes=45),
+                scheduled_at=pendulum.datetime(2025, 7, 4, 6, 15, tz="Europe/Berlin"),
+                run_on=pendulum.date(2025, 7, 4),
+            )
+        )
 
         json_data = model.model_dump(mode="json")
         assert "06:15:00" in json_data["start_time"]
@@ -841,30 +841,36 @@ class TestPendulumTypes:
 
     def test_invalid_start_time(self):
         with pytest.raises(ValidationError):
-            ScheduleModel.model_validate(dict(
-                start_time="invalid",
-                run_duration="PT1H",
-                scheduled_at="2025-07-04T09:00:00+02:00",
-                run_on="2025-07-04"
-            ))
+            ScheduleModel.model_validate(
+                dict(
+                    start_time="invalid",
+                    run_duration="PT1H",
+                    scheduled_at="2025-07-04T09:00:00+02:00",
+                    run_on="2025-07-04",
+                )
+            )
 
     def test_invalid_duration(self):
         with pytest.raises(ValidationError):
-            ScheduleModel.model_validate(dict(
-                start_time="10:00:00",
-                run_duration="2 hours",  # invalid ISO 8601 duration
-                scheduled_at="2025-07-04T09:00:00+02:00",
-                run_on="2025-07-04"
-            ))
+            ScheduleModel.model_validate(
+                dict(
+                    start_time="10:00:00",
+                    run_duration="2 hours",  # invalid ISO 8601 duration
+                    scheduled_at="2025-07-04T09:00:00+02:00",
+                    run_on="2025-07-04",
+                )
+            )
 
     def test_type_coercion(self):
         dt = pendulum.datetime(2025, 7, 4, 12, 0)
-        model = ScheduleModel.model_validate(dict(
-            start_time=pendulum.time(12, 0),
-            run_duration=pendulum.duration(hours=3),
-            scheduled_at=dt,
-            run_on=dt.date()
-        ))
+        model = ScheduleModel.model_validate(
+            dict(
+                start_time=pendulum.time(12, 0),
+                run_duration=pendulum.duration(hours=3),
+                scheduled_at=dt,
+                run_on=dt.date(),
+            )
+        )
         assert model.scheduled_at.hour == 12
         assert model.run_duration.total_minutes() == 180
 
@@ -965,7 +971,9 @@ def test_to_datetime_explicit_offset_preserves_instant(
     assert actual.timezone_name == "Europe/Berlin"
 
 
-@pytest.mark.parametrize("in_timezone", ["UTC", "Europe/Berlin", "Pacific/Kiritimati", "Etc/GMT+12"])
+@pytest.mark.parametrize(
+    "in_timezone", ["UTC", "Europe/Berlin", "Pacific/Kiritimati", "Etc/GMT+12"]
+)
 @pytest.mark.parametrize(
     "value",
     [
@@ -1457,7 +1465,6 @@ class TestToDuration:
         [
             # duration input
             (pendulum.duration(days=1), pendulum.duration(days=1)),
-
             # String input
             ("1 hour", pendulum.duration(hours=1)),
             ("2 days", pendulum.duration(days=2)),
@@ -1477,12 +1484,10 @@ class TestToDuration:
             ("1 hour 30 min", pendulum.duration(minutes=90)),
             ("900.0 seconds", pendulum.duration(minutes=15)),
             ("1.5 days", to_duration(36 * 3600)),
-
             # Integer / Float
             (3600, pendulum.duration(seconds=3600)),
             (86400, pendulum.duration(days=1)),
             (1800.5, pendulum.duration(seconds=1800.5)),
-
             # Tuple / List
             ((1, 2, 30, 15), pendulum.duration(days=1, hours=2, minutes=30, seconds=15)),
             ([0, 10, 0, 0], pendulum.duration(hours=10)),
@@ -1505,7 +1510,7 @@ class TestToDuration:
             ("2 days", "P2D"),
             ("2 days 3 hours 4 minutes 5 seconds", "P2DT3H4M5S"),
             ("0 seconds", "PT0S"),
-        ]
+        ],
     )
     def test_as_string_true_iso8601(self, input_value, expected):
         """Test ISO-8601 duration strings for various inputs."""
@@ -1557,7 +1562,7 @@ class TestToDuration:
         [
             "not a duration",
             "5 lightyears",
-            "1 month 2 days",      # a part that is not understood
+            "1 month 2 days",  # a part that is not understood
             "2 hours or so",
             "inf hours",
             "nan hours",
@@ -1566,8 +1571,8 @@ class TestToDuration:
             "1.2.3 days",
             "1hr.30min",
             "1. hour 30 min",
-            (1, 2, 3),             # wrong tuple size
-            {"a": 1},              # unsupported type
+            (1, 2, 3),  # wrong tuple size
+            {"a": 1},  # unsupported type
             None,
         ],
     )
@@ -1580,7 +1585,7 @@ class TestToDuration:
     # ------------------------------------------------------------------
     def test_invalid_as_string_raises(self):
         with pytest.raises(ValueError):
-            to_duration("5 minutes", as_string=123) # type: ignore
+            to_duration("5 minutes", as_string=123)  # type: ignore
 
     def test_summation(self):
         start_datetime = to_datetime("2028-01-11 00:00:00")
@@ -1614,7 +1619,10 @@ class TestToDuration:
         try:
             to_duration(at_limit_string)
         except ValueError as e:
-            if str(e) == f"Input string exceeds maximum allowed length ({MAX_DURATION_STRING_LENGTH}).":
+            if (
+                str(e)
+                == f"Input string exceeds maximum allowed length ({MAX_DURATION_STRING_LENGTH})."
+            ):
                 pytest.fail(
                     f"to_duration raised length ValueError unexpectedly for string at limit: {at_limit_string}"
                 )
@@ -1622,12 +1630,9 @@ class TestToDuration:
 
 
 class TestToDurationAtDSTTransition:
-
     def test_summation_across_dst_transition(self):
         """Test duration addition across the end of DST in Berlin."""
-        start_datetime = pendulum.datetime(
-            2026, 10, 25, 1, 30, tz="Europe/Berlin"
-        )
+        start_datetime = pendulum.datetime(2026, 10, 25, 1, 30, tz="Europe/Berlin")
 
         # Before the clock moves back.
         assert start_datetime.utcoffset() == pendulum.duration(hours=2)
@@ -1658,7 +1663,6 @@ class TestToTimezone:
         result = to_timezone(location=location, as_string=True)
         assert result == "America/New_York", "Expected timezone string 'America/New_York'"
 
-
     def test_to_timezone_timezone(self):
         """Test to_timezone function returns correct timezone as a Timezone object."""
         location = (40.7128, -74.0060)  # New York City coordinates
@@ -1666,13 +1670,11 @@ class TestToTimezone:
         assert isinstance(result, Timezone), "Expected a Timezone object"
         assert result.name == "America/New_York", "Expected Timezone name 'America/New_York'"
 
-
     def test_to_timezone_invalid_coordinates(self):
         """Test to_timezone function handles invalid coordinates gracefully."""
         location = (100.0, 200.0)  # Invalid coordinates outside Earth range
         with pytest.raises(ValueError, match="Invalid latitude/longitude"):
             to_timezone(location=location, as_string=True)
-
 
     @pytest.mark.parametrize(
         "utc_offset, expected",
@@ -1683,13 +1685,11 @@ class TestToTimezone:
         assert to_timezone(utc_offset=utc_offset, as_string=True) == expected
         assert to_timezone(utc_offset=utc_offset, as_string=False).name == expected
 
-
     @pytest.mark.parametrize("utc_offset", [5.5, -3.5, -13, 15])
     def test_to_timezone_utc_offset_without_zone(self, utc_offset):
         """An offset without an Etc/GMT zone raises instead of returning an invalid name."""
         with pytest.raises(ValueError, match="No timezone for UTC offset"):
             to_timezone(utc_offset=utc_offset, as_string=True)
-
 
     @pytest.mark.parametrize(
         "date_time, expected",
@@ -1705,7 +1705,6 @@ class TestToTimezone:
         """The timezone of a date-time is its named zone, else the Etc/GMT zone of its offset."""
         assert to_timezone(date_time=date_time, as_string=True) == expected
         assert to_timezone(date_time=date_time, as_string=False).name == expected
-
 
     @pytest.mark.parametrize(
         "date_time, match",

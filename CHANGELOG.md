@@ -525,7 +525,7 @@ a client or an automation.
 
 ### Development
 
-- ruff checks the tests with the rules of the source code. Usual test code (pytest's `assert`,
+- ruff checks and formats the tests with the rules of the source code. Usual test code (pytest's `assert`,
   fake credentials, random test data, subprocesses) is allowed in `tests/`. The requests of the
   server and system tests end after a timeout instead of blocking the test job.
 - ruff checks that source and tests read and write text files with a named encoding (`PLW1514`):

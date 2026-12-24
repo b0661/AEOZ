@@ -1251,7 +1251,9 @@ class TestReserveInstructions:
         plan.battery_discharge_limit[0, 0] = 1.0
         plan.battery_pv_charge[0, 0] = 0.0
         plan.battery_export[0, 0] = 1.0
-        mode, factor, threshold = _instructed(task, energy_management_plan_of(task, plan, task.grid.observation))[0]
+        mode, factor, threshold = _instructed(
+            task, energy_management_plan_of(task, plan, task.grid.observation)
+        )[0]
         assert (mode, factor) == (BatteryOperationMode.GRID_SUPPORT_EXPORT, 1.0)
         assert threshold is not None
 
@@ -1452,7 +1454,9 @@ class TestPlannedImportPower:
         assert rest_wh == pytest.approx(200.0 * fraction, rel=0.1)
         expected_w = rest_wh / fraction + energy_wh
         assert float(planned_import_w(problem, plan, simulation)[0]) == pytest.approx(expected_w)
-        threshold = _instructed(task, energy_management_plan_of(task, plan, task.grid.observation, simulation))[0][2]
+        threshold = _instructed(
+            task, energy_management_plan_of(task, plan, task.grid.observation, simulation)
+        )[0][2]
         assert threshold == reserve_import_threshold_w(expected_w)
 
     @pytest.mark.asyncio

@@ -244,7 +244,6 @@ async def current(settings: BatteriesCommonSettings) -> BatteryOperatingParamete
 # --- fixtures ------------------------------------------------------------
 
 
-
 def ohmrakel42_storage_params(settings: BatteriesCommonSettings) -> Any:
     """OHMRAKEL42 storage parameters at the reference operating point."""
     return storage_params(settings, None, True, initial_soc_percentage=0)
@@ -427,7 +426,9 @@ class TestDefaultsAndValidation:
     @pytest.mark.parametrize("reserve", [5, 91, -1, 101])
     def test_rejects_reserve_outside_soc_range(self, reserve):
         with pytest.raises(ValidationError):
-            make_settings(min_soc_percentage=10, max_soc_percentage=90, reserve_soc_percentage=reserve)
+            make_settings(
+                min_soc_percentage=10, max_soc_percentage=90, reserve_soc_percentage=reserve
+            )
 
     @pytest.mark.parametrize("reserve", [10, 40, 90])
     def test_accepts_reserve_within_soc_range(self, reserve):
@@ -451,7 +452,9 @@ class TestDischargeRates:
 
     def test_default_levels(self):
         assert make_settings().discharge_rates == BATTERY_DEFAULT_DISCHARGE_RATES
-        assert make_settings(discharge_rates=None).discharge_rates == BATTERY_DEFAULT_DISCHARGE_RATES
+        assert (
+            make_settings(discharge_rates=None).discharge_rates == BATTERY_DEFAULT_DISCHARGE_RATES
+        )
 
     def test_levels_are_sorted_and_unique(self):
         assert make_settings(discharge_rates=[1.0, 0.5, 0.5]).discharge_rates == [0.5, 1.0]
@@ -660,9 +663,13 @@ class TestComputedFieldEvaluation:
         resolved = settings.resolve_operating_parameters()
         assert settings.effective_nominal_capacity_wh == resolved.capacity_wh
         assert settings.effective_charging_efficiency == pytest.approx(resolved.charging_efficiency)
-        assert settings.effective_discharging_efficiency == pytest.approx(resolved.discharging_efficiency)
+        assert settings.effective_discharging_efficiency == pytest.approx(
+            resolved.discharging_efficiency
+        )
         assert settings.effective_max_charge_power_w == pytest.approx(resolved.max_charge_power_w)
-        assert settings.effective_max_discharge_power_w == pytest.approx(resolved.max_discharge_power_w)
+        assert settings.effective_max_discharge_power_w == pytest.approx(
+            resolved.max_discharge_power_w
+        )
         assert settings.effective_min_soc_percentage == resolved.min_soc_percentage
         assert settings.effective_max_soc_percentage == resolved.max_soc_percentage
 
@@ -788,9 +795,7 @@ class TestOperatingPoint:
         assert (await current(settings)).max_charge_power_w == pytest.approx(1000.0)
 
     @pytest.mark.asyncio
-    async def test_profile_is_evaluated_at_measured_soc(
-        self, make_profiled_settings, measurements
-    ):
+    async def test_profile_is_evaluated_at_measured_soc(self, make_profiled_settings, measurements):
         grid = make_grid(0.5)
         for row in grid:
             row[COLUMN_40_PERCENT] = 0.2
@@ -849,7 +854,9 @@ class TestCapacityResolution:
 
     def test_adjustment_capacity_replaces_profile_capacity(self, make_profiled_settings):
         profile = make_profile(nominal_capacity_wh=12000.0)
-        assert make_profiled_settings(profile, capacity_wh=7000).effective_nominal_capacity_wh == 7000
+        assert (
+            make_profiled_settings(profile, capacity_wh=7000).effective_nominal_capacity_wh == 7000
+        )
 
     def test_profile_capacity_is_rounded_to_whole_wh(self, make_profiled_settings):
         profile = make_profile(nominal_capacity_wh=9999.6)
@@ -863,7 +870,11 @@ class TestCapacityResolution:
     def test_resolve_nominal_capacity_wh_matches_computed_field(self, make_profiled_settings):
         profile = make_profile(nominal_capacity_wh=12000.0)
         settings = make_profiled_settings(profile)
-        assert settings.resolve_nominal_capacity_wh() == settings.effective_nominal_capacity_wh == 12000
+        assert (
+            settings.resolve_nominal_capacity_wh()
+            == settings.effective_nominal_capacity_wh
+            == 12000
+        )
 
     def test_power_scales_with_profile_capacity(self, make_profiled_settings):
         profile = make_profile(charge=0.5, nominal_capacity_wh=8000.0)
@@ -873,9 +884,7 @@ class TestCapacityResolution:
 
     def test_power_scales_with_adjustment_capacity(self, make_profiled_settings):
         profile = make_profile(charge=0.5, nominal_capacity_wh=8000.0)
-        resolved = make_profiled_settings(
-            profile, capacity_wh=10000
-        ).resolve_operating_parameters()
+        resolved = make_profiled_settings(profile, capacity_wh=10000).resolve_operating_parameters()
         assert resolved.capacity_wh == 10000
         assert resolved.max_charge_power_w == pytest.approx(5000.0)
 
@@ -1036,8 +1045,12 @@ class TestMaxChargePower:
             make_profile_config(charge=20.0, units=Units(limit="A"))
 
     @pytest.mark.parametrize(
-        "units", [{"limit": "kW"}, {"limit": "C-rate", "temperature": "degF"},
-                  {"limit": "C-rate", "soc": "fraction"}],
+        "units",
+        [
+            {"limit": "kW"},
+            {"limit": "C-rate", "temperature": "degF"},
+            {"limit": "C-rate", "soc": "fraction"},
+        ],
     )
     def test_unsupported_unit_is_rejected(self, units):
         with pytest.raises(ValueError):
@@ -1147,7 +1160,9 @@ class TestEfficiencyAtMaximumPower:
         settings = make_profiled_settings(full_profile, capacity_wh=10000)
         assert settings.effective_charging_efficiency == pytest.approx(0.96)
 
-    def test_discharge_efficiency_at_max_discharge_power(self, make_profiled_settings, full_profile):
+    def test_discharge_efficiency_at_max_discharge_power(
+        self, make_profiled_settings, full_profile
+    ):
         # 4000 W on 10000 Wh -> 0.4 C -> 0.90 + 0.05 * 0.3 / 0.4 = 0.9375
         settings = make_profiled_settings(full_profile, capacity_wh=10000)
         assert settings.effective_discharging_efficiency == pytest.approx(0.9375)
@@ -1155,9 +1170,7 @@ class TestEfficiencyAtMaximumPower:
     def test_installation_limit_changes_c_rate(self, make_profiled_settings):
         # Charge capped to 2500 W -> 0.25 C -> 0.90 + 0.06 * 0.15 / 0.4 = 0.9225
         profile = make_profile(charge_efficiency=make_curve([0.1, 0.5, 1.0], [0.90, 0.96, 0.92]))
-        settings = make_profiled_settings(
-            profile, capacity_wh=10000, charge_limit_w=2500.0
-        )
+        settings = make_profiled_settings(profile, capacity_wh=10000, charge_limit_w=2500.0)
         assert settings.effective_charging_efficiency == pytest.approx(0.9225)
 
     def test_profile_power_limit_changes_c_rate(self, make_profiled_settings):
@@ -1225,7 +1238,9 @@ class TestEfficiencyAtMeasuredPower:
         assert (await current(settings)).discharging_efficiency == pytest.approx(0.9125)
 
     @pytest.mark.asyncio
-    async def test_directions_are_independent(self, make_profiled_settings, full_profile, measurements):
+    async def test_directions_are_independent(
+        self, make_profiled_settings, full_profile, measurements
+    ):
         measurements["battery1-charge-power-w"] = 2500.0
         settings = make_profiled_settings(full_profile, capacity_wh=10000)
         assert (await current(settings)).charging_efficiency == pytest.approx(0.9225)
@@ -1282,9 +1297,7 @@ class TestEfficiencyAtMeasuredPower:
     ):
         # Installation limit 1000 W, measured 5000 W (0.5 C): measurement wins.
         measurements["battery1-charge-power-w"] = 5000.0
-        settings = make_profiled_settings(
-            full_profile, capacity_wh=10000, charge_limit_w=1000.0
-        )
+        settings = make_profiled_settings(full_profile, capacity_wh=10000, charge_limit_w=1000.0)
         assert (await current(settings)).charging_efficiency == pytest.approx(0.96)
 
     @pytest.mark.asyncio
@@ -1307,9 +1320,7 @@ class TestEfficiencyAtMeasuredPower:
         settings = make_profiled_settings(make_profile(), capacity_wh=10000)
         assert (await current(settings)).charging_efficiency == pytest.approx(PROFILE_EFFICIENCY)
 
-    def test_explicit_powers_are_used(
-        self, make_profiled_settings, full_profile, measurements
-    ):
+    def test_explicit_powers_are_used(self, make_profiled_settings, full_profile, measurements):
         measurements["battery1-charge-power-w"] = 5000.0
         settings = make_profiled_settings(full_profile, capacity_wh=10000)
         resolved = settings.resolve_operating_parameters(
@@ -1440,7 +1451,9 @@ class TestOptimizationParameters:
         params = converter(settings, method)()
         assert params.capacity_wh == settings.effective_nominal_capacity_wh
         assert params.charging_efficiency == pytest.approx(settings.effective_charging_efficiency)
-        assert params.discharging_efficiency == pytest.approx(settings.effective_discharging_efficiency)
+        assert params.discharging_efficiency == pytest.approx(
+            settings.effective_discharging_efficiency
+        )
         assert params.max_charge_power_w == pytest.approx(settings.effective_max_charge_power_w)
         assert params.min_soc_percentage == settings.effective_min_soc_percentage
         assert params.max_soc_percentage == settings.effective_max_soc_percentage
@@ -1491,9 +1504,7 @@ class TestOptimizationParameters:
         assert params.max_charge_power_w == pytest.approx(snapshot.max_charge_power_w)
 
     @pytest.mark.parametrize("method", PARAMETER_METHODS)
-    def test_capacity_comes_from_profile_when_not_configured(
-        self, make_profiled_settings, method
-    ):
+    def test_capacity_comes_from_profile_when_not_configured(self, make_profiled_settings, method):
         profile = make_profile(charge=0.5, nominal_capacity_wh=8000.0)
         params = converter(make_profiled_settings(profile), method)()
         assert params.capacity_wh == 8000
@@ -1501,9 +1512,7 @@ class TestOptimizationParameters:
 
     @pytest.mark.parametrize("method", PARAMETER_METHODS)
     def test_installation_limit_is_applied(self, make_profiled_settings, full_profile, method):
-        settings = make_profiled_settings(
-            full_profile, capacity_wh=10000, charge_limit_w=2000.0
-        )
+        settings = make_profiled_settings(full_profile, capacity_wh=10000, charge_limit_w=2000.0)
         assert converter(settings, method)().max_charge_power_w == pytest.approx(2000.0)
 
     @pytest.mark.parametrize("method", PARAMETER_METHODS)
@@ -1525,7 +1534,9 @@ class TestOptimizationParameters:
         assert converter(settings, method)().max_charge_power_w == 0.0
 
     def test_genetic_pv_receives_storage_cost(self):
-        params = geneticprepare.battery_request(make_settings(levelized_cost_of_storage_amt_kwh=0.12))
+        params = geneticprepare.battery_request(
+            make_settings(levelized_cost_of_storage_amt_kwh=0.12)
+        )
         assert params.levelized_cost_of_storage_kwh == pytest.approx(0.12)
 
     def test_genetic_pv_receives_reserve(self):
@@ -1626,9 +1637,7 @@ class TestMeasurementAccess:
         from aeoz.utils.datetimeutil import to_datetime
 
         now = to_datetime()
-        await get_measurement().update_value(
-            now.subtract(hours=3), {"battery1-soc-factor": 0.9}
-        )
+        await get_measurement().update_value(now.subtract(hours=3), {"battery1-soc-factor": 0.9})
         point = await make_settings().measure_operating_point(now)
         assert point.soc_factor == pytest.approx(BATTERY_DEFAULT_SOC_FACTOR)
 
@@ -1982,9 +1991,10 @@ class TestOptimizationDefaults:
         assert use_tables is False
         assert parameters.charging_efficiency == pytest.approx(0.88)
         assert len(logged_errors) == 1
-        assert f"battery profile '{BATTERY_DEFAULT_PROFILE}'" not in logged_errors[0].split(
-            "Using defaults"
-        )[1]
+        assert (
+            f"battery profile '{BATTERY_DEFAULT_PROFILE}'"
+            not in logged_errors[0].split("Using defaults")[1]
+        )
 
     def test_generic_profile_without_capacity_uses_default_capacity_only(
         self, make_profiled_settings, logged_errors
@@ -1997,7 +2007,9 @@ class TestOptimizationDefaults:
         assert parameters.max_charge_power_w == pytest.approx(4000.0)
         assert len(logged_errors) == 1
         assert "profile_adjustment.nominal_capacity_wh" in logged_errors[0]
-        assert logged_errors[0].endswith("Using defaults for the optimization: nominal capacity 8000 Wh.")
+        assert logged_errors[0].endswith(
+            "Using defaults for the optimization: nominal capacity 8000 Wh."
+        )
 
     def test_soc_range_outside_technical_bounds_uses_technical_range(
         self, make_profiled_settings, logged_errors

@@ -186,7 +186,11 @@ class TestDelete:
     ):
         client.put("/v1/profile/battery/my-battery", json=generic_lfp)
         config_eos.merge_settings_from_dict(
-            {"devices": {devices: {"unit1": {"device_id": "unit1", "battery_profile": "my-battery"}}}}
+            {
+                "devices": {
+                    devices: {"unit1": {"device_id": "unit1", "battery_profile": "my-battery"}}
+                }
+            }
         )
         response = client.delete("/v1/profile/battery/my-battery")
         assert response.status_code == 409

@@ -18,6 +18,7 @@ from aeoz.utils.datetimeutil import to_datetime
 # Derived classes for testing
 # ---------------------------------------------------------------------------
 
+
 class DerivedRecord(DataRecord):
     """DataRecord with a numeric field and configured field-like data."""
 
@@ -112,6 +113,7 @@ class DerivedDataContainer(DataContainer):
 # Helpers
 # ---------------------------------------------------------------------------
 
+
 def make_record(date, value: float) -> DerivedRecord:
     return DerivedRecord(date_time=to_datetime(date), data_value=value)
 
@@ -119,7 +121,7 @@ def make_record(date, value: float) -> DerivedRecord:
 async def make_provider_with_records() -> DerivedDataProvider:
     """Return a fresh provider with three hourly records."""
     provider = DerivedDataProvider()
-    await provider.delete_by_datetime()          # wipe singleton state
+    await provider.delete_by_datetime()  # wipe singleton state
     await provider.insert_by_datetime(make_record(datetime(2024, 1, 1, 0), 1.0))
     await provider.insert_by_datetime(make_record(datetime(2024, 1, 1, 1), 2.0))
     await provider.insert_by_datetime(make_record(datetime(2024, 1, 1, 2), 3.0))
@@ -139,9 +141,9 @@ async def make_container() -> DerivedDataContainer:
 # Tests
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.asyncio
 class TestDataContainer:
-
     # -----------------------------------------------------------------------
     # Fixtures
     # -----------------------------------------------------------------------
@@ -286,9 +288,7 @@ class TestDataContainer:
         start = to_datetime("2024-01-01T01:00:00Z")
         end = to_datetime("2024-01-01T02:00:00Z")
 
-        await populated.key_delete_by_datetime(
-            "data_value", start_datetime=start, end_datetime=end
-        )
+        await populated.key_delete_by_datetime("data_value", start_datetime=start, end_datetime=end)
 
         provider = populated.provider_by_id("DerivedDataProvider")
         assert [record.data_value for record in provider.records] == [1.0, None, 3.0]
@@ -315,9 +315,7 @@ class TestDataContainer:
         assert DerivedDataProvider.provider_updated is True
         DerivedDataProvider.provider_enabled = True  # restore
 
-    async def test_update_data_failing_provider_does_not_skip_the_others(
-        self, populated
-    ) -> None:
+    async def test_update_data_failing_provider_does_not_skip_the_others(self, populated) -> None:
         """A failing enabled provider is reported after all others were updated (#1571)."""
         populated.providers.insert(0, FailingDataProvider())
         DerivedDataProvider.provider_enabled = True

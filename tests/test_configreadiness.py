@@ -713,9 +713,7 @@ class TestReadinessEndpoint:
 
     def test_follows_the_configuration(self, client, server, config_eos, monkeypatch):
         monkeypatch.setattr(server, "is_home_assistant_addon", lambda: False)
-        config_eos.merge_settings_from_dict(
-            {"general": {"latitude": 48.137, "longitude": 11.575}}
-        )
+        config_eos.merge_settings_from_dict({"general": {"latitude": 48.137, "longitude": 11.575}})
         assert client.get("/v1/config/readiness").json()["areas"]["location"] == []
 
     def test_does_not_ask_home_assistant(self, client, server, config_eos, monkeypatch):

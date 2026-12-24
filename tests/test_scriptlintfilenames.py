@@ -19,11 +19,7 @@ def _load_linter_module() -> ModuleType:
     Raises:
         ImportError: If the module cannot be loaded.
     """
-    script_path = (
-        Path(__file__).resolve().parents[1]
-        / "scripts"
-        / "lint_filenames.py"
-    )
+    script_path = Path(__file__).resolve().parents[1] / "scripts" / "lint_filenames.py"
     spec = importlib.util.spec_from_file_location(
         "lint_filenames",
         script_path,
@@ -84,9 +80,7 @@ class TestGlobMatching:
 
     def test_matches_nested_child(self) -> None:
         """Match nested Python files using a double-star glob."""
-        assert _glob_to_regex("tests/**/*.py").fullmatch(
-            "tests/adapter/testfoo.py"
-        )
+        assert _glob_to_regex("tests/**/*.py").fullmatch("tests/adapter/testfoo.py")
 
     def test_matches_zero_nested_directories(self) -> None:
         """Allow a double-star glob to match files at its root."""
@@ -94,9 +88,8 @@ class TestGlobMatching:
 
     def test_does_not_match_different_directory(self) -> None:
         """Reject paths outside the configured directory."""
-        assert not _glob_to_regex("tests/**/*.py").fullmatch(
-            "src/testfoo.py"
-        )
+        assert not _glob_to_regex("tests/**/*.py").fullmatch("src/testfoo.py")
+
 
 class TestExclusions:
     """Tests for file and directory exclusions."""
@@ -111,9 +104,7 @@ class TestExclusions:
             ("docs/generated/page.html", ["docs/generated/**"], True),
         ],
     )
-    def test_exclusion_matching(
-        self, path: str, patterns: list[str], expected: bool
-    ) -> None:
+    def test_exclusion_matching(self, path: str, patterns: list[str], expected: bool) -> None:
         """Match exclusions against files and directory paths."""
         assert _is_excluded(path, patterns) is expected
 
@@ -148,9 +139,7 @@ class TestRuleMatching:
             },
         ]
 
-        assert (
-            _find_rule("tests/single_test_adapter.py", rules) is rules[1]
-        )
+        assert _find_rule("tests/single_test_adapter.py", rules) is rules[1]
 
     def test_returns_none_when_all_matching_rules_exclude_path(self) -> None:
         """Return None when every path-matching rule excludes the path."""
@@ -258,6 +247,7 @@ class TestFilenameSuggestions:
 
         assert _suggest_filename("BAD_NAME.py", rule, 64) is None
 
+
 class TestConfiguration:
     """Tests for configuration loading and validation."""
 
@@ -301,6 +291,7 @@ pattern = "["
 
         with pytest.raises(ValueError, match="invalid regex"):
             _load_config(config_path)
+
 
 class TestLintPaths:
     """Tests for filename validation and diagnostic output."""
@@ -417,6 +408,7 @@ class TestLintPaths:
 
 
 _iter_repository_files = _linter._iter_repository_files
+
 
 class TestRepositoryScan:
     """Tests for repository-wide file discovery."""

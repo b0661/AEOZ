@@ -159,7 +159,6 @@ def servers(server_setup_for_class: dict[str, Any]) -> dict[str, Any]:
 class TestAEOZdashInBrowser:
     """AEOZdash pages rendered in headless Chromium."""
 
-
     @pytest.fixture
     def dash(
         self, chromium: Browser, servers: dict[str, Any], request: pytest.FixtureRequest
@@ -334,8 +333,10 @@ class TestAEOZdashInBrowser:
 
         select.select_option("None")
         with dash.page.expect_response(
-            lambda response: urlsplit(response.url).path == "/aeozdash/configuration"
-            and response.request.method == "PUT"
+            lambda response: (
+                urlsplit(response.url).path == "/aeozdash/configuration"
+                and response.request.method == "PUT"
+            )
         ) as response_info:
             set_button.click()
         response = response_info.value

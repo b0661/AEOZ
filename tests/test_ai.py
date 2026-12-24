@@ -289,7 +289,9 @@ class TestMattpocockSkills:
 
         monkeypatch.setattr(skills_updater, "update_skills", fail_update)
 
-        status = skills_updater.main(["--check", "--url", upstream_url, "--target", str(skills_dir)])
+        status = skills_updater.main(
+            ["--check", "--url", upstream_url, "--target", str(skills_dir)]
+        )
 
         assert status == 1
         assert not skills_dir.exists()
@@ -611,13 +613,19 @@ class TestPrSelfReviewCheck:
         commits_file.write_text(json.dumps(self.AGENT_COMMIT) + "\n", encoding="utf-8")
         args = ["--body-file", str(body_file), "--commits-file", str(commits_file)]
 
-        assert self_review_check.main(
-            [*args, "--head-sha", self.HEAD_SHA, "--report-file", str(report_file)]
-        ) == 0
+        assert (
+            self_review_check.main(
+                [*args, "--head-sha", self.HEAD_SHA, "--report-file", str(report_file)]
+            )
+            == 0
+        )
         assert "check passed" in report_file.read_text(encoding="utf-8")
-        assert self_review_check.main(
-            [*args, "--head-sha", self.OTHER_SHA, "--report-file", str(report_file)]
-        ) == 1
+        assert (
+            self_review_check.main(
+                [*args, "--head-sha", self.OTHER_SHA, "--report-file", str(report_file)]
+            )
+            == 1
+        )
         assert "check failed" in report_file.read_text(encoding="utf-8")
 
     def test_workflow_uses_the_script_marker(self) -> None:
@@ -675,7 +683,10 @@ class TestPrSelfReviewCheck:
 
         messages, head_sha = self_review_check.read_git_commits(base, cwd=tmp_path)
 
-        assert [m.strip() for m in messages] == [self.AGENT_COMMIT.strip(), self.HUMAN_COMMIT.strip()]
+        assert [m.strip() for m in messages] == [
+            self.AGENT_COMMIT.strip(),
+            self.HUMAN_COMMIT.strip(),
+        ]
         assert re.fullmatch(r"[0-9a-f]{40}", head_sha)
 
     def test_main_with_git_base_checks_the_local_branch(

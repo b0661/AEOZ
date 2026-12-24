@@ -152,7 +152,9 @@ class TestFullCharge:
             interval_days=30, soc_percentage=100, detect_percentage=98
         )
 
-    def test_resolve_full_charge_without_profile_uses_adjustment_and_defaults(self, ):
+    def test_resolve_full_charge_without_profile_uses_adjustment_and_defaults(
+        self,
+    ):
         settings = BatteriesCommonSettings(
             device_id="battery1",
             profile_adjustment=BatteryProfileAdjustment(full_charge_interval_days=21),
@@ -180,9 +182,7 @@ class TestFullCharge:
             ([0, True, 1, 1, 1], 3),  # a boolean is no counter reading
         ],
     )
-    def test_completion_counter_deadline(
-        self, counter: list[Any], reference_days_ago: int
-    ) -> None:
+    def test_completion_counter_deadline(self, counter: list[Any], reference_days_ago: int) -> None:
         samples = [(NOW.subtract(days=5 - index), value) for index, value in enumerate(counter)]
         samples.append((NOW.add(hours=1), 99))  # in the future
         deadline = completion_counter_deadline(samples, now=NOW, interval_days=21)

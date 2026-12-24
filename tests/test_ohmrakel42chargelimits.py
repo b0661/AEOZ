@@ -190,8 +190,7 @@ class TestChargeLimits:
         ],
     )
     def test_half_grid_charge_level_with_pv(
-        self,
-        limits_total: bool, pv_wh: float, raw_wh: float, export_wh: float, grid_wh: float
+        self, limits_total: bool, pv_wh: float, raw_wh: float, export_wh: float, grid_wh: float
     ) -> None:
         result = run(make_problem(limits_total, [pv_wh]), [0.5])
         assert result.charge_raw_wh[0, 0] == pytest.approx(raw_wh)
@@ -213,8 +212,7 @@ class TestChargeLimits:
         ],
     )
     def test_the_ac_charge_power_lowers_the_total_cap(
-        self,
-        pv_wh: float, efficiency: float, raw_wh: float, export_wh: float, grid_wh: float
+        self, pv_wh: float, efficiency: float, raw_wh: float, export_wh: float, grid_wh: float
     ) -> None:
         """``max_ac_charge_power_w`` of 2000 W lowers the level and with it the total cap."""
         problem = make_problem(
@@ -259,7 +257,9 @@ class TestChargeLimits:
         ],
         ids=["room", "soc-power-limit"],
     )
-    def test_the_battery_may_take_less_than_the_cap(self, update: dict[str, Any], raw_wh: float) -> None:
+    def test_the_battery_may_take_less_than_the_cap(
+        self, update: dict[str, Any], raw_wh: float
+    ) -> None:
         """The grid fills what PV (600 Wh) leaves of the room or of the power limit."""
         problem = make_problem(True, [600.0], unit=dataclasses.replace(UNIT, **update))
         result = run(problem, [0.5])

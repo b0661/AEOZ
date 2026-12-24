@@ -1439,9 +1439,11 @@ class TestFeedInTariffWithoutProvider:
         assert config_eos.feedintariff.provider is None
         levels: list[str] = []
         sink_id = logger.add(
-            lambda message: levels.append(message.record["level"].name)
-            if self.WARNING in message.record["message"]
-            else None,
+            lambda message: (
+                levels.append(message.record["level"].name)
+                if self.WARNING in message.record["message"]
+                else None
+            ),
             level="DEBUG",
         )
         try:

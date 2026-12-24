@@ -134,7 +134,6 @@ def test_grid_export_rates_reach_the_solution(config_eos: ConfigEOS):
     # @TODO
 
 
-
 def test_an_empty_grid_export_rate_list_disables_battery_export(config_eos: ConfigEOS):
     """A battery configured with no export rate never exports, even with direct marketing."""
     config_eos.merge_settings_from_dict(
@@ -152,9 +151,7 @@ def test_an_empty_grid_export_rate_list_disables_battery_export(config_eos: Conf
             "feedintariff": {"direct_marketing_enabled": True},
             "devices": {
                 "max_batteries": 1,
-                "batteries": {
-                    "battery1": {"device_id": "battery1", "grid_export_rates": []}
-                },
+                "batteries": {"battery1": {"device_id": "battery1", "grid_export_rates": []}},
             },
         }
     )
@@ -194,6 +191,7 @@ def test_an_empty_grid_export_rate_list_disables_battery_export(config_eos: Conf
     assert optimization.optimize_battery_grid_export is False
     assert not any(solution.battery_grid_export_allowed)
     assert not any(solution.battery_grid_export_factor)
+
 
 def _ev_deadline_parameters(hours: int, **ev_extra) -> GeneticOptimizationParameters:
     """Optimization parameters with an EV that has to be charged."""
@@ -385,9 +383,7 @@ def _terminal_value_run(
             ev=None,
         )
     )
-    return genetic_optimization(seed=7).optimize_ems(
-        parameters=parameters, start_hour=0, ngen=20
-    )
+    return genetic_optimization(seed=7).optimize_ems(parameters=parameters, start_hour=0, ngen=20)
 
 
 def test_terminal_value_auto_keeps_energy_that_fixed_zero_throws_away(config_eos: ConfigEOS):

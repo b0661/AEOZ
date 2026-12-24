@@ -31,6 +31,7 @@ def loadakkudoktor(config_eos):
     assert config_eos.load.loadakkudoktor.loadakkudoktor_year_energy_kwh == 1000
     return LoadAkkudoktor()
 
+
 @pytest.fixture
 def loadakkudoktoradjusted(config_eos):
     """Fixture to initialise the LoadAkkudoktorAdjusted instance."""
@@ -41,9 +42,7 @@ def loadakkudoktoradjusted(config_eos):
                 "loadakkudoktor_year_energy_kwh": "1000",
             },
         },
-        "measurement": {
-            "load_emr_keys": ["load0_mr", "load1_mr"]
-        }
+        "measurement": {"load_emr_keys": ["load0_mr", "load1_mr"]},
     }
     config_eos.merge_settings_from_dict(settings)
     assert config_eos.load.provider == "LoadAkkudoktorAdjusted"
@@ -55,12 +54,13 @@ def loadakkudoktoradjusted(config_eos):
     yield LoadAkkudoktorAdjusted()
     ems_class._start_datetime = previous_start
 
+
 @pytest_asyncio.fixture
 async def measurement_eos():
     """Fixture to initialise the Measurement instance."""
     # Load meter readings are in kWh
     measurement = get_measurement()
-    await measurement.delete_by_datetime(None, None) # ensure empty measurements database
+    await measurement.delete_by_datetime(None, None)  # ensure empty measurements database
     load0_mr = 500.0
     load1_mr = 500.0
     dt = to_datetime("2024-01-01T00:00:00")
@@ -100,7 +100,6 @@ def mock_load_profiles_file(tmp_path):
 
 @pytest.mark.asyncio
 class TestLoadAkkudoktor:
-
     async def test_loadakkudoktor_settings_validator(self):
         """Test the field validator for `loadakkudoktor_year_energy_kwh`."""
         settings = LoadAkkudoktorCommonSettings(loadakkudoktor_year_energy_kwh=1234)
@@ -156,7 +155,6 @@ class TestLoadAkkudoktor:
 
 @pytest.mark.asyncio
 class TestLoadAkkudoktorAdjusted:
-
     async def test_calculate_adjustment(self, loadakkudoktoradjusted, measurement_eos):
         """Test `_calculate_adjustment` for various scenarios."""
         data_year_energy = np.random.rand(365, 2, 24)
@@ -179,15 +177,47 @@ class TestLoadAkkudoktorAdjusted:
             end_datetime=compare_end,
             interval=compare_interval,
         )
-        np.testing.assert_allclose(load_total_kwh_array, [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1])
+        np.testing.assert_allclose(
+            load_total_kwh_array,
+            [
+                0.1,
+                0.1,
+                0.1,
+                0.1,
+                0.1,
+                0.1,
+                0.1,
+                0.1,
+                0.1,
+                0.1,
+                0.1,
+                0.1,
+                0.1,
+                0.1,
+                0.1,
+                0.1,
+                0.1,
+                0.1,
+                0.1,
+                0.1,
+                0.1,
+                0.1,
+                0.1,
+                0.1,
+            ],
+        )
 
         # Call the method and validate results
-        weekday_adjust, weekend_adjust = await loadakkudoktoradjusted._calculate_adjustment(data_year_energy)
+        weekday_adjust, weekend_adjust = await loadakkudoktoradjusted._calculate_adjustment(
+            data_year_energy
+        )
         assert weekday_adjust.shape == (24,)
         assert weekend_adjust.shape == (24,)
 
         data_year_energy = np.zeros((365, 2, 24))
-        weekday_adjust, weekend_adjust = await loadakkudoktoradjusted._calculate_adjustment(data_year_energy)
+        weekday_adjust, weekend_adjust = await loadakkudoktoradjusted._calculate_adjustment(
+            data_year_energy
+        )
 
         assert weekday_adjust.shape == (24,)
         expected = np.array(
@@ -263,7 +293,6 @@ class TestLoadAkkudoktorAdjusted:
             assert mock_adjust.called
 
 
-
 @pytest_asyncio.fixture
 async def empty_measurement(config_eos):
     """Own, empty measurement store (the singleton is shared between tests)."""
@@ -272,7 +301,12 @@ async def empty_measurement(config_eos):
     # Warn-once state lives on the shared singleton; start each test fresh.
     measurement._reported_warnings.clear()
     config_eos.merge_settings_from_dict(
-        {"devices": {"max_batteries": 1, "batteries": {"storage": {"profile_adjustment": {"nominal_capacity_wh": 2000}}}}}
+        {
+            "devices": {
+                "max_batteries": 1,
+                "batteries": {"storage": {"profile_adjustment": {"nominal_capacity_wh": 2000}}},
+            }
+        }
     )
     try:
         yield measurement
@@ -298,18 +332,26 @@ async def _adjustment_window(adjusted, measurement):
 async def test_adjustment_buckets_stay_on_full_hours(loadakkudoktoradjusted, empty_measurement):
     """A newer off-hour record (e.g. a device SoC) must not shift the hourly buckets (#1447)."""
     loadakkudoktoradjusted.config.measurement.load_emr_keys = ["load0_mr"]
-    start_dt = to_datetime("2024-01-01T00:00:00", in_timezone=loadakkudoktoradjusted.config.general.timezone)
-    end_dt = to_datetime("2024-01-02T00:00:00", in_timezone=loadakkudoktoradjusted.config.general.timezone)
+    start_dt = to_datetime(
+        "2024-01-01T00:00:00", in_timezone=loadakkudoktoradjusted.config.general.timezone
+    )
+    end_dt = to_datetime(
+        "2024-01-02T00:00:00", in_timezone=loadakkudoktoradjusted.config.general.timezone
+    )
     for hour in range(25):
         await empty_measurement.update_value(start_dt.add(hours=hour), "load0_mr", 500.0 + hour)
     await empty_measurement.update_value(
-        to_datetime("2024-01-02T00:11:00", in_timezone=loadakkudoktoradjusted.config.general.timezone),
-        "storage-soc-factor", 0.42
+        to_datetime(
+            "2024-01-02T00:11:00", in_timezone=loadakkudoktoradjusted.config.general.timezone
+        ),
+        "storage-soc-factor",
+        0.42,
     )
     _, calls = await _adjustment_window(loadakkudoktoradjusted, empty_measurement)
     assert calls
     assert calls[0]["start_datetime"] == start_dt
     assert calls[0]["end_datetime"] == end_dt
+
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
@@ -363,7 +405,9 @@ async def test_adjustment_falls_back_when_the_meter_conversion_fails(
     The failure is an error once per streak, not on every prediction run.
     """
     loadakkudoktoradjusted.config.measurement.load_emr_keys = ["load0_mr"]
-    dt = to_datetime("2024-01-01T00:00:00", in_timezone=loadakkudoktoradjusted.config.general.timezone)
+    dt = to_datetime(
+        "2024-01-01T00:00:00", in_timezone=loadakkudoktoradjusted.config.general.timezone
+    )
     for hour in range(25):
         await empty_measurement.update_value(dt.add(hours=hour), "load0_mr", 500.0 + hour)
 
@@ -413,12 +457,12 @@ async def test_adjustment_without_load_meters_is_zero(loadakkudoktoradjusted, em
 
 
 @pytest.mark.asyncio
-async def test_adjustment_window_follows_the_load_meters(
-    loadakkudoktoradjusted, empty_measurement
-):
+async def test_adjustment_window_follows_the_load_meters(loadakkudoktoradjusted, empty_measurement):
     """A load meter lagging behind other channels still gives its last 7 days."""
     loadakkudoktoradjusted.config.measurement.load_emr_keys = ["load0_mr"]
-    dt = to_datetime("2024-01-01T00:00:00", in_timezone=loadakkudoktoradjusted.config.general.timezone)
+    dt = to_datetime(
+        "2024-01-01T00:00:00", in_timezone=loadakkudoktoradjusted.config.general.timezone
+    )
     for hour in range(10 * 24 + 1):
         await empty_measurement.update_value(dt.add(hours=hour), "load0_mr", 500.0 + hour)
     # SoC keeps reporting three days after the load meter stopped.
@@ -437,7 +481,9 @@ async def test_adjustment_ignores_a_stale_load_meter_period(
 ):
     """A load meter that stopped long ago must not adjust today's profile with old weeks."""
     loadakkudoktoradjusted.config.measurement.load_emr_keys = ["load0_mr"]
-    dt = to_datetime("2024-01-01T00:00:00", in_timezone=loadakkudoktoradjusted.config.general.timezone)
+    dt = to_datetime(
+        "2024-01-01T00:00:00", in_timezone=loadakkudoktoradjusted.config.general.timezone
+    )
     for hour in range(3 * 24 + 1):
         await empty_measurement.update_value(dt.add(hours=hour), "load0_mr", 500.0 + hour)
     get_ems().set_start_datetime(dt.add(days=30))

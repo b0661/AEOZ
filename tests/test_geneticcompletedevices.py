@@ -120,7 +120,9 @@ def test_cycle_and_shared_windows_intersect_after_completed_cycle() -> None:
             "time_windows": {"windows": [{"start_time": "18:30", "duration": "1 hour"}]},
         }
     )
-    device = GeneticHomeAppliance(geneticprepare.home_appliance_request(settings).to_parameters(), 48, 192, 0.25)
+    device = GeneticHomeAppliance(
+        geneticprepare.home_appliance_request(settings).to_parameters(), 48, 192, 0.25
+    )
     device.set_completed_cycles(1)
     zero = to_datetime("2026-09-16T00:00:00+02:00", in_timezone="Europe/Berlin")
     assert device.num_remaining_cycles == 1
@@ -246,7 +248,10 @@ def test_ev_deadlines_roundtrip_without_changing_slot_physics() -> None:
     charged, losses = battery.charge_energy(2000, hour=0)
     assert charged == pytest.approx(1000 * params.charging_efficiency)
     assert losses == pytest.approx(1000 * (1 - params.charging_efficiency))
-    assert "min_soc_deadline_datetime" not in genetic0prepare.electric_vehicle_request(settings).model_dump()
+    assert (
+        "min_soc_deadline_datetime"
+        not in genetic0prepare.electric_vehicle_request(settings).model_dump()
+    )
 
 
 @pytest.mark.parametrize("duration", [0.0, -1.0, float("inf"), float("nan")])
@@ -257,7 +262,9 @@ def test_ev_invalid_departure_durations_rejected(duration: float) -> None:
         (BatteriesCommonSettings, {"profile_adjustment": {"nominal_capacity_wh": 10000}}),
     ):
         with pytest.raises(ValidationError):
-            model.model_validate({"device_id": "car", **capacity, "min_soc_max_duration_h": duration})
+            model.model_validate(
+                {"device_id": "car", **capacity, "min_soc_max_duration_h": duration}
+            )
 
 
 def test_completed_cycles_parameter_initializes_remaining_cycles() -> None:
@@ -309,7 +316,11 @@ APPLIANCE_REQUEST: dict[str, Any] = {
 @pytest.mark.parametrize(
     "model, field, request_data",
     [
-        (GeneticElectricVehicleRequest, "min_soc_deadline_datetime", {"device_id": "car", "capacity_wh": 10000}),
+        (
+            GeneticElectricVehicleRequest,
+            "min_soc_deadline_datetime",
+            {"device_id": "car", "capacity_wh": 10000},
+        ),
         (GeneticHomeApplianceRequest, "earliest_start_datetime", APPLIANCE_REQUEST),
         (GeneticHomeApplianceRequest, "deadline_datetime", APPLIANCE_REQUEST),
         (GeneticHomeApplianceRequest, "run_started_datetime", APPLIANCE_REQUEST),

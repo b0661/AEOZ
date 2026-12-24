@@ -257,7 +257,6 @@ class TestAeozdashRedirect:
 class TestAeozServer:
     """The AEOZ application starts AEOZdash and redirects to it (separate server processes)."""
 
-
     def test_health_has_no_last_run_datetime_before_the_first_run(self, server_setup_for_class):
         """An AEOZ application that started without a run answers no last run time."""
         server = server_setup_for_class["server"]
@@ -342,7 +341,6 @@ def wait_for_aeozdash(aeozdash_server: str, timeout: float) -> int:
 
 class TestAeozdashStop:
     """The AEOZ application stops the AEOZdash it started (Akkudoktor-EOS/EOS#1659)."""
-
 
     @pytest.mark.skipif(os.name == "nt", reason="Needs POSIX signals")
     @pytest.mark.asyncio
@@ -479,13 +477,19 @@ class TestAeozdashStop:
 
         if is_system_test:
             # Prepare cache entry and get cached data
-            result = requests.put(f"{server}/v1/config/weather/provider", json="BrightSky", timeout=REQUEST_TIMEOUT)
+            result = requests.put(
+                f"{server}/v1/config/weather/provider", json="BrightSky", timeout=REQUEST_TIMEOUT
+            )
             assert result.status_code == HTTPStatus.OK
 
-            result = requests.post(f"{server}/v1/prediction/update/BrightSky", timeout=REQUEST_TIMEOUT)
+            result = requests.post(
+                f"{server}/v1/prediction/update/BrightSky", timeout=REQUEST_TIMEOUT
+            )
             assert result.status_code == HTTPStatus.OK
 
-            result = requests.get(f"{server}/v1/prediction/series?key=weather_temp_air", timeout=REQUEST_TIMEOUT)
+            result = requests.get(
+                f"{server}/v1/prediction/series?key=weather_temp_air", timeout=REQUEST_TIMEOUT
+            )
             assert result.status_code == HTTPStatus.OK
             data = result.json()
             assert data["data"] != {}
@@ -563,7 +567,9 @@ class TestAeozdashStop:
             # Wait for initialisation task to have finished
             time.sleep(5)
 
-            result = requests.get(f"{server}/v1/prediction/series?key=weather_temp_air", timeout=REQUEST_TIMEOUT)
+            result = requests.get(
+                f"{server}/v1/prediction/series?key=weather_temp_air", timeout=REQUEST_TIMEOUT
+            )
             assert result.status_code == HTTPStatus.OK
             assert result.json() == data
 
@@ -768,7 +774,12 @@ class TestSaveAeozState:
 
         await eos.save_eos_state()
 
-        assert calls == ["prediction", "measurement", *(["flush"] if database_open else []), "cache"]
+        assert calls == [
+            "prediction",
+            "measurement",
+            *(["flush"] if database_open else []),
+            "cache",
+        ]
 
     @pytest.fixture
     def state(self, monkeypatch: pytest.MonkeyPatch) -> AsyncMock:
@@ -812,6 +823,7 @@ class TestSaveAeozState:
         await aeoz_main.save_eos_state()
 
         state.assert_awaited_once()
+
 
 class TestAeozShutdownTask:
     """The shutdown that the admin endpoints start in the background."""
@@ -953,7 +965,9 @@ class TestAeozdashStart:
         config_eos.server.aeozdash.port = 8604
         timeout = 120
 
-        aeozdash_server = f"http://{config_eos.server.aeozdash.host}:{config_eos.server.aeozdash.port}"
+        aeozdash_server = (
+            f"http://{config_eos.server.aeozdash.host}:{config_eos.server.aeozdash.port}"
+        )
 
         # Port may be blocked
         assert wait_for_port_free(
@@ -1129,14 +1143,18 @@ class TestAeozServerReload:
                     except requests.RequestException:
                         pass
                     time.sleep(1)
-                worker_pids = {
-                    child.pid for child in psutil.Process(process.pid).children(recursive=True)
-                } if process.poll() is None else set()
+                worker_pids = (
+                    {child.pid for child in psutil.Process(process.pid).children(recursive=True)}
+                    if process.poll() is None
+                    else set()
+                )
             finally:
                 self.stop_process_tree(process)
 
         log = log_path.read_text(encoding="utf-8", errors="replace")
-        assert health.get("status") == "alive", f"The AEOZ application with --reload did not start:\n{log}"
+        assert health.get("status") == "alive", (
+            f"The AEOZ application with --reload did not start:\n{log}"
+        )
         assert "before init" not in log, log
         # The app runs in the reload worker, a child of the started process.
         assert health.get("pid") in worker_pids

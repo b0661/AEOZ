@@ -335,9 +335,7 @@ def _winter_day_run(dip_from: int, dip_to: int, raise_hours: list[int]) -> np.nd
     day = ((8 + np.arange(rows)) % 24 >= 8) & ((8 + np.arange(rows)) % 24 < 16)
     depth = np.full(rows, 3.0)
     depth[dip_from:dip_to] = 0.0
-    observations = [
-        (row, row + 1, 0.003) for row in range(9) if day[row] and row in raise_hours
-    ]
+    observations = [(row, row + 1, 0.003) for row in range(9) if day[row] and row in raise_hours]
     coverage, _ = PVForecastAkkudoktorLocal._simulate_snow_coverage(
         snowfall_cm=np.zeros(rows),
         snow_depth_cm=depth,
@@ -464,9 +462,7 @@ async def test_real_thaw_keeps_the_snow_the_plant_still_shows(snow_instance):
     assert measured_kwh(fixture, *afternoon) < 1.0
     assert window_kwh(noon, *afternoon) < 0.3 * window_kwh(clear, *afternoon)
 
-    night_clear = await run_at(
-        snow_instance, "2026-12-01 22:00", None, fixture, snow_enabled=False
-    )
+    night_clear = await run_at(snow_instance, "2026-12-01 22:00", None, fixture, snow_enabled=False)
     night = await run_at(snow_instance, "2026-12-01 22:00", "thaw_night", fixture)
     next_day = ("2026-12-02 07:00", "2026-12-02 17:00")
     assert window_kwh(night, *next_day) > 0.95 * window_kwh(night_clear, *next_day)

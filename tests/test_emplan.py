@@ -1,4 +1,3 @@
-
 import pytest
 
 from aeoz.core.emplan import (
@@ -24,7 +23,6 @@ def fixed_now():
 
 
 class TestEnergyManagementPlan:
-
     # ----------------------------------------------------------------------
     # Helpers (only used inside the class)
     # ----------------------------------------------------------------------
@@ -38,7 +36,7 @@ class TestEnergyManagementPlan:
                 operation_mode_factor=1.0,
             )
         else:
-           instr = PEBCInstruction(
+            instr = PEBCInstruction(
                 id=resource_id,
                 execution_time=execution_time,
                 power_constraints_id="pc-123",
@@ -69,11 +67,7 @@ class TestEnergyManagementPlan:
         return plan
 
     def test_add_instruction_and_time_range(self, fixed_now):
-        plan = EnergyManagementPlan(
-            id="plan-123",
-            generated_at=fixed_now,
-            instructions=[]
-        )
+        plan = EnergyManagementPlan(id="plan-123", generated_at=fixed_now, instructions=[])
         instr1 = OMBCInstruction(
             resource_id="dev-1",
             execution_time=fixed_now,
@@ -206,7 +200,9 @@ class TestEnergyManagementPlan:
         resource_ids = plan.get_resources()
         assert resource_ids == ["dev-1", "dev-2"]
 
-        applicable = plan.get_applicable_instructions_for_resource(resource_id = "dev-2", now=fixed_now)
+        applicable = plan.get_applicable_instructions_for_resource(
+            resource_id="dev-2", now=fixed_now
+        )
         ids = {i.resource_id for i in applicable}
         assert ids == {"dev-2"}
 
@@ -215,11 +211,7 @@ class TestEnergyManagementPlan:
         assert applicable[1].execution_time == fixed_now.add(minutes=1)
 
     def test_add_various_instructions(self, fixed_now):
-        plan = EnergyManagementPlan(
-            id="plan-123",
-            generated_at=fixed_now,
-            instructions=[]
-        )
+        plan = EnergyManagementPlan(id="plan-123", generated_at=fixed_now, instructions=[])
         instrs: list[EnergyManagementInstruction] = [
             DDBCInstruction(
                 id="actuatorA@123",
@@ -287,7 +279,8 @@ class TestEnergyManagementPlan:
 
         assert len(plan.instructions) == len(instrs)
         assert any(
-            instr for instr in plan.get_instructions_for_resource("actuatorA")
+            instr
+            for instr in plan.get_instructions_for_resource("actuatorA")
             if isinstance(instr, DDBCInstruction)
         )
 

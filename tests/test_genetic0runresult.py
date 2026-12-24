@@ -139,9 +139,7 @@ def offline_ems(monkeypatch):
             ),
             prediction=SimpleNamespace(hours=48),
             feedintariff=SimpleNamespace(provider=None, direct_marketing_enabled=False),
-            devices=SimpleNamespace(
-                batteries=None, electric_vehicles=None, max_home_appliances=0
-            ),
+            devices=SimpleNamespace(batteries=None, electric_vehicles=None, max_home_appliances=0),
             server=SimpleNamespace(aeoz=SimpleNamespace(verbose=False)),
         ),
         prediction=SimpleNamespace(update_data=AsyncMock()),
@@ -152,13 +150,14 @@ def offline_ems(monkeypatch):
     monkeypatch.setattr(geneticprepare, "get_config", lambda: ems.config)
     # Stand-in requests are already resolved.
     monkeypatch.setattr(
-        geneticprepare, "resolve_request", AsyncMock(side_effect=lambda request, *args, **kwargs: request)
+        geneticprepare,
+        "resolve_request",
+        AsyncMock(side_effect=lambda request, *args, **kwargs: request),
     )
     monkeypatch.setattr(genetic0prepare, "get_config", lambda: ems.config)
     monkeypatch.setattr(ohmrakel42prepareclock, "get_config", lambda: ems.config)
-    monkeypatch.setattr(
-        genetic0prepare, "get_prediction", lambda: SimpleNamespace(record_keys=[])
-    )
+    monkeypatch.setattr(genetic0prepare, "get_prediction", lambda: SimpleNamespace(record_keys=[]))
+
     # Stand-in results carry their own conversion methods.
     async def optimization_solution(parameters: Any, result: Any) -> Any:
         return await result.optimization_solution()
@@ -228,7 +227,9 @@ async def test_implicit_genetic_start_uses_site_timezone(
 
 @pytest.mark.asyncio
 # Routing between the two optimizers whose internals the fixture replaces.
-@pytest.mark.parametrize("algorithm", [OptimizationAlgorithm.GENETIC, OptimizationAlgorithm.GENETIC0])
+@pytest.mark.parametrize(
+    "algorithm", [OptimizationAlgorithm.GENETIC, OptimizationAlgorithm.GENETIC0]
+)
 @pytest.mark.parametrize("selection", ["configured", "explicit"])
 @pytest.mark.parametrize("supplied", [False, True])
 @pytest.mark.parametrize("timezone, expected_hour", [("UTC", 8), ("Europe/Berlin", 10)])
@@ -350,9 +351,7 @@ async def test_legacy_optimize_explicitly_uses_genetic0(monkeypatch, start_hour)
 
     from aeoz.applications.aeoz import main as aeoz_main
 
-    fake = SimpleNamespace(
-        run=AsyncMock(return_value=None), optimizer_run=Mock(return_value=None)
-    )
+    fake = SimpleNamespace(run=AsyncMock(return_value=None), optimizer_run=Mock(return_value=None))
     monkeypatch.setattr(aeoz_main, "get_ems", lambda: fake)
     body = {
         "ems": {
@@ -368,7 +367,8 @@ async def test_legacy_optimize_explicitly_uses_genetic0(monkeypatch, start_hour)
     }
     query = "ngen=2" + ("" if start_hour is None else f"&start_hour={start_hour}")
     async with AsyncClient(
-        transport=ASGITransport(app=aeoz_main.app, raise_app_exceptions=False), base_url="http://test"
+        transport=ASGITransport(app=aeoz_main.app, raise_app_exceptions=False),
+        base_url="http://test",
     ) as client:
         response = await client.post(f"/optimize?{query}", json=body)
     assert response.status_code == 404
@@ -424,7 +424,8 @@ async def test_failed_legacy_http_run_never_reports_previous_solution(
     offline_ems.optimizer_result = cls.optimizer_result
     monkeypatch.setattr(aeoz_main, "get_ems", lambda: offline_ems)
     async with AsyncClient(
-        transport=ASGITransport(app=aeoz_main.app, raise_app_exceptions=False), base_url="http://test"
+        transport=ASGITransport(app=aeoz_main.app, raise_app_exceptions=False),
+        base_url="http://test",
     ) as client:
         response = await client.post("/optimize?ngen=1", json=data["parameters"])
     constructor.return_value.optimize_ems.assert_called_once()
@@ -542,9 +543,7 @@ async def test_raising_preparation_cancels_the_run(monkeypatch, offline_ems, pre
 
 
 @pytest.mark.asyncio
-async def test_previous_genetic0_result_is_the_warm_start_of_the_next_run(
-    monkeypatch, offline_ems
-):
+async def test_previous_genetic0_result_is_the_warm_start_of_the_next_run(monkeypatch, offline_ems):
     """The EMS passes the result of the last successful GENETIC0 run into the next preparation.
 
     The optimizer holds no state: the warm start comes from the EMS slot, and a failed run keeps

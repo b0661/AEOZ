@@ -30,7 +30,9 @@ class TestAliasMenu:
         """
         vals = {"category": "device_alias", "action": "alias", "device": "battery1"}
         menu = BeautifulSoup(
-            to_xml(AliasMenu("battery1-alias-menu", "battery1", "Home battery", vals, view=PlanView())),
+            to_xml(
+                AliasMenu("battery1-alias-menu", "battery1", "Home battery", vals, view=PlanView())
+            ),
             "html.parser",
         )
         remove = menu.find("button", string="Remove")
@@ -213,7 +215,6 @@ class TestSolutionCard:
         ]
         assert pd.Series(data["date_time_local"]).is_unique
 
-
     @staticmethod
     def column_colors(card: Any) -> dict[str, str]:
         """Color of each column control, by column."""
@@ -241,7 +242,10 @@ class TestSolutionCard:
         self.card_with(view, config, "zzz_energy_wh")
         both = self.column_colors(self.card_with(view, config, "aaa_energy_wh", "zzz_energy_wh"))
         assert both["aaa_energy_wh"] != both["zzz_energy_wh"]
-        assert self.column_colors(self.card_with(view, config, "aaa_energy_wh", "zzz_energy_wh")) == both
+        assert (
+            self.column_colors(self.card_with(view, config, "aaa_energy_wh", "zzz_energy_wh"))
+            == both
+        )
 
 
 class TestPlanTimezone:
@@ -251,7 +255,7 @@ class TestPlanTimezone:
         config = SettingsEOS.model_validate(
             {
                 "general": {"latitude": None, "longitude": None},
-                }
+            }
         )
         assert config.general is not None and config.general.timezone is None
         return config

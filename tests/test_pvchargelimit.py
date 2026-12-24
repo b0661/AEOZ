@@ -615,7 +615,9 @@ class TestActionsAndRelease:
             peak_shaving=True,
         )
         problem = replace(problem, grid=GridConnection(100.0, 2000.0))
-        table = battery_actions(problem, Objective(problem), settings(problem), Plan.idle(problem), 0)
+        table = battery_actions(
+            problem, Objective(problem), settings(problem), Plan.idle(problem), 0
+        )
         offered = table.values[0, table.valid[0] > 0]
         resting = offered[(offered[:, 1] == 0.0) & (offered[:, 2] > 0.0) & (offered[:, 2] < 1.0)]
         assert resting[:, 2] * 5000.0 == pytest.approx([250.0])
@@ -682,7 +684,9 @@ class TestActionsAndRelease:
             ObjectiveSettings(terminal_value=TerminalValueSettings(fixed_price_per_wh=2e-4)),
         )
         search = DeviceSearch(
-            problem, objective, settings=settings(problem, time_budget_s=0.0, warm_start_compare=False)
+            problem,
+            objective,
+            settings=settings(problem, time_budget_s=0.0, warm_start_compare=False),
         )
         found = search.solve(start)
         assert found.objective.total_eur < found.start_objective.total_eur - 0.1
@@ -742,9 +746,7 @@ class TestCheckAndRepair:
     @pytest.mark.parametrize("discharge", [0.0, 1.0])
     def test_a_missing_ceiling_is_repaired(self, discharge: float) -> None:
         problem = home(sun_w(1))
-        plan = self.plan(
-            problem, battery_pv_charge=float("nan"), battery_discharge_limit=discharge
-        )
+        plan = self.plan(problem, battery_pv_charge=float("nan"), battery_discharge_limit=discharge)
         repaired = repair_plan(problem, plan, settings=settings(problem))
         assert check_plan(problem, repaired, settings=settings(problem)) == []
         assert repaired.battery_pv_charge[0, 12] == 1.0

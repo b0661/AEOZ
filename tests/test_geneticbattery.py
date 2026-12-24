@@ -25,15 +25,15 @@ CONVERSIONS = {
 
 @pytest.fixture
 def setup_pv_battery():
-    device_id="battery1"
-    capacity_wh=10000
-    initial_soc_percentage=50
-    charging_efficiency=0.88
-    discharging_efficiency=0.88
-    min_soc_percentage=20
-    max_soc_percentage=80
-    max_charge_power_w=8000
-    hours=24
+    device_id = "battery1"
+    capacity_wh = 10000
+    initial_soc_percentage = 50
+    charging_efficiency = 0.88
+    discharging_efficiency = 0.88
+    min_soc_percentage = 20
+    max_soc_percentage = 80
+    max_charge_power_w = 8000
+    hours = 24
 
     params = GeneticBatteryRequest(
         device_id=device_id,
@@ -52,17 +52,17 @@ def setup_pv_battery():
     )
     battery.reset()
 
-    assert battery.parameters.device_id==device_id
-    assert battery.capacity_wh==capacity_wh
-    assert battery.initial_soc_percentage==initial_soc_percentage
-    assert battery.charging_efficiency==charging_efficiency
-    assert battery.initial_soc_percentage==initial_soc_percentage
-    assert battery.discharging_efficiency==discharging_efficiency
-    assert battery.max_soc_percentage==max_soc_percentage
-    assert battery.max_charge_power_w==max_charge_power_w
-    assert battery.soc_wh==float((initial_soc_percentage / 100) * capacity_wh)
-    assert battery.min_soc_wh==float((min_soc_percentage / 100) * capacity_wh)
-    assert battery.max_soc_wh==float((max_soc_percentage / 100) * capacity_wh)
+    assert battery.parameters.device_id == device_id
+    assert battery.capacity_wh == capacity_wh
+    assert battery.initial_soc_percentage == initial_soc_percentage
+    assert battery.charging_efficiency == charging_efficiency
+    assert battery.initial_soc_percentage == initial_soc_percentage
+    assert battery.discharging_efficiency == discharging_efficiency
+    assert battery.max_soc_percentage == max_soc_percentage
+    assert battery.max_charge_power_w == max_charge_power_w
+    assert battery.soc_wh == float((initial_soc_percentage / 100) * capacity_wh)
+    assert battery.min_soc_wh == float((min_soc_percentage / 100) * capacity_wh)
+    assert battery.max_soc_wh == float((max_soc_percentage / 100) * capacity_wh)
     assert np.all(battery.charge_array == 0)
     assert np.all(battery.discharge_array == 0)
 
@@ -128,9 +128,7 @@ def test_battery_discharge_when_empty(setup_pv_battery):
 @pytest.mark.parametrize("slot_duration_h", [0.25, 1.0])
 @pytest.mark.parametrize("initial_soc", [0, 5, 6])
 @pytest.mark.parametrize("requested_wh", [0.0, 280.0])
-def test_discharge_preserves_energy_at_or_below_min_soc(
-    slot_duration_h, initial_soc, requested_wh
-):
+def test_discharge_preserves_energy_at_or_below_min_soc(slot_duration_h, initial_soc, requested_wh):
     battery = GeneticBattery(
         GeneticBatteryRequest(
             device_id="battery1",
@@ -246,7 +244,7 @@ def test_charge_energy_not_allowed_hour(setup_pv_battery):
     [
         (None, 0.5, False),  # Expected to work normally (if capacity allows)
         (None, 1.0, False),  # Often still OK, depending on fixture capacity
-        (None, 2.0, False),   # Exceeds max charge → always ValueError
+        (None, 2.0, False),  # Exceeds max charge → always ValueError
         (1000, 0, False),
         (1000, 1.0, True),
     ],
@@ -420,7 +418,9 @@ def test_grid_export_rates_reject_invalid_values(rates):
 
 def test_an_empty_grid_export_rate_list_is_kept():
     """[] is the battery that does not export to the grid."""
-    assert BatteriesCommonSettings(device_id="battery1", grid_export_rates=[]).grid_export_rates == []
+    assert (
+        BatteriesCommonSettings(device_id="battery1", grid_export_rates=[]).grid_export_rates == []
+    )
 
 
 def test_rated_discharge_energy_scales_with_slot_duration(setup_pv_battery):
@@ -450,9 +450,12 @@ def test_pv_converter_preserves_id_lcos_charge_and_export_rates():
 
 @pytest.mark.parametrize("target", [0, 50, 100])
 def test_equal_soc_limits_are_valid(target):
-    settings = BatteriesCommonSettings(device_id="ev", min_soc_percentage=target,
-                                      max_soc_percentage=target,
-                                      profile_adjustment=BatteryProfileAdjustment(nominal_capacity_wh=8000))
+    settings = BatteriesCommonSettings(
+        device_id="ev",
+        min_soc_percentage=target,
+        max_soc_percentage=target,
+        profile_adjustment=BatteryProfileAdjustment(nominal_capacity_wh=8000),
+    )
     assert geneticprepare.electric_vehicle_request(settings).min_soc_percentage == target
     assert genetic0prepare.electric_vehicle_request(settings).min_soc_percentage == target
 
@@ -460,16 +463,20 @@ def test_equal_soc_limits_are_valid(target):
 @pytest.mark.parametrize("minimum,maximum", [(100, 99), (81, 80), (101, 100), (-1, 100)])
 def test_inverted_or_out_of_range_limits_still_fail(minimum, maximum):
     with pytest.raises(ValidationError):
-        BatteriesCommonSettings(device_id="ev", min_soc_percentage=minimum,
-                                max_soc_percentage=maximum)
+        BatteriesCommonSettings(
+            device_id="ev", min_soc_percentage=minimum, max_soc_percentage=maximum
+        )
 
 
 def test_full_target_charges_to_capacity_without_overcharge():
-    settings = BatteriesCommonSettings(device_id="ev",
+    settings = BatteriesCommonSettings(
+        device_id="ev",
         profile_adjustment=BatteryProfileAdjustment(
             nominal_capacity_wh=1000, max_charge_power_w=1000
         ),
-        min_soc_percentage=100, max_soc_percentage=100)
+        min_soc_percentage=100,
+        max_soc_percentage=100,
+    )
     params = geneticprepare.electric_vehicle_request(settings)
     params.initial_soc_percentage = 70
     battery = GeneticBattery(params.to_parameters(), prediction_hours=4, slot_duration_h=0.25)
@@ -486,10 +493,14 @@ _EV_CHARGE_RATES = [0.0] + [amps / 16 for amps in range(6, 17)]
 
 def _minimum_current_battery(kind=GeneticElectricVehicleRequest, soc=99, maximum=100):
     parameters = kind(
-        device_id="ev-test", capacity_wh=60000,
-        initial_soc_percentage=int(soc), charging_efficiency=0.95,
-        discharging_efficiency=1.0, max_charge_power_w=11040,
-        max_soc_percentage=maximum, charge_rates=_EV_CHARGE_RATES,
+        device_id="ev-test",
+        capacity_wh=60000,
+        initial_soc_percentage=int(soc),
+        charging_efficiency=0.95,
+        discharging_efficiency=1.0,
+        max_charge_power_w=11040,
+        max_soc_percentage=maximum,
+        charge_rates=_EV_CHARGE_RATES,
     )
     value = GeneticBattery(parameters.to_parameters(), prediction_hours=4, slot_duration_h=0.25)
     value.reset()
@@ -562,7 +573,9 @@ class TestMaxDischargePower:
             charging_efficiency=1.0,
             discharging_efficiency=1.0,
         )
-        battery = GeneticBattery(params.to_parameters(), prediction_hours=4, slot_duration_h=slot_duration_h)
+        battery = GeneticBattery(
+            params.to_parameters(), prediction_hours=4, slot_duration_h=slot_duration_h
+        )
         battery.set_discharge_per_hour(np.ones(4))
         return battery
 
@@ -610,7 +623,8 @@ class TestMaxDischargePower:
         default of 5000 W, so 1C charging of 8 kWh gives 5000 W.
         """
         settings = BatteriesCommonSettings(
-            device_id="battery1", profile_adjustment=BatteryProfileAdjustment(nominal_capacity_wh=8_000)
+            device_id="battery1",
+            profile_adjustment=BatteryProfileAdjustment(nominal_capacity_wh=8_000),
         )
         parameters = getattr(geneticprepare, CONVERSIONS[converter])(settings)
         assert parameters.max_charge_power_w == pytest.approx(5_000.0)
@@ -647,7 +661,9 @@ class TestPowerCurves:
             discharging_efficiency=1.0,
             **curves,
         )
-        battery = GeneticBattery(params.to_parameters(), prediction_hours=4, slot_duration_h=slot_duration_h)
+        battery = GeneticBattery(
+            params.to_parameters(), prediction_hours=4, slot_duration_h=slot_duration_h
+        )
         battery.set_charge_per_hour(np.ones(4))
         battery.set_discharge_per_hour(np.ones(4))
         return battery
@@ -691,9 +707,7 @@ class TestPowerCurves:
         assert battery.charge_array[0] == 1.0
 
     def test_charge_limit_is_shared_within_a_slot(self):
-        battery = self._battery(
-            slot_duration_h=0.25, charge_power_limit_w_by_soc=[4_000.0] * 101
-        )
+        battery = self._battery(slot_duration_h=0.25, charge_power_limit_w_by_soc=[4_000.0] * 101)
         first, _ = battery.charge_energy(600.0, 0)
         second, _ = battery.charge_energy(600.0, 0)
         assert first == pytest.approx(600.0)
@@ -795,7 +809,10 @@ class TestFirstSlotFraction:
             **curves,
         )
         battery = GeneticBattery(
-            params.to_parameters(), prediction_hours=4, slot_duration_h=1.0, first_slot_fraction=first_slot_fraction
+            params.to_parameters(),
+            prediction_hours=4,
+            slot_duration_h=1.0,
+            first_slot_fraction=first_slot_fraction,
         )
         battery.set_charge_per_hour(np.ones(4))
         battery.set_discharge_per_hour(np.ones(4))
@@ -984,7 +1001,11 @@ def test_reserve_time_windows_are_parsed():
     # The simulation gets GENETIC's own windows (ADR 0004).
     windows = params.to_parameters().reserve_soc_time_windows
     assert windows is not None
-    assert (windows[0].start_time.hour, windows[0].duration.total_seconds(), windows[0].day_of_week) == (
+    assert (
+        windows[0].start_time.hour,
+        windows[0].duration.total_seconds(),
+        windows[0].day_of_week,
+    ) == (
         17,
         5 * 3600,
         5,

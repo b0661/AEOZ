@@ -150,7 +150,9 @@ class TestResolution:
             settings.resolve_operating_parameters(InverterOperatingPoint(70.0))
 
     def test_installation_limits_only_lower(self, generic):
-        settings = make_settings(nominal_power_w=10000, max_power_w=8000, max_ac_charge_power_w=3000)
+        settings = make_settings(
+            nominal_power_w=10000, max_power_w=8000, max_ac_charge_power_w=3000
+        )
         parameters = settings.resolve_operating_parameters()
         assert parameters.max_power_w == pytest.approx(8000)
         assert parameters.max_ac_charge_power_w == pytest.approx(3000)
@@ -332,7 +334,9 @@ class TestOptimizationDefaults:
         assert len(logged_errors) == 1
         assert "allows no power at 70.0 degC" in logged_errors[0]
         # The conversion gets valid parameters.
-        assert geneticprepare.inverter_request(settings, parameters).max_power_wh == pytest.approx(10000)
+        assert geneticprepare.inverter_request(settings, parameters).max_power_wh == pytest.approx(
+            10000
+        )
 
     def test_derated_to_almost_zero_keeps_its_limit(self, generic, logged_errors):
         settings = make_settings(nominal_power_w=10000)

@@ -125,7 +125,9 @@ class TestMergeModels:
 
     def test_flat_override_with_none(self):
         """Update with None value should override source value."""
-        source = SampleModel.model_validate(dict(name="Test", count=10, config={"threshold": 5}, optional="keep me"))
+        source = SampleModel.model_validate(
+            dict(name="Test", count=10, config={"threshold": 5}, optional="keep me")
+        )
         update = {"optional": None}
         result = merge_models(source, update)
 
@@ -133,7 +135,9 @@ class TestMergeModels:
 
     def test_nested_override(self):
         """Nested fields in update_dict override nested fields in source, including None."""
-        source = SampleModel.model_validate(dict(name="Test", count=10, config={"threshold": 5, "enabled": True}))
+        source = SampleModel.model_validate(
+            dict(name="Test", count=10, config={"threshold": 5, "enabled": True})
+        )
         update = {"config": {"threshold": 99, "enabled": False}}
         result = merge_models(source, update)
 
@@ -142,7 +146,9 @@ class TestMergeModels:
 
     def test_nested_override_with_none(self):
         """Nested update with None should override nested source values."""
-        source = SampleModel.model_validate(dict(name="Test", count=10, config={"threshold": 5, "enabled": True}))
+        source = SampleModel.model_validate(
+            dict(name="Test", count=10, config={"threshold": 5, "enabled": True})
+        )
         update = {"config": {"threshold": None}}
         result = merge_models(source, update)
 
@@ -169,7 +175,9 @@ class TestMergeModels:
 
     def test_update_extends_source_with_none(self):
         """Optional field with None in update_dict is added and overrides source."""
-        source = SampleModel.model_validate(dict(name="Test", count=10, config={"threshold": 5}, optional="value"))
+        source = SampleModel.model_validate(
+            dict(name="Test", count=10, config={"threshold": 5}, optional="value")
+        )
         update = {"optional": None}
         result = merge_models(source, update)
 
@@ -177,7 +185,9 @@ class TestMergeModels:
 
     def test_deep_merge_behavior(self):
         """Nested updates merge with source, overriding only specified subkeys."""
-        source = SampleModel.model_validate(dict(name="Model", count=3, config={"threshold": 1, "enabled": False}))
+        source = SampleModel.model_validate(
+            dict(name="Model", count=3, config={"threshold": 1, "enabled": False})
+        )
         update = {"config": {"enabled": True}}
         result = merge_models(source, update)
 
@@ -186,12 +196,10 @@ class TestMergeModels:
 
     def test_override_all(self):
         """All fields in update_dict override all fields in source, including None."""
-        source = SampleModel.model_validate(dict(name="Orig", count=1, config={"threshold": 10, "enabled": True}))
-        update = {
-            "name": "New",
-            "count": None,
-            "config": {"threshold": 50, "enabled": None}
-        }
+        source = SampleModel.model_validate(
+            dict(name="Orig", count=1, config={"threshold": 10, "enabled": True})
+        )
+        update = {"name": "New", "count": None, "config": {"threshold": 50, "enabled": None}}
         result = merge_models(source, update)
 
         assert result["name"] == "New"
@@ -367,6 +375,7 @@ class TestPydanticModelNestedValueMixin:
         assert user_instance.addresses[0].city == "NY"
 
         callback_calls = []
+
         def cb(model, path, old, new):
             callback_calls.append((path, old, new))
 
@@ -386,6 +395,7 @@ class TestPydanticModelNestedValueMixin:
 
         def cb1(model, path, old, new):
             cb_prefix.append((path, old, new))
+
         def cb2(model, path, old, new):
             cb_exact.append((path, old, new))
 
@@ -404,8 +414,12 @@ class TestPydanticModelNestedValueMixin:
         calls1 = []
         calls2 = []
 
-        user_instance.track_nested_value("addresses/0/city", lambda lib, path, o, n: calls1.append((path, o, n)))
-        user_instance.track_nested_value("addresses/0/city", lambda lib, path, o, n: calls2.append((path, o, n)))
+        user_instance.track_nested_value(
+            "addresses/0/city", lambda lib, path, o, n: calls1.append((path, o, n))
+        )
+        user_instance.track_nested_value(
+            "addresses/0/city", lambda lib, path, o, n: calls2.append((path, o, n))
+        )
         user_instance.set_nested_value("addresses/0/city", "Stuttgart")
 
         assert calls1 == [("addresses/0/city", "Berlin", "Stuttgart")]
@@ -440,7 +454,9 @@ class TestPydanticModelNestedValueMixin:
 
         # For dict, only root attribute structure is checked
         meta_calls = []
-        lib.track_nested_value("meta/location", lambda lib, path, o, n: meta_calls.append((path, o, n)))
+        lib.track_nested_value(
+            "meta/location", lambda lib, path, o, n: meta_calls.append((path, o, n))
+        )
         assert lib.meta["location"] == "center"
         lib.set_nested_value("meta/location", "north")
         assert lib.meta["location"] == "north"
@@ -527,9 +543,7 @@ class TestPydanticDateTimeData:
         timestamps = model.root["timestamps"]
         assert isinstance(timestamps, list)
         assert isinstance(timestamps[0], str)
-        assert pendulum.parse(timestamps[0]) == pendulum.parse(
-            "2024-12-21T15:00:00+00:00"
-        )
+        assert pendulum.parse(timestamps[0]) == pendulum.parse("2024-12-21T15:00:00+00:00")
 
     def test_invalid_list_lengths(self):
         data = {
@@ -641,7 +655,8 @@ class TestPydanticDateTimeDataFrame:
     def test_drop_column(self):
         """Verify dropping a column removes it from both data and dtypes."""
         model = PydanticDateTimeDataFrame(
-            data={"2024-12-21T00:00:00": {"value": 100, "extra": 1}}, dtypes={"value": "int64", "extra": "int64"}
+            data={"2024-12-21T00:00:00": {"value": 100, "extra": 1}},
+            dtypes={"value": "int64", "extra": "int64"},
         )
         model.drop_column("extra")
 
@@ -653,7 +668,9 @@ class TestPydanticDateTimeDataFrame:
     def test_index_follows_requested_tz(self, set_other_timezone, host_timezone):
         """The index is rendered in the requested ``tz``, whatever the host timezone (#1592)."""
         set_other_timezone(host_timezone)
-        df = pd.DataFrame({"value": [1.0, 2.0]}, index=pd.date_range(UTC_START, periods=2, freq="h"))
+        df = pd.DataFrame(
+            {"value": [1.0, 2.0]}, index=pd.date_range(UTC_START, periods=2, freq="h")
+        )
 
         model = PydanticDateTimeDataFrame.from_dataframe(df, tz="Asia/Tokyo")
 
@@ -688,12 +705,17 @@ class TestPydanticDateTimeDataFrame:
         )
 
         assert list(model.data) == [expected_key]
-        assert PydanticDateTimeDataFrame.model_validate_json(model.model_dump_json()).model_dump() == model.model_dump()
+        assert (
+            PydanticDateTimeDataFrame.model_validate_json(model.model_dump_json()).model_dump()
+            == model.model_dump()
+        )
 
     def test_row_access_with_tz_other_than_host(self, set_other_timezone):
         """Row methods find the rows of a frame whose ``tz`` differs from the host timezone."""
         set_other_timezone("America/New_York")
-        df = pd.DataFrame({"value": [1.0, 2.0]}, index=pd.date_range(UTC_START, periods=2, freq="h"))
+        df = pd.DataFrame(
+            {"value": [1.0, 2.0]}, index=pd.date_range(UTC_START, periods=2, freq="h")
+        )
         model = PydanticDateTimeDataFrame.from_dataframe(df, tz="Europe/Berlin")
 
         model.update_row(to_datetime(UTC_START), {"value": 9.0})
@@ -703,7 +725,9 @@ class TestPydanticDateTimeDataFrame:
     def test_tz_change_and_round_trip(self, set_other_timezone):
         """Assigning ``tz`` re-renders the index; ``to_dataframe`` keeps the instants."""
         set_other_timezone("America/New_York")
-        df = pd.DataFrame({"value": [1.0, 2.0]}, index=pd.date_range(UTC_START, periods=2, freq="h"))
+        df = pd.DataFrame(
+            {"value": [1.0, 2.0]}, index=pd.date_range(UTC_START, periods=2, freq="h")
+        )
         model = PydanticDateTimeDataFrame.from_dataframe(df, tz="Europe/Berlin")
 
         model.tz = "Asia/Tokyo"
@@ -831,4 +855,7 @@ class TestPydanticDateTimeSeries:
         )
 
         assert list(model.data) == [expected_key]
-        assert PydanticDateTimeSeries.model_validate_json(model.model_dump_json()).model_dump() == model.model_dump()
+        assert (
+            PydanticDateTimeSeries.model_validate_json(model.model_dump_json()).model_dump()
+            == model.model_dump()
+        )

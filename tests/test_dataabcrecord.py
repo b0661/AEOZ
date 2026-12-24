@@ -16,6 +16,7 @@ from aeoz.utils.datetimeutil import to_datetime
 # Derived classes for testing
 # ---------------------------
 
+
 class DerivedConfig(SettingsBaseModel):
     env_var: Optional[int] = Field(default=None, description="Test config by environment var")
     instance_field: Optional[str] = Field(default=None, description="Test config by instance field")
@@ -89,7 +90,7 @@ class TestDataRecord:
         record = self.create_test_record(datetime(2024, 1, 3, tzinfo=timezone.utc), 10.0)
         record.date_time = None
         record.data_value = 20.0
-        assert len(record) == 5 # 2 regular fields + 3 configured data "fields"
+        assert len(record) == 5  # 2 regular fields + 3 configured data "fields"
 
     def test_to_dict(self):
         record = self.create_test_record(datetime(2024, 1, 3, tzinfo=timezone.utc), 10.0)
@@ -270,7 +271,7 @@ class TestDataRecord:
         assert "dish_washer_emr" in record
         assert "solar_power" in record
         assert "date_time" in record  # standard field
-        assert "temp" in record       # allowed but not yet set
+        assert "temp" in record  # allowed but not yet set
         assert "unknown" not in record
 
     def test_hasattr_equivalence_to_getattr(self, record):
@@ -292,13 +293,15 @@ class TestDataRecord:
 
     def test_init_configured_field_like_data_applies_before_model_init(self):
         """Test that keys listed in `_configured_data_keys` are moved to `configured_data` at init time."""
-        record = DerivedRecord.model_validate(dict(
-            date_time="2024-01-03T00:00:00+00:00",
-            data_value=42.0,
-            dish_washer_emr=111.1,
-            solar_power=222.2,
-            temp=333.3  # assume `temp` is also a valid configured key
-        ))
+        record = DerivedRecord.model_validate(
+            dict(
+                date_time="2024-01-03T00:00:00+00:00",
+                data_value=42.0,
+                dish_washer_emr=111.1,
+                solar_power=222.2,
+                temp=333.3,  # assume `temp` is also a valid configured key
+            )
+        )
 
         assert record.data_value == 42.0
         assert record.configured_data == {

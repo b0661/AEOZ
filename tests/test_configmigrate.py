@@ -110,7 +110,6 @@ class TestConfigMigration:
 
         return config_file_user
 
-
     def test_migrate_config_file_from_invalid_version(self, tmp_config_file: Path):
         """Test that migration updates an outdated config version successfully."""
         backup_file = tmp_config_file.with_suffix(".bak")
@@ -127,8 +126,9 @@ class TestConfigMigration:
         # Verify version updated
         with tmp_config_file.open("r", encoding="utf-8") as f:
             migrated_data = json.load(f)
-        assert migrated_data["general"]["version"] == __version__, \
+        assert migrated_data["general"]["version"] == __version__, (
             "Migrated config should have updated version."
+        )
 
         # Verify it still matches the structure of SettingsEOSDefaults
         new_model = SettingsEOSDefaults(**migrated_data)
@@ -244,7 +244,6 @@ class TestConfigMigration:
         assert result is False
         assert tmp_config_file.read_bytes() == original
 
-
     @pytest.mark.parametrize("old_file, expected_file", MIGRATION_PAIRS)
     def test_migrate_old_version_config(self, tmp_path: Path, old_file: Path, expected_file: Path):
         """Ensure migration from old → new schema produces the expected output."""
@@ -287,8 +286,9 @@ class TestConfigMigration:
             # Recursive subset comparison
             errors = _dict_contains(new_data, expected_data)
             assert not errors, (
-                f"Migrated config for {old_file.name} is missing or mismatched fields:\n" +
-                "\n".join(errors) + f"\n{new_data}"
+                f"Migrated config for {old_file.name} is missing or mismatched fields:\n"
+                + "\n".join(errors)
+                + f"\n{new_data}"
             )
 
             # --- Compare migrated result with migration map ---
@@ -321,8 +321,7 @@ class TestConfigMigration:
                     # Check if this mapping uses _KEEP_DEFAULT and the old value was None/missing
                     old_value = configmigrate._get_json_nested_value(old_data, old_path)
                     keep_default = (
-                        isinstance(mapping, tuple)
-                        and configmigrate._KEEP_DEFAULT in mapping
+                        isinstance(mapping, tuple) and configmigrate._KEEP_DEFAULT in mapping
                     )
 
                     if keep_default and old_value is None:
@@ -335,8 +334,7 @@ class TestConfigMigration:
                 + "\n".join(missing_migrations)
             )
             assert not mismatched_values, (
-                "Migrated values differ from expected results:\n"
-                + "\n".join(mismatched_values)
+                "Migrated values differ from expected results:\n" + "\n".join(mismatched_values)
             )
 
             # Validate migrated config with schema
@@ -356,8 +354,11 @@ class TestConfigMigration:
 class TestDeviceMigration:
     @pytest.mark.parametrize("as_list", [False, True])
     def test_migration_preserves_lcos_and_input(self, as_list):
-        battery = {"device_id": "house", "capacity_wh": 12000,
-                   "levelized_cost_of_storage_kwh": 0.123}
+        battery = {
+            "device_id": "house",
+            "capacity_wh": 12000,
+            "levelized_cost_of_storage_kwh": 0.123,
+        }
         raw = {"devices": {"batteries": [battery] if as_list else {"house": battery}}}
         original = copy.deepcopy(raw)
         migrated = migrate_config_data(raw)
@@ -386,8 +387,12 @@ class TestDeviceMigration:
         assert settings.profile_adjustment.max_charge_power_w == 3000
         assert settings.effective_max_charge_power_w <= 3000
         dumped = settings.model_dump(exclude_computed_fields=True)
-        for legacy in ("capacity_wh", "charging_efficiency", "discharging_efficiency",
-                       "max_charge_power_w"):
+        for legacy in (
+            "capacity_wh",
+            "charging_efficiency",
+            "discharging_efficiency",
+            "max_charge_power_w",
+        ):
             assert legacy not in dumped
 
     def test_migration_writes_former_defaults_of_a_battery_before_profiles(self):
@@ -440,9 +445,7 @@ class TestDeviceMigration:
     )
     def test_migration_of_charge_rates(self, rates, expected):
         """The defaults of 0.1.0 were fractions, values of users are percentages."""
-        config = migrate_config_data(
-            {"optimization": {"ev_available_charge_rates_percent": rates}}
-        )
+        config = migrate_config_data({"optimization": {"ev_available_charge_rates_percent": rates}})
         vehicles = config.devices.electric_vehicles
         assert vehicles is not None
         charge_rates = vehicles["ev0"].charge_rates
@@ -454,9 +457,15 @@ class TestDeviceMigration:
         from loguru import logger
 
         messages: list[str] = []
-        sink_id = logger.add(lambda message: messages.append(message.record["message"]), level="ERROR")
+        sink_id = logger.add(
+            lambda message: messages.append(message.record["message"]), level="ERROR"
+        )
         try:
-            battery = {"device_id": "house", "charging_efficiency": 0.9, "discharging_efficiency": 0.85}
+            battery = {
+                "device_id": "house",
+                "charging_efficiency": 0.9,
+                "discharging_efficiency": 0.85,
+            }
             migrate_config_data({"devices": {"batteries": {"house": battery}}})
         finally:
             logger.remove(sink_id)
@@ -506,8 +515,11 @@ class TestDeviceMigration:
         assert settings.full_charge_soc_percentage == 100
         assert settings.full_charge_allow_grid is True
         dumped = settings.model_dump(exclude_computed_fields=True)
-        for legacy in ("cell_chemistry", "full_charge_interval_days",
-                       "full_charge_detect_percentage"):
+        for legacy in (
+            "cell_chemistry",
+            "full_charge_interval_days",
+            "full_charge_detect_percentage",
+        ):
             assert legacy not in dumped
 
     def test_migration_drops_home_assistant_config_path_of_cell_chemistry(self):
@@ -558,7 +570,9 @@ class TestDeviceMigration:
         from loguru import logger
 
         messages: list[str] = []
-        sink_id = logger.add(lambda message: messages.append(message.record["message"]), level="ERROR")
+        sink_id = logger.add(
+            lambda message: messages.append(message.record["message"]), level="ERROR"
+        )
         try:
             inverter = {
                 "device_id": "inv1",
@@ -592,9 +606,14 @@ class TestDeviceMigration:
         assert settings.profile_adjustment.max_power_w is None
         assert settings.battery_id == "bat1"
         dumped = settings.model_dump(exclude_computed_fields=True)
-        for legacy in ("max_power_w", "max_ac_charge_power_w", "ac_to_dc_efficiency",
-                       "dc_to_ac_efficiency", "dc_to_ac_efficiency_curve",
-                       "ac_charge_limits_total_charge"):
+        for legacy in (
+            "max_power_w",
+            "max_ac_charge_power_w",
+            "ac_to_dc_efficiency",
+            "dc_to_ac_efficiency",
+            "dc_to_ac_efficiency_curve",
+            "ac_charge_limits_total_charge",
+        ):
             assert legacy not in dumped
 
     def test_migration_keeps_ac_charging_disabled(self):
@@ -884,7 +903,9 @@ class TestKeyMapsById:
                                 "min_soc_percentage": 10,
                             }
                         },
-                        "inverters": {"inverter1": {"device_id": "inverter1", "battery_id": "battery1"}},
+                        "inverters": {
+                            "inverter1": {"device_id": "inverter1", "battery_id": "battery1"}
+                        },
                     },
                     "adapter": {
                         "homeassistant": {
@@ -980,9 +1001,7 @@ class TestKeyMapsById:
             {"first": {"device_id": "second"}, "second": {}},
         ],
     )
-    def test_migration_names_both_entries_with_the_same_id(
-        self, entries: dict[str, Any]
-    ) -> None:
+    def test_migration_names_both_entries_with_the_same_id(self, entries: dict[str, Any]) -> None:
         raw = {"devices": {"batteries": entries}}
 
         with pytest.raises(ValueError, match=r"devices/batteries: .*'first'.* 'second'") as error:
@@ -1050,8 +1069,9 @@ class TestKeyMapsById:
         migrated, messages = self._warnings_of(raw)
 
         # The keys are kept: another device may own a key that starts with the same name.
-        assert migrated.adapter.homeassistant.device_measurement_entity_ids == (
-            raw["adapter"]["homeassistant"]["device_measurement_entity_ids"]
+        assert (
+            migrated.adapter.homeassistant.device_measurement_entity_ids
+            == (raw["adapter"]["homeassistant"]["device_measurement_entity_ids"])
         )
         warning = next(m for m in messages if "device_measurement_entity_ids" in m)
         assert "Sungrow SBR096-charge-power-w" in warning
@@ -1103,7 +1123,9 @@ class TestControllerMigration:
         from loguru import logger
 
         messages: list[str] = []
-        sink_id = logger.add(lambda message: messages.append(message.record["message"]), level="ERROR")
+        sink_id = logger.add(
+            lambda message: messages.append(message.record["message"]), level="ERROR"
+        )
         try:
             config = migrate_config_data({"adapter": {"control": {"controllers": controllers}}})
         finally:
@@ -1155,7 +1177,9 @@ class TestControllerMigration:
 
         messages: list[tuple[str, str]] = []
         sink_id = logger.add(
-            lambda message: messages.append((message.record["level"].name, message.record["message"])),
+            lambda message: messages.append(
+                (message.record["level"].name, message.record["message"])
+            ),
             level="WARNING",
         )
         try:
@@ -1179,7 +1203,9 @@ class TestControllerMigration:
                                     "host": "h",
                                     "battery_id": "battery1",
                                     "grid_power_key": "meter1:grid_net_w",
-                                    "measurement_sources": {"battery1-soc-factor": "bat_soc_factor"},
+                                    "measurement_sources": {
+                                        "battery1-soc-factor": "bat_soc_factor"
+                                    },
                                 },
                             }
                         }

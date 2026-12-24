@@ -44,7 +44,9 @@ def test_problem_responses_keep_diagnostics_in_logs(config_eos, api_level, unexp
     assert response.status_code == status
     assert response.headers["content-type"] == "application/problem+json"
     assert response.json() == {
-        "type": "/problems/internal-server-error" if unexpected else "/problems/service-unavailable",
+        "type": "/problems/internal-server-error"
+        if unexpected
+        else "/problems/service-unavailable",
         "title": "Internal Server Error" if unexpected else "Service Unavailable",
         "status": status,
         "detail": (

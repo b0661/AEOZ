@@ -30,6 +30,7 @@ from aeoz.utils.datetimeutil import (
 
 # ==================== Test Fixtures ====================
 
+
 @pytest.fixture
 def temp_dir():
     """Create a temporary directory for test databases."""
@@ -69,6 +70,7 @@ async def async_database_instance(
 
 # ==================== Helpers ====================
 
+
 async def _clear_sequence_state(sequence) -> None:
     """Clear runtime DB state without re-instantiating the singleton.
 
@@ -101,8 +103,10 @@ async def _reset_sequence_state(sequence) -> None:
 
 # Sample Data
 
+
 class SampleDataRecord(DataRecord):
     """Minimal DataRecord for testing."""
+
     temperature: float = Field(default=0.0)
     humidity: float = Field(default=0.0)
     pressure: Optional[float] = Field(default=0.0)
@@ -110,6 +114,7 @@ class SampleDataRecord(DataRecord):
 
 class SampleDataSequence(DataSequence[SampleDataRecord]):
     """DataSequence subclass with database support."""
+
     records: list[SampleDataRecord] = Field(default_factory=list)
 
     @classmethod
@@ -122,6 +127,7 @@ class SampleDataSequence(DataSequence[SampleDataRecord]):
 
 class SampleDataProvider(DataProvider[SampleDataRecord]):
     """DataProvider subclass with database support."""
+
     records: list[SampleDataRecord] = Field(default_factory=list)
 
     @classmethod
@@ -142,6 +148,7 @@ class SampleDataProvider(DataProvider[SampleDataRecord]):
 
 
 # ==================== DatabaseRecordProtocolMixin Tests ====================
+
 
 @pytest.mark.asyncio
 class TestDataSequenceDatabaseProtocol:
@@ -183,9 +190,7 @@ class TestDataSequenceDatabaseProtocol:
         assert sequence.db_enabled is False
         open_mock.assert_not_called()
 
-    async def test_failed_open_is_not_retried_per_operation(
-        self, config_eos, monkeypatch
-    ):
+    async def test_failed_open_is_not_retried_per_operation(self, config_eos, monkeypatch):
         """An unavailable backend must be opened at most once, not per operation.
 
         The failure is swallowed (falls back to file storage) and the one-shot
@@ -406,9 +411,18 @@ class TestDataSequenceDatabaseProtocol:
         # db_iterate_records calls _db_ensure_loaded internally
         db_start = DatabaseTimestamp.from_datetime(base_time.add(hours=2))
         db_end = DatabaseTimestamp.from_datetime(base_time.add(hours=5))
-        records = [record async for record in sequence.db_iterate_records(start_timestamp=db_start, end_timestamp=db_end)]
+        records = [
+            record
+            async for record in sequence.db_iterate_records(
+                start_timestamp=db_start, end_timestamp=db_end
+            )
+        ]
         assert len(records) == 3
-        assert all(r.date_time is not None and base_time.add(hours=2) <= r.date_time < base_time.add(hours=5) for r in records)
+        assert all(
+            r.date_time is not None
+            and base_time.add(hours=2) <= r.date_time < base_time.add(hours=5)
+            for r in records
+        )
 
     async def test_delete_records(self, async_database_instance):
         sequence = SampleDataSequence()
@@ -641,7 +655,9 @@ class TestDataSequenceDatabaseProtocol:
         await _reset_sequence_state(sequence)
         base_time = to_datetime("2024-01-01T10:00:00Z")
         for i in range(5):
-            await sequence.db_insert_record(SampleDataRecord(date_time=base_time.add(minutes=15 * i)))
+            await sequence.db_insert_record(
+                SampleDataRecord(date_time=base_time.add(minutes=15 * i))
+            )
 
         assert await sequence.db_vacuum(keep_hours=1) == 0
 
@@ -790,7 +806,12 @@ class TestDataSequenceDatabaseProtocol:
         # Use db_iterate_records — it calls _db_ensure_loaded which owns phase transitions
         db_start = DatabaseTimestamp.from_datetime(base_time.add(hours=3))
         db_end = DatabaseTimestamp.from_datetime(base_time.add(hours=7))
-        records = [record async for record in sequence.db_iterate_records(start_timestamp=db_start, end_timestamp=db_end)]
+        records = [
+            record
+            async for record in sequence.db_iterate_records(
+                start_timestamp=db_start, end_timestamp=db_end
+            )
+        ]
 
         assert sequence._db_load_phase is DatabaseRecordProtocolLoadPhase.INITIAL
 
@@ -832,7 +853,12 @@ class TestDataSequenceDatabaseProtocol:
         # Use db_iterate_records — it calls _db_ensure_loaded which owns phase transitions
         db_start = DatabaseTimestamp.from_datetime(base_time.add(hours=3))
         db_end = DatabaseTimestamp.from_datetime(base_time.add(hours=7))
-        records = [record async for record in sequence.db_iterate_records(start_timestamp=db_start, end_timestamp=db_end)]
+        records = [
+            record
+            async for record in sequence.db_iterate_records(
+                start_timestamp=db_start, end_timestamp=db_end
+            )
+        ]
         assert sequence._db_load_phase is DatabaseRecordProtocolLoadPhase.INITIAL
 
         # Iterate without range → escalates to FULL
@@ -854,7 +880,12 @@ class TestDataSequenceDatabaseProtocol:
 
         db_start = DatabaseTimestamp.from_datetime(base_time.add(hours=2))
         db_end = DatabaseTimestamp.from_datetime(base_time.add(hours=8))
-        records = [record async for record in sequence.db_iterate_records(start_timestamp=db_start, end_timestamp=db_end)]
+        records = [
+            record
+            async for record in sequence.db_iterate_records(
+                start_timestamp=db_start, end_timestamp=db_end
+            )
+        ]
 
         # Loaded range is now set
         assert sequence._db_loaded_range is not None
@@ -880,7 +911,12 @@ class TestDataSequenceDatabaseProtocol:
         # Initial window: hours 8–16
         db_start = DatabaseTimestamp.from_datetime(base_time.add(hours=8))
         db_end = DatabaseTimestamp.from_datetime(base_time.add(hours=16))
-        records = [record async for record in sequence.db_iterate_records(start_timestamp=db_start, end_timestamp=db_end)]
+        records = [
+            record
+            async for record in sequence.db_iterate_records(
+                start_timestamp=db_start, end_timestamp=db_end
+            )
+        ]
 
         assert sequence._db_loaded_range is not None
         initial_start, initial_end = sequence._db_loaded_range
@@ -890,7 +926,12 @@ class TestDataSequenceDatabaseProtocol:
         # Expand left: load hours 4–8
         db_start = DatabaseTimestamp.from_datetime(base_time.add(hours=4))
         db_end = DatabaseTimestamp.from_datetime(base_time.add(hours=16))
-        records = [record async for record in sequence.db_iterate_records(start_timestamp=db_start, end_timestamp=db_end)]
+        records = [
+            record
+            async for record in sequence.db_iterate_records(
+                start_timestamp=db_start, end_timestamp=db_end
+            )
+        ]
 
         assert sequence._db_loaded_range is not None
         expanded_start, expanded_end = sequence._db_loaded_range

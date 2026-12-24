@@ -201,9 +201,7 @@ class TestRemovedMembers:
         assert answer.status_code == 200, answer.text
         assert list(answer.json()["devices"]["home_appliances"]) == ["dev"]
 
-    def test_removed_in_a_section(
-        self, file: Path, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
+    def test_removed_in_a_section(self, file: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         """Only a group that was sent loses members, the others fall back to the file."""
         both = {"dev": BATTERY, "other": member_of(BATTERY, "other")}
         config = create("file", "devices/batteries", both, file, monkeypatch)
@@ -379,7 +377,9 @@ class TestRemovedMembers:
         with ThreadPoolExecutor(max_workers=8) as executor:
             list(executor.map(change, range(40)))
         config_eos.update()
-        assert {f"key{i}" for i in range(0, 40, 2)} <= set(config_eos.optimization.genetic.penalties)
+        assert {f"key{i}" for i in range(0, 40, 2)} <= set(
+            config_eos.optimization.genetic.penalties
+        )
 
     def test_one_of_two_missing_zones(self, file: Path) -> None:
         """A heat source can be removed while another one still needs a zone that follows."""

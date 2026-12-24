@@ -683,7 +683,9 @@ class TestRecordedSystem:
         assert shared["byd:soc_factor"] == 0.72
         # The tower currents add up to the BMU current.
         assert shared["byd:bms1_soc_percent"] == 69.9
-        tower_currents = [e["current_a"] for e in events(thread, "bms1_info") + events(thread, "bms2_info")]
+        tower_currents = [
+            e["current_a"] for e in events(thread, "bms1_info") + events(thread, "bms2_info")
+        ]
         assert tower_currents == [1.0, 2.7]
 
     def test_cells_and_temperatures_of_the_towers(self) -> None:

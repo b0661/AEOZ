@@ -97,7 +97,9 @@ def test_genetic0_inverter_keeps_its_independent_interpolator():
         Genetic0InverterRequest,
     )
 
-    inverter = Genetic0Inverter(Genetic0InverterRequest(device_id="legacy", max_power_wh=10000).to_parameters())
+    inverter = Genetic0Inverter(
+        Genetic0InverterRequest(device_id="legacy", max_power_wh=10000).to_parameters()
+    )
     assert inverter.self_consumption_predictor is get_genetic0_load_interpolator()
     assert inverter.self_consumption_predictor is not get_eos_load_interpolator()
 
@@ -111,7 +113,9 @@ def test_genetic_inverter_boundary_flows_remain_nonnegative(load, pv):
         GeneticInverterRequest,
     )
 
-    inverter = GeneticInverter(GeneticInverterRequest(device_id="boundary", max_power_wh=25000).to_parameters())
+    inverter = GeneticInverter(
+        GeneticInverterRequest(device_id="boundary", max_power_wh=25000).to_parameters()
+    )
     flows = inverter.process_energy(generation=pv, consumption=load, hour=0)
     assert all(np.isfinite(value) and value >= 0.0 for value in flows)
 

@@ -25,7 +25,7 @@ def pvforecast_instance(config_eos):
     }
     config_eos.merge_settings_from_dict(settings)
     # start_datetime initialize
-    start_dt = pendulum.datetime(2025, 1, 1, tz='Europe/Berlin')
+    start_dt = pendulum.datetime(2025, 1, 1, tz="Europe/Berlin")
 
     # create PVForecastVrm-instance with config and start_datetime
     pv = PVForecastVrm(config=config_eos.load, start_datetime=start_dt)
@@ -40,19 +40,28 @@ def mock_forecast_response():
         records=VrmForecastRecords(
             vrm_consumption_fc=[],
             solar_yield_forecast=[
-                (pendulum.datetime(2025, 1, 1, 0, 0, tz='Europe/Berlin').int_timestamp * 1000, 120.0),
-                (pendulum.datetime(2025, 1, 1, 1, 0, tz='Europe/Berlin').int_timestamp * 1000, 130.0)
-            ]
+                (
+                    pendulum.datetime(2025, 1, 1, 0, 0, tz="Europe/Berlin").int_timestamp * 1000,
+                    120.0,
+                ),
+                (
+                    pendulum.datetime(2025, 1, 1, 1, 0, tz="Europe/Berlin").int_timestamp * 1000,
+                    130.0,
+                ),
+            ],
         ),
-        totals={}
+        totals={},
     )
 
 
 @pytest.mark.asyncio
 async def test_update_data_updates_dc_and_ac_power(pvforecast_instance):
-    with patch.object(pvforecast_instance, "_request_forecast", return_value=mock_forecast_response()), \
-         patch.object(PVForecastVrm, "update_value") as mock_update:
-
+    with (
+        patch.object(
+            pvforecast_instance, "_request_forecast", return_value=mock_forecast_response()
+        ),
+        patch.object(PVForecastVrm, "update_value") as mock_update,
+    ):
         await pvforecast_instance._update_data()
 
         # Check that update_value was called correctly
@@ -60,12 +69,12 @@ async def test_update_data_updates_dc_and_ac_power(pvforecast_instance):
 
         expected_calls = [
             call(
-                pendulum.datetime(2025, 1, 1, 0, 0, tz='Europe/Berlin'),
-                {"pvforecast_dc_power": 120.0, "pvforecast_ac_power": 115.2}
+                pendulum.datetime(2025, 1, 1, 0, 0, tz="Europe/Berlin"),
+                {"pvforecast_dc_power": 120.0, "pvforecast_ac_power": 115.2},
             ),
             call(
-                pendulum.datetime(2025, 1, 1, 1, 0, tz='Europe/Berlin'),
-                {"pvforecast_dc_power": 130.0, "pvforecast_ac_power": 124.8}
+                pendulum.datetime(2025, 1, 1, 1, 0, tz="Europe/Berlin"),
+                {"pvforecast_dc_power": 130.0, "pvforecast_ac_power": 124.8},
             ),
         ]
 
@@ -107,11 +116,12 @@ async def test_update_data_skips_on_empty_forecast(pvforecast_instance):
     empty_response = VrmForecastResponse(
         success=True,
         records=VrmForecastRecords(vrm_consumption_fc=[], solar_yield_forecast=[]),
-        totals={}
+        totals={},
     )
 
-    with patch.object(pvforecast_instance, "_request_forecast", return_value=empty_response), \
-         patch.object(PVForecastVrm, "update_value") as mock_update:
-
+    with (
+        patch.object(pvforecast_instance, "_request_forecast", return_value=empty_response),
+        patch.object(PVForecastVrm, "update_value") as mock_update,
+    ):
         await pvforecast_instance._update_data()
         mock_update.assert_not_called()

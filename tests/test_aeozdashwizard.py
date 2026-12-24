@@ -419,9 +419,7 @@ class TestWizardPage:
         # The AEOZdash script adds the step of this attribute to every request from within.
         assert wizard_page["data-aeozdash-wizard-step"] == "location"
 
-    def test_homeassistant_location_preview_dismiss_and_apply(
-        self, eos: dict[str, list]
-    ) -> None:
+    def test_homeassistant_location_preview_dismiss_and_apply(self, eos: dict[str, list]) -> None:
         """Only the confirmation of the pair shown changes the configuration."""
         aeoz = MagicMock(spec=AeozClient)
         aeoz.homeassistant_location.return_value = {"latitude": 0.0, "longitude": -8.123456}
@@ -462,9 +460,7 @@ class TestWizardPage:
         assert result.select_one("#wizard-location-query") is not None
 
     @pytest.mark.parametrize("failure", ["unreachable", "access", "invalid"])
-    def test_homeassistant_location_unavailable(
-        self, eos: dict[str, list], failure: str
-    ) -> None:
+    def test_homeassistant_location_unavailable(self, eos: dict[str, list], failure: str) -> None:
         """A failed preview offers manual entry without the details of the failure."""
         aeoz = MagicMock(spec=AeozClient)
         if failure == "invalid":
@@ -576,12 +572,19 @@ class TestWizardPage:
         monkeypatch.setattr(wizard, "config_update", configuration.config_update)
         page = Wizard(
             aeoz_offline,
-            {"wizard_step": "location", "action": "update", "key": "general.latitude", "value": "1"}, view=VisitorView(),
+            {
+                "wizard_step": "location",
+                "action": "update",
+                "key": "general.latitude",
+                "value": "1",
+            },
+            view=VisitorView(),
         )
         assert "Check whether general.latitude was changed" in to_xml(page)
 
     def test_configuration_error_of_the_server(self, eos, monkeypatch):
         """A configuration the server could not give is no empty setup."""
+
         def get_config(aeoz):
             raise AeozClientError("500: configuration not available", status_code=500)
 
@@ -595,7 +598,9 @@ class TestWizardPage:
         """An error answer of the server without ``detail`` is no crash."""
         transport = MagicMock()
         transport.request.return_value = MagicMock(
-            status_code=500, text="Internal Server Error", json=lambda: {"title": "Internal Server Error"}
+            status_code=500,
+            text="Internal Server Error",
+            json=lambda: {"title": "Internal Server Error"},
         )
         aeoz = AeozClient("localhost", 8603, transport)
         with pytest.raises(AeozClientError, match="500: Internal Server Error"):
@@ -609,7 +614,9 @@ class TestWizardPage:
         assert "elecprice.tibber.access_token" in choice.config_names["FeedInTariffTibber"]
 
     def test_save(self, eos):
-        html = to_xml(Wizard(AEOZ, {"wizard_step": "finish", "action": "save_to_file"}, view=VisitorView()))
+        html = to_xml(
+            Wizard(AEOZ, {"wizard_step": "finish", "action": "save_to_file"}, view=VisitorView())
+        )
         assert eos["save"] == [AEOZ]
         assert "saved-by-test" in html
 
@@ -639,7 +646,11 @@ class TestWizardPage:
             for name in names:
                 assert name in model.model_fields
                 assert f"<code>{name}</code>" in html or f"profile_adjustment.{name}" in html
-        for stale in ("<code>capacity_wh</code>", "<code>charging_efficiency</code>", "<code>max_power_w</code>"):
+        for stale in (
+            "<code>capacity_wh</code>",
+            "<code>charging_efficiency</code>",
+            "<code>max_power_w</code>",
+        ):
             assert stale not in html
 
     def test_homeassistant_example_handles_every_battery_mode(self):

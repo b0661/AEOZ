@@ -45,9 +45,7 @@ class TestRunClock:
         )
         optimizer = get_optimizer("GENETIC")
         assert optimizer is not None
-        assert optimizer.run_clock() == RunClock(
-            slot_seconds=interval, timezone="America/New_York"
-        )
+        assert optimizer.run_clock() == RunClock(slot_seconds=interval, timezone="America/New_York")
 
     def test_genetic0_runs_hourly_in_server_time(self) -> None:
         optimizer = get_optimizer("GENETIC0")

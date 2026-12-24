@@ -44,12 +44,10 @@ class TestElecPriceImport:
     # General forecast
     # ------------------------------------------------
 
-
     def test_singleton_instance(self, provider):
         """Test that ElecPriceForecast behaves as a singleton."""
         another_instance = ElecPriceImport()
         assert provider is another_instance
-
 
     def test_invalid_provider(self, provider, config_eos):
         """Test requesting an unsupported provider."""
@@ -64,11 +62,9 @@ class TestElecPriceImport:
         with pytest.raises(ValueError, match="not a valid electricity price provider"):
             config_eos.merge_settings_from_dict(settings)
 
-
     # ------------------------------------------------
     # Import
     # ------------------------------------------------
-
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize(
@@ -84,7 +80,9 @@ class TestElecPriceImport:
             ("2024-10-27 00:00:00", False),  # DST change in Germany (25 hours/ day)
         ],
     )
-    async def test_import(self, provider, sample_import_1_json, start_datetime, from_file, config_eos):
+    async def test_import(
+        self, provider, sample_import_1_json, start_datetime, from_file, config_eos
+    ):
         """Test fetching forecast from Import."""
         key = "elecprice_marketprice_wh"
         ems_eos = get_ems()

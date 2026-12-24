@@ -89,6 +89,7 @@ def test_server_start_does_not_import_heavy_optional_modules(tmp_path: Path):
     loaded = _loaded_modules(tmp_path, {"AEOZ_GENERAL__TIMEZONE_OVERRIDE": "Europe/Berlin"})
     assert loaded == []
 
+
 def test_timezone_lookup_still_used_without_override(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ):

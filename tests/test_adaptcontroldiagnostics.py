@@ -27,15 +27,44 @@ def fed_store(n: int = 10) -> DiagnosticSeriesStore:
     store.configure(SPEC)
     for i in range(1, n + 1):
         t = T0 + 5 * i
-        store.fold(i, t, "readings_updated", {"ac_power_w": i * 10, "soc_percent": None, "read_ms": 12.5, "label": "a"})
+        store.fold(
+            i,
+            t,
+            "readings_updated",
+            {"ac_power_w": i * 10, "soc_percent": None, "read_ms": 12.5, "label": "a"},
+        )
         store.fold(i, t + 0.2, "setpoint_calculated", {"setpoint_w": -i, "inputs_valid": i < 6})
         store.fold(i, t, "unknown", {"y": 1})
     return store
 
 
 def test_unit_inference():
-    names = ("ac_power_w", "energy_wh", "e_kwh", "soc_percent", "temperature_c", "read_ms", "ms", "age_s", "cell_voltages_mv", "u_v", "operation_factor")
-    assert [infer_unit(n) for n in names] == ["W", "Wh", "kWh", "%", "°C", "ms", "ms", "s", "mV", "V", ""]
+    names = (
+        "ac_power_w",
+        "energy_wh",
+        "e_kwh",
+        "soc_percent",
+        "temperature_c",
+        "read_ms",
+        "ms",
+        "age_s",
+        "cell_voltages_mv",
+        "u_v",
+        "operation_factor",
+    )
+    assert [infer_unit(n) for n in names] == [
+        "W",
+        "Wh",
+        "kWh",
+        "%",
+        "°C",
+        "ms",
+        "ms",
+        "s",
+        "mV",
+        "V",
+        "",
+    ]
 
 
 class TestDiagnosticSeriesStore:
@@ -77,14 +106,19 @@ class TestDiagnosticSeriesStore:
     def test_graph_grouping_and_dataframe(self):
         view = fed_store().view(last_seq=10)
         graphs = {g.title: g for g in view.graphs}
-        assert set(graphs["Power (W)"].series) == {"readings_updated.ac_power_w", "setpoint_calculated.setpoint_w"}
+        assert set(graphs["Power (W)"].series) == {
+            "readings_updated.ac_power_w",
+            "setpoint_calculated.setpoint_w",
+        }
         assert graphs["Modes and states"].kind == "state"
         df = view.graph_dataframe(graphs["Power (W)"])
         assert list(df.columns) == graphs["Power (W)"].series
         assert len(df) == 20  # two events per cycle at slightly different times: sparse frame
         assert df["readings_updated.ac_power_w"].notna().sum() == 10
         states = view.graph_dataframe(graphs["Modes and states"]).ffill()
-        assert states.notna().all().all() or states.iloc[0].isna().any()  # ffill fills after first point
+        assert (
+            states.notna().all().all() or states.iloc[0].isna().any()
+        )  # ffill fills after first point
 
     def test_explicit_graphs_replace_the_graphs_by_unit(self):
         graph = DiagnosticGraph(
@@ -134,7 +168,13 @@ class TestDiagnosticSeriesStore:
         store.configure({"e": None})
         for i in range(1, 21):
             store.fold(i, T0 + i, "e", {"a_w": i})
-        assert list(store.view(last_seq=20).get_series("e.a_w").values) == [16.0, 17.0, 18.0, 19.0, 20.0]
+        assert list(store.view(last_seq=20).get_series("e.a_w").values) == [
+            16.0,
+            17.0,
+            18.0,
+            19.0,
+            20.0,
+        ]
         store.resize(2)
         assert len(store.view(last_seq=20).get_series("e.a_w")) == 2
 
@@ -158,7 +198,11 @@ def test_json_roundtrip():
     # Compare the content: PydanticBaseModel has a private _uuid per instance, which
     # BaseModel.__eq__ takes into account, so equal graphs are not == as objects.
     assert [g.model_dump() for g in again.graphs] == [g.model_dump() for g in view.graphs]
-    assert (again.last_seq, again.reset, again.device_id) == (view.last_seq, view.reset, view.device_id)
+    assert (again.last_seq, again.reset, again.device_id) == (
+        view.last_seq,
+        view.reset,
+        view.device_id,
+    )
 
 
 class TestJsonSafe:
@@ -197,7 +241,12 @@ def vector_store(n: int = 10, capacity: int = 100) -> DiagnosticSeriesStore:
     store = DiagnosticSeriesStore(capacity=capacity)
     store.configure(VECTOR_SPEC)
     for i in range(1, n + 1):
-        store.fold(i, T0 + 600 * i, "bms1_info", {"cell_voltages_mv": (3300 + i, 3310, 3320), "soc_percent": 50})
+        store.fold(
+            i,
+            T0 + 600 * i,
+            "bms1_info",
+            {"cell_voltages_mv": (3300 + i, 3310, 3320), "soc_percent": 50},
+        )
     return store
 
 
@@ -212,7 +261,9 @@ class TestVectorSeries:
         assert vector.date_time[0].timestamp() == T0 + 600
         assert vector.date_time[0].timezone_name == "Europe/Berlin"
         assert "bms1_info.cell_voltages_mv" not in view.series  # vectors are kept apart
-        assert view.has_series("bms1_info.cell_voltages_mv") and view.has_series("bms1_info.soc_percent")
+        assert view.has_series("bms1_info.cell_voltages_mv") and view.has_series(
+            "bms1_info.soc_percent"
+        )
 
     def test_tracked_only_when_named_explicitly(self):
         store = DiagnosticSeriesStore(capacity=10)
@@ -225,7 +276,12 @@ class TestVectorSeries:
     def test_non_numbers_are_not_tracked_and_non_finite_values_are_gaps(self):
         store = DiagnosticSeriesStore(capacity=10)
         store.configure({"e": ("names", "flags", "values_mv")})
-        store.fold(1, T0, "e", {"names": ("a", "b"), "flags": (True, False), "values_mv": (1, math.nan, 3.5)})
+        store.fold(
+            1,
+            T0,
+            "e",
+            {"names": ("a", "b"), "flags": (True, False), "values_mv": (1, math.nan, 3.5)},
+        )
         store.fold(2, T0 + 1, "e", {"names": (), "values_mv": ()})  # no elements: nothing to show
         view = store.view(last_seq=2)
         assert set(view.vectors) == {"e.values_mv"} and view.series == {}
@@ -263,7 +319,11 @@ class TestVectorSeries:
         graphs = store.view(last_seq=11).graphs
         assert [(g.title, g.kind, g.series) for g in graphs] == [
             ("Percent (%)", "numeric", ["bms1_info.soc_percent"]),
-            ("Voltage profile (mV)", "profile", ["bms1_info.cell_voltages_mv", "bms2_info.cell_voltages_mv"]),
+            (
+                "Voltage profile (mV)",
+                "profile",
+                ["bms1_info.cell_voltages_mv", "bms2_info.cell_voltages_mv"],
+            ),
         ]
 
     def test_scalar_series_have_no_vectors(self):
@@ -274,4 +334,6 @@ class TestVectorSeries:
         again = DiagnosticView.model_validate_json(view.model_dump_json())
         key = "bms1_info.cell_voltages_mv"
         assert again.vectors[key].values == view.vectors[key].values
-        pd.testing.assert_frame_equal(again.vectors[key].to_dataframe(), view.vectors[key].to_dataframe())
+        pd.testing.assert_frame_equal(
+            again.vectors[key].to_dataframe(), view.vectors[key].to_dataframe()
+        )

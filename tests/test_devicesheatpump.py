@@ -91,7 +91,9 @@ class TestEvaluateHeatPumpElectricity:
 
     def test_base_energy_is_heat_over_cop(self) -> None:
         performance = self.performance()
-        breakdown = evaluate_heat_pump_electricity(performance, 3600.0, 3600.0, True, True, NO_EXTRAS)
+        breakdown = evaluate_heat_pump_electricity(
+            performance, 3600.0, 3600.0, True, True, NO_EXTRAS
+        )
         assert breakdown.base_energy_wh == pytest.approx(3600.0 / performance.cop)
         assert breakdown.total_energy_wh == pytest.approx(breakdown.base_energy_wh)
         assert not breakdown.started
@@ -110,7 +112,9 @@ class TestEvaluateHeatPumpElectricity:
 
     def test_heat_while_off_is_rejected(self) -> None:
         with pytest.raises(ValueError, match="OFF heat pump"):
-            evaluate_heat_pump_electricity(self.performance(), 100.0, 900.0, False, False, NO_EXTRAS)
+            evaluate_heat_pump_electricity(
+                self.performance(), 100.0, 900.0, False, False, NO_EXTRAS
+            )
 
 
 class TestInferThermalPowerFromElectric:
@@ -145,9 +149,9 @@ class TestEvaluateWaterHeatingCurve:
     )
 
     def test_the_curve_ends_meet_the_flow_limits(self) -> None:
-        assert evaluate_water_heating_curve(self.CURVE, weather(-12.0), 20.0).flow_temperature_c == (
-            pytest.approx(45.0)
-        )
+        assert evaluate_water_heating_curve(
+            self.CURVE, weather(-12.0), 20.0
+        ).flow_temperature_c == (pytest.approx(45.0))
         result = evaluate_water_heating_curve(self.CURVE, weather(16.0), 20.0)
         assert result.flow_temperature_c == pytest.approx(25.0)
         assert not result.heating_requested

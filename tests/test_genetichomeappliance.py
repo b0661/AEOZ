@@ -1,4 +1,5 @@
 """Regression test suite for the repaired GENETIC home appliance simulation."""
+
 from typing import Any
 
 import numpy as np
@@ -16,6 +17,7 @@ from aeoz.utils.datetimeutil import to_datetime
 # ---------------------------------------------------------------------------
 # Fixtures / factories
 # ---------------------------------------------------------------------------
+
 
 def make_params(**overrides) -> GeneticHomeApplianceRequest:
     defaults: dict[str, Any] = dict(
@@ -48,6 +50,7 @@ def make_appliance(
 # Setup / defaults
 # ---------------------------------------------------------------------------
 
+
 class TestSetup:
     """Building the appliance."""
 
@@ -69,6 +72,7 @@ class TestSetup:
 # ---------------------------------------------------------------------------
 # Allowed start slots: daylight saving time
 # ---------------------------------------------------------------------------
+
 
 class TestDSTAllowedStartSlots:
     """The optimizer must distinguish both occurrences of the autumn hour."""
@@ -93,9 +97,7 @@ class TestDSTAllowedStartSlots:
 
     @pytest.mark.parametrize("window_field", ["shared_time_windows", "time_windows"])
     def test_first_fold_starts_before_second_fold_opening_are_rejected(self, window_field):
-        appliance = self._appliance(
-            window_field, [{"start_time": "02:30", "end_time": "04:00"}]
-        )
+        appliance = self._appliance(window_field, [{"start_time": "02:30", "end_time": "04:00"}])
         zero = pendulum.datetime(2026, 10, 25, tz="Europe/Berlin")
 
         allowed = appliance.allowed_start_slots(
@@ -108,9 +110,7 @@ class TestDSTAllowedStartSlots:
 
     @pytest.mark.parametrize("window_field", ["shared_time_windows", "time_windows"])
     def test_first_fold_starts_before_second_fold_closing_are_retained(self, window_field):
-        appliance = self._appliance(
-            window_field, [{"start_time": "01:00", "end_time": "02:30"}]
-        )
+        appliance = self._appliance(window_field, [{"start_time": "01:00", "end_time": "02:30"}])
         zero = pendulum.datetime(2026, 10, 25, tz="Europe/Berlin")
 
         allowed = appliance.allowed_start_slots(
@@ -121,9 +121,7 @@ class TestDSTAllowedStartSlots:
         # which finishes before the second 02:30 closing boundary.
         assert allowed == list(range(4, 14))
 
-    @pytest.mark.parametrize(
-        ("first_duration", "expected"), [("1 hour", []), ("2 hours", [9])]
-    )
+    @pytest.mark.parametrize(("first_duration", "expected"), [("1 hour", []), ("2 hours", [9])])
     def test_cycle_window_union_distinguishes_touching_instants_from_clock_times(
         self, first_duration, expected
     ):
@@ -151,6 +149,7 @@ class TestDSTAllowedStartSlots:
 # set_completed_cycles
 # ---------------------------------------------------------------------------
 
+
 class TestSetCompletedCycles:
     def test_resets_start_hours_and_load_curve(self):
         appliance = make_appliance(num_cycles=2)
@@ -173,6 +172,7 @@ class TestSetCompletedCycles:
 # ---------------------------------------------------------------------------
 # Load curve utilities
 # ---------------------------------------------------------------------------
+
 
 class TestLoadCurve:
     def test_reset_load_curve_zeros_array(self):
@@ -198,12 +198,15 @@ class TestLoadCurve:
 # Run in progress (#1548)
 # ---------------------------------------------------------------------------
 
+
 class TestRunInProgress:
     """A started run is kept: its remainder is fixed load from the observation on."""
 
     SLOT0 = "2026-11-14T01:00:00+01:00"
 
-    def pinned(self, started: str, now: str, slot0: str = SLOT0, **overrides) -> GeneticHomeAppliance:
+    def pinned(
+        self, started: str, now: str, slot0: str = SLOT0, **overrides
+    ) -> GeneticHomeAppliance:
         appliance = make_appliance(
             prediction_hours=overrides.pop("prediction_hours", 6),
             run_started_datetime=started,
@@ -233,7 +236,10 @@ class TestRunInProgress:
             run_started_datetime="2026-11-14T00:00:00+01:00",
         )
         appliance = GeneticHomeAppliance(
-            parameters=params.to_parameters(), optimization_hours=4, prediction_hours=16, slot_duration_h=0.25
+            parameters=params.to_parameters(),
+            optimization_hours=4,
+            prediction_hours=16,
+            slot_duration_h=0.25,
         )
         appliance.pin_run_in_progress(
             to_datetime("2026-11-14T00:15:00+01:00"), to_datetime("2026-11-14T00:20:00+01:00")
@@ -328,8 +334,6 @@ class TestRunInProgress:
         self, slot0: str, start: int, deadline: str, missed: bool
     ) -> None:
         """In the hour the clocks go back, the same wall time occurs twice."""
-        appliance = make_appliance(
-            consumption_wh=1000, duration_h=1, deadline_datetime=deadline
-        )
+        appliance = make_appliance(consumption_wh=1000, duration_h=1, deadline_datetime=deadline)
         first = to_datetime(slot0, in_timezone="Europe/Berlin")
         assert appliance.deadline_missed([start], first) is missed

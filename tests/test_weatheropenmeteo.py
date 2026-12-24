@@ -231,7 +231,6 @@ class TestUpdateData:
             assert list(datetimes) == list(expected_datetimes)
             assert values == hourly[source_key]
 
-
     @pytest.mark.asyncio
     @patch("requests.get")
     async def test_update_data_keeps_every_record_on_the_hourly_instants(
@@ -404,18 +403,19 @@ def test_openmeteo_unit_conversions(provider):
     from aeoz.prediction.weatheropenmeteo import WeatherDataOpenMeteoMapping
 
     # Open-Meteo already reports km/h
-    wind_speed_mapping = next(item for item in WeatherDataOpenMeteoMapping
-                             if item[0] == 'wind_speed_10m')
+    wind_speed_mapping = next(
+        item for item in WeatherDataOpenMeteoMapping if item[0] == "wind_speed_10m"
+    )
     assert wind_speed_mapping[2] == 1
 
     # A gust is not the mean wind speed.
-    gust_mapping = next(item for item in WeatherDataOpenMeteoMapping
-                        if item[0] == 'wind_gusts_10m')
+    gust_mapping = next(item for item in WeatherDataOpenMeteoMapping if item[0] == "wind_gusts_10m")
     assert gust_mapping[1] is None
 
     # Open-Meteo already reports hPa, the same as mb
-    pressure_mapping = next(item for item in WeatherDataOpenMeteoMapping
-                           if item[0] == 'pressure_msl')
+    pressure_mapping = next(
+        item for item in WeatherDataOpenMeteoMapping if item[0] == "pressure_msl"
+    )
     assert pressure_mapping[2] == 1
 
 
@@ -452,11 +452,13 @@ def test_openmeteo_request_mode_selection(
 
     # Patch to_datetime to return fixed_now when called without a datetime argument
     with patch("aeoz.prediction.weatheropenmeteo.to_datetime") as mock_to_datetime:
+
         def to_datetime_side_effect(dt=None, in_timezone=None):
             if dt is None:
                 return fixed_now
             # Otherwise fall back to the real function
             from aeoz.utils.datetimeutil import to_datetime as real_to_datetime
+
             return real_to_datetime(dt, in_timezone=in_timezone)
 
         mock_to_datetime.side_effect = to_datetime_side_effect
@@ -512,14 +514,18 @@ async def test_openmeteo_development_forecast_data(provider, config_eos, is_syst
         openmeteo_data = provider._request_forecast()
 
         # Save raw API response
-        with FILE_TESTDATA_WEATHEROPENMETEO_1_JSON.open("w", encoding="utf-8", newline="\n") as f_out:
+        with FILE_TESTDATA_WEATHEROPENMETEO_1_JSON.open(
+            "w", encoding="utf-8", newline="\n"
+        ) as f_out:
             json.dump(openmeteo_data, f_out, indent=4)
 
         # Update and process data
         await provider.update_data(force_enable=True, force_update=True)
 
         # Save processed data
-        with FILE_TESTDATA_WEATHEROPENMETEO_2_JSON.open("w", encoding="utf-8", newline="\n") as f_out:
+        with FILE_TESTDATA_WEATHEROPENMETEO_2_JSON.open(
+            "w", encoding="utf-8", newline="\n"
+        ) as f_out:
             f_out.write(provider.model_dump_json(indent=4))
 
         # Verify radiation values
@@ -527,20 +533,27 @@ async def test_openmeteo_development_forecast_data(provider, config_eos, is_syst
             records = list(provider.records)
 
             # Check fo radiation values available
-            has_ghi = any(hasattr(r, 'ghi') and r.ghi is not None for r in records)
-            has_dni = any(hasattr(r, 'dni') and r.dni is not None for r in records)
-            has_dhi = any(hasattr(r, 'dhi') and r.dhi is not None for r in records)
+            has_ghi = any(hasattr(r, "ghi") and r.ghi is not None for r in records)
+            has_dni = any(hasattr(r, "dni") and r.dni is not None for r in records)
+            has_dhi = any(hasattr(r, "dhi") and r.dhi is not None for r in records)
 
-            logger.info(f"Open-Meteo data verification: GHI={has_ghi}, DNI={has_dni}, DHI={has_dhi}")
+            logger.info(
+                f"Open-Meteo data verification: GHI={has_ghi}, DNI={has_dni}, DHI={has_dhi}"
+            )
 
             # Optional: Check for positive values (at day time)
-            daytime_values = [getattr(r, 'ghi', 0) for r in records[:24]
-                            if hasattr(r, 'ghi') and r.ghi is not None and r.ghi > 10]
+            daytime_values = [
+                getattr(r, "ghi", 0)
+                for r in records[:24]
+                if hasattr(r, "ghi") and r.ghi is not None and r.ghi > 10
+            ]
             if daytime_values:
                 logger.info(f"Found {len(daytime_values)} positive GHI values")
 
     except Exception as e:
         logger.error(f"Error fetching Open-Meteo data: {e}")
         # Debug-Ausgabe
-        logger.error("Request would have been: https://api.open-meteo.com/v1/forecast?latitude=50.0&longitude=10.0&hourly=temperature_2m,relative_humidity_2m,shortwave_radiation&timezone=Europe/Berlin&forecast_days=3")
+        logger.error(
+            "Request would have been: https://api.open-meteo.com/v1/forecast?latitude=50.0&longitude=10.0&hourly=temperature_2m,relative_humidity_2m,shortwave_radiation&timezone=Europe/Berlin&forecast_days=3"
+        )
         raise

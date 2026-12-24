@@ -24,6 +24,7 @@ def test_genetic0_params_german_input():
     assert params.pv_forecast_wh == [100.0, 200.0]
     print("✅ German input accepted")
 
+
 def test_genetic0_params_english_input():
     """Test that English field names are accepted as input."""
     data_en = {
@@ -36,6 +37,7 @@ def test_genetic0_params_english_input():
     params = Genetic0EnergyManagementRequest.model_validate(data_en)
     assert params.pv_forecast_wh == [100.0, 200.0]
     print("✅ English input accepted")
+
 
 def test_genetic0_params_english_output():
     """Test that both English and German field names are in JSON output (backward compatibility)."""
@@ -67,6 +69,7 @@ def test_genetic0_params_english_output():
     assert json_output["pv_forecast_wh"] == json_output["pv_prognose_wh"]
     assert json_output["electricity_price_per_wh"] == json_output["strompreis_euro_pro_wh"]
     print("✅ Both English and German output generated")
+
 
 def test_genetic0_simulation_result_translations():
     """Test simulation result field translations."""
@@ -122,12 +125,14 @@ def test_genetic0_simulation_result_translations():
 
     print("✅ Simulation result translations work")
 
+
 if __name__ == "__main__":
     test_genetic0_params_german_input()
     test_genetic0_params_english_input()
     test_genetic0_params_english_output()
     test_genetic0_simulation_result_translations()
     print("\n✅✅✅ All translation tests passed! ✅✅✅")
+
 
 def test_genetic0_optimization_parameters_device_translations():
     """Test that German device field names are accepted and re-emitted."""
@@ -142,12 +147,14 @@ def test_genetic0_optimization_parameters_device_translations():
         "preis_euro_pro_wh_akku": 0.0001,
         "gesamtlast": [500.0, 600.0],
     }
-    params = Genetic0Request.model_validate(dict(
-        ems=ems_de,
-        pv_akku={"device_id": "battery1", "capacity_wh": 8000},
-        inverter=None,
-        eauto={"device_id": "ev1", "capacity_wh": 60000},
-    ))
+    params = Genetic0Request.model_validate(
+        dict(
+            ems=ems_de,
+            pv_akku={"device_id": "battery1", "capacity_wh": 8000},
+            inverter=None,
+            eauto={"device_id": "ev1", "capacity_wh": 60000},
+        )
+    )
     # English attributes are populated from the German input names
     assert params.pv_battery is not None
     assert params.pv_battery.capacity_wh == 8000
@@ -155,12 +162,14 @@ def test_genetic0_optimization_parameters_device_translations():
     assert params.ev.capacity_wh == 60000
 
     # English input names work as well
-    params_en = Genetic0Request.model_validate(dict(
-        ems=ems_de,
-        pv_battery={"device_id": "battery1", "capacity_wh": 8000},
-        inverter=None,
-        ev={"device_id": "ev1", "capacity_wh": 60000},
-    ))
+    params_en = Genetic0Request.model_validate(
+        dict(
+            ems=ems_de,
+            pv_battery={"device_id": "battery1", "capacity_wh": 8000},
+            inverter=None,
+            ev={"device_id": "ev1", "capacity_wh": 60000},
+        )
+    )
     assert params_en.pv_battery is not None
     assert params_en.ev is not None
 

@@ -154,7 +154,9 @@ class TestFile:
         options = ["energy_kwh", "factor_percent", "price_minor_unit", "plan_table_open"]
         config = AEOZdashConfig()
         threads = [
-            threading.Thread(target=config.set_value, args=(f"plan/{option}", option == "plan_table_open"))
+            threading.Thread(
+                target=config.set_value, args=(f"plan/{option}", option == "plan_table_open")
+            )
             for option in options
         ]
         for thread in threads:
@@ -163,7 +165,11 @@ class TestFile:
             thread.join()
 
         plan = config.current().plan
-        assert (plan.energy_kwh, plan.factor_percent, plan.price_minor_unit) == (False, False, False)
+        assert (plan.energy_kwh, plan.factor_percent, plan.price_minor_unit) == (
+            False,
+            False,
+            False,
+        )
         assert plan.plan_table_open is True
 
     def test_reset_removes_the_file(self) -> None:
@@ -276,7 +282,9 @@ class TestRoutes:
         answer = client.post(
             ROUTE,
             data={"action": "upload"},
-            files={"file": ("mine.json", b'{"plan": {"factor_percent": false}}', "application/json")},
+            files={
+                "file": ("mine.json", b'{"plan": {"factor_percent": false}}', "application/json")
+            },
         )
 
         assert "Uploaded" in answer.text
@@ -306,8 +314,9 @@ class TestRoutes:
         from aeoz.applications.aeozdash.admin import Admin
         from aeoz.applications.aeozdash.aeozclient import AeozClient
 
-        with patch.object(AeozClient, "config", return_value={}), patch.object(
-            AeozClient, "config_backups", return_value={}
+        with (
+            patch.object(AeozClient, "config", return_value={}),
+            patch.object(AeozClient, "config_backups", return_value={}),
         ):
             page = _page(Admin(AeozClient("127.0.0.1", 8603)))
 

@@ -98,22 +98,27 @@ class TestView:
 class TestSave:
     def test_save_of_a_packaged_profile_creates_a_user_override(self, rest):
         document = {**generic_lfp(), "nominal_capacity_wh": 10240.0}
-        html = render(rest,
-            {"action": "save", "profile_name": "generic-lfp", "document": json.dumps(document)}
+        html = render(
+            rest,
+            {"action": "save", "profile_name": "generic-lfp", "document": json.dumps(document)},
         )
-        assert "Saved battery profile &#x27;generic-lfp&#x27;" in html or "Saved battery profile 'generic-lfp'" in html
+        assert (
+            "Saved battery profile &#x27;generic-lfp&#x27;" in html
+            or "Saved battery profile 'generic-lfp'" in html
+        )
         assert user_profile("generic-lfp").nominal_capacity_wh == 10240.0
         assert "generic-lfp (user, overrides packaged)" in html
         assert "Revert to packaged" in html
 
     def test_save_as_creates_a_new_profile_and_selects_it(self, rest):
-        html = render(rest,
+        html = render(
+            rest,
             {
                 "action": "save_as",
                 "profile_name": "generic-lfp",
                 "new_name": "copy",
                 "document": json.dumps({**generic_lfp(), "battery_model": "Copy"}),
-            }
+            },
         )
         assert user_profile("copy").battery_model == "Copy"
         assert "copy (user)" in html
@@ -122,7 +127,8 @@ class TestSave:
     @pytest.mark.parametrize("existing", ["mine", "generic-lfp"])
     def test_save_as_does_not_replace_a_profile(self, rest, existing):
         get_profile_store().save(
-            "mine", BatteryProfileSettings.model_validate({**generic_lfp(), "battery_model": "Mine"})
+            "mine",
+            BatteryProfileSettings.model_validate({**generic_lfp(), "battery_model": "Mine"}),
         )
         html = render(
             rest,
@@ -131,53 +137,62 @@ class TestSave:
                 "profile_name": "generic-lfp",
                 "new_name": existing,
                 "document": json.dumps({**generic_lfp(), "battery_model": "Copy"}),
-            }
+            },
         )
         assert "already exists" in html
         assert user_profile(existing).battery_model != "Copy"
 
     def test_save_as_without_a_name_is_refused(self, rest):
-        html = render(rest,
-            {"action": "save_as", "profile_name": "generic-lfp", "document": "{}", "new_name": " "}
+        html = render(
+            rest,
+            {"action": "save_as", "profile_name": "generic-lfp", "document": "{}", "new_name": " "},
         )
         assert "Enter a name for the new profile." in html
         assert ("put", "/v1/profile/battery/") not in rest.calls
 
     @pytest.mark.parametrize(
         ("new_name", "message"),
-        [("vendor/model", "Invalid profile name"), ("C:evil", "Invalid profile name"),
-         ("schema", "is reserved")],
+        [
+            ("vendor/model", "Invalid profile name"),
+            ("C:evil", "Invalid profile name"),
+            ("schema", "is reserved"),
+        ],
     )
-    def test_save_as_with_an_invalid_name_is_reported_without_request(self, rest, new_name, message):
+    def test_save_as_with_an_invalid_name_is_reported_without_request(
+        self, rest, new_name, message
+    ):
         """The name rule of the store is checked before EOS is asked to save."""
-        html = render(rest,
+        html = render(
+            rest,
             {
                 "action": "save_as",
                 "profile_name": "generic-lfp",
                 "document": json.dumps(generic_lfp()),
                 "new_name": new_name,
-            }
+            },
         )
         assert message in html
         assert not any(method == "put" for method, _ in rest.calls)
 
     def test_invalid_json_keeps_the_edited_text(self, rest):
-        html = render(rest, {"action": "save", "profile_name": "generic-lfp", "document": '{"broken": '})
+        html = render(
+            rest, {"action": "save", "profile_name": "generic-lfp", "document": '{"broken": '}
+        )
         assert "not valid JSON" in html
         assert "{&quot;broken&quot;: " in html or '{"broken": ' in html
         assert not any(method == "put" for method, _ in rest.calls)
 
     def test_invalid_document_is_refused_by_eos_and_kept(self, rest):
         document = {**generic_lfp(), "nominal_capacity_wh": -5}
-        html = render(rest,
-            {"action": "save", "profile_name": "generic-lfp", "document": json.dumps(document)}
+        html = render(
+            rest,
+            {"action": "save", "profile_name": "generic-lfp", "document": json.dumps(document)},
         )
         assert "not saved" in html and "422" in html and "nominal_capacity_wh" in html
         assert "-5" in html  # the edited text is still in the editor
         assert get_profile_store().path(BatteryProfileSettings, "generic-lfp")[0].parent == (
             get_profile_store().package_dir(BatteryProfileSettings)
         )
-
 
 
 class TestJsonView:
@@ -200,8 +215,9 @@ class TestJsonView:
 
     def test_preview_shows_the_edited_document_as_json(self, rest):
         document = {**generic_lfp(), "battery_model": "Edited Model"}
-        html = render(rest,
-            {"action": "preview", "profile_name": "generic-lfp", "document": json.dumps(document)}
+        html = render(
+            rest,
+            {"action": "preview", "profile_name": "generic-lfp", "document": json.dumps(document)},
         )
         assert "as JSON (not saved)" in html
         assert "Edited Model" in self.json_block(html)
@@ -307,26 +323,29 @@ class TestLayout:
 
     @pytest.mark.parametrize("action", ["edit", "preview", "save"])
     def test_editor_is_shown_after_edit_preview_and_save(self, rest, action):
-        html = render(rest,
+        html = render(
+            rest,
             {
                 "action": action,
                 "profile_name": "generic-lfp",
                 "document": json.dumps(generic_lfp()),
                 "open_sections": "",
-            }
+            },
         )
         assert 'name="document"' in html
         assert ">Close editor<" in html
 
     def test_editor_stays_open_on_a_profile_change(self, rest):
-        html = render(rest, {"action": "select", "profile_name": "generic-lfp", "open_sections": "editor"})
+        html = render(
+            rest, {"action": "select", "profile_name": "generic-lfp", "open_sections": "editor"}
+        )
         assert 'name="document"' in html
 
     @pytest.mark.parametrize("open_sections", ["json", "editor,json"])
     def test_close_ends_edit_mode(self, rest, open_sections):
         """Close in the editor and Close editor in the toolbar end edit mode."""
-        html = render(rest,
-            {"action": "close", "profile_name": "generic-lfp", "open_sections": open_sections}
+        html = render(
+            rest, {"action": "close", "profile_name": "generic-lfp", "open_sections": open_sections}
         )
         assert 'name="document"' not in html
         assert ">Edit<" in html
@@ -376,7 +395,9 @@ class TestLayout:
         assert f'<p class="{page.HINT_CLS}">The profile is too large to include' in html
 
     def test_saved_profiles_apply_at_once_is_explained(self, rest):
-        assert "saved profiles apply at once, also to running device controllers" in render_editing(rest)
+        assert "saved profiles apply at once, also to running device controllers" in render_editing(
+            rest
+        )
 
     def test_toolbar_has_no_heading_and_starts_with_the_selection(self, rest):
         """The selections name the profile kind; no extra heading."""
@@ -386,12 +407,13 @@ class TestLayout:
         assert html.index('name="profile_name"') < html.index(page.SHARE_ISSUE_URL)
 
     def test_status_follows_the_share_button(self, rest):
-        html = render(rest,
+        html = render(
+            rest,
             {
                 "action": "preview",
                 "profile_name": "generic-lfp",
                 "document": json.dumps(generic_lfp()),
-            }
+            },
         )
         share = html.index(page.SHARE_ISSUE_URL)
         status = html.index("Preview of unsaved changes")
@@ -415,21 +437,23 @@ class TestLayout:
 
     def test_preview_keeps_closed_sections_closed(self, rest):
         """The page reports the open sections with the action; a preview keeps them."""
-        html = render(rest,
+        html = render(
+            rest,
             {
                 "action": "preview",
                 "profile_name": "generic-lfp",
                 "document": json.dumps(generic_lfp()),
                 "open_sections": "",
-            }
+            },
         )
         assert " open" not in self.section(html, "Charge and discharge limits")
         assert " open" not in self.section(html, "Efficiency")
         assert " open" not in self.section(html, "as JSON")
 
     def test_selection_keeps_the_open_sections(self, rest):
-        html = render(rest,
-            {"action": "select", "profile_name": "generic-lfp", "open_sections": "json,limits"}
+        html = render(
+            rest,
+            {"action": "select", "profile_name": "generic-lfp", "open_sections": "json,limits"},
         )
         assert " open" in self.section(html, "as JSON")
         assert " open" in self.section(html, "Charge and discharge limits")
@@ -448,8 +472,9 @@ class TestEfficiencyHints:
     def test_missing_curve_is_reported_as_required(self, rest):
         document = {**generic_lfp()}
         del document["discharge_efficiency"]
-        html = render(rest,
-            {"action": "preview", "profile_name": "generic-lfp", "document": json.dumps(document)}
+        html = render(
+            rest,
+            {"action": "preview", "profile_name": "generic-lfp", "document": json.dumps(document)},
         )
         assert "the profile requires &#x27;discharge_efficiency&#x27;" in html or (
             "the profile requires 'discharge_efficiency'" in html
@@ -460,8 +485,9 @@ class TestEfficiencyHints:
 class TestPreview:
     def test_preview_draws_the_edited_text_without_saving(self, rest):
         document = {**generic_lfp(), "battery_model": "Edited Model", "nominal_capacity_wh": 7777.0}
-        html = render(rest,
-            {"action": "preview", "profile_name": "generic-lfp", "document": json.dumps(document)}
+        html = render(
+            rest,
+            {"action": "preview", "profile_name": "generic-lfp", "document": json.dumps(document)},
         )
         assert "Preview of unsaved changes" in html
         assert ">Edited Model</p>" in html  # summary of the edited document
@@ -474,8 +500,8 @@ class TestPreview:
         )
 
     def test_preview_of_invalid_json_is_reported_and_kept(self, rest):
-        html = render(rest,
-            {"action": "preview", "profile_name": "generic-lfp", "document": '{"broken": '}
+        html = render(
+            rest, {"action": "preview", "profile_name": "generic-lfp", "document": '{"broken": '}
         )
         assert "not valid JSON" in html
         assert "{&quot;broken&quot;: " in html or '{"broken": ' in html
@@ -487,8 +513,9 @@ class TestPreview:
 
     def test_preview_of_an_invalid_document_is_reported_and_drawn(self, rest):
         document = {**generic_lfp(), "nominal_capacity_wh": -5}
-        html = render(rest,
-            {"action": "preview", "profile_name": "generic-lfp", "document": json.dumps(document)}
+        html = render(
+            rest,
+            {"action": "preview", "profile_name": "generic-lfp", "document": json.dumps(document)},
         )
         assert "the document is invalid" in html and "nominal_capacity_wh" in html
         assert "-5" in html  # the edited text is still in the editor
@@ -506,8 +533,9 @@ class TestPreview:
     )
     def test_preview_with_values_of_a_wrong_type_keeps_the_page(self, rest, change):
         document = {**generic_lfp(), **change, "description": "my unsaved text"}
-        html = render(rest,
-            {"action": "preview", "profile_name": "generic-lfp", "document": json.dumps(document)}
+        html = render(
+            rest,
+            {"action": "preview", "profile_name": "generic-lfp", "document": json.dumps(document)},
         )
         assert "the document is invalid" in html
         assert "my unsaved text" in html
@@ -532,7 +560,10 @@ class TestDelete:
         html = render(rest, {"action": "delete", "profile_name": "generic-lfp"})
         assert "Reverted" in html
         assert "generic-lfp (packaged)" in html
-        assert get_profile_store().load(BatteryProfileSettings, "generic-lfp").nominal_capacity_wh is None
+        assert (
+            get_profile_store().load(BatteryProfileSettings, "generic-lfp").nominal_capacity_wh
+            is None
+        )
 
     def test_delete_of_a_packaged_profile_is_reported(self, rest):
         html = render(rest, {"action": "delete", "profile_name": "generic-lfp"})
@@ -636,7 +667,10 @@ class TestEfficiencyPlot:
         assert "No charge efficiency curve" in html
 
     def test_invalid_curve_while_editing_is_reported(self):
-        document = {**generic_lfp(), "charge_efficiency": {"c_rate": [0.5, 0.1], "efficiency": [1, 1]}}
+        document = {
+            **generic_lfp(),
+            "charge_efficiency": {"c_rate": [0.5, 0.1], "efficiency": [1, 1]},
+        }
         html = to_xml(page.EfficiencyPlot(document))
         assert "Invalid charge efficiency curve" in html
         assert "Discharge (linear" in html
@@ -666,7 +700,10 @@ def heatmap_value(image: dict[str, Any], temperature: float, soc: float) -> floa
 
 
 class TestLimitHeatMaps:
-    @pytest.mark.parametrize("attribute, lookup", [("charge_map", "max_charge_crate"), ("discharge_map", "max_discharge_crate")])
+    @pytest.mark.parametrize(
+        "attribute, lookup",
+        [("charge_map", "max_charge_crate"), ("discharge_map", "max_discharge_crate")],
+    )
     @pytest.mark.parametrize("interpolation", ["bilinear", "nearest"])
     def test_heatmap_shows_the_lookup_of_eos(self, attribute, lookup, interpolation):
         profile = BatteryProfileSettings.model_validate(
@@ -772,14 +809,15 @@ class TestInverterProfiles:
     def test_save_as_stores_an_inverter_profile(self, rest):
         document = generic_hybrid()
         document["nominal_power_w"] = 8000.0
-        html = render(rest,
+        html = render(
+            rest,
             {
                 "action": "save_as",
                 "kind": "inverter",
                 "profile_name": "generic-hybrid",
                 "new_name": "my-inverter",
                 "document": json.dumps(document),
-            }
+            },
         )
         assert "Saved inverter profile" in html
         assert ("put", "/v1/profile/inverter/my-inverter") in rest.calls
@@ -789,13 +827,14 @@ class TestInverterProfiles:
     def test_preview_validates_as_inverter_profile(self, rest):
         document = generic_hybrid()
         document["dc_to_ac_efficiency"]["efficiency"][0] = 1.5
-        html = render(rest,
+        html = render(
+            rest,
             {
                 "action": "preview",
                 "kind": "inverter",
                 "profile_name": "generic-hybrid",
                 "document": json.dumps(document),
-            }
+            },
         )
         assert "the document is invalid" in html
         assert ("put", "/v1/profile/inverter/generic-hybrid") not in rest.calls
@@ -833,21 +872,22 @@ class TestInverterLayout:
         html = render(rest, {"action": "kind", "kind": "inverter"})
         for section_id in ("efficiency", "derating", "json"):
             assert f'data-profile-section="{section_id}"' in html
-        editing = render(rest,
-            {"action": "edit", "kind": "inverter", "profile_name": "generic-hybrid"}
+        editing = render(
+            rest, {"action": "edit", "kind": "inverter", "profile_name": "generic-hybrid"}
         )
         assert 'data-profile-section="editor"' in editing
         assert html.index("as JSON") > html.index("Power derating")
         assert "opacity-70" not in html
 
     def test_closed_sections_stay_closed(self, rest):
-        html = render(rest,
+        html = render(
+            rest,
             {
                 "action": "select",
                 "kind": "inverter",
                 "profile_name": "generic-hybrid",
                 "open_sections": "json",
-            }
+            },
         )
         assert " open" not in self.section(html, "Efficiency")
         assert " open" not in self.section(html, "Power derating")

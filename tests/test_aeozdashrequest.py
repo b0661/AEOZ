@@ -435,7 +435,7 @@ class TestTranslationForm:
     ) -> None:
         (first, _), _ = self.two_texts()
         aeozdash_user_data_directory.parent.mkdir(parents=True, exist_ok=True)
-        aeozdash_user_data_directory.write_text("no directory")
+        aeozdash_user_data_directory.write_text("no directory", encoding="utf-8")
 
         answer = client.post(
             "/aeozdash/translations",

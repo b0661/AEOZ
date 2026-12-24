@@ -311,7 +311,7 @@ def test_pool_stop_with_a_late_idle_worker_does_not_hang(server_signal_handlers)
 
     def waits_for_lock(worker) -> bool:
         try:
-            with open(f"/proc/{worker.pid}/syscall") as syscall:
+            with open(f"/proc/{worker.pid}/syscall", encoding="utf-8") as syscall:
                 return syscall.read().split()[0] in ("202", "98")  # futex x86_64/aarch64
         except (OSError, IndexError):
             return False
@@ -352,7 +352,7 @@ def test_pool_stop_never_kills_the_worker_holding_the_task_queue(server_signal_h
 
     def reads_task_pipe(worker) -> bool:
         try:
-            with open(f"/proc/{worker.pid}/syscall") as syscall:
+            with open(f"/proc/{worker.pid}/syscall", encoding="utf-8") as syscall:
                 return syscall.read().split()[0] in ("0", "63")  # read x86_64/aarch64
         except (OSError, IndexError):
             return False

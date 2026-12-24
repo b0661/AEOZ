@@ -528,6 +528,8 @@ a client or an automation.
 - ruff checks the tests with the rules of the source code. Usual test code (pytest's `assert`,
   fake credentials, random test data, subprocesses) is allowed in `tests/`. The requests of the
   server and system tests end after a timeout instead of blocking the test job.
+- ruff checks that source and tests read and write text files with a named encoding (`PLW1514`):
+  the default encoding differs on Windows.
 - From the sync of the parent project's `main` branch to `39d7df77`
   ([#93](https://github.com/b0661/AEOZ/issues/93)):
   - AGENTS.md and the testing skill set limits for the tests an agent adds or changes: extend an

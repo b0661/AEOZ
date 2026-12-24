@@ -151,11 +151,15 @@ exclude = [
 output-format = "full"
 
 [tool.ruff.lint]
+# Preview rules only where they are selected by their code (PLW1514).
+preview = true
+explicit-preview-rules = true
 select = [
     "F",      # Enable all `Pyflakes` rules.
     "D",      # Enable all `pydocstyle` rules, limiting to those that adhere to the
               # Google convention via `convention = "google"`, below.
     "S",      # Enable all `flake8-bandit` rules.
+    "PLW1514", # unspecified-encoding: text I/O names its encoding; the default differs on Windows.
 ]
 ignore = [
    # Prevent errors due to ruff false positives

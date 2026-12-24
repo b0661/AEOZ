@@ -27,7 +27,7 @@ class _PickledRegularGridInterpolator:
         self.state = state
 
 
-class _GridInterpolatorUnpickler(pickle.Unpickler):
+class _GridInterpolatorUnpickler(pickle.Unpickler):  # noqa: S301 - accepts only a pickled RegularGridInterpolator
     """Unpickler that only accepts a pickled SciPy RegularGridInterpolator.
 
     SciPy classes are replaced by stand-ins, so SciPy is never imported; any

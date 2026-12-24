@@ -84,7 +84,7 @@ def caplog(caplog: LogCaptureFixture):
     yield caplog
     try:
         logger.remove(handler_id)
-    except Exception:
+    except ValueError:
         # May already be deleted
         pass
 
@@ -97,7 +97,7 @@ def reportlog(pytestconfig):
     yield
     try:
         logger.remove(handler_id)
-    except Exception:
+    except ValueError:
         # May already be deleted
         pass
 
@@ -420,9 +420,9 @@ def cec_databases_data() -> tuple[pd.DataFrame, pd.DataFrame]:
     FILE_TESTDATA_CEC_MODULES_PBZ2 = DIR_TESTDATA / "cec_modules.pbz2"
 
     with bz2.BZ2File(FILE_TESTDATA_CEC_MODULES_PBZ2, "rb") as f:
-        modules: pd.DataFrame = pickle.load(f)
+        modules: pd.DataFrame = pickle.load(f)  # noqa: S301 - test data of the repository
     with bz2.BZ2File(FILE_TESTDATA_CEC_INVERTERS_PBZ2, "rb") as f:
-        inverters: pd.DataFrame = pickle.load(f)
+        inverters: pd.DataFrame = pickle.load(f)  # noqa: S301 - test data of the repository
 
     return modules, inverters
 

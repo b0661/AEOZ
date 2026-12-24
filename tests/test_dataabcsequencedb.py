@@ -78,12 +78,12 @@ async def _clear_sequence_state(sequence) -> None:
     try:
         sequence._db_metadata = None
         await sequence.database().set_metadata(None, namespace=sequence.db_namespace())
-    except Exception:
+    except Exception:  # noqa: S110 - best-effort cleanup, the database may be closed
         # Database may not be available, just skip
         pass
     try:
         del sequence._db_initialized
-    except Exception:
+    except AttributeError:
         # May not be set
         pass
 
@@ -93,7 +93,7 @@ async def _reset_sequence_state(sequence) -> None:
     try:
         sequence.records = []
         del sequence._db_initialized
-    except Exception:
+    except Exception:  # noqa: S110 - best-effort reset of the test sequence
         # May not be set
         pass
     await sequence._db_ensure_initialized()

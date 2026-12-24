@@ -29,6 +29,9 @@ from aeoz.config.config import ConfigEOS, ConfigSaveMode
 from aeoz.core.version import __version__
 from aeoz.server.server import get_default_host, get_host_ip, wait_for_port_free
 
+# Seconds a request to a test server may take; a prediction update may fetch data online.
+REQUEST_TIMEOUT = 60
+
 
 @pytest.fixture
 def aeoz_client(config_eos):
@@ -456,7 +459,7 @@ class TestAeozdashStop:
         eos_dir = server_setup_for_function["eos_dir"]
         timeout = server_setup_for_function["timeout"]
 
-        result = requests.get(f"{server}/v1/config")
+        result = requests.get(f"{server}/v1/config", timeout=REQUEST_TIMEOUT)
         assert result.status_code == HTTPStatus.OK
 
         # Get testing config
@@ -476,36 +479,36 @@ class TestAeozdashStop:
 
         if is_system_test:
             # Prepare cache entry and get cached data
-            result = requests.put(f"{server}/v1/config/weather/provider", json="BrightSky")
+            result = requests.put(f"{server}/v1/config/weather/provider", json="BrightSky", timeout=REQUEST_TIMEOUT)
             assert result.status_code == HTTPStatus.OK
 
-            result = requests.post(f"{server}/v1/prediction/update/BrightSky")
+            result = requests.post(f"{server}/v1/prediction/update/BrightSky", timeout=REQUEST_TIMEOUT)
             assert result.status_code == HTTPStatus.OK
 
-            result = requests.get(f"{server}/v1/prediction/series?key=weather_temp_air")
+            result = requests.get(f"{server}/v1/prediction/series?key=weather_temp_air", timeout=REQUEST_TIMEOUT)
             assert result.status_code == HTTPStatus.OK
             data = result.json()
             assert data["data"] != {}
 
-            result = requests.put(f"{server}/v1/config/file")
+            result = requests.put(f"{server}/v1/config/file", timeout=REQUEST_TIMEOUT)
             assert result.status_code == HTTPStatus.OK
 
         # Save cache
-        result = requests.post(f"{server}/v1/admin/cache/save")
+        result = requests.post(f"{server}/v1/admin/cache/save", timeout=REQUEST_TIMEOUT)
         assert result.status_code == HTTPStatus.OK
         cache = result.json()
 
         assert cache_file_path.exists()
 
-        result = requests.get(f"{server}/v1/admin/cache")
+        result = requests.get(f"{server}/v1/admin/cache", timeout=REQUEST_TIMEOUT)
         assert result.status_code == HTTPStatus.OK
         cache = result.json()
 
-        result = requests.get(f"{server}/v1/health")
+        result = requests.get(f"{server}/v1/health", timeout=REQUEST_TIMEOUT)
         assert result.status_code == HTTPStatus.OK
         pid = result.json()["pid"]
 
-        result = requests.post(f"{server}/v1/admin/server/restart")
+        result = requests.post(f"{server}/v1/admin/server/restart", timeout=REQUEST_TIMEOUT)
         assert result.status_code == HTTPStatus.OK
         assert "Restarting the AEOZ application.." in result.json()["message"]
         new_pid = result.json()["pid"]
@@ -546,26 +549,26 @@ class TestAeozdashStop:
         # No run happened since the start of the new AEOZ application.
         assert result.json()["energy-management"]["last_run_datetime"] is None
 
-        result = requests.get(f"{server}/v1/admin/cache")
+        result = requests.get(f"{server}/v1/admin/cache", timeout=REQUEST_TIMEOUT)
         assert result.status_code == HTTPStatus.OK
         new_cache = result.json()
 
         assert cache.items() <= new_cache.items()
 
         if is_system_test:
-            result = requests.get(f"{server}/v1/config")
+            result = requests.get(f"{server}/v1/config", timeout=REQUEST_TIMEOUT)
             assert result.status_code == HTTPStatus.OK
             assert result.json()["weather"]["provider"] == "BrightSky"
 
             # Wait for initialisation task to have finished
             time.sleep(5)
 
-            result = requests.get(f"{server}/v1/prediction/series?key=weather_temp_air")
+            result = requests.get(f"{server}/v1/prediction/series?key=weather_temp_air", timeout=REQUEST_TIMEOUT)
             assert result.status_code == HTTPStatus.OK
             assert result.json() == data
 
         # Shutdown the newly created server
-        result = requests.post(f"{server}/v1/admin/server/shutdown")
+        result = requests.post(f"{server}/v1/admin/server/shutdown", timeout=REQUEST_TIMEOUT)
         assert result.status_code == HTTPStatus.OK
         assert "Stopping the AEOZ application.." in result.json()["message"]
         new_pid = result.json()["pid"]
@@ -1019,7 +1022,7 @@ class TestAeozServerWithEnv:
             self.eos_env["AEOZ_SERVER__AEOZDASH__PORT"]
         )
 
-        result = requests.get(f"{server}/v1/config")
+        result = requests.get(f"{server}/v1/config", timeout=REQUEST_TIMEOUT)
         assert result.status_code == HTTPStatus.OK
 
         # Get testing config

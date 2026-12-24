@@ -10,6 +10,9 @@ from bs4 import BeautifulSoup
 from aeoz.applications.aeozdash import context
 from aeoz.applications.aeozdash.context import request_url_for
 
+# Seconds a request to a test server may take; a prediction update may fetch data online.
+REQUEST_TIMEOUT = 60
+
 # -----------------------------------------------------
 # URL filtering logic
 # -----------------------------------------------------
@@ -190,7 +193,7 @@ class TestAEOZdash:
 
             for path in collect_testable_routes(app):
                 url = f"{base}{path}"
-                resp = requests.get(url)
+                resp = requests.get(url, timeout=REQUEST_TIMEOUT)
                 resp.raise_for_status()
 
                 abs_issues, rel_up_issues, mixed_usage, ws_issues = scan_html_for_link_issues(resp.text)

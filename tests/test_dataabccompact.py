@@ -181,7 +181,7 @@ def _reset_singletons() -> None:
     for cls in (EnergySequence, PriceSequence, EnergyProvider, PriceProvider, EnergyContainer):
         try:
             getattr(cls, "reset_instance")()
-        except Exception:
+        except Exception:  # noqa: S110 - best-effort reset, the singleton may not exist
             pass
 
 
@@ -225,7 +225,7 @@ async def configure_database(tmp_path, config_eos):
         _reset_singletons()
         try:
             Database.reset_instance()
-        except Exception:
+        except Exception:  # noqa: S110 - best-effort reset, the singleton may not exist
             pass
         config_eos.database.provider = None
 

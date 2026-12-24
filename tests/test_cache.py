@@ -849,7 +849,7 @@ class TestCacheFileDecorators:
         assert len(cache_file_store._store) == 1
         assert cache_file is not None
         cache_file.seek(0)
-        result1 = pickle.load(cache_file)
+        result1 = pickle.load(cache_file)  # noqa: S301 - the cache file this test wrote
         assert result1 == result
 
         # Access cache

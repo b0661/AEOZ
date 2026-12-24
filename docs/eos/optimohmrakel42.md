@@ -312,6 +312,7 @@ names the slot and the covered temperatures. The packaged presets cover little:
 | Preset | Delivery temperature | Outdoor temperature |
 |---|---|---|
 | `viessmann_250A` | 35 °C | 2 to 7 °C |
+| `hoval_ultrasource_b_comfort_c_17_measured` | 30 to 55 °C | -5 to 15 °C, less at some delivery temperatures |
 | `panasonic_vz12ske` | 20 °C (room air) | only exactly -35, -25, -15, -10, -7, 2, 7 and 12 °C |
 | All others | 35 °C | -7 to 7 °C |
 

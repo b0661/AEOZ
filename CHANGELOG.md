@@ -364,6 +364,25 @@ a client or an automation.
   - **AEOZdash, profiles and import.** "Save as" no longer replaces an existing profile. The import
     of a configuration file tells that it keeps settings that are not in the file and has no
     passwords (Akkudoktor-EOS/EOS#1824).
+  - **Invalid value in the configuration file.** The AEOZ application no longer stops at the start.
+    As with a syntax error, it names the setting in the log, runs with the default configuration
+    and keeps the file. `POST /v1/config/reset` and `PUT /v1/config/revert` answer 400 with the
+    setting instead of 500, and 404 for an unknown backup (Akkudoktor-EOS/EOS#1822).
+  - **Migration.** The default charge rates of a 0.1.0 configuration stay as they are instead of
+    being divided by 100. Settings the new version refuses are named as warnings in the log
+    (Akkudoktor-EOS/EOS#1822).
+  - **Host names** in `server.aeoz.host`, `server.aeozdash.host` and `adapter.nodered.host` are no
+    longer resolved when the configuration is checked, so an outage of the name service neither
+    stops the start nor blocks other changes (Akkudoktor-EOS/EOS#1822).
+  - **Logging.** A log level set with `PUT /v1/config`, a reset or a revert takes effect at once.
+    `AEOZ_LOGGING__LEVEL` is no longer written to the configuration file, and its spelling does not
+    matter. A failed migration no longer shows variable values, e.g. a token, in the log
+    (Akkudoktor-EOS/EOS#1822).
+  - **Command line and environment.** `--log-level` works as documented,
+    `AEOZ_SERVER__AEOZ__RELOAD` has an effect, and the AEOZ application warns about unknown options
+    (Akkudoktor-EOS/EOS#1822).
+  - **Automatic save.** A setting changed back after an explicit save is saved again
+    (Akkudoktor-EOS/EOS#1822).
 - From the sync of the parent project's `main` branch to `0dbcda84`
   ([#91](https://github.com/b0661/AEOZ/issues/91)):
   - **Local PV forecast around UTC midnight.** With `pvforecast.akkudoktor.forecast_days` left

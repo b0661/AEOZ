@@ -1,6 +1,7 @@
 import errno
 import json
 import os
+import socket
 import tempfile
 from pathlib import Path
 from types import SimpleNamespace
@@ -130,29 +131,28 @@ class TestConfigEOS:
         assert config_eos.server.aeozdash.port == 8555
 
     def test_config_ipaddress(self, monkeypatch, config_eos):
-        """Validate configured IPs and hostnames without external DNS."""
-        resolver = Mock(side_effect={
-            "mail.akkudoktor.net": "192.0.2.1",
-            "localhost": "127.0.0.1",
-        }.__getitem__)
+        """Validate configured IPs and hostnames without DNS, which may fail."""
+        resolver = Mock(side_effect=socket.gaierror("no name service"))
         monkeypatch.setattr("aeoz.server.server.socket.gethostbyname", resolver)
         assert config_eos.server.aeoz.host == "127.0.0.1"
 
         monkeypatch.setenv("AEOZ_SERVER__AEOZ__HOST", "0.0.0.0")
         config_eos.reset_settings()
         assert config_eos.server.aeoz.host == "0.0.0.0"
-        resolver.assert_not_called()
 
         monkeypatch.setenv("AEOZ_SERVER__AEOZ__HOST", "mail.akkudoktor.net")
         config_eos.reset_settings()
         assert config_eos.server.aeoz.host == "mail.akkudoktor.net"
-        resolver.assert_called_with("mail.akkudoktor.net")
+
+        for mistyped in ("192.0.2.300", "aeoz_host"):
+            with pytest.raises(ValueError, match="Not a valid hostname"):
+                config_eos.set_nested_value("server/aeoz/host", mistyped)
 
         # keep last
         monkeypatch.setenv("AEOZ_SERVER__AEOZ__HOST", "localhost")
         config_eos.reset_settings()
         assert config_eos.server.aeoz.host == "localhost"
-        resolver.assert_called_with("localhost")
+        resolver.assert_not_called()
 
     def test_singleton_behavior(self, config_eos, config_default_dirs, monkeypatch):
         """Test that ConfigEOS behaves as a singleton."""
@@ -1068,6 +1068,19 @@ class TestConfigEOSToConfigFile:
         content = json.loads(config_file_path.read_text(encoding="utf-8"))
         assert content["general"]["latitude"] == 48.0
 
+    def test_autosave_after_an_explicit_save(self, config_eos, monkeypatch):
+        """Going back to the value of the last automatic save is a change, too."""
+        monkeypatch.setattr(ConfigEOS, "_config_autosave", "")
+        config_path = config_eos.general.config_file_path
+        config_eos.prediction.hours = 60
+        config_eos.autosave()
+        config_eos.prediction.hours = 72
+        config_eos.to_config_file()
+        config_eos.prediction.hours = 60
+        config_eos.autosave()
+
+        assert json.loads(config_path.read_text())["prediction"]["hours"] == 60
+
     def test_to_config_file_excludes_none_fields(self, config_eos):
         config_eos.general.latitude = None
 
@@ -1142,6 +1155,31 @@ class TestUnreadableConfigFile:
         config.autosave()
 
         assert unreadable_config_file.read_bytes() == self.UNREADABLE
+
+    def test_invalid_value_does_not_stop_the_start(
+        self, uncreated_config: Path, monkeypatch: pytest.MonkeyPatch, caplog
+    ) -> None:
+        """A wrong value in the file is reported like a syntax error; the file is kept."""
+        from aeoz.core.coreabc import get_config
+
+        content = json.dumps(
+            {"general": {"version": __version__, "latitude": 95.0}, "server": {"aeoz": {"port": 9999}}}
+        ).encode()
+        uncreated_config.write_bytes(content)
+        monkeypatch.setattr(ConfigEOS, "_config_autosave", "")
+
+        config = get_config(init=True)
+        assert config.server.aeoz.port != 9999
+        assert "general.latitude: Input should be less than or equal to 90" in caplog.text
+
+        config.merge_settings_from_dict({"general": {"longitude": 11.5}})
+        config.autosave()
+        assert config.general.longitude == 11.5
+        assert uncreated_config.read_bytes() == content
+
+        uncreated_config.write_bytes(content.replace(b"95.0", b"48.1"))
+        config.reset_settings()
+        assert config.general.latitude == 48.1
 
     def test_autosave_keeps_file_of_failed_migration(
         self, uncreated_config: Path, monkeypatch: pytest.MonkeyPatch

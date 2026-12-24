@@ -318,6 +318,10 @@ a client or an automation.
   - **Dropdown without a selection in AEOZdash.** "Set" next to a dropdown that still shows "Select
     a value..." sent an empty update. The browser now asks for a selection first
     (Akkudoktor-EOS/EOS#1813).
+  - **Configuration page after a rejected list edit.** After the AEOZ application rejected an edit
+    of a list, map or time windows setting, the editor of that setting built on the rejected text
+    and stopped working. It now builds on the current value; the text field keeps the rejected
+    input (Akkudoktor-EOS/EOS#1841).
 - From the sync of the parent project's `main` branch to `0dbcda84`
   ([#91](https://github.com/b0661/AEOZ/issues/91)):
   - **Local PV forecast around UTC midnight.** With `pvforecast.akkudoktor.forecast_days` left

@@ -51,13 +51,35 @@ Follow steps from [Installation from Release Package (GitHub) (M2)](install-page
 
 ## Updating Docker Installation (M3)
 
+Your data is in the volume that is mounted at `/data`. Check its name before you remove the
+container:
+
+```bash
+docker inspect --format '{{json .Mounts}}' aeoz
+```
+
+A long random name means that the container was started without `-v`. The next container would not
+use this volume and start without configuration and measurements. Copy the data to the volume
+`aeoz-data` once, before `docker rm`. Stop the container first: the AEOZ application saves its state
+at the stop, and a copy of a database in use can be inconsistent. `-t 60` gives it the time for it;
+without it Docker ends a container that was started without `--stop-timeout` after 10 seconds.
+
+```bash
+docker stop -t 60 aeoz
+docker run --rm --volumes-from aeoz -v aeoz-data:/new --user root \
+  b0661/aeoz:latest cp -a /data/. /new/
+```
+
+Then replace the container:
+
 ```bash
 docker pull b0661/aeoz:latest
-docker stop aeoz
+docker stop -t 60 aeoz
 docker rm aeoz
 ```
 
-Then start the container again using your normal `docker run` command.
+Start the container again using your normal `docker run` command with the same volume or directory
+for `/data` as before. If you copied the data, use `-v aeoz-data:/data`.
 
 ## Updating Docker Compose Installation (M4)
 
@@ -74,6 +96,9 @@ Then start the container again using your normal `docker run` command.
    ```bash
    docker compose up --build
    ```
+
+   On Windows, use `docker compose build` and then `.\docker-compose.ps1`, which sets the data
+   directory of the host.
 
 ## Verify Docker Update (M3/M4)
 

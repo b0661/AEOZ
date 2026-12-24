@@ -99,8 +99,12 @@ docker pull b0661/aeoz:0.4.0
 
 ### 2) Stop and remove the current container (M3/M4)
 
+A container without a named volume or a mounted directory for `/data` loses its configuration and
+measurements here. Save them first as described in
+[Updating Docker Installation (M3)](update-page).
+
 ```bash
-docker stop aeoz
+docker stop -t 60 aeoz
 docker rm aeoz
 ```
 

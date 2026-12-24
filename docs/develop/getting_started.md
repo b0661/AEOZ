@@ -69,6 +69,9 @@ docker pull b0661/aeoz:latest
 # Run the application
 docker run -d \
   --name aeoz \
+  --restart unless-stopped \
+  --stop-timeout 60 \
+  -v aeoz-data:/data \
   -p 8603:8603 \
   -p 8604:8604 \
   -e OPENBLAS_NUM_THREADS=1 \

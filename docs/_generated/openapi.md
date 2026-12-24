@@ -1,6 +1,6 @@
 # AEOZ
 
-**Version**: `v0.4.0.dev2612232135003640`
+**Version**: `v0.4.0.dev2612242111036014`
 
 <!-- pyml disable line-length -->
 **Description**: AEOZ provides an Energy Optimization System (EOS). The EOS is a comprehensive solution for simulating and optimizing an energy system based on renewable energy sources. With a focus on photovoltaic (PV) systems, battery storage (batteries), load management (consumer requirements), heat pumps, electric vehicles, and consideration of electricity price data, this system enables forecasting and optimization of energy flow and costs over a specified period.
@@ -450,7 +450,13 @@ Fastapi Admin Server Restart Post
 """
 Restart the server.
 
-Restart the AEOZ application properly by starting a new instance before exiting the old one.
+Restart the AEOZ application properly by starting a new instance before exiting the old one. As
+the main process of a container (PID 1) it restarts in the same process instead, so the
+container goes on.
+
+A container with an init process (`docker run --init`, `init: true` in Compose) ends at a
+restart: there the AEOZ application is not the main process. It needs a restart policy to start
+again.
 """
 ```
 <!-- pyml enable line-length -->

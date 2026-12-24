@@ -224,6 +224,9 @@ docker pull b0661/aeoz:<version>
 ```bash
 docker run -d \
   --name aeoz \
+  --restart unless-stopped \
+  --stop-timeout 60 \
+  -v aeoz-data:/data \
   -p 8603:8603 \
   -p 8604:8604 \
   -e OPENBLAS_NUM_THREADS=1 \
@@ -238,6 +241,11 @@ docker run -d \
   --security-opt seccomp=unconfined \
   b0661/aeoz:latest
 ```
+
+`-v aeoz-data:/data` keeps the configuration and the measurements in the named volume `aeoz-data`.
+Without it, Docker creates a new, empty volume for every new container, and an update loses all
+data. If your container runs without it, see [Updating Docker Installation (M3)](update-page) before
+you remove it.
 
 For discovery of the AEOZ application via mDNS on Linux, use `--network host` instead of the port
 mappings, see [Docker with the host network](#network-discovery-docker-host).
@@ -276,7 +284,8 @@ You may use either method M1 or method M2 to get the source code.
 
      .. code-block:: powershell
 
-        docker compose up --build
+        docker compose build
+        .\docker-compose.ps1
 
   .. tab:: Linux
 
@@ -285,6 +294,9 @@ You may use either method M1 or method M2 to get the source code.
         docker compose up --build
 
 ```
+
+On Windows, `docker-compose.ps1` sets the data directory of the host and starts the container in the
+background.
 
 `docker-compose.yaml` runs the AEOZ application in a bridge network with port mapping. For
 discovery of the AEOZ application via mDNS on Linux, add the host network override
@@ -443,9 +455,9 @@ docker rm -f aeoz
 
 ```bash
 docker pull b0661/aeoz:latest
-docker stop aeoz
+docker stop -t 60 aeoz
 docker rm aeoz
-# Then run the container again with the run command
+# Then run the container again with the run command, with the same volume
 ```
 
 ### Solve docker DNS not working

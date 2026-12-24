@@ -525,6 +525,8 @@ a client or an automation.
 
 ### Development
 
+- The port skill puts the tests of a parent test file AEOZ does not have into the existing test
+  module of the code they test, not into a new file under the parent's name.
 - The skill `cross-platform` gives agents the rules for code and tests that also run on Windows
   and macOS: text encodings, paths, file modes, symlinks, replacing files, temporary directories.
 - ruff checks and formats the tests with the rules of the source code. Usual test code (pytest's

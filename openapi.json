@@ -8,7 +8,7 @@
       "name": "Apache 2.0",
       "url": "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
-    "version": "v0.4.0.dev2612242111036014"
+    "version": "v0.4.0.dev2612242108717477"
   },
   "paths": {
     "/v1/homeassistant/location": {
@@ -7835,7 +7835,7 @@
               }
             ],
             "title": "Initial Load Window H",
-            "description": "Specifies the default duration of the initial load window when loading records from the database, in hours. If set to None, the full available range is loaded. The window is centered around the current time by default, unless a different center time is specified. Different database namespaces may define their own default windows.",
+            "description": "Specifies the default duration of the initial load window when loading records from the database, in hours. If set to None, the full available range is loaded. The window is centered around the current time by default, unless a different center time is specified. Different database namespaces may define their own default windows. The AEOZ application loads the full range at its start, whatever is set here.",
             "examples": [
               "48",
               "None"
@@ -7946,7 +7946,7 @@
               }
             ],
             "title": "Initial Load Window H",
-            "description": "Specifies the default duration of the initial load window when loading records from the database, in hours. If set to None, the full available range is loaded. The window is centered around the current time by default, unless a different center time is specified. Different database namespaces may define their own default windows.",
+            "description": "Specifies the default duration of the initial load window when loading records from the database, in hours. If set to None, the full available range is loaded. The window is centered around the current time by default, unless a different center time is specified. Different database namespaces may define their own default windows. The AEOZ application loads the full range at its start, whatever is set here.",
             "examples": [
               "48",
               "None"

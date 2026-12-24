@@ -70,14 +70,30 @@ make test-version
 
 #### Create a new CHANGELOG.md entry
 
-Edit CHANGELOG.md
+Pull requests describe their changes in changelog fragments, one file each in `changelog.d/`. Show
+the entries, then move them to the `## Unreleased` section of CHANGELOG.md:
+
+```bash
+uv run python scripts/changelog_collect.py --dry-run
+uv run python scripts/changelog_collect.py
+```
+
+The second command also deletes the fragment files. `changelog.d/README.md` stays.
+
+Edit CHANGELOG.md: read through the entries and add the heading of the version, e.g. `## 0.4.0`,
+directly below `## Unreleased`. The entries then belong to the release, and `## Unreleased` stays as
+an empty section for the next one.
+
+Entries written into CHANGELOG.md before the fragments came keep their headings (`Added`, `Fixed`,
+...); the collected entries get the headings of their categories. Move entries between the two sets
+of headings where that reads better.
 
 #### Create the new release commit
 
 Add all the changed version files and all other changes to the commit.
 
 ```bash
-git add src/aeoz/core/version.py CHANGELOG.md ...
+git add src/aeoz/core/version.py CHANGELOG.md changelog.d ...
 git commit -s -m "chore: prepare release v0.3.1"
 ```
 
@@ -139,7 +155,7 @@ pull requests.
 
 **Review Checklist:**
 
-- ✅ Only version files and `CHANGELOG.md` are modified
+- ✅ Only version files and `CHANGELOG.md` are modified, and the changelog fragments are deleted
 - ✅ Version numbers are consistent
 - ✅ Changelog is complete and properly formatted
 - ✅ No unrelated changes are included

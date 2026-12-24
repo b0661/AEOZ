@@ -143,14 +143,19 @@ class TestEnergyManagement:
 
     @pytest.mark.asyncio
     async def test_two_batteries_two_vehicles_and_a_heat_pump(
-        self, ems_world: EnergyManagement, config_eos: ConfigEOS, thermal_world: dict[str, Any]
+        self,
+        ems_world: EnergyManagement,
+        config_eos: ConfigEOS,
+        thermal_world: dict[str, Any],
+        caplog: pytest.LogCaptureFixture,
     ) -> None:
         devices = {
             **MANY_DEVICES,
             "batteries": NO_PV_SWITCH,
             "heat_sources": THERMAL_DEVICES["heat_sources"],
         }
-        configure(config_eos, devices, extra=THERMAL)
+        # The next run starts only after the validity of the thermal plan has ended.
+        configure(config_eos, devices, extra={**THERMAL, "ems": {"interval": 1800}})
         soc = {"bat1": 40, "bat2": 70, "ev1": 20, "ev2": 30}
         begun = time.perf_counter()
         assert await run(ems_world, THERMAL_NOW, request_for(3600, soc)) is not None
@@ -171,6 +176,9 @@ class TestEnergyManagement:
         }
         thermal = thermal_plans(ems_world)
         assert len(thermal) == 1 and thermal[0].zone_id == "living"
+        assert (
+            "thermal plan is valid for 1800 s, but the next run starts after 1800 s" in caplog.text
+        )
         # The search checks its plan against the allowed values; the solution carries no violation
         # and no penalty for the comfort band.
         assert solution.objective["comfort_penalty_eur"] == pytest.approx(0.0, abs=1e-6)
@@ -260,6 +268,10 @@ class TestEnergyManagement:
     ) -> None:
         """The preparation never fails: grid energy only, the battery is left out."""
         configure(config_eos, {**SIMPLE_DEVICES, "inverters": {}})
+        # A penalty of another version has no effect; the run log names it.
+        config_eos.merge_settings_from_dict(
+            {"optimization": {"ohmrakel42": {"penalties": {"ev_soc_mis": 5}}}}
+        )
         assert await run(ems_world, START, request_for(3600, SIMPLE_SOC)) is not None
         solution = native(ems_world)
         assert solution is not None and solution.battery_ids == []
@@ -278,6 +290,7 @@ class TestEnergyManagement:
             "Planning grid energy only, without PV and batteries.",
         ) in entries
         assert ("ERROR", "devices.batteries.bat1", "Left out.") in entries
+        assert ("WARNING", "optimization.ohmrakel42", "Ignored.") in entries
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize("supports_limit, expected", [(False, 1.0), (True, 0.4)])

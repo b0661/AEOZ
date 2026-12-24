@@ -3,6 +3,7 @@
 from typing import Any
 
 import pytest
+from loguru import logger
 
 from aeoz.config.config import ConfigEOS
 from aeoz.config.configabc import ConfigScope
@@ -144,6 +145,30 @@ class TestOhmrakel42Settings:
         assert levels.pv_switchable_of(1) == SearchSettings().pv_charge_switchable
         with pytest.raises(ValueError, match="battery_discharge_levels"):
             SearchSettings(battery_discharge_levels=((0.0, 1.0),))
+
+
+class TestPenalties:
+    """The prices of the objective are checked before a run uses them."""
+
+    @pytest.mark.parametrize(
+        "price", [-10, float("nan"), float("inf"), "-1", "abc", pytest.param(10**400, id="huge")]
+    )
+    def test_an_invalid_price_is_rejected(self, price: Any) -> None:
+        with pytest.raises(ValidationError, match="penalties.ev_soc_miss"):
+            Ohmrakel42Settings(penalties={"ev_soc_miss": price})
+
+    def test_a_number_as_text_is_converted(self) -> None:
+        settings = Ohmrakel42Settings(penalties={"ev_soc_miss": "7.5", "ac_charge_break_even": 0})
+        assert settings.penalties == {"ev_soc_miss": 7.5, "ac_charge_break_even": 0}
+
+    def test_an_unknown_name_is_kept_without_a_log(self) -> None:
+        """The preparation of a run reports it, see test_ohmrakel42ems.py."""
+        messages: list[str] = []
+        handler = logger.add(messages.append, level="WARNING", format="{message}")
+        penalties: dict[str, float | int | str] = {"ev_soc_mis": 5}
+        assert Ohmrakel42Settings(penalties=penalties).penalties == penalties
+        logger.remove(handler)
+        assert messages == []
 
 
 class TestConfigScope:

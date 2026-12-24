@@ -803,6 +803,14 @@ class TestConfigEOS:
         assert config_eos_file.optimization.genetic.individuals == 400
         assert config_eos_file.pvforecast.planes[1].peakpower == 9.9
         assert config_eos_file.general.latitude is None
+        # One member of a dictionary is checked like the whole field: an invalid one is refused
+        # and not remembered, so the saved file stays valid.
+        penalty = "optimization/ohmrakel42/penalties/ev_soc_miss"
+        with pytest.raises(ValueError):
+            config_eos_file.set_nested_value(penalty, -7.5)
+        config_eos_file.to_config_file()
+        config_eos_file.reset_settings()
+        assert config_eos_file.optimization.ohmrakel42.penalties["ev_soc_miss"] == 10
 
     def test_revert_settings_restores_backup(self, config_eos_file):
         """Revert restores the backup values even if the config file differs."""

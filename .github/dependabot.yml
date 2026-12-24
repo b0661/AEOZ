@@ -17,6 +17,10 @@ updates:
         applies-to: "version-updates"
         patterns: ["*"]
         update-types: ["minor", "patch"]
+    ignore:
+      # scikit-learn 1.10 requires Python 3.12+, while AEOZ supports Python 3.11.5.
+      - dependency-name: "scikit-learn"
+        versions: [">=1.10.0"]
 
   - package-ecosystem: "github-actions"
     directory: "/"

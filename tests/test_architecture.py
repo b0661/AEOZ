@@ -41,6 +41,20 @@ It parses the functions of AEOZdash and checks:
   state from the request or the visitor's view (ADR 0020). ``AEOZDASH_STATE_ALLOWED``
   lists the state that is the same for every visitor, with the reason.
 
+It parses the calls of ``src/aeoz`` and checks:
+
+- ``host-timezone``: no function takes the host's time zone, by
+  ``to_datetime()`` without input and ``in_timezone`` or ``to_timezone()``
+  without offset, location and date-time. The host's zone is only a last resort
+  for naive input (``timezones`` skill).
+
+It parses the test functions and checks the limits of the ``testing`` skill:
+
+- ``stacked-parametrize``: a test function has one ``parametrize``; stacked ones
+  multiply into the full cartesian product of independent axes.
+- ``parametrize-variants``: a test function with more than ``MAX_VARIANTS``
+  variants says why in its docstring. Only literal lists of values are counted.
+
 The output contract and the public request schema partly live in modules these
 rules ban; from them the roles in ``CONTRACT_ROLES`` may import the names in
 ``CONTRACT_NAMES``.
@@ -48,12 +62,13 @@ rules ban; from them the roles in ``CONTRACT_ROLES`` may import the names in
 Violations that existed when the test was introduced are listed in
 ``BASELINE``. The baseline only shrinks: a violation missing from it fails, and
 so does an entry that no longer occurs. Remove the entries a change fixes. Add
-entries only together with a new entry in the lists below, for the existing
-uses it reveals (ADR 0007).
+entries only together with a new rule or a new entry in the lists below, for the
+existing uses it reveals (ADR 0007).
 """
 
 import ast
 import functools
+import math
 import os
 from pathlib import Path
 from typing import Callable, Iterable, Iterator, Mapping, NamedTuple, Optional
@@ -66,6 +81,16 @@ SRC_DIR = ROOT_DIR / "src"
 TESTS_DIR = ROOT_DIR / "tests"
 
 Optimizers = Mapping[str, tuple[str, ...]]
+
+
+def _parse(path: Path) -> ast.Module:
+    """The syntax tree of a file; each content is parsed once for all rules."""
+    return _parse_source(path.read_text(encoding="utf-8"), str(path))
+
+
+@functools.cache
+def _parse_source(source: str, filename: str) -> ast.Module:
+    return ast.parse(source, filename=filename)
 
 
 def _exists_as_named(path: Path, root: Path) -> bool:
@@ -306,7 +331,7 @@ def _imports(path: Path, module: str) -> Iterator[str]:
     dependencies as well. A name listed in ``CONTRACT_NAMES`` yields only
     ``module:name``: importing it is no dependency on the rest of the module.
     """
-    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    tree = _parse(path)
     package = module if path.name == "__init__.py" else module.rsplit(".", 1)[0]
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
@@ -502,7 +527,7 @@ def _written_targets(node: ast.AST) -> Iterator[ast.expr]:
 
 def _module_state_writes(path: Path) -> Iterator[str]:
     """Module-level names the functions of a file write; ``global`` counts as a write."""
-    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    tree = _parse(path)
     module_names = _module_level_names(tree)
     for function in ast.walk(tree):
         if not isinstance(function, (ast.FunctionDef, ast.AsyncFunctionDef)):
@@ -537,6 +562,122 @@ def _check_aeozdash_state(module: str, path: Path) -> Iterator[Violation]:
             yield Violation("aeozdash-state", module, name)
 
 
+HOST_TIMEZONE_EXEMPT = "aeoz.utils.datetimeutil"
+
+# The variants a test function may have without a reason in its docstring (testing skill).
+MAX_VARIANTS = 8
+
+
+def _scoped_nodes(tree: ast.Module) -> Iterator[tuple[str, ast.AST]]:
+    """Every node with the qualified name of the function it is in, else ``<module>``.
+
+    A function node itself comes with its own name (``Class.method``).
+    """
+    pending: list[tuple[ast.AST, str, str]] = [(tree, "<module>", "")]
+    while pending:
+        node, scope, prefix = pending.pop()
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            scope = f"{prefix}{node.name}"
+            prefix = f"{scope}."
+        elif isinstance(node, ast.ClassDef):
+            prefix = f"{prefix}{node.name}."
+        yield scope, node
+        pending.extend((child, scope, prefix) for child in ast.iter_child_nodes(node))
+
+
+def _given(node: ast.Call, parameters: tuple[Optional[str], ...]) -> bool:
+    """Whether a call passes a value other than ``None`` to one of the named parameters.
+
+    ``parameters`` lists the function's positional parameters in order; ``None``
+    marks one that does not count. ``**kwargs`` may pass any of them.
+    """
+
+    def value(expr: ast.expr) -> bool:
+        return not (isinstance(expr, ast.Constant) and expr.value is None)
+
+    names = {name for name in parameters if name}
+    positional = any(
+        parameters[index] and value(arg) for index, arg in enumerate(node.args[: len(parameters)])
+    )
+    return positional or any(
+        keyword.arg is None or (keyword.arg in names and value(keyword.value))
+        for keyword in node.keywords
+    )
+
+
+def _is_host_timezone_call(node: ast.AST) -> bool:
+    """A call of ``to_datetime()`` or ``to_timezone()`` that takes the host's time zone.
+
+    ``to_datetime()`` without input and zone gives the time now in the host's zone;
+    ``to_timezone()`` without offset, location and date-time gives the host's zone.
+    ``**kwargs`` may pass any of them, so such a call is left out.
+    """
+    if not isinstance(node, ast.Call):
+        return False
+    func = node.func
+    name = func.id if isinstance(func, ast.Name) else getattr(func, "attr", None)
+    if name == "to_datetime":
+        return not _given(node, ("date_input", None, "in_timezone"))
+    if name == "to_timezone":
+        return not _given(node, ("utc_offset", "location", None, "date_time"))
+    return False
+
+
+def _host_timezone_calls(path: Path) -> Iterator[str]:
+    """The functions of a file that take the host's time zone; ``<module>`` for module level."""
+    source = path.read_text(encoding="utf-8")
+    if "to_datetime(" not in source and "to_timezone(" not in source:
+        return
+    for scope, node in _scoped_nodes(_parse_source(source, str(path))):
+        if _is_host_timezone_call(node):
+            yield scope
+
+
+def _check_host_timezone(module: str, path: Path) -> Iterator[Violation]:
+    """Source code takes the location's zone, UTC or the data's zone (timezones skill)."""
+    if module == HOST_TIMEZONE_EXEMPT:
+        return
+    for function in _host_timezone_calls(path):
+        yield Violation("host-timezone", module, function)
+
+
+def _parametrize_values(decorator: ast.expr) -> Optional[ast.expr]:
+    """The argument values of a ``parametrize`` decorator, or ``None`` for other decorators."""
+    if not (
+        isinstance(decorator, ast.Call)
+        and isinstance(decorator.func, ast.Attribute)
+        and decorator.func.attr == "parametrize"
+    ):
+        return None
+    for keyword in decorator.keywords:
+        if keyword.arg == "argvalues":
+            return keyword.value
+    return decorator.args[1] if len(decorator.args) > 1 else ast.Constant(None)
+
+
+def _test_functions(body: list[ast.stmt], prefix: str = "") -> Iterator[tuple[str, Function]]:
+    """The functions of a module and its classes, where pytest collects tests."""
+    for node in body:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            yield f"{prefix}{node.name}", node
+        elif isinstance(node, ast.ClassDef):
+            yield from _test_functions(node.body, f"{prefix}{node.name}.")
+
+
+def _check_test_size(module: str, path: Path) -> Iterator[Violation]:
+    """Test functions keep the variant limits of the testing skill."""
+    for name, function in _test_functions(_parse(path).body):
+        values = [v for d in function.decorator_list if (v := _parametrize_values(d)) is not None]
+        if len(values) > 1:
+            yield Violation("stacked-parametrize", module, name)
+        literals = [v for v in values if isinstance(v, (ast.List, ast.Tuple))]
+        if len(literals) < len(values):
+            continue  # values built by code are not counted
+        variants = math.prod(len(v.elts) for v in literals)
+        if variants > MAX_VARIANTS and not ast.get_docstring(function):
+            yield Violation("parametrize-variants", module, name)
+
+
 @functools.cache
 def collect_violations() -> frozenset[Violation]:
     """All architecture rule violations in the source tree and the tests."""
@@ -547,16 +688,660 @@ def collect_violations() -> frozenset[Violation]:
             violations.update(_check(module, imported, OPTIMIZERS))
             violations.update(_check_pydantic_import(module, imported))
         violations.update(_check_aeozdash_state(module, path))
+        violations.update(_check_host_timezone(module, path))
     for path in sorted(TESTS_DIR.rglob("*.py")):
         module = _module_name(path, ROOT_DIR)
         for imported in _imports(path, module):
             violations.update(_check_pydantic_import(module, imported))
+        violations.update(_check_test_size(module, path))
     return frozenset(violations)
 
 
-# Known violations when the test was introduced. Remove fixed entries; add only
-# the existing uses revealed by a new list entry (ADR 0007).
-BASELINE: frozenset[Violation] = frozenset({})
+# Known violations when the test or a rule was introduced. Remove fixed entries; add only
+# the existing uses revealed by a new rule or list entry (ADR 0007).
+BASELINE: frozenset[Violation] = frozenset(
+    {
+        Violation("host-timezone", "aeoz.adapter.controllers.sma.smastpediagnostics", "_now"),
+        Violation(
+            "host-timezone", "aeoz.adapter.homeassistant", "HomeAssistantAdapter._acquire_data"
+        ),
+        Violation("host-timezone", "aeoz.adapter.nodered", "NodeREDAdapter._update_data"),
+        Violation("host-timezone", "aeoz.applications.aeoz.main", "<module>"),
+        Violation("host-timezone", "aeoz.applications.aeozdash.admin", "AdminConfig"),
+        Violation("host-timezone", "aeoz.applications.aeozdash.control", "format_age"),
+        Violation(
+            "host-timezone",
+            "aeoz.config.config",
+            "ConfigEOS.settings_customise_sources.lazy_file_settings",
+        ),
+        Violation("host-timezone", "aeoz.config.config", "ConfigEOS.to_config_file"),
+        Violation("host-timezone", "aeoz.core.cache", "CacheFileStore._search"),
+        Violation("host-timezone", "aeoz.core.cache", "CacheFileStore._until_datetime_by_options"),
+        Violation("host-timezone", "aeoz.core.cache", "CacheFileStore.clear"),
+        Violation("host-timezone", "aeoz.core.cache", "CacheFileStore.delete"),
+        Violation("host-timezone", "aeoz.core.cache", "CacheFileStore.set"),
+        Violation("host-timezone", "aeoz.core.cache", "_hold_now"),
+        Violation("host-timezone", "aeoz.core.cache", "cache_clear"),
+        Violation("host-timezone", "aeoz.core.dataabc", "DataSequence.key_to_series"),
+        Violation(
+            "host-timezone",
+            "aeoz.core.databaseabc",
+            "DatabaseRecordProtocolMixin._db_init_metadata",
+        ),
+        Violation(
+            "host-timezone", "aeoz.core.databaseabc", "DatabaseRecordProtocolMixin._search_window"
+        ),
+        Violation("host-timezone", "aeoz.core.emplan", "EnergyManagementPlan._update_time_range"),
+        Violation("host-timezone", "aeoz.core.emplan", "EnergyManagementPlan.clear"),
+        Violation(
+            "host-timezone", "aeoz.core.emplan", "EnergyManagementPlan.get_active_instructions"
+        ),
+        Violation(
+            "host-timezone",
+            "aeoz.core.emplan",
+            "EnergyManagementPlan.get_applicable_instructions_for_resource",
+        ),
+        Violation("host-timezone", "aeoz.core.emplan", "EnergyManagementPlan.get_next_instruction"),
+        Violation("host-timezone", "aeoz.core.ems", "EnergyManagement._run_stages"),
+        Violation("host-timezone", "aeoz.core.ems", "EnergyManagement.set_start_datetime"),
+        Violation(
+            "host-timezone", "aeoz.core.pydantic", "PydanticDateTimeDataFrame.from_dataframe"
+        ),
+        Violation("host-timezone", "aeoz.core.pydantic", "PydanticDateTimeSeries.from_series"),
+        Violation("host-timezone", "aeoz.devices.devices", "ResourceRegistry.update_status"),
+        Violation(
+            "host-timezone", "aeoz.devices.settings.batterymeasurement", "measure_operating_point"
+        ),
+        Violation(
+            "host-timezone", "aeoz.devices.settings.invertermeasurement", "measure_operating_point"
+        ),
+        Violation(
+            "host-timezone",
+            "aeoz.measurement.measurement",
+            "Measurement.cumulative_meter_intervals",
+        ),
+        Violation("host-timezone", "aeoz.measurement.measurement", "Measurement.db_keep_datetime"),
+        Violation(
+            "host-timezone", "aeoz.optimization.genetic.geneticconvert", "energy_management_plan"
+        ),
+        Violation(
+            "host-timezone", "aeoz.optimization.genetic.geneticconvert", "optimization_solution"
+        ),
+        Violation("host-timezone", "aeoz.optimization.genetic0.genetic0api", "fastapi_optimize"),
+        Violation(
+            "host-timezone", "aeoz.optimization.genetic0.genetic0convert", "energy_management_plan"
+        ),
+        Violation(
+            "host-timezone", "aeoz.optimization.genetic0.genetic0convert", "optimization_solution"
+        ),
+        Violation(
+            "host-timezone",
+            "aeoz.optimization.genetic0.genetic0request",
+            "Genetic0HomeApplianceRequest.to_parameters",
+        ),
+        Violation(
+            "host-timezone",
+            "aeoz.optimization.genetic0.genetic0visualize",
+            "genetic0_generate_example_report",
+        ),
+        Violation("host-timezone", "aeoz.prediction.pvforecastakkudoktor", "main"),
+        Violation("host-timezone", "aeoz.thermal.thermalabsences", "AbsenceStore._read"),
+        Violation(
+            "parametrize-variants",
+            "tests.test_adaptcontrolsmastpe",
+            "TestInverterGridMeter.test_method_without_meter",
+        ),
+        Violation(
+            "parametrize-variants",
+            "tests.test_adaptcontrolsmastpepid",
+            "TestEfficiency.test_efficiency",
+        ),
+        Violation(
+            "parametrize-variants",
+            "tests.test_adaptermqtt",
+            "TestMQTTAdapterCommonSettings.test_malformed_host_rejected",
+        ),
+        Violation(
+            "parametrize-variants",
+            "tests.test_aeozapierror",
+            "test_problem_responses_keep_diagnostics_in_logs",
+        ),
+        Violation(
+            "parametrize-variants",
+            "tests.test_aeozapp",
+            "TestAeozdashRedirect.test_invalid_public_url_rejected",
+        ),
+        Violation(
+            "parametrize-variants",
+            "tests.test_aeozdashsettings",
+            "TestAEOZdashPlanSettings.test_invalid_values",
+        ),
+        Violation(
+            "parametrize-variants",
+            "tests.test_aeozdashsettings",
+            "TestPlanSettings.test_solution_settings_action",
+        ),
+        Violation(
+            "parametrize-variants",
+            "tests.test_aeozdashtranslation",
+            "TestPreferredLanguage.test_choice",
+        ),
+        Violation(
+            "parametrize-variants",
+            "tests.test_architecture",
+            "TestOptimizerArchitecture.test_allows",
+        ),
+        Violation(
+            "parametrize-variants",
+            "tests.test_architecture",
+            "TestOptimizerArchitecture.test_detects_violation",
+        ),
+        Violation("parametrize-variants", "tests.test_config", "TestConfigEOS.test_set_nested_key"),
+        Violation(
+            "parametrize-variants",
+            "tests.test_configabc",
+            "TestTimeWindowBoundaries.test_cycle_arrays_use_effective_windows",
+        ),
+        Violation(
+            "parametrize-variants",
+            "tests.test_datetimeutil",
+            "TestToDuration.test_invalid_inputs_raise",
+        ),
+        Violation(
+            "parametrize-variants",
+            "tests.test_datetimeutil",
+            "TestToTime.test_to_time_datetime_strings_use_target_timezone",
+        ),
+        Violation(
+            "parametrize-variants",
+            "tests.test_devicesprofilebattery",
+            "TestStrictProfile.test_required_fields",
+        ),
+        Violation(
+            "parametrize-variants",
+            "tests.test_devicesprofilestore",
+            "TestProfileNames.test_invalid_names_are_rejected",
+        ),
+        Violation(
+            "parametrize-variants", "tests.test_emsrunlog", "TestReportRunIssue.test_masks_secrets"
+        ),
+        Violation(
+            "parametrize-variants",
+            "tests.test_frostphysics",
+            "TestRule.test_no_defrost_from_five_degrees",
+        ),
+        Violation(
+            "parametrize-variants",
+            "tests.test_geneticbattery",
+            "test_discharge_preserves_energy_at_or_below_min_soc",
+        ),
+        Violation(
+            "parametrize-variants",
+            "tests.test_geneticparallelevaluation",
+            "test_auto_workers_keep_one_core_free",
+        ),
+        Violation(
+            "parametrize-variants",
+            "tests.test_geneticparamsfeedin",
+            "test_provider_revenues_survive_preparation_and_simulation",
+        ),
+        Violation(
+            "parametrize-variants",
+            "tests.test_genticinverterefficiencycurve",
+            "TestCurveValidation.test_invalid_curve_is_rejected",
+        ),
+        Violation(
+            "parametrize-variants",
+            "tests.test_genticinverterefficiencycurve",
+            "TestSolveAcForDcEnergy.test_result_is_consistent_with_the_curve",
+        ),
+        Violation(
+            "parametrize-variants",
+            "tests.test_ohmrakel42appliancemidnight",
+            "TestApplianceMidnight.test_until_when_no_cycle_was_completed",
+        ),
+        Violation(
+            "parametrize-variants",
+            "tests.test_ohmrakel42appliancereports",
+            "TestOnceAcrossMidnight.test_no_second_run",
+        ),
+        Violation(
+            "parametrize-variants",
+            "tests.test_ohmrakel42appliancereports",
+            "TestOnceAcrossMidnight.test_the_ends_of_runs",
+        ),
+        Violation(
+            "parametrize-variants",
+            "tests.test_ohmrakel42planningdevices",
+            "TestVehicleOptions.test_a_deadline_before_the_charge_start_moves_to_the_end_of_the_horizon",
+        ),
+        Violation(
+            "parametrize-variants",
+            "tests.test_ohmrakel42planningthermal",
+            "TestThermalResolver.test_the_installation_band_follows_a_fresh_room_target_only",
+        ),
+        Violation(
+            "parametrize-variants",
+            "tests.test_ohmrakel42settings",
+            "TestConfigScope.test_the_field_names_ohmrakel42",
+        ),
+        Violation(
+            "parametrize-variants",
+            "tests.test_thermaldistribution",
+            "TestThermalDistribution.test_positive_physical_parameters_are_strict",
+        ),
+        Violation(
+            "parametrize-variants",
+            "tests.test_thermalmodels",
+            "TestTemperatureInterval.test_temperature_rejects_non_numeric_or_non_finite_values",
+        ),
+        Violation(
+            "parametrize-variants",
+            "tests.test_thermalsettings",
+            "TestThermalSettings.test_durations_are_positive_integer_seconds",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_adaptcontrolsmastpediagnostics",
+            "TestReadOnly.test_never_writes",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_adaptcontrolsmastpepid",
+            "TestClosedLoop.test_grid_power_settles_after_load_steps",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_aeozapierror",
+            "test_problem_responses_keep_diagnostics_in_logs",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_aeozdashprofile",
+            "TestEfficiencyGlyphs.test_drawn_curve_is_the_lookup_of_eos",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_aeozdashprofile",
+            "TestLimitHeatMaps.test_heatmap_shows_the_lookup_of_eos",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_aeozdashrequest",
+            "TestSubmittedSecrets.test_not_remembered",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_aeozdashtheme",
+            "TestPalette.test_contrast_meets_wcag",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_cache",
+            "TestCacheUntilUpdateDecorators.test_methods_with_identical_arguments_keep_separate_results",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_config",
+            "TestConfigEOS.test_device_times_without_a_site_are_utc",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_config",
+            "TestUnsavedSources.test_a_value_of_the_environment_is_not_saved",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_configabc",
+            "TestTimeWindowDST.test_cycle_grid_ends_in_second_fold",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_configabc",
+            "TestTimeWindowDST.test_effective_end_uses_later_instant",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_configmigrate",
+            "TestDeviceMigration.test_migration_of_legacy_battery_fields",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_configreadiness",
+            "TestChecks.test_horizon_prediction_too_short",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_datetimeutil",
+            "TestToTime.test_to_time_datetime_strings_use_target_timezone",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_datetimeutil",
+            "test_to_datetime_explicit_offset_preserves_instant",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_datetimeutil",
+            "test_to_datetime_iso_instant_matches_generic_parser",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_datetimeutil",
+            "test_to_datetime_naive_fractional_seconds_are_preserved",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_datetimeutil",
+            "test_to_datetime_naive_precision_uses_target_timezone",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_devicesprofilebattery",
+            "TestPrecomputedEfficiencyCurve.test_precomputed_lookup_matches_reference",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_devicesprofilecurve",
+            "TestPrecomputedCurve.test_lookup_matches_reference",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_devicesprofileinverter",
+            "TestDocument.test_rejects_invalid_powers",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_devicessettingsbattery",
+            "TestDefaultsAndValidation.test_rejects_non_positive_power_limits",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_elecpriceenergycharts",
+            "TestElecPriceEnergyCharts.test_update_data_refreshes_incomplete_published_intervals",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_feedintariffenergycharts",
+            "TestFeedInTariffEnergyCharts.test_update_data_uses_source_cadence_for_coverage",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_frostphysics",
+            "TestRule.test_no_defrost_from_five_degrees",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_genetic0battery",
+            "test_discharge_preserves_energy_at_or_below_min_soc",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_genetic0runresult",
+            "test_conversion_failure_preserves_consistent_previous_results",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_genetic0runresult",
+            "test_implicit_genetic_start_uses_site_timezone",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_genetic0runresult",
+            "test_optimization_routes_only_selected_algorithm",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_geneticbattery",
+            "test_discharge_preserves_energy_at_or_below_min_soc",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_geneticbatteryfullcharge",
+            "test_parameters_hold_the_deadline_in_utc",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_geneticcompletedevices",
+            "test_request_date_times_are_held_in_utc",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_geneticcompletetail",
+            "test_genome_output_and_final_control_state",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_geneticcompletetimegrid",
+            "test_snapshot_and_warm_start_preserve_aware_instants",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_geneticconfigoptimizerequest",
+            "test_slot_alignment_uses_local_midnight",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_geneticparamsfeedin",
+            "test_provider_revenues_survive_preparation_and_simulation",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_genticinverterefficiencycurve",
+            "TestBatteryLimitedDischarge.test_constant_efficiency_is_unchanged",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_genticinverterefficiencycurve",
+            "TestSolveAcForDcEnergy.test_result_is_consistent_with_the_curve",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_jit",
+            "TestCacheIsOptional.test_damaged_files_are_replaced",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_ohmrakel42appliancemidnight",
+            "TestApplianceMidnight.test_the_day_of_a_run_that_ends_at_midnight",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_ohmrakel42appliancemidnight",
+            "TestRunsFromTheDayBefore.test_all_searches_use_the_same_starts",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_ohmrakel42appliancemidnight",
+            "TestRunsFromTheDayBefore.test_it_may_have_ended_exactly_at_midnight",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_ohmrakel42appliancereports",
+            "TestOnceAcrossMidnight.test_the_order_of_the_start_reports_does_not_matter",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_ohmrakel42appliancereports",
+            "TestRunInProgressWithoutCount.test_it_is_kept_up_to_twice_its_duration",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_ohmrakel42applianceruns",
+            "TestWindowsAndDeadlines.test_a_window_boundary_in_the_repeated_hour_is_the_second_one",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_ohmrakel42invertercurve",
+            "TestCurveInput.test_document_with_an_invalid_curve_is_rejected",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_ohmrakel42invertercurve",
+            "TestInterpolation.test_points_midpoints_and_clamping",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_ohmrakel42invertercurve",
+            "TestReferenceEfficiency.test_reference_load",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_ohmrakel42invertercurve",
+            "TestSolveAcForDcEnergy.test_result_is_consistent_with_the_curve",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_ohmrakel42inverterzeropower",
+            "TestSimulate.test_no_ac_energy_passes_an_inverter_without_power",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_ohmrakel42objectiveunits",
+            "TestSimulate.test_two_half_batteries_have_the_value_of_one_whole",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_ohmrakel42peakshaving",
+            "TestPeakShaving.test_grid_charging_is_cut_to_what_is_left_of_the_limit",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_ohmrakel42planningdevices",
+            "TestVehicleOptions.test_a_vehicle_above_its_target_charges_only_for_the_value_steps",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_ohmrakel42planninggrid",
+            "TestDaylightSaving.test_both_occurrences_of_the_repeated_hour_survive_saving",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_ohmrakel42planninggrid",
+            "TestDeadlineSettings.test_a_saved_moment_stays_the_same_on_another_host",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_ohmrakel42planningthermal",
+            "TestThermalResolver.test_a_broken_heat_proposal_never_cancels_the_run",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_ohmrakel42searchexact",
+            "TestVehicleValueSteps.test_vehicle_with_value_steps_and_battery_finds_the_optimum",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_ohmrakel42searchexact",
+            "TestVehicleValueSteps.test_vehicle_with_value_steps_finds_the_optimum",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_ohmrakel42searchguard",
+            "TestDeviceSearch.test_fill_the_grid_limit_uses_the_grid_energy_of_the_simulation",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_ohmrakel42storage",
+            "TestChargeLevels.test_vehicle_finishes_in_the_last_slot_at_its_level",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_ohmrakel42storage",
+            "TestDischargePower.test_profile_and_installation_limits_reach_the_storage",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_ohmrakel42storage",
+            "TestFirstSlotFraction.test_only_slot_0_is_shortened_for_charging",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_ohmrakel42storage",
+            "TestFirstSlotFraction.test_only_slot_0_is_shortened_for_discharging",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_ohmrakel42storage",
+            "TestSocLimits.test_discharge_preserves_energy_at_or_below_the_minimum",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_ohmrakel42tailhorizon",
+            "TestDailyAppliancesInTheTail.test_a_run_in_progress_is_the_run_of_its_day",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_ohmrakel42tailhorizon",
+            "TestPlanWithTail.test_controls_end_with_the_control_horizon",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_optimizationcompatibility",
+            "test_energy_parameter_aliases_preserve_wh_prices",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_optimizationsolutioncolumns",
+            "TestSolutionColumns.test_a_planned_export_reaches_every_reader",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_optimizationsolutioncolumns",
+            "TestSolutionColumns.test_without_export_the_column_is_zero",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_servermdns",
+            "TestLifespanAnnouncement.test_server_runs_and_withdraws",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_serverports",
+            "test_scoped_ipv6_port_probe_preserves_interface_id",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_thermaldevice",
+            "TestBuildThermalDevice.test_electricity_equals_the_heat_pump_accounting",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_thermaldevice",
+            "TestBuildThermalDevice.test_temperatures_equal_the_distribution_step",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_thermaldistribution",
+            "TestDistributionAdditionalStateNames.test_integrated_source_building_and_total_heat_balances",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_thermaldistribution",
+            "TestThermalDistribution.test_positive_physical_parameters_are_strict",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_thermalmodels",
+            "TestTemperatureInterval.test_temperature_rejects_non_numeric_or_non_finite_values",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_thermalmodels",
+            "TestThermalPlan.test_revision_requires_a_nonnegative_integer",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_thermalmodels",
+            "TestThermalRC2Parameters.test_rc_parameters_require_finite_positive_numbers",
+        ),
+        Violation(
+            "stacked-parametrize",
+            "tests.test_thermalsettings",
+            "TestThermalSettings.test_durations_are_positive_integer_seconds",
+        ),
+    }
+)
 
 # Made-up optimizers for the rule checks, so no real one is named in them.
 SYNTHETIC_OPTIMIZERS: dict[str, tuple[str, ...]] = {
@@ -1078,3 +1863,108 @@ class TestAeozdashState:
             for name in _module_state_writes(path)
         }
         assert set(AEOZDASH_STATE_ALLOWED) <= written, set(AEOZDASH_STATE_ALLOWED) - written
+
+
+class TestHostTimezone:
+    """Source code does not take the host's time zone (timezones skill)."""
+
+    @pytest.mark.parametrize(
+        ("source", "functions"),
+        [
+            ("def f():\n    return to_datetime()\n", ["f"]),
+            ("def f():\n    return to_datetime(as_string=True)\n", ["f"]),
+            ("class A:\n    def f(self):\n        return datetimeutil.to_timezone()\n", ["A.f"]),
+            ("STARTED = to_datetime()\n", ["<module>"]),
+            (
+                "def f():\n    return to_timezone(as_string=True), to_timezone(None, None, True), "
+                "to_datetime(None, False), to_datetime(in_timezone=None)\n",
+                ["f", "f", "f", "f"],
+            ),
+            ("def f():\n    def g():\n        return to_datetime()\n", ["f.g"]),
+        ],
+    )
+    def test_detects(self, tmp_path: Path, source: str, functions: list[str]) -> None:
+        path = tmp_path / "module.py"
+        _write(path, source)
+        assert list(_host_timezone_calls(path)) == functions
+
+    @pytest.mark.parametrize(
+        "source",
+        [
+            "def f():\n    return to_datetime(in_timezone='UTC')\n",
+            "def f(zone):\n    return to_datetime(as_string=True, in_timezone=zone)\n",
+            "def f(value):\n    return to_datetime(value)\n",
+            "def f():\n    return to_timezone(location=(48.0, 8.0))\n",
+            "def f(options):\n    return to_datetime(**options)\n",
+            "def f(sample):\n    return to_timezone(date_time=sample, as_string=True)\n",
+        ],
+    )
+    def test_allows(self, tmp_path: Path, source: str) -> None:
+        """A zone, input or keyword arguments the check cannot see choose the zone."""
+        path = tmp_path / "module.py"
+        _write(path, source)
+        assert list(_host_timezone_calls(path)) == []
+
+    def test_datetimeutil_is_exempt(self, tmp_path: Path) -> None:
+        path = tmp_path / "datetimeutil.py"
+        _write(path, "def now():\n    return to_datetime()\n")
+        assert list(_check_host_timezone(HOST_TIMEZONE_EXEMPT, path)) == []
+        assert [v.rule for v in _check_host_timezone("aeoz.core.cache", path)] == ["host-timezone"]
+
+
+class TestTestSize:
+    """Test functions keep the variant limits of the testing skill."""
+
+    PARAMETRIZE = "@pytest.mark.parametrize"
+
+    def _violations(self, tmp_path: Path, source: str) -> list[tuple[str, str]]:
+        path = tmp_path / "test_module.py"
+        _write(path, source)
+        return [(v.rule, v.imported) for v in _check_test_size("tests.test_module", path)]
+
+    @pytest.mark.parametrize(
+        ("source", "expected"),
+        [
+            (
+                f"{PARAMETRIZE}('a', [1, 2])\n{PARAMETRIZE}('b', [1, 2])\ndef test_f(a, b):\n"
+                "    pass\n",
+                [("stacked-parametrize", "test_f")],
+            ),
+            (
+                f"class TestA:\n    {PARAMETRIZE}('a', list(range(9)))\n"
+                f"    {PARAMETRIZE}('b', [1])\n    def test_f(self, a, b):\n        pass\n",
+                [("stacked-parametrize", "TestA.test_f")],
+            ),
+            (
+                f"{PARAMETRIZE}('a', [1, 2, 3, 4, 5, 6, 7, 8, 9])\ndef test_f(a):\n    pass\n",
+                [("parametrize-variants", "test_f")],
+            ),
+            (
+                f"{PARAMETRIZE}(argnames='a', argvalues=tuple('abcdefghi'))\n"
+                f"{PARAMETRIZE}('b', [1, 2, 3])\ndef test_f(a, b):\n    pass\n",
+                [("stacked-parametrize", "test_f")],
+            ),
+            (
+                f"{PARAMETRIZE}('a', [1, 2, 3])\n{PARAMETRIZE}('b', [1, 2, 3])\n"
+                "def test_f(a, b):\n    pass\n",
+                [("stacked-parametrize", "test_f"), ("parametrize-variants", "test_f")],
+            ),
+        ],
+    )
+    def test_detects(self, tmp_path: Path, source: str, expected: list[tuple[str, str]]) -> None:
+        assert self._violations(tmp_path, source) == expected
+
+    @pytest.mark.parametrize(
+        "source",
+        [
+            f"{PARAMETRIZE}('a', [1, 2, 3, 4, 5, 6, 7, 8])\ndef test_f(a):\n    pass\n",
+            f"{PARAMETRIZE}('a', list(range(20)))\ndef test_f(a):\n    pass\n",
+            f"{PARAMETRIZE}('a', [1, 2, 3, 4, 5, 6, 7, 8, 9])\ndef test_f(a):\n"
+            '    """Nine months of the heating season."""\n',
+            "@pytest.fixture(params=[1, 2, 3, 4, 5, 6, 7, 8, 9])\ndef value(request):\n"
+            "    return request.param\n",
+        ],
+    )
+    def test_allows(self, tmp_path: Path, source: str) -> None:
+        """Eight literal variants, values built by code, a reason in the docstring, fixtures."""
+        assert self._violations(tmp_path, source) == []

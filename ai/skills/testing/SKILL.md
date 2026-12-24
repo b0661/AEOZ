@@ -54,6 +54,10 @@ function does not oblige you to reduce or to justify the variants it already has
   variants, say why in its docstring. An existing function that has more than eight without such a
   reason gets no further variant: write the new case as a function of its own and leave the
   existing variants as they are.
+  `tests/test_architecture.py` checks both for new test functions: one `parametrize` per function
+  (`stacked-parametrize`), and a docstring for more than eight literal variants
+  (`parametrize-variants`). Its `BASELINE` lists the existing exceptions; remove the entry of a
+  function you bring within the limits.
 - **Below one second per case.** No real-time sleeps or wait loops, use synthetic timestamps. For
   the search and the trained forecasts, use the shortest horizon, the fewest devices and the
   smallest training set that still show the behavior. Share an expensive result that the tests only

@@ -22,6 +22,9 @@ zone to use and how to keep results independent of the host.
   without `in_timezone`) is only a last resort for naive input that has no other
   source. Results must not change with the host's `TZ`; CI runs in UTC,
   installations mostly elsewhere.
+  `tests/test_architecture.py` (`host-timezone`) fails on a new call in `src/` of
+  `to_datetime()` without input and zone, or of `to_timezone()` without offset,
+  location and date-time; pass the zone the code means.
 
 ## Looking zones up
 

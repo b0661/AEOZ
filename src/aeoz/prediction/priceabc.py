@@ -5,13 +5,24 @@ from typing import Generic, Optional, cast
 
 import numpy as np
 import pandas as pd
+import requests
 from loguru import logger
 
 from aeoz.core.coreabc import PredictionMixin
 from aeoz.core.dataabc import DataRecordT
 from aeoz.core.pydantic import PrivateAttr
 from aeoz.prediction.predictionabc import PredictionProvider
-from aeoz.utils.datetimeutil import DateTime, Duration, to_datetime, to_duration
+from aeoz.utils.datetimeutil import (
+    DateTime,
+    Duration,
+    compare_datetimes,
+    to_datetime,
+    to_duration,
+)
+
+# Wait before the next request after a source did not answer. One update with all attempts may
+# block a run for minutes.
+REQUEST_PAUSE = to_duration("15 minutes")
 
 # Grid the fees are applied on when the raw prices are coarser: the shortest fee interval.
 FEE_INTERVAL = pd.Timedelta(minutes=15)
@@ -31,6 +42,22 @@ class PricePredictionProviderBase(
     # requests its full history again (``highest_orig_datetime`` is unset) and overwrites it.
     _held_market: Optional[str] = PrivateAttr(default=None)
     _requested_market: Optional[str] = PrivateAttr(default=None)
+
+    _request_paused_until: Optional[DateTime] = PrivateAttr(default=None)
+
+    # --- source outage ----------------------------------------------------
+
+    def _pause_requests(self, exc: Exception) -> None:
+        """Pause the requests if the source did not answer. Other errors are cheap to repeat."""
+        if isinstance(exc, (requests.exceptions.Timeout, requests.exceptions.ConnectionError)):
+            self._request_paused_until = to_datetime(in_timezone="UTC") + REQUEST_PAUSE
+
+    def _requests_paused(self) -> bool:
+        """Whether the source did not answer a short time ago."""
+        return (
+            self._request_paused_until is not None
+            and compare_datetimes(to_datetime(in_timezone="UTC"), self._request_paused_until).lt
+        )
 
     # --- identity hooks -------------------------------------------------
 

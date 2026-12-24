@@ -1147,3 +1147,27 @@ class TestAnchorFromNormalHours:
         )
         got = np.concatenate([rec["n"][str(n)]["e_p"] for n in core.TARGET_DAYS])
         np.testing.assert_allclose(got, expected.to_numpy(), atol=1e-9)
+
+def test_a_month_is_available_once_all_its_models_are_trained(monkeypatch) -> None:
+    """A forecast during the training keeps using the previous month."""
+    month = to_datetime("2026-12-01", in_timezone="UTC").date()
+    stage_a = core.StageA()
+    available = []
+
+    class Model:
+        def fit(self, _x: Any, _y: Any) -> "Model":
+            available.append(stage_a.has_month(month))
+            return self
+
+    monkeypatch.setattr(core, "_gbm", Model)
+    index = pd.date_range("2026-07-01", "2026-12-10", freq="1h", tz="UTC")
+    inputs = core.Inputs(
+        price=pd.Series(1.0, index),
+        meas=pd.DataFrame(1.0, index, list(core.STAGE_A_TARGETS)),
+        weather={
+            lead: pd.DataFrame(1.0, index, core.weather_columns()) for lead in core.WEATHER_LEADS
+        },
+    )
+    stage_a.train_month(inputs, month)
+    assert available and not any(available)
+    assert stage_a.has_month(month)

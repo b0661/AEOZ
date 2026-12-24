@@ -400,6 +400,8 @@ class StageA:
         meas = inputs.meas[np.asarray(ma <= cutoff)]
         levels = pd.DataFrame({c: rolling_level(meas[c]) for c in STAGE_A_TARGETS})
         cal_all = calendar_features(meas.index)
+        # Published at once: a forecast may run meanwhile, see `has_month`.
+        models: dict[tuple[Date, int, str], object] = {}
         for K in WEATHER_LEADS:
             w = inputs.weather[K]
             w = w[np.asarray(weather_available_at(w.index, K) <= cutoff)]
@@ -409,12 +411,12 @@ class StageA:
                 y = meas.loc[idx, tgt]
                 ok = y.notna().to_numpy()
                 if ok.sum() < MIN_TRAIN_ROWS:
-                    self.models[key] = None
+                    models[key] = None
                     continue
                 ids = idx[ok]
                 X = pd.concat([w.loc[ids], cal_all.loc[ids]], axis=1)
                 X["level"] = levels[tgt].reindex(ids).to_numpy()
-                self.models[key] = _gbm().fit(X, y[ok])
+                models[key] = _gbm().fit(X, y[ok])
                 self.audit.append(
                     dict(
                         month=m0,
@@ -426,6 +428,7 @@ class StageA:
                         max_weather_avail=weather_available_at(ids, K).max(),
                     )
                 )
+        self.models.update(models)
 
     def export_month(self, m0: Date) -> dict:
         """Return the models of the month ``m0`` for storing."""

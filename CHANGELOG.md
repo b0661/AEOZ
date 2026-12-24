@@ -525,6 +525,8 @@ a client or an automation.
 
 ### Development
 
+- `make check-pr-body` finds the `pr.md` of the main checkout when run in a git worktree without
+  its own, and `PR_BODY=<file>` checks any other file.
 - `scripts/port_parent_patch.py` ports a commit of the parent project into the work tree: it maps
   the paths, renames the package in imports, formats both sides of the commit with AEOZ's ruff and
   merges each file 3-way, with conflict markers and a report per file.

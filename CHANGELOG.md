@@ -383,6 +383,12 @@ a client or an automation.
     (Akkudoktor-EOS/EOS#1822).
   - **Automatic save.** A setting changed back after an explicit save is saved again
     (Akkudoktor-EOS/EOS#1822).
+  - The `detail` of a 404 or 400 answer of `GET /v1/config/{path}` names the path first, as the
+    `detail` of `PUT /v1/config/{path}` does. For example, with one PV plane,
+    `GET /v1/config/pvforecast/planes/5` answers `pvforecast/planes/5: Invalid list index at
+    'pvforecast/planes/5': 5; list index out of range`. An empty path gives the message alone, as
+    with PUT. Before, the path stood in single quotes after the message, and the detail ended with
+    a comma (Akkudoktor-EOS/EOS#1857).
 - From the sync of the parent project's `main` branch to `0dbcda84`
   ([#91](https://github.com/b0661/AEOZ/issues/91)):
   - **Local PV forecast around UTC midnight.** With `pvforecast.akkudoktor.forecast_days` left

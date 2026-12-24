@@ -16,7 +16,12 @@ import requests
 from loguru import logger
 
 from aeoz.config.configabc import SettingsBaseModel
-from aeoz.core.pydantic import Field, PydanticBaseModel, ValidationError
+from aeoz.core.pydantic import (
+    Field,
+    PydanticBaseModel,
+    ValidationError,
+    model_validator,
+)
 from aeoz.prediction.elecpriceabc import ElecPriceProvider
 from aeoz.prediction.predictionabc import cache_request
 from aeoz.utils.datetimeutil import DateTime, to_datetime, to_duration
@@ -50,6 +55,22 @@ class EnergyChartsElecPrice(PydanticBaseModel):
     price: List[float]
     unit: str
     deprecated: bool
+
+    @model_validator(mode="before")
+    @classmethod
+    def _drop_missing_prices(cls, data: Any) -> Any:
+        """Drop the slots Energy-Charts has no price for, which it returns as ``null``."""
+        if not isinstance(data, dict):
+            return data
+        unix_seconds, price = data.get("unix_seconds"), data.get("price")
+        if not isinstance(unix_seconds, list) or not isinstance(price, list) or None not in price:
+            return data
+        priced = [slot for slot in zip(unix_seconds, price) if slot[1] is not None]
+        return {
+            **data,
+            "unix_seconds": [seconds for seconds, _ in priced],
+            "price": [value for _, value in priced],
+        }
 
 
 class ElecPriceEnergyChartsCommonSettings(SettingsBaseModel):

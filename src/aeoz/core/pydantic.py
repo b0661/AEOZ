@@ -315,9 +315,7 @@ class PydanticModelNestedValueMixin:
                 try:
                     idx = int(key)
                 except Exception as e:
-                    raise IndexError(
-                        f"Invalid list index '{key}' at '{path}': key = '{key}'; parent = '{parent}', parent_key = '{parent_key}'; model = '{model}'; {e}"
-                    )
+                    raise IndexError(f"Invalid list index '{key}' at '{path}': {e}")
 
                 # Get next type from parent key type information
                 next_type = parent_key_types[len(parent_key) - 1]
@@ -556,9 +554,7 @@ class PydanticModelNestedValueMixin:
                 try:
                     idx = int(key)
                 except Exception as e:
-                    raise IndexError(
-                        f"Invalid list index '{key}' at '{path}': key = '{key}'; parent = '{parent}', parent_key = '{parent_key}'; model = '{model}'; {e}"
-                    )
+                    raise IndexError(f"Invalid list index '{key}' at '{path}': {e}")
 
                 # Get next type from parent key type information
                 next_type = parent_key_types[len(parent_key) - 1]

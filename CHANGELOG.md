@@ -267,6 +267,15 @@ a client or an automation.
 
 ### Fixed
 
+- From the sync of the parent project's `main` branch to `39d7df77`
+  ([#93](https://github.com/b0661/AEOZ/issues/93)):
+  - **Refused configuration changes.** A change that `PUT /v1/config` refused because of a wrong
+    reference between devices, such as an unknown thermal zone, stayed in use and was saved, and
+    the AEOZ application did not start again. A refused change now leaves the configuration as it
+    was (Akkudoktor-EOS/EOS#1816).
+  - **Error of a wrong list index.** The answer to a configuration path with an invalid list index
+    names only the path. It repeated the surrounding settings, including masked credentials
+    (Akkudoktor-EOS/EOS#1816).
 - From the sync of the parent project's `main` branch to `0dbcda84`
   ([#91](https://github.com/b0661/AEOZ/issues/91)):
   - **Local PV forecast around UTC midnight.** With `pvforecast.akkudoktor.forecast_days` left

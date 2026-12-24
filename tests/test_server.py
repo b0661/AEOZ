@@ -1,4 +1,5 @@
 import os
+from collections.abc import Callable
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Optional
@@ -16,13 +17,16 @@ from aeoz.server.server import (
 )
 
 
-@pytest.mark.skipif(os.name == "nt", reason="Directory symlinks require privileges on Windows")
-def test_temp_directory_alias_is_contained(tmp_path, is_in_test_dir):
+def test_temp_directory_alias_is_contained(
+    tmp_path: Path,
+    is_in_test_dir: Callable[[Path, str], bool],
+    symlink_or_skip: Callable[[Path, Path], None],
+) -> None:
     """Resolved path containment accepts aliases but rejects sibling directories."""
     target = tmp_path / "server"
     target.mkdir()
     alias = tmp_path / "alias"
-    alias.symlink_to(target, target_is_directory=True)
+    symlink_or_skip(alias, target)
 
     assert is_in_test_dir(alias / "config.json", str(target))
     assert is_in_test_dir(target / "config.json", str(alias))

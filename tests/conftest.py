@@ -54,6 +54,21 @@ if TYPE_CHECKING:
     from aeoz.applications.aeozdash.aeozclient import AeozClient
     from aeoz.optimization.genetic.geneticalgorithm import GeneticOptimization
 
+
+@pytest.fixture
+def symlink_or_skip() -> Callable[[Path, Path], None]:
+    """Create a symlink, skipping when Windows denies the required privilege."""
+
+    def create(link: Path, target: Path) -> None:
+        try:
+            link.symlink_to(target, target_is_directory=target.is_dir())
+        except OSError as error:
+            if os.name == "nt" and getattr(error, "winerror", None) == 1314:
+                pytest.skip("This Windows process lacks permission to create symbolic links")
+            raise
+
+    return create
+
 # -----------------------------------------------
 # Adapt pytest logging handling to Loguru logging
 # -----------------------------------------------

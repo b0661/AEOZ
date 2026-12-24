@@ -5657,6 +5657,7 @@
       "startup_warmup_s": 0.0,
       "max_electric_power_w": 3000.0,
       "reference_heat_w": 1121.6666666666797,
+      "expected_heat_w": 1076.4583333333458,
       "under_weight": {
        "dtype": "<f8",
        "shape": [
@@ -12117,6 +12118,7 @@
       "startup_warmup_s": 0.0,
       "max_electric_power_w": 3000.0,
       "reference_heat_w": 1121.6666666666797,
+      "expected_heat_w": 1076.4583333333458,
       "under_weight": {
        "dtype": "<f8",
        "shape": [

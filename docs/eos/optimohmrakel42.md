@@ -487,6 +487,12 @@ enabling the setting.
   not learned, it comes from the configuration.
 - The heat pump is planned in the slots of the grid; the comfort band is checked at the start of
   a slot.
+- After the control horizon a planned heat pump counts with a constant power when OHMRAKEL42 values
+  the energy left in the battery: the power that holds the target room temperature at the mean
+  outdoor temperature of the last 24 hours of the horizon. With a presence area, the target is the
+  mean of the same 24 hours; in each slot the presence probability interpolates it between the
+  target during an absence and the occupied one. The outdoor temperature after the horizon is not
+  used.
 - Households with several heat sources plan each source with its own zone.
 - The first slot may be shortened to the part still ahead. When planning begins inside it, a new
   appliance cycle can start at once if its windows, earliest start, deadline (subject to the

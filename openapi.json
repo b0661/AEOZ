@@ -8,7 +8,7 @@
       "name": "Apache 2.0",
       "url": "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
-    "version": "v0.4.0.dev2612242108717477"
+    "version": "v0.4.0.dev2612242393727904"
   },
   "paths": {
     "/v1/homeassistant/location": {
@@ -20112,7 +20112,7 @@
           "battery_grid_export_factor"
         ],
         "title": "Ohmrakel42TailPlanSlot",
-        "description": "One slot of the optimal battery path inside the tail (diagnostic, never a control).\n\nThe fields are those of the tail plan of the former optimizer; ``hour_from_start`` counts\nfrom the start of the control horizon's slot 0."
+        "description": "One slot of the optimal battery path inside the tail (diagnostic, never a control).\n\nThe fields are those of the tail plan of the former optimizer; ``hour_from_start`` counts\nfrom the start of the control horizon's slot 0. ``load_wh`` includes the expected load of the\nappliances and of the planned heat pumps."
       },
       "Ohmrakel42TerminalValueCurve": {
         "properties": {

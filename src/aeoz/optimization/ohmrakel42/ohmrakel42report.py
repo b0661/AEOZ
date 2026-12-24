@@ -51,7 +51,8 @@ class TailPlanSlot:
     """One slot of the battery path in the tail after the control horizon.
 
     The fields are those of the tail plan of the former optimizer; ``hour_from_start`` counts
-    from the start of the control horizon's slot 0.
+    from the start of the control horizon's slot 0. ``load_wh`` includes the expected load of the
+    appliances and of the planned heat pumps.
     """
 
     slot: int

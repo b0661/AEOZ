@@ -146,7 +146,6 @@ profile = "black"
 [tool.ruff]
 line-length = 100
 exclude = [
-    "tests",
     "scripts",
 ]
 output-format = "full"
@@ -179,6 +178,15 @@ ignore = [
     "D107",   # undocumented-public-init: Missing docstring in __init__
     "D417",   # undocumented-param: Missing argument description in the docstring for {definition}: {name}
 ]
+
+[tool.ruff.lint.per-file-ignores]
+# Usual in tests: pytest's assert, fake credentials and addresses, random test data, and
+# subprocesses that start the test servers.
+"tests/**" = ["S101", "S104", "S105", "S106", "S311", "S603", "S607"]
+
+[tool.ruff.format]
+# The tests get formatted in a commit of their own.
+exclude = ["tests/**"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"

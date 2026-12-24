@@ -94,6 +94,11 @@ a client or an automation.
 
 ### Added
 
+- From the sync of the parent project's `main` branch to `39d7df77`
+  ([#93](https://github.com/b0661/AEOZ/issues/93)):
+  - **Measured Hoval heat pump preset.** The preset `hoval_ultrasource_b_comfort_c_17_measured`
+    holds a performance map measured on a Hoval UltraSource B comfort C (17), for delivery
+    temperatures from 30 to 55 °C (Akkudoktor-EOS/EOS#1783).
 - From the sync of the parent project's `main` branch to `0dbcda84`
   ([#91](https://github.com/b0661/AEOZ/issues/91)):
   - Energy-Charts prices and feed-in tariffs for Croatia: bidding zone `HR`.

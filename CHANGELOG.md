@@ -525,6 +525,9 @@ a client or an automation.
 
 ### Development
 
+- `scripts/port_parent_patch.py` ports a commit of the parent project into the work tree: it maps
+  the paths, renames the package in imports, formats both sides of the commit with AEOZ's ruff and
+  merges each file 3-way, with conflict markers and a report per file.
 - The architecture test fails on new code that takes the host's time zone (`to_datetime()` without
   input and zone, `to_timezone()` without offset, location and date-time), on stacked `parametrize`
   decorators and on test functions with more than eight variants and no docstring. The existing

@@ -20,15 +20,18 @@ import pytest
 DIR_PROJECT_ROOT = Path(__file__).parent.parent
 
 # Files that name the parent project's layout on purpose: release history, the mapping tables
-# for ports and backports and this test.
+# for ports and backports, the port script and this test.
 OLD_NAMES_ALLOWED = {
     "CHANGELOG.md",
     "ai/skills/backport-to-parent/CONTROL.md",
     "ai/skills/backport-to-parent/SKILL.md",
     "ai/skills/parent-project-port/SKILL.md",
+    "scripts/port_parent_patch.py",
     "tests/test_aeozlayout.py",
     # Names the variables of the parent project to test the warning about them.
     "tests/test_configenvironment.py",
+    # Ports parent-project commits made in the parent's layout.
+    "tests/test_portparentpatch.py",
 }
 
 # Names of the parent project's layout that AEOZ replaced: name -> (text every match contains,

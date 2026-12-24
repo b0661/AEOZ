@@ -336,6 +336,9 @@ a client or an automation.
     are an error that names the allowed keys; the endpoints answer 400. Before, they were ignored
     without a message, as was the example for `feedintariff.feedintariffimport.import_json`, which
     had a misspelled key (Akkudoktor-EOS/EOS#1820).
+  - **Map settings in AEOZdash.** **Set** no longer saves an entry without key or value, for
+    example in `adapter.homeassistant.device_measurement_entity_ids`. The browser asks for the
+    missing field (Akkudoktor-EOS/EOS#1842).
 - From the sync of the parent project's `main` branch to `0dbcda84`
   ([#91](https://github.com/b0661/AEOZ/issues/91)):
   - **Local PV forecast around UTC midnight.** With `pvforecast.akkudoktor.forecast_days` left

@@ -188,10 +188,6 @@ ignore = [
 # subprocesses that start the test servers.
 "tests/**" = ["S101", "S104", "S105", "S106", "S311", "S603", "S607"]
 
-[tool.ruff.format]
-# The tests get formatted in a commit of their own.
-exclude = ["tests/**"]
-
 [tool.ruff.lint.pydocstyle]
 convention = "google"
 

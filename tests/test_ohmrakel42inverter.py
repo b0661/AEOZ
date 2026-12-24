@@ -550,8 +550,7 @@ class TestInverterOnce:
 
     @pytest.mark.parametrize(("dc_to_ac", "usable_wh"), [(1.0, 4500.0), (0.95, 4275.0)])
     def test_the_inverter_applies_once_to_the_usable_battery_energy(
-        self,
-        dc_to_ac: float, usable_wh: float
+        self, dc_to_ac: float, usable_wh: float
     ) -> None:
         """5000 Wh stored deliver 4500 Wh DC (90 %) and that times the inverter efficiency AC."""
         battery = storage(discharging_efficiency=0.9)

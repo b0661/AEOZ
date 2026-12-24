@@ -62,7 +62,6 @@ def response_data():
 
 
 class TestFeedInTariffAkkudokor:
-
     def test_provider_is_available(self, config_eos):
         assert "FeedInTariffAkkudoktor" in config_eos.feedintariff.providers
 
@@ -72,7 +71,9 @@ class TestFeedInTariffAkkudokor:
         assert series.iloc[0] == pytest.approx(0.0001)
 
     @pytest.mark.asyncio
-    async def test_hourly_prices_are_held_constant_on_quarter_hour_grid(self, provider, response_data):
+    async def test_hourly_prices_are_held_constant_on_quarter_hour_grid(
+        self, provider, response_data
+    ):
         data = AkkudoktorElecPrice.model_validate(response_data)
         await provider.key_from_series("feed_in_tariff_wh", provider._parse_data(data))
         start = to_datetime("2024-12-11 00:00:00", in_timezone="Europe/Berlin")
@@ -93,7 +94,9 @@ class TestFeedInTariffAkkudokor:
         response.content = json.dumps(response_data)
         response.raise_for_status = Mock()
         mock_get.return_value = response
-        get_ems().set_start_datetime(to_datetime("2024-12-11 00:00:00", in_timezone="Europe/Berlin"))
+        get_ems().set_start_datetime(
+            to_datetime("2024-12-11 00:00:00", in_timezone="Europe/Berlin")
+        )
 
         provider._request_forecast(force_update=True)
 
@@ -121,7 +124,10 @@ class TestFeedInTariffAkkudokor:
 
         await provider._update_data(force_update=True)
 
-        window: dict[str, Any] = {"start_datetime": start, "end_datetime": start + to_duration("2 hours")}
+        window: dict[str, Any] = {
+            "start_datetime": start,
+            "end_datetime": start + to_duration("2 hours"),
+        }
         raw = await provider.key_to_raw_series("feed_in_tariff_raw_wh", **window)
         gross = await provider.key_to_raw_series("feed_in_tariff_wh", **window)
         assert raw.tolist() == pytest.approx([0.0001, 0.0002])

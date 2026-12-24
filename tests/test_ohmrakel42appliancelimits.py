@@ -49,8 +49,7 @@ class TestApplianceLimits:
         "count, cycles, strict", [(10, 2, 0), (11, 2, 11), (10, 8, 0), (10, 9, 10)]
     )
     async def test_the_strict_rule_starts_above_the_limits(
-        self,
-        config_eos: Any, fake_measurement: Any, count: int, cycles: int, strict: int
+        self, config_eos: Any, fake_measurement: Any, count: int, cycles: int, strict: int
     ) -> None:
         devices = {
             "inverters": {"inv1": {"profile_adjustment": {"nominal_power_w": 8000}}},
@@ -71,8 +70,7 @@ class TestApplianceLimits:
 
     @pytest.mark.parametrize(("completed", "cycles", "searched"), [(1, 1, False), (1, 2, True)])
     def test_a_day_long_run_is_only_searched_if_a_run_is_left(
-        self,
-        monkeypatch: pytest.MonkeyPatch, completed: int, cycles: int, searched: bool
+        self, monkeypatch: pytest.MonkeyPatch, completed: int, cycles: int, searched: bool
     ) -> None:
         """The search for the unknown start takes seconds and changes nothing without a run left."""
         moments: list[Any] = []
@@ -94,8 +92,7 @@ class TestApplianceLimits:
 
     @pytest.mark.parametrize(("utc", "count"), [("00:30", 201), ("01:30", 281)])
     def test_all_possible_starts_count_in_the_repeated_hour(
-        self,
-        monkeypatch: pytest.MonkeyPatch, utc: str, count: int
+        self, monkeypatch: pytest.MonkeyPatch, utc: str, count: int
     ) -> None:
         """02:30 exists twice on 2026-10-25; the starts until then are 2.5 or 3.5 hours."""
         moments: list[float] = []
@@ -127,8 +124,7 @@ class TestApplianceLimits:
         ],
     )
     def test_the_search_of_day_long_runs_is_the_same_as_for_each_start(
-        self,
-        monkeypatch: pytest.MonkeyPatch, timezone: str, day: str
+        self, monkeypatch: pytest.MonkeyPatch, timezone: str, day: str
     ) -> None:
         """The shared search gives the same masks as each start on its own, also at a time change."""
         model = day_long_washer(
@@ -174,8 +170,7 @@ class TestApplianceLimits:
         ],
     )
     def test_a_day_long_run_takes_24_hours_at_a_time_change(
-        self,
-        start: str, window: str, masks: set[int]
+        self, start: str, window: str, masks: set[int]
     ) -> None:
         """The run does not end at the local time of its start, but the window closes at one."""
         model = day_long_washer(

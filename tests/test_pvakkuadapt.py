@@ -801,10 +801,14 @@ def test_long_solar_candidate_limits_ac_and_keeps_physical_dc(provider):
     provider.config.pvforecast.planes[1].inverter_paco = 800
     issue = pd.Timestamp("2026-09-18T06:00Z")
     index = pd.date_range("2026-09-18T12:00Z", periods=4, freq="15min")
-    ac = pd.DataFrame(dict(hybrid=3000., micro=800.), index=index)
-    dc = pd.DataFrame(dict(hybrid=5000., micro=1200.), index=index)
-    response = dict(solar={key:dict(coefficients=[.5]*45) for key in ("hybrid", "micro")}, weather={})
-    candidates, members, dc_candidates = provider._long_candidates({}, ac, ac, dc, {}, response, issue)
+    ac = pd.DataFrame(dict(hybrid=3000.0, micro=800.0), index=index)
+    dc = pd.DataFrame(dict(hybrid=5000.0, micro=1200.0), index=index)
+    response = dict(
+        solar={key: dict(coefficients=[0.5] * 45) for key in ("hybrid", "micro")}, weather={}
+    )
+    candidates, members, dc_candidates = provider._long_candidates(
+        {}, ac, ac, dc, {}, response, issue
+    )
     assert not members
     assert candidates["solar"].hybrid.max() == 3000
     assert candidates["solar"].micro.max() == 800
@@ -1032,7 +1036,9 @@ class TestResponseVersion:
         assert saved["response_version"] == RESPONSE_VERSION
         assert RESPONSE_VERSION in saved["identity"]
         stale_identity = [1 if item == RESPONSE_VERSION else item for item in saved["identity"]]
-        provider.store().metadata("response_models", dict(saved, identity=stale_identity, stale=True))
+        provider.store().metadata(
+            "response_models", dict(saved, identity=stale_identity, stale=True)
+        )
         refitted = provider._responses(signature, self.ISSUE, models)
         assert "stale" not in refitted and refitted["identity"] == saved["identity"]
 
@@ -1121,9 +1127,7 @@ class TestPVLearningStoreThinning:
         store = PVLearningStore(tmp_path / "learning.sqlite3")
         assert self.leads_after(store, (25, 20)) == [25]
 
-    def test_a_closer_forecast_replaces_the_stored_one_also_in_the_backend(
-        self, persistent_store
-    ):
+    def test_a_closer_forecast_replaces_the_stored_one_also_in_the_backend(self, persistent_store):
         assert self.leads_after(persistent_store, (29, 22)) == [22]
         assert backend_count(persistent_store, "forecasts") == 1
 

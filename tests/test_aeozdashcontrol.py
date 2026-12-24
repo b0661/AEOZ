@@ -245,10 +245,16 @@ class TestDiagnostics:
         log.configure_series(
             {"bms1_info": ("soc_percent", "cell_voltages_mv"), "bms2_info": ("cell_voltages_mv",)},
             (
-                DiagnosticGraph(title="SoC", unit="%", kind="numeric", series=["bms1_info.soc_percent"]),
-                DiagnosticGraph(title="Cells", unit="mV", kind="profile", series=cells, index_label="Cell"),
+                DiagnosticGraph(
+                    title="SoC", unit="%", kind="numeric", series=["bms1_info.soc_percent"]
+                ),
+                DiagnosticGraph(
+                    title="Cells", unit="mV", kind="profile", series=cells, index_label="Cell"
+                ),
                 DiagnosticGraph(title="Tower 1", unit="mV", kind="heatmap", series=cells[:1]),
-                DiagnosticGraph(title="Tower 3", unit="mV", kind="heatmap", series=["bms3_info.x_mv"]),
+                DiagnosticGraph(
+                    title="Tower 3", unit="mV", kind="heatmap", series=["bms3_info.x_mv"]
+                ),
             ),
         )
         for offset in (0, 1):
@@ -397,9 +403,7 @@ class TestDevice:
         assert page.device_picture(rest.aeoz, STPE_TYPE) == (PNG, "image/png")
         assert rest.calls[-1] == "/v1/control/types/sma%3Asunny-tripower-smart-energy/image"
 
-    def test_missing_picture_is_none(
-        self, rest: Rest, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
+    def test_missing_picture_is_none(self, rest: Rest, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr(api, "device_pictures", FakePictures(None))
         assert page.device_picture(rest.aeoz, STPE_TYPE) is None
         assert page.device_picture(rest.aeoz, "vendor:unknown") is None

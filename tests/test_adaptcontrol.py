@@ -177,10 +177,9 @@ def h() -> Iterator[Harness]:
     ems = MagicMock(name="ems")
     ems.stage.return_value = EnergyManagementStage.OPTIMIZATION
 
-    with patch.object(
-        type(adapter), "config", new_callable=PropertyMock, return_value=config
-    ), patch.object(
-        type(adapter), "ems", new_callable=PropertyMock, return_value=ems
+    with (
+        patch.object(type(adapter), "config", new_callable=PropertyMock, return_value=config),
+        patch.object(type(adapter), "ems", new_callable=PropertyMock, return_value=ems),
     ):
         AdapterTestController.starts = 0
         AdapterTestController.stops = 0
@@ -235,7 +234,9 @@ class TestControlAdapterCommonSettings:
                 }
             }
         )
-        suffixes = SmaEnergyMeterSettings(controller_type="sma:energy-meter", serial=1).shared_data_keys
+        suffixes = SmaEnergyMeterSettings(
+            controller_type="sma:energy-meter", serial=1
+        ).shared_data_keys
         assert settings.shared_data_keys == sorted(
             f"{device_id}:{suffix}" for device_id in ("m1", "m2") for suffix in suffixes
         )
@@ -331,9 +332,7 @@ class TestDiagnosticLog:
 
     def test_resizes_existing_log_live(self, h: Harness):
         h.adapter._diagnostic_log("m1", AdapterTestSettings(diagnostic_log_capacity=10))
-        resized = h.adapter._diagnostic_log(
-            "m1", AdapterTestSettings(diagnostic_log_capacity=500)
-        )
+        resized = h.adapter._diagnostic_log("m1", AdapterTestSettings(diagnostic_log_capacity=500))
 
         assert resized.capacity == 500
         assert h.adapter.diagnostic_logs["m1"] is resized
@@ -537,9 +536,7 @@ class TestReconcileDiagnosticLog:
         with patch.object(AdapterTestSettings, "controller_class", return_value=FailingStart):
             await h.adapter._reconcile()
 
-        events = [
-            e.event for e in h.adapter.diagnostic_logs["m1"].snapshot()
-        ]
+        events = [e.event for e in h.adapter.diagnostic_logs["m1"].snapshot()]
         assert "controller_start_failed" in events
 
 
@@ -756,9 +753,11 @@ class TestUpdateData:
     async def test_reconcile_runs_at_every_stage(self, h: Harness):
         h.ems.stage.return_value = EnergyManagementStage.OPTIMIZATION
 
-        with patch.object(type(h.adapter), "_reconcile", AsyncMock()) as reconcile, \
-             patch.object(type(h.adapter), "_acquire_measurements", AsyncMock()) as acquire, \
-             patch.object(type(h.adapter), "_dispatch_plan", MagicMock()) as dispatch:
+        with (
+            patch.object(type(h.adapter), "_reconcile", AsyncMock()) as reconcile,
+            patch.object(type(h.adapter), "_acquire_measurements", AsyncMock()) as acquire,
+            patch.object(type(h.adapter), "_dispatch_plan", MagicMock()) as dispatch,
+        ):
             await h.adapter._update_data()
 
         reconcile.assert_awaited_once()
@@ -769,9 +768,11 @@ class TestUpdateData:
     async def test_data_acquisition_acquires_measurements(self, h: Harness):
         h.ems.stage.return_value = EnergyManagementStage.DATA_ACQUISITION
 
-        with patch.object(type(h.adapter), "_reconcile", AsyncMock()) as reconcile, \
-             patch.object(type(h.adapter), "_acquire_measurements", AsyncMock()) as acquire, \
-             patch.object(type(h.adapter), "_dispatch_plan", MagicMock()) as dispatch:
+        with (
+            patch.object(type(h.adapter), "_reconcile", AsyncMock()) as reconcile,
+            patch.object(type(h.adapter), "_acquire_measurements", AsyncMock()) as acquire,
+            patch.object(type(h.adapter), "_dispatch_plan", MagicMock()) as dispatch,
+        ):
             await h.adapter._update_data()
 
         reconcile.assert_awaited_once()
@@ -782,9 +783,11 @@ class TestUpdateData:
     async def test_control_dispatch_dispatches_plan(self, h: Harness):
         h.ems.stage.return_value = EnergyManagementStage.CONTROL_DISPATCH
 
-        with patch.object(type(h.adapter), "_reconcile", AsyncMock()) as reconcile, \
-             patch.object(type(h.adapter), "_acquire_measurements", AsyncMock()) as acquire, \
-             patch.object(type(h.adapter), "_dispatch_plan", MagicMock()) as dispatch:
+        with (
+            patch.object(type(h.adapter), "_reconcile", AsyncMock()) as reconcile,
+            patch.object(type(h.adapter), "_acquire_measurements", AsyncMock()) as acquire,
+            patch.object(type(h.adapter), "_dispatch_plan", MagicMock()) as dispatch,
+        ):
             await h.adapter._update_data()
 
         reconcile.assert_awaited_once()
@@ -949,8 +952,10 @@ class TestDispatchPlan:
         c1, c2 = _make_controller("m1"), _make_controller("m2")
         h.adapter.controllers = {"m1": c1, "m2": c2}
 
-        with patch.object(c1, "update", MagicMock()) as u1, \
-             patch.object(c2, "update", MagicMock()) as u2:
+        with (
+            patch.object(c1, "update", MagicMock()) as u1,
+            patch.object(c2, "update", MagicMock()) as u2,
+        ):
             h.adapter._dispatch_plan()
 
         u1.assert_called_once_with(plan)
@@ -962,8 +967,10 @@ class TestDispatchPlan:
         good = _make_controller("good")
         h.adapter.controllers = {"bad": bad, "good": good}
 
-        with patch.object(bad, "update", MagicMock(side_effect=RuntimeError("boom"))), \
-             patch.object(good, "update", MagicMock()) as u_good:
+        with (
+            patch.object(bad, "update", MagicMock(side_effect=RuntimeError("boom"))),
+            patch.object(good, "update", MagicMock()) as u_good,
+        ):
             h.adapter._dispatch_plan()
 
         u_good.assert_called_once()
@@ -1024,7 +1031,9 @@ async def test_device_control_clear_uses_module_singleton():
     a1 = ControlAdapter()
     a2 = ControlAdapter()
     if a1 is not a2:
-        pytest.skip("ControlAdapter is not a singleton; device_control_clear cannot be tested this way")
+        pytest.skip(
+            "ControlAdapter is not a singleton; device_control_clear cannot be tested this way"
+        )
 
     saved_controllers = a1.controllers
     saved_logs = a1.diagnostic_logs

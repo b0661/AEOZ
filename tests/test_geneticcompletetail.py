@@ -256,7 +256,16 @@ async def test_genome_output_and_final_control_state(config_eos, interval, start
     assert result.terminal_value.tail_plan[0].hour_from_start == 24
     assert len(result.terminal_value.curve.operating_value_euro) == 101
     assert len(result.terminal_value.curve.continuation_value_euro) == 101
-    assert len((await geneticconvert.optimization_solution(genetic_run_parameters(result.request), result)).solution.to_dataframe()) == opt.control_slots
+    assert (
+        len(
+            (
+                await geneticconvert.optimization_solution(
+                    genetic_run_parameters(result.request), result
+                )
+            ).solution.to_dataframe()
+        )
+        == opt.control_slots
+    )
 
 
 def test_short_tail_is_reported(config_eos, caplog):

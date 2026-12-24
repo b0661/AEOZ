@@ -54,8 +54,10 @@ async def test_update_data_normalises_to_period_start_and_converts_kw(pvforecast
             {"pv_estimate": 0.0, "period_end": "2025-01-01T13:00:00.0000000Z", "period": "PT30M"},
         ]
     }
-    with patch.object(pvforecast_instance, "_request_forecast", return_value=body), \
-         patch.object(PVForecastSolcast, "update_value") as mock_update:
+    with (
+        patch.object(pvforecast_instance, "_request_forecast", return_value=body),
+        patch.object(PVForecastSolcast, "update_value") as mock_update,
+    ):
         await pvforecast_instance._update_data()
 
         assert mock_update.call_count == 2

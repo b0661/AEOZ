@@ -1,4 +1,3 @@
-
 """Tests for PVForecastPVLib prediction provider."""
 
 import os
@@ -33,6 +32,7 @@ FILE_TESTDATA_CEC_MODULES_PBZ2 = DIR_TESTDATA / "cec_modules.pbz2"
 
 # conftest for cec_databases fixture
 
+
 @pytest.fixture
 def provider(monkeypatch, config_eos):
     """Create a fresh PVForecastPVLib provider."""
@@ -43,6 +43,7 @@ def provider(monkeypatch, config_eos):
 
     PVForecastPVLib.reset_instance()
     return PVForecastPVLib()
+
 
 @pytest.fixture
 def cache_store():
@@ -168,6 +169,7 @@ def sample_settings_1plane(config_eos):
 # Database
 # ---------------------------------------------------------------------------
 
+
 class TestLoadUpdateCECDatabase:
     """Test for CEC databases."""
 
@@ -205,7 +207,6 @@ class TestLoadUpdateCECDatabase:
         assert inverter["Pdco"] > 0
         assert inverter["Vdco"] > 0
         assert inverter["Mppt_low"] < inverter["Mppt_high"]
-
 
     @patch(
         "aeoz.prediction.pvforecastpvlib._cec_modules_path",
@@ -287,9 +288,7 @@ class TestLoadUpdateCECDatabase:
         #
         # STC consistency (within ~5%)
         #
-        assert abs(
-            module["V_mp_ref"] * module["I_mp_ref"] - module["STC"]
-        ) < 0.05 * module["STC"]
+        assert abs(module["V_mp_ref"] * module["I_mp_ref"] - module["STC"]) < 0.05 * module["STC"]
 
 
 # ---------------------------------------------------------------------------
@@ -768,6 +767,7 @@ class TestHelpers:
 
         assert model is None
 
+
 # ---------------------------------------------------------------------------
 # Static helper methods
 # ---------------------------------------------------------------------------
@@ -1017,19 +1017,16 @@ class TestProvider:
         """Weather dataframe shall be requested with correct parameters."""
         weather = pd.DataFrame()
 
-
         with patch.object(
             Prediction,
             "keys_to_dataframe",
             return_value=weather,
         ) as mock_weather:
-
             with patch.object(
                 provider,
                 "_calculate_pvlib_power",
                 return_value=pd.DataFrame(columns=["dc", "ac"]),
             ):
-
                 await provider.update_data(
                     force_enable=True,
                     force_update=True,
@@ -1058,13 +1055,11 @@ class TestProvider:
             "keys_to_dataframe",
             return_value=pd.DataFrame(),
         ) as mock_weather:
-
             with patch.object(
                 provider,
                 "_calculate_pvlib_power",
                 return_value=pd.DataFrame(columns=["dc", "ac"]),
             ):
-
                 await provider.update_data(
                     force_enable=True,
                     force_update=True,
@@ -1108,13 +1103,11 @@ class TestProvider:
             "keys_to_dataframe",
             return_value=weather,
         ):
-
             with patch.object(
                 provider,
                 "_calculate_pvlib_power",
                 return_value=pd.DataFrame(columns=["dc", "ac"]),
             ) as mock_calc:
-
                 await provider.update_data(
                     force_enable=True,
                     force_update=True,
@@ -1144,13 +1137,11 @@ class TestProvider:
             "keys_to_dataframe",
             return_value=pd.DataFrame(),
         ):
-
             with patch.object(
                 provider,
                 "_calculate_pvlib_power",
                 return_value=pd.DataFrame(columns=["dc", "ac"]),
             ) as mock_calc:
-
                 await provider.update_data(
                     force_enable=True,
                     force_update=True,
@@ -1185,18 +1176,15 @@ class TestProvider:
             "keys_to_dataframe",
             return_value=weather,
         ):
-
             with patch.object(
                 provider,
                 "_calculate_pvlib_power",
                 return_value=forecast,
             ):
-
                 with patch.object(
                     provider,
                     "_update_value",
                 ) as mock_update:
-
                     await provider.update_data(
                         force_enable=True,
                         force_update=True,
@@ -1216,18 +1204,15 @@ class TestProvider:
             "keys_to_dataframe",
             return_value=pd.DataFrame(),
         ):
-
             with patch.object(
                 provider,
                 "_calculate_pvlib_power",
                 return_value=pd.DataFrame(columns=["dc", "ac"]),
             ):
-
                 with patch.object(
                     provider,
                     "_update_value",
                 ) as mock_update:
-
                     await provider.update_data(
                         force_enable=True,
                         force_update=True,
@@ -1243,7 +1228,6 @@ class TestProvider:
 
 class TestCalculation:
     """Tests for PVLib power calculation."""
-
 
     @patch("pvlib.modelchain.ModelChain")
     @patch("pvlib.location.Location")
@@ -1623,12 +1607,9 @@ class TestIntegration:
 
         weather = pd.DataFrame(
             {
-                "ghi": [0, 50, 150, 300, 500, 700, 850, 900,
-                        900, 850, 700, 500, 300, 150, 50, 0],
-                "dni": [0, 30, 120, 250, 450, 650, 800, 850,
-                        850, 800, 650, 450, 250, 120, 30, 0],
-                "dhi": [0, 20, 30, 50, 60, 70, 80, 90,
-                        90, 80, 70, 60, 50, 30, 20, 0],
+                "ghi": [0, 50, 150, 300, 500, 700, 850, 900, 900, 850, 700, 500, 300, 150, 50, 0],
+                "dni": [0, 30, 120, 250, 450, 650, 800, 850, 850, 800, 650, 450, 250, 120, 30, 0],
+                "dhi": [0, 20, 30, 50, 60, 70, 80, 90, 90, 80, 70, 60, 50, 30, 20, 0],
                 "temp_air": [20.0] * 16,
                 "wind_speed": [2.0] * 16,
                 "relative_humidity": [55.0] * 16,

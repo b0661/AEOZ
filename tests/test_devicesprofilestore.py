@@ -61,7 +61,9 @@ def store(config_eos, tmp_path, monkeypatch):
     ProfileStore.reset_instance()
     store = get_profile_store()
     monkeypatch.setattr(
-        store, "package_dir", lambda document_type: tmp_path / "package" / document_type.profile_kind
+        store,
+        "package_dir",
+        lambda document_type: tmp_path / "package" / document_type.profile_kind,
     )
     yield store
     ProfileStore.reset_instance()
@@ -208,7 +210,9 @@ class TestProfileDocuments:
         path, exists = store.path(DummyProfile, "missing")
         assert not exists
         assert path == store.user_dir(DummyProfile) / "missing.json"
-        with pytest.raises(FileNotFoundError, match=r"No dummy profile for 'missing'.*missing\.json"):
+        with pytest.raises(
+            FileNotFoundError, match=r"No dummy profile for 'missing'.*missing\.json"
+        ):
             store.load(DummyProfile, "missing")
 
     def test_packaged_profile_is_found(self, store):
@@ -300,7 +304,9 @@ class TestListAndDelete:
         store.save("model-c", DummyProfile(model="user", max_power_w=3.0))
         # Files that are no valid profile, e.g. in a subdirectory, are not listed.
         (store.user_dir(DummyProfile) / "vendor").mkdir()
-        (store.user_dir(DummyProfile) / "vendor" / "model-d.json").write_text("{}", encoding="utf-8")
+        (store.user_dir(DummyProfile) / "vendor" / "model-d.json").write_text(
+            "{}", encoding="utf-8"
+        )
         (store.user_dir(DummyProfile) / "schema.json").write_text("{}", encoding="utf-8")
         assert store.list_profiles(DummyProfile) == [
             ProfileEntry(name="model-a", source="user", packaged=True),

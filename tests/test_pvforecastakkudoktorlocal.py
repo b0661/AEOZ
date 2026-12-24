@@ -85,7 +85,6 @@ def synthetic_openmeteo(resolution_minutes: int = 15, models: list[str] | None =
     return data
 
 
-
 async def _fit(
     instance: PVForecastAkkudoktorLocal, frame: pd.DataFrame
 ) -> Optional[tuple[float, np.ndarray]]:
@@ -265,8 +264,7 @@ class TestReplacedForecast:
     @pytest.mark.asyncio
     @pytest.mark.parametrize("former_minutes", [15, 60], ids=["former finer", "same resolution"])
     async def test_measured_values_survive_and_are_no_forecast_slots(
-        self,
-        pvforecast_instance, former_minutes
+        self, pvforecast_instance, former_minutes
     ):
         """Measurements between the slots stay, the planning still sees an hourly forecast."""
         key = "pvforecastakkudoktor_ac_power_measured"
@@ -305,7 +303,9 @@ class TestReplacedForecast:
             START.subtract(minutes=15), "pvforecast_ac_power", 1.0
         )
         with patch.object(
-            PVForecastAkkudoktorLocal, "_request_local_forecast", return_value=synthetic_openmeteo(15)
+            PVForecastAkkudoktorLocal,
+            "_request_local_forecast",
+            return_value=synthetic_openmeteo(15),
         ):
             await pvforecast_instance._update_data(force_update=True)
 
@@ -703,9 +703,7 @@ def test_weather_request_cache_follows_the_configuration(pvforecast_instance, mo
         return response
 
     config = pvforecast_instance.config
-    with patch(
-        "aeoz.prediction.pvforecastakkudoktorlocal.requests.get", side_effect=respond
-    ):
+    with patch("aeoz.prediction.pvforecastakkudoktorlocal.requests.get", side_effect=respond):
         pvforecast_instance._request_local_forecast(force_update=True)
         pvforecast_instance._request_local_forecast()  # unchanged: from the cache
         # A setting the request does not read, e.g. pushed by an adapter on every run.
@@ -1285,9 +1283,7 @@ async def test_calibration_bins_interval_end_labels_by_interval_start(pvforecast
 
 
 @pytest.mark.asyncio
-async def test_calibration_window_is_common_to_all_pv_meters(
-    pvforecast_instance, recorded_windows
-):
+async def test_calibration_window_is_common_to_all_pv_meters(pvforecast_instance, recorded_windows):
     """Every PV meter must cover the window; one meter alone does not count.
 
     Meter A runs the whole period, meter B starts later and stops earlier. The fit
@@ -1299,7 +1295,9 @@ async def test_calibration_window_is_common_to_all_pv_meters(
     meter_b = _unaligned_meter_series(
         frame, 0.4, to_datetime("2025-06-11T03:02:10Z"), to_datetime("2025-06-13T20:00:00Z"), 5
     )
-    await _feed_meters(pvforecast_instance, {"pv_common_a_emr": meter_a, "pv_common_b_emr": meter_b})
+    await _feed_meters(
+        pvforecast_instance, {"pv_common_a_emr": meter_a, "pv_common_b_emr": meter_b}
+    )
 
     calibration = await _fit(pvforecast_instance, frame)
 
@@ -1423,9 +1421,7 @@ async def test_pv_meter_window_skips_readings_that_vanish_between_scans(
     frame = await pvforecast_instance._forecast_frame(synthetic_openmeteo(), calibrate=False)
     meter = _unaligned_meter_series(frame, 0.8, to_datetime("2025-06-09T00:04:50Z"), START, 5)
     await _feed_meters(pvforecast_instance, {"pv_vanishing_emr": meter})
-    monkeypatch.setattr(
-        type(get_measurement()), "keys_last_datetime", AsyncMock(return_value={})
-    )
+    monkeypatch.setattr(type(get_measurement()), "keys_last_datetime", AsyncMock(return_value={}))
 
     assert await pvforecast_instance._pv_measurement_window() is None
 
@@ -1661,9 +1657,7 @@ class TestSharedMeterGrids:
         raw = await pv._forecast_frame(data, calibrate=False)
         np.testing.assert_array_equal(result["ac_power"], raw["ac_power"])
 
-    @pytest.mark.parametrize(
-        ("older", "recent", "reads"), [(15, 60, 1), (60, 15, 1), (60, 60, 0)]
-    )
+    @pytest.mark.parametrize(("older", "recent", "reads"), [(15, 60, 1), (60, 15, 1), (60, 60, 0)])
     async def test_model_only_covers_quarters(
         self, pvforecast_instance: PVForecastAkkudoktorLocal, older: int, recent: int, reads: int
     ) -> None:

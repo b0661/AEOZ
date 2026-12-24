@@ -25,7 +25,14 @@ def test_mypy_entry_points(tmp_path: Path, is_finalize: bool) -> None:
     if shutil.which("uv") is None or shutil.which("make") is None:
         pytest.skip("Typing entry point integration requires uv and make on PATH.")
 
-    for name in ("Makefile", "pyproject.toml", "uv.lock", ".python-version", "README.md", "LICENSE"):
+    for name in (
+        "Makefile",
+        "pyproject.toml",
+        "uv.lock",
+        ".python-version",
+        "README.md",
+        "LICENSE",
+    ):
         shutil.copy2(PROJECT_ROOT / name, tmp_path / name)
     version_module = tmp_path / "src/aeoz/core/version.py"
     version_module.parent.mkdir(parents=True)
@@ -107,7 +114,9 @@ def test_mypy_entry_points(tmp_path: Path, is_finalize: bool) -> None:
         result = run(command)
         output = result.stdout + result.stderr
         assert result.returncode != 0, output
-        diagnostics = sorted(line for line in output.splitlines() if re.search(r":\d+: error:", line))
+        diagnostics = sorted(
+            line for line in output.splitlines() if re.search(r":\d+: error:", line)
+        )
         assert len(diagnostics) == 2, output
         assert all("[assignment]" in line for line in diagnostics), output
         assert any('variable has type "BaseModel"' in line for line in diagnostics), output

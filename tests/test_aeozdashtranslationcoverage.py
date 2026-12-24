@@ -260,11 +260,19 @@ class TestReadUploadedCatalogue:
 
 class TestBuildCatalogue:
     def test_entered_texts_replace_the_packaged_ones(self, catalogues: Path) -> None:
-        catalog = _parse(build_catalogue("fr", {2: ("Annuler",), 3: ("{n} élément", "{n} éléments", "{n} d'éléments")}, set()))
+        catalog = _parse(
+            build_catalogue(
+                "fr", {2: ("Annuler",), 3: ("{n} élément", "{n} éléments", "{n} d'éléments")}, set()
+            )
+        )
 
         assert _entry(catalog, "Save").string == "Enregistrer"  # not in the form: packaged
         assert _entry(catalog, "Cancel").string == "Annuler"
-        assert _entry(catalog, "{n} item").string == ("{n} élément", "{n} éléments", "{n} d'éléments")
+        assert _entry(catalog, "{n} item").string == (
+            "{n} élément",
+            "{n} éléments",
+            "{n} d'éléments",
+        )
         assert _entry(catalog, "Delete").fuzzy  # still the packaged guess
 
     def test_needs_check_and_cleared_texts(self, catalogues: Path) -> None:
@@ -318,7 +326,9 @@ class TestUserCatalogue:
 
     def test_save_keeps_only_changes(self, catalogues: Path) -> None:
         # "Save" as packaged, "Delete" confirmed, "Cancel" new, the plural left as it is
-        count = save_user_catalogue("fr", {0: ("Enregistrer",), 1: ("Effacer",), 2: ("Annuler",)}, set())
+        count = save_user_catalogue(
+            "fr", {0: ("Enregistrer",), 1: ("Effacer",), 2: ("Annuler",)}, set()
+        )
 
         user = read_user_catalogue("fr")
         assert count == 2 and user is not None
@@ -391,7 +401,11 @@ class TestUserCatalogue:
     def test_concurrent_saves_keep_each_others_texts(self, catalogues: Path) -> None:
         texts = [(0, "Sauver"), (1, "Supprimer"), (2, "Annuler")] * 4
         with ThreadPoolExecutor(max_workers=6) as pool:
-            list(pool.map(lambda item: save_user_catalogue("fr", {item[0]: (item[1],)}, set()), texts))
+            list(
+                pool.map(
+                    lambda item: save_user_catalogue("fr", {item[0]: (item[1],)}, set()), texts
+                )
+            )
 
         user = read_user_catalogue("fr")
         assert user is not None

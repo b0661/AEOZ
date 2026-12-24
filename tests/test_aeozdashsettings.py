@@ -138,11 +138,19 @@ class TestPlanSettings:
                 {"battery1_soc_factor": "#00FF00", "load": "#ABCDEF"},
             ),
             ({"action": "reset", "renderer": "battery1_soc_factor"}, "color", {}),
-            ({"action": "visible", "renderer": "load", "load-visible": "true"}, "visible", {"load": True}),
+            (
+                {"action": "visible", "renderer": "load", "load-visible": "true"},
+                "visible",
+                {"load": True},
+            ),
             ({"action": "visible", "renderer": "load"}, "visible", {"load": False}),
             ({"action": "style", "renderer": "load", "style": "bar"}, "style", {"load": "bar"}),
             ({"action": "width", "renderer": "load", "width": "3"}, "width", {"load": 3}),
-            ({"action": "dash", "renderer": "load", "dash": "dotted"}, "line_dash", {"load": "dotted"}),
+            (
+                {"action": "dash", "renderer": "load", "dash": "dotted"},
+                "line_dash",
+                {"load": "dotted"},
+            ),
             (
                 {"action": "alias", "renderer": "load", "alias": "  House   load\x00 "},
                 "alias",
@@ -176,7 +184,12 @@ class TestPlanSettings:
         transport, _, _ = _plan_transport(_health(GENERATED_AT))
         aeoz = AeozClient("127.0.0.1", 8603, transport)
 
-        to_xml(plan.Plan(aeoz, {"category": "plan_option", "option": "plan_table_open", "plan_table_open": "true"}))
+        to_xml(
+            plan.Plan(
+                aeoz,
+                {"category": "plan_option", "option": "plan_table_open", "plan_table_open": "true"},
+            )
+        )
 
         assert plan.plan_settings().plan_table_open is True
         assert all(call.args[0] == "GET" for call in transport.request.call_args_list)

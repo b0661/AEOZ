@@ -58,12 +58,18 @@ def aeoz(
 class TestAeozClientAddress:
     def test_base_url(self) -> None:
         aeoz = AeozClient("192.168.1.2", "8603")
-        assert (aeoz.host, aeoz.port, aeoz.base_url) == ("192.168.1.2", 8603, "http://192.168.1.2:8603")
+        assert (aeoz.host, aeoz.port, aeoz.base_url) == (
+            "192.168.1.2",
+            8603,
+            "http://192.168.1.2:8603",
+        )
 
     def test_requests_go_to_the_address_with_a_timeout(self) -> None:
         aeoz, transport = client_answering(answer(200, {"status": "alive"}))
         aeoz.health()
-        transport.request.assert_called_once_with("GET", "http://localhost:8603/v1/health", timeout=10)
+        transport.request.assert_called_once_with(
+            "GET", "http://localhost:8603/v1/health", timeout=10
+        )
 
     def test_database_vacuum_waits_longer(self) -> None:
         aeoz, transport = client_answering(answer(200, {}))
@@ -92,7 +98,11 @@ class TestAeozClientErrors:
         "body, text, detail",
         [
             ({"detail": "No such key"}, "", "No such key"),
-            ({"detail": [{"msg": "Field required"}, {"msg": "Not a number"}]}, "", "Field required; Not a number"),
+            (
+                {"detail": [{"msg": "Field required"}, {"msg": "Not a number"}]},
+                "",
+                "Field required; Not a number",
+            ),
             ({"title": "Internal Server Error"}, "", "Internal Server Error"),
             (None, "Bad Gateway", "Bad Gateway"),
         ],
@@ -161,7 +171,10 @@ class TestAeozClientConfiguration:
         before = client.config_value("general.latitude")
         config = client.change_config("general.latitude", lambda current: current + 1)
         assert config.general is not None and config.general.latitude == before + 1
-        assert calls[-2:] == [("get", "/v1/config/general/latitude"), ("put", "/v1/config/general/latitude")]
+        assert calls[-2:] == [
+            ("get", "/v1/config/general/latitude"),
+            ("put", "/v1/config/general/latitude"),
+        ]
 
     def test_change_config_changed_meanwhile(self, aeoz) -> None:
         client, _ = aeoz
@@ -205,7 +218,10 @@ class TestAeozClientConfiguration:
             answer(200, {"general": {"config_file_path": "/data/EOS.config.json"}})
         )
         assert aeoz.save_config_file() == "/data/EOS.config.json"
-        assert transport.request.call_args.args[:2] == ("PUT", "http://localhost:8603/v1/config/file")
+        assert transport.request.call_args.args[:2] == (
+            "PUT",
+            "http://localhost:8603/v1/config/file",
+        )
 
     @pytest.mark.parametrize("body", [{"general": {}}, {}, []])
     def test_save_config_file_without_file(self, body: Any) -> None:
@@ -223,7 +239,10 @@ class TestAeozClientConfiguration:
     def test_revert(self) -> None:
         aeoz, transport = client_answering(answer(200, {"general": {}}))
         assert isinstance(aeoz.revert_config("2026-12-21"), SettingsEOS)
-        assert transport.request.call_args.args[:2] == ("PUT", "http://localhost:8603/v1/config/revert")
+        assert transport.request.call_args.args[:2] == (
+            "PUT",
+            "http://localhost:8603/v1/config/revert",
+        )
         assert transport.request.call_args.kwargs["params"] == {"backup_id": "2026-12-21"}
 
 
@@ -285,7 +304,9 @@ class TestAeozClientControl:
         picture.content = b"png"
         aeoz, transport = client_answering(picture)
         assert aeoz.controller_type_picture("sma:energy-meter") == (b"png", "image/png")
-        assert transport.request.call_args.args[1].endswith("/v1/control/types/sma%3Aenergy-meter/image")
+        assert transport.request.call_args.args[1].endswith(
+            "/v1/control/types/sma%3Aenergy-meter/image"
+        )
 
     @pytest.mark.parametrize(
         "result", [answer(404, {"detail": "No picture"}), requests.exceptions.ConnectionError("x")]
@@ -342,7 +363,8 @@ class SnapshotTransport:
             return answer(500, {"detail": "boom"})
         if path == "/v1/health":
             return answer(
-                200, {"status": "alive", "energy-management": {"last_run_datetime": self.runs.pop(0)}}
+                200,
+                {"status": "alive", "energy-management": {"last_run_datetime": self.runs.pop(0)}},
             )
         if path.startswith("/v1/config/"):
             return answer(200, {"general": {"latitude": 1.5}})
@@ -405,7 +427,9 @@ class TestAeozClientSnapshot:
     def test_an_error_names_the_part(self, path: str, part: str) -> None:
         transport = SnapshotTransport(RUN)
         transport.fail = path
-        with pytest.raises(AeozClientError, match=f"Can not retrieve the {part}: 500: boom") as info:
+        with pytest.raises(
+            AeozClientError, match=f"Can not retrieve the {part}: 500: boom"
+        ) as info:
             AeozClient("localhost", 8603, transport).snapshot()
         assert info.value.status_code == 500
 

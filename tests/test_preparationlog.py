@@ -55,7 +55,10 @@ class TestReportPreparationIssue:
         with collect_run_issues(_log()) as log:
             for _ in range(2):
                 report_preparation_issue(
-                    "ERROR", "prediction", "prediction.hours not set.", consequence="Using 48.",
+                    "ERROR",
+                    "prediction",
+                    "prediction.hours not set.",
+                    consequence="Using 48.",
                     log_prefix="GENETIC: ",
                 )
         assert [issue.message for issue in log.issues] == ["prediction.hours not set."]
@@ -108,7 +111,10 @@ class TestReportForecastCoverage:
         assert coverage.horizon_end == to_datetime("2026-12-09T06:00:00Z")
         assert coverage.available_until == coverage.horizon_end
         assert coverage.first_missing is None
-        assert (coverage.keys, coverage.provider) == (["pvforecast_ac_power"], "PVForecastAkkudoktor")
+        assert (coverage.keys, coverage.provider) == (
+            ["pvforecast_ac_power"],
+            "PVForecastAkkudoktor",
+        )
 
     def test_gap_at_the_end(self) -> None:
         # The series ends one slot before the control horizon does.
@@ -180,7 +186,13 @@ class TestReportForecastCoverage:
 
     def test_without_open_log_records_nothing(self) -> None:
         report_forecast_coverage(
-            "load", [], origin=ORIGIN, interval_seconds=3600, first=0, last=1, filled_slots=0,
+            "load",
+            [],
+            origin=ORIGIN,
+            interval_seconds=3600,
+            first=0,
+            last=1,
+            filled_slots=0,
             fallback=None,
         )
 

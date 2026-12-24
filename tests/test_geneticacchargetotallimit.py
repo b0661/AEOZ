@@ -34,7 +34,9 @@ from aeoz.optimization.genetic.geneticrequest import (
 MAX_CHARGE_W = 5000
 
 
-def _build(limits_total: bool, max_ac_charge_power_w=None) -> tuple[GeneticInverter, GeneticBattery]:
+def _build(
+    limits_total: bool, max_ac_charge_power_w=None
+) -> tuple[GeneticInverter, GeneticBattery]:
     battery = GeneticBattery(
         GeneticBatteryRequest(
             device_id="battery1",

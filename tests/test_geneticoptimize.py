@@ -168,7 +168,9 @@ async def test_optimize(
     assert all(0 <= value <= 100 for value in result.ev_soc_per_hour)
 
     # Check the correct generic optimization solution is created
-    optimization_solution = await geneticconvert.optimization_solution(genetic_run_parameters(genetic_solution.request), genetic_solution)
+    optimization_solution = await geneticconvert.optimization_solution(
+        genetic_run_parameters(genetic_solution.request), genetic_solution
+    )
     dataframe = optimization_solution.solution.to_dataframe()
     assert len(dataframe) == expected_slots
     assert optimization_solution.valid_from == genetic_solution.start_solution_datetime
@@ -179,7 +181,9 @@ async def test_optimize(
     assert len(genetic_solution.discharge_allowed) == expected_slots
 
     # Check the correct generic energy management plan is created
-    plan = geneticconvert.energy_management_plan(genetic_run_parameters(genetic_solution.request), genetic_solution)
+    plan = geneticconvert.energy_management_plan(
+        genetic_run_parameters(genetic_solution.request), genetic_solution
+    )
     assert plan.valid_from == optimization_solution.valid_from
     assert plan.valid_until is None
     assert optimization_solution.valid_from is not None
@@ -190,7 +194,9 @@ async def test_optimize(
     )
 
     # Check visualization works
-    pdf = genetic_prepare_visualize(genetic_run_parameters(genetic_solution.request), genetic_solution)
+    pdf = genetic_prepare_visualize(
+        genetic_run_parameters(genetic_solution.request), genetic_solution
+    )
     assert pdf.startswith(b"%PDF-")
 
     reader = PdfReader(BytesIO(pdf))
@@ -475,7 +481,9 @@ async def test_golden_output(
         f"golden_{case.stem}_result.json",
     )
 
-    optimization_solution = await geneticconvert.optimization_solution(genetic_run_parameters(solution.request), solution)
+    optimization_solution = await geneticconvert.optimization_solution(
+        genetic_run_parameters(solution.request), solution
+    )
     check_golden(
         mask_now(optimization_solution.model_dump(mode="json")),
         f"golden_{case.stem}_optimization_solution.json",

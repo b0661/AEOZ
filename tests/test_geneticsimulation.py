@@ -105,13 +105,15 @@ def genetic_simulation(config_eos) -> GeneticSimulation:
             initial_soc_percentage=80,
             min_soc_percentage=10,
         ).to_parameters(),
-        prediction_hours = config_eos.prediction.hours,
+        prediction_hours=config_eos.prediction.hours,
     )
     akku.reset()
 
     inverter = GeneticInverter(
-        GeneticInverterRequest(device_id="inverter1", max_power_wh=10000, battery_id=akku.parameters.device_id).to_parameters(),
-        battery = akku,
+        GeneticInverterRequest(
+            device_id="inverter1", max_power_wh=10000, battery_id=akku.parameters.device_id
+        ).to_parameters(),
+        battery=akku,
     )
 
     # Household device (currently not used, set to None)
@@ -122,8 +124,8 @@ def genetic_simulation(config_eos) -> GeneticSimulation:
             duration_h=2,
             time_windows=None,
         ).to_parameters(),
-        optimization_hours = config_eos.optimization.genetic.horizon_hours,
-        prediction_hours = config_eos.prediction.hours,
+        optimization_hours=config_eos.optimization.genetic.horizon_hours,
+        prediction_hours=config_eos.prediction.hours,
     )
 
     # Example initialization of electric car battery
@@ -131,7 +133,7 @@ def genetic_simulation(config_eos) -> GeneticSimulation:
         GeneticElectricVehicleRequest(
             device_id="ev1", capacity_wh=26400, initial_soc_percentage=10, min_soc_percentage=10
         ).to_parameters(),
-        prediction_hours = config_eos.prediction.hours,
+        prediction_hours=config_eos.prediction.hours,
     )
     eauto.set_charge_per_hour(np.full(config_eos.prediction.hours, 1))
 
@@ -295,15 +297,17 @@ def genetic_simulation(config_eos) -> GeneticSimulation:
     # Initialize the energy management system with the respective parameters
     simulation = GeneticSimulation()
     simulation.prepare(
-        GeneticEnergyManagementRequest.model_validate(dict(
-            pv_prognose_wh=pv_prognose_wh,
-            strompreis_euro_pro_wh=strompreis_euro_pro_wh,
-            einspeiseverguetung_euro_pro_wh=einspeiseverguetung_euro_pro_wh,
-            preis_euro_pro_wh_akku=preis_euro_pro_wh_akku,
-            gesamtlast=gesamtlast,
-        )).to_parameters(),
-        optimization_hours = config_eos.optimization.genetic.horizon_hours,
-        prediction_hours = config_eos.prediction.hours,
+        GeneticEnergyManagementRequest.model_validate(
+            dict(
+                pv_prognose_wh=pv_prognose_wh,
+                strompreis_euro_pro_wh=strompreis_euro_pro_wh,
+                einspeiseverguetung_euro_pro_wh=einspeiseverguetung_euro_pro_wh,
+                preis_euro_pro_wh_akku=preis_euro_pro_wh_akku,
+                gesamtlast=gesamtlast,
+            )
+        ).to_parameters(),
+        optimization_hours=config_eos.optimization.genetic.horizon_hours,
+        prediction_hours=config_eos.prediction.hours,
         inverter=inverter,
         ev=eauto,
         home_appliance=home_appliance,
@@ -399,15 +403,15 @@ def test_simulation(genetic_simulation):
     # Reprice the physical grid flows independently. The new direct-use
     # probability model changes the old aggregate monetary golden values.
     costs = np.dot(result["Netzbezug_Wh_pro_Stunde"], simulation.elect_price_hourly[start_hour:])
-    revenues = np.dot(result["Netzeinspeisung_Wh_pro_Stunde"], simulation.elect_revenue_per_hour_arr[start_hour:])
+    revenues = np.dot(
+        result["Netzeinspeisung_Wh_pro_Stunde"], simulation.elect_revenue_per_hour_arr[start_hour:]
+    )
     assert result["Gesamtkosten_Euro"] == pytest.approx(costs)
     assert result["Gesamteinnahmen_Euro"] == pytest.approx(revenues)
     assert result["Gesamtbilanz_Euro"] == pytest.approx(costs - revenues)
 
     # Check the losses
-    assert abs(result["Gesamt_Verluste"] - 1620.0) < 1e-5, (
-        "Total losses should be 1620.0 ."
-    )
+    assert abs(result["Gesamt_Verluste"] - 1620.0) < 1e-5, "Total losses should be 1620.0 ."
 
     # Check the values in 'akku_soc_pro_stunde'
     assert result["akku_soc_pro_stunde"][-1] == 98.0, (
@@ -457,7 +461,9 @@ def _profile_simulation(
         prediction_hours=hours,
     )
     inverter = GeneticInverter(
-        GeneticInverterRequest(device_id="inverter1", max_power_wh=10000, battery_id="battery1").to_parameters(),
+        GeneticInverterRequest(
+            device_id="inverter1", max_power_wh=10000, battery_id="battery1"
+        ).to_parameters(),
         battery=battery,
     )
     rng = np.random.default_rng(7)

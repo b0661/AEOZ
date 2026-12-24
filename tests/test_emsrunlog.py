@@ -488,11 +488,7 @@ def _unmarked_private_looking_settings() -> list[str]:
             nested = list(_models_in(field.annotation))
             pending.extend(nested)
             qualified = f"{model.__name__}.{name}"
-            if (
-                not nested
-                and _PRIVATE_LOOKING.search(name)
-                and qualified not in _PUBLIC_SETTINGS
-            ):
+            if not nested and _PRIVATE_LOOKING.search(name) and qualified not in _PUBLIC_SETTINGS:
                 found.append(qualified)
     return sorted(set(found))
 
@@ -555,6 +551,7 @@ _PRIVATE_TEXTS = (
     "11.1111",
     "holiday-private",
 )
+
 
 class TestConfigSnapshot:
     """The configuration a run log keeps: no private settings, no secrets."""

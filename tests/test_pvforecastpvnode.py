@@ -69,8 +69,10 @@ def test_extract_values_trusts_explicit_offset(pvforecast_instance):
 
 @pytest.mark.asyncio
 async def test_update_data_sets_ac_and_dc_power(pvforecast_instance):
-    with patch.object(pvforecast_instance, "_request_forecast", return_value=mock_v2_body()), \
-         patch.object(PVForecastPVNode, "update_value") as mock_update:
+    with (
+        patch.object(pvforecast_instance, "_request_forecast", return_value=mock_v2_body()),
+        patch.object(PVForecastPVNode, "update_value") as mock_update,
+    ):
         await pvforecast_instance._update_data()
 
         assert mock_update.call_count == 2
@@ -101,15 +103,19 @@ async def test_update_data_of_disabled_provider(pvforecast_instance, config_eos,
 
 @pytest.mark.asyncio
 async def test_update_data_skips_on_empty_forecast(pvforecast_instance):
-    with patch.object(pvforecast_instance, "_request_forecast", return_value={"values": []}), \
-         patch.object(PVForecastPVNode, "update_value") as mock_update:
+    with (
+        patch.object(pvforecast_instance, "_request_forecast", return_value={"values": []}),
+        patch.object(PVForecastPVNode, "update_value") as mock_update,
+    ):
         await pvforecast_instance._update_data()
         mock_update.assert_not_called()
 
 
 def test_request_forecast_uses_saved_site_get(pvforecast_instance):
     """site_id set -> GET /v2/forecast/{site_id} with Bearer auth."""
-    fake = type("R", (), {"raise_for_status": lambda self: None, "json": lambda self: {"values": []}})()
+    fake = type(
+        "R", (), {"raise_for_status": lambda self: None, "json": lambda self: {"values": []}}
+    )()
     with patch("requests.get", return_value=fake) as mock_get:
         pvforecast_instance._request_forecast(force_update=True)
         url = mock_get.call_args[0][0]
@@ -129,8 +135,12 @@ def test_request_forecast_inline_post_when_no_site(config_eos):
             },
         }
     )
-    pv = PVForecastPVNode(config=config_eos.load, start_datetime=pendulum.datetime(2025, 1, 1, tz="UTC"))
-    fake = type("R", (), {"raise_for_status": lambda self: None, "json": lambda self: {"values": []}})()
+    pv = PVForecastPVNode(
+        config=config_eos.load, start_datetime=pendulum.datetime(2025, 1, 1, tz="UTC")
+    )
+    fake = type(
+        "R", (), {"raise_for_status": lambda self: None, "json": lambda self: {"values": []}}
+    )()
     with patch("requests.post", return_value=fake) as mock_post:
         # force_update is consumed by the cache_in_file decorator at runtime
         # (same call convention as pvforecastakkudoktor.py).

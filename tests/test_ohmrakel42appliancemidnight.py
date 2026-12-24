@@ -231,7 +231,9 @@ class TestApplianceMidnight:
             assert result.subtract(microseconds=1).date() != local.date()
 
     @pytest.mark.parametrize(("timezone", "day", "after"), SKIPPED)
-    def test_a_window_opens_on_the_date_of_its_reference(self, timezone: str, day: str, after: str) -> None:
+    def test_a_window_opens_on_the_date_of_its_reference(
+        self, timezone: str, day: str, after: str
+    ) -> None:
         window = TimeWindow.model_validate({"start_time": "03:07", "duration": "23 hours"})
         opening = to_datetime(f"{day}T03:07:00", in_timezone=timezone).timestamp()
         for hour in ("00:15", "01:30", "12:00", "23:30"):
@@ -242,8 +244,7 @@ class TestApplianceMidnight:
 
     @pytest.mark.parametrize(("timezone", "day", "after"), SKIPPED)
     def test_the_search_finds_the_windows_around_the_skipped_hour(
-        self,
-        timezone: str, day: str, after: str
+        self, timezone: str, day: str, after: str
     ) -> None:
         settings = washer(("03:07", "23 hours"), ("20:00", "10 hours"), ("22:30", "6 hours"))
         model = ApplianceTimes(settings, 1.0, 24)
@@ -259,7 +260,9 @@ class TestApplianceMidnight:
         assert model.order_masks(start) == {0b110, 0b111}
 
     @pytest.mark.parametrize(("timezone", "day", "after"), SKIPPED)
-    def test_a_run_after_midnight_is_not_repeated(self, timezone: str, day: str, after: str) -> None:
+    def test_a_run_after_midnight_is_not_repeated(
+        self, timezone: str, day: str, after: str
+    ) -> None:
         """The run at 00:15 served cycle 0, whose window opened at 20:00 the day before."""
         now = to_datetime(f"{after}T03:00:00", in_timezone=timezone)
         settings = washer(("20:00", "10 hours"), ("10:00", "2 hours"))
@@ -283,8 +286,7 @@ class TestApplianceMidnight:
         ],
     )
     def test_the_day_of_a_run_that_ends_at_midnight(
-        self,
-        timezone: str, day: str, reported: bool, mode: str, seconds: int, left: int
+        self, timezone: str, day: str, reported: bool, mode: str, seconds: int, left: int
     ) -> None:
         now = start_of_day(to_datetime(f"{day}T12:00:00", in_timezone=timezone))
         end = now.add(seconds=seconds)
@@ -364,8 +366,7 @@ class TestApplianceMidnight:
 
     @pytest.mark.asyncio
     async def test_a_reported_run_does_not_rule_out_another_run_at_midnight(
-        self,
-        config_eos: Any, fake_measurement: Any
+        self, config_eos: Any, fake_measurement: Any
     ) -> None:
         """The run at 22:00 may have ended early, and another one ran from 23:00 to 1:00.
 

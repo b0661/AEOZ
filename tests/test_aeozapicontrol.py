@@ -200,9 +200,7 @@ class TestDiagnostics:
         self, client: TestClient, adapter: ControlAdapter
     ) -> None:
         log = adapter.diagnostic_logs["inverter1"] = ControlDiagnosticLog(capacity=10)
-        graph = DiagnosticGraph(
-            title="Grid", unit="W", kind="numeric", series=["readings.grid_w"]
-        )
+        graph = DiagnosticGraph(title="Grid", unit="W", kind="numeric", series=["readings.grid_w"])
         log.configure_series({"readings": ("grid_w", "pv_w")}, (graph,))
         log.record(entry("readings", grid_w=100.0, pv_w=200.0))
         view = client.get("/v1/control/inverter1/diagnostics").json()

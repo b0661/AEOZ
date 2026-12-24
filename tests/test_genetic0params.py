@@ -97,8 +97,8 @@ class TestGenetic0TariffCoverage:
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize("published_hours", [20, 24])
-    async def test_dvhub_tariff_short_of_the_control_horizon_is_carried_forward(self,
-        config_eos, published_hours, caplog
+    async def test_dvhub_tariff_short_of_the_control_horizon_is_carried_forward(
+        self, config_eos, published_hours, caplog
     ):
         config_eos.merge_settings_from_dict(
             {
@@ -168,7 +168,9 @@ class TestGenetic0MeasuredSOC:
             await measurement.delete_by_datetime(None, None)
 
     @pytest.mark.asyncio
-    async def test_soc_read_late_in_slot_beats_previous_reading(self, config_eos, isolated_measurement):
+    async def test_soc_read_late_in_slot_beats_previous_reading(
+        self, config_eos, isolated_measurement
+    ):
         config_eos.merge_settings_from_dict(
             {
                 "prediction": {"hours": 48},
@@ -180,9 +182,19 @@ class TestGenetic0MeasuredSOC:
                     "max_inverters": 1,
                     "max_home_appliances": 0,
                     "batteries": {
-                        "storage": {"profile_adjustment": {"nominal_capacity_wh": 2000, "max_charge_power_w": 1000}}
+                        "storage": {
+                            "profile_adjustment": {
+                                "nominal_capacity_wh": 2000,
+                                "max_charge_power_w": 1000,
+                            }
+                        }
                     },
-                    "inverters": {"inverter": {"battery_id": "storage", "profile_adjustment": {"nominal_power_w": 1000}}},
+                    "inverters": {
+                        "inverter": {
+                            "battery_id": "storage",
+                            "profile_adjustment": {"nominal_power_w": 1000},
+                        }
+                    },
                 },
             }
         )
@@ -229,9 +241,19 @@ class TestGenetic0MeasuredSOC:
                     "max_inverters": 1,
                     "max_home_appliances": 0,
                     "batteries": {
-                        "storage": {"profile_adjustment": {"nominal_capacity_wh": 2000, "max_charge_power_w": 1000}}
+                        "storage": {
+                            "profile_adjustment": {
+                                "nominal_capacity_wh": 2000,
+                                "max_charge_power_w": 1000,
+                            }
+                        }
                     },
-                    "inverters": {"inverter": {"battery_id": "storage", "profile_adjustment": {"nominal_power_w": 1000}}},
+                    "inverters": {
+                        "inverter": {
+                            "battery_id": "storage",
+                            "profile_adjustment": {"nominal_power_w": 1000},
+                        }
+                    },
                 },
             }
         )
@@ -265,7 +287,9 @@ class TestGenetic0MeasuredSOC:
         assert parameters.pv_battery.initial_soc_percentage == 42
 
     @pytest.mark.asyncio
-    async def test_older_missing_value_does_not_spoil_current_soc(self, config_eos, isolated_measurement):
+    async def test_older_missing_value_does_not_spoil_current_soc(
+        self, config_eos, isolated_measurement
+    ):
         config_eos.merge_settings_from_dict(
             {
                 "prediction": {"hours": 48},
@@ -277,9 +301,19 @@ class TestGenetic0MeasuredSOC:
                     "max_inverters": 1,
                     "max_home_appliances": 0,
                     "batteries": {
-                        "storage": {"profile_adjustment": {"nominal_capacity_wh": 2000, "max_charge_power_w": 1000}}
+                        "storage": {
+                            "profile_adjustment": {
+                                "nominal_capacity_wh": 2000,
+                                "max_charge_power_w": 1000,
+                            }
+                        }
                     },
-                    "inverters": {"inverter": {"battery_id": "storage", "profile_adjustment": {"nominal_power_w": 1000}}},
+                    "inverters": {
+                        "inverter": {
+                            "battery_id": "storage",
+                            "profile_adjustment": {"nominal_power_w": 1000},
+                        }
+                    },
                 },
             }
         )
@@ -417,9 +451,7 @@ class TestGenetic0DemoData:
         assert parameters.pv_battery.device_id == "storage"
         assert parameters.pv_battery.min_soc_percentage == 20
         assert parameters.pv_battery.capacity_wh == 8000
-        assert any(
-            "Battery 'storage'" in m and "nominal capacity 8000 Wh" in m for m in messages
-        )
+        assert any("Battery 'storage'" in m and "nominal capacity 8000 Wh" in m for m in messages)
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize(
@@ -436,7 +468,6 @@ class TestGenetic0DemoData:
         """No demo device replaces a configured device that cannot be prepared."""
         from loguru import logger
 
-
         config_eos.merge_settings_from_dict(
             {
                 "prediction": {"hours": 48},
@@ -447,9 +478,7 @@ class TestGenetic0DemoData:
                     "max_electric_vehicles": 1,
                     "max_inverters": 1,
                     "max_home_appliances": 0,
-                    "batteries": {
-                        "storage": {"profile_adjustment": {"nominal_capacity_wh": 5000}}
-                    },
+                    "batteries": {"storage": {"profile_adjustment": {"nominal_capacity_wh": 5000}}},
                     "electric_vehicles": {
                         "car": {"profile_adjustment": {"nominal_capacity_wh": 40000}}
                     },
@@ -463,6 +492,7 @@ class TestGenetic0DemoData:
             }
         )
         configured = config_eos.devices.model_dump(exclude_computed_fields=True)
+
         def broken(*args, **kwargs):
             raise RuntimeError("conversion failed")
 
@@ -514,9 +544,7 @@ class TestGenetic0DemoData:
                     "max_electric_vehicles": 0,
                     "max_inverters": 1,
                     "max_home_appliances": 0,
-                    "batteries": {
-                        "storage": {"profile_adjustment": {"nominal_capacity_wh": 5000}}
-                    },
+                    "batteries": {"storage": {"profile_adjustment": {"nominal_capacity_wh": 5000}}},
                     "inverters": {
                         "hybrid": {
                             "battery_id": "other",
@@ -543,7 +571,6 @@ class TestGenetic0DemoData:
             caplog.text
         )
 
-
     @pytest.mark.asyncio
     @pytest.mark.parametrize("price_known", [True, False])
     async def test_without_any_price_the_grid_does_not_charge(self, config_eos, price_known):
@@ -558,9 +585,7 @@ class TestGenetic0DemoData:
                     "max_electric_vehicles": 0,
                     "max_inverters": 1,
                     "max_home_appliances": 0,
-                    "batteries": {
-                        "storage": {"profile_adjustment": {"nominal_capacity_wh": 5000}}
-                    },
+                    "batteries": {"storage": {"profile_adjustment": {"nominal_capacity_wh": 5000}}},
                     "inverters": {
                         "hybrid": {
                             "battery_id": "storage",
@@ -824,9 +849,12 @@ class TestGenetic0AlwaysValid:
         assert ems.total_load == pytest.approx([3000.0 * 1000.0 / 8760.0] * 48)
         assert parameters.temperature_forecast is None
         # Nothing written back, no provider switched.
-        assert config_eos.model_dump(
-            include={"weather", "load", "pvforecast", "elecprice", "elecfee", "general"}
-        ) == providers_before
+        assert (
+            config_eos.model_dump(
+                include={"weather", "load", "pvforecast", "elecprice", "elecfee", "general"}
+            )
+            == providers_before
+        )
         assert prediction.update_data.await_count == 1  # no retries
         assert "using the stored predictions" in caplog.text
 
@@ -1045,7 +1073,9 @@ class TestGenetic0Fallbacks:
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize("failing_builds", [1, 2])
-    async def test_invalid_parameters_fall_back(self, config_eos, monkeypatch, errors, failing_builds):
+    async def test_invalid_parameters_fall_back(
+        self, config_eos, monkeypatch, errors, failing_builds
+    ):
         TestGenetic0AlwaysValid()._configure(config_eos)
         prediction = Mock(
             update_data=AsyncMock(),

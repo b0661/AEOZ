@@ -52,7 +52,9 @@ class TestServerMarker:
     def test_other_tests_are_left_alone(self) -> None:
         assert marks_after_marking("config_eos", "tmp_path") == {}
 
-    def test_marking_runs_before_other_collection_hooks(self, request: pytest.FixtureRequest) -> None:
+    def test_marking_runs_before_other_collection_hooks(
+        self, request: pytest.FixtureRequest
+    ) -> None:
         """pytest-xdist reads the group in its own hook, which must run after the marking.
 
         pluggy calls the plain hook implementations from the end of this list. The marking

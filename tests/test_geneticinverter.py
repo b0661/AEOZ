@@ -149,17 +149,15 @@ def test_probabilistic_bypass_conserves_energy_without_battery():
 
     generation = 600.0
     consumption = 200.0
-    grid_export, grid_import, losses, self_consumption = (
-        inverter_without_battery.process_energy(generation, consumption, hour=0)
+    grid_export, grid_import, losses, self_consumption = inverter_without_battery.process_energy(
+        generation, consumption, hour=0
     )
 
     assert self_consumption == pytest.approx(150.0)
     assert grid_import == pytest.approx(50.0)
     assert grid_export == pytest.approx(450.0)
     assert losses == 0.0
-    assert generation + grid_import == pytest.approx(
-        consumption + grid_export + losses
-    )
+    assert generation + grid_import == pytest.approx(consumption + grid_export + losses)
 
 
 def test_probabilistic_bypass_conserves_energy_on_quarter_hour_grid():
@@ -176,8 +174,8 @@ def test_probabilistic_bypass_conserves_energy_on_quarter_hour_grid():
 
     generation = 300.0  # 1200 W over 15 minutes
     consumption = 200.0  # 800 W over 15 minutes
-    grid_export, grid_import, losses, self_consumption = (
-        inverter_without_battery.process_energy(generation, consumption, hour=0)
+    grid_export, grid_import, losses, self_consumption = inverter_without_battery.process_energy(
+        generation, consumption, hour=0
     )
 
     predictor.calculate_expected_direct_consumption.assert_called_once_with(800.0, 1200.0)
@@ -185,9 +183,7 @@ def test_probabilistic_bypass_conserves_energy_on_quarter_hour_grid():
     assert grid_import == pytest.approx(50.0)
     assert grid_export == pytest.approx(150.0)
     assert losses == 0.0
-    assert generation + grid_import == pytest.approx(
-        consumption + grid_export + losses
-    )
+    assert generation + grid_import == pytest.approx(consumption + grid_export + losses)
 
 
 def test_process_energy_generation_equals_consumption(inverter, mock_battery):

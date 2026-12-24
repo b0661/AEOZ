@@ -133,7 +133,10 @@ class TestDaylightSaving:
         )
 
         # A repeated run gives the same plan; later changes of the input do not reach the task.
-        assert ohmrakel42_views(run_planning(await resolve())).solution.controls == views.solution.controls
+        assert (
+            ohmrakel42_views(run_planning(await resolve())).solution.controls
+            == views.solution.controls
+        )
         forecasts["total_load"][first + 1] = 999.0
         np.testing.assert_allclose(task.problem.load_wh, [30.0, 25.0, 25.0, 25.0])
 
@@ -346,7 +349,6 @@ class TestFirstSlot:
         last = task.grid.slot_start(2).timestamp()
         with pytest.raises(ValueError, match="washer is no whole number of runs"):
             appliance_starts_from_periods(task, 0, [(last, last + 3600)])
-
 
     @staticmethod
     async def charged_in_slot_0(

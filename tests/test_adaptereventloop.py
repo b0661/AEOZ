@@ -435,7 +435,9 @@ class TestHomeAssistantEntityIds:
 
         assert adapter.cached_homeassistant_entity_ids() == ["sensor.pv"]
         assert adapter._entity_ids_cache.entity_ids == ["sensor.pv"]
-        assert adapter._entity_ids_cache.expires_at == 1000.0 + homeassistant_module.ENTITY_IDS_TTL_S
+        assert (
+            adapter._entity_ids_cache.expires_at == 1000.0 + homeassistant_module.ENTITY_IDS_TTL_S
+        )
         clock[0] += homeassistant_module.ENTITY_IDS_TTL_S - 1
         assert adapter.cached_homeassistant_entity_ids() == ["sensor.pv"]
         assert answer.call_count == 1

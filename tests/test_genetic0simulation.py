@@ -29,14 +29,7 @@ def genetic0_simulation(config_eos) -> Genetic0Simulation:
     """Fixture to create an GENETIC2 simualtion instance with given test parameters."""
     # Assure configuration holds the correct values
     config_eos.merge_settings_from_dict(
-        {
-            "prediction": {
-                "hours": 48
-            },
-            "optimization": {
-                "hours": 24
-            }
-        }
+        {"prediction": {"hours": 48}, "optimization": {"hours": 24}}
     )
     assert config_eos.prediction.hours == 48
     assert config_eos.optimization.genetic0.horizon_hours == 24
@@ -49,13 +42,15 @@ def genetic0_simulation(config_eos) -> Genetic0Simulation:
             initial_soc_percentage=80,
             min_soc_percentage=10,
         ).to_parameters(),
-        prediction_hours = config_eos.prediction.hours,
+        prediction_hours=config_eos.prediction.hours,
     )
     akku.reset()
 
     inverter = Genetic0Inverter(
-        Genetic0InverterRequest(device_id="inverter1", max_power_wh=10000, battery_id=akku.parameters.device_id).to_parameters(),
-        battery = akku,
+        Genetic0InverterRequest(
+            device_id="inverter1", max_power_wh=10000, battery_id=akku.parameters.device_id
+        ).to_parameters(),
+        battery=akku,
     )
 
     # Household device (currently not used, set to None)
@@ -66,8 +61,8 @@ def genetic0_simulation(config_eos) -> Genetic0Simulation:
             duration_h=2,
             time_windows=None,
         ).to_parameters(48),
-        optimization_hours = config_eos.optimization.genetic0.horizon_hours,
-        prediction_hours = config_eos.prediction.hours,
+        optimization_hours=config_eos.optimization.genetic0.horizon_hours,
+        prediction_hours=config_eos.prediction.hours,
     )
 
     # Example initialization of electric car battery
@@ -75,7 +70,7 @@ def genetic0_simulation(config_eos) -> Genetic0Simulation:
         Genetic0ElectricVehicleRequest(
             device_id="ev1", capacity_wh=26400, initial_soc_percentage=10, min_soc_percentage=10
         ).to_parameters(),
-        prediction_hours = config_eos.prediction.hours,
+        prediction_hours=config_eos.prediction.hours,
     )
     eauto.set_charge_per_hour(np.full(config_eos.prediction.hours, 1))
 
@@ -239,15 +234,17 @@ def genetic0_simulation(config_eos) -> Genetic0Simulation:
     # Initialize the energy management system with the respective parameters
     genetic0_simulation = Genetic0Simulation()
     genetic0_simulation.prepare(
-        Genetic0EnergyManagementRequest.model_validate(dict(
-            pv_prognose_wh=pv_prognose_wh,
-            strompreis_euro_pro_wh=strompreis_euro_pro_wh,
-            einspeiseverguetung_euro_pro_wh=einspeiseverguetung_euro_pro_wh,
-            preis_euro_pro_wh_akku=preis_euro_pro_wh_akku,
-            gesamtlast=gesamtlast,
-        )).to_parameters(),
-        optimization_hours = config_eos.optimization.genetic0.horizon_hours,
-        prediction_hours = config_eos.prediction.hours,
+        Genetic0EnergyManagementRequest.model_validate(
+            dict(
+                pv_prognose_wh=pv_prognose_wh,
+                strompreis_euro_pro_wh=strompreis_euro_pro_wh,
+                einspeiseverguetung_euro_pro_wh=einspeiseverguetung_euro_pro_wh,
+                preis_euro_pro_wh_akku=preis_euro_pro_wh_akku,
+                gesamtlast=gesamtlast,
+            )
+        ).to_parameters(),
+        optimization_hours=config_eos.optimization.genetic0.horizon_hours,
+        prediction_hours=config_eos.prediction.hours,
         inverter=inverter,
         ev=eauto,
         home_appliance=home_appliance,
@@ -266,19 +263,13 @@ def genetic0_simulation(config_eos) -> Genetic0Simulation:
 
     return genetic0_simulation
 
+
 @pytest.fixture
 def genetic0_simulation_2(config_eos) -> Genetic0Simulation:
     """Fixture to create an EnergyManagement instance with given test parameters."""
     # Assure configuration holds the correct values
     config_eos.merge_settings_from_dict(
-        {
-            "prediction": {
-                "hours": 48
-            },
-            "optimization": {
-                "hours": 24
-            }
-        }
+        {"prediction": {"hours": 48}, "optimization": {"hours": 24}}
     )
     assert config_eos.prediction.hours == 48
     assert config_eos.optimization.genetic0.horizon_hours == 24
@@ -291,13 +282,15 @@ def genetic0_simulation_2(config_eos) -> Genetic0Simulation:
             initial_soc_percentage=80,
             min_soc_percentage=10,
         ).to_parameters(),
-        prediction_hours = config_eos.prediction.hours,
+        prediction_hours=config_eos.prediction.hours,
     )
     akku.reset()
 
     inverter = Genetic0Inverter(
-        Genetic0InverterRequest(device_id="inverter1", max_power_wh=10000, battery_id=akku.parameters.device_id).to_parameters(),
-        battery = akku,
+        Genetic0InverterRequest(
+            device_id="inverter1", max_power_wh=10000, battery_id=akku.parameters.device_id
+        ).to_parameters(),
+        battery=akku,
     )
 
     # Household device (currently not used, set to None)
@@ -308,8 +301,8 @@ def genetic0_simulation_2(config_eos) -> Genetic0Simulation:
             duration_h=2,
             time_windows=None,
         ).to_parameters(48),
-        optimization_hours = config_eos.optimization.genetic0.horizon_hours,
-        prediction_hours = config_eos.prediction.hours,
+        optimization_hours=config_eos.optimization.genetic0.horizon_hours,
+        prediction_hours=config_eos.prediction.hours,
     )
 
     # Example initialization of electric car battery
@@ -317,7 +310,7 @@ def genetic0_simulation_2(config_eos) -> Genetic0Simulation:
         Genetic0ElectricVehicleRequest(
             device_id="ev1", capacity_wh=26400, initial_soc_percentage=10, min_soc_percentage=10
         ).to_parameters(),
-        prediction_hours = config_eos.prediction.hours,
+        prediction_hours=config_eos.prediction.hours,
     )
 
     # Parameters based on previous example data
@@ -387,15 +380,17 @@ def genetic0_simulation_2(config_eos) -> Genetic0Simulation:
     # Initialize the energy management system with the respective parameters
     simulation = Genetic0Simulation()
     simulation.prepare(
-        Genetic0EnergyManagementRequest.model_validate(dict(
-            pv_prognose_wh=pv_prognose_wh,
-            strompreis_euro_pro_wh=strompreis_euro_pro_wh,
-            einspeiseverguetung_euro_pro_wh=einspeiseverguetung_euro_pro_wh,
-            preis_euro_pro_wh_akku=preis_euro_pro_wh_akku,
-            gesamtlast=gesamtlast,
-        )).to_parameters(),
-        optimization_hours = config_eos.optimization.genetic0.horizon_hours,
-        prediction_hours = config_eos.prediction.hours,
+        Genetic0EnergyManagementRequest.model_validate(
+            dict(
+                pv_prognose_wh=pv_prognose_wh,
+                strompreis_euro_pro_wh=strompreis_euro_pro_wh,
+                einspeiseverguetung_euro_pro_wh=einspeiseverguetung_euro_pro_wh,
+                preis_euro_pro_wh_akku=preis_euro_pro_wh_akku,
+                gesamtlast=gesamtlast,
+            )
+        ).to_parameters(),
+        optimization_hours=config_eos.optimization.genetic0.horizon_hours,
+        prediction_hours=config_eos.prediction.hours,
         inverter=inverter,
         ev=eauto,
         home_appliance=home_appliance,
@@ -498,9 +493,7 @@ def test_genetic0simulation(genetic0_simulation):
     )
 
     # Check the losses
-    assert abs(result["Gesamt_Verluste"] - 1620.0) < 1e-5, (
-        "Total losses should be 1620.0 ."
-    )
+    assert abs(result["Gesamt_Verluste"] - 1620.0) < 1e-5, "Total losses should be 1620.0 ."
 
     # Check the values in 'akku_soc_pro_stunde'
     assert result["akku_soc_pro_stunde"][-1] == 98.0, (
@@ -527,7 +520,6 @@ def test_genetic0simulation(genetic0_simulation):
     ), "The sum of 'Home_appliance_wh_per_hour' should be 2000."
 
     print("All tests passed successfully.")
-
 
 
 def test_genetic0simulation_2(genetic0_simulation_2):
@@ -648,10 +640,13 @@ def test_reset(genetic0_simulation_2):
     """Test the reset method of EnergyManagement."""
     simulation = genetic0_simulation_2
     simulation.reset()
-    assert simulation.ev.current_soc_percentage() == simulation.ev.parameters.initial_soc_percentage, "EV SOC should be reset to initial value"
-    assert simulation.battery.current_soc_percentage() == simulation.battery.parameters.initial_soc_percentage, (
-        "Battery SOC should be reset to initial value"
-    )
+    assert (
+        simulation.ev.current_soc_percentage() == simulation.ev.parameters.initial_soc_percentage
+    ), "EV SOC should be reset to initial value"
+    assert (
+        simulation.battery.current_soc_percentage()
+        == simulation.battery.parameters.initial_soc_percentage
+    ), "Battery SOC should be reset to initial value"
 
 
 def test_without_inverter_the_grid_supplies_the_whole_load():

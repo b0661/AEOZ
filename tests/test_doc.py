@@ -28,8 +28,7 @@ def _normalize_development_version(version: str) -> str:
 def _comparable_openapi_spec(spec: dict) -> dict:
     """Normalize only info.version; preserve the rest of the schema verbatim."""
     return spec | {
-        "info": spec["info"]
-        | {"version": _normalize_development_version(spec["info"]["version"])}
+        "info": spec["info"] | {"version": _normalize_development_version(spec["info"]["version"])}
     }
 
 
@@ -62,9 +61,9 @@ def test_openapi_markdown_version_comparison():
     expected = "# EOS\n\n**Version**: `v0.3.0.dev123`\n\n## Endpoint A\n"
     actual = expected.replace("dev123", "dev456")
     assert _comparable_openapi_md(actual) == _comparable_openapi_md(expected)
-    assert _comparable_openapi_md(actual.replace("Endpoint A", "Endpoint B")) != _comparable_openapi_md(
-        expected
-    )
+    assert _comparable_openapi_md(
+        actual.replace("Endpoint A", "Endpoint B")
+    ) != _comparable_openapi_md(expected)
     assert _comparable_openapi_md(actual.replace("v0.3.0", "v0.4.0")) != _comparable_openapi_md(
         expected
     )
@@ -79,7 +78,9 @@ def test_config_documentation_requires_a_timezone_name(
     monkeypatch.syspath_prepend(str(DIR_PROJECT_ROOT))
     from scripts import generate_config_md
 
-    monkeypatch.setattr(generate_config_md, "to_datetime", lambda: SimpleNamespace(timezone_name=None))
+    monkeypatch.setattr(
+        generate_config_md, "to_datetime", lambda: SimpleNamespace(timezone_name=None)
+    )
     output = tmp_path / "config.md"
     with pytest.raises(RuntimeError, match="Documentation generation requires a timezone name"):
         generate_config_md.write_to_file(output, "Configuration documentation")
@@ -105,7 +106,6 @@ class TestGenerateConfigTableMd:
         assert "| start_time | `Time`" in markdown
         assert "| duration | `Duration`" in markdown
 
-
     def test_config_tables_of_settings_in_a_dict(self, monkeypatch):
         """Settings in a dict, e.g. the device controllers, get a table with markers and example."""
         from aeoz.adapter.control import ControlAdapterCommonSettings
@@ -120,7 +120,11 @@ class TestGenerateConfigTableMd:
         monkeypatch.setattr(generate_config_md, "documented_types", set())
         monkeypatch.setattr(generate_config_md, "undocumented_types", {})
         markdown = generate_config_md.generate_config_table_md(
-            ControlAdapterCommonSettings, ["adapter", "control"], "", toplevel=True, extra_config=True
+            ControlAdapterCommonSettings,
+            ["adapter", "control"],
+            "",
+            toplevel=True,
+            extra_config=True,
         )
 
         for settings_class in (SmaStpeSettings, SmaPvCurtailmentSettings):
@@ -130,7 +134,6 @@ class TestGenerateConfigTableMd:
         assert ":::{table} adapter::control::controllers::{key}" in markdown
         # The discriminator has no example: its only Literal value is used.
         assert '"controller_type": "sma:sunny-tripower-smart-energy"' in markdown
-
 
     def test_config_table_without_valid_example(self, monkeypatch):
         """A nested settings class whose examples do not validate gets its table, no example."""
@@ -184,7 +187,7 @@ class TestGenerateConfigTableMd:
 @pytest.mark.skipif(GITHUB_ACTIONS == "true", reason="Skipped on GitHub Actions - TODO!")
 def test_openapi_spec_current(config_eos, set_other_timezone):
     """Verify the openapi spec hasn´t changed."""
-    set_other_timezone("UTC") # CI runs on UTC
+    set_other_timezone("UTC")  # CI runs on UTC
 
     expected_spec_path = DIR_PROJECT_ROOT / "openapi.json"
     new_spec_path = DIR_TESTDATA / "openapi-new.json"
@@ -222,7 +225,7 @@ def test_openapi_spec_current(config_eos, set_other_timezone):
 @pytest.mark.skipif(GITHUB_ACTIONS == "true", reason="Skipped on GitHub Actions - TODO!")
 def test_openapi_md_current(config_eos, set_other_timezone):
     """Verify the generated openapi markdown hasn´t changed."""
-    set_other_timezone("UTC") # CI runs on UTC
+    set_other_timezone("UTC")  # CI runs on UTC
 
     expected_spec_md_path = DIR_PROJECT_ROOT / "docs" / "_generated" / "openapi.md"
     new_spec_md_path = DIR_TESTDATA / "openapi-new.md"
@@ -254,7 +257,7 @@ def test_openapi_md_current(config_eos, set_other_timezone):
 @pytest.mark.skipif(GITHUB_ACTIONS == "true", reason="Skipped on GitHub Actions - TODO!")
 def test_config_md_current(config_eos, set_other_timezone):
     """Verify the generated configuration markdown hasn´t changed."""
-    set_other_timezone("UTC") # CI runs on UTC
+    set_other_timezone("UTC")  # CI runs on UTC
 
     assert DIR_DOCS_GENERATED.exists()
 
@@ -276,8 +279,14 @@ def test_config_md_current(config_eos, set_other_timezone):
         field_names = sorted(config_eos.__class__.model_fields.keys())
 
         # Create the file paths
-        expected = [ DIR_DOCS_GENERATED / "config.md", DIR_DOCS_GENERATED / "configexample.md", ]
-        tested = [ DIR_TEST_GENERATED / "config.md", DIR_TEST_GENERATED / "configexample.md", ]
+        expected = [
+            DIR_DOCS_GENERATED / "config.md",
+            DIR_DOCS_GENERATED / "configexample.md",
+        ]
+        tested = [
+            DIR_TEST_GENERATED / "config.md",
+            DIR_TEST_GENERATED / "configexample.md",
+        ]
         for field_name in field_names:
             file_name = f"config{field_name.lower()}.md"
             expected.append(DIR_DOCS_GENERATED / file_name)

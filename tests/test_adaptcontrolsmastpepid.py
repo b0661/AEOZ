@@ -110,9 +110,10 @@ class TestChargeRateTables:
 
     def test_charge_rate_is_never_higher_from_80_percent_soc(self) -> None:
         for temperature in (t / 2 for t in range(0, 121)):
-            assert _interpolate(temperature, _CHARGE_C_RATE_SOC_FROM_80) <= _interpolate(
-                temperature, _CHARGE_C_RATE_SOC_BELOW_80
-            ) + 1e-9
+            assert (
+                _interpolate(temperature, _CHARGE_C_RATE_SOC_FROM_80)
+                <= _interpolate(temperature, _CHARGE_C_RATE_SOC_BELOW_80) + 1e-9
+            )
 
 
 class TestChargePowerLimit:
@@ -710,7 +711,9 @@ def day(t: float) -> tuple[float, float]:
     return 3000.0, 500.0 if t < 400.0 else (2000.0 if t < 800.0 else 300.0)
 
 
-def settled_grid_w(trace: list[tuple[float, float, float]], start: float, end: float) -> list[float]:
+def settled_grid_w(
+    trace: list[tuple[float, float, float]], start: float, end: float
+) -> list[float]:
     return [grid_w for t, grid_w, _ in trace if start <= t < end]
 
 
@@ -740,16 +743,12 @@ class TestClosedLoop:
         means = {}
         for dt in (5.0, 2.0):
             trace = Plant(scenario).run(make_controller(), dt=dt, duration=1200.0)
-            means[dt] = [
-                sum(g := settled_grid_w(trace, a, b)) / len(g) for a, b in SETTLED_WINDOWS
-            ]
+            means[dt] = [sum(g := settled_grid_w(trace, a, b)) / len(g) for a, b in SETTLED_WINDOWS]
         for slow, fast in zip(means[5.0], means[2.0]):
             assert slow == pytest.approx(fast, abs=10.0)
 
     def test_without_bias_the_grid_power_settles_at_zero_while_discharging(self) -> None:
-        trace = Plant(night).run(
-            make_controller(discharge_bias_w=0.0), dt=5.0, duration=1200.0
-        )
+        trace = Plant(night).run(make_controller(discharge_bias_w=0.0), dt=5.0, duration=1200.0)
         for start, end in SETTLED_WINDOWS:
             grid = settled_grid_w(trace, start, end)
             assert abs(sum(grid) / len(grid)) < 5.0

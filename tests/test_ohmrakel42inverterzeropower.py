@@ -131,9 +131,7 @@ class TestSimulate:
     ) -> None:
         problem = site(powers, batteries, curve)
         plan = random_plan(problem, seed)
-        plan.vehicle_charge[:] = np.random.default_rng(seed).choice(
-            [0.0, 0.5, 1.0], problem.slots
-        )
+        plan.vehicle_charge[:] = np.random.default_rng(seed).choice([0.0, 0.5, 1.0], problem.slots)
         result = simulate(problem, plan)
         assert np.isfinite(result.total_balance_eur)
         assert np.max(np.abs(result.energy_balance_residual_wh)) <= 1e-9

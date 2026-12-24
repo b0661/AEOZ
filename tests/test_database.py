@@ -87,9 +87,7 @@ class TestDatabase:
         assert db.compression_level == 6
 
         assert db.storage_path == (
-            config_eos.general.data_folder_path
-            / "db"
-            / db._db.__class__.__name__.lower()
+            config_eos.general.data_folder_path / "db" / db._db.__class__.__name__.lower()
         )
 
         await db.close()
@@ -132,10 +130,7 @@ class TestDatabase:
 
         assert saved == len(records)
 
-        loaded = [
-            record
-            async for record in async_database_instance.iterate_records()
-        ]
+        loaded = [record async for record in async_database_instance.iterate_records()]
 
         assert len(loaded) == len(records)
 
@@ -225,10 +220,7 @@ class TestDatabase:
         for key in keys:
             await async_database_instance.save_records([(key, b"data")])
 
-        result_keys = [
-            k
-            async for k, _ in async_database_instance.iterate_records()
-        ]
+        result_keys = [k async for k, _ in async_database_instance.iterate_records()]
 
         assert result_keys == keys
 
@@ -242,19 +234,14 @@ class TestDatabase:
         for key in keys:
             await async_database_instance.save_records([(key, b"data")])
 
-        result_keys = [
-            k
-            async for k, _ in async_database_instance.iterate_records(reverse=True)
-        ]
+        result_keys = [k async for k, _ in async_database_instance.iterate_records(reverse=True)]
 
         assert result_keys == list(reversed(keys))
 
     async def test_reverse_iteration_with_bounds(self, async_database_instance):
         keys = [f"{i:03d}".encode() for i in range(10)]
 
-        await async_database_instance.save_records(
-            [(k, b"v") for k in keys]
-        )
+        await async_database_instance.save_records([(k, b"v") for k in keys])
 
         result = [
             k
@@ -273,10 +260,7 @@ class TestDatabase:
         ]
 
     async def test_empty_iteration(self, async_database_instance):
-        result = [
-            record
-            async for record in async_database_instance.iterate_records()
-        ]
+        result = [record async for record in async_database_instance.iterate_records()]
 
         assert result == []
 
@@ -300,10 +284,7 @@ class TestDatabase:
 
         await async_database_instance.flush()
 
-        loaded = [
-            record
-            async for record in async_database_instance.iterate_records()
-        ]
+        loaded = [record async for record in async_database_instance.iterate_records()]
 
         assert len(loaded) == 1
         assert loaded[0] == (key, b"test_data")
@@ -317,9 +298,7 @@ class TestDatabase:
         for i in range(10):
             key = f"2024-01-{i + 1:02d}T00:00:00+00:00".encode()
 
-            await async_database_instance.save_records(
-                [(key, b"data" * 100)]
-            )
+            await async_database_instance.save_records([(key, b"data" * 100)])
 
         stats = await async_database_instance.get_backend_stats()
 
@@ -338,9 +317,7 @@ class TestDatabase:
         assert result == b"metadata"
 
     async def test_metadata_excluded_from_count(self, async_database_instance):
-        await async_database_instance.save_records(
-            [(b"2024-01-01T00:00:00+00:00", b"data")]
-        )
+        await async_database_instance.save_records([(b"2024-01-01T00:00:00+00:00", b"data")])
 
         count = await async_database_instance.count_records()
 
@@ -357,29 +334,16 @@ class TestDatabase:
             namespace="b",
         )
 
-        records_a = [
-            r
-            async for r in async_database_instance.iterate_records(
-                namespace="a"
-            )
-        ]
+        records_a = [r async for r in async_database_instance.iterate_records(namespace="a")]
 
-        records_b = [
-            r
-            async for r in async_database_instance.iterate_records(
-                namespace="b"
-            )
-        ]
+        records_b = [r async for r in async_database_instance.iterate_records(namespace="b")]
 
         assert records_a == [(b"k1", b"ns1")]
         assert records_b == [(b"k1", b"ns2")]
 
     async def test_concurrent_writes(self, async_database_instance):
         async def writer(start: int):
-            records = [
-                (f"{i:08d}".encode(), b"data")
-                for i in range(start, start + 100)
-            ]
+            records = [(f"{i:08d}".encode(), b"data") for i in range(start, start + 100)]
 
             await async_database_instance.save_records(records)
 
@@ -396,18 +360,13 @@ class TestDatabase:
     async def test_concurrent_reads_and_writes(self, async_database_instance):
         async def writer():
             for i in range(100):
-                await async_database_instance.save_records(
-                    [(f"{i:08d}".encode(), b"data")]
-                )
+                await async_database_instance.save_records([(f"{i:08d}".encode(), b"data")])
 
         async def reader():
             total = 0
 
             for _ in range(20):
-                records = [
-                    r
-                    async for r in async_database_instance.iterate_records()
-                ]
+                records = [r async for r in async_database_instance.iterate_records()]
 
                 total += len(records)
 
@@ -435,16 +394,11 @@ class TestDatabase:
 
         await async_database_instance.save_records(records)
 
-        deleted = await async_database_instance.delete_records(
-            [b"k1", b"k3"]
-        )
+        deleted = await async_database_instance.delete_records([b"k1", b"k3"])
 
         assert deleted == 2
 
-        remaining = [
-            r
-            async for r in async_database_instance.iterate_records()
-        ]
+        remaining = [r async for r in async_database_instance.iterate_records()]
 
         assert remaining == [(b"k2", b"v2")]
 
@@ -461,9 +415,7 @@ class TestDatabase:
     async def test_count_with_bounds(self, async_database_instance):
         keys = [f"{i:03d}".encode() for i in range(10)]
 
-        await async_database_instance.save_records(
-            [(k, b"v") for k in keys]
-        )
+        await async_database_instance.save_records([(k, b"v") for k in keys])
 
         count = await async_database_instance.count_records(
             start_key=b"003",
@@ -488,7 +440,9 @@ class TestLMDBDatabase:
         try:
             backend.save_records([(b"before", b"sample")])
             with monkeypatch.context() as patch:
-                patch.setattr(backend, "close", Mock(side_effect=lmdb.DiskError("disk unavailable")))
+                patch.setattr(
+                    backend, "close", Mock(side_effect=lmdb.DiskError("disk unavailable"))
+                )
                 with pytest.raises(lmdb.DiskError, match="disk unavailable"):
                     backend.compact()
             assert backend.is_open
@@ -615,15 +569,9 @@ class TestLMDBDatabase:
             namespace="ns_b",
         )
 
-        ns_a = [
-            record
-            async for record in db.iterate_records(namespace="ns_a")
-        ]
+        ns_a = [record async for record in db.iterate_records(namespace="ns_a")]
 
-        ns_b = [
-            record
-            async for record in db.iterate_records(namespace="ns_b")
-        ]
+        ns_b = [record async for record in db.iterate_records(namespace="ns_b")]
 
         assert ns_a[0][1] == b"ns_a_data"
         assert ns_b[0][1] == b"ns_b_data"
@@ -655,10 +603,7 @@ class TestSQLiteDatabase:
 
         await db.save_records(records)
 
-        keys_to_delete = [
-            f"2024-01-{i + 1:02d}T00:00:00+00:00".encode()
-            for i in range(50)
-        ]
+        keys_to_delete = [f"2024-01-{i + 1:02d}T00:00:00+00:00".encode() for i in range(50)]
 
         await db.delete_records(keys_to_delete)
 
@@ -721,22 +666,18 @@ class TestSQLiteDatabase:
             namespace="ns_b",
         )
 
-        ns_a = [
-            record
-            async for record in db.iterate_records(namespace="ns_a")
-        ]
+        ns_a = [record async for record in db.iterate_records(namespace="ns_a")]
 
-        ns_b = [
-            record
-            async for record in db.iterate_records(namespace="ns_b")
-        ]
+        ns_b = [record async for record in db.iterate_records(namespace="ns_b")]
 
         assert ns_a[0][1] == b"ns_a_data"
         assert ns_b[0][1] == b"ns_b_data"
 
         await db.close()
 
+
 # Helpers
+
 
 async def _clear_sequence_state(sequence) -> None:
     """Clear runtime DB state without re-instantiating the singleton.
@@ -770,8 +711,10 @@ async def _reset_sequence_state(sequence) -> None:
 
 # Sample Data
 
+
 class SampleDataRecord(DataRecord):
     """Minimal DataRecord for testing."""
+
     temperature: float = Field(default=0.0)
     humidity: float = Field(default=0.0)
     pressure: float = Field(default=0.0)
@@ -779,6 +722,7 @@ class SampleDataRecord(DataRecord):
 
 class SampleDataSequence(DataSequence[SampleDataRecord]):
     """DataSequence subclass with database support."""
+
     records: list[SampleDataRecord] = Field(default_factory=list)
 
     @classmethod
@@ -791,6 +735,7 @@ class SampleDataSequence(DataSequence[SampleDataRecord]):
 
 class SampleDataProvider(DataProvider[SampleDataRecord]):
     """DataProvider subclass with database support."""
+
     records: list[SampleDataRecord] = Field(default_factory=list)
 
     @classmethod
@@ -811,6 +756,7 @@ class SampleDataProvider(DataProvider[SampleDataRecord]):
 
 
 # ==================== Integration Tests ====================
+
 
 @pytest.mark.asyncio
 class TestIntegration:
@@ -904,6 +850,7 @@ class TestIntegration:
 
 # ==================== Performance Tests ====================
 
+
 @pytest.mark.asyncio
 class TestPerformance:
     """Throughput benchmarks — not correctness tests."""
@@ -924,8 +871,7 @@ class TestPerformance:
                 )
             )
         insert_duration = time.perf_counter() - start
-        print(f"\nInserted {n} records in {insert_duration:.2f}s "
-              f"({n / insert_duration:.0f} rec/s)")
+        print(f"\nInserted {n} records in {insert_duration:.2f}s ({n / insert_duration:.0f} rec/s)")
 
         assert len(sequence.records) == n
 
@@ -934,8 +880,7 @@ class TestPerformance:
         save_duration = time.perf_counter() - start
 
         assert saved == n
-        print(f"Saved {n} records in {save_duration:.2f}s "
-              f"({n / save_duration:.0f} rec/s)")
+        print(f"Saved {n} records in {save_duration:.2f}s ({n / save_duration:.0f} rec/s)")
 
         await _reset_sequence_state(sequence)
 
@@ -944,8 +889,8 @@ class TestPerformance:
         load_duration = time.perf_counter() - start
 
         assert loaded == n
-        print(f"Loaded {n} records in {load_duration:.2f}s "
-              f"({n / load_duration:.0f} rec/s)")
+        print(f"Loaded {n} records in {load_duration:.2f}s ({n / load_duration:.0f} rec/s)")
+
 
 @pytest.mark.asyncio
 async def test_sqlite_bulk_operations_rollback_as_one_transaction(config_eos):

@@ -211,9 +211,7 @@ class TestWithoutCurve:
     def test_discharge_matches_legacy_formula(self):
         battery = _passthrough_battery()
         inverter = _make_inverter(None, battery=battery, dc_to_ac_efficiency=0.93)
-        grid_export, grid_import, losses, self_consumption = inverter.process_energy(
-            0.0, 100.0, 0
-        )
+        grid_export, grid_import, losses, self_consumption = inverter.process_energy(0.0, 100.0, 0)
         requested_dc = battery.discharge_energy.call_args[0][0]
         assert requested_dc == 100.0 / 0.93
         assert self_consumption == requested_dc * 0.93
@@ -232,9 +230,7 @@ class TestProcessEnergyWithCurve:
         battery = _passthrough_battery()
         inverter = _make_inverter(CURVE, max_power_wh=1000.0, battery=battery)
 
-        grid_export, grid_import, losses, self_consumption = inverter.process_energy(
-            0.0, 100.0, 0
-        )
+        grid_export, grid_import, losses, self_consumption = inverter.process_energy(0.0, 100.0, 0)
 
         efficiency = 0.80 + (0.05 / 0.15) * 0.10
         requested_dc = battery.discharge_energy.call_args[0][0]
@@ -491,7 +487,9 @@ def _real_battery(
     return battery
 
 
-def _real_inverter(battery: GeneticBattery, curve=None, slot_duration_h: float = 1.0, **kwargs) -> GeneticInverter:
+def _real_inverter(
+    battery: GeneticBattery, curve=None, slot_duration_h: float = 1.0, **kwargs
+) -> GeneticInverter:
     predictor = Mock()
     predictor.calculate_expected_direct_consumption.side_effect = min
     with patch(

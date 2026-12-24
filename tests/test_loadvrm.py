@@ -26,7 +26,7 @@ def load_vrm_instance(config_eos):
     }
     config_eos.merge_settings_from_dict(settings)
     # start_datetime initialize
-    start_dt = pendulum.datetime(2025, 1, 1, tz='Europe/Berlin')
+    start_dt = pendulum.datetime(2025, 1, 1, tz="Europe/Berlin")
 
     # create LoadVrm-instance with config and start_datetime
     lv = LoadVrm(config=config_eos.load, start_datetime=start_dt)
@@ -40,33 +40,46 @@ def mock_forecast_response():
         success=True,
         records=VrmForecastRecords(
             vrm_consumption_fc=[
-                (pendulum.datetime(2025, 1, 1, 0, 0, tz='Europe/Berlin').int_timestamp * 1000, 100.5),
-                (pendulum.datetime(2025, 1, 1, 1, 0, tz='Europe/Berlin').int_timestamp * 1000, 101.2)
+                (
+                    pendulum.datetime(2025, 1, 1, 0, 0, tz="Europe/Berlin").int_timestamp * 1000,
+                    100.5,
+                ),
+                (
+                    pendulum.datetime(2025, 1, 1, 1, 0, tz="Europe/Berlin").int_timestamp * 1000,
+                    101.2,
+                ),
             ],
-            solar_yield_forecast=[]
+            solar_yield_forecast=[],
         ),
-        totals={}
+        totals={},
     )
 
-class TestLoadVRM:
 
+class TestLoadVRM:
     @pytest.mark.asyncio
     async def test_update_data_calls_update_value(self, load_vrm_instance):
-        with patch.object(load_vrm_instance, "_request_forecast", return_value=mock_forecast_response()), \
-            patch.object(LoadVrm, "update_value") as mock_update:
-
+        with (
+            patch.object(
+                load_vrm_instance, "_request_forecast", return_value=mock_forecast_response()
+            ),
+            patch.object(LoadVrm, "update_value") as mock_update,
+        ):
             await load_vrm_instance._update_data()
 
             assert mock_update.call_count == 2
 
             expected_calls = [
                 call(
-                    pendulum.datetime(2025, 1, 1, 0, 0, 0, tz='Europe/Berlin'),
-                    {"loadforecast_power_w": 100.5,}
+                    pendulum.datetime(2025, 1, 1, 0, 0, 0, tz="Europe/Berlin"),
+                    {
+                        "loadforecast_power_w": 100.5,
+                    },
                 ),
                 call(
-                    pendulum.datetime(2025, 1, 1, 1, 0, 0, tz='Europe/Berlin'),
-                    {"loadforecast_power_w": 101.2,}
+                    pendulum.datetime(2025, 1, 1, 1, 0, 0, tz="Europe/Berlin"),
+                    {
+                        "loadforecast_power_w": 101.2,
+                    },
                 ),
             ]
 
@@ -104,12 +117,13 @@ class TestLoadVRM:
         empty_response = VrmForecastResponse(
             success=True,
             records=VrmForecastRecords(vrm_consumption_fc=[], solar_yield_forecast=[]),
-            totals={}
+            totals={},
         )
 
-        with patch.object(load_vrm_instance, "_request_forecast", return_value=empty_response), \
-            patch.object(LoadVrm, "update_value") as mock_update:
-
+        with (
+            patch.object(load_vrm_instance, "_request_forecast", return_value=empty_response),
+            patch.object(LoadVrm, "update_value") as mock_update,
+        ):
             await load_vrm_instance._update_data()
 
             mock_update.assert_not_called()

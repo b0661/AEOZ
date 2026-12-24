@@ -165,8 +165,7 @@ class TestChargePowerStep:
 
     @pytest.mark.parametrize(("limit_w", "charged_wh"), [(2300.0, 2100.0), (None, 1500.0)])
     def test_a_nearly_full_battery_falls_back_to_a_fine_step(
-        self,
-        limit_w: Optional[float], charged_wh: float
+        self, limit_w: Optional[float], charged_wh: float
     ) -> None:
         """2100 Wh are missing. Without a limit it falls back to the charge rates as before."""
         unit = battery(
@@ -215,7 +214,9 @@ class TestChargePowerStep:
         found = [DeviceSearch(problem, Objective(problem)).solve() for problem in (free, plain)]
         assert found[0].objective.total_eur == found[1].objective.total_eur
         for name in ("battery_grid_charge", "vehicle_charge", "battery_discharge_limit"):
-            np.testing.assert_array_equal(getattr(found[0].plan, name), getattr(found[1].plan, name))
+            np.testing.assert_array_equal(
+                getattr(found[0].plan, name), getattr(found[1].plan, name)
+            )
 
     def test_a_fine_level_of_the_last_plan_stays_valid(self) -> None:
         """Otherwise a level below the limit could be rounded up to one above it."""
@@ -225,7 +226,9 @@ class TestChargePowerStep:
         plan.vehicle_charge[0, 1] = 2300.0 / 11000.0
         assert check_plan(problem, plan) == []
         repaired = repair_plan(problem, plan)
-        np.testing.assert_allclose(repaired.battery_grid_charge, plan.battery_grid_charge, atol=1e-9)
+        np.testing.assert_allclose(
+            repaired.battery_grid_charge, plan.battery_grid_charge, atol=1e-9
+        )
         np.testing.assert_allclose(repaired.vehicle_charge, plan.vehicle_charge, atol=1e-9)
         assert len(check_plan(site(step_w=None), plan)) == 2
 

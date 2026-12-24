@@ -22,6 +22,7 @@ from aeoz.utils.datetimeutil import to_datetime, to_duration
 # Derived classes for testing
 # ---------------------------
 
+
 class DerivedConfig(SettingsBaseModel):
     env_var: Optional[int] = Field(default=None, description="Test config by environment var")
     instance_field: Optional[str] = Field(default=None, description="Test config by instance field")
@@ -165,9 +166,13 @@ class TestDataSequence:
 
     # Test cases
     @pytest.mark.parametrize("tz_name", ["UTC", "Europe/Berlin", "Atlantic/Canary"])
-    async def test_min_max_datetime_timezone_and_order(self, sequence, tz_name, monkeypatch, config_eos):
+    async def test_min_max_datetime_timezone_and_order(
+        self, sequence, tz_name, monkeypatch, config_eos
+    ):
         # Monkeypatch the read-only timezone property
-        monkeypatch.setattr(config_eos.general.__class__, "timezone", property(lambda self: tz_name))
+        monkeypatch.setattr(
+            config_eos.general.__class__, "timezone", property(lambda self: tz_name)
+        )
 
         # Create timezone-aware datetimes using the patched config
         dt_early = to_datetime("2024-01-01T00:00:00", in_timezone=config_eos.general.timezone)
@@ -213,7 +218,7 @@ class TestDataSequence:
         dt1 = to_datetime("2023-11-05", in_timezone="UTC")
         dt2 = to_datetime("2024-01-03", in_timezone="UTC")
         record1 = self.create_test_record(dt2, 0.8)
-        record2 = self.create_test_record(dt1, 0.9) # reversed date
+        record2 = self.create_test_record(dt1, 0.9)  # reversed date
         await sequence2.insert_by_datetime(record1)
         assert sequence2.records[2].date_time == dt2
         await sequence2.insert_by_datetime(record2)
@@ -245,9 +250,7 @@ class TestDataSequence:
         dt1 = to_datetime(datetime(2023, 11, 5))
         dt2 = to_datetime(datetime(2023, 11, 6))
 
-        series = pd.Series(
-            data=[0.8, 0.9], index=pd.to_datetime([dt1, dt2])
-        )
+        series = pd.Series(data=[0.8, 0.9], index=pd.to_datetime([dt1, dt2]))
         await sequence.key_from_series("data_value", series)
         assert len(sequence) == 2
 
@@ -314,12 +317,11 @@ class TestDataSequence:
         assert array[1] == 0.9  # Interpolated value
         assert array[2] == 1.0
 
-
     async def test_key_to_array_linear_interpolation_out_of_grid(self, sequence):
         """Test key_to_array with linear interpolation out of grid."""
         interval = to_duration("1 hour")
-        start_datetime= to_datetime("2023-11-06T00:30:00") # out of grid
-        end_datetime=to_datetime("2023-11-06T01:30:00") # out of grid
+        start_datetime = to_datetime("2023-11-06T00:30:00")  # out of grid
+        end_datetime = to_datetime("2023-11-06T01:30:00")  # out of grid
 
         record1_datetime = to_datetime("2023-11-06T00:00:00")
         record1 = self.create_test_record(record1_datetime, 1.0)
@@ -419,7 +421,7 @@ class TestDataSequence:
         await sequence.insert_by_datetime(record1)
         await sequence.insert_by_datetime(record2)
 
-        #assert sequence is None
+        # assert sequence is None
 
         array = await sequence.key_to_array(
             key="data_value",
@@ -672,9 +674,7 @@ class TestDataSequence:
             assert ts.minute % 15 == 0, (
                 f"Bucket at {ts} is not on a 15-min boundary (minute={ts.minute})"
             )
-            assert ts.second == 0, (
-                f"Bucket at {ts} has non-zero seconds ({ts.second})"
-            )
+            assert ts.second == 0, f"Bucket at {ts} has non-zero seconds ({ts.second})"
 
     async def test_key_to_array_align_true_1hour_buckets_on_the_hour(self, sequence):
         """align_to_interval=True with 1-hour interval produces on-the-hour timestamps."""
@@ -705,12 +705,8 @@ class TestDataSequence:
             freq="1h",
         )
         for ts in idx:
-            assert ts.minute == 0, (
-                f"Bucket at {ts} should be on the hour (minute={ts.minute})"
-            )
-            assert ts.second == 0, (
-                f"Bucket at {ts} has non-zero seconds ({ts.second})"
-            )
+            assert ts.minute == 0, f"Bucket at {ts} should be on the hour (minute={ts.minute})"
+            assert ts.second == 0, f"Bucket at {ts} has non-zero seconds ({ts.second})"
 
     async def test_key_to_array_align_true_when_start_already_on_boundary(self, sequence):
         """align_to_interval=True is a no-op when start_datetime is exactly on a boundary.
@@ -884,9 +880,7 @@ class TestDataSequence:
             assert ts.minute % 15 == 0, (
                 f"Compacted record at {ts} is not on a 15-min boundary (minute={ts.minute})"
             )
-            assert ts.second == 0, (
-                f"Compacted record at {ts} has non-zero seconds ({ts.second})"
-            )
+            assert ts.second == 0, f"Compacted record at {ts} has non-zero seconds ({ts.second})"
 
     async def test_delete_by_datetime_range(self, sequence):
         dt1 = to_datetime("2023-11-05")
@@ -1000,7 +994,9 @@ class TestDataSequence:
         r2 = self.create_test_record(datetime(2023, 11, 6), 1.0)
         await sequence.insert_by_datetime(r1)
         await sequence.insert_by_datetime(r2)
-        result = await sequence.key_to_value("data_value", datetime(2023, 11, 5, 12), time_window=to_duration("48 hours"))
+        result = await sequence.key_to_value(
+            "data_value", datetime(2023, 11, 5, 12), time_window=to_duration("48 hours")
+        )
         assert result == 1.0
 
     async def test_key_to_value_skips_nearer_record_without_the_key(self, sequence) -> None:
@@ -1136,8 +1132,11 @@ class TestDataSequence:
         filtered = await sequence.key_to_raw_series("data_value")
         assert filtered.tolist() == [100.0, 100.0]
         values = await bounded_forecast_array(
-            sequence, key="data_value", start_datetime=start,
-            end_datetime=start.add(hours=1), interval=to_duration(900),
+            sequence,
+            key="data_value",
+            start_datetime=start,
+            end_datetime=start.add(hours=1),
+            interval=to_duration(900),
         )
         assert values[[0, 2]].tolist() == [100.0, 100.0]
         assert np.isnan(values[[1, 3]]).all()

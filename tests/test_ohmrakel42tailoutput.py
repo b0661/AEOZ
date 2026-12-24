@@ -77,6 +77,8 @@ def report_of(outcome: PlanningOutcome) -> Ohmrakel42TerminalValueReport:
     report = ohmrakel42_views(outcome).solution.terminal_value
     assert report is not None
     return report
+
+
 def export_forecasts(*, profitable_control: bool = False) -> dict[str, list[float]]:
     """Use cheap, expensive and negative export prices in the tail, with no load."""
     tariffs = [0.0] * 48

@@ -19,9 +19,11 @@ REQUEST_TIMEOUT = 60
 
 ALLOWED_PREFIXES = [
     "/api/hassio_ingress/",
-    "http://", "https://",            # external URLs
-    "mailto:", "tel:",                # contact URLs
-    "#",                              # anchor links
+    "http://",
+    "https://",  # external URLs
+    "mailto:",
+    "tel:",  # contact URLs
+    "#",  # anchor links
 ]
 
 
@@ -37,6 +39,7 @@ WS_REGEX = re.compile(r'new\s+WebSocket\s*\(\s*[\'"]([^\'"]*)[\'"]')
 # -----------------------------------------------------
 # Core HTML parser
 # -----------------------------------------------------
+
 
 def scan_html_for_link_issues(html: str):
     soup = BeautifulSoup(html, "html.parser")
@@ -85,9 +88,21 @@ def scan_html_for_link_issues(html: str):
 # htmx 2 passed these attributes on to the elements within; htmx 4 does so only if the
 # attribute is marked as inherited (``hx-target-inherited``, metaCharacter "-").
 HTMX_INHERITABLE = (
-    "hx-target", "hx-swap", "hx-include", "hx-indicator", "hx-vals", "hx-confirm", "hx-headers",
-    "hx-sync", "hx-encoding", "hx-select", "hx-push-url", "hx-validate", "hx-params",
-    "hx-disabled-elt", "hx-ext",
+    "hx-target",
+    "hx-swap",
+    "hx-include",
+    "hx-indicator",
+    "hx-vals",
+    "hx-confirm",
+    "hx-headers",
+    "hx-sync",
+    "hx-encoding",
+    "hx-select",
+    "hx-push-url",
+    "hx-validate",
+    "hx-params",
+    "hx-disabled-elt",
+    "hx-ext",
 )
 # htmx 2 merged these attributes of all ancestors into the request, even if the element has its own.
 HTMX_MERGED = ("hx-vals", "hx-headers")
@@ -143,8 +158,6 @@ def collect_testable_routes(app):
 
 
 class TestAEOZdash:
-
-
     def _assert_server_alive(self, base_url: str, timeout: int):
         """Poll the /aeozdash/health endpoint until it's alive or timeout reached."""
         startup = False
@@ -196,21 +209,25 @@ class TestAEOZdash:
                 resp = requests.get(url, timeout=REQUEST_TIMEOUT)
                 resp.raise_for_status()
 
-                abs_issues, rel_up_issues, mixed_usage, ws_issues = scan_html_for_link_issues(resp.text)
+                abs_issues, rel_up_issues, mixed_usage, ws_issues = scan_html_for_link_issues(
+                    resp.text
+                )
 
-                #assert not abs_issues, (
+                # assert not abs_issues, (
                 #    f"Forbidden absolute paths detected on {path}:\n" +
                 #    "\n".join(abs_issues)
-                #)
+                # )
 
                 assert not rel_up_issues, (
-                    f"Relative paths navigating up (`../`) detected on {path}:\n" +
-                    "\n".join(rel_up_issues)
+                    f"Relative paths navigating up (`../`) detected on {path}:\n"
+                    + "\n".join(rel_up_issues)
                 )
 
                 assert not mixed_usage, f"Mixed absolute/relative linking detected on page {path}"
 
-                assert not ws_issues, f"Forbidden WebSocket paths detected on {path}:\n" + "\n".join(ws_issues)
+                assert not ws_issues, (
+                    f"Forbidden WebSocket paths detected on {path}:\n" + "\n".join(ws_issues)
+                )
 
     def test_no_implicit_htmx_inheritance(self, server_setup_for_class):
         """No page relies on htmx 2's implicit attribute inheritance (htmx 4 has none)."""
@@ -237,7 +254,9 @@ class TestAEOZdash:
             pages[f"/aeozdash/wizard?wizard_step={step.id}"] = response.text
 
         issues = {
-            path: found for path, html in pages.items() if (found := find_implicit_htmx_inheritance(html))
+            path: found
+            for path, html in pages.items()
+            if (found := find_implicit_htmx_inheritance(html))
         }
         assert issues == {}
 
@@ -248,11 +267,27 @@ class TestAEOZdash:
             ("/", "aeozdash/footer", "/aeozdash/footer"),
             ("/", "footer", "/aeozdash/footer"),
             ("/", "aeozdash/assets/logo.png", "/aeozdash/assets/logo.png"),
-            ("/api/hassio_ingress/TOKEN/", "/api/hassio_ingress/TOKEN/aeozdash/footer", "/api/hassio_ingress/TOKEN/aeozdash/footer"),
-            ("/api/hassio_ingress/TOKEN/", "/aeozdash/footer", "/api/hassio_ingress/TOKEN/aeozdash/footer"),
-            ("/api/hassio_ingress/TOKEN/", "aeozdash/footer", "/api/hassio_ingress/TOKEN/aeozdash/footer"),
+            (
+                "/api/hassio_ingress/TOKEN/",
+                "/api/hassio_ingress/TOKEN/aeozdash/footer",
+                "/api/hassio_ingress/TOKEN/aeozdash/footer",
+            ),
+            (
+                "/api/hassio_ingress/TOKEN/",
+                "/aeozdash/footer",
+                "/api/hassio_ingress/TOKEN/aeozdash/footer",
+            ),
+            (
+                "/api/hassio_ingress/TOKEN/",
+                "aeozdash/footer",
+                "/api/hassio_ingress/TOKEN/aeozdash/footer",
+            ),
             ("/api/hassio_ingress/TOKEN/", "footer", "/api/hassio_ingress/TOKEN/aeozdash/footer"),
-            ("/api/hassio_ingress/TOKEN/", "assets/logo.png", "/api/hassio_ingress/TOKEN/aeozdash/assets/logo.png"),
+            (
+                "/api/hassio_ingress/TOKEN/",
+                "assets/logo.png",
+                "/api/hassio_ingress/TOKEN/aeozdash/assets/logo.png",
+            ),
         ],
     )
     def test_request_url_for(self, root_path, path, expected):
@@ -263,7 +298,7 @@ class TestAEOZdash:
             path (str): Path passed to request_url_for().
             expected (str): Final produced path.
         """
-        result = request_url_for(path, root_path = root_path)
+        result = request_url_for(path, root_path=root_path)
         assert result == expected, (
             f"URL rewriting mismatch. "
             f"root_path={root_path}, path={path}, expected={expected}, got={result}"
@@ -272,7 +307,7 @@ class TestAEOZdash:
         # Test fallback to the root path of the current request
         token = context._request_root_path.set(root_path)
         try:
-            result = request_url_for(path, root_path = None)
+            result = request_url_for(path, root_path=None)
         finally:
             context._request_root_path.reset(token)
 

@@ -1,4 +1,5 @@
 """Test Module for logging Module."""
+
 import logging
 import sys
 from types import SimpleNamespace
@@ -26,6 +27,7 @@ from aeoz.utils.datetimeutil import to_datetime
 # -----------------------------
 # logsettings
 # -----------------------------
+
 
 class TestLoggingCommonSettings:
     def teardown_method(self):
@@ -176,7 +178,6 @@ class TestQuietAccessLog:
         InterceptHandler().emit(self._access_record(path))
 
         assert levels == [level]
-
 
 
 # -----------------------------

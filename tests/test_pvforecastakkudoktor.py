@@ -239,7 +239,9 @@ def test_pvforecast_akkudoktor_data_record():
 
 
 @pytest.mark.asyncio
-async def test_pvforecast_akkudoktor_validate_data(provider_empty_instance, sample_forecast_data_raw):
+async def test_pvforecast_akkudoktor_validate_data(
+    provider_empty_instance, sample_forecast_data_raw
+):
     """Test validation of PV forecast data on sample data."""
     logger.info("The following errors are intentional and part of the test.")
     with pytest.raises(
@@ -283,7 +285,9 @@ async def test_pvforecast_akkudoktor_update_with_sample_forecast(
     ems_eos.set_start_datetime(sample_forecast_start)
     await provider.update_data(force_enable=True, force_update=True)
     assert compare_datetimes(provider.ems_start_datetime, sample_forecast_start).equal
-    assert compare_datetimes(provider.records[0].date_time, to_datetime(sample_forecast_start)).equal
+    assert compare_datetimes(
+        provider.records[0].date_time, to_datetime(sample_forecast_start)
+    ).equal
 
 
 @pytest.mark.asyncio
@@ -383,7 +387,9 @@ async def test_timezone_behaviour(
     assert compare_datetimes(provider.records[0].date_time, sample_forecast_start).equal
 
     # Test updating AC power measurement for a specific date.
-    await provider.update_value(sample_forecast_start, "pvforecastakkudoktor_ac_power_measured", 1000)
+    await provider.update_value(
+        sample_forecast_start, "pvforecastakkudoktor_ac_power_measured", 1000
+    )
     # Check wether first record was filled with ac power measurement
     assert provider.records[0].pvforecastakkudoktor_ac_power_measured == 1000
 

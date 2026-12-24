@@ -34,13 +34,15 @@ def fit(
     quality=None,
     max_gap=3600,
 ):
-    request = BatteryCapacityRequest.model_validate(dict(
-        start=START,
-        end=START + timedelta(seconds=end_seconds),
-        start_soc_percentage=start_soc,
-        end_soc_percentage=end_soc,
-        soc_reference="voltage_current_anchor",
-    ))
+    request = BatteryCapacityRequest.model_validate(
+        dict(
+            start=START,
+            end=START + timedelta(seconds=end_seconds),
+            start_soc_percentage=start_soc,
+            end_soc_percentage=end_soc,
+            soc_reference="voltage_current_anchor",
+        )
+    )
     settings = BatteryCapacityEstimationSettings(power_key="dc", positive_power=polarity)
     channel = MeasurementChannelSettings(
         quantity="power",
@@ -150,12 +152,14 @@ def test_hidden_saturation_cannot_be_fixed_by_end_point_fitting():
 
 def test_model_soc_is_not_an_accepted_reference():
     with pytest.raises(ValidationError):
-        BatteryCapacityRequest.model_validate(dict(
-            start=START,
-            end=START + timedelta(hours=1),
-            start_soc_percentage=20,
-            soc_reference="calculated_soc",
-        ))
+        BatteryCapacityRequest.model_validate(
+            dict(
+                start=START,
+                end=START + timedelta(hours=1),
+                start_soc_percentage=20,
+                soc_reference="calculated_soc",
+            )
+        )
 
 
 @pytest_asyncio.fixture
@@ -190,14 +194,16 @@ async def database_case(config_eos):
             },
         }
     )
-    (await get_measurement().import_samples(
-        [
-            MeasurementSample(
-                date_time=START + timedelta(seconds=t), key="battery_dc", value=8000.0
-            )
-            for t in (0, 1800, 3600)
-        ]
-    ))
+    (
+        await get_measurement().import_samples(
+            [
+                MeasurementSample(
+                    date_time=START + timedelta(seconds=t), key="battery_dc", value=8000.0
+                )
+                for t in (0, 1800, 3600)
+            ]
+        )
+    )
     try:
         yield config_eos
     finally:

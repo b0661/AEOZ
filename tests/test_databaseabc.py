@@ -395,7 +395,6 @@ class TestDatabaseTimestamp:
 
 
 class TestDatabaseRecordProtocolMixin:
-
     @pytest.mark.asyncio
     @pytest.mark.parametrize(
         "start_str, value_count, interval_seconds",
@@ -475,9 +474,7 @@ class TestDatabaseRecordProtocolMixin:
 
         db_start = DatabaseTimestamp.from_datetime(base.add(minutes=1))
         db_end = DatabaseTimestamp.from_datetime(base.add(minutes=4))
-        deleted = await seq.db_delete_records(
-            start_timestamp=db_start, end_timestamp=db_end
-        )
+        deleted = await seq.db_delete_records(start_timestamp=db_start, end_timestamp=db_end)
 
         assert deleted == 3
         assert [r.value for r in seq.records] == [0, 4]
@@ -588,9 +585,7 @@ class TestDatabaseRecordProtocolMixin:
         end_ts = DatabaseTimestamp.from_datetime(base.add(hours=5))
 
         collected = []
-        async for record in seq.db_iterate_records(
-            start_timestamp=start_ts, end_timestamp=end_ts
-        ):
+        async for record in seq.db_iterate_records(start_timestamp=start_ts, end_timestamp=end_ts):
             collected.append(record.value)
 
         assert collected == [2.0, 3.0, 4.0]
@@ -727,7 +722,6 @@ class TestCompactState:
 
 
 class TestCompactSparseGuard:
-
     @pytest.mark.asyncio
     async def test_sparse_data_aligns_but_does_not_reduce_cardinality(self, seq_sparse):
         """Sparse data must be aligned to the target interval for all records that were modified."""
@@ -772,13 +766,9 @@ class TestCompactSparseGuard:
         base = raw_base.subtract(seconds=int(raw_base.timestamp()) % 3600)
 
         for i in range(4):
-            await seq.db_insert_record(
-                SampleRecord(date_time=base.add(hours=i), value=float(i))
-            )
+            await seq.db_insert_record(SampleRecord(date_time=base.add(hours=i), value=float(i)))
 
-        await seq.db_insert_record(
-            SampleRecord(date_time=now.subtract(seconds=1), value=0.0)
-        )
+        await seq.db_insert_record(SampleRecord(date_time=now.subtract(seconds=1), value=0.0))
         await seq.db_save_records()
 
         before = [(int(r.date_time.timestamp()), r.value) for r in seq.records]
@@ -953,9 +943,7 @@ class TestDbCompact:
         seq = SampleSequence()
         now = to_datetime().in_timezone("UTC")
         base = now.subtract(weeks=3)
-        await _insert_records_every_n_minutes(
-            seq, base, count=3 * 7 * 24 * 4, interval_minutes=15
-        )
+        await _insert_records_every_n_minutes(seq, base, count=3 * 7 * 24 * 4, interval_minutes=15)
 
         before = await seq.db_count_records()
         deleted = await seq.db_compact(
@@ -975,9 +963,7 @@ class TestDbCompact:
         now_floored = now.set(second=0, microsecond=0)
         base = now_floored.subtract(weeks=3)
         # Dense 1-min data for 3 weeks
-        await _insert_records_every_n_minutes(
-            seq, base, count=3 * 7 * 24 * 60, interval_minutes=1
-        )
+        await _insert_records_every_n_minutes(seq, base, count=3 * 7 * 24 * 60, interval_minutes=1)
 
         await seq.db_compact()
         count_after_first = await seq.db_count_records()
@@ -1003,7 +989,6 @@ class TestDbCompact:
 
 
 class TestCompactDataIntegrity:
-
     @pytest.mark.asyncio
     async def test_constant_value_preserved(self):
         """Constant value field must survive mean-resampling unchanged."""

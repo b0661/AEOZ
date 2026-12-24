@@ -141,6 +141,7 @@ def interfaces(
         "zero": [_interface(socket.AF_INET, "169.254.3.4")],
     }
     monkeypatch.setattr(mdns.psutil, "net_if_addrs", lambda: table)
+
     def default_route_address(version: int) -> Optional[mdns.IPAddress]:
         address = default_routes[version]
         return None if address is None else ipaddress.ip_address(address)
@@ -432,7 +433,10 @@ class TestMdnsAnnouncement:
 
     @pytest.mark.asyncio
     async def test_reordered_addresses_are_no_change(
-        self, fake_zeroconf: type[FakeAsyncZeroconf], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+        self,
+        fake_zeroconf: type[FakeAsyncZeroconf],
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         """Zeroconf lists IPv4 before IPv6; the same addresses in another order need no update."""
         order = [["2001:db8::20", "198.51.100.20"]]

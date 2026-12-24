@@ -42,11 +42,10 @@ from aeoz.utils.datetimeutil import Time, to_datetime, to_duration
 # Helpers
 # ===========================================================================
 
+
 def naive_dt(year, month, day, hour=0, minute=0, second=0):
     """Return a truly naive DateTime (no timezone)."""
-    return pendulum.instance(
-        datetime.datetime(year, month, day, hour, minute, second)
-    ).naive()
+    return pendulum.instance(datetime.datetime(year, month, day, hour, minute, second)).naive()
 
 
 def aware_dt(year, month, day, hour=0, minute=0, second=0, tz="Europe/Berlin"):
@@ -56,11 +55,14 @@ def aware_dt(year, month, day, hour=0, minute=0, second=0, tz="Europe/Berlin"):
 
 def make_window(start_h, duration_h, **kwargs):
     """Build a TimeWindow with a naive start_time at ``start_h:00``."""
-    return TimeWindow.model_validate(dict(
-        start_time=f"{start_h:02d}:00:00",
-        duration=f"{duration_h} hours",
-        **kwargs,
-    ))
+    return TimeWindow.model_validate(
+        dict(
+            start_time=f"{start_h:02d}:00:00",
+            duration=f"{duration_h} hours",
+            **kwargs,
+        )
+    )
+
 
 def make_tw(**kwargs) -> TimeWindow:
     """Construct a TimeWindow from raw dict values (str, int, etc.).
@@ -80,6 +82,7 @@ def make_vtw(**kwargs) -> ValueTimeWindow:
 # Construction / validation
 # ===========================================================================
 
+
 class TestTimeWindowConstruction:
     def test_naive_start_time_accepted(self):
         w = make_window(8, 2)
@@ -87,10 +90,12 @@ class TestTimeWindowConstruction:
 
     def test_aware_start_time_stripped_to_naive(self):
         """An aware start_time is silently stripped to naive (to_time may add a tz)."""
-        w = TimeWindow.model_validate(dict(
-            start_time=Time(8, 0, 0, tzinfo=pendulum.timezone("Europe/Berlin")),
-            duration="2 hours",
-        ))
+        w = TimeWindow.model_validate(
+            dict(
+                start_time=Time(8, 0, 0, tzinfo=pendulum.timezone("Europe/Berlin")),
+                duration="2 hours",
+            )
+        )
         assert w.start_time.tzinfo is None
         assert w.start_time.hour == 8
 
@@ -134,6 +139,7 @@ class TestTimeWindowConstruction:
 # _window_start_end
 # ===========================================================================
 
+
 class TestWindowStartEnd:
     def test_naive_reference_date(self):
         w = make_window(8, 2)
@@ -166,7 +172,7 @@ class TestWindowStartEnd:
         ref = aware_dt(2024, 6, 15, 21, 0, 0, tz="US/Eastern")
         start, end = w._window_start_end(ref)
         assert start.hour == 20
-        assert end.hour == 0   # midnight next day
+        assert end.hour == 0  # midnight next day
         assert str(start.timezone) == "US/Eastern"
 
     @pytest.mark.parametrize(
@@ -197,7 +203,6 @@ class TestWindowStartEnd:
 
         assert end == pendulum.parse(expected_end)
 
-
     @pytest.mark.parametrize(
         ("duration", "end_time", "expected_end"),
         [
@@ -227,7 +232,9 @@ class TestWindowStartEnd:
 
         assert start == reference
         assert end == pendulum.datetime(
-            2026, 10, 26,
+            2026,
+            10,
+            26,
             int(expected_end[:2]),
             int(expected_end[3:5]),
             int(expected_end[6:8]),
@@ -242,30 +249,26 @@ class TestWindowStartEnd:
         )
         reference = pendulum.datetime(2026, 10, 26, 8, 0)
 
-        assert window.earliest_start_time(
-            to_duration("2 hours"), reference
-        ) == pendulum.datetime(2026, 10, 26, 8, 0)
+        assert window.earliest_start_time(to_duration("2 hours"), reference) == pendulum.datetime(
+            2026, 10, 26, 8, 0
+        )
 
-        assert window.latest_start_time(
-            to_duration("2 hours"), reference
-        ) == pendulum.datetime(2026, 10, 26, 10, 0)
+        assert window.latest_start_time(to_duration("2 hours"), reference) == pendulum.datetime(
+            2026, 10, 26, 10, 0
+        )
 
     @pytest.mark.parametrize(
         ("start_time", "end_time", "duration", "expected_end"),
         [
             # Midnight is the end of the day when used as an end boundary.
             ("18:00", "00:00", "PT2H", "2026-01-16T00:00:00"),
-
             # Equal start and end clock times mean a full-day interval.
             ("00:00", "00:00", "PT2H", "2026-01-16T00:00:00"),
             ("10:00", "10:00", "PT2H", "2026-01-16T10:00:00"),
-
             # Duration extending beyond the explicit boundary takes precedence.
             ("18:00", "00:00", "PT10H", "2026-01-16T04:00:00"),
-
             # An ordinary same-day boundary remains on the same day.
             ("08:00", "12:00", "PT2H", "2026-01-15T12:00:00"),
-
             # An overnight boundary earlier than the start wraps to the next day.
             ("22:00", "06:00", "PT2H", "2026-01-16T06:00:00"),
         ],
@@ -289,7 +292,6 @@ class TestWindowStartEnd:
 
         assert actual_end == pendulum.parse(expected_end)
 
-
     def test_window_end_is_exclusive(self) -> None:
         """The explicit end boundary itself is outside the window."""
         window = make_tw(
@@ -308,6 +310,7 @@ class TestWindowStartEnd:
 # ===========================================================================
 # contains() — naive datetime
 # ===========================================================================
+
 
 class TestContainsNaive:
     def setup_method(self, method):
@@ -348,6 +351,7 @@ class TestContainsNaive:
 # ===========================================================================
 # contains() — aware datetime
 # ===========================================================================
+
 
 class TestContainsAware:
     def setup_method(self, method):
@@ -394,8 +398,8 @@ class TestContainsAware:
 # contains() — day_of_week, month,  and date constraints
 # ===========================================================================
 
-class TestContainsConstraints:
 
+class TestContainsConstraints:
     @pytest.mark.parametrize(
         ("config", "timestamp", "expected"),
         [
@@ -532,7 +536,6 @@ class TestContainsConstraints:
         assert window.available_duration(reference) is None
         assert window.earliest_start_time(to_duration("1 hour"), reference) is None
 
-
     @pytest.mark.parametrize("month", [0, 13])
     def test_month_restriction_rejects_invalid_month(self, month: int) -> None:
         """Month restrictions must be between 1 and 12."""
@@ -565,6 +568,7 @@ class TestContainsConstraints:
 # ===========================================================================
 # earliest_start_time / latest_start_time
 # ===========================================================================
+
 
 class TestStartTimes:
     def setup_method(self, method):
@@ -658,6 +662,7 @@ class TestStartTimes:
 # can_fit_duration / available_duration
 # ===========================================================================
 
+
 class TestFitAndAvailable:
     def setup_method(self, method):
         self.w = make_window(8, 3)  # 08:00–11:00
@@ -685,11 +690,12 @@ class TestFitAndAvailable:
 # TimeWindowSequence
 # ===========================================================================
 
+
 class TestTimeWindowSequence:
     def setup_method(self, method):
         self.seq = TimeWindowSequence[TimeWindow](
             windows=[
-                make_window(8, 2),   # 08:00–10:00
+                make_window(8, 2),  # 08:00–10:00
                 make_window(14, 3),  # 14:00–17:00
             ]
         )
@@ -757,9 +763,7 @@ class TestTimeWindowSequence:
         assert fits[0].start_time.hour == 14
 
     def test_sort_windows_by_start_time(self):
-        seq = TimeWindowSequence[TimeWindow](
-            windows=[make_window(14, 1), make_window(8, 1)]
-        )
+        seq = TimeWindowSequence[TimeWindow](windows=[make_window(14, 1), make_window(8, 1)])
         ref = naive_dt(2024, 6, 15)
         seq.sort_windows_by_start_time(ref)
         assert seq.windows[0].start_time.hour == 8
@@ -797,9 +801,12 @@ class TestTimeWindowSequence:
 # ValueTimeWindow / ValueTimeWindowSequence
 # ===========================================================================
 
+
 class TestValueTimeWindow:
     def test_value_stored(self):
-        w = ValueTimeWindow.model_validate(dict(start_time="08:00:00", duration="2 hours", value=0.288))
+        w = ValueTimeWindow.model_validate(
+            dict(start_time="08:00:00", duration="2 hours", value=0.288)
+        )
         assert w.value == pytest.approx(0.288)
 
     def test_value_default_none(self):
@@ -808,11 +815,13 @@ class TestValueTimeWindow:
 
     def test_inherits_aware_start_time_stripped(self):
         """ValueTimeWindow inherits the strip-to-naive behaviour from TimeWindow."""
-        w = ValueTimeWindow.model_validate(dict(
-            start_time=Time(8, 0, 0, tzinfo=pendulum.timezone("UTC")),
-            duration="2 hours",
-            value=0.1,
-        ))
+        w = ValueTimeWindow.model_validate(
+            dict(
+                start_time=Time(8, 0, 0, tzinfo=pendulum.timezone("UTC")),
+                duration="2 hours",
+                value=0.1,
+            )
+        )
         assert w.start_time.tzinfo is None
         assert w.start_time.hour == 8
 
@@ -821,8 +830,12 @@ class TestValueTimeWindowSequence:
     def setup_method(self, method):
         self.seq = ValueTimeWindowSequence(
             windows=[
-                ValueTimeWindow.model_validate(dict(start_time="08:00:00", duration="4 hours", value=0.25)),
-                ValueTimeWindow.model_validate(dict(start_time="18:00:00", duration="4 hours", value=0.35)),
+                ValueTimeWindow.model_validate(
+                    dict(start_time="08:00:00", duration="4 hours", value=0.25)
+                ),
+                ValueTimeWindow.model_validate(
+                    dict(start_time="18:00:00", duration="4 hours", value=0.35)
+                ),
             ]
         )
 
@@ -840,7 +853,11 @@ class TestValueTimeWindowSequence:
 
     def test_get_value_none_value_returns_zero(self):
         seq = ValueTimeWindowSequence(
-            windows=[ValueTimeWindow.model_validate(dict(start_time="08:00:00", duration="4 hours", value=None))]
+            windows=[
+                ValueTimeWindow.model_validate(
+                    dict(start_time="08:00:00", duration="4 hours", value=None)
+                )
+            ]
         )
         assert seq.get_value_for_datetime(naive_dt(2024, 6, 15, 9, 0, 0)) == pytest.approx(0.0)
 
@@ -852,6 +869,7 @@ class TestValueTimeWindowSequence:
 # ===========================================================================
 # TimeWindowSequence.to_array
 # ===========================================================================
+
 
 class TestTimeWindowSequenceToArray:
     """Tests for TimeWindowSequence.to_array.
@@ -866,7 +884,7 @@ class TestTimeWindowSequenceToArray:
     def setup_method(self, method):
         self.seq = TimeWindowSequence[TimeWindow](
             windows=[
-                make_window(8, 2),   # 08:00–10:00
+                make_window(8, 2),  # 08:00–10:00
                 make_window(14, 3),  # 14:00–17:00
             ]
         )
@@ -877,7 +895,7 @@ class TestTimeWindowSequenceToArray:
 
     def test_basic_1h_steps_naive(self):
         start = naive_dt(2024, 6, 15, 0)
-        end   = naive_dt(2024, 6, 15, 0).add(hours=24)
+        end = naive_dt(2024, 6, 15, 0).add(hours=24)
         arr = self.seq.to_array(start, end, pendulum.duration(hours=1))
         assert arr.shape == (24,)
         # Window 1: hours 8, 9
@@ -894,7 +912,7 @@ class TestTimeWindowSequenceToArray:
 
     def test_basic_1h_steps_aware_berlin(self):
         start = aware_dt(2024, 6, 15, 0, tz="Europe/Berlin")
-        end   = aware_dt(2024, 6, 16, 0, tz="Europe/Berlin")
+        end = aware_dt(2024, 6, 16, 0, tz="Europe/Berlin")
         arr = self.seq.to_array(start, end, pendulum.duration(hours=1))
         assert arr.shape == (24,)
         assert arr[8] == pytest.approx(1.0)
@@ -907,27 +925,27 @@ class TestTimeWindowSequenceToArray:
     def test_outside_all_windows_all_zeros(self):
         # Only 2 hours at midnight — no overlap with any window
         start = naive_dt(2024, 6, 15, 0)
-        end   = naive_dt(2024, 6, 15, 2)
+        end = naive_dt(2024, 6, 15, 2)
         arr = self.seq.to_array(start, end, pendulum.duration(hours=1))
         assert np.all(arr == 0.0)
 
     def test_inside_one_window_all_ones(self):
         # Entirely inside window 1 (08:00–10:00)
         start = naive_dt(2024, 6, 15, 8)
-        end   = naive_dt(2024, 6, 15, 10)
+        end = naive_dt(2024, 6, 15, 10)
         arr = self.seq.to_array(start, end, pendulum.duration(hours=1))
         assert np.all(arr == 1.0)
 
     def test_dtype_is_float64(self):
         start = naive_dt(2024, 6, 15, 0)
-        end   = naive_dt(2024, 6, 15, 4)
+        end = naive_dt(2024, 6, 15, 4)
         arr = self.seq.to_array(start, end, pendulum.duration(hours=1))
         assert arr.dtype == np.float64
 
     def test_end_is_exclusive(self):
         # end == window start → 0 steps inside
         start = naive_dt(2024, 6, 15, 6)
-        end   = naive_dt(2024, 6, 15, 8)   # exclusive — 08:00 itself not emitted
+        end = naive_dt(2024, 6, 15, 8)  # exclusive — 08:00 itself not emitted
         arr = self.seq.to_array(start, end, pendulum.duration(hours=1))
         assert arr.shape == (2,)
         assert np.all(arr == 0.0)
@@ -938,7 +956,7 @@ class TestTimeWindowSequenceToArray:
 
     def test_30min_steps(self):
         start = naive_dt(2024, 6, 15, 8)
-        end   = naive_dt(2024, 6, 15, 10)
+        end = naive_dt(2024, 6, 15, 10)
         arr = self.seq.to_array(start, end, pendulum.duration(minutes=30))
         # Steps: 08:00, 08:30 → both inside [08:00, 10:00)
         assert arr.shape == (4,)
@@ -947,12 +965,12 @@ class TestTimeWindowSequenceToArray:
     def test_15min_steps_boundary(self):
         # Steps at 09:45, 10:00, 10:15; only 09:45 inside window
         start = naive_dt(2024, 6, 15, 9, 45)
-        end   = naive_dt(2024, 6, 15, 10, 30)
+        end = naive_dt(2024, 6, 15, 10, 30)
         arr = self.seq.to_array(start, end, pendulum.duration(minutes=15))
         # align_to_interval=True floors to interval boundary
         # interval=15 min; 09:45 is already on a 15-min boundary
-        assert arr[0] == pytest.approx(1.0)   # 09:45 inside win1
-        assert arr[1] == pytest.approx(0.0)   # 10:00 outside (exclusive end)
+        assert arr[0] == pytest.approx(1.0)  # 09:45 inside win1
+        assert arr[1] == pytest.approx(0.0)  # 10:00 outside (exclusive end)
 
     # ------------------------------------------------------------------
     # align_to_interval
@@ -961,10 +979,8 @@ class TestTimeWindowSequenceToArray:
     def test_align_to_interval_false_preserves_start(self):
         # Start at 08:10 — not on a whole-hour boundary
         start = naive_dt(2024, 6, 15, 8, 10)
-        end   = naive_dt(2024, 6, 15, 10, 10)
-        arr = self.seq.to_array(
-            start, end, pendulum.duration(hours=1), align_to_interval=False
-        )
+        end = naive_dt(2024, 6, 15, 10, 10)
+        arr = self.seq.to_array(start, end, pendulum.duration(hours=1), align_to_interval=False)
         # Steps: 08:10 (inside win1), 09:10 (inside win1), 10:10 (outside)
         assert arr.shape == (2,)
         assert arr[0] == pytest.approx(1.0)
@@ -973,15 +989,13 @@ class TestTimeWindowSequenceToArray:
     def test_align_to_interval_true_floors_start(self):
         # Start at 08:10; floored to 08:00 with 1h interval
         start = naive_dt(2024, 6, 15, 8, 10)
-        end   = naive_dt(2024, 6, 15, 10, 10)
-        arr = self.seq.to_array(
-            start, end, pendulum.duration(hours=1), align_to_interval=True
-        )
+        end = naive_dt(2024, 6, 15, 10, 10)
+        arr = self.seq.to_array(start, end, pendulum.duration(hours=1), align_to_interval=True)
         # After flooring: steps 08:00, 09:00, 10:00 → 3 steps
         assert arr.shape == (3,)
-        assert arr[0] == pytest.approx(1.0)   # 08:00
-        assert arr[1] == pytest.approx(1.0)   # 09:00
-        assert arr[2] == pytest.approx(0.0)   # 10:00
+        assert arr[0] == pytest.approx(1.0)  # 08:00
+        assert arr[1] == pytest.approx(1.0)  # 09:00
+        assert arr[2] == pytest.approx(0.0)  # 10:00
 
     # ------------------------------------------------------------------
     # boundary validation
@@ -989,7 +1003,7 @@ class TestTimeWindowSequenceToArray:
 
     def test_unsupported_boundary_raises(self):
         start = naive_dt(2024, 6, 15, 0)
-        end   = naive_dt(2024, 6, 15, 4)
+        end = naive_dt(2024, 6, 15, 4)
         with pytest.raises(ValueError, match="boundary"):
             self.seq.to_array(start, end, pendulum.duration(hours=1), boundary="strict")
 
@@ -999,7 +1013,7 @@ class TestTimeWindowSequenceToArray:
 
     def test_dropna_true_no_effect(self):
         start = naive_dt(2024, 6, 15, 0)
-        end   = naive_dt(2024, 6, 15, 4)
+        end = naive_dt(2024, 6, 15, 4)
         arr_t = self.seq.to_array(start, end, pendulum.duration(hours=1), dropna=True)
         arr_f = self.seq.to_array(start, end, pendulum.duration(hours=1), dropna=False)
         np.testing.assert_array_equal(arr_t, arr_f)
@@ -1011,7 +1025,7 @@ class TestTimeWindowSequenceToArray:
     def test_empty_sequence_all_zeros(self):
         seq = TimeWindowSequence[TimeWindow]()
         start = naive_dt(2024, 6, 15, 0)
-        end   = naive_dt(2024, 6, 15, 4)
+        end = naive_dt(2024, 6, 15, 4)
         arr = seq.to_array(start, end, pendulum.duration(hours=1))
         assert arr.shape == (4,)
         assert np.all(arr == 0.0)
@@ -1027,18 +1041,19 @@ class TestTimeWindowSequenceToArray:
         tuesday_start = naive_dt(2024, 6, 18, 7)
         end_offset = pendulum.duration(hours=4)
 
-        arr_mon = seq.to_array(monday_start, monday_start.add(hours=4),
-                               pendulum.duration(hours=1))
-        arr_tue = seq.to_array(tuesday_start, tuesday_start.add(hours=4),
-                               pendulum.duration(hours=1))
+        arr_mon = seq.to_array(monday_start, monday_start.add(hours=4), pendulum.duration(hours=1))
+        arr_tue = seq.to_array(
+            tuesday_start, tuesday_start.add(hours=4), pendulum.duration(hours=1)
+        )
 
-        assert arr_mon[1] == pytest.approx(1.0)   # 08:00 Monday — inside
-        assert np.all(arr_tue == 0.0)              # Tuesday — all outside
+        assert arr_mon[1] == pytest.approx(1.0)  # 08:00 Monday — inside
+        assert np.all(arr_tue == 0.0)  # Tuesday — all outside
 
 
 # ===========================================================================
 # TimeWindowSequence.to_series
 # ===========================================================================
+
 
 class TestTimeWindowSequenceToSeries:
     """Tests for TimeWindowSequence.to_series.
@@ -1060,9 +1075,7 @@ class TestTimeWindowSequenceToSeries:
         start = naive_dt(2024, 6, 15, 0)
         end = naive_dt(2024, 6, 16, 0)
 
-        series = self.seq.to_series(
-            start, end, pendulum.duration(hours=1)
-        )
+        series = self.seq.to_series(start, end, pendulum.duration(hours=1))
 
         assert isinstance(series, pd.Series)
         assert series.shape == (24,)
@@ -1091,9 +1104,7 @@ class TestTimeWindowSequenceToSeries:
         start = naive_dt(2024, 6, 15, 0)
         end = naive_dt(2024, 6, 15, 4)
 
-        series = self.seq.to_series(
-            start, end, pendulum.duration(hours=1)
-        )
+        series = self.seq.to_series(start, end, pendulum.duration(hours=1))
 
         assert series.dtype == np.float64
 
@@ -1101,9 +1112,7 @@ class TestTimeWindowSequenceToSeries:
         start = naive_dt(2024, 6, 15, 6)
         end = naive_dt(2024, 6, 15, 8)
 
-        series = self.seq.to_series(
-            start, end, pendulum.duration(hours=1)
-        )
+        series = self.seq.to_series(start, end, pendulum.duration(hours=1))
         index = cast(pd.DatetimeIndex, series.index)
 
         assert series.shape == (2,)
@@ -1149,9 +1158,7 @@ class TestTimeWindowSequenceToSeries:
         start = aware_dt(2024, 6, 15, 0, tz="Europe/Berlin")
         end = aware_dt(2024, 6, 15, 4, tz="Europe/Berlin")
 
-        series = self.seq.to_series(
-            start, end, pendulum.duration(hours=1)
-        )
+        series = self.seq.to_series(start, end, pendulum.duration(hours=1))
         index = cast(pd.DatetimeIndex, series.index)
 
         assert series.shape == (4,)
@@ -1174,9 +1181,7 @@ class TestTimeWindowSequenceToSeries:
         start = naive_dt(2024, 6, 15, 0)
         end = naive_dt(2024, 6, 15, 4)
 
-        series = seq.to_series(
-            start, end, pendulum.duration(hours=1)
-        )
+        series = seq.to_series(start, end, pendulum.duration(hours=1))
 
         assert series.shape == (4,)
         assert np.all(series.to_numpy() == 0.0)
@@ -1185,6 +1190,7 @@ class TestTimeWindowSequenceToSeries:
 # ===========================================================================
 # ValueTimeWindowSequence.to_array
 # ===========================================================================
+
 
 class TestValueTimeWindowSequenceToArray:
     """Tests for ValueTimeWindowSequence.to_array.
@@ -1197,8 +1203,12 @@ class TestValueTimeWindowSequenceToArray:
     def setup_method(self, method):
         self.seq = ValueTimeWindowSequence(
             windows=[
-                ValueTimeWindow.model_validate(dict(start_time="08:00:00", duration="4 hours", value=0.25)),
-                ValueTimeWindow.model_validate(dict(start_time="18:00:00", duration="4 hours", value=0.35)),
+                ValueTimeWindow.model_validate(
+                    dict(start_time="08:00:00", duration="4 hours", value=0.25)
+                ),
+                ValueTimeWindow.model_validate(
+                    dict(start_time="18:00:00", duration="4 hours", value=0.35)
+                ),
             ]
         )
 
@@ -1208,11 +1218,11 @@ class TestValueTimeWindowSequenceToArray:
 
     def test_basic_1h_steps_values(self):
         start = naive_dt(2024, 6, 15, 0)
-        end   = naive_dt(2024, 6, 16, 0)
+        end = naive_dt(2024, 6, 16, 0)
         arr = self.seq.to_array(start, end, pendulum.duration(hours=1))
         assert arr.shape == (24,)
         # win1: hours 8–11
-        assert arr[8]  == pytest.approx(0.25)
+        assert arr[8] == pytest.approx(0.25)
         assert arr[11] == pytest.approx(0.25)
         assert arr[12] == pytest.approx(0.0)
         # win2: hours 18–21
@@ -1220,29 +1230,29 @@ class TestValueTimeWindowSequenceToArray:
         assert arr[21] == pytest.approx(0.35)
         assert arr[22] == pytest.approx(0.0)
         # Gap
-        assert arr[0]  == pytest.approx(0.0)
+        assert arr[0] == pytest.approx(0.0)
         assert arr[14] == pytest.approx(0.0)
 
     def test_dtype_is_float64(self):
         start = naive_dt(2024, 6, 15, 0)
-        end   = naive_dt(2024, 6, 15, 4)
+        end = naive_dt(2024, 6, 15, 4)
         arr = self.seq.to_array(start, end, pendulum.duration(hours=1))
         assert arr.dtype == np.float64
 
     def test_zero_outside_all_windows(self):
         start = naive_dt(2024, 6, 15, 12)
-        end   = naive_dt(2024, 6, 15, 18)
+        end = naive_dt(2024, 6, 15, 18)
         arr = self.seq.to_array(start, end, pendulum.duration(hours=1))
         assert np.all(arr == 0.0)
 
     def test_aware_datetime_berlin(self):
         start = aware_dt(2024, 6, 15, 0, tz="Europe/Berlin")
-        end   = aware_dt(2024, 6, 16, 0, tz="Europe/Berlin")
+        end = aware_dt(2024, 6, 16, 0, tz="Europe/Berlin")
         arr = self.seq.to_array(start, end, pendulum.duration(hours=1))
         assert arr.shape == (24,)
-        assert arr[8]  == pytest.approx(0.25)
+        assert arr[8] == pytest.approx(0.25)
         assert arr[18] == pytest.approx(0.35)
-        assert arr[7]  == pytest.approx(0.0)
+        assert arr[7] == pytest.approx(0.0)
 
     # ------------------------------------------------------------------
     # dropna semantics
@@ -1251,12 +1261,16 @@ class TestValueTimeWindowSequenceToArray:
     def test_dropna_false_none_value_emits_nan(self):
         seq = ValueTimeWindowSequence(
             windows=[
-                ValueTimeWindow.model_validate(dict(start_time="08:00:00", duration="2 hours", value=None)),
-                ValueTimeWindow.model_validate(dict(start_time="12:00:00", duration="2 hours", value=0.5)),
+                ValueTimeWindow.model_validate(
+                    dict(start_time="08:00:00", duration="2 hours", value=None)
+                ),
+                ValueTimeWindow.model_validate(
+                    dict(start_time="12:00:00", duration="2 hours", value=0.5)
+                ),
             ]
         )
         start = naive_dt(2024, 6, 15, 8)
-        end   = naive_dt(2024, 6, 15, 15)
+        end = naive_dt(2024, 6, 15, 15)
         arr = seq.to_array(start, end, pendulum.duration(hours=1), dropna=False)
         # Steps: 08, 09 (nan), 10 (0), 11 (0), 12 (0.5), 13 (0.5), 14 (0)
         assert arr.shape == (7,)
@@ -1268,12 +1282,16 @@ class TestValueTimeWindowSequenceToArray:
     def test_dropna_true_none_value_step_omitted(self):
         seq = ValueTimeWindowSequence(
             windows=[
-                ValueTimeWindow.model_validate(dict(start_time="08:00:00", duration="2 hours", value=None)),
-                ValueTimeWindow.model_validate(dict(start_time="12:00:00", duration="2 hours", value=0.5)),
+                ValueTimeWindow.model_validate(
+                    dict(start_time="08:00:00", duration="2 hours", value=None)
+                ),
+                ValueTimeWindow.model_validate(
+                    dict(start_time="12:00:00", duration="2 hours", value=0.5)
+                ),
             ]
         )
         start = naive_dt(2024, 6, 15, 8)
-        end   = naive_dt(2024, 6, 15, 15)
+        end = naive_dt(2024, 6, 15, 15)
         arr = seq.to_array(start, end, pendulum.duration(hours=1), dropna=True)
         # 08 and 09 dropped (None value), remaining 5 steps: 10,11,12,13,14
         assert arr.shape == (5,)
@@ -1285,7 +1303,7 @@ class TestValueTimeWindowSequenceToArray:
 
     def test_dropna_no_none_values_same_result(self):
         start = naive_dt(2024, 6, 15, 0)
-        end   = naive_dt(2024, 6, 15, 6)
+        end = naive_dt(2024, 6, 15, 6)
         arr_t = self.seq.to_array(start, end, pendulum.duration(hours=1), dropna=True)
         arr_f = self.seq.to_array(start, end, pendulum.duration(hours=1), dropna=False)
         np.testing.assert_array_equal(arr_t, arr_f)
@@ -1297,17 +1315,15 @@ class TestValueTimeWindowSequenceToArray:
     def test_align_to_interval_false(self):
         # Start at 08:30 — between steps
         start = naive_dt(2024, 6, 15, 8, 30)
-        end   = naive_dt(2024, 6, 15, 12, 30)
-        arr = self.seq.to_array(
-            start, end, pendulum.duration(hours=1), align_to_interval=False
-        )
+        end = naive_dt(2024, 6, 15, 12, 30)
+        arr = self.seq.to_array(start, end, pendulum.duration(hours=1), align_to_interval=False)
         # Steps: 08:30, 09:30, 10:30, 11:30 → all inside win1 [08:00–12:00)
         assert arr.shape == (4,)
         assert np.all(arr == pytest.approx(0.25))
 
     def test_unsupported_boundary_raises(self):
         start = naive_dt(2024, 6, 15, 0)
-        end   = naive_dt(2024, 6, 15, 4)
+        end = naive_dt(2024, 6, 15, 4)
         with pytest.raises(ValueError, match="boundary"):
             self.seq.to_array(start, end, pendulum.duration(hours=1), boundary="inner")
 
@@ -1318,7 +1334,7 @@ class TestValueTimeWindowSequenceToArray:
     def test_empty_sequence_all_zeros(self):
         seq = ValueTimeWindowSequence()
         start = naive_dt(2024, 6, 15, 0)
-        end   = naive_dt(2024, 6, 15, 4)
+        end = naive_dt(2024, 6, 15, 4)
         arr = seq.to_array(start, end, pendulum.duration(hours=1))
         assert arr.shape == (4,)
         assert np.all(arr == 0.0)
@@ -1330,12 +1346,16 @@ class TestValueTimeWindowSequenceToArray:
     def test_overlapping_windows_first_wins(self):
         seq = ValueTimeWindowSequence(
             windows=[
-                ValueTimeWindow.model_validate(dict(start_time="08:00:00", duration="4 hours", value=0.10)),
-                ValueTimeWindow.model_validate(dict(start_time="09:00:00", duration="4 hours", value=0.99)),
+                ValueTimeWindow.model_validate(
+                    dict(start_time="08:00:00", duration="4 hours", value=0.10)
+                ),
+                ValueTimeWindow.model_validate(
+                    dict(start_time="09:00:00", duration="4 hours", value=0.99)
+                ),
             ]
         )
         start = naive_dt(2024, 6, 15, 9)
-        end   = naive_dt(2024, 6, 15, 11)
+        end = naive_dt(2024, 6, 15, 11)
         arr = seq.to_array(start, end, pendulum.duration(hours=1))
         # 09:00 and 10:00 are in both windows; first (0.10) must win
         assert arr[0] == pytest.approx(0.10)
@@ -1346,22 +1366,27 @@ class TestValueTimeWindowSequenceToArray:
 # ValueTimeWindowSequence.to_series
 # ===========================================================================
 
+
 class TestValueTimeWindowSequenceToSeries:
     """Tests for ValueTimeWindowSequence.to_series."""
 
     def setup_method(self, method):
         self.seq = ValueTimeWindowSequence(
             windows=[
-                ValueTimeWindow.model_validate(dict(
-                    start_time="08:00:00",
-                    duration="4 hours",
-                    value=0.25,
-                )),
-                ValueTimeWindow.model_validate(dict(
-                    start_time="18:00:00",
-                    duration="4 hours",
-                    value=0.35,
-                )),
+                ValueTimeWindow.model_validate(
+                    dict(
+                        start_time="08:00:00",
+                        duration="4 hours",
+                        value=0.25,
+                    )
+                ),
+                ValueTimeWindow.model_validate(
+                    dict(
+                        start_time="18:00:00",
+                        duration="4 hours",
+                        value=0.35,
+                    )
+                ),
             ]
         )
 
@@ -1369,9 +1394,7 @@ class TestValueTimeWindowSequenceToSeries:
         start = naive_dt(2024, 6, 15, 0)
         end = naive_dt(2024, 6, 16, 0)
 
-        series = self.seq.to_series(
-            start, end, pendulum.duration(hours=1)
-        )
+        series = self.seq.to_series(start, end, pendulum.duration(hours=1))
 
         assert isinstance(series, pd.Series)
         assert isinstance(series.index, pd.DatetimeIndex)
@@ -1399,25 +1422,27 @@ class TestValueTimeWindowSequenceToSeries:
         start = naive_dt(2024, 6, 15, 0)
         end = naive_dt(2024, 6, 15, 4)
 
-        series = self.seq.to_series(
-            start, end, pendulum.duration(hours=1)
-        )
+        series = self.seq.to_series(start, end, pendulum.duration(hours=1))
 
         assert series.dtype == np.float64
 
     def test_dropna_false_none_value_emits_nan(self):
         seq = ValueTimeWindowSequence(
             windows=[
-                ValueTimeWindow.model_validate(dict(
-                    start_time="08:00:00",
-                    duration="2 hours",
-                    value=None,
-                )),
-                ValueTimeWindow.model_validate(dict(
-                    start_time="12:00:00",
-                    duration="2 hours",
-                    value=0.5,
-                )),
+                ValueTimeWindow.model_validate(
+                    dict(
+                        start_time="08:00:00",
+                        duration="2 hours",
+                        value=None,
+                    )
+                ),
+                ValueTimeWindow.model_validate(
+                    dict(
+                        start_time="12:00:00",
+                        duration="2 hours",
+                        value=0.5,
+                    )
+                ),
             ]
         )
 
@@ -1446,16 +1471,20 @@ class TestValueTimeWindowSequenceToSeries:
     def test_dropna_true_none_value_omits_timestamp(self):
         seq = ValueTimeWindowSequence(
             windows=[
-                ValueTimeWindow.model_validate(dict(
-                    start_time="08:00:00",
-                    duration="2 hours",
-                    value=None,
-                )),
-                ValueTimeWindow.model_validate(dict(
-                    start_time="12:00:00",
-                    duration="2 hours",
-                    value=0.5,
-                )),
+                ValueTimeWindow.model_validate(
+                    dict(
+                        start_time="08:00:00",
+                        duration="2 hours",
+                        value=None,
+                    )
+                ),
+                ValueTimeWindow.model_validate(
+                    dict(
+                        start_time="12:00:00",
+                        duration="2 hours",
+                        value=0.5,
+                    )
+                ),
             ]
         )
 
@@ -1484,12 +1513,8 @@ class TestValueTimeWindowSequenceToSeries:
         end = naive_dt(2024, 6, 15, 6)
         interval = pendulum.duration(hours=1)
 
-        series_true = self.seq.to_series(
-            start, end, interval, dropna=True
-        )
-        series_false = self.seq.to_series(
-            start, end, interval, dropna=False
-        )
+        series_true = self.seq.to_series(start, end, interval, dropna=True)
+        series_false = self.seq.to_series(start, end, interval, dropna=False)
 
         pd.testing.assert_series_equal(series_true, series_false)
 
@@ -1497,9 +1522,7 @@ class TestValueTimeWindowSequenceToSeries:
         start = aware_dt(2024, 6, 15, 0, tz="Europe/Berlin")
         end = aware_dt(2024, 6, 15, 4, tz="Europe/Berlin")
 
-        series = self.seq.to_series(
-            start, end, pendulum.duration(hours=1)
-        )
+        series = self.seq.to_series(start, end, pendulum.duration(hours=1))
         index = cast(pd.DatetimeIndex, series.index)
 
         assert series.shape == (4,)
@@ -1556,9 +1579,7 @@ class TestValueTimeWindowSequenceToSeries:
         start = naive_dt(2024, 6, 15, 0)
         end = naive_dt(2024, 6, 15, 4)
 
-        series = seq.to_series(
-            start, end, pendulum.duration(hours=1)
-        )
+        series = seq.to_series(start, end, pendulum.duration(hours=1))
 
         assert series.shape == (4,)
         assert np.all(series.to_numpy() == 0.0)
@@ -1566,25 +1587,27 @@ class TestValueTimeWindowSequenceToSeries:
     def test_overlapping_windows_first_wins(self):
         seq = ValueTimeWindowSequence(
             windows=[
-                ValueTimeWindow.model_validate(dict(
-                    start_time="08:00:00",
-                    duration="4 hours",
-                    value=0.10,
-                )),
-                ValueTimeWindow.model_validate(dict(
-                    start_time="09:00:00",
-                    duration="4 hours",
-                    value=0.99,
-                )),
+                ValueTimeWindow.model_validate(
+                    dict(
+                        start_time="08:00:00",
+                        duration="4 hours",
+                        value=0.10,
+                    )
+                ),
+                ValueTimeWindow.model_validate(
+                    dict(
+                        start_time="09:00:00",
+                        duration="4 hours",
+                        value=0.99,
+                    )
+                ),
             ]
         )
 
         start = naive_dt(2024, 6, 15, 9)
         end = naive_dt(2024, 6, 15, 11)
 
-        series = seq.to_series(
-            start, end, pendulum.duration(hours=1)
-        )
+        series = seq.to_series(start, end, pendulum.duration(hours=1))
 
         assert series.iloc[0] == pytest.approx(0.10)
         assert series.iloc[1] == pytest.approx(0.10)
@@ -1646,8 +1669,10 @@ class TestAlignToIntervalTimezoneInvariance:
     def test_tws_naive_floor_utc(self, set_other_timezone):
         set_other_timezone("UTC")
         arr = self._tws_naive().to_array(
-            self._tws_naive_start(), self._tws_naive_end(),
-            pendulum.duration(hours=1), align_to_interval=True,
+            self._tws_naive_start(),
+            self._tws_naive_end(),
+            pendulum.duration(hours=1),
+            align_to_interval=True,
         )
         assert arr.shape == (3,)
         assert arr[0] == pytest.approx(1.0)
@@ -1657,8 +1682,10 @@ class TestAlignToIntervalTimezoneInvariance:
     def test_tws_naive_floor_non_utc(self, set_other_timezone):
         set_other_timezone()
         arr = self._tws_naive().to_array(
-            self._tws_naive_start(), self._tws_naive_end(),
-            pendulum.duration(hours=1), align_to_interval=True,
+            self._tws_naive_start(),
+            self._tws_naive_end(),
+            pendulum.duration(hours=1),
+            align_to_interval=True,
         )
         assert arr.shape == (3,)
         assert arr[0] == pytest.approx(1.0)
@@ -1689,8 +1716,10 @@ class TestAlignToIntervalTimezoneInvariance:
     def test_tws_naive_30min_floor_utc(self, set_other_timezone):
         set_other_timezone("UTC")
         arr = self._tws_naive().to_array(
-            self._tws_naive_start(), self._tws_naive_end(),
-            pendulum.duration(minutes=30), align_to_interval=True,
+            self._tws_naive_start(),
+            self._tws_naive_end(),
+            pendulum.duration(minutes=30),
+            align_to_interval=True,
         )
         assert arr.shape == (5,)
         assert np.all(arr[:4] == pytest.approx(1.0))
@@ -1699,8 +1728,10 @@ class TestAlignToIntervalTimezoneInvariance:
     def test_tws_naive_30min_floor_non_utc(self, set_other_timezone):
         set_other_timezone()
         arr = self._tws_naive().to_array(
-            self._tws_naive_start(), self._tws_naive_end(),
-            pendulum.duration(minutes=30), align_to_interval=True,
+            self._tws_naive_start(),
+            self._tws_naive_end(),
+            pendulum.duration(minutes=30),
+            align_to_interval=True,
         )
         assert arr.shape == (5,)
         assert np.all(arr[:4] == pytest.approx(1.0))
@@ -1715,7 +1746,7 @@ class TestAlignToIntervalTimezoneInvariance:
         set_other_timezone("UTC")
         seq = self._tws_naive()
         start = aware_dt(2024, 6, 15, 8, 10, tz="Europe/Berlin")
-        end   = aware_dt(2024, 6, 15, 10, 10, tz="Europe/Berlin")
+        end = aware_dt(2024, 6, 15, 10, 10, tz="Europe/Berlin")
         arr = seq.to_array(start, end, pendulum.duration(hours=1), align_to_interval=True)
         assert arr.shape == (3,)
         assert arr[0] == pytest.approx(1.0)
@@ -1726,13 +1757,12 @@ class TestAlignToIntervalTimezoneInvariance:
         set_other_timezone()
         seq = self._tws_naive()
         start = aware_dt(2024, 6, 15, 8, 10, tz="Europe/Berlin")
-        end   = aware_dt(2024, 6, 15, 10, 10, tz="Europe/Berlin")
+        end = aware_dt(2024, 6, 15, 10, 10, tz="Europe/Berlin")
         arr = seq.to_array(start, end, pendulum.duration(hours=1), align_to_interval=True)
         assert arr.shape == (3,)
         assert arr[0] == pytest.approx(1.0)
         assert arr[1] == pytest.approx(1.0)
         assert arr[2] == pytest.approx(0.0)
-
 
     def test_tws_series_aware_floor_non_utc(self, set_other_timezone):
         set_other_timezone()
@@ -1762,11 +1792,15 @@ class TestAlignToIntervalTimezoneInvariance:
 
     def test_vtws_naive_floor_utc(self, set_other_timezone):
         set_other_timezone("UTC")
-        seq = ValueTimeWindowSequence(windows=[
-            ValueTimeWindow.model_validate(dict(start_time="08:00:00", duration="2 hours", value=0.25))
-        ])
+        seq = ValueTimeWindowSequence(
+            windows=[
+                ValueTimeWindow.model_validate(
+                    dict(start_time="08:00:00", duration="2 hours", value=0.25)
+                )
+            ]
+        )
         start = naive_dt(2024, 6, 15, 8, 10)
-        end   = naive_dt(2024, 6, 15, 10, 10)
+        end = naive_dt(2024, 6, 15, 10, 10)
         arr = seq.to_array(start, end, pendulum.duration(hours=1), align_to_interval=True)
         assert arr.shape == (3,)
         assert arr[0] == pytest.approx(0.25)
@@ -1775,11 +1809,15 @@ class TestAlignToIntervalTimezoneInvariance:
 
     def test_vtws_naive_floor_non_utc(self, set_other_timezone):
         set_other_timezone()
-        seq = ValueTimeWindowSequence(windows=[
-            ValueTimeWindow.model_validate(dict(start_time="08:00:00", duration="2 hours", value=0.25))
-        ])
+        seq = ValueTimeWindowSequence(
+            windows=[
+                ValueTimeWindow.model_validate(
+                    dict(start_time="08:00:00", duration="2 hours", value=0.25)
+                )
+            ]
+        )
         start = naive_dt(2024, 6, 15, 8, 10)
-        end   = naive_dt(2024, 6, 15, 10, 10)
+        end = naive_dt(2024, 6, 15, 10, 10)
         arr = seq.to_array(start, end, pendulum.duration(hours=1), align_to_interval=True)
         assert arr.shape == (3,)
         assert arr[0] == pytest.approx(0.25)
@@ -1791,11 +1829,13 @@ class TestAlignToIntervalTimezoneInvariance:
 
         seq = ValueTimeWindowSequence(
             windows=[
-                ValueTimeWindow.model_validate(dict(
-                    start_time="08:00:00",
-                    duration="2 hours",
-                    value=0.25,
-                ))
+                ValueTimeWindow.model_validate(
+                    dict(
+                        start_time="08:00:00",
+                        duration="2 hours",
+                        value=0.25,
+                    )
+                )
             ]
         )
 
@@ -1821,6 +1861,7 @@ class TestAlignToIntervalTimezoneInvariance:
 # CycleTimeWindowSequence
 # ===========================================================================
 
+
 class TestCycleTimeWindowSequence:
     """Tests for CycleTimeWindowSequence.
 
@@ -1833,9 +1874,15 @@ class TestCycleTimeWindowSequence:
     def setup_method(self, method):
         self.seq = CycleTimeWindowSequence(
             windows=[
-                ValueTimeWindow.model_validate(dict(start_time="08:00:00", duration="4 hours", value=0.0)),
-                ValueTimeWindow.model_validate(dict(start_time="14:00:00", duration="4 hours", value=1.0)),
-                ValueTimeWindow.model_validate(dict(start_time="20:00:00", duration="2 hours", value=2.0)),
+                ValueTimeWindow.model_validate(
+                    dict(start_time="08:00:00", duration="4 hours", value=0.0)
+                ),
+                ValueTimeWindow.model_validate(
+                    dict(start_time="14:00:00", duration="4 hours", value=1.0)
+                ),
+                ValueTimeWindow.model_validate(
+                    dict(start_time="20:00:00", duration="2 hours", value=2.0)
+                ),
             ]
         )
 
@@ -1849,8 +1896,12 @@ class TestCycleTimeWindowSequence:
     def test_num_cycles_ignores_none(self):
         seq = CycleTimeWindowSequence(
             windows=[
-                ValueTimeWindow.model_validate(dict(start_time="08:00:00", duration="2 hours", value=None)),
-                ValueTimeWindow.model_validate(dict(start_time="10:00:00", duration="2 hours", value=1.0)),
+                ValueTimeWindow.model_validate(
+                    dict(start_time="08:00:00", duration="2 hours", value=None)
+                ),
+                ValueTimeWindow.model_validate(
+                    dict(start_time="10:00:00", duration="2 hours", value=1.0)
+                ),
             ]
         )
         assert seq.num_cycles() == 1
@@ -1858,8 +1909,12 @@ class TestCycleTimeWindowSequence:
     def test_num_cycles_non_contiguous(self):
         seq = CycleTimeWindowSequence(
             windows=[
-                ValueTimeWindow.model_validate(dict(start_time="08:00:00", duration="2 hours", value=2.0)),
-                ValueTimeWindow.model_validate(dict(start_time="10:00:00", duration="2 hours", value=5.0)),
+                ValueTimeWindow.model_validate(
+                    dict(start_time="08:00:00", duration="2 hours", value=2.0)
+                ),
+                ValueTimeWindow.model_validate(
+                    dict(start_time="10:00:00", duration="2 hours", value=5.0)
+                ),
             ]
         )
         assert seq.num_cycles() == 2
@@ -1870,11 +1925,9 @@ class TestCycleTimeWindowSequence:
 
     def test_cycle0_array(self):
         start = naive_dt(2024, 6, 15, 0)
-        end   = naive_dt(2024, 6, 16, 0)
+        end = naive_dt(2024, 6, 16, 0)
 
-        arr = self.seq.cycle_to_array(
-            0, start, end, pendulum.duration(hours=1)
-        )
+        arr = self.seq.cycle_to_array(0, start, end, pendulum.duration(hours=1))
 
         assert arr.shape == (24,)
         assert arr[8] == pytest.approx(1.0)
@@ -1883,11 +1936,9 @@ class TestCycleTimeWindowSequence:
 
     def test_cycle1_array(self):
         start = naive_dt(2024, 6, 15, 0)
-        end   = naive_dt(2024, 6, 16, 0)
+        end = naive_dt(2024, 6, 16, 0)
 
-        arr = self.seq.cycle_to_array(
-            1, start, end, pendulum.duration(hours=1)
-        )
+        arr = self.seq.cycle_to_array(1, start, end, pendulum.duration(hours=1))
 
         assert arr[14] == pytest.approx(1.0)
         assert arr[17] == pytest.approx(1.0)
@@ -1895,11 +1946,9 @@ class TestCycleTimeWindowSequence:
 
     def test_cycle2_array(self):
         start = naive_dt(2024, 6, 15, 0)
-        end   = naive_dt(2024, 6, 16, 0)
+        end = naive_dt(2024, 6, 16, 0)
 
-        arr = self.seq.cycle_to_array(
-            2, start, end, pendulum.duration(hours=1)
-        )
+        arr = self.seq.cycle_to_array(2, start, end, pendulum.duration(hours=1))
 
         assert arr[20] == pytest.approx(1.0)
         assert arr[21] == pytest.approx(1.0)
@@ -1911,11 +1960,9 @@ class TestCycleTimeWindowSequence:
 
     def test_cycle_not_present_all_zero(self):
         start = naive_dt(2024, 6, 15, 0)
-        end   = naive_dt(2024, 6, 15, 6)
+        end = naive_dt(2024, 6, 15, 6)
 
-        arr = self.seq.cycle_to_array(
-            5, start, end, pendulum.duration(hours=1)
-        )
+        arr = self.seq.cycle_to_array(5, start, end, pendulum.duration(hours=1))
 
         assert np.all(arr == 0.0)
 
@@ -1925,11 +1972,9 @@ class TestCycleTimeWindowSequence:
 
     def test_cycle_array_aware_datetime(self):
         start = aware_dt(2024, 6, 15, 0, tz="Europe/Berlin")
-        end   = aware_dt(2024, 6, 16, 0, tz="Europe/Berlin")
+        end = aware_dt(2024, 6, 16, 0, tz="Europe/Berlin")
 
-        arr = self.seq.cycle_to_array(
-            1, start, end, pendulum.duration(hours=1)
-        )
+        arr = self.seq.cycle_to_array(1, start, end, pendulum.duration(hours=1))
 
         assert arr[14] == pytest.approx(1.0)
         assert arr[13] == pytest.approx(0.0)
@@ -1940,11 +1985,9 @@ class TestCycleTimeWindowSequence:
 
     def test_cycle_array_dtype(self):
         start = naive_dt(2024, 6, 15, 0)
-        end   = naive_dt(2024, 6, 15, 6)
+        end = naive_dt(2024, 6, 15, 6)
 
-        arr = self.seq.cycle_to_array(
-            0, start, end, pendulum.duration(hours=1)
-        )
+        arr = self.seq.cycle_to_array(0, start, end, pendulum.duration(hours=1))
 
         assert arr.dtype == np.float64
 
@@ -1955,17 +1998,19 @@ class TestCycleTimeWindowSequence:
     def test_cycle_array_dropna_false(self):
         seq = CycleTimeWindowSequence(
             windows=[
-                ValueTimeWindow.model_validate(dict(start_time="08:00:00", duration="2 hours", value=None)),
-                ValueTimeWindow.model_validate(dict(start_time="10:00:00", duration="2 hours", value=1.0)),
+                ValueTimeWindow.model_validate(
+                    dict(start_time="08:00:00", duration="2 hours", value=None)
+                ),
+                ValueTimeWindow.model_validate(
+                    dict(start_time="10:00:00", duration="2 hours", value=1.0)
+                ),
             ]
         )
 
         start = naive_dt(2024, 6, 15, 8)
-        end   = naive_dt(2024, 6, 15, 13)
+        end = naive_dt(2024, 6, 15, 13)
 
-        arr = seq.cycle_to_array(
-            1, start, end, pendulum.duration(hours=1), dropna=False
-        )
+        arr = seq.cycle_to_array(1, start, end, pendulum.duration(hours=1), dropna=False)
 
         assert arr[2] == pytest.approx(1.0)
         assert arr[3] == pytest.approx(1.0)
@@ -1974,6 +2019,7 @@ class TestCycleTimeWindowSequence:
 # ===========================================================================
 # CycleTimeWindowSequence.cycles_to_matrix
 # ===========================================================================
+
 
 class TestCyclesToMatrix:
     """Tests for CycleTimeWindowSequence.cycles_to_matrix.
@@ -2002,13 +2048,19 @@ class TestCyclesToMatrix:
     def setup_method(self, method):
         self.seq = CycleTimeWindowSequence(
             windows=[
-                ValueTimeWindow.model_validate(dict(start_time="08:00:00", duration="4 hours", value=0.0)),
-                ValueTimeWindow.model_validate(dict(start_time="14:00:00", duration="4 hours", value=1.0)),
-                ValueTimeWindow.model_validate(dict(start_time="20:00:00", duration="2 hours", value=2.0)),
+                ValueTimeWindow.model_validate(
+                    dict(start_time="08:00:00", duration="4 hours", value=0.0)
+                ),
+                ValueTimeWindow.model_validate(
+                    dict(start_time="14:00:00", duration="4 hours", value=1.0)
+                ),
+                ValueTimeWindow.model_validate(
+                    dict(start_time="20:00:00", duration="2 hours", value=2.0)
+                ),
             ]
         )
         self.start = naive_dt(2024, 6, 15, 0)
-        self.end   = naive_dt(2024, 6, 16, 0)
+        self.end = naive_dt(2024, 6, 16, 0)
         self.interval = pendulum.duration(hours=1)
 
     # ------------------------------------------------------------------
@@ -2043,8 +2095,8 @@ class TestCyclesToMatrix:
     def test_cycle0_row_marks_correct_steps(self):
         # Cycle 0: 08:00–12:00 → steps 8, 9, 10, 11
         _, matrix = self.seq.cycles_to_matrix(self.start, self.end, self.interval)
-        assert matrix[0, 7]  == pytest.approx(0.0)
-        assert matrix[0, 8]  == pytest.approx(1.0)
+        assert matrix[0, 7] == pytest.approx(0.0)
+        assert matrix[0, 8] == pytest.approx(1.0)
         assert matrix[0, 11] == pytest.approx(1.0)
         assert matrix[0, 12] == pytest.approx(0.0)
 
@@ -2083,22 +2135,28 @@ class TestCyclesToMatrix:
     def test_none_value_windows_skipped(self):
         seq = CycleTimeWindowSequence(
             windows=[
-                ValueTimeWindow.model_validate(dict(start_time="08:00:00", duration="2 hours", value=None)),
-                ValueTimeWindow.model_validate(dict(start_time="10:00:00", duration="2 hours", value=1.0)),
+                ValueTimeWindow.model_validate(
+                    dict(start_time="08:00:00", duration="2 hours", value=None)
+                ),
+                ValueTimeWindow.model_validate(
+                    dict(start_time="10:00:00", duration="2 hours", value=1.0)
+                ),
             ]
         )
         indices, matrix = seq.cycles_to_matrix(self.start, self.end, self.interval)
         assert indices == [1]
         assert matrix.shape == (1, 24)
         # The None window (08:00–10:00) must not bleed into cycle 1's row
-        assert matrix[0, 8]  == pytest.approx(0.0)
+        assert matrix[0, 8] == pytest.approx(0.0)
         assert matrix[0, 10] == pytest.approx(1.0)
         assert matrix[0, 11] == pytest.approx(1.0)
 
     def test_all_none_returns_empty(self):
         seq = CycleTimeWindowSequence(
             windows=[
-                ValueTimeWindow.model_validate(dict(start_time="08:00:00", duration="2 hours", value=None)),
+                ValueTimeWindow.model_validate(
+                    dict(start_time="08:00:00", duration="2 hours", value=None)
+                ),
             ]
         )
         indices, matrix = seq.cycles_to_matrix(self.start, self.end, self.interval)
@@ -2112,15 +2170,21 @@ class TestCyclesToMatrix:
     def test_row_order_independent_of_window_order(self):
         seq = CycleTimeWindowSequence(
             windows=[
-                ValueTimeWindow.model_validate(dict(start_time="20:00:00", duration="2 hours", value=2.0)),
-                ValueTimeWindow.model_validate(dict(start_time="08:00:00", duration="4 hours", value=0.0)),
-                ValueTimeWindow.model_validate(dict(start_time="14:00:00", duration="4 hours", value=1.0)),
+                ValueTimeWindow.model_validate(
+                    dict(start_time="20:00:00", duration="2 hours", value=2.0)
+                ),
+                ValueTimeWindow.model_validate(
+                    dict(start_time="08:00:00", duration="4 hours", value=0.0)
+                ),
+                ValueTimeWindow.model_validate(
+                    dict(start_time="14:00:00", duration="4 hours", value=1.0)
+                ),
             ]
         )
         indices, matrix = seq.cycles_to_matrix(self.start, self.end, self.interval)
         assert indices == [0, 1, 2]
         # Row 0 must be cycle 0 (08:00–12:00)
-        assert matrix[0, 8]  == pytest.approx(1.0)
+        assert matrix[0, 8] == pytest.approx(1.0)
         assert matrix[0, 14] == pytest.approx(0.0)
 
     # ------------------------------------------------------------------
@@ -2130,15 +2194,19 @@ class TestCyclesToMatrix:
     def test_non_contiguous_cycle_indices(self):
         seq = CycleTimeWindowSequence(
             windows=[
-                ValueTimeWindow.model_validate(dict(start_time="06:00:00", duration="2 hours", value=3.0)),
-                ValueTimeWindow.model_validate(dict(start_time="16:00:00", duration="2 hours", value=7.0)),
+                ValueTimeWindow.model_validate(
+                    dict(start_time="06:00:00", duration="2 hours", value=3.0)
+                ),
+                ValueTimeWindow.model_validate(
+                    dict(start_time="16:00:00", duration="2 hours", value=7.0)
+                ),
             ]
         )
         indices, matrix = seq.cycles_to_matrix(self.start, self.end, self.interval)
         assert indices == [3, 7]
         assert matrix.shape == (2, 24)
-        assert matrix[0, 6]  == pytest.approx(1.0)
-        assert matrix[0, 7]  == pytest.approx(1.0)
+        assert matrix[0, 6] == pytest.approx(1.0)
+        assert matrix[0, 7] == pytest.approx(1.0)
         assert matrix[1, 16] == pytest.approx(1.0)
         assert matrix[1, 17] == pytest.approx(1.0)
 
@@ -2150,17 +2218,21 @@ class TestCyclesToMatrix:
         # Cycle 0 appears twice: 06:00–08:00 and 20:00–22:00
         seq = CycleTimeWindowSequence(
             windows=[
-                ValueTimeWindow.model_validate(dict(start_time="06:00:00", duration="2 hours", value=0.0)),
-                ValueTimeWindow.model_validate(dict(start_time="20:00:00", duration="2 hours", value=0.0)),
+                ValueTimeWindow.model_validate(
+                    dict(start_time="06:00:00", duration="2 hours", value=0.0)
+                ),
+                ValueTimeWindow.model_validate(
+                    dict(start_time="20:00:00", duration="2 hours", value=0.0)
+                ),
             ]
         )
         indices, matrix = seq.cycles_to_matrix(self.start, self.end, self.interval)
         assert indices == [0]
-        assert matrix[0, 6]  == pytest.approx(1.0)
-        assert matrix[0, 7]  == pytest.approx(1.0)
+        assert matrix[0, 6] == pytest.approx(1.0)
+        assert matrix[0, 7] == pytest.approx(1.0)
         assert matrix[0, 20] == pytest.approx(1.0)
         assert matrix[0, 21] == pytest.approx(1.0)
-        assert matrix[0, 8]  == pytest.approx(0.0)
+        assert matrix[0, 8] == pytest.approx(0.0)
 
     # ------------------------------------------------------------------
     # sub-hour steps
@@ -2170,11 +2242,13 @@ class TestCyclesToMatrix:
         # Cycle 0: 08:00–12:00 → 8 half-hour steps starting at step 16 (08:00 / 0.5h)
         seq = CycleTimeWindowSequence(
             windows=[
-                ValueTimeWindow.model_validate(dict(start_time="08:00:00", duration="4 hours", value=0.0)),
+                ValueTimeWindow.model_validate(
+                    dict(start_time="08:00:00", duration="4 hours", value=0.0)
+                ),
             ]
         )
         start = naive_dt(2024, 6, 15, 0)
-        end   = naive_dt(2024, 6, 16, 0)
+        end = naive_dt(2024, 6, 16, 0)
         _, matrix = seq.cycles_to_matrix(start, end, pendulum.duration(minutes=30))
         assert matrix.shape == (1, 48)
         # Steps 16–23 (08:00–12:00 in 30-min slots)
@@ -2189,18 +2263,18 @@ class TestCyclesToMatrix:
 
     def test_aware_datetime_berlin(self):
         start = aware_dt(2024, 6, 15, 0, tz="Europe/Berlin")
-        end   = aware_dt(2024, 6, 16, 0, tz="Europe/Berlin")
+        end = aware_dt(2024, 6, 16, 0, tz="Europe/Berlin")
         indices, matrix = self.seq.cycles_to_matrix(start, end, self.interval)
         assert indices == [0, 1, 2]
-        assert matrix[0, 8]  == pytest.approx(1.0)
+        assert matrix[0, 8] == pytest.approx(1.0)
         assert matrix[0, 11] == pytest.approx(1.0)
         assert matrix[0, 12] == pytest.approx(0.0)
 
     def test_aware_datetime_utc(self):
         start = aware_dt(2024, 6, 15, 0, tz="UTC")
-        end   = aware_dt(2024, 6, 16, 0, tz="UTC")
+        end = aware_dt(2024, 6, 16, 0, tz="UTC")
         indices, matrix = self.seq.cycles_to_matrix(start, end, self.interval)
-        assert matrix[0, 8]  == pytest.approx(1.0)
+        assert matrix[0, 8] == pytest.approx(1.0)
         assert matrix[1, 14] == pytest.approx(1.0)
 
     # ------------------------------------------------------------------
@@ -2210,7 +2284,7 @@ class TestCyclesToMatrix:
     def test_window_fully_outside_horizon(self):
         # Only first 6 hours — all windows are outside
         start = naive_dt(2024, 6, 15, 0)
-        end   = naive_dt(2024, 6, 15, 6)
+        end = naive_dt(2024, 6, 15, 6)
         indices, matrix = self.seq.cycles_to_matrix(start, end, self.interval)
         assert matrix.shape == (3, 6)
         assert np.all(matrix == 0.0)
@@ -2218,7 +2292,7 @@ class TestCyclesToMatrix:
     def test_window_partially_inside_horizon_clipped(self):
         # Horizon ends at 10:00; cycle 0 window is 08:00–12:00 → only steps 8, 9 inside
         start = naive_dt(2024, 6, 15, 0)
-        end   = naive_dt(2024, 6, 15, 10)
+        end = naive_dt(2024, 6, 15, 10)
         indices, matrix = self.seq.cycles_to_matrix(start, end, self.interval)
         assert matrix.shape == (3, 10)
         assert matrix[0, 8] == pytest.approx(1.0)
@@ -2246,10 +2320,14 @@ class TestCyclesToMatrix:
         # (10:00 < 10:10, so it is included by ceil)
         # Window 08:00–12:00 → all three steps are inside → all 1.0
         seq = CycleTimeWindowSequence(
-            windows=[ValueTimeWindow.model_validate(dict(start_time="08:00:00", duration="4 hours", value=0.0))]
+            windows=[
+                ValueTimeWindow.model_validate(
+                    dict(start_time="08:00:00", duration="4 hours", value=0.0)
+                )
+            ]
         )
         start = naive_dt(2024, 6, 15, 8, 10)
-        end   = naive_dt(2024, 6, 15, 10, 10)
+        end = naive_dt(2024, 6, 15, 10, 10)
         _, matrix = seq.cycles_to_matrix(start, end, pendulum.duration(hours=1))
         assert matrix.shape == (1, 3)
         np.testing.assert_array_equal(matrix[0], [1.0, 1.0, 1.0])
@@ -2258,10 +2336,14 @@ class TestCyclesToMatrix:
         # start=08:15, interval=30min → floor to 08:00
         # Window 08:00–10:00 → steps 08:00(1), 08:30(1), 09:00(1), 09:30(1)
         seq = CycleTimeWindowSequence(
-            windows=[ValueTimeWindow.model_validate(dict(start_time="08:00:00", duration="2 hours", value=0.0))]
+            windows=[
+                ValueTimeWindow.model_validate(
+                    dict(start_time="08:00:00", duration="2 hours", value=0.0)
+                )
+            ]
         )
         start = naive_dt(2024, 6, 15, 8, 15)
-        end   = naive_dt(2024, 6, 15, 10, 15)
+        end = naive_dt(2024, 6, 15, 10, 15)
         _, matrix = seq.cycles_to_matrix(start, end, pendulum.duration(minutes=30))
         # floor(08:15, 30min) = 08:00; steps: 08:00,08:30,09:00,09:30,10:00(ceil)
         # 10:00 is outside [08:00,10:00) → 0.0
@@ -2281,9 +2363,7 @@ class TestCyclesToMatrix:
         """
         indices, matrix = self.seq.cycles_to_matrix(self.start, self.end, self.interval)
         for k, cycle_idx in enumerate(indices):
-            expected = self.seq.cycle_to_array(
-                cycle_idx, self.start, self.end, self.interval
-            )
+            expected = self.seq.cycle_to_array(cycle_idx, self.start, self.end, self.interval)
             np.testing.assert_array_equal(
                 matrix[k],
                 expected,
@@ -2293,7 +2373,7 @@ class TestCyclesToMatrix:
     def test_matrix_rows_match_cycle_to_array_misaligned(self):
         """Consistency holds even when start_datetime is not on an interval boundary."""
         start = naive_dt(2024, 6, 15, 8, 20)
-        end   = naive_dt(2024, 6, 15, 14, 20)
+        end = naive_dt(2024, 6, 15, 14, 20)
         interval = pendulum.duration(hours=1)
         indices, matrix = self.seq.cycles_to_matrix(start, end, interval)
         for k, cycle_idx in enumerate(indices):
@@ -2355,7 +2435,12 @@ class TestTimeWindowBoundaries:
             ),
             ({"start_time": "08:00", "end_time": "12:00", "month": 11}, "2026-10-26", 24, []),
             ({"start_time": "08:00", "end_time": "12:00", "day_of_week": 1}, "2026-10-26", 24, []),
-            ({"start_time": "08:00", "end_time": "12:00", "date": "2026-10-27"}, "2026-10-26", 24, []),
+            (
+                {"start_time": "08:00", "end_time": "12:00", "date": "2026-10-27"},
+                "2026-10-26",
+                24,
+                [],
+            ),
             # Include the tail of Friday's window on Saturday.
             (
                 {"start_time": "22:00", "end_time": "06:00", "day_of_week": 4},

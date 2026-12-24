@@ -170,7 +170,8 @@ async def prepare_optimization_real_parameters() -> Genetic0Request:
     print(f"start_solution: {start_solution}")
 
     # Define parameters for the optimization problem
-    return Genetic0Request.model_validate({
+    return Genetic0Request.model_validate(
+        {
             "ems": {
                 "price_per_wh_battery": 0e-05,
                 "feed_in_tariff_per_wh": 7e-05,
@@ -199,7 +200,8 @@ async def prepare_optimization_real_parameters() -> Genetic0Request:
             },
             "temperature_forecast": temperature_forecast,
             "start_solution": start_solution,
-        })
+        }
+    )
 
 
 def prepare_optimization_parameters() -> Genetic0Request:
@@ -364,7 +366,8 @@ def prepare_optimization_parameters() -> Genetic0Request:
     start_solution = None
 
     # Define parameters for the optimization problem
-    return Genetic0Request.model_validate({
+    return Genetic0Request.model_validate(
+        {
             "ems": {
                 "price_per_wh_battery": 0e-05,
                 "feed_in_tariff_per_wh": 7e-05,
@@ -393,7 +396,8 @@ def prepare_optimization_parameters() -> Genetic0Request:
             },
             "temperature_forecast": temperature_forecast,
             "start_solution": start_solution,
-        })
+        }
+    )
 
 
 def run_optimization(

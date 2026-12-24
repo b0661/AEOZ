@@ -149,9 +149,7 @@ class TestPricePredictionProviderBaseApplyFeesValidation:
         It warns instead of raising.
         """
         start_dt = to_datetime("2024-01-01 00:00:00", in_timezone="Europe/Berlin")
-        idx = pd.DatetimeIndex(
-            [start_dt, start_dt.add(minutes=15), start_dt.add(minutes=50)]
-        )
+        idx = pd.DatetimeIndex([start_dt, start_dt.add(minutes=15), start_dt.add(minutes=50)])
         series = pd.Series([0.0003, 0.00031, 0.00032], index=idx)
         with caplog.at_level("WARNING"):
             await provider._apply_fees(series)
@@ -315,9 +313,7 @@ class TestPricePredictionProviderBaseStoreGrossSeries:
         Not an implicit "full history" value computed here: bound selection is the caller's
         responsibility, per `_store_gross_series`'s docstring.
         """
-        idx = pd.DatetimeIndex(
-            [to_datetime("2024-01-01 00:00:00", in_timezone="Europe/Berlin")]
-        )
+        idx = pd.DatetimeIndex([to_datetime("2024-01-01 00:00:00", in_timezone="Europe/Berlin")])
         raw_series = pd.Series([0.0001], index=idx)
 
         mock_key_to_raw_series = AsyncMock(return_value=raw_series)

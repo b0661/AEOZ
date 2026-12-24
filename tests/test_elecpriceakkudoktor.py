@@ -66,18 +66,15 @@ class TestElecPriceAkkudokor:
         another_instance = ElecPriceAkkudoktor()
         assert provider is another_instance
 
-
     def test_invalid_provider(self, provider, monkeypatch):
         """Test requesting an unsupported provider."""
         monkeypatch.setenv("AEOZ_ELECPRICE__ELECPRICE_PROVIDER", "<invalid>")
         provider.config.reset_settings()
         assert not provider.enabled()
 
-
     # ------------------------------------------------
     # Akkudoktor
     # ------------------------------------------------
-
 
     @patch("aeoz.prediction.elecpriceakkudoktor.logger.error")
     def test_validate_data_invalid_format(self, mock_logger, provider):
@@ -86,7 +83,6 @@ class TestElecPriceAkkudokor:
         with pytest.raises(ValueError):
             provider._validate_data(invalid_data)
         mock_logger.assert_called_once_with(mock_logger.call_args[0][0])
-
 
     @patch("requests.get")
     def test_request_forecast(self, mock_get, provider, sample_akkudoktor_1_json):
@@ -101,16 +97,18 @@ class TestElecPriceAkkudokor:
         akkudoktor_data = provider._request_forecast()
 
         assert isinstance(akkudoktor_data, AkkudoktorElecPrice)
-        assert akkudoktor_data.values[0].model_dump() == AkkudoktorElecPriceValue(
-            start_timestamp=1733785200000,
-            end_timestamp=1733788800000,
-            start="2024-12-09T23:00:00.000Z",
-            end="2024-12-10T00:00:00.000Z",
-            marketprice=92.85,
-            unit="Eur/MWh",
-            marketpriceEurocentPerKWh=9.29,
-        ).model_dump()
-
+        assert (
+            akkudoktor_data.values[0].model_dump()
+            == AkkudoktorElecPriceValue(
+                start_timestamp=1733785200000,
+                end_timestamp=1733788800000,
+                start="2024-12-09T23:00:00.000Z",
+                end="2024-12-10T00:00:00.000Z",
+                marketprice=92.85,
+                unit="Eur/MWh",
+                marketpriceEurocentPerKWh=9.29,
+            ).model_dump()
+        )
 
     @pytest.mark.asyncio
     @patch("requests.get")
@@ -150,7 +148,6 @@ class TestElecPriceAkkudokor:
         # with open(FILE_TESTDATA_ELECPRICEAKKUDOKTOR_2_JSON, "w") as f_out:
         #    f_out.write(provider.to_json())
 
-
     @pytest.mark.asyncio
     @patch("requests.get")
     async def test_update_data_with_incomplete_forecast(self, mock_get, provider):
@@ -163,7 +160,6 @@ class TestElecPriceAkkudokor:
         logger.info("The following errors are intentional and part of the test.")
         with pytest.raises(ValueError):
             await provider._update_data(force_update=True)
-
 
     @pytest.mark.parametrize(
         "status_code, exception",
@@ -188,11 +184,12 @@ class TestElecPriceAkkudokor:
         else:
             provider._request_forecast(force_update=True)
 
-
     @pytest.mark.asyncio
     @patch("requests.get")
     @patch("aeoz.core.cache.CacheFileStore")
-    async def test_cache_integration(self, mock_cache, mock_get, provider, sample_akkudoktor_1_json):
+    async def test_cache_integration(
+        self, mock_cache, mock_get, provider, sample_akkudoktor_1_json
+    ):
         """Test caching of 8-day electricity price data."""
         # Mock response object
         mock_response = Mock()
@@ -207,7 +204,6 @@ class TestElecPriceAkkudokor:
         await provider._update_data(force_update=True)
         mock_cache_instance.create.assert_called_once()
         mock_cache_instance.get.assert_called_once()
-
 
     @pytest.mark.asyncio
     @patch("requests.get")
@@ -232,11 +228,9 @@ class TestElecPriceAkkudokor:
         assert isinstance(array, np.ndarray)
         assert len(array) == provider.total_hours
 
-
     # ------------------------------------------------
     # Development Akkudoktor
     # ------------------------------------------------
-
 
     @pytest.mark.skip(reason="For development only")
     def test_akkudoktor_development_forecast_data(self, provider):

@@ -158,7 +158,9 @@ class TestSmaEnergyMeterSettings:
         # Read-only in the pydantic sense: computed, not a field, so it can neither
         # be set at construction nor show up as an input field in the JSON schema.
         assert "shared_data_keys" not in em.SmaEnergyMeterSettings.model_fields
-        s = em.SmaEnergyMeterSettings(controller_type="sma:energy-meter", serial=1, shared_data_keys=("x",))
+        s = em.SmaEnergyMeterSettings(
+            controller_type="sma:energy-meter", serial=1, shared_data_keys=("x",)
+        )
         assert s.shared_data_keys == em.GRID_KEYS  # silently ignored, value unchanged
 
 
@@ -331,7 +333,9 @@ class TestReadStatus:
         store = ControlSharedDataStore()
         log = ControlDiagnosticLog()
         thread = em.SmaEnergyMeterThread("meter1", store, log, serial=1900123456)
-        thread._listener = cast(SpeedwireListener, FakeListener())  # empty script -> receive() returns None
+        thread._listener = cast(
+            SpeedwireListener, FakeListener()
+        )  # empty script -> receive() returns None
 
         thread._read_status()
 
@@ -440,7 +444,7 @@ class TestSmaEnergyMeterController:
             "meter9",
             ControlSharedDataStore(),
             ControlDiagnosticLog(),
-            em.SmaEnergyMeterSettings(controller_type="sma:energy-meter", serial=1)
+            em.SmaEnergyMeterSettings(controller_type="sma:energy-meter", serial=1),
         )
         assert controller.shared_data_keys() == tuple("meter9:" + k for k in em.GRID_KEYS)
 

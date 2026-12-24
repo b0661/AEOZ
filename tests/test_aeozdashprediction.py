@@ -47,11 +47,14 @@ def test_prediction_preserves_series_and_local_times_without_pandas_deprecations
             return Mock(status_code=200, json=lambda: PREDICTION_KEYS)
         assert url.endswith("/v1/prediction/series")
         keys.append(kwargs["params"]["key"])
-        return Mock(status_code=200, json=lambda: {
-            "data": dict(zip(timestamps, values)),
-            "dtype": "float64",
-            "tz": "Europe/Berlin",
-        })
+        return Mock(
+            status_code=200,
+            json=lambda: {
+                "data": dict(zip(timestamps, values)),
+                "dtype": "float64",
+                "tz": "Europe/Berlin",
+            },
+        )
 
     aeoz = AeozClient("localhost", 8603, GetTransport(get))
     plots = []
@@ -70,10 +73,12 @@ def test_prediction_preserves_series_and_local_times_without_pandas_deprecations
 
     assert prediction.Prediction(aeoz, {"dark": str(dark).lower()}) == "prediction grid"
 
-    expected = pd.DataFrame({
-        "date_time": pd.to_datetime(timestamps).tz_convert("Europe/Berlin").tz_localize(None),
-        **{key: values for key in keys},
-    })
+    expected = pd.DataFrame(
+        {
+            "date_time": pd.to_datetime(timestamps).tz_convert("Europe/Berlin").tz_localize(None),
+            **{key: values for key in keys},
+        }
+    )
     assert len(keys) == 10
     for plot in plots:
         plot.assert_called_once()
@@ -120,10 +125,14 @@ class TestAvailablePredictionSeries:
             assert key in self.available
             if key in self.failures:
                 return response({"detail": f"Cannot retrieve {key}"}, self.failures[key])
-            values = {} if key in self.empty_keys else {
-                "2026-10-30T00:00:00Z": None if key in self.null_keys else 100.0,
-                "2026-10-30T00:15:00Z": None if key in self.null_keys else 200.0,
-            }
+            values = (
+                {}
+                if key in self.empty_keys
+                else {
+                    "2026-10-30T00:00:00Z": None if key in self.null_keys else 100.0,
+                    "2026-10-30T00:15:00Z": None if key in self.null_keys else 200.0,
+                }
+            )
             return response({"data": values, "dtype": "float64", "tz": "Europe/Berlin"})
 
         self.aeoz = AeozClient("localhost", 8603, GetTransport(get))
@@ -171,7 +180,8 @@ class TestAvailablePredictionSeries:
         assert prediction.Prediction(self.aeoz) == "prediction grid"
         load = self.grid.call_args.args[-1]
         assert [renderer.glyph.y for renderer in load.renderers] == [
-            "loadforecast_power_w", optional_key
+            "loadforecast_power_w",
+            optional_key,
         ]
         assert ("stddev" in load.extra_y_ranges) == optional_key.endswith("std_power_w")
 
@@ -219,9 +229,7 @@ class TestAvailablePredictionSeries:
         else:
             self.failures = {"loadforecast_power_w": 404}
         assert prediction.Prediction(self.aeoz) == "prediction message"
-        self.message.assert_called_once_with(
-            "No prediction data available.", cls="text-center"
-        )
+        self.message.assert_called_once_with("No prediction data available.", cls="text-center")
         self.grid.assert_not_called()
         self.error.assert_not_called()
 

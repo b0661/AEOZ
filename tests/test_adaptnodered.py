@@ -34,7 +34,6 @@ def adapter(config_eos, mock_ems: MagicMock) -> NodeREDAdapter:
 
 
 class TestNodeREDAdapter:
-
     def test_provider_id(self, adapter: NodeREDAdapter):
         assert adapter.provider_id() == "NodeRED"
 
@@ -64,7 +63,7 @@ class TestNodeREDAdapter:
 
     @pytest.mark.asyncio
     @patch("requests.get")
-    async def test_update_data_data_acquisition_success(self, mock_get    , adapter: NodeREDAdapter):
+    async def test_update_data_data_acquisition_success(self, mock_get, adapter: NodeREDAdapter):
         adapter.ems.stage.return_value = EnergyManagementStage.DATA_ACQUISITION
         mock_get.return_value.status_code = 200
         mock_get.return_value.json.return_value = {"foo": "bar"}
@@ -72,7 +71,7 @@ class TestNodeREDAdapter:
         await adapter.update_data(force_enable=True)
 
         mock_get.assert_called_once()
-        url, = mock_get.call_args[0]
+        (url,) = mock_get.call_args[0]
         assert "/eos/data_aquisition" in url
 
     @pytest.mark.asyncio
@@ -84,16 +83,24 @@ class TestNodeREDAdapter:
 
     @pytest.mark.asyncio
     @patch("requests.post")
-    async def test_update_data_control_dispatch_instructions(self, mock_post, adapter: NodeREDAdapter):
+    async def test_update_data_control_dispatch_instructions(
+        self, mock_post, adapter: NodeREDAdapter
+    ):
         adapter.ems.stage.return_value = EnergyManagementStage.CONTROL_DISPATCH
 
         instr1 = DDBCInstruction(
-            id="res1@extra", operation_mode_id="X", operation_mode_factor=0.5,
-            actuator_id="dummy", execution_time=to_datetime()
+            id="res1@extra",
+            operation_mode_id="X",
+            operation_mode_factor=0.5,
+            actuator_id="dummy",
+            execution_time=to_datetime(),
         )
         instr2 = FRBCInstruction(
-            id="resA", operation_mode_id="Y", operation_mode_factor=0.25,
-            actuator_id="dummy", execution_time=to_datetime()
+            id="resA",
+            operation_mode_id="Y",
+            operation_mode_factor=0.25,
+            actuator_id="dummy",
+            execution_time=to_datetime(),
         )
         adapter.ems.plan.return_value.get_active_instructions.return_value = [instr1, instr2]
 
@@ -108,7 +115,7 @@ class TestNodeREDAdapter:
         assert payload["res1_op_factor"] == 0.5
         assert payload["resA_op_mode"] == "Y"
         assert payload["resA_op_factor"] == 0.25
-        url, = mock_post.call_args[0]
+        (url,) = mock_post.call_args[0]
         assert "/eos/control_dispatch" in url
 
     @pytest.mark.asyncio
@@ -144,7 +151,9 @@ class TestNodeREDAdapter:
 
     @pytest.mark.asyncio
     @patch("requests.post")
-    async def test_update_data_force_enable_overrides_disabled(self, mock_post, adapter: NodeREDAdapter):
+    async def test_update_data_force_enable_overrides_disabled(
+        self, mock_post, adapter: NodeREDAdapter
+    ):
         adapter.config.adapter.provider = ["HomeAssistant"]
         adapter.ems.stage.return_value = EnergyManagementStage.CONTROL_DISPATCH
         mock_post.return_value.status_code = 200

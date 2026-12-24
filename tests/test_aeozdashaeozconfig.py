@@ -337,7 +337,9 @@ class TestControllerConfigCard:
         # The label on the left, the form with all inputs on the right
         assert add.index(">add entry</p>") < add.index("<form")
         form = add[add.index("<form") :]
-        assert form.index("name (required)") < form.index('id="adapter-control-controllers-new-key"')
+        assert form.index("name (required)") < form.index(
+            'id="adapter-control-controllers-new-key"'
+        )
         assert form.index(">controller_type</p>") < form.index(
             'id="adapter-control-controllers-new-type"'
         )

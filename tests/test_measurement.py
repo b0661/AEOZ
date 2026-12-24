@@ -674,7 +674,9 @@ class TestMeasurement:
         end_datetime = to_datetime("2023-01-01T03:00:00")
         interval = duration(hours=1)
 
-        result = await measurement_eos.load_total_kwh(start_datetime=start_datetime, end_datetime=end_datetime, interval=interval)
+        result = await measurement_eos.load_total_kwh(
+            start_datetime=start_datetime, end_datetime=end_datetime, interval=interval
+        )
         # No data: the load of every interval is unknown, not zero.
         assert result.shape == (3,)
         assert np.isnan(result).all()
@@ -682,8 +684,8 @@ class TestMeasurement:
     async def test_load_total_kwh_partial_intervals(self, measurement_eos):
         """Test total load calculation with partial intervals."""
         measurement_eos.config.measurement.load_emr_keys = ["load0_mr", "load1_mr"]
-        start_datetime = to_datetime("2023-01-01T00:30:00") # Start in the middle of an interval
-        end_datetime = to_datetime("2023-01-01T01:30:00") # End in the middle of another interval
+        start_datetime = to_datetime("2023-01-01T00:30:00")  # Start in the middle of an interval
+        end_datetime = to_datetime("2023-01-01T01:30:00")  # End in the middle of another interval
         interval = duration(hours=1)
 
         result = await measurement_eos.load_total_kwh(
@@ -691,7 +693,6 @@ class TestMeasurement:
         )
         expected = np.array([100])  # Only one complete interval covered
         np.testing.assert_array_equal(result, expected)
-
 
     async def test_load_total_kwh_follows_a_jittered_meter(self, measurement_eos):
         """Hourly load energy is exact for a meter reporting at arbitrary stamps.
@@ -709,7 +710,9 @@ class TestMeasurement:
             await measurement_eos.update_value(stamp, "load_jitter_mr", round(energy_kwh, 6))
             following = stamp.add(minutes=5, seconds=jitter[step % len(jitter)])
             noon = to_datetime("2023-02-01T12:00:00Z")
-            seconds_before_noon = max(0.0, min(following.timestamp(), noon.timestamp()) - stamp.timestamp())
+            seconds_before_noon = max(
+                0.0, min(following.timestamp(), noon.timestamp()) - stamp.timestamp()
+            )
             seconds_after_noon = (following.timestamp() - stamp.timestamp()) - seconds_before_noon
             energy_kwh += (1.0 * seconds_before_noon + 3.0 * seconds_after_noon) / 3600.0
             stamp = following
@@ -1007,8 +1010,10 @@ class TestMeasurementChannels:
         when = to_datetime("2026-09-10T18:00:00Z")
         invalid = SampleQuality(status="invalid")
         await measurement.import_samples(
-            [MeasurementSample(date_time=when, key=key, value=20, quality=invalid)
-             for key in ("room", "power")]
+            [
+                MeasurementSample(date_time=when, key=key, value=20, quality=invalid)
+                for key in ("room", "power")
+            ]
         )
         if delete:
             await measurement.key_delete_by_datetime("room")
@@ -1024,8 +1029,11 @@ class TestMeasurementChannels:
         measurement = nonenergy_measurement
         when = to_datetime("2026-09-10T18:00:00Z")
         await measurement.import_samples(
-            [MeasurementSample(date_time=when, key="room", value=20,
-                               quality=SampleQuality(status="invalid"))]
+            [
+                MeasurementSample(
+                    date_time=when, key="room", value=20, quality=SampleQuality(status="invalid")
+                )
+            ]
         )
         record = measurement.records[0]
 
@@ -1367,7 +1375,9 @@ class TestMeasurementCommonPeriod:
             await measurement.update_value(start.add(hours=3 + hour), "meter_b_mr", 50.0 + hour)
 
         with caplog.at_level("WARNING"):
-            assert await measurement.keys_common_period(["meter_a_mr", "meter_b_mr"], "test") is None
+            assert (
+                await measurement.keys_common_period(["meter_a_mr", "meter_b_mr"], "test") is None
+            )
 
         assert self.warnings(caplog, "meter 'meter_a_mr' last reported at") > 0
 
@@ -1402,8 +1412,12 @@ class TestControllerEnergyReadings:
         previous_records = measurement.records
         try:
             measurement.records = []
-            await measurement.update_value(to_datetime("2026-09-16T08:00:00Z"), "meter2_load_kwh", 10.0)
-            await measurement.update_value(to_datetime("2026-09-16T09:00:00Z"), "meter2_load_kwh", 11.5)
+            await measurement.update_value(
+                to_datetime("2026-09-16T08:00:00Z"), "meter2_load_kwh", 10.0
+            )
+            await measurement.update_value(
+                to_datetime("2026-09-16T09:00:00Z"), "meter2_load_kwh", 11.5
+            )
             total = await measurement.load_total_kwh(
                 start_datetime=to_datetime("2026-09-16T08:00:00Z"),
                 end_datetime=to_datetime("2026-09-16T09:00:00Z"),

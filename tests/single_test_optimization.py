@@ -173,7 +173,8 @@ async def prepare_optimization_real_parameters() -> GeneticOptimizationParameter
     print(f"start_solution: {start_solution}")
 
     # Define parameters for the optimization problem
-    return GeneticOptimizationParameters.model_validate({
+    return GeneticOptimizationParameters.model_validate(
+        {
             "ems": {
                 "price_per_wh_battery": 0e-05,
                 "feed_in_tariff_per_wh": 7e-05,
@@ -202,7 +203,8 @@ async def prepare_optimization_real_parameters() -> GeneticOptimizationParameter
             },
             "temperature_forecast": temperature_forecast,
             "start_solution": start_solution,
-        })
+        }
+    )
 
 
 def prepare_optimization_parameters() -> GeneticOptimizationParameters:
@@ -367,7 +369,8 @@ def prepare_optimization_parameters() -> GeneticOptimizationParameters:
     start_solution = None
 
     # Define parameters for the optimization problem
-    return GeneticOptimizationParameters.model_validate({
+    return GeneticOptimizationParameters.model_validate(
+        {
             "ems": {
                 "price_per_wh_battery": 0e-05,
                 "feed_in_tariff_per_wh": 7e-05,
@@ -396,7 +399,8 @@ def prepare_optimization_parameters() -> GeneticOptimizationParameters:
             },
             "temperature_forecast": temperature_forecast,
             "start_solution": start_solution,
-        })
+        }
+    )
 
 
 def run_optimization(
@@ -429,7 +433,9 @@ def run_optimization(
 
     # The parameters are complete already: add the run settings, then run the optimizer.
     start = ems_eos.set_start_datetime(start_datetime)
-    settings = run_settings(start, ems_eos.observation_datetime, {"generations": ngen, "seed": seed})
+    settings = run_settings(
+        start, ems_eos.observation_datetime, {"generations": ngen, "seed": seed}
+    )
     solution = GeneticOptimizer().run(
         GeneticParameters(
             request=parameters,

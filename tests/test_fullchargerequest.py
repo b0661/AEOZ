@@ -675,9 +675,7 @@ def test_a_reserve_does_not_release_the_hold() -> None:
 def test_the_pair_search_keeps_the_hold() -> None:
     """Two storages planned together: the held one is full, the other may do anything."""
     problem = held_problem(3)
-    free = dataclasses.replace(
-        problem.batteries[0], initial_soc_pct=50.0, full_charge_hold_slots=0
-    )
+    free = dataclasses.replace(problem.batteries[0], initial_soc_pct=50.0, full_charge_hold_slots=0)
     problem = dataclasses.replace(
         problem,
         batteries=(problem.batteries[0], free),

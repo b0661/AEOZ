@@ -9,15 +9,15 @@ from aeoz.optimization.genetic0.genetic0request import (
 
 @pytest.fixture
 def setup_pv_battery():
-    device_id="battery1"
-    capacity_wh=10000
-    initial_soc_percentage=50
-    charging_efficiency=0.88
-    discharging_efficiency=0.88
-    min_soc_percentage=20
-    max_soc_percentage=80
-    max_charge_power_w=8000
-    hours=24
+    device_id = "battery1"
+    capacity_wh = 10000
+    initial_soc_percentage = 50
+    charging_efficiency = 0.88
+    discharging_efficiency = 0.88
+    min_soc_percentage = 20
+    max_soc_percentage = 80
+    max_charge_power_w = 8000
+    hours = 24
 
     params = Genetic0SolarPanelBatteryRequest(
         device_id=device_id,
@@ -36,17 +36,17 @@ def setup_pv_battery():
     )
     battery.reset()
 
-    assert battery.parameters.device_id==device_id
-    assert battery.capacity_wh==capacity_wh
-    assert battery.initial_soc_percentage==initial_soc_percentage
-    assert battery.charging_efficiency==charging_efficiency
-    assert battery.initial_soc_percentage==initial_soc_percentage
-    assert battery.discharging_efficiency==discharging_efficiency
-    assert battery.max_soc_percentage==max_soc_percentage
-    assert battery.max_charge_power_w==max_charge_power_w
-    assert battery.soc_wh==float((initial_soc_percentage / 100) * capacity_wh)
-    assert battery.min_soc_wh==float((min_soc_percentage / 100) * capacity_wh)
-    assert battery.max_soc_wh==float((max_soc_percentage / 100) * capacity_wh)
+    assert battery.parameters.device_id == device_id
+    assert battery.capacity_wh == capacity_wh
+    assert battery.initial_soc_percentage == initial_soc_percentage
+    assert battery.charging_efficiency == charging_efficiency
+    assert battery.initial_soc_percentage == initial_soc_percentage
+    assert battery.discharging_efficiency == discharging_efficiency
+    assert battery.max_soc_percentage == max_soc_percentage
+    assert battery.max_charge_power_w == max_charge_power_w
+    assert battery.soc_wh == float((initial_soc_percentage / 100) * capacity_wh)
+    assert battery.min_soc_wh == float((min_soc_percentage / 100) * capacity_wh)
+    assert battery.max_soc_wh == float((max_soc_percentage / 100) * capacity_wh)
     assert np.all(battery.charge_array == 0)
     assert np.all(battery.discharge_array == 0)
 
@@ -219,7 +219,7 @@ def test_charge_energy_not_allowed_hour(setup_pv_battery):
     [
         (None, 0.5, False),  # Expected to work normally (if capacity allows)
         (None, 1.0, False),  # Often still OK, depending on fixture capacity
-        (None, 2.0, False),   # Exceeds max charge → always ValueError
+        (None, 2.0, False),  # Exceeds max charge → always ValueError
         (1000, 0, False),
         (1000, 1.0, True),
     ],

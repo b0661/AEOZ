@@ -20,8 +20,13 @@ WINDOWS: list[dict[str, Any]] = [
     {"start_time": "13:00", "duration": "2 hours", "value": 1},
     {"start_time": "16:00", "duration": "1 hour", "value": 1},
     # Overnight with an explicit end time, restricted to a weekday.
-    {"start_time": "22:00", "duration": "1 hour", "end_time": "02:30", "day_of_week": 5,
-     "value": 2},
+    {
+        "start_time": "22:00",
+        "duration": "1 hour",
+        "end_time": "02:30",
+        "day_of_week": 5,
+        "value": 2,
+    },
     # Date restriction (within the tested ranges).
     {"start_time": "10:00", "duration": "2 hours", "date": "2026-09-17", "value": 4},
     {"start_time": "10:00", "duration": "2 hours", "date": "2026-03-29", "value": 4},
@@ -85,6 +90,7 @@ def test_window_coverage_matches_the_settings_windows(start: str, interval_s: in
 
     assert cycles == expected_cycles
     np.testing.assert_array_equal(matrix, expected)
+
 
 def test_window_start_and_end_match_the_settings_windows() -> None:
     settings = CycleTimeWindowSequence.model_validate({"windows": WINDOWS})

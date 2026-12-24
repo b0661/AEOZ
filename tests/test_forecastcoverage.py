@@ -19,7 +19,9 @@ class TestForecastCoverage:
     @pytest.mark.parametrize("drop,missing", [(1, 4), (2, 8)])
     async def test_hourly_gaps_and_unavailable_tail_are_not_forward_filled(self, drop, missing):
         index = pd.date_range("2026-09-16T00:00:00Z", periods=4, freq="h").delete(drop)
-        prediction = Mock(key_to_raw_series=AsyncMock(return_value=pd.Series([100.0] * 3, index=index)))
+        prediction = Mock(
+            key_to_raw_series=AsyncMock(return_value=pd.Series([100.0] * 3, index=index))
+        )
         start = to_datetime("2026-09-16T00:00:00Z", in_timezone="UTC")
         values = await bounded_forecast_array(
             prediction,
@@ -33,7 +35,9 @@ class TestForecastCoverage:
         assert np.isfinite(values[:4]).all()
 
     @pytest.mark.asyncio
-    async def test_downsampling_requires_complete_coverage_and_uses_interval_average(self, ):
+    async def test_downsampling_requires_complete_coverage_and_uses_interval_average(
+        self,
+    ):
         index = pd.date_range("2026-09-16T00:00:00Z", periods=8, freq="15min")
         series = pd.Series([100.0, 200.0, 300.0, 400.0, 100.0, np.nan, 100.0, 100.0], index=index)
         prediction = Mock(key_to_raw_series=AsyncMock(return_value=series))
@@ -49,7 +53,9 @@ class TestForecastCoverage:
         assert np.isnan(values[1])
 
     @pytest.mark.asyncio
-    async def test_non_aligned_source_intervals_are_weighted_by_actual_overlap(self, ):
+    async def test_non_aligned_source_intervals_are_weighted_by_actual_overlap(
+        self,
+    ):
         index = pd.date_range("2026-09-16T00:05:00Z", periods=4, freq="15min")
         prediction = Mock(
             key_to_raw_series=AsyncMock(
@@ -98,7 +104,9 @@ class TestBoundedForecastArray:
                 [-8 * QUARTER + i * QUARTER for i in range(8)], HOUR, id="grid-change-at-start"
             ),
             pytest.param([-48 * HOUR, -48 * HOUR + 420], HOUR, id="close-pair-two-days-ago"),
-            pytest.param([i * QUARTER for i in range(-4, 8)], HOUR, id="grid-change-within-horizon"),
+            pytest.param(
+                [i * QUARTER for i in range(-4, 8)], HOUR, id="grid-change-within-horizon"
+            ),
             pytest.param(
                 [-8 * QUARTER + i * QUARTER for i in range(8)],
                 QUARTER,
@@ -107,7 +115,9 @@ class TestBoundedForecastArray:
         ],
     )
     async def test_closer_values_elsewhere_do_not_shorten_hourly_values(self, earlier, interval):
-        offsets = sorted({*earlier, *(hour * HOUR for hour in range(2 if earlier[-1] > 0 else 0, 12))})
+        offsets = sorted(
+            {*earlier, *(hour * HOUR for hour in range(2 if earlier[-1] > 0 else 0, 12))}
+        )
         values = await self._read(offsets, hours=12, interval=interval)
         assert np.isfinite(values).all()
 

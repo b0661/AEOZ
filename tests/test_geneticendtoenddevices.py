@@ -370,16 +370,18 @@ async def test_real_measurement_completed_cycles_reach_request_and_optimizer(
         key=key, start_datetime=zero, end_datetime=zero.add(seconds=1)
     )
     assert len(dates) == 1 and counts == [1.0]
-    prepared = await resolve(GeneticRequest.model_validate(
-        {
-            "forecasts": {
-                "pv_forecast_wh": [0.0] * 16,
-                "total_load": [0.0] * 16,
-                "electricity_price_per_wh": [0.0003] * 16,
-                "feed_in_tariff_per_wh": [0.0001] * 16,
+    prepared = await resolve(
+        GeneticRequest.model_validate(
+            {
+                "forecasts": {
+                    "pv_forecast_wh": [0.0] * 16,
+                    "total_load": [0.0] * 16,
+                    "electricity_price_per_wh": [0.0003] * 16,
+                    "feed_in_tariff_per_wh": [0.0001] * 16,
+                }
             }
-        }
-    ))
+        )
+    )
     assert prepared.home_appliances is not None
     assert prepared.home_appliances[0].completed_cycles == 1
     _, solution = run(prepared)
@@ -414,16 +416,18 @@ async def test_invalid_completed_cycle_count_is_ignored(
     await isolated_measurement.update_value(
         get_ems().start_datetime, "washer.cycles_completed", count
     )
-    prepared = await resolve(GeneticRequest.model_validate(
-        {
-            "forecasts": {
-                "pv_forecast_wh": [0.0] * 16,
-                "total_load": [0.0] * 16,
-                "electricity_price_per_wh": [0.0003] * 16,
-                "feed_in_tariff_per_wh": [0.0001] * 16,
+    prepared = await resolve(
+        GeneticRequest.model_validate(
+            {
+                "forecasts": {
+                    "pv_forecast_wh": [0.0] * 16,
+                    "total_load": [0.0] * 16,
+                    "electricity_price_per_wh": [0.0003] * 16,
+                    "feed_in_tariff_per_wh": [0.0001] * 16,
+                }
             }
-        }
-    ))
+        )
+    )
     assert prepared.home_appliances is not None
     assert prepared.home_appliances[0].completed_cycles == 0
     assert f"Invalid completed cycle count {count!r}" in caplog.text
@@ -454,16 +458,18 @@ async def test_unresolvable_home_appliance_is_left_out(
         raise ValueError("no profile")
 
     monkeypatch.setattr(geneticprepare, "home_appliance_request", fail)
-    prepared = await resolve(GeneticRequest.model_validate(
-        {
-            "forecasts": {
-                "pv_forecast_wh": [0.0] * 16,
-                "total_load": [0.0] * 16,
-                "electricity_price_per_wh": [0.0003] * 16,
-                "feed_in_tariff_per_wh": [0.0001] * 16,
+    prepared = await resolve(
+        GeneticRequest.model_validate(
+            {
+                "forecasts": {
+                    "pv_forecast_wh": [0.0] * 16,
+                    "total_load": [0.0] * 16,
+                    "electricity_price_per_wh": [0.0003] * 16,
+                    "feed_in_tariff_per_wh": [0.0001] * 16,
+                }
             }
-        }
-    ))
+        )
+    )
     assert not prepared.home_appliances
     assert "Home appliance 'washer' cannot be resolved: no profile. Left out" in caplog.text
 
@@ -488,7 +494,9 @@ async def test_real_multiple_consumers_keep_separate_solution_channels(
     assert sum(solution.result.home_appliance_energy_wh["washer"]) == pytest.approx(350.0)
     assert sum(solution.result.home_appliance_energy_wh["dryer"]) == pytest.approx(500.0)
     assert sum(solution.result.grid_consumption_wh_per_hour) == pytest.approx(850.0)
-    exported = await geneticconvert.optimization_solution(genetic_run_parameters(solution.request), solution)
+    exported = await geneticconvert.optimization_solution(
+        genetic_run_parameters(solution.request), solution
+    )
     table = exported.solution.to_dataframe()
     assert table["washer_energy_wh"].sum() == pytest.approx(350.0)
     assert table["dryer_energy_wh"].sum() == pytest.approx(500.0)
@@ -508,7 +516,9 @@ async def test_profile_zero_power_phase_keeps_device_running_until_complete(
         shared_time_windows={"windows": [{"start_time": "01:00", "duration": "45 minutes"}]},
     )
     _, solution = run(parameters(consumers=[consumer]))
-    exported = await geneticconvert.optimization_solution(genetic_run_parameters(solution.request), solution)
+    exported = await geneticconvert.optimization_solution(
+        genetic_run_parameters(solution.request), solution
+    )
     table = exported.solution.to_dataframe()
     assert table["washer_energy_wh"].tolist()[4:7] == [300.0, 0.0, 300.0]
     assert table["washer_run_op_mode"].tolist()[4:7] == [1.0, 1.0, 1.0]
@@ -559,16 +569,18 @@ async def test_meter_only_record_does_not_hide_completed_cycles(
     # Cycle count through the measurement API, then the adapter's meter reading.
     await measurement.update_value(run_time.subtract(seconds=30), "washer.cycles_completed", 1.0)
     await measurement.update_value(run_time, "load_meter", 1234.5)
-    prepared = await resolve(GeneticRequest.model_validate(
-        {
-            "forecasts": {
-                "pv_forecast_wh": [0.0] * 20,
-                "total_load": [0.0] * 20,
-                "electricity_price_per_wh": [0.0003] * 20,
-                "feed_in_tariff_per_wh": [0.0001] * 20,
+    prepared = await resolve(
+        GeneticRequest.model_validate(
+            {
+                "forecasts": {
+                    "pv_forecast_wh": [0.0] * 20,
+                    "total_load": [0.0] * 20,
+                    "electricity_price_per_wh": [0.0003] * 20,
+                    "feed_in_tariff_per_wh": [0.0001] * 20,
+                }
             }
-        }
-    ))
+        )
+    )
     assert prepared.home_appliances is not None
     assert prepared.home_appliances[0].completed_cycles == 1
 
@@ -610,7 +622,9 @@ def heater_commands(solution: GeneticResult) -> list[tuple[int, int, str]]:
             item.execution_time.in_timezone(timezone).minute,
             str(item.operation_mode_id),
         )
-        for item in geneticconvert.energy_management_plan(genetic_run_parameters(solution.request), solution).instructions
+        for item in geneticconvert.energy_management_plan(
+            genetic_run_parameters(solution.request), solution
+        ).instructions
         if isinstance(item, DDBCInstruction) and item.resource_id == "heater"
     ]
 
@@ -643,9 +657,7 @@ def test_run_in_progress_is_not_cut_by_the_window_end(config_eos: ConfigEOS) -> 
     _, solution = run(parameters(consumers=[consumer]))
 
     assert heater_starts(solution) == [(3, 3)]
-    assert sum(solution.result.home_appliance_energy_wh["heater"]) == pytest.approx(
-        2000 * 57 / 120
-    )
+    assert sum(solution.result.home_appliance_energy_wh["heater"]) == pytest.approx(2000 * 57 / 120)
     assert heater_commands(solution) == [(4, 0, "RUN"), (5, 15, "OFF")]
 
 
@@ -689,9 +701,7 @@ def test_next_cycle_starts_after_the_run_in_progress_and_its_gap(config_eos: Con
     assert starts[0] == (0, 47) and len(starts) == 2
     # The run ends 02:47 (slot until 03:00), then 1 h gap.
     assert starts[1] >= (4, 0)
-    assert sum(solution.result.home_appliance_energy_wh["heater"]) == pytest.approx(
-        1700.0 + 2000.0
-    )
+    assert sum(solution.result.home_appliance_energy_wh["heater"]) == pytest.approx(1700.0 + 2000.0)
 
 
 def test_without_a_run_in_progress_the_plan_is_unchanged(config_eos: ConfigEOS) -> None:
@@ -733,16 +743,18 @@ def configure_heater_device(config: ConfigEOS, **kwargs: Any) -> None:
 
 
 async def resolve_heater() -> GeneticOptimizationParameters:
-    prepared = await resolve(GeneticRequest.model_validate(
-        {
-            "forecasts": {
-                "pv_forecast_wh": [0.0] * 24,
-                "total_load": [0.0] * 24,
-                "electricity_price_per_wh": [0.0003] * 24,
-                "feed_in_tariff_per_wh": [0.0001] * 24,
+    prepared = await resolve(
+        GeneticRequest.model_validate(
+            {
+                "forecasts": {
+                    "pv_forecast_wh": [0.0] * 24,
+                    "total_load": [0.0] * 24,
+                    "electricity_price_per_wh": [0.0003] * 24,
+                    "feed_in_tariff_per_wh": [0.0001] * 24,
+                }
             }
-        }
-    ))
+        )
+    )
     assert prepared.home_appliances is not None
     return prepared
 

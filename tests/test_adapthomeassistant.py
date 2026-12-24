@@ -530,7 +530,9 @@ class TestHomeAssistantMeasurementEntities:
         """The adapter guide must not turn a missing reading into a full battery."""
         root = Path(__file__).resolve().parents[1]
         guide = root / "docs/eos/adapter/adapterhomeassistant.md"
-        section = guide.read_text(encoding="utf-8").split("### Example: Battery SoC conversion", 1)[1]
+        section = guide.read_text(encoding="utf-8").split("### Example: Battery SoC conversion", 1)[
+            1
+        ]
         block = section.split("```yaml", 1)[1].split("```", 1)[0]
         sensor = yaml.safe_load(block)["template"][0]["sensor"][0]
 

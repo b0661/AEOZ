@@ -30,10 +30,12 @@ def setup_measurement(config_eos):
 
     def configure(topology="direct", inputs=None, channels=None):
         inputs = inputs or [dict(key="site", branch="house", role="site")]
-        config_eos.measurement = MeasurementCommonSettings.model_validate(dict(
-            channels=channels or {item["key"]: POWER for item in inputs},
-            household=dict(topology=topology, inputs=inputs),
-        ))
+        config_eos.measurement = MeasurementCommonSettings.model_validate(
+            dict(
+                channels=channels or {item["key"]: POWER for item in inputs},
+                household=dict(topology=topology, inputs=inputs),
+            )
+        )
         return measurement
 
     yield configure
@@ -43,17 +45,19 @@ def setup_measurement(config_eos):
 
 
 async def write(measurement, key, points):
-    (await measurement.import_samples(
-        [
-            MeasurementSample(
-                date_time=START + timedelta(seconds=t),
-                key=key,
-                value=value,
-                quality=SampleQuality.model_validate(quality or {}),
-            )
-            for t, value, quality in points
-        ]
-    ))
+    (
+        await measurement.import_samples(
+            [
+                MeasurementSample(
+                    date_time=START + timedelta(seconds=t),
+                    key=key,
+                    value=value,
+                    quality=SampleQuality.model_validate(quality or {}),
+                )
+                for t, value, quality in points
+            ]
+        )
+    )
 
 
 async def constant(measurement, key, watts):
@@ -74,7 +78,7 @@ async def test_topologies_and_device_subtraction(setup_measurement, topology, va
     m = setup_measurement(topology, [dict(key=k, branch=k, role=k) for k in values])
     for key, value in values.items():
         (await constant(m, key, value))
-    rows = (await m.household_intervals(START, END))
+    rows = await m.household_intervals(START, END)
     assert rows["site"][0].energy_wh == 1000
     assert rows["household"][0].energy_wh == 500
     assert rows["base"][0].energy_wh == 300
@@ -102,7 +106,7 @@ async def test_hybrid_with_independent_ac_pv_and_ev(setup_measurement, grid, inv
     m = setup_measurement("hybrid_ac", inputs)
     for key, watts in dict(grid=grid, inverter=inverter, pv=400, ev=600).items():
         (await constant(m, key, watts))
-    rows = (await m.household_intervals(START, END))
+    rows = await m.household_intervals(START, END)
     assert rows["site"][0].energy_wh == 400
     assert rows["household"][0].energy_wh == 250
 
@@ -131,7 +135,7 @@ def test_hybrid_rejects_separate_battery_to_avoid_double_counting(setup_measurem
 async def test_missing_ev_does_not_destroy_site(setup_measurement):
     m = setup_measurement(inputs=[dict(key=k, branch=k, role=k) for k in ("site", "ev")])
     (await constant(m, "site", 800))
-    rows = (await m.household_intervals(START, END))
+    rows = await m.household_intervals(START, END)
     assert rows["site"][0].energy_wh == 200
     assert rows["household"][0].energy_wh is None
     assert rows["household"][0].coverage_seconds == 0
@@ -174,15 +178,17 @@ def test_invalid_balance_configuration(setup_measurement, inputs):
 @pytest.mark.asyncio
 async def test_quality_reset_even_with_increasing_meter(setup_measurement):
     m = setup_measurement(channels={"site": dict(quantity="cumulative_energy", unit="Wh")})
-    (await write(
-        m,
-        "site",
-        [
-            (0, 0, {"generation": "old"}),
-            (450, 1000, {"generation": "new", "reset": True}),
-            (900, 1100, {"generation": "new", "status": "estimated"}),
-        ],
-    ))
+    (
+        await write(
+            m,
+            "site",
+            [
+                (0, 0, {"generation": "old"}),
+                (450, 1000, {"generation": "new", "reset": True}),
+                (900, 1100, {"generation": "new", "status": "estimated"}),
+            ],
+        )
+    )
     row = (await m.energy_intervals("site", START, END))[0]
     assert row.energy_wh is None
     assert row.observed_energy_wh == 100
@@ -287,22 +293,24 @@ async def test_quality_persists_through_storage_restart(
     try:
         config_eos.general.data_folder_path = tmp_path
         config_eos.database.provider = provider
-        (await write(
-            m,
-            "site",
-            [
-                (0, 800, {"status": "estimated", "generation": "meter1"}),
-                (450, None, {"status": "unavailable"}),
-                (900, 800, None),
-            ],
-        ))
-        before = (await m.energy_intervals("site", START, END))
-        assert (await m.save())
+        (
+            await write(
+                m,
+                "site",
+                [
+                    (0, 800, {"status": "estimated", "generation": "meter1"}),
+                    (450, None, {"status": "unavailable"}),
+                    (900, 800, None),
+                ],
+            )
+        )
+        before = await m.energy_intervals("site", START, END)
+        assert await m.save()
         if provider:
             (await get_database().close())
         m._db_reset_state()
         if not provider:
-            assert (await m.load())
+            assert await m.load()
         # DB loads on demand via the bounded query, without a full-history load.
         assert (await m.energy_intervals("site", START, END)) == before
         assert m.records[0].sample_quality["site"].generation == "meter1"
@@ -369,9 +377,13 @@ async def test_quality_merge_keeps_other_channels(setup_measurement):
     m = setup_measurement(inputs=[dict(key=k, branch=k, role=k) for k in ("site", "ev")])
     (await write(m, "site", [(0, 800, {"status": "estimated"})]))
     (await write(m, "ev", [(0, None, {"status": "unavailable"})]))
-    (await m.insert_by_datetime(
-        MeasurementDataRecord.model_validate(dict(date_time=START, sample_quality={"site": {"status": "measured"}}))
-    ))
+    (
+        await m.insert_by_datetime(
+            MeasurementDataRecord.model_validate(
+                dict(date_time=START, sample_quality={"site": {"status": "measured"}})
+            )
+        )
+    )
     assert m.records[0].sample_quality["site"].status == "measured"
     assert m.records[0].sample_quality["ev"].status == "unavailable"
 
@@ -415,9 +427,7 @@ class TestHouseholdKeysOfTheConfiguration:
         assert config_eos.measurement.household.inputs[0].key == "meter2_load_kwh"
 
     def test_device_measurement_key_is_a_known_key(self, config_eos):
-        config_eos.set_nested_value(
-            "devices/batteries", {"battery1": {"device_id": "battery1"}}
-        )
+        config_eos.set_nested_value("devices/batteries", {"battery1": {"device_id": "battery1"}})
         key = config_eos.devices.measurement_keys[0]
         config_eos.set_nested_value("measurement/household", self._household(key))
         assert config_eos.measurement.household.inputs[0].key == key
@@ -430,9 +440,7 @@ class TestHouseholdKeysOfTheConfiguration:
         assert config_eos.adapter.control.load_emr_data_keys == ["meter2:load_kwh"]
 
     def test_unknown_key_in_a_new_input_is_rejected(self, config_eos):
-        config_eos.set_nested_value(
-            "devices/batteries", {"battery1": {"device_id": "battery1"}}
-        )
+        config_eos.set_nested_value("devices/batteries", {"battery1": {"device_id": "battery1"}})
         key = config_eos.devices.measurement_keys[0]
         config_eos.set_nested_value("measurement/household", self._household(key))
         # A new list item: its path does not exist before the change.

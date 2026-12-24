@@ -295,9 +295,7 @@ class TestMQTTPublisher:
 
     def test_resolve_failure_backs_off(self, pub):
         publisher, client = pub
-        with patch(
-            "aeoz.adapter.mqtt.resolve_broker", side_effect=RuntimeError("x")
-        ) as rb:
+        with patch("aeoz.adapter.mqtt.resolve_broker", side_effect=RuntimeError("x")) as rb:
             publisher.publish_entity("eos_x", 1)
             publisher.publish_entity("eos_y", 1)
         assert rb.call_count == 1

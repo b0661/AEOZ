@@ -67,7 +67,9 @@ def battery(device_id: str) -> dict[str, Any]:
 def eos(config_eos: ConfigEOS, application: Application) -> TestClient:
     """EOS in this process, with one battery and two planes."""
     http = TestClient(application.app)
-    assert http.put("/v1/config/devices/batteries", json={"bat1": battery("bat1")}).status_code == 200
+    assert (
+        http.put("/v1/config/devices/batteries", json={"bat1": battery("bat1")}).status_code == 200
+    )
     assert http.put("/v1/config/pvforecast/planes", json=[PLANE_A, PLANE_B]).status_code == 200
     return http
 
@@ -138,7 +140,9 @@ def update(
 
 def shown(application: Application, eos: TestClient, key: str) -> str:
     """The value of a configuration key as the configuration page shows it to its forms."""
-    return json.dumps(application.configuration.get_nested_value(eos.get("/v1/config").json(), key.split(".")))
+    return json.dumps(
+        application.configuration.get_nested_value(eos.get("/v1/config").json(), key.split("."))
+    )
 
 
 def batteries(eos: TestClient) -> list[str]:
@@ -147,7 +151,8 @@ def batteries(eos: TestClient) -> list[str]:
 
 def planes(eos: TestClient) -> list[dict[str, Any]]:
     return [
-        {key: plane[key] for key in PLANE_A} for plane in eos.get("/v1/config/pvforecast/planes").json()
+        {key: plane[key] for key in PLANE_A}
+        for plane in eos.get("/v1/config/pvforecast/planes").json()
     ]
 
 
@@ -304,12 +309,18 @@ class TestPrecondition:
         assert batteries(eos) == ["bat1", "bat2"]
 
     def test_any_tag_and_no_tag_change_as_before(self, eos) -> None:
-        assert eos.put(
-            "/v1/config/devices/batteries",
-            json={"bat2": battery("bat2")},
-            headers={"If-Match": "*"},
-        ).status_code == 200
-        assert eos.put("/v1/config/devices/batteries", json={"bat3": battery("bat3")}).status_code == 200
+        assert (
+            eos.put(
+                "/v1/config/devices/batteries",
+                json={"bat2": battery("bat2")},
+                headers={"If-Match": "*"},
+            ).status_code
+            == 200
+        )
+        assert (
+            eos.put("/v1/config/devices/batteries", json={"bat3": battery("bat3")}).status_code
+            == 200
+        )
         assert batteries(eos) == ["bat3"]
 
     def test_a_change_between_reading_and_writing_is_not_overwritten(
@@ -331,9 +342,7 @@ class TestPrecondition:
         assert "changed meanwhile" in str(result["error"])
         assert batteries(eos) == ["bat1", "bat2"]
 
-    def test_the_refusal_is_shown_in_the_display_language(
-        self, eos, dashboard, transport
-    ) -> None:
+    def test_the_refusal_is_shown_in_the_display_language(self, eos, dashboard, transport) -> None:
         transport.after_get = lambda response: put_elsewhere(
             eos, "devices/batteries", {"bat1": battery("bat1"), "bat2": battery("bat2")}
         )
@@ -398,9 +407,16 @@ class TestEdgeCases:
     ) -> None:
         wizard = application.wizard
         changes: list[dict[str, Any]] = []
-        monkeypatch.setattr(wizard, "config_entry_change", lambda aeoz, data, view: changes.append(data))
+        monkeypatch.setattr(
+            wizard, "config_entry_change", lambda aeoz, data, view: changes.append(data)
+        )
         monkeypatch.setattr(wizard, "get_config", lambda aeoz: {})
-        data = {"wizard_step": "pv", "action": "add_entry", "key": "pvforecast.planes", "entry": "{}"}
+        data = {
+            "wizard_step": "pv",
+            "action": "add_entry",
+            "key": "pvforecast.planes",
+            "entry": "{}",
+        }
 
         wizard.Wizard(aeoz_offline, data, view=VisitorView())
 
@@ -448,36 +464,56 @@ WINDOW: dict[str, Any] = {"start_time": "08:00", "duration": "PT2H", "value": 0.
 class TestWholeValueForms:
     """The list, map and time window forms send the whole value, built from the value shown."""
 
-    def test_a_list_changed_elsewhere_meanwhile_is_not_overwritten(self, application, eos, update) -> None:
+    def test_a_list_changed_elsewhere_meanwhile_is_not_overwritten(
+        self, application, eos, update
+    ) -> None:
         put_elsewhere(eos, LIST_KEY.replace(".", "/"), ["sensor.a"])
         page = shown(application, eos, LIST_KEY)
         put_elsewhere(eos, LIST_KEY.replace(".", "/"), ["sensor.a", "sensor.b"])
 
         result = update(
-            {"action": "update", "key": LIST_KEY, "shown": page,
-             "value": json.dumps(["sensor.a", "sensor.c"])}
+            {
+                "action": "update",
+                "key": LIST_KEY,
+                "shown": page,
+                "value": json.dumps(["sensor.a", "sensor.c"]),
+            }
         )
 
         assert "changed meanwhile" in str(result["error"])
         assert update.sent == []
         assert result["value"] == ""  # the card shows the value as it is
-        assert eos.get("/v1/config/" + LIST_KEY.replace(".", "/")).json() == ["sensor.a", "sensor.b"]
+        assert eos.get("/v1/config/" + LIST_KEY.replace(".", "/")).json() == [
+            "sensor.a",
+            "sensor.b",
+        ]
 
     def test_a_list_as_shown_is_changed(self, application, eos, update) -> None:
         put_elsewhere(eos, LIST_KEY.replace(".", "/"), ["sensor.a"])
 
         result = update(
-            {"action": "update", "key": LIST_KEY, "shown": shown(application, eos, LIST_KEY),
-             "value": json.dumps(["sensor.a", "sensor.c"])}
+            {
+                "action": "update",
+                "key": LIST_KEY,
+                "shown": shown(application, eos, LIST_KEY),
+                "value": json.dumps(["sensor.a", "sensor.c"]),
+            }
         )
 
         assert result["error"] is None
-        assert eos.get("/v1/config/" + LIST_KEY.replace(".", "/")).json() == ["sensor.a", "sensor.c"]
+        assert eos.get("/v1/config/" + LIST_KEY.replace(".", "/")).json() == [
+            "sensor.a",
+            "sensor.c",
+        ]
 
     def test_time_windows_as_shown_are_changed(self, application, eos, update) -> None:
         result = update(
-            {"action": "update", "key": WINDOWS_KEY, "shown": shown(application, eos, WINDOWS_KEY),
-             "value": json.dumps([WINDOW])}
+            {
+                "action": "update",
+                "key": WINDOWS_KEY,
+                "shown": shown(application, eos, WINDOWS_KEY),
+                "value": json.dumps([WINDOW]),
+            }
         )
 
         assert result["error"] is None
@@ -642,7 +678,9 @@ class TestNoAnswer:
     def test_change(
         self, unreachable: AeozClient, application: Application, change: dict[str, str]
     ) -> None:
-        page = to_xml(application.configuration.Configuration(unreachable, change, view=VisitorView()))
+        page = to_xml(
+            application.configuration.Configuration(unreachable, change, view=VisitorView())
+        )
         assert f"Check whether {change['key']} was changed" in page
 
     def test_prediction(self, unreachable: AeozClient) -> None:

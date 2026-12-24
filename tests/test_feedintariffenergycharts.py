@@ -46,7 +46,6 @@ def provider(config_eos):
     return provider
 
 
-
 @pytest.fixture
 def elecfee_provider(config_eos):
     """Fixture to create a ElecFeeFixed instance."""
@@ -72,10 +71,8 @@ def sample_energycharts_json():
 
 
 class TestFeedInTariffEnergyCharts:
-
     def test_provider_is_available(self, config_eos):
         assert "FeedInTariffEnergyCharts" in config_eos.feedintariff.providers
-
 
     def test_parse_data_uses_raw_market_price(self, provider, sample_energycharts_json):
         energy_charts_data = EnergyChartsElecPrice.model_validate(sample_energycharts_json)
@@ -248,15 +245,14 @@ class TestFeedInTariffEnergyCharts:
                 start_datetime=last_original,
                 end_datetime=published_end,
             )
-            expected_index = response_index[response_index >= pd.Timestamp(last_original)].tz_convert(
-                "UTC"
-            )
+            expected_index = response_index[
+                response_index >= pd.Timestamp(last_original)
+            ].tz_convert("UTC")
             assert fetched.index.equals(expected_index)
             np.testing.assert_allclose(fetched.to_numpy(), 0.0002)
         else:
             request.assert_not_called()
             assert provider.highest_orig_datetime == last_original
-
 
     @pytest.mark.parametrize("bidding_zone", ["AT", "HR"])
     @patch("requests.get")
@@ -270,7 +266,9 @@ class TestFeedInTariffEnergyCharts:
         mock_response.status_code = 200
         mock_response.content = json.dumps(sample_energycharts_json)
         mock_get.return_value = mock_response
-        get_ems().set_start_datetime(to_datetime("2024-12-11 00:00:00", in_timezone="Europe/Berlin"))
+        get_ems().set_start_datetime(
+            to_datetime("2024-12-11 00:00:00", in_timezone="Europe/Berlin")
+        )
 
         provider._request_forecast(start_date="2024-12-10", force_update=True)
 
@@ -299,7 +297,9 @@ class TestFeedInTariffEnergyCharts:
             end_datetime=start.add(hours=provider.config.prediction.hours),
         )
         assert len(result) == provider.config.prediction.hours * 4
-        assert result.index.to_series().diff().dropna().dt.total_seconds().unique().tolist() == [900.0]
+        assert result.index.to_series().diff().dropna().dt.total_seconds().unique().tolist() == [
+            900.0
+        ]
 
     @pytest.mark.asyncio
     async def test_repeated_updates_keep_ets_history_and_honor_force_update(self, provider):
@@ -350,10 +350,11 @@ class TestFeedInTariffEnergyCharts:
         assert request.call_count == 2
         assert provider.historic_hours_min() == 24 * 35
 
-
     def test_request_forecast_retries_transient_errors(self, provider, sample_energycharts_json):
         """A transient timeout is retried; a later success is returned (Fix D)."""
-        get_ems().set_start_datetime(to_datetime("2024-12-11 00:00:00", in_timezone="Europe/Berlin"))
+        get_ems().set_start_datetime(
+            to_datetime("2024-12-11 00:00:00", in_timezone="Europe/Berlin")
+        )
 
         ok_response = Mock()
         ok_response.status_code = 200
@@ -361,7 +362,9 @@ class TestFeedInTariffEnergyCharts:
         ok_response.raise_for_status = Mock()
 
         with (
-            patch("requests.get", side_effect=[requests.exceptions.ReadTimeout("t1"), ok_response]) as get_mock,
+            patch(
+                "requests.get", side_effect=[requests.exceptions.ReadTimeout("t1"), ok_response]
+            ) as get_mock,
             patch("aeoz.prediction.feedintariffenergycharts.time.sleep", return_value=None),
         ):
             provider._request_forecast(start_date="2024-12-10", force_update=True)
@@ -472,12 +475,20 @@ class TestFeedInTariffEnergyCharts:
                     "elecfeefixed": {
                         "feedin_amt_kwh": {
                             "windows": [
-                                {"start_time": "00:00", "duration": "24 hours", "value": feedin_amt_kwh},
+                                {
+                                    "start_time": "00:00",
+                                    "duration": "24 hours",
+                                    "value": feedin_amt_kwh,
+                                },
                             ],
                         },
                         "feedin_percent_amt": {
                             "windows": [
-                                {"start_time": "00:00", "duration": "24 hours", "value": feedin_percent_amt},
+                                {
+                                    "start_time": "00:00",
+                                    "duration": "24 hours",
+                                    "value": feedin_percent_amt,
+                                },
                             ],
                         },
                     },
@@ -658,9 +669,7 @@ class TestMirrorElecpriceRaw:
 
     @pytest.mark.asyncio
     async def test_no_mirror_for_another_bidding_zone(self, mirror_provider, monkeypatch):
-        monkeypatch.setattr(
-            FeedInTariffEnergyCharts, "_zone_warning_logged", False, raising=False
-        )
+        monkeypatch.setattr(FeedInTariffEnergyCharts, "_zone_warning_logged", False, raising=False)
         mirror_provider.config.feedintariff.energycharts.bidding_zone = "AT"
         assert await mirror_provider._mirror_elecprice_raw() is False
         # The mismatch is logged once per process.
@@ -703,6 +712,7 @@ class TestElecpriceZone:
     def test_zone_of_the_price_provider(self, mirror_provider, config_eos, elecprice, zone):
         config_eos.merge_settings_from_dict({"elecprice": elecprice})
         assert mirror_provider._elecprice_zone() == zone
+
 
 class TestMirrorMarketChange:
     """Mirrored prices belong to the configured bidding zone, also after a change of it."""

@@ -22,6 +22,7 @@ from aeoz.utils.datetimeutil import compare_datetimes, to_datetime, to_duration
 # Derived classes for testing
 # ---------------------------
 
+
 class DerivedConfig(SettingsBaseModel):
     env_var: Optional[int] = Field(default=None, description="Test config by environment var")
     instance_field: Optional[str] = Field(default=None, description="Test config by instance field")
@@ -224,7 +225,6 @@ class TestDataProvider:
 
 @pytest.mark.asyncio
 class TestDataImportProvider:
-
     @pytest.fixture
     def provider(self):
         DerivedDataImportProvider.provider_enabled = True
@@ -304,10 +304,12 @@ class TestDataImportProvider:
         assert len(provider._updates) == 3
 
     async def test_import_from_dataframe_prefix_filter(self, provider):
-        df = pd.DataFrame({
-            "dish_washer_emr": [1, 2],
-            "data_value": [3, 4],
-        })
+        df = pd.DataFrame(
+            {
+                "dish_washer_emr": [1, 2],
+                "data_value": [3, 4],
+            }
+        )
         await provider.import_from_dataframe(df, key_prefix="dish")
         assert len(provider._updates) == 2
         assert all(update[1][0] == "dish_washer_emr" for update in provider._updates)

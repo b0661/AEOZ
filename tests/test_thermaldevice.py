@@ -666,7 +666,9 @@ class TestTemperaturesWithoutRating:
         rated = np.full(8, 7.0)
         assert device("direct", profile, outdoor=rated).operating_count.tolist() == [2] * 8
         outdoor = np.array([7.0, 3.4, *rated[2:]])
-        with pytest.raises(ValueError, match="slot 1 .3.4 C outdoor.*only exactly -35, .* -7, 2, 7, 12 C"):
+        with pytest.raises(
+            ValueError, match="slot 1 .3.4 C outdoor.*only exactly -35, .* -7, 2, 7, 12 C"
+        ):
             device("direct", profile, outdoor=outdoor)
         # A blocked slot needs no operating point.
         unit = device("direct", profile, outdoor=outdoor, blocked=np.arange(8) == 1)

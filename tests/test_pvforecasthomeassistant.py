@@ -173,9 +173,7 @@ async def test_update_data_clears_stale_entries_missing_from_shorter_forecast(
 
         shorter_response = {
             "state": "0.0",
-            "attributes": {
-                "forecast": [{"datetime": "2026-08-18T06:00:00+02:00", "watts": 12.0}]
-            },
+            "attributes": {"forecast": [{"datetime": "2026-08-18T06:00:00+02:00", "watts": 12.0}]},
         }
         with patch("requests.get", return_value=mock_response(shorter_response)):
             await pvforecast_instance._update_data()

@@ -78,8 +78,10 @@ def configured_request(config_eos, monkeypatch):
                 "max_home_appliances": 2,
                 "batteries": {
                     "storage": {
-                        "profile_adjustment": {"nominal_capacity_wh": 2000,
-                        "max_charge_power_w": 1000},
+                        "profile_adjustment": {
+                            "nominal_capacity_wh": 2000,
+                            "max_charge_power_w": 1000,
+                        },
                         "levelized_cost_of_storage_amt_kwh": 0.01,
                     }
                 },
@@ -193,7 +195,9 @@ async def test_echoed_warm_start_gets_the_start_of_the_last_solution(configured_
     """
     _, ems, _, data = configured_request
     last_start = ems.start_datetime.subtract(minutes=15)
-    warm_start = SimpleNamespace(start_solution=[19.0, 32.0, 14.0], start_solution_datetime=last_start)
+    warm_start = SimpleNamespace(
+        start_solution=[19.0, 32.0, 14.0], start_solution_datetime=last_start
+    )
     explicit_start = ems.start_datetime.subtract(minutes=30)
 
     async def resolved_start(**fields: Any) -> tuple[Any, Any]:
@@ -223,12 +227,21 @@ class TestSchedulableAppliances:
             ({}, 1),  # fits
             ({"deadline_datetime": "2026-09-12T09:00:00Z", "deadline_policy": "BEST_EFFORT"}, 1),
             ({"deadline_datetime": "2026-09-12T09:00:00Z", "deadline_policy": "STRICT"}, None),
-            ({"shared_time_windows": {"windows": [{"start_time": "12:00", "end_time": "12:30"}]}}, None),
+            (
+                {
+                    "shared_time_windows": {
+                        "windows": [{"start_time": "12:00", "end_time": "12:30"}]
+                    }
+                },
+                None,
+            ),
             (
                 {
                     "duration_h": 2,
                     "num_cycles": 3,
-                    "shared_time_windows": {"windows": [{"start_time": "11:00", "end_time": "15:30"}]},
+                    "shared_time_windows": {
+                        "windows": [{"start_time": "11:00", "end_time": "15:30"}]
+                    },
                 },
                 2,
             ),
@@ -236,7 +249,9 @@ class TestSchedulableAppliances:
                 {
                     "duration_h": 5,
                     "schedule_mode": "DAILY",
-                    "shared_time_windows": {"windows": [{"start_time": "11:00", "end_time": "14:00"}]},
+                    "shared_time_windows": {
+                        "windows": [{"start_time": "11:00", "end_time": "14:00"}]
+                    },
                 },
                 None,
             ),
@@ -326,9 +341,7 @@ def test_warmstart_timestamp_retains_explicit_zone_and_json_instant(
     "age,value",
     [(301, 0.45), (-1, 0.45), (1, None), (1, np.nan), (1, np.inf), (1, -0.1), (1, 1.1)],
 )
-async def test_stale_future_or_invalid_soc_defaults_to_zero(
-    configured_request, age, value
-):
+async def test_stale_future_or_invalid_soc_defaults_to_zero(configured_request, age, value):
     _, ems, measurement, data = configured_request
     data["soc"] = {}
     measurement.key_to_lists.return_value = (
@@ -764,8 +777,14 @@ async def test_explicit_soc_overrides_measurements(configured_request, soc):
 async def test_missing_ev_soc_does_not_replace_explicit_battery_soc(configured_request):
     config, _, _, data = configured_request
     config.merge_settings_from_dict(
-        {"devices": {"max_electric_vehicles": 1,
-                     "electric_vehicles": {"car": {"profile_adjustment": {"nominal_capacity_wh": 60000}}}}}
+        {
+            "devices": {
+                "max_electric_vehicles": 1,
+                "electric_vehicles": {
+                    "car": {"profile_adjustment": {"nominal_capacity_wh": 60000}}
+                },
+            }
+        }
     )
     parameters = await resolve(GeneticRequest.model_validate(data))
     assert parameters.pv_battery is not None
@@ -776,15 +795,29 @@ async def test_missing_ev_soc_does_not_replace_explicit_battery_soc(configured_r
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("soc", [70, 100])
-async def test_http_config_and_real_optimizer_allow_full_ev_target(configured_request,
-                                                                  monkeypatch, soc):
+async def test_http_config_and_real_optimizer_allow_full_ev_target(
+    configured_request, monkeypatch, soc
+):
     from aeoz.applications.aeoz import main as aeoz_main
 
     config, fake, _, data = configured_request
-    config.merge_settings_from_dict({"devices": {"max_electric_vehicles": 1,
-        "electric_vehicles": {"ev": {"profile_adjustment": {"nominal_capacity_wh": 1000,
-            "max_charge_power_w": 1000}, "min_soc_percentage": 0,
-            "max_soc_percentage": 100}}}})
+    config.merge_settings_from_dict(
+        {
+            "devices": {
+                "max_electric_vehicles": 1,
+                "electric_vehicles": {
+                    "ev": {
+                        "profile_adjustment": {
+                            "nominal_capacity_wh": 1000,
+                            "max_charge_power_w": 1000,
+                        },
+                        "min_soc_percentage": 0,
+                        "max_soc_percentage": 100,
+                    }
+                },
+            }
+        }
+    )
     data["soc"]["ev"] = soc
     ems = EnergyManagement()
     monkeypatch.setattr(EnergyManagement, "_optimizer_runs", {})
@@ -795,12 +828,15 @@ async def test_http_config_and_real_optimizer_allow_full_ev_target(configured_re
         return await ems.run(start_datetime=fake.start_datetime, **kwargs)
 
     from types import SimpleNamespace
+
     monkeypatch.setattr(aeoz_main, "get_ems", lambda: SimpleNamespace(run=run))
     monkeypatch.setattr(aeoz_main, "get_config", lambda: config)
-    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=aeoz_main.app),
-                                base_url="http://test") as client:
-        updated = await client.put("/v1/config/devices/electric_vehicles/ev/min_soc_percentage",
-                                   json=100)
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=aeoz_main.app), base_url="http://test"
+    ) as client:
+        updated = await client.put(
+            "/v1/config/devices/electric_vehicles/ev/min_soc_percentage", json=100
+        )
         assert updated.status_code == 200, updated.text
         assert config.devices.electric_vehicles["ev"].min_soc_percentage == 100
         result = await client.post("/v1/optimize", json=data)
@@ -818,10 +854,18 @@ async def test_http_config_and_real_optimizer_allow_full_ev_target(configured_re
 async def test_explicit_ev_soc_has_no_measurement_age_limit(configured_request, age_seconds):
     config, ems, measurement, data = configured_request
     config.merge_settings_from_dict(
-        {"devices": {"max_electric_vehicles": 1,
-                     "electric_vehicles": {"car": {"profile_adjustment": {"nominal_capacity_wh": 60000},
-                                                 "min_soc_percentage": 100,
-                                                 "max_soc_percentage": 100}}}}
+        {
+            "devices": {
+                "max_electric_vehicles": 1,
+                "electric_vehicles": {
+                    "car": {
+                        "profile_adjustment": {"nominal_capacity_wh": 60000},
+                        "min_soc_percentage": 100,
+                        "max_soc_percentage": 100,
+                    }
+                },
+            }
+        }
     )
     old_sample = ems.observation_datetime.subtract(seconds=age_seconds)
     measurement.key_to_lists.return_value = ([old_sample], [0.35])
@@ -964,8 +1008,12 @@ async def test_missing_newest_soc_value_falls_back_to_older_fresh_sample(
     run_time = to_datetime("2026-09-12T10:26:00Z", in_timezone="UTC")
     ems.set_start_datetime(run_time, interval_seconds=900)
     monkeypatch.setattr(geneticprepare, "get_measurement", Mock(return_value=isolated_measurement))
-    await isolated_measurement.update_value(run_time.subtract(minutes=2), "storage-soc-factor", 0.42)
-    await isolated_measurement.update_value(run_time.subtract(minutes=1), "storage-soc-factor", pd.NA)
+    await isolated_measurement.update_value(
+        run_time.subtract(minutes=2), "storage-soc-factor", 0.42
+    )
+    await isolated_measurement.update_value(
+        run_time.subtract(minutes=1), "storage-soc-factor", pd.NA
+    )
 
     parameters = await resolve(GeneticRequest.model_validate(data))
     assert parameters.pv_battery is not None
@@ -1042,8 +1090,7 @@ async def test_unusable_inverter_profile_falls_back_to_generic(configured_reques
     assert parameters.inverter is not None
     assert parameters.inverter.max_power_wh == pytest.approx(1000.0)
     assert any(
-        "Inverter 'inverter'" in m and "inverter profile 'generic-hybrid'" in m
-        for m in messages
+        "Inverter 'inverter'" in m and "inverter profile 'generic-hybrid'" in m for m in messages
     )
 
 
@@ -1233,8 +1280,7 @@ async def test_automatic_run_without_inverter_or_predictions_is_not_cancelled(
     ems = EnergyManagement()
     monkeypatch.setattr(EnergyManagement, "_optimizer_runs", {})
     monkeypatch.setattr(EnergyManagement, "_plan", None)
-    monkeypatch.setattr(EnergyManagement, "_run_log",
-        "_optimization_run_log", None)
+    monkeypatch.setattr(EnergyManagement, "_run_log", "_optimization_run_log", None)
     prediction = Mock(
         update_data=AsyncMock(), key_to_raw_series=AsyncMock(side_effect=KeyError("none"))
     )

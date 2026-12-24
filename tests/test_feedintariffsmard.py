@@ -22,9 +22,7 @@ def test_feed_in_tariff_smard_reuses_raw_smard_market_prices(config_eos):
             },
         }
     )
-    get_ems().set_start_datetime(
-        to_datetime("2026-08-01 00:00:00", in_timezone="Europe/Berlin")
-    )
+    get_ems().set_start_datetime(to_datetime("2026-08-01 00:00:00", in_timezone="Europe/Berlin"))
     provider = FeedInTariffSMARD()
     data = EnergyChartsElecPrice(
         license_info="CC BY 4.0 Bundesnetzagentur | SMARD.de",
@@ -46,9 +44,7 @@ def test_feed_in_tariff_smard_reuses_raw_smard_market_prices(config_eos):
 class TestSmardZone:
     """The zone of the feed-in prices comes from the SMARD settings."""
 
-    @pytest.mark.parametrize(
-        ("filter_id", "zone"), [(4169, "DE-LU"), (4170, "SMARD 4170/DE")]
-    )
+    @pytest.mark.parametrize(("filter_id", "zone"), [(4169, "DE-LU"), (4170, "SMARD 4170/DE")])
     def test_zone_ignores_the_energy_charts_settings(self, config_eos, filter_id, zone):
         config_eos.merge_settings_from_dict(
             {

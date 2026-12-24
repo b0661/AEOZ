@@ -65,7 +65,7 @@ class TestPageShell:
 
     def test_first_page_is_active(self, home):
         """The first page shows About: its title is shown and its navigation link is active."""
-        assert re.search(r'<h1[^>]*aeozdash-page-heading[^>]*>About</h1>', home)
+        assert re.search(r"<h1[^>]*aeozdash-page-heading[^>]*>About</h1>", home)
         active = re.findall(r'<a[^>]*class="aeozdash-nav-link uk-active"[^>]*>', home)
         assert len(active) == 1
         assert 'data-page-title="About"' in active[0]

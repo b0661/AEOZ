@@ -770,7 +770,9 @@ def assert_same(decoded: Any, original: Any, path: str) -> None:
         for field in dataclasses.fields(original):
             if field.init:
                 assert_same(
-                    getattr(decoded, field.name), getattr(original, field.name), f"{path}.{field.name}"
+                    getattr(decoded, field.name),
+                    getattr(original, field.name),
+                    f"{path}.{field.name}",
                 )
     elif isinstance(original, np.ndarray):
         assert (decoded.dtype, decoded.shape) == (original.dtype, original.shape), path
@@ -1010,7 +1012,9 @@ class TestOhmrakel42Optimizer:
                 "optimization": {
                     "algorithm": "OHMRAKEL42",
                     "ohmrakel42": {
-                        "interval_sec": 900 if parameters.task.grid.interval_seconds == 3600 else 3600,
+                        "interval_sec": 900
+                        if parameters.task.grid.interval_seconds == 3600
+                        else 3600,
                         "horizon_hours": 6,
                         "tail_horizon_hours": 0,
                         "terminal_value_mode": "FIXED" if stored_mode == "AUTO" else "AUTO",

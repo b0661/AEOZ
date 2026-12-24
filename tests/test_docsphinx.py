@@ -58,8 +58,10 @@ def find_sphinx_build() -> list[str]:
 
     # Check each candidate for the sphinx‑build binary
     for base in candidates:
-        sphinx_build_path = base / ("Scripts" if os.name == "nt" else "bin") / (
-            "sphinx-build.exe" if os.name == "nt" else "sphinx-build"
+        sphinx_build_path = (
+            base
+            / ("Scripts" if os.name == "nt" else "bin")
+            / ("sphinx-build.exe" if os.name == "nt" else "sphinx-build")
         )
         if sphinx_build_path.exists():
             return [str(sphinx_build_path)]
@@ -95,7 +97,7 @@ def sphinx_changed(version_and_hash) -> Optional[str]:
     except Exception:
         previous_hash = None
 
-    changed = (previous_hash != version_and_hash["hash_current"])
+    changed = previous_hash != version_and_hash["hash_current"]
 
     if changed:
         new_hash = version_and_hash["hash_current"]
@@ -191,7 +193,7 @@ class TestSphinxDocumentation:
                 # Windows) cannot decode it.
                 encoding="utf-8",
                 errors="replace",
-                cwd=DIR_PROJECT_ROOT,          # use the existing constant
+                cwd=DIR_PROJECT_ROOT,  # use the existing constant
             )
             output = process.stdout + "\n" + process.stderr
             returncode = process.returncode
@@ -206,17 +208,13 @@ class TestSphinxDocumentation:
         eos_tmp_dir.cleanup()
 
         if returncode != 0:
-            pytest.fail(
-                f"Sphinx build failed with exit code {returncode}.\n"
-                f"{output}\n"
-            )
+            pytest.fail(f"Sphinx build failed with exit code {returncode}.\n{output}\n")
 
         # Possible markers: ERROR: WARNING: TRACEBACK:
         major_markers = ("ERROR:", "TRACEBACK:")
 
         bad_lines = [
-            line for line in output.splitlines()
-            if any(marker in line for marker in major_markers)
+            line for line in output.splitlines() if any(marker in line for marker in major_markers)
         ]
 
         assert not bad_lines, "Sphinx build contained errors:\n" + "\n".join(bad_lines)
@@ -356,7 +354,11 @@ class TestPyXrefIndex:
 
     def test_find_obj_matches_sphinx(self, domains: tuple["PythonDomain", "PythonDomain"]) -> None:
         original, indexed = domains
-        roles = [None, "unknown", *sorted({r for t in original.object_types.values() for r in t.roles})]
+        roles = [
+            None,
+            "unknown",
+            *sorted({r for t in original.object_types.values() for r in t.roles}),
+        ]
         ambiguous = 0
         for searchmode in (0, 1):
             for modname in (None, "eos.core", "eos.devices"):
@@ -370,7 +372,9 @@ class TestPyXrefIndex:
         # The objects really exercise the fuzzy search with several matches.
         assert ambiguous > 0
 
-    def test_index_follows_object_changes(self, domains: tuple["PythonDomain", "PythonDomain"]) -> None:
+    def test_index_follows_object_changes(
+        self, domains: tuple["PythonDomain", "PythonDomain"]
+    ) -> None:
         from sphinx.domains.python import ObjectEntry
 
         original, indexed = domains
@@ -382,7 +386,11 @@ class TestPyXrefIndex:
             assert found == [n for n, _ in original.find_obj(env, None, None, name, "meth", 1)]  # type: ignore[arg-type]
             return found
 
-        assert methods_named("load") == ["eos.core.Config.load", "eos.devices.Battery.load", "Top.load"]
+        assert methods_named("load") == [
+            "eos.core.Config.load",
+            "eos.devices.Battery.load",
+            "Top.load",
+        ]
 
         env.current_document.docname = "doc3"
         indexed.note_object("eos.extra.Thing.load", "method", "id-thing")

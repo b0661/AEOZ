@@ -18,10 +18,10 @@ from aeoz.utils.datetimeutil import to_datetime, to_duration
 
 SAMPLE: dict[str, list[dict[str, Any]]] = {
     "data": [
-        {"ts": "2026-07-19T12:00:00.000Z", "price": 42.5},   # EUR/MWh
+        {"ts": "2026-07-19T12:00:00.000Z", "price": 42.5},  # EUR/MWh
         {"ts": "2026-07-19T12:15:00.000Z", "price": -5.69},  # negative slot
-        {"ts": "bogus", "price": 10.0},                      # malformed -> skipped
-        {"ts": "2026-07-19T12:30:00.000Z", "price": "x"},    # malformed -> skipped
+        {"ts": "bogus", "price": 10.0},  # malformed -> skipped
+        {"ts": "2026-07-19T12:30:00.000Z", "price": "x"},  # malformed -> skipped
     ]
 }
 
@@ -86,9 +86,7 @@ class TestFeedInTariffDvhubOnline:
     async def test_update_invents_no_price_for_a_missing_interval(self, provider, monkeypatch):
         """A slot dvhub does not publish has no price, also if it had one before."""
         start = to_datetime("2026-07-19T12:00:00+00:00")
-        slots = [
-            {"ts": start.add(minutes=15 * i).isoformat(), "price": 10.0 + i} for i in range(5)
-        ]
+        slots = [{"ts": start.add(minutes=15 * i).isoformat(), "price": 10.0 + i} for i in range(5)]
         monkeypatch.setattr(provider, "_request_forecast", lambda **_: {"data": slots})
         await provider.update_value(start.add(minutes=30), "feed_in_tariff_wh", 1.0)
         del slots[2]
@@ -102,9 +100,7 @@ class TestFeedInTariffDvhubOnline:
     async def test_update_drops_withdrawn_prices(self, provider, monkeypatch):
         """Slots a later response omits lose the raw and the gross price."""
         start = to_datetime("2026-07-19T12:00:00+00:00")
-        slots = [
-            {"ts": start.add(minutes=15 * i).isoformat(), "price": 10.0 + i} for i in range(6)
-        ]
+        slots = [{"ts": start.add(minutes=15 * i).isoformat(), "price": 10.0 + i} for i in range(6)]
         # Withdrawn within and at the end of the period.
         for response in (slots, [slots[0], slots[1], slots[3], slots[4]]):
             monkeypatch.setattr(
@@ -119,9 +115,7 @@ class TestFeedInTariffDvhubOnline:
     @pytest.mark.asyncio
     async def test_update_accepts_a_single_published_price(self, provider, monkeypatch):
         """The slot length of dvhub is known without a second price."""
-        monkeypatch.setattr(
-            provider, "_request_forecast", lambda **_: {"data": SAMPLE["data"][:1]}
-        )
+        monkeypatch.setattr(provider, "_request_forecast", lambda **_: {"data": SAMPLE["data"][:1]})
 
         await provider._update_data(force_update=True)
 
@@ -136,7 +130,9 @@ class TestFeedInTariffDvhubOnline:
             end_datetime=start.add(hours=1),
             interval=to_duration("15 minutes"),
         )
-        assert planned.tolist() == pytest.approx([42.5 / 1_000_000] + 3 * [float("nan")], nan_ok=True)
+        assert planned.tolist() == pytest.approx(
+            [42.5 / 1_000_000] + 3 * [float("nan")], nan_ok=True
+        )
 
     @pytest.mark.asyncio
     async def test_zone_change_bypasses_the_request_cache(self, provider, config_eos, monkeypatch):

@@ -31,7 +31,9 @@ def _configure_hourly_grid(config_eos: ConfigEOS, *, start_hour: int = 0) -> Non
             },
         }
     )
-    get_ems(init=True).set_start_datetime(to_datetime().set(hour=start_hour, minute=0, second=0, microsecond=0))
+    get_ems(init=True).set_start_datetime(
+        to_datetime().set(hour=start_hour, minute=0, second=0, microsecond=0)
+    )
 
 
 def test_ev_repair_is_resimulated_before_fitness_assignment(config_eos: ConfigEOS):
@@ -572,14 +574,20 @@ class TestWarmStartAlignment:
 
         assert aligned == [32, 32, 14] + [36] * (opt.control_slots - 3)
 
-    def test_elapsed_slots_are_dropped_per_block_and_appliance_genes_kept(self, config_eos: ConfigEOS):
-        opt, slot0 = _warm_start_optimizer(config_eos, interval=3600, optimize_ev=True, n_appliance_genes=1)
+    def test_elapsed_slots_are_dropped_per_block_and_appliance_genes_kept(
+        self, config_eos: ConfigEOS
+    ):
+        opt, slot0 = _warm_start_optimizer(
+            config_eos, interval=3600, optimize_ev=True, n_appliance_genes=1
+        )
         slots = opt.control_slots
         battery = _warm_start_genes(0, slots)
         ev = _warm_start_genes(100, 100 + slots)
         appliance = [3.0]
 
-        aligned = opt._start_solution_for_run_start(battery + ev + appliance, slot0.subtract(hours=3))
+        aligned = opt._start_solution_for_run_start(
+            battery + ev + appliance, slot0.subtract(hours=3)
+        )
 
         assert aligned == (
             _warm_start_genes(3, slots)
@@ -608,7 +616,9 @@ class TestWarmStartAlignment:
         opt, slot0 = _warm_start_optimizer(config_eos, interval=900)
         previous = _warm_start_genes(0, opt.control_slots)
 
-        assert opt._start_solution_for_run_start(previous, slot0.add(minutes=offset_minutes)) is None
+        assert (
+            opt._start_solution_for_run_start(previous, slot0.add(minutes=offset_minutes)) is None
+        )
 
     def test_parameters_accept_iso_start_solution_datetime(self, config_eos: ConfigEOS):
         parameters = GeneticOptimizationParameters.model_validate(

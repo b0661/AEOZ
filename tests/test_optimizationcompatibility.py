@@ -16,9 +16,7 @@ from aeoz.optimization.genetic.geneticrequest import (
 from aeoz.optimization.optimization import OptimizationAlgorithm
 
 
-@pytest.mark.parametrize(
-    "model", [GeneticEnergyManagementRequest, Genetic0EnergyManagementRequest]
-)
+@pytest.mark.parametrize("model", [GeneticEnergyManagementRequest, Genetic0EnergyManagementRequest])
 @pytest.mark.parametrize("tariff", [0.00008, [0.00008, -0.00002]])
 def test_energy_parameter_aliases_preserve_wh_prices(model, tariff):
     raw = {
@@ -60,7 +58,8 @@ async def test_algorithm_result_endpoint_keeps_solution_types_separate(monkeypat
         lambda: SimpleNamespace(optimization=SimpleNamespace(algorithms=["GENETIC", "GENETIC0"])),
     )
     async with AsyncClient(
-        transport=ASGITransport(app=aeoz_main.app, raise_app_exceptions=False), base_url="http://test"
+        transport=ASGITransport(app=aeoz_main.app, raise_app_exceptions=False),
+        base_url="http://test",
     ) as client:
         response = await client.get(f"/v1/energy-management/optimization/solution/{algorithm}")
     assert response.status_code == 404
@@ -77,7 +76,8 @@ async def test_unknown_algorithm_solution_is_a_problem_response(algorithm):
     from aeoz.applications.aeoz import main as aeoz_main
 
     async with AsyncClient(
-        transport=ASGITransport(app=aeoz_main.app, raise_app_exceptions=False), base_url="http://test"
+        transport=ASGITransport(app=aeoz_main.app, raise_app_exceptions=False),
+        base_url="http://test",
     ) as client:
         response = await client.get(f"/v1/energy-management/optimization/solution/{algorithm}")
     assert response.status_code == 404
@@ -95,12 +95,21 @@ def test_device_maps_feed_algorithm_specific_converters(algorithm):
     settings = DevicesCommonSettings.model_validate(
         {
             "batteries": {
-                "storage": {"profile_adjustment": {"nominal_capacity_wh": 12000, "max_charge_power_w": 3200}}
+                "storage": {
+                    "profile_adjustment": {"nominal_capacity_wh": 12000, "max_charge_power_w": 3200}
+                }
             },
             "electric_vehicles": {
-                "car": {"profile_adjustment": {"nominal_capacity_wh": 60000, "max_charge_power_w": 7000}}
+                "car": {
+                    "profile_adjustment": {"nominal_capacity_wh": 60000, "max_charge_power_w": 7000}
+                }
             },
-            "inverters": {"inverter": {"battery_id": "storage", "profile_adjustment": {"nominal_power_w": 5000}}},
+            "inverters": {
+                "inverter": {
+                    "battery_id": "storage",
+                    "profile_adjustment": {"nominal_power_w": 5000},
+                }
+            },
             "home_appliances": {
                 "washer": {
                     "consumption_wh": 1800,

@@ -290,9 +290,7 @@ def test_sigterm_to_the_process_group_does_not_break_a_batch(server_signal_handl
     assert stopped, "stopping the pool hung"
 
 
-@pytest.mark.skipif(
-    not sys.platform.startswith("linux"), reason="needs Linux semaphores and /proc"
-)
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="needs Linux semaphores and /proc")
 def test_pool_stop_with_a_late_idle_worker_does_not_hang(server_signal_handlers):
     """Stopping the pool must not depend on which process wins the task-queue lock.
 
@@ -332,9 +330,7 @@ def test_pool_stop_with_a_late_idle_worker_does_not_hang(server_signal_handlers)
     assert stopped, "stopping the pool hung"
 
 
-@pytest.mark.skipif(
-    not sys.platform.startswith("linux"), reason="needs Linux semaphores and /proc"
-)
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="needs Linux semaphores and /proc")
 def test_pool_stop_never_kills_the_worker_holding_the_task_queue(server_signal_handlers):
     """The idle worker that reads the task pipe holds the queue's read lock.
 

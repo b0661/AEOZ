@@ -153,8 +153,7 @@ class TestPeakShaving:
     @pytest.mark.parametrize("total", [False, True])
     @pytest.mark.parametrize("curve", [None, CURVE])
     def test_grid_charging_is_cut_to_what_is_left_of_the_limit(
-        self,
-        curve: Optional[tuple[tuple[float, float], ...]], total: bool
+        self, curve: Optional[tuple[tuple[float, float], ...]], total: bool
     ) -> None:
         load = [1000.0, 5000.0, 8000.0, 12000.0]
         options: dict[str, Any] = {
@@ -176,7 +175,9 @@ class TestPeakShaving:
         assert np.all((stored <= drawn * 0.97 + 1e-6) & (stored >= drawn * 0.85 - 1e-6))
         assert np.max(np.abs(result.energy_balance_residual_wh)) <= 1e-6
         # Charging that fits is not changed at all.
-        small, plain = (site([500.0, 900.0], (unit(shaves),), **options) for shaves in (True, False))
+        small, plain = (
+            site([500.0, 900.0], (unit(shaves),), **options) for shaves in (True, False)
+        )
         for name in ("soc_wh", "grid_import_wh", "charge_raw_wh"):
             np.testing.assert_array_equal(
                 getattr(simulate(small, held(small, 0.5)), name),
@@ -458,9 +459,10 @@ class TestPeakShaving:
         np.testing.assert_array_equal(after.soc_wh, before.soc_wh)
         np.testing.assert_array_equal(after.final_soc_wh, before.final_soc_wh)
 
-
     @pytest.mark.parametrize(("price", "above"), [(10.0, True), (100.0, False)])
-    def test_a_vehicle_target_can_outweigh_the_price_of_the_limit(self, price: float, above: bool) -> None:
+    def test_a_vehicle_target_can_outweigh_the_price_of_the_limit(
+        self, price: float, above: bool
+    ) -> None:
         """The limit is priced, not hard: the default lets a vehicle target exceed it.
 
         House 22 kW, limit 28 kW, an empty battery and a 60 kWh vehicle that wants 50 percentage
@@ -502,7 +504,9 @@ class TestPeakShaving:
                 import_limit_eur_per_kwh=price, vehicle_targets=(VehicleTarget(80.0, 12),)
             ),
         )
-        found = DeviceSearch(problem, objective, None, SearchSettings(discharge_levels=(1.0,))).solve()
+        found = DeviceSearch(
+            problem, objective, None, SearchSettings(discharge_levels=(1.0,))
+        ).solve()
         result = simulate(problem, found.plan)
         assert (result.total_import_excess_wh > 1.0) is above
 
@@ -534,9 +538,7 @@ class TestPeakShaving:
         setting = {"adapter_supports_peak_shaving": supports}
         batteries = {"bat1": {**SIMPLE_DEVICES["batteries"]["bat1"], **setting}}
         grid = {"import_limit_w": 5000.0}
-        configure(
-            config_eos, {**SIMPLE_DEVICES, "batteries": batteries, "grid_connection": grid}
-        )
+        configure(config_eos, {**SIMPLE_DEVICES, "batteries": batteries, "grid_connection": grid})
         client = TestClient(aeoz_main.app)
         body = {"soc": SIMPLE_SOC, "forecasts": forecast_series("optimize_input_1.json", 3600)}
         answer = client.post("/v1/energy-management/optimization/run/OHMRAKEL42", json=body)
@@ -549,16 +551,16 @@ class TestPeakShaving:
             assert "peak_shaving_threshold_w" in entry
             assert entry["peak_shaving_threshold_w"] == expected
 
-        active = next(
-            item for item in ems_world.plan().instructions if item.resource_id == "bat1"
-        )
+        active = next(item for item in ems_world.plan().instructions if item.resource_id == "bat1")
         name = "peak_shaving_threshold_w"
         assert isinstance(active, FRBCInstruction)
         fake = MagicMock()
         fake.get_active_instructions.return_value = [active]
         with (
             patch.object(type(ems_world), "plan", return_value=fake),
-            patch.object(type(ems_world), "stage", return_value=EnergyManagementStage.CONTROL_DISPATCH),
+            patch.object(
+                type(ems_world), "stage", return_value=EnergyManagementStage.CONTROL_DISPATCH
+            ),
             patch("requests.post") as post,
         ):
             config_eos.set_nested_value("adapter/provider", ["NodeRED"])

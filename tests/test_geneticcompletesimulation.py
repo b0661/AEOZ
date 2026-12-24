@@ -289,7 +289,9 @@ def test_ev_charging_uses_raw_input_energy_for_load_and_grid(config_eos):
         ).to_parameters(),
         prediction_hours=1,
     )
-    inverter = GeneticInverter(GeneticInverterRequest(device_id="inverter1", max_power_wh=1000.0).to_parameters())
+    inverter = GeneticInverter(
+        GeneticInverterRequest(device_id="inverter1", max_power_wh=1000.0).to_parameters()
+    )
     simulation = GeneticSimulation()
     simulation.prepare(
         GeneticEnergyManagementRequest.model_validate(
@@ -325,7 +327,9 @@ def test_direct_marketing_curtails_negative_feed_in(config_eos, monkeypatch):
         }
     )
 
-    inverter = GeneticInverter(GeneticInverterRequest(device_id="inverter1", max_power_wh=1000.0).to_parameters())
+    inverter = GeneticInverter(
+        GeneticInverterRequest(device_id="inverter1", max_power_wh=1000.0).to_parameters()
+    )
     monkeypatch.setattr(
         inverter.self_consumption_predictor,
         "calculate_expected_direct_consumption",

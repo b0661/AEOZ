@@ -25,7 +25,9 @@ The configuration cards are the same as on the **Config** page of AEOZdash:
 
 - Click a card to open it. It shows the description, the type and the default of the setting.
 - Type the new value into the **update** field and press Enter, or choose a value and press **Set**.
-  The `EOS` checks the value. If the `EOS` rejects it, the card shows why.
+  The AEOZ application checks the value. If it rejects it, the card shows why so you can correct
+  the entry. After a successful edit, the field shows the value read from the AEOZ application.
+  Reopen the step or the **Config** page to see changes made through the REST API.
 
 The list at the top shows all steps. A check mark means the `EOS` has what it needs from the step, a
 warning sign means something is left to do. Click a step to go there directly, or use **Back** and

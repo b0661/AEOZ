@@ -77,7 +77,8 @@ class DatabaseCommonSettings(SettingsBaseModel):
                 "If set to None, the full available range is loaded. "
                 "The window is centered around the current time by default, "
                 "unless a different center time is specified. "
-                "Different database namespaces may define their own default windows."
+                "Different database namespaces may define their own default windows. "
+                "The AEOZ application loads the full range at its start, whatever is set here."
             ),
             "examples": ["48", "None"],
         },

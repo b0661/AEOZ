@@ -1,5 +1,7 @@
 """Problem responses keep server diagnostics private and preserve public errors."""
 
+from uuid import uuid4
+
 import pytest
 from fastapi import Body, FastAPI, HTTPException
 from fastapi.testclient import TestClient
@@ -92,7 +94,8 @@ def test_http_and_validation_errors_preserve_public_details():
         "type": "/problems/validation",
         "title": "Validation Error",
         "status": 422,
-        "detail": "Request validation failed.",
+        "detail": "query.value: Input should be a valid integer, "
+        "unable to parse string as an integer",
         "instance": "/validate",
     }
     assert "private-invalid-input" not in validation_response.text
@@ -120,6 +123,32 @@ def test_validation_errors_are_logged_without_the_rejected_input() -> None:
     assert not any("private-rejected-token" in message for message in logs)
     assert any("Request validation failed for /settings" in message for message in logs)
     assert any("int_parsing" in message and "value" in message for message in logs)
+
+
+class TestValidationErrorSchema:
+    def test_openapi_describes_the_problem_response(self) -> None:
+        app = FastAPI()
+        register_problem_handlers(app)
+
+        @app.get("/validate")
+        def validate(value: int) -> None:
+            raise EOSProblem(
+                status=422, title="Failed", detail="Planning", extensions={"run_id": str(uuid4())}
+            )
+
+        for _ in range(2):  # the second call returns the stored schema
+            schema = app.openapi()
+            response = schema["paths"]["/validate"]["get"]["responses"]["422"]
+            assert response["content"] == {
+                "application/problem+json": {
+                    "schema": {"$ref": "#/components/schemas/ProblemDetails"}
+                }
+            }
+            assert list(schema["components"]["schemas"]) == ["ProblemDetails"]
+
+        with TestClient(app) as client:
+            body = client.get("/validate?value=1").json()
+        assert body.keys() == schema["components"]["schemas"]["ProblemDetails"]["properties"].keys()
 
 
 class TestProblemHandlers:

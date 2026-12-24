@@ -13,10 +13,12 @@ import sys
 import traceback
 from contextlib import asynccontextmanager
 from enum import Enum
+from types import FrameType
 from typing import (
     Annotated,
     Any,
     AsyncGenerator,
+    Callable,
     Dict,
     List,
     NoReturn,
@@ -48,6 +50,7 @@ from aeoz.applications.aeoz.api.error import (
     EOSProblem,
     create_error_page,
     register_problem_handlers,
+    validation_detail,
 )
 from aeoz.applications.aeoz.api.homeassistant import router as homeassistant_router
 from aeoz.applications.aeoz.api.legacyload import legacy_load_forecast
@@ -151,23 +154,44 @@ from aeoz.utils.datetimeutil import (
 # ----------------------
 
 
+# Longest waits of a stop, one after the other. Together with the stop of AEOZdash
+# (AEOZDASH_STOP_TIMEOUT) they stay below the 60 s that docker-compose.yaml and config.yaml grant.
+GRACEFUL_SHUTDOWN_SECONDS = 30  # Running requests
+JOBS_SHUTDOWN_SECONDS = 10  # Background jobs
+SAVE_TIMEOUT_SECONDS = 5  # Save of the measurements, then again of the predictions
+
+
 async def save_eos_state() -> None:
     """Attempt to save the AEOZ application state before shutdown or restart.
 
-    Includes configuration changes the periodic autosave has not saved yet.
+    Includes configuration changes the periodic autosave has not saved yet. A part that fails or
+    takes too long is logged and does not prevent the others. The measurements come before the
+    predictions: the AEOZ application cannot get them again.
     """
     try:
         autosave_config()
     except Exception:
         # The remaining state must be saved nevertheless.
         logger.exception("Cannot save the configuration")
-    try:
-        await save_eos_database()
-    except Exception:
-        logger.exception("Could not save the database before shutdown or restart")
+    for name, save in (("measurements", save_measurements), ("predictions", save_predictions)):
+        task = asyncio.create_task(save())
+        # Not wait_for(): it would wait for the end of a cancelled save, and the save of the
+        # measurement file ends only when its thread has written.
+        done, _ = await asyncio.wait({task}, timeout=SAVE_TIMEOUT_SECONDS)
+        if not done:
+            task.cancel()
+            logger.error(
+                f"The save of the {name} did not end within {SAVE_TIMEOUT_SECONDS} s, "
+                "the AEOZ application goes on without waiting for it"
+            )
+            continue
+        try:
+            await task
+        except Exception:
+            logger.exception(f"Could not save the {name} before shutdown or restart")
     try:
         cache_save()  # keep last
-    except OSError:
+    except Exception:
         logger.exception("Could not save the cache before shutdown or restart")
 
 
@@ -189,18 +213,36 @@ def terminate_eos() -> None:
     if os.name == "nt":
         signal.raise_signal(signal.SIGINT)
     else:
+        global _restart_environment
+        environment = _restart_environment
         os.kill(pid, signal.SIGTERM)  # type: ignore[attr-defined,unused-ignore]
+        # Only a signal from outside cancels the restart, see cancel_restart_on_stop().
+        _restart_environment = environment
 
     logger.info(f"🚀 AEOZ application terminated, PID {pid}")
 
 
-async def save_eos_database() -> None:
-    """Save prediction and measurement records, then flush the active database."""
-    await get_prediction().save()
-    await get_measurement().save()
+async def flush_eos_database() -> None:
+    """Write pending changes of the active database to disk."""
     database = get_database()
     if database.is_open:
         await database.flush()
+
+
+async def save_measurements() -> None:
+    """Save the measurements, then flush the active database."""
+    await get_measurement().save()
+    await flush_eos_database()
+
+
+async def save_predictions() -> None:
+    """Save the predictions, then flush the active database.
+
+    An update locks the predictions until all providers have downloaded their data. That can take
+    minutes, and this function waits for it.
+    """
+    await get_prediction().save()
+    await flush_eos_database()
 
 
 async def compact_eos_database() -> None:
@@ -235,18 +277,76 @@ async def server_shutdown_task() -> None:
     The task then returns: Uvicorn ends the process on the signal. Raising ``SystemExit`` here
     would leave an exception in the task, logged as "Task exception was never retrieved".
     """
-    await save_eos_state()
+    try:
+        await save_eos_state()
 
-    # Give the AEOZ application time to finish some work
-    await asyncio.sleep(5)
+        # Give the AEOZ application time to finish some work
+        await asyncio.sleep(5)
 
-    await stop_aeozdash()
-    terminate_eos()
+        await stop_aeozdash()
+    finally:
+        terminate_eos()
 
 
 # The event loop holds tasks only weakly. The admin endpoints keep their shutdown task here
 # until it ends, so it is not garbage collected while it waits.
 background_shutdown_tasks: set[asyncio.Task[None]] = set()
+
+
+# Set to restart the AEOZ application in the same process at the end of the shutdown, see
+# restart_in_place().
+_restart_environment: Optional[dict[str, str]] = None
+
+
+def restart_in_place() -> None:
+    """Replace this process by a new one if a restart of the main process was requested.
+
+    The AEOZ application is the first process of its container (PID 1). A container ends with this
+    process and takes every other process with it, so a new process beside it could not take over.
+    """
+    if _restart_environment is None:
+        return
+    logger.info("🚀 The AEOZ application restarts in the same process")
+    logger.complete()  # The new program does not write what is still in the queue
+    os.execve(sys.executable, [sys.executable] + sys.argv, _restart_environment)  # noqa: S606
+
+
+def cancel_restart_on_stop() -> None:
+    """Let a stop signal after the request of a restart in place stop the AEOZ application.
+
+    The signal still reaches the handler of Uvicorn.
+    """
+    for stop_signal in (signal.SIGINT, signal.SIGTERM):
+        uvicorn_handler = signal.getsignal(stop_signal)
+        if not callable(uvicorn_handler):
+            continue
+
+        def stop(
+            signum: int, frame: Optional[FrameType], handler: Callable[..., Any] = uvicorn_handler
+        ) -> None:
+            global _restart_environment
+            _restart_environment = None
+            handler(signum, frame)
+
+        signal.signal(stop_signal, stop)
+
+
+def end_main_process_on_stop() -> None:
+    """End the main process of a container (PID 1) when Uvicorn has shut down after a SIGTERM.
+
+    Uvicorn then restores the former handler and raises the signal again to end the process. Linux
+    ignores a signal without a handler for PID 1. The process would wait for its worker threads,
+    e.g. for a slow download, until the container is killed. The state is already saved at this
+    point.
+    """
+    if os.getpid() != 1:
+        return
+
+    def end(signum: int, frame: Optional[FrameType]) -> None:
+        logger.complete()  # Write what is still in the queue
+        os._exit(0)
+
+    signal.signal(signal.SIGTERM, end)
 
 
 def start_server_shutdown() -> None:
@@ -291,7 +391,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     # Prepare the Manager and all task that are handled by the manager
     manager = RetentionManager(
         config_getter=get_config().get_nested_value,
-        shutdown_timeout=10,
+        shutdown_timeout=JOBS_SHUTDOWN_SECONDS,
     )
     manager.register(
         name="supervise_aeozdash",
@@ -305,8 +405,12 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         interval_attr="general/config_save_interval_sec",
     )
     manager.register("cache_clear", cache_clear, interval_attr="cache/cleanup_interval")
+    # Two jobs: the manager does not start a job again that still waits for a prediction update.
     manager.register(
-        "save_eos_database", save_eos_database, interval_attr="database/autosave_interval_sec"
+        "save_measurements", save_measurements, interval_attr="database/autosave_interval_sec"
+    )
+    manager.register(
+        "save_predictions", save_predictions, interval_attr="database/autosave_interval_sec"
     )
     manager.register(
         "compact_eos_database",
@@ -348,10 +452,13 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     await asyncio.gather(mdns_announcement.stop(), retention_manager_task, return_exceptions=True)
 
     # On shutdown
-    await save_eos_state()
-    await device_control_clear()
-    # Every stop ends here, also the one of the admin endpoints (after server_shutdown_task()).
-    await stop_aeozdash()
+    try:
+        await save_eos_state()
+        await device_control_clear()
+    finally:
+        # Every stop ends here, also the one of the admin endpoints (after server_shutdown_task()).
+        await stop_aeozdash()
+    restart_in_place()
 
 
 app = FastAPI(
@@ -595,18 +702,39 @@ async def fastapi_admin_database_vacuum_post() -> dict:
 async def fastapi_admin_server_restart_post() -> dict:
     """Restart the server.
 
-    Restart the AEOZ application properly by starting a new instance before exiting the old one.
-    """
-    await save_eos_state()
+    Restart the AEOZ application properly by starting a new instance before exiting the old one. As
+    the main process of a container (PID 1) it restarts in the same process instead, so the
+    container goes on.
 
-    # Start a new AEOZ application (Uvicorn) process
-    logger.info("🔄 Restarting the AEOZ application...")
+    A container with an init process (`docker run --init`, `init: true` in Compose) ends at a
+    restart: there the AEOZ application is not the main process. It needs a restart policy to start
+    again.
+    """
+    global _restart_environment
 
     # Force a new process group to make the new process easily distinguishable from the current one
     # Set environment before any subprocess run, to keep custom config dir
     env = os.environ.copy()
     env["AEOZ_DIR"] = str(get_config().general.data_folder_path)
     env["AEOZ_CONFIG_DIR"] = str(get_config().general.config_folder_path)
+
+    is_main_process = os.getpid() == 1
+    if is_main_process:
+        # Before the save, so a stop during the save cancels the restart, too.
+        _restart_environment = env
+        cancel_restart_on_stop()
+
+    await save_eos_state()
+
+    # Start a new AEOZ application (Uvicorn) process
+    logger.info("🔄 Restarting the AEOZ application...")
+
+    if is_main_process:
+        start_server_shutdown()
+        return {
+            "message": "Restarting the AEOZ application...",
+            "pid": 1,
+        }
 
     if os.name == "nt":
         # Windows
@@ -651,7 +779,10 @@ async def fastapi_admin_server_restart_post() -> dict:
 @app.post("/v1/admin/server/shutdown", tags=["admin"])
 async def fastapi_admin_server_shutdown_post() -> dict:
     """Shutdown the server."""
+    global _restart_environment
+
     logger.info("🔄 Stopping the AEOZ application...")
+    _restart_environment = None  # The stop replaces a restart that is not finished
 
     # Gracefully shut down this process.
     start_server_shutdown()
@@ -771,13 +902,10 @@ def _config_path_detail(path: str, message: str) -> str:
 
 
 def _config_update_error(exc: Exception, path: str = "") -> EOSProblem:
-    """Report validation failures without including rejected configuration input."""
+    """Report a rejected change of the configuration, see ``validation_detail`` for the text."""
     validation = exc if isinstance(exc, ValidationError) else exc.__cause__
     if isinstance(validation, ValidationError):
-        detail = "\n".join(
-            f"{'.'.join(map(str, error['loc']))}: {error['msg']}"
-            for error in validation.errors(include_input=False, include_context=False)
-        )
+        detail = validation_detail(validation.errors(include_input=False, include_context=False))
     else:
         detail = str(exc)
     return EOSProblem(
@@ -1286,7 +1414,7 @@ async def fastapi_measurement_series_get(
                 boundary=boundary,
                 align_to_interval=align_to_interval,
             )
-        return PydanticDateTimeSeries.from_series(pdseries)
+        return await asyncio.to_thread(PydanticDateTimeSeries.from_series, pdseries)
     except KeyError as e:
         raise EOSProblem(
             status=404,
@@ -1300,7 +1428,7 @@ async def fastapi_measurement_series_get(
             detail=str(e),
         ) from e
 
-    return PydanticDateTimeSeries.from_series(pdseries)
+    return await asyncio.to_thread(PydanticDateTimeSeries.from_series, pdseries)
 
 
 @app.put("/v1/measurement/value", tags=["measurement"])
@@ -1352,7 +1480,7 @@ async def fastapi_measurement_value_put(
             detail=str(e),
         ) from e
 
-    return PydanticDateTimeSeries.from_series(pdseries)
+    return await asyncio.to_thread(PydanticDateTimeSeries.from_series, pdseries)
 
 
 @app.put(
@@ -1495,7 +1623,7 @@ async def fastapi_measurement_range_delete(
         )
 
         pdseries = await get_measurement().key_to_raw_series(key=key)
-        return PydanticDateTimeSeries.from_series(pdseries)
+        return await asyncio.to_thread(PydanticDateTimeSeries.from_series, pdseries)
     except KeyError as e:
         raise EOSProblem(
             status=404,
@@ -1714,7 +1842,7 @@ async def fastapi_prediction_series_get(
                 boundary=boundary,
                 align_to_interval=align_to_interval,
             )
-        return PydanticDateTimeSeries.from_series(pdseries)
+        return await asyncio.to_thread(PydanticDateTimeSeries.from_series, pdseries)
     except KeyError as e:
         raise EOSProblem(
             status=404,
@@ -1878,7 +2006,9 @@ async def fastapi_prediction_dataframe_get(
             detail=f"Error on prediction dataframe: {e}",
         ) from e
 
-    return PydanticDateTimeDataFrame.from_dataframe(prediction_df, tz=_location_timezone())
+    return await asyncio.to_thread(
+        PydanticDateTimeDataFrame.from_dataframe, prediction_df, tz=_location_timezone()
+    )
 
 
 @app.get("/v1/prediction/list", tags=["prediction"])
@@ -2201,7 +2331,7 @@ async def fastapi_prediction_range_delete(
         )
 
         pdseries = await get_prediction().key_to_raw_series(key=key)
-        return PydanticDateTimeSeries.from_series(pdseries)
+        return await asyncio.to_thread(PydanticDateTimeSeries.from_series, pdseries)
     except KeyError as e:
         raise EOSProblem(
             status=404,
@@ -2912,6 +3042,8 @@ def run_eos() -> None:
             f"AEOZdash will be available at {config_eos.server.aeozdash.host}:{config_eos.server.aeozdash.port}"
         )
 
+    end_main_process_on_stop()
+
     try:
         # Let uvicorn run the fastAPI app
         uvicorn.run(
@@ -2924,6 +3056,8 @@ def run_eos() -> None:
             reload=bool(config_eos.server.aeoz.reload),
             proxy_headers=True,
             forwarded_allow_ips="*",
+            # Do not wait for a running optimization without end: the state is saved afterwards.
+            timeout_graceful_shutdown=GRACEFUL_SHUTDOWN_SECONDS,
         )
     except Exception as e:
         logger.exception("Failed to start uvicorn server.")

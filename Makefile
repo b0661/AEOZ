@@ -51,7 +51,8 @@ help:
 	@echo "  translations  - Update the AEOZdash translation template and catalogues from the marked"
 	@echo "                  texts (LANGUAGE=<code> also starts the catalogue of a new language)."
 	@echo "  check-pr-body - Check .scratch/<branch>/pr.md like the ai-self-review CI job"
-	@echo "                  (PR_BRANCH, default: current branch; PR_BASE, default: origin/main)."
+	@echo "                  (PR_BRANCH, default: current branch; PR_BASE, default: origin/main;"
+	@echo "                  PR_BODY, default: pr.md of this checkout or, in a worktree, the main one)."
 
 # Target to create a version.txt
 # Uses pure python write to version.txt to circumvent Windows specific echo handling (which fails).
@@ -167,8 +168,12 @@ test-ci:
 # standard library, so it runs without the project environment, like in CI.
 PR_BRANCH ?= $(shell git branch --show-current)
 PR_BASE ?= origin/main
+# The checkout that holds .git; a git worktree shares its .scratch/ when it has none of its own.
+MAIN_CHECKOUT = $(dir $(shell git rev-parse --path-format=absolute --git-common-dir))
+PR_BODY ?= $(firstword $(wildcard .scratch/$(PR_BRANCH)/pr.md \
+	$(MAIN_CHECKOUT).scratch/$(PR_BRANCH)/pr.md) .scratch/$(PR_BRANCH)/pr.md)
 check-pr-body:
-	$(UV_PYTHON) scripts/check_pr_self_review.py --body-file .scratch/$(PR_BRANCH)/pr.md \
+	$(UV_PYTHON) scripts/check_pr_self_review.py --body-file $(PR_BODY) \
 		--git-base $(PR_BASE)
 
 # Target to run the AEOZdash browser tests in headless Chromium.

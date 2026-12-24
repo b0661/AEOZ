@@ -580,6 +580,33 @@ a client or an automation.
     paragraphs of `upgrade-ohmrakel42.md` on the parent's former answer formats and operation
     modes, which AEOZ does not have, and without the German texts of the setting descriptions,
     which AEOZdash does not translate.
+- Synced Akkudoktor-EOS/EOS `main` to `39d7df7797e61f22481e05926c23b5f5974b506e` from `0dbcda84cea8bad7a8eb38dce9ef92afc01f7980`
+  ([#93](https://github.com/b0661/AEOZ/issues/93)). The changes of the parent's
+  `optimization/forecast.py` and `thermal/planninginput.py` go to OHMRAKEL42's forecast and thermal
+  preparation; the copies of GENETIC and GENETIC0 stay as they are (ADR 0004).
+  Not ported:
+  - `c7279cad` build(deps): bump types-docutils, `e9a7f0bc` build(deps): bump platformdirs,
+    `b3ba7743` build(deps): bump pypdf, `0628af9f` build(deps): bump playwright, `e8f304a1`
+    build(deps): combine December Dependabot updates: AEOZ takes its own Dependabot updates.
+  - `c19b192c` ci: end outdated runs, balance the test shards and group Dependabot updates: already
+    in AEOZ (`df427deb`).
+  - `4c22ffed` feat(ems): report forecast gaps in scheduled runs: already in AEOZ in a different
+    form, the run log ([#86](https://github.com/b0661/AEOZ/issues/86)), which records the forecast
+    coverage of the control horizon of every run.
+  Ported in part:
+  - `06d42f19` fix(eosdash): show current configuration after successful edits: without the
+    extension of the browser test of the setup wizard, which AEOZdash does not have.
+  - `c7b38615` fix(eosdash): do not save values from a page that is out of date: without the
+    changes of the requests to the server on the Plan, Prediction and Configuration pages;
+    AEOZdash reaches the AEOZ application only through `AeozClient`, which reports a missing or
+    invalid answer already.
+  - `1ce58156` fix(config): start with an invalid file and report rejected settings: without the
+    block of the planning after an invalid value
+    ([#31](https://github.com/b0661/AEOZ/issues/31)), so the AEOZ application plans with the
+    defaults as after a syntax error, and without the first configuration file in the user
+    directory, which AEOZ always uses.
+  - `39d7df77` docs(ai): add limits for the size and runtime of the test suite: without the
+    statistics of the parent's test suite.
 
 ## 0.4.0 (2026-12-17)
 

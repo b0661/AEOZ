@@ -525,9 +525,10 @@ a client or an automation.
 
 ### Development
 
-- ruff checks and formats the tests with the rules of the source code. Usual test code (pytest's `assert`,
-  fake credentials, random test data, subprocesses) is allowed in `tests/`. The requests of the
-  server and system tests end after a timeout instead of blocking the test job.
+- ruff checks and formats the tests with the rules of the source code. Usual test code (pytest's
+  `assert`, fake credentials, random test data, subprocesses) is allowed in `tests/`. The requests
+  of the server and system tests end after a timeout instead of blocking the test job.
+  `.git-blame-ignore-revs` lists the formatting commit, so `git blame` can skip it.
 - ruff checks that source and tests read and write text files with a named encoding (`PLW1514`):
   the default encoding differs on Windows.
 - From the sync of the parent project's `main` branch to `39d7df77`

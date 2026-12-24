@@ -69,6 +69,9 @@ Or run them manually:
 uv run --locked --extra dev pre-commit run --all-files
 ```
 
+Commits that only reformat code are listed in `.git-blame-ignore-revs`. To skip them in
+`git blame`, run `git config blame.ignoreRevsFile .git-blame-ignore-revs` once.
+
 ### Static typing
 
 Use `uv` on your `PATH` and the Python version pinned in `.python-version` (also used by the

@@ -46,7 +46,11 @@ class TestPortParentPatch:
 
     @pytest.fixture
     def repo(self, tmp_path: Path) -> Path:
-        """A parent history of two commits; the work tree then holds the AEOZ files."""
+        """A parent history of two commits; the work tree then holds the AEOZ files.
+
+        The files are written with LF line endings, also on Windows, as ``.gitattributes`` keeps
+        them in the AEOZ work tree.
+        """
         subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
         before = "from akkudoktoreos.core import x\n\nNAME = 'eos'\nLIMIT = 1\n"
         self.commit(
@@ -85,11 +89,12 @@ class TestPortParentPatch:
         )
         renamed = tmp_path / "src/aeoz/core/oldname.py"
         renamed.parent.mkdir(parents=True)
-        renamed.write_text("C = 1\n", encoding="utf-8")
+        renamed.write_text("C = 1\n", encoding="utf-8", newline="")
         aeoz = tmp_path / "src/aeoz/core/limits.py"
         aeoz.write_text(
             'from aeoz.core import x\n\nAEOZ_ONLY = True\nNAME = "eos"\nLIMIT = 1\n',
             encoding="utf-8",
+            newline="",
         )
         return tmp_path
 

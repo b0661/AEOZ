@@ -404,7 +404,9 @@ parallel, e.g. one agent per terminal. Note that they all work on the same repos
 To reach servers in the sandbox from the host, start it with `AI_SANDBOX_PORTS=1` (see
 [](#ai-sandbox-servers)).
 
-To give commits made in the sandbox your identity, export it before starting the sandbox:
+Commits made in the sandbox get the git identity of the host: the launcher reads
+`git config user.name` and `user.email` of the repository at every start, nothing is stored in
+`ai/compose.yaml` or the image. To use another identity, export it before starting the sandbox:
 
 ```bash
 export GIT_USER_NAME="Your Name"

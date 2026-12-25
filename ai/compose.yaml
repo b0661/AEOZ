@@ -119,8 +119,8 @@ services:
       - GIT_CONFIG_COUNT=1
       - GIT_CONFIG_KEY_0=safe.directory
       - GIT_CONFIG_VALUE_0=/workspace
-      # Optional git identity, passed through from the host shell
-      # (export GIT_USER_NAME / GIT_USER_EMAIL before ./ai/run.sh).
+      # Git identity of the host: the launchers set it from git config
+      # user.name / user.email unless GIT_USER_NAME / GIT_USER_EMAIL are set.
       - GIT_USER_NAME
       - GIT_USER_EMAIL
 

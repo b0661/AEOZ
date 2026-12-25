@@ -1,0 +1,59 @@
+name: changelog
+
+# Checks the changelog side of pull requests into main:
+# - fragment: warns, never fails, when a pull request changes more than tests and has no
+#   changelog fragment (scripts/check_changelog_fragment.py, changelog.d/README.md);
+# - release: fails when a release pull request (title "chore: prepare release ...") changes more
+#   than a release changes, or its version does not follow from its breaking changes
+#   (scripts/check_release_pr.py, docs/develop/release.md).
+#
+# Both scripts use only the Python standard library and read the pull request through git. The
+# token is read-only; the title is only used in a job condition, never in a shell.
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+    branches: [main]
+
+permissions:
+  contents: read
+
+# An edit of the title or body must not cancel the run of a push, which alone runs the fragment
+# job: edits and pushes have a group each.
+concurrency:
+  group: changelog-${{ github.event.pull_request.number }}-${{ github.event.action == 'edited' && 'edit' || 'push' }}
+  cancel-in-progress: true
+
+jobs:
+  fragment:
+    # An edit of the title or body changes no file.
+    if: github.event.action != 'edited'
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        fetch-depth: 0
+        persist-credentials: false
+    - uses: actions/setup-python@v7
+      with:
+        python-version-file: .python-version
+    - name: Warn about a missing changelog fragment
+      env:
+        BASE_REF: ${{ github.base_ref }}
+      run: python scripts/check_changelog_fragment.py --git-base "origin/$BASE_REF"
+
+  release:
+    if: "startsWith(github.event.pull_request.title, 'chore: prepare release')"
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        fetch-depth: 0
+        persist-credentials: false
+    - uses: actions/setup-python@v7
+      with:
+        python-version-file: .python-version
+    - name: Check the release pull request
+      env:
+        BASE_REF: ${{ github.base_ref }}
+      run: python scripts/check_release_pr.py --git-base "origin/$BASE_REF"

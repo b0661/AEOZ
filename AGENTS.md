@@ -138,7 +138,9 @@ Load these only when the user asks for them by name:
   user and write it to `.scratch/<branch>/plan.md` (the **task plan**, see
   `GLOSSARY.md`). `.scratch/` is ignored by git; never commit it. Keep the plan
   up to date when the user changes the task.
-- When the task is done, run the **self-review**: the `code-review` skill
+- When the task is done, run the **self-review**: for a release pull request
+  `scripts/check_release_pr.py` and reading the release entries (see
+  `docs/develop/release.md`), otherwise the `code-review` skill
   against the base branch (usually `main`). The spec is the GitHub issue the
   commits reference, if any, otherwise the task plan.
 - The coding standards for the review are `CONTRIBUTING.md`, this file and the

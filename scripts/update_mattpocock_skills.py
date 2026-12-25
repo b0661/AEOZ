@@ -196,9 +196,7 @@ def local_hashes(target_dir: Path) -> SkillHashes:
     if not target_dir.is_dir():
         return {}
     files = sorted(
-        path
-        for path in target_dir.rglob("*")
-        if path.is_file() and "__pycache__" not in path.parts
+        path for path in target_dir.rglob("*") if path.is_file() and "__pycache__" not in path.parts
     )
     if not files:
         return {}

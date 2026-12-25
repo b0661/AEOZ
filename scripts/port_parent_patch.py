@@ -483,9 +483,7 @@ def exit_code(results: list[FileResult]) -> int:
         1 if a file needs attention (``ATTENTION``) or was merged unformatted, else 0. The
         note to reword a ported changelog fragment is a reminder only.
     """
-    return int(
-        any(r.status in ATTENTION or r.note.startswith(UNFORMATTED_NOTE) for r in results)
-    )
+    return int(any(r.status in ATTENTION or r.note.startswith(UNFORMATTED_NOTE) for r in results))
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:

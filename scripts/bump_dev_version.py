@@ -48,15 +48,14 @@ def bump_dev_version_file(file: Path) -> str:
     text = file.read_text(encoding="utf-8")
 
     # Extract current version
-    m = re.search(r'^VERSION_BASE\s*=\s*["\']([^"\']+)["\']',
-                  text, flags=re.MULTILINE)
+    m = re.search(r'^VERSION_BASE\s*=\s*["\']([^"\']+)["\']', text, flags=re.MULTILINE)
     if not m:
         raise ValueError("VERSION_BASE not found")
 
     base_version = m.group(1)
 
     # Remove trailing .dev if present → ensure idempotency
-    cleaned = re.sub(r'(\.dev)+$', '', base_version)
+    cleaned = re.sub(r"(\.dev)+$", "", base_version)
 
     # Append +dev
     new_version = f"{cleaned}.dev"
@@ -66,7 +65,7 @@ def bump_dev_version_file(file: Path) -> str:
         r'^VERSION_BASE\s*=\s*["\']([^"\']+)["\']',
         f'VERSION_BASE = "{new_version}"',
         text,
-        flags=re.MULTILINE
+        flags=re.MULTILINE,
     )
 
     file.write_text(new_text, encoding="utf-8")

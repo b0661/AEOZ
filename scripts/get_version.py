@@ -21,6 +21,7 @@ if __name__ == "__main__":
     # Import here to prevent mypy to execute the functions that evaluate __version__
     try:
         from aeoz.core.version import __version__
+
         version = __version__
     except Exception:
         # This may be a first time install

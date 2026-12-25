@@ -35,7 +35,11 @@ def find_cz() -> list[str]:
 
     # Check each candidate for Commitizen binary
     for base in candidates:
-        cz_path = base / ("Scripts" if os.name == "nt" else "bin") / ("cz.exe" if os.name == "nt" else "cz")
+        cz_path = (
+            base
+            / ("Scripts" if os.name == "nt" else "bin")
+            / ("cz.exe" if os.name == "nt" else "cz")
+        )
         if cz_path.exists():
             return [str(cz_path)]
 
@@ -53,14 +57,11 @@ def find_cz() -> list[str]:
 def get_merge_base() -> str | None:
     """Return merge-base between HEAD and upstream branch, or None if unavailable."""
     try:
-        return (
-            subprocess.check_output(
-                ["git", "merge-base", "@{u}", "HEAD"],
-                stderr=subprocess.DEVNULL,
-                text=True,
-            )
-            .strip()
-        )
+        return subprocess.check_output(
+            ["git", "merge-base", "@{u}", "HEAD"],
+            stderr=subprocess.DEVNULL,
+            text=True,
+        ).strip()
     except subprocess.CalledProcessError:
         return None
 

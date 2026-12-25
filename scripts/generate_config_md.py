@@ -282,7 +282,6 @@ def generate_config_table_md(
         table += f"| Name {env_header}| Type | Read-Only | Default | Description |\n"
         table += f"| ---- {env_header_underline}| ---- | --------- | ------- | ----------- |\n"
 
-
     fields: dict[str, FieldInfo | ComputedFieldInfo] = dict(config.model_fields)
     fields.update(config.model_computed_fields)
     for field_name in sorted(fields.keys()):
@@ -290,7 +289,9 @@ def generate_config_table_md(
         regular_field = isinstance(field_info, FieldInfo)
 
         config_name = field_name if extra_config else field_name.upper()
-        field_type = (field_info.annotation if isinstance(field_info, FieldInfo) else field_info.return_type)
+        field_type = (
+            field_info.annotation if isinstance(field_info, FieldInfo) else field_info.return_type
+        )
         default_value = get_default_value(field_info, regular_field)
         description = config.field_description(field_name)
         if isinstance(description, str):
@@ -446,9 +447,7 @@ def generate_config_md(file_path: Optional[Union[str, Path]], config_eos: Config
         markdown += ":caption: Configuration Table\n\n"
     else:
         markdown += "# Configuration Table\n\n"
-        markdown += (
-            "The configuration table describes all the configuration options of EOS\n\n"
-        )
+        markdown += "The configuration table describes all the configuration options of EOS\n\n"
 
     # Generate tables for each top level config
     for field_name in sorted(config_eos.__class__.model_fields.keys()):
@@ -507,12 +506,12 @@ def generate_config_md(file_path: Optional[Union[str, Path]], config_eos: Config
 
 def write_to_file(file_path: Optional[Union[str, Path]], config_md: str):
     if os.name == "nt":
-       config_md = config_md.replace("\\\\", "/")
+        config_md = config_md.replace("\\\\", "/")
 
     # Assure log path does not leak to documentation. Covers Linux and Windows path.
     config_md = re.sub(
         r'(?<=["\'])[^"\']*/output/eos\.log(?=["\'])',
-        '/home/user/.local/share/AEOZ/output/eos.log',
+        "/home/user/.local/share/AEOZ/output/eos.log",
         config_md,
     )
     # Assure pathes are set to default for documentation
@@ -523,11 +522,7 @@ def write_to_file(file_path: Optional[Union[str, Path]], config_md: str):
         ("config_file_path", "/home/user/.config/AEOZ/EOS.config.json"),
     ]
     for key, value in replacements:
-        config_md = re.sub(
-            rf'("{key}":\s*)"[^"]*"',
-            rf'\1"{value}"',
-            config_md
-        )
+        config_md = re.sub(rf'("{key}":\s*)"[^"]*"', rf'\1"{value}"', config_md)
 
     # Assure timezone name does not leak to documentation
     tz_name = to_datetime().timezone_name
@@ -566,13 +561,15 @@ def main():
     ConfigEOS._force_documentation_mode = True
 
     # Make minimal config to make the generation reproducable
-    config_eos = get_config(init={
+    config_eos = get_config(
+        init={
             "with_init_settings": True,
             "with_env_settings": False,
             "with_dotenv_settings": False,
             "with_file_settings": False,
             "with_file_secret_settings": False,
-        })
+        }
+    )
 
     # Also init other singletons to get same list of e.g. providers
     singletons_init()
@@ -586,6 +583,7 @@ def main():
     finally:
         # Ensure we are out of documentation mode
         ConfigEOS._force_documentation_mode = False
+
 
 if __name__ == "__main__":
     # The EOS creates a config file if it finds none. Let it do so in a temporary

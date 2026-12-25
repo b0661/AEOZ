@@ -84,8 +84,12 @@ _SELF_REVIEW_HEADING = re.compile(r"^##[ \t]+Self-review[ \t]*$", re.MULTILINE)
 _NEXT_HEADING = re.compile(r"^#{1,2}[ \t]+\S", re.MULTILINE)
 _REVIEWED = re.compile(r"^Reviewed:[ \t]*(\S+)[ \t]*$", re.MULTILINE)
 _BASE = re.compile(r"^Base:[ \t]*(\S.*?)[ \t]*$", re.MULTILINE)
-_STANDARDS = re.compile(r"^Standards:[ \t]*\d+[ \t]+hard,[ \t]*\d+[ \t]+judgement[ \t]*$", re.MULTILINE)
-_SPEC = re.compile(r"^Spec:[ \t]*\d+[ \t]+open[ \t]+\(source:[ \t]*[^)\s][^)]*\)[ \t]*$", re.MULTILINE)
+_STANDARDS = re.compile(
+    r"^Standards:[ \t]*\d+[ \t]+hard,[ \t]*\d+[ \t]+judgement[ \t]*$", re.MULTILINE
+)
+_SPEC = re.compile(
+    r"^Spec:[ \t]*\d+[ \t]+open[ \t]+\(source:[ \t]*[^)\s][^)]*\)[ \t]*$", re.MULTILINE
+)
 _OPTIONAL_LINES = (
     ("Base", _BASE, "Base: <ref>"),
     ("Standards", _STANDARDS, "Standards: <n> hard, <m> judgement"),
@@ -306,7 +310,9 @@ def read_commit_messages(path: Path) -> list[str]:
             continue
         message = json.loads(line)
         if not isinstance(message, str):
-            raise ValueError(f"{path}:{number}: expected a JSON string, got {type(message).__name__}")
+            raise ValueError(
+                f"{path}:{number}: expected a JSON string, got {type(message).__name__}"
+            )
         messages.append(message)
     return messages
 
@@ -381,7 +387,7 @@ def render_report(result: CheckResult, head_sha: str) -> str:
         f"{COMMENT_MARKER}\n"
         "### ❌ AI self-review check failed\n\n"
         "This pull request counts as agent-assisted (an agent trailer in a commit, an agent marker"
-        " in the body, or the ticked \"AI-assisted\" box), but its self-review declaration is"
+        ' in the body, or the ticked "AI-assisted" box), but its self-review declaration is'
         f" missing, incomplete or out of date for the head commit `{head_sha}`:\n\n"
         f"{_fenced(errors)}\n"
         f"{notes}\n"
@@ -389,12 +395,12 @@ def render_report(result: CheckResult, head_sha: str) -> str:
         "1. Let the agent rerun the self-review on the head you are going to push and rewrite the"
         " section in `.scratch/<branch>/pr.md`. Do not just edit the SHA. If the review leads to"
         " fixes, commit them and review the new head.\n"
-        "2. Tick the \"AI-assisted\" box in `pr.md`, if not done yet.\n"
+        '2. Tick the "AI-assisted" box in `pr.md`, if not done yet.\n'
         "3. Push the new commits, if any, and right after the push replace the body, either"
         " with `gh pr edit <number> --repo b0661/AEOZ --body-file .scratch/<branch>/pr.md`,"
         " or by hand: open the"
-        " \"...\" menu of the pull request description on GitHub, choose \"Edit\", replace the"
-        " whole text with the content of `pr.md` and click \"Update comment\". Editing the body"
+        ' "..." menu of the pull request description on GitHub, choose "Edit", replace the'
+        ' whole text with the content of `pr.md` and click "Update comment". Editing the body'
         " reruns the check, and this comment is updated.\n\n"
         "Repeat this before every later push.\n\n"
         "Expected section at the end of the body; the check requires the `Reviewed:` line, the"

@@ -345,8 +345,7 @@ def release_heading(version_file: Path, version_date_file: Path) -> str:
     date = _VERSION_DATE.search(version_date_file.read_text(encoding="utf-8"))
     if version is None or date is None:
         raise ReleaseError(
-            f"no VERSION_BASE in {version_file.name} or no VERSION_DATE in "
-            f"{version_date_file.name}"
+            f"no VERSION_BASE in {version_file.name} or no VERSION_DATE in {version_date_file.name}"
         )
     if ".dev" in version["version"]:
         raise ReleaseError(

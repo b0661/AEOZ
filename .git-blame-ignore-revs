@@ -3,3 +3,6 @@
 
 # style(tests): format the tests with ruff
 4b14ce704d6ce31a3b1771b452972af3bc61d86d
+
+# style(scripts): format the scripts with ruff
+cac3d0b5ffc5e57f569b131132bec0cbdabf8718

@@ -10,7 +10,8 @@ Add a fragment if users notice the change: a new feature, a fix, a changed setti
 answer of the REST API. A change that developers or agents notice, such as a new check, script,
 skill or CI job, gets a fragment in `development`. Refactoring and tests alone need no fragment.
 The CI job `changelog / fragment` warns about a pull request that changes more than tests and has
-no fragment; ignore the warning if the change needs none.
+no fragment; ignore the warning if the change needs none. It also warns about a new fragment whose
+name does not start with the branch name without its type prefix.
 
 Each file becomes one entry of the changelog. If a pull request has changes for several
 categories, or several independent changes in one category, add one fragment for each of them.

@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## Unreleased
 
+## 0.4.1 (2026-12-25)
+
 ### Read before upgrading
 
 - From the sync of the parent project's `main` branch to `0dbcda84`
@@ -91,6 +93,14 @@ a client or an automation.
   `/v1/admin/cache`, `/v1/admin/database`, `PUT /v1/resource/status`, `PUT /v1/config` and
   `GET /pvforecast`. `POST /gesamtlast` answers 400 instead of 404 for an item without `time` or
   `Last`. Some error titles changed to those of the parent project.
+- **Checks of planning settings.** The AEOZ application now rejects values that turned the plan
+  around or let every run fail without naming the setting: a price in
+  `optimization.ohmrakel42.penalties` that is negative, not finite or no number (a number as text is
+  converted, an unknown name is reported in the run log), a negative or not finite
+  `levelized_cost_of_storage_amt_kwh`, a not finite `min_charge_power_w`, and a list of
+  `charge_rates` that is nested or not finite. A configuration with such a value has to be
+  corrected. A `min_charge_power_w` above the power of the highest charge level leaves no level to
+  charge with and is logged.
 
 ### Added
 
@@ -263,6 +273,14 @@ a client or an automation.
   cards ([#83](https://github.com/b0661/AEOZ/issues/83)).
 - `GET /v1/config/readiness` gives each readiness message also as an item with its English
   template and values (`area_items`, `hint_items`), so a client can translate it.
+- **European PV inverters and modules for `PVForecastPVLib`.** You can now select inverters of
+  Deye, APsystems, Growatt, Huawei, Fronius, SMA, GoodWe and SolaX, and modules of Jolywood, LONGi
+  and Astronergy that are not in the US database of the CEC. The AEOZ application builds its module
+  and inverter databases again when an update brings new data, so the models also appear in existing
+  installations ([Akkudoktor-EOS/EOS#1687](https://github.com/Akkudoktor-EOS/EOS/issues/1687)).
+- **Peak power of a plane from its modules.** The PV step of the setup assistant of AEOZdash
+  calculates `peakpower` from the number of modules of a plane and the Wp of one module
+  ([Akkudoktor-EOS/EOS#1687](https://github.com/Akkudoktor-EOS/EOS/issues/1687)).
 
 ### Removed
 
@@ -522,6 +540,78 @@ a client or an automation.
   generated from the AEOZ application, the server of the Docker image and the Home Assistant
   add-on, instead of the EOS server. It now also lists the endpoints only the AEOZ application
   has, e.g. `GET /v1/energy-management/optimization/preparation-log`.
+- **A wrong clock no longer deletes measurements.** With `database.keep_duration_h`, one reading dated
+  in the future made the AEOZ application delete all readings before. The limit now counts from the
+  current time at the latest.
+- **Damaged records.** One unreadable record in the database no longer stops the start of the AEOZ
+  application. It is reported, skipped and kept. A `measurement.json` that cannot be read is kept as
+  `measurement.json.invalid-<time>` instead of being overwritten by the next save.
+- **Deleting records** at the end of a long series is fast: the older records are no longer compared.
+- **Durations.** A duration given as text is read as meant or refused: `"900"` is 900 seconds (was
+  0), and `"1,5 hours"` (was 5 hours) and `"-1 hour"` (was 1 hour) are errors.
+- **Measurement series.** `GET /v1/measurement/series` interpolates correctly when several sensors
+  report at different times. `resample_method=interval_mean` no longer needs memory for every
+  second since the last reading.
+- **Gaps in a weather update** keep the former value of the hour instead of clearing it.
+- **OHMRAKEL42: value of stored energy with a heat pump.** The energy left in the battery at the end
+  of the horizon was valued without the consumption of the planned heat pump, so the plan kept too
+  little for the time after it. The heat pump now counts there with the power that holds the target
+  temperature, with a presence area the mean target of the last 24 hours of the horizon.
+- **OHMRAKEL42: value of stored energy with a PV inverter without a battery.** The forecast after
+  the horizon used only the inverters of the batteries, so it curtailed PV that the PV inverter
+  carries, and energy in the battery was worth too little. All inverters now count.
+- **OHMRAKEL42: standby of idle inverters and the grid import limit.** A battery with
+  `adapter_supports_peak_shaving` kept the import at the limit before the standby of idle inverters
+  was added at night, so the plan exceeded it by a few watts and avoided this with needless
+  discharging or slower charging. The standby now takes its part of the limit, also with several
+  such batteries and with a load just below the limit. Only a battery that is planned to charge from
+  the grid but cannot, e.g. because it is full, still adds its standby on top.
+- **One entry of a group set by its path.**
+  `PUT /v1/config/optimization/ohmrakel42/penalties/ev_soc_miss` or a Home Assistant entity in
+  `config_entity_ids` now checks the value like a change of the whole group: an invalid one is
+  refused, and the former value stays. A price without decimals or as text is accepted here, too, as
+  in the group.
+- **OHMRAKEL42: warning for a thermal plan that ends before the next run.** With `ems.interval` at
+  or above `thermal.plan_ttl_seconds` (default 1800 s) no valid thermal plan was left for a part of
+  the time. OHMRAKEL42 now reports this in the log and the run log of every run.
+- **PV forecast without weather data.** `PVForecastPVLib` ends its forecast with the weather data
+  and warns. `PVForecastAkkudoktorLocal` keeps the former forecast where Open-Meteo has no
+  irradiance, and interpolates gaps of up to an hour. Before, both planned such times with 0 W or
+  with the last weather value.
+- **Adaptive PV forecast.** A change of its settings requests a new forecast with the next update. A
+  further change within an hour takes effect after that hour, or at once with a forced update. Days
+  with an outage no longer lower the learned yield
+  (`pvforecast.adaptive.calibration_outage_threshold`).
+- **Weather forecast of BrightSky.** It reaches the end of the horizon, also when a run with
+  15-minute slots reuses the answer of an earlier run. Before, up to 45 minutes at the end had no
+  weather data.
+- **CEC database of `PVForecastPVLib`.** A file damaged by an interrupted write is built again.
+- **Forecasts without values are errors.** PVNode, Solcast and Forecast.Solar report an answer
+  without values and request again with the next update. Before, the empty answer was kept in the
+  cache for up to its whole validity. A ClearOutside page that cannot be read no longer deletes
+  the stored weather forecast.
+- **Days of the Open-Meteo weather forecast.** `OpenMeteo` requests all local days of the horizon,
+  also over a clock change and for a horizon that starts late in the day.
+- **Peak power in the configuration.** `pvforecast.planes_peakpower` reports 5 kW instead of
+  5000 kW for a plane without `peakpower`.
+- **REST API during the PV and presence forecasts.** `PVForecastPVLib`, the adaptive PV forecast
+  and the presence forecast no longer block other requests to the AEOZ application while they
+  calculate.
+- **Restart in a container.** `POST /v1/admin/server/restart` ended the container instead of
+  restarting the AEOZ application. It now restarts in the same process if it is the main process of
+  the container. A stop of the container during the restart cancels it.
+- **Home Assistant backup.** The backup of the add-on no longer contains the cache folder. The output
+  folder stays in it, as it can hold the learning archive of the adaptive PV forecast.
+- **Docker documentation.** The `docker run` examples keep the data in a named volume. The update
+  guide tells how to keep the data of a container without one.
+- **REST API.** A 422 response names the invalid field, and the OpenAPI schema describes it as
+  `application/problem+json`. Long series of measurements and predictions block the server for a
+  shorter time: most of the response is created beside other requests.
+- **Stop.** A save of the predictions that fails, or that waits for a slow download of a forecast,
+  no longer prevents the save of the measurements and the cache, nor the shutdown. A slow disk no
+  longer delays the stop without end. The periodic save of the measurements does not wait for the
+  predictions. The AEOZ application waits at most 30 s for running requests; Docker Compose and the
+  Home Assistant add-on grant 60 s instead of 10 s for the stop.
 
 ### Development
 
@@ -562,6 +652,17 @@ a client or an automation.
   language. The developer documentation page "Translate AEOZdash" explains how to translate,
   and the issue template "Translation" takes catalogues from translators without a development
   setup.
+- Pull requests describe their changes in changelog fragments in `changelog.d/` instead of editing
+  `CHANGELOG.md`, as in the parent project (Akkudoktor-EOS/EOS#1860); they are collected into
+  `CHANGELOG.md` when a release is prepared (`scripts/changelog_collect.py`). AEOZ adds the
+  categories `development` and `sync`. Parent-project syncs keep their sync record in
+  `changelog.d/parent-<branch>.sync.md`, and `scripts/port_parent_patch.py` carries the fragments
+  of parent commits over.
+- CI fails on a test function with more than eight variants, fixture and class parameters included,
+  unless its docstring gives the reason in a line `Variants: <reason>`
+  (`scripts/check_test_budget.py`, from Akkudoktor-EOS/EOS#1866). The functions above the limit today
+  are listed in `scripts/test_budget.json`. It replaces the `parametrize-variants` rule of
+  `tests/test_architecture.py`; its `stacked-parametrize` rule stays.
 
 ### Parent project sync
 
@@ -629,6 +730,26 @@ a client or an automation.
     directory, which AEOZ always uses.
   - `39d7df77` docs(ai): add limits for the size and runtime of the test suite: without the
     statistics of the parent's test suite.
+- Synced Akkudoktor-EOS/EOS `main` to `18ebeab136c0526bfbaade42d304845eae73eb80` from `39d7df7797e61f22481e05926c23b5f5974b506e`
+  ([#105](https://github.com/b0661/AEOZ/issues/105)). The parent's test budget check replaces the
+  `parametrize-variants` rule of `tests/test_architecture.py`; `stacked-parametrize` stays. The
+  changes of the parent's EOS server and EOSdash go to the AEOZ application and AEOZdash, the
+  penalty check of `ec2ecd02` to the settings of OHMRAKEL42.
+  Not ported:
+  - `7d36205f` chore: add changelog fragments: already in AEOZ (`89f269e3`).
+  - `ba7a7c05` fix(server): answer 400 for an inverter power that cannot be resolved: not needed, the
+    AEOZ application has no former device paths and answers 404 for `max_power_w`, not 500.
+  Ported in part:
+  - `abd29688` docs(integration): explain that EOS Connect overwrites settings: without the note on
+    EOS Connect, which the AEOZ documentation does not describe.
+  - `6c420598` ci: fail on test functions with more than eight variants: without the German step
+    text test of the setup wizard, which AEOZdash does not have, and without the split of the
+    battery SoC range test, which AEOZ already has in a different form.
+  - `f6f71106` fix(server): restart in containers and always finish the shutdown: without the
+    removal of DEAP from `NOTICE`, which GENETIC and GENETIC0 still use.
+  - `ec2ecd02` fix(config): reject planning settings that break or reverse a run: without the check
+    of the penalties of GENETIC and GENETIC0, and without the correction of `valid_until` in the
+    resource guide, whose section AEOZ does not have.
 
 ## 0.4.0 (2026-12-17)
 

@@ -72,7 +72,7 @@ def main():
             return 0
         import tempfile
 
-        with tempfile.NamedTemporaryFile("w+", delete=False) as tmp:
+        with tempfile.NamedTemporaryFile("w+", encoding="utf-8", delete=False) as tmp:
             tmp.write(msg)
             tmp.flush()
             commit_msg_file = tmp.name

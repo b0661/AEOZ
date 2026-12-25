@@ -61,6 +61,7 @@ def get_merge_base() -> str | None:
             ["git", "merge-base", "@{u}", "HEAD"],
             stderr=subprocess.DEVNULL,
             text=True,
+            encoding="utf-8",
         ).strip()
     except subprocess.CalledProcessError:
         return None

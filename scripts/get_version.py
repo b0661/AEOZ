@@ -1,4 +1,4 @@
-"""Get version of AEOZ"""
+"""Get version of AEOZ."""
 
 import sys
 

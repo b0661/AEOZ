@@ -145,9 +145,6 @@ profile = "black"
 
 [tool.ruff]
 line-length = 100
-exclude = [
-    "scripts",
-]
 output-format = "full"
 
 [tool.ruff.lint]
@@ -187,6 +184,8 @@ ignore = [
 # Usual in tests: pytest's assert, fake credentials and addresses, random test data, and
 # subprocesses that start the test servers.
 "tests/**" = ["S101", "S104", "S105", "S106", "S311", "S603", "S607"]
+# The scripts run git, uv and other tools of the development environment with fixed arguments.
+"scripts/**" = ["S603", "S607"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"

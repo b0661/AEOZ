@@ -414,7 +414,7 @@ def _patch(status: str, old_path: str, new_path: str, base: str, theirs: str) ->
 
 
 def _lines(text: str) -> list[str]:
-    """Split text after each ``\\n`` only, unlike ``str.splitlines``."""
+    r"""Split text after each ``\n`` only, unlike ``str.splitlines``."""
     return [line for line in re.split(r"(?<=\n)", text) if line]
 
 

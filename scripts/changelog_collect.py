@@ -290,10 +290,10 @@ def _insert(lines: list[str], index: int, block: list[str]) -> None:
 
 
 def add_entries(changelog: str, entries: dict[str, list[str]]) -> str:
-    """Add entries to the ``## Unreleased`` section of a changelog.
+    r"""Add entries to the ``## Unreleased`` section of a changelog.
 
     Args:
-        changelog: The text of the changelog with ``\\n`` line endings.
+        changelog: The text of the changelog with ``\n`` line endings.
         entries: The lines of the entries by heading, see ``entries_by_heading``.
 
     Returns:
@@ -356,13 +356,13 @@ def release_heading(version_file: Path, version_date_file: Path) -> str:
 
 
 def add_release_heading(changelog: str, heading: str) -> str:
-    """Put the heading of a release below the ``## Unreleased`` heading.
+    r"""Put the heading of a release below the ``## Unreleased`` heading.
 
     The entries of ``## Unreleased`` then belong to the release, and ``## Unreleased`` stays as
     an empty section for the next one.
 
     Args:
-        changelog: The text of the changelog with ``\\n`` line endings.
+        changelog: The text of the changelog with ``\n`` line endings.
         heading: The heading of the release, see ``release_heading``.
 
     Returns:

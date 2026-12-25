@@ -55,7 +55,7 @@ def main():
     # Get current branch name
     try:
         branch = subprocess.check_output(
-            ["git", "rev-parse", "--abbrev-ref", "HEAD"], text=True
+            ["git", "rev-parse", "--abbrev-ref", "HEAD"], text=True, encoding="utf-8"
         ).strip()
     except subprocess.CalledProcessError:
         print("❌ Could not determine current branch name.")

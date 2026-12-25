@@ -42,6 +42,10 @@ git checkout -b release/vX.Y.Z
 
 #### Bump the version information
 
+A breaking change since the last release (an entry under "Read before upgrading", "Breaking
+changes" or marked **Breaking**) raises the minor version while the major version is 0 (`0.4.1` →
+`0.5.0`), and the major version from 1.0 on (`1.2.3` → `2.0.0`).
+
 Set `VERSION_BASE` in src/aeoz/core/version.py, without the `.dev` suffix:
 
 ```python
@@ -71,22 +75,20 @@ make test-version
 #### Create a new CHANGELOG.md entry
 
 Pull requests describe their changes in changelog fragments, one file each in `changelog.d/`. Show
-the entries, then move them to the `## Unreleased` section of CHANGELOG.md:
+the entries, then move them to CHANGELOG.md:
 
 ```bash
 uv run python scripts/changelog_collect.py --dry-run
-uv run python scripts/changelog_collect.py
+uv run python scripts/changelog_collect.py --release
 ```
 
-The second command also deletes the fragment files. `changelog.d/README.md` stays.
+The second command moves the entries to the `## Unreleased` section, deletes the fragment files
+(`changelog.d/README.md` stays) and puts the heading of the release, e.g. `## 0.4.1 (2026-12-25)`,
+directly below `## Unreleased`. It takes the version from `VERSION_BASE` and the date from
+`VERSION_DATE`, so run it after `make prepare-version`. The entries then belong to the release,
+and `## Unreleased` stays as an empty section for the next one.
 
-Edit CHANGELOG.md: read through the entries and add the heading of the version, e.g. `## 0.4.0`,
-directly below `## Unreleased`. The entries then belong to the release, and `## Unreleased` stays as
-an empty section for the next one.
-
-Entries written into CHANGELOG.md before the fragments came keep their headings (`Added`, `Fixed`,
-...); the collected entries get the headings of their categories. Move entries between the two sets
-of headings where that reads better.
+Read through the entries of the release in CHANGELOG.md.
 
 #### Create the new release commit
 

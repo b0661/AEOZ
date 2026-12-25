@@ -227,7 +227,7 @@ docker-build:
 # Propagete version info to all version files
 prepare-version: install
 	$(PYTHON) ./scripts/update_version.py $(VERSION)
-	$(PYTHON) ./scripts/convert_lightweight_tags.py
+	$(PYTHON) ./scripts/convert_lightweight_tags.py --dry-run
 	$(PYTHON) ./scripts/generate_config_md.py --output-file docs/_generated/config.md
 	$(PYTHON) ./scripts/generate_openapi_md.py --output-file docs/_generated/openapi.md
 	$(PYTHON) ./scripts/generate_openapi.py --output-file openapi.json

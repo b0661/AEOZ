@@ -14,7 +14,9 @@ hooks would run, in order, and commits only when all of them pass:
    (see the ``commit-messages`` skill);
 4. ``git -c core.hooksPath=/dev/null commit -F <message> [--amend]``.
 
-The first failing step stops the script; nothing is committed then.
+Before step 1 the script checks that the message file exists and that git knows the author and
+committer (``user.name`` and ``user.email``, or ``GIT_AUTHOR_*`` and ``GIT_COMMITTER_*``). The
+first failing step stops the script; nothing is committed then.
 
 Usage::
 
@@ -36,7 +38,7 @@ ASSISTED_BY = re.compile(r"^Assisted-by: \S.*\(\S+\)$", re.MULTILINE)
 
 
 # Commands whose output the script reads instead of showing.
-QUERIES = (["git", "diff"], ["git", "diff-tree"])
+QUERIES = (["git", "diff"], ["git", "diff-tree"], ["git", "var"])
 
 
 def run_command(command: Sequence[str]) -> subprocess.CompletedProcess[str]:
@@ -50,6 +52,28 @@ def run_command(command: Sequence[str]) -> subprocess.CompletedProcess[str]:
 
 def _lines(result: subprocess.CompletedProcess[str]) -> list[str]:
     return [line for line in result.stdout.splitlines() if line.strip()]
+
+
+def precondition_problems(run: Runner, message_file: Path) -> list[str]:
+    """Check what the commit needs before anything is staged.
+
+    Args:
+        run: Runs a command and returns its result.
+        message_file: The file with the commit message.
+
+    Returns:
+        The problems found; empty when the commit can start.
+    """
+    problems: list[str] = []
+    if not message_file.is_file():
+        problems.append(f"the message file {message_file} does not exist")
+    for role in ("AUTHOR", "COMMITTER"):
+        if run(["git", "var", f"GIT_{role}_IDENT"]).returncode != 0:
+            problems.append(
+                f"git does not know the {role.lower()}: set user.name and user.email, or "
+                f"GIT_{role}_NAME and GIT_{role}_EMAIL"
+            )
+    return problems
 
 
 def files_to_check(run: Runner, amend: bool) -> list[str]:
@@ -122,6 +146,11 @@ def agent_commit(
     Returns:
         0 when committed, 1 when a step failed.
     """
+    problems = precondition_problems(run, message_file)
+    if problems:
+        for problem in problems:
+            print(f"agent_commit: {problem}, nothing committed.", file=sys.stderr)
+        return 1
     if paths and run(["git", "add", "--", *paths]).returncode != 0:
         print("agent_commit: staging failed, nothing committed.", file=sys.stderr)
         return 1

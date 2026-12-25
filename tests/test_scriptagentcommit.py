@@ -42,7 +42,9 @@ class FakeRunner:
         head_files: Sequence[str] = (),
         hook_codes: Sequence[int] = (0,),
         cz_code: int = 0,
+        ident_code: int = 0,
     ) -> None:
+        self.ident_code = ident_code
         self.staged = list(staged)
         self.head_files = list(head_files)
         self.hook_codes = list(hook_codes)
@@ -58,6 +60,8 @@ class FakeRunner:
             stdout = "\n".join(self.staged)
         elif command[:2] == ["git", "diff-tree"]:
             stdout = "\n".join(self.head_files)
+        elif command[:2] == ["git", "var"]:
+            code = self.ident_code
         elif command[1:3] == ["-m", "pre_commit"]:
             code = self.hook_codes.pop(0)
         elif command[1:3] == ["-m", "commitizen"]:
@@ -94,11 +98,15 @@ class TestAgentCommit:
     """The commit happens only after every check passed."""
 
     def test_commits_after_the_checks(self, workdir: Path) -> None:
-        """Staging, hooks and message check run in this order, then the commit without hooks."""
+        """Identity, staging, hooks and message check run in this order, then the commit."""
         run = FakeRunner()
         assert agent_commit_script.agent_commit(message(workdir), ["a.py"], run=run) == 0
 
-        assert run.commands[0] == ["git", "add", "--", "a.py"]
+        assert run.commands[:3] == [
+            ["git", "var", "GIT_AUTHOR_IDENT"],
+            ["git", "var", "GIT_COMMITTER_IDENT"],
+            ["git", "add", "--", "a.py"],
+        ]
         assert run.ran(sys.executable, "-m", "pre_commit") == [
             [sys.executable, "-m", "pre_commit", "run", "--files", "a.py"]
         ]
@@ -140,6 +148,26 @@ class TestAgentCommit:
         assert agent_commit_script.agent_commit(path, ["a.py"], run=run) == 1
         assert not run.committed
         assert "Assisted-by" in capsys.readouterr().err
+
+    @pytest.mark.parametrize(
+        ("ident_code", "message_name", "problem"),
+        [(128, "msg.txt", "git does not know the author"), (0, "gone.txt", "does not exist")],
+        ids=["unknown-identity", "missing-message-file"],
+    )
+    def test_missing_precondition_stages_nothing(
+        self,
+        workdir: Path,
+        capsys: pytest.CaptureFixture[str],
+        ident_code: int,
+        message_name: str,
+        problem: str,
+    ) -> None:
+        """A clear message instead of a traceback or a failure of ``git commit`` at the end."""
+        message(workdir)
+        run = FakeRunner(ident_code=ident_code)
+        assert agent_commit_script.agent_commit(workdir / message_name, ["a.py"], run=run) == 1
+        assert not run.ran("git", "add")
+        assert problem in capsys.readouterr().err
 
     def test_nothing_staged_commits_nothing(self, workdir: Path) -> None:
         run = FakeRunner(staged=())

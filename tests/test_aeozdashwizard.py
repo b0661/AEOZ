@@ -10,12 +10,10 @@ import yaml
 from bs4 import BeautifulSoup
 from fasthtml.common import to_xml
 
-from aeoz.applications.aeozdash import configuration, wizard
 from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
-from aeoz.applications.aeozdash.configuration import create_config_details
-from aeoz.applications.aeozdash.translation import using_display_language
-from aeoz.applications.aeozdash.viewstate import VisitorView
-from aeoz.applications.aeozdash.wizard import (
+from aeoz.applications.aeozdash.pages import configuration, wizard
+from aeoz.applications.aeozdash.pages.configuration import create_config_details
+from aeoz.applications.aeozdash.pages.wizard import (
     WIZARD_STEPS,
     Wizard,
     config_value,
@@ -24,6 +22,8 @@ from aeoz.applications.aeozdash.wizard import (
     step_todo,
     wizard_step,
 )
+from aeoz.applications.aeozdash.translation import using_display_language
+from aeoz.applications.aeozdash.viewstate import VisitorView
 from aeoz.config.config import GeneralSettings
 from aeoz.config.readiness import (
     PROVIDER_REQUIREMENTS,

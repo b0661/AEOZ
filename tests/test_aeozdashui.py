@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 import pytest
 
-from aeoz.applications.aeozdash.theme import AEOZDASH_THEME_CLASS
+from aeoz.applications.aeozdash.components.theme import AEOZDASH_THEME_CLASS
 
 NAV_ITEMS = {
     "Plan": "/aeozdash/plan",
@@ -29,7 +29,7 @@ def client(config_eos):
     from aeoz.applications.aeozdash import main
 
     with patch(
-        "aeoz.applications.aeozdash.footer.get_health",
+        "aeoz.applications.aeozdash.components.footer.get_health",
         return_value=("Connection refused", None),
     ):
         yield TestClient(main.app)

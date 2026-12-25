@@ -5,9 +5,9 @@ main ``Configuration()`` render function.  Instead of a long if/elif chain that
 maps config field paths to form factories, all those decisions live here as
 structured ``UiHint`` entries in ``UI_HINTS``.
 
-Typical usage in ``configuration.py``::
+Typical usage in the Configuration page (``pages/configuration.py``)::
 
-    from aeoz.applications.aeozdash.uihints import UI_HINTS, resolve_form_factory
+    from aeoz.applications.aeozdash.components.configcard.uihints import UI_HINTS, resolve_form_factory
 
     hint = UI_HINTS.get(config["name"])
     if hint and hint.form == "items":
@@ -16,9 +16,9 @@ Typical usage in ``configuration.py``::
         update_form_factory = resolve_form_factory(hint, config_details) if hint else None
         rows.append(ConfigCard(..., update_form_factory))
 
-``ConfigItemsCard`` must live in ``configuration.py`` because it depends on
-``create_config_details`` and the latest change results of the visitor.  This module only
-carries the *data* that drives it.
+``ConfigItemsCard`` (``itemscard.py``) gets ``create_config_details`` and the latest change
+results of the visitor from the Configuration page.  This module only carries the *data* that
+drives it.
 """
 
 import json
@@ -35,8 +35,10 @@ from typing import (
 )
 
 from aeoz.applications.aeozdash.aeozclient import AeozClient
-from aeoz.applications.aeozdash.carditems import optional_model_is_on
-from aeoz.applications.aeozdash.components import (
+from aeoz.applications.aeozdash.components.configcard.carditems import (
+    optional_model_is_on,
+)
+from aeoz.applications.aeozdash.components.configcard.forms import (
     make_config_update_lazy_select_form,
     make_config_update_list_form,
     make_config_update_map_form,

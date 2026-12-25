@@ -12,9 +12,9 @@ from markdown_it.token import Token
 from markdown_it.utils import OptionsDict
 from monsterui.foundations import stringify
 
-# Where to find the static data assets
-ASSETS_DIR = Path(__file__).parent / "assets"
+from aeoz.applications.aeozdash.context import ASSETS_DIRECTORY
 
+# The URL path under which AEOZdash serves the static data assets
 ASSETS_PREFIX = "/aeozdash/assets/"
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".ico"}
 
@@ -99,7 +99,7 @@ def render_image(
         pos = src.find(ASSETS_PREFIX)
         if pos != -1:
             asset_rel = src[pos + len(ASSETS_PREFIX) :]
-            fs_path = ASSETS_DIR / asset_rel
+            fs_path = ASSETS_DIRECTORY / asset_rel
 
             if fs_path.exists():
                 data_uri = file_to_data_uri(fs_path)

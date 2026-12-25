@@ -3,7 +3,7 @@ from typing import Any, Optional
 from fasthtml.common import Div
 
 from aeoz.applications.aeozdash.aeozclient import AeozClient
-from aeoz.applications.aeozdash.markdown import Markdown
+from aeoz.applications.aeozdash.components.markdown import Markdown
 from aeoz.applications.aeozdash.translation import N_, tr
 from aeoz.config.configabc import runtime_environment
 from aeoz.core.version import __version__

@@ -7,8 +7,8 @@ from babel.messages.catalog import Catalog
 from bs4 import BeautifulSoup
 from fasthtml.common import to_xml
 
-from aeoz.applications.aeozdash import admintranslations
-from aeoz.applications.aeozdash.admintranslations import (
+from aeoz.applications.aeozdash.pages import admintranslations
+from aeoz.applications.aeozdash.pages.admintranslations import (
     GITHUB_EDIT_URL,
     SHARE_URL_MAX_LENGTH,
     TRANSLATION_GUIDE_URL,

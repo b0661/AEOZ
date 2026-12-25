@@ -10,8 +10,8 @@ from bs4 import BeautifulSoup
 from fasthtml.common import to_xml
 from starlette.testclient import TestClient
 
-from aeoz.applications.aeozdash import runlog
 from aeoz.applications.aeozdash.aeozclient import AeozClient
+from aeoz.applications.aeozdash.components import runlog
 from aeoz.config.config import ConfigEOS
 from aeoz.core.ems import EnergyManagement
 from aeoz.core.emsettings import EnergyManagementMode, EnergyManagementStage

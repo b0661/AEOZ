@@ -442,8 +442,14 @@ AEOZDASH_PACKAGE = "aeoz.applications.aeozdash"
 
 # Module state of AEOZdash that functions may write: the same for every visitor.
 AEOZDASH_STATE_ALLOWED: Mapping[tuple[str, str], str] = {
-    (f"{AEOZDASH_PACKAGE}.uihints", "LAZY_OPTIONS_SOURCES"): "registry filled on import",
-    (f"{AEOZDASH_PACKAGE}.uihints", "_item_models_resolved"): "item models resolved once",
+    (
+        f"{AEOZDASH_PACKAGE}.components.configcard.uihints",
+        "LAZY_OPTIONS_SOURCES",
+    ): "registry filled on import",
+    (
+        f"{AEOZDASH_PACKAGE}.components.configcard.uihints",
+        "_item_models_resolved",
+    ): "item models resolved once",
 }
 
 # Methods that change a list, dict, set, deque or OrderedDict in place.
@@ -697,8 +703,8 @@ BASELINE: frozenset[Violation] = frozenset(
         ),
         Violation("host-timezone", "aeoz.adapter.nodered", "NodeREDAdapter._update_data"),
         Violation("host-timezone", "aeoz.applications.aeoz.main", "<module>"),
-        Violation("host-timezone", "aeoz.applications.aeozdash.admin", "AdminConfig"),
-        Violation("host-timezone", "aeoz.applications.aeozdash.control", "format_age"),
+        Violation("host-timezone", "aeoz.applications.aeozdash.pages.admin", "AdminConfig"),
+        Violation("host-timezone", "aeoz.applications.aeozdash.pages.control", "format_age"),
         Violation(
             "host-timezone",
             "aeoz.config.config",
@@ -1601,12 +1607,15 @@ class TestPydanticImport:
         [
             ("aeoz.prediction.pvforecast", "from pydantic import Field\n"),
             (
-                "aeoz.applications.aeozdash.carditems",
+                "aeoz.applications.aeozdash.components.configcard.carditems",
                 "from pydantic_core import PydanticUndefined\n",
             ),
             ("aeoz.config.config", "import pydantic_settings\n"),
             ("aeoz.core.dataabc", "from numpydantic import NDArray\n"),
-            ("aeoz.applications.aeozdash.configuration", "from pydantic.fields import FieldInfo\n"),
+            (
+                "aeoz.applications.aeozdash.pages.configuration",
+                "from pydantic.fields import FieldInfo\n",
+            ),
             ("aeoz.core.emplan", "from pydantic_extra_types.pendulum_dt import Date\n"),
             ("tests.test_presence", "from pydantic import ValidationError\n"),
             ("aeoz.thermal.thermalmodels", "def f():\n    import pydantic\n"),
@@ -1677,9 +1686,9 @@ class TestAeozdashState:
         path = tmp_path / "cache.py"
         _write(path, "cache = {}\ndef f(key):\n    cache[key] = 1\n")
         assert list(_check_aeozdash_state("aeoz.core.cache", path)) == []
-        assert [v.imported for v in _check_aeozdash_state(f"{AEOZDASH_PACKAGE}.plan", path)] == [
-            "cache"
-        ]
+        assert [
+            v.imported for v in _check_aeozdash_state(f"{AEOZDASH_PACKAGE}.pages.plan", path)
+        ] == ["cache"]
 
     def test_allowed_state_still_occurs(self) -> None:
         """An entry of AEOZDASH_STATE_ALLOWED that no function writes any more is removed."""

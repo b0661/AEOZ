@@ -14,8 +14,9 @@ from bs4 import BeautifulSoup
 from fasthtml.common import to_xml
 from starlette.testclient import TestClient
 
-from aeoz.applications.aeozdash import admin, configuration, context
+from aeoz.applications.aeozdash import context
 from aeoz.applications.aeozdash.aeozclient import AeozClient
+from aeoz.applications.aeozdash.pages import admin, configuration
 from aeoz.applications.aeozdash.viewstate import VisitorView
 from aeoz.config.config import ConfigEOS
 

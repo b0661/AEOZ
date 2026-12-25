@@ -9,8 +9,8 @@ import requests
 from bs4 import BeautifulSoup
 from fasthtml.common import to_xml
 
-from aeoz.applications.aeozdash import admin
 from aeoz.applications.aeozdash.aeozclient import AeozClient
+from aeoz.applications.aeozdash.pages import admin
 
 SERVER = "http://127.0.0.1:8603"
 CLEAR = {"category": "cache", "action": "clear"}

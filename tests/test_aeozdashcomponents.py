@@ -8,17 +8,19 @@ from bs4 import BeautifulSoup
 from fasthtml.common import to_xml
 from monsterui.franken import Grid
 
-from aeoz.applications.aeozdash.components import (
-    STATUS_TONES,
+from aeoz.applications.aeozdash.components.configcard.forms import (
     ConfigCard,
-    Error,
-    Info,
-    Success,
     UpdateError,
     make_config_update_list_form,
     make_config_update_map_form,
     make_config_update_time_windows_windows_form,
     make_config_update_value_form,
+)
+from aeoz.applications.aeozdash.components.widgets import (
+    STATUS_TONES,
+    Error,
+    Info,
+    Success,
 )
 
 

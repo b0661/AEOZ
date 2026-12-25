@@ -6,9 +6,9 @@ import pytest
 from bs4 import BeautifulSoup
 from fasthtml.common import to_xml
 
-from aeoz.applications.aeozdash import footer as footer_module
 from aeoz.applications.aeozdash.aeozclient import AeozClient
-from aeoz.applications.aeozdash.footer import Footer, running_versions
+from aeoz.applications.aeozdash.components import footer as footer_module
+from aeoz.applications.aeozdash.components.footer import Footer, running_versions
 
 
 class TestFooter:
@@ -25,7 +25,7 @@ class TestFooter:
     def test_docs_link_uses_reachable_host(self, bind_host, request_host, expected_host):
         """The browser link must not expose a wildcard bind address."""
         with patch(
-            "aeoz.applications.aeozdash.footer.get_health", return_value=("alive", {})
+            "aeoz.applications.aeozdash.components.footer.get_health", return_value=("alive", {})
         ) as health:
             aeoz = AeozClient(bind_host, 8603)
             footer = BeautifulSoup(to_xml(Footer(aeoz, request_host)), "html.parser")
@@ -41,7 +41,9 @@ class TestFooter:
     )
     def test_status_dot(self, alive, state):
         """The status dot shows whether the AEOZ application answers."""
-        with patch("aeoz.applications.aeozdash.footer.get_health", return_value=(alive, None)):
+        with patch(
+            "aeoz.applications.aeozdash.components.footer.get_health", return_value=(alive, None)
+        ):
             footer = BeautifulSoup(
                 to_xml(Footer(AeozClient("127.0.0.1", 8603), "localhost")), "html.parser"
             )
@@ -64,14 +66,14 @@ class TestFooterVersion:
     def test_the_footer_shows_the_application_version(self, monkeypatch):
         monkeypatch.setattr(footer_module, "__version__", "0.4.2.dev1")
         health = ("alive", {"status": "alive", "version": "0.4.2.dev1"})
-        with patch("aeoz.applications.aeozdash.footer.get_health", return_value=health):
+        with patch("aeoz.applications.aeozdash.components.footer.get_health", return_value=health):
             footer = Footer(AeozClient("127.0.0.1", 8603), "localhost")
             text = BeautifulSoup(to_xml(footer), "html.parser")
         assert "v0.4.2.dev1" in text.get_text(" ", strip=True)
 
     def test_no_version_while_the_application_does_not_answer(self):
         health = ("Connection refused", None)
-        with patch("aeoz.applications.aeozdash.footer.get_health", return_value=health):
+        with patch("aeoz.applications.aeozdash.components.footer.get_health", return_value=health):
             footer = Footer(AeozClient("127.0.0.1", 8603), "localhost")
             text = BeautifulSoup(to_xml(footer), "html.parser")
         assert " v0." not in text.get_text(" ", strip=True)

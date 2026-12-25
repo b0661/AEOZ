@@ -102,7 +102,10 @@ class TestPortParentPatch:
         ("parent_path", "aeoz_path"),
         [
             ("src/akkudoktoreos/server/eos.py", "src/aeoz/applications/aeoz/main.py"),
-            ("src/akkudoktoreos/server/dash/plan.py", "src/aeoz/applications/aeozdash/plan.py"),
+            (
+                "src/akkudoktoreos/server/dash/plan.py",
+                "src/aeoz/applications/aeozdash/pages/plan.py",
+            ),
             ("src/akkudoktoreos/core/ems.py", "src/aeoz/core/ems.py"),
             ("docs/akkudoktoreos/configuration.md", "docs/eos/configuration.md"),
             ("tests/test_eosdashconfig.py", "tests/test_aeozdashconfig.py"),
@@ -114,6 +117,18 @@ class TestPortParentPatch:
     def test_maps_paths(self, parent_path: str, aeoz_path: Optional[str]) -> None:
         assert port_parent_patch.map_path(parent_path) == aeoz_path
 
+    def test_aeozdash_modules_are_where_the_map_puts_them(self) -> None:
+        """A moved or renamed AEOZdash page or component is moved in AEOZDASH_SUBPACKAGES too."""
+        missing = [
+            module
+            for module in port_parent_patch.AEOZDASH_SUBPACKAGES
+            if not (
+                home := port_parent_patch.map_path(f"src/akkudoktoreos/server/dash/{module}.py")
+            )
+            or not (port_parent_patch.REPO_ROOT / home).is_file()
+        ]
+        assert missing == []
+
     def test_renames_package_references_only(self) -> None:
         """Imports and dotted names of AEOZ modules; host names and paths are mapped by meaning."""
         source = (
@@ -124,7 +139,7 @@ class TestPortParentPatch:
         )
         assert port_parent_patch.rename_package(source, frozenset({"core"})) == (
             "import aeoz\nimport aeoz.core as core\nfrom aeoz.core import x\n"
-            "logger = 'aeoz.core.ems'\nfrom aeoz.applications.aeozdash.plan import Plan\n"
+            "logger = 'aeoz.core.ems'\nfrom aeoz.applications.aeozdash.pages.plan import Plan\n"
             "URL = 'https://akkudoktoreos.readthedocs.io'\n"
             "PATH = 'src/akkudoktoreos/core'\n"
         )

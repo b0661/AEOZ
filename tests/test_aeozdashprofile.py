@@ -16,9 +16,9 @@ from monsterui.franken import ButtonT
 
 from aeoz.applications.aeoz.api.error import register_problem_handlers
 from aeoz.applications.aeoz.api.profile import router
-from aeoz.applications.aeozdash import profile as page
 from aeoz.applications.aeozdash.aeozclient import AeozClient
-from aeoz.applications.aeozdash.bokeh import DARK_BACKGROUND, DARK_TEXT
+from aeoz.applications.aeozdash.components.bokeh import DARK_BACKGROUND, DARK_TEXT
+from aeoz.applications.aeozdash.pages import profile as page
 from aeoz.devices.profile.batteryprofile import BatteryProfileSettings
 from aeoz.devices.profile.inverterprofile import InverterProfileSettings
 from aeoz.devices.profile.profilestore import ProfileStore, get_profile_store
@@ -681,7 +681,7 @@ class TestEfficiencyPlot:
         assert "@power_w" not in to_xml(page.EfficiencyPlot(generic_lfp()))
 
     def test_dark_theme(self, rest):
-        from aeoz.applications.aeozdash.bokeh import DARK_BACKGROUND
+        from aeoz.applications.aeozdash.components.bokeh import DARK_BACKGROUND
 
         assert DARK_BACKGROUND in render(rest, {"dark": "true"})
         assert DARK_BACKGROUND not in render(rest, {"dark": "false"})

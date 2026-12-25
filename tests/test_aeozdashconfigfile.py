@@ -12,11 +12,6 @@ from fasthtml.common import to_xml
 from starlette.testclient import TestClient
 
 from aeoz.applications.aeozdash import aeozdashconfig
-from aeoz.applications.aeozdash.adminaeozdashconfig import (
-    AEOZDASH_CONFIG_CARD_ID,
-    AEOZDASH_CONFIGURATION_CATEGORY,
-    AdminAEOZdashConfig,
-)
 from aeoz.applications.aeozdash.aeozdashconfig import (
     AEOZDASH_CONFIG,
     CONFIG_FILE_NAME,
@@ -29,6 +24,11 @@ from aeoz.applications.aeozdash.aeozdashconfig import (
     parse_config,
 )
 from aeoz.applications.aeozdash.aeozdashsettings import AEOZdashSettings
+from aeoz.applications.aeozdash.pages.adminaeozdashconfig import (
+    AEOZDASH_CONFIG_CARD_ID,
+    AEOZDASH_CONFIGURATION_CATEGORY,
+    AdminAEOZdashConfig,
+)
 from aeoz.config.config import ConfigEOS
 from aeoz.core.version import __version__
 
@@ -311,8 +311,8 @@ class TestRoutes:
     def test_admin_page_shows_one_category_for_settings_and_translations(
         self, client: TestClient
     ) -> None:
-        from aeoz.applications.aeozdash.admin import Admin
         from aeoz.applications.aeozdash.aeozclient import AeozClient
+        from aeoz.applications.aeozdash.pages.admin import Admin
 
         with (
             patch.object(AeozClient, "config", return_value={}),

@@ -21,7 +21,7 @@ from aeoz.applications.aeozdash.aeozdashconfig import (
     config_text,
 )
 from aeoz.applications.aeozdash.aeozdashsettings import AEOZdashSettings
-from aeoz.applications.aeozdash.components import Error, Success
+from aeoz.applications.aeozdash.components.widgets import Error, Success
 from aeoz.applications.aeozdash.context import request_url_for
 from aeoz.applications.aeozdash.translation import tr
 

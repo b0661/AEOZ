@@ -4,7 +4,7 @@ from bokeh.models import LinearColorMapper
 from bokeh.models.annotations import ColorBar
 from bokeh.plotting import figure
 
-from aeoz.applications.aeozdash.bokeh import (
+from aeoz.applications.aeozdash.components.bokeh import (
     DARK_BACKGROUND,
     DARK_GRID,
     DARK_TEXT,

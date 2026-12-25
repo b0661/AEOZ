@@ -9,7 +9,7 @@ from bokeh.plotting import figure
 from bokeh.resources import INLINE
 from monsterui.franken import H4, Card, Div, NotStr
 
-from aeoz.applications.aeozdash.theme import AEOZDASH_PALETTE, hsl_to_hex
+from aeoz.applications.aeozdash.components.theme import AEOZDASH_PALETTE, hsl_to_hex
 
 # Bokeh accepts FigureOptions as constructor keywords, but its generated
 # constructor signature only lists model properties. Preserve the typed result.

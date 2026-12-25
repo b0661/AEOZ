@@ -10,8 +10,10 @@ from bs4 import BeautifulSoup
 from fasthtml.common import to_xml
 from starlette.testclient import TestClient
 
-from aeoz.applications.aeozdash import adminrunlogs
-from aeoz.applications.aeozdash.adminrunlogs import (
+from aeoz.applications.aeozdash.aeozclient import AeozClient
+from aeoz.applications.aeozdash.components.runlog import RUN_LOG_ROUTE
+from aeoz.applications.aeozdash.pages import adminrunlogs
+from aeoz.applications.aeozdash.pages.adminrunlogs import (
     ADMIN_RUN_LOG_ID,
     ADMIN_RUN_LOGS_CARD_ID,
     ADMIN_RUN_LOGS_ROUTE,
@@ -21,8 +23,6 @@ from aeoz.applications.aeozdash.adminrunlogs import (
     run_logs_action,
     share_issue_url,
 )
-from aeoz.applications.aeozdash.aeozclient import AeozClient
-from aeoz.applications.aeozdash.runlog import RUN_LOG_ROUTE
 from aeoz.config.config import ConfigEOS
 from aeoz.core.emsettings import EnergyManagementMode, EnergyManagementStage
 from aeoz.core.emsrunlog import RunLog, save_run_log

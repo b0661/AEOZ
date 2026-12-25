@@ -1015,15 +1015,20 @@ class TestAeozShutdownTask:
 
     @pytest.fixture
     def main_process(self, monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
-        """The AEOZ application is the main process of a container (PID 1).
+        """The AEOZ application is the main process of a Linux container (PID 1).
 
         The signal handlers are restored.
         """
         from aeoz.applications.aeoz import main as eos
 
-        monkeypatch.setattr(eos.os, "getpid", lambda: 1)
-        # Never send a signal to the real process 1.
-        monkeypatch.setattr(eos.os, "kill", lambda pid, sig: signal.raise_signal(sig))
+        # Only for the AEOZ application: psutil also reads the PID, and Windows has no process 1.
+        container_os = {
+            "name": "posix",
+            "getpid": lambda: 1,
+            # Never send a signal to the real process 1.
+            "kill": lambda pid, sig: signal.raise_signal(sig),
+        }
+        monkeypatch.setattr(eos, "os", SimpleNamespace(**{**vars(os), **container_os}))
         handlers = {sig: signal.getsignal(sig) for sig in (signal.SIGINT, signal.SIGTERM)}
         yield
         for sig, handler in handlers.items():

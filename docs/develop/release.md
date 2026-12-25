@@ -203,6 +203,12 @@ After tagging the release, the CI automatically opens a Pull Request to set
 the development version marker `.dev` on the released version (e.g. `0.3.1` becomes `0.3.1.dev`).
 See `.github/workflows/bump-version.yml` for details.
 
+Before it opens the pull request, the workflow runs `tests/test_doc.py` and `tests/test_version.py`
+on the new commit: a pull request opened with the workflow's token starts no workflows of its own.
+If these tests fail, the `Bump Version` run fails and opens no pull request; the tag and the Docker
+images of the release are not affected. Prepare the development version by hand then: run
+`python scripts/bump_dev_version.py`, fix what the tests report and open the pull request.
+
 **PR Title:**
 
 ```text
@@ -210,6 +216,10 @@ chore: bump dev version to X.Y.Z.dev
 ```
 
 ### 6️⃣ Maintainer: Review and Merge the Development Version PR
+
+The checks of this pull request show as failed with 0 jobs ("workflow file issue"): it was opened
+with the workflow's token, which starts no workflows. They tested nothing; the tests of step 5 ran
+in the `Bump Version` run instead.
 
 **Review Checklist:**
 

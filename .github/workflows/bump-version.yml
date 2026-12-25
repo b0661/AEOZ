@@ -85,8 +85,9 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: v${{ steps.calc.outputs.version }}
 
-      # --- Step 7: Create PR to bump to dev version ---
-      - name: Bump dev version and create PR
+      # --- Step 7: Bump to the dev version on a local branch ---
+      - name: Bump dev version
+        id: bump
         if: "!contains(steps.calc.outputs.version, 'dev')"
         run: |
           git config user.name "github-actions"
@@ -106,15 +107,36 @@ jobs:
           # bump_dev_version.py also writes the dev version into the OpenAPI description.
           git add src/aeoz/core/version.py openapi.json docs/_generated/openapi.md
           if git diff --cached --quiet; then
-            echo "version.py not changed. Skipping."
+            echo "The version files did not change. Skipping."
           else
             git commit -m "chore: bump dev version to ${VERSION_BASE}"
-            git push origin "$BRANCH"
-            gh pr create \
-              --title "chore: bump dev version to ${VERSION_BASE}" \
-              --body "Automated dev version bump after release ${{ steps.calc.outputs.version }}." \
-              --base main \
-              --head "$BRANCH"
+            echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
+            echo "version_base=$VERSION_BASE" >> "$GITHUB_OUTPUT"
           fi
+
+      # --- Step 8: Check the dev version before the PR exists ---
+      # A PR opened with GITHUB_TOKEN starts no workflows: its checks show as failed with 0 jobs
+      # and test nothing. So the tests that compare the version files run here; if they fail,
+      # the job fails and no PR is opened (see docs/develop/release.md).
+      - name: Check the version files of the dev version
+        if: steps.bump.outputs.branch != ''
+        run: |
+          python -m pip install --upgrade pip
+          pip install uv
+          uv sync --locked --extra dev
+          uv run pytest -q tests/test_doc.py tests/test_version.py
+
+      # --- Step 9: Push the branch and create the PR ---
+      - name: Create PR for the dev version
+        if: steps.bump.outputs.branch != ''
+        run: |
+          git push origin "$BRANCH"
+          gh pr create \
+            --title "chore: bump dev version to ${VERSION_BASE}" \
+            --body "Automated dev version bump after release ${{ steps.calc.outputs.version }}." \
+            --base main \
+            --head "$BRANCH"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BRANCH: ${{ steps.bump.outputs.branch }}
+          VERSION_BASE: ${{ steps.bump.outputs.version_base }}

@@ -12,6 +12,8 @@
 #   - Requires every published port to bind to 127.0.0.1 (loopback on the host).
 #   - Optional rebuild (AI_SANDBOX_REBUILD=1); cached image otherwise.
 #   - Optional publishing of the compose ports (AI_SANDBOX_PORTS=1).
+#   - Passes the git identity of the host to the sandbox: GIT_USER_NAME and
+#     GIT_USER_EMAIL if set, else git config user.name and user.email.
 #   - Windows: UID/GID bind-mount mapping does not apply, HOST_UID/HOST_GID
 #     fall back to the defaults from ai/.env.
 
@@ -191,6 +193,30 @@ if ($env:AI_SANDBOX_SKILLS_RW -eq '1') {
 }
 
 # ---------------------------------------------------------------------------
+# 6b. Git identity of the host for the commits in the sandbox: GIT_USER_NAME and
+#     GIT_USER_EMAIL if set, else `git config` of the repository on the host.
+#     compose.yaml passes them on, entrypoint.sh writes them to ~/.gitconfig.
+# ---------------------------------------------------------------------------
+$PrevGitUserName = $env:GIT_USER_NAME
+$PrevGitUserEmail = $env:GIT_USER_EMAIL
+# Without git on the PATH (e.g. only GitHub Desktop) the call would stop the script.
+# "Continue": Windows PowerShell 5.1 turns a stderr line of git (e.g. a broken
+# include in ~/.gitconfig) into an error record, which "Stop" would make fatal.
+if (Get-Command git -ErrorAction SilentlyContinue) {
+    $PrevErrorAction = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = "Continue"
+        if (-not $env:GIT_USER_NAME) { $env:GIT_USER_NAME = (git -C $RepoRoot config user.name 2>$null) }
+        if (-not $env:GIT_USER_EMAIL) { $env:GIT_USER_EMAIL = (git -C $RepoRoot config user.email 2>$null) }
+    } finally {
+        $ErrorActionPreference = $PrevErrorAction
+    }
+}
+if (-not $env:GIT_USER_NAME -or -not $env:GIT_USER_EMAIL) {
+    Write-Host "==> No git identity on the host (git config user.name/user.email): commits in the sandbox fail"
+}
+
+# ---------------------------------------------------------------------------
 # 7. Run.
 # ---------------------------------------------------------------------------
 Write-Host "==> Starting AI dev sandbox..."
@@ -213,6 +239,8 @@ try {
 } finally {
     $ErrorActionPreference = $PrevErrorAction
     $env:AI_SANDBOX_SKILLS_MODE = $PrevSkillsMode
+    $env:GIT_USER_NAME = $PrevGitUserName
+    $env:GIT_USER_EMAIL = $PrevGitUserEmail
 }
 
 # Preserve docker compose's exit code, but if docker itself wasn't invoked

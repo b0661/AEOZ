@@ -16,6 +16,9 @@ setlocal EnableExtensions EnableDelayedExpansion
 ::   - Optional write access to ai/skills (AI_SANDBOX_SKILLS_RW=1).
 ::   - Requires every published port to bind to 127.0.0.1 (loopback on the host).
 ::   - Optional rebuild (AI_SANDBOX_REBUILD=1); cached image otherwise.
+::   - Passes the git identity of the host to the sandbox: GIT_USER_NAME and
+::     GIT_USER_EMAIL if set, else git config user.name and user.email. A `!`
+::     in them is lost (delayed expansion); use run.ps1 for such a name.
 ::   - Windows: UID/GID bind-mount mapping does not apply, HOST_UID/HOST_GID
 ::     fall back to the defaults from ai\.env.
 :: ==========================================================================
@@ -228,6 +231,23 @@ if "%AI_SANDBOX_SKILLS_RW%"=="1" (
 ) else (
     set "AI_SANDBOX_SKILLS_MODE=ro"
 )
+
+:: ==========================================================================
+:: 6b. Git identity of the host for the commits in the sandbox: GIT_USER_NAME
+::     and GIT_USER_EMAIL if set, else `git config` of the repository on the
+::     host. compose.yaml passes them on, entrypoint.sh writes them to
+::     ~/.gitconfig. setlocal keeps them out of the calling CMD session.
+:: ==========================================================================
+if not defined GIT_USER_NAME (
+    for /f "usebackq delims=" %%N in (`git -C "%REPO_ROOT%" config user.name 2^>nul`) do set "GIT_USER_NAME=%%N"
+)
+if not defined GIT_USER_EMAIL (
+    for /f "usebackq delims=" %%E in (`git -C "%REPO_ROOT%" config user.email 2^>nul`) do set "GIT_USER_EMAIL=%%E"
+)
+set "GIT_IDENTITY_MISSING="
+if not defined GIT_USER_NAME set "GIT_IDENTITY_MISSING=1"
+if not defined GIT_USER_EMAIL set "GIT_IDENTITY_MISSING=1"
+if defined GIT_IDENTITY_MISSING echo ==^> No git identity on the host ^(git config user.name/user.email^): commits in the sandbox fail
 
 :: ==========================================================================
 :: 7. Run. The forwarded command runs in the Linux container as given;

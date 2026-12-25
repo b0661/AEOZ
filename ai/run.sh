@@ -12,6 +12,8 @@
 #   - Optional rebuild (AI_SANDBOX_REBUILD=1); cached image otherwise.
 #   - Optional publishing of the compose ports (AI_SANDBOX_PORTS=1).
 #   - Optional write access to ai/skills (AI_SANDBOX_SKILLS_RW=1).
+#   - Passes the git identity of the host to the sandbox: GIT_USER_NAME and
+#     GIT_USER_EMAIL if set, else git config user.name and user.email.
 #   - Regenerates ai/.env atomically with HOST_UID/HOST_GID and mode 0600.
 #   - Works with bash 3.2 (macOS /bin/bash).
 
@@ -197,6 +199,18 @@ if [[ "${AI_SANDBOX_SKILLS_RW:-0}" == "1" ]]; then
     export AI_SANDBOX_SKILLS_MODE=rw
 else
     export AI_SANDBOX_SKILLS_MODE=ro
+fi
+
+# ---------------------------------------------------------------------------
+# 6b. Git identity of the host for the commits in the sandbox: GIT_USER_NAME and
+#     GIT_USER_EMAIL if set, else `git config` of the repository on the host.
+#     compose.yaml passes them on, entrypoint.sh writes them to ~/.gitconfig.
+# ---------------------------------------------------------------------------
+GIT_USER_NAME="${GIT_USER_NAME:-$(git -C "$REPO_ROOT" config user.name 2>/dev/null || true)}"
+GIT_USER_EMAIL="${GIT_USER_EMAIL:-$(git -C "$REPO_ROOT" config user.email 2>/dev/null || true)}"
+export GIT_USER_NAME GIT_USER_EMAIL
+if [[ -z "$GIT_USER_NAME" || -z "$GIT_USER_EMAIL" ]]; then
+    echo "==> No git identity on the host (git config user.name/user.email): commits in the sandbox fail"
 fi
 
 # ---------------------------------------------------------------------------

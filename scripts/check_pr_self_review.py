@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the self-review declaration of agent-assisted pull requests.
+r"""Check the self-review declaration of agent-assisted pull requests.
 
 A pull request is agent-assisted when any of its commits carries an
 ``Assisted-by:`` trailer (or Claude Code's ``Co-Authored-By: ... <noreply@anthropic.com>``),
@@ -28,7 +28,7 @@ Only the Python standard library is used, so CI needs no project environment.
 
 Usage::
 
-    python scripts/check_pr_self_review.py --body-file body.md --commits-file commits.jsonl \\
+    python scripts/check_pr_self_review.py --body-file body.md --commits-file commits.jsonl \
         --head-sha <sha> --title "<title>" --author <login>
 
 ``commits.jsonl`` holds one JSON-encoded commit message per line, e.g. from
@@ -38,7 +38,7 @@ Before a push, check a local branch instead: ``--git-base <ref>`` reads the comm
 ``<ref>..HEAD`` and the head SHA from git (``make check-pr-body`` does this for
 ``.scratch/<branch>/pr.md``)::
 
-    python scripts/check_pr_self_review.py --body-file .scratch/<branch>/pr.md \\
+    python scripts/check_pr_self_review.py --body-file .scratch/<branch>/pr.md \
         --git-base origin/main
 
 With ``--report-file`` the check also writes a Markdown report for the pull request comment and
@@ -123,16 +123,16 @@ class CheckResult:
 
 
 def normalize_newlines(text: str) -> str:
-    """Convert Windows and old Mac line endings to ``\\n``.
+    r"""Convert Windows and old Mac line endings to ``\n``.
 
-    GitHub's web editor often saves pull request bodies with ``\\r\\n``; the line patterns
-    anchor at ``$`` and would not match a line that ends in ``\\r``.
+    GitHub's web editor often saves pull request bodies with ``\r\n``; the line patterns
+    anchor at ``$`` and would not match a line that ends in ``\r``.
 
     Args:
         text: Text with any line endings.
 
     Returns:
-        The text with ``\\n`` line endings only.
+        The text with ``\n`` line endings only.
     """
     return text.replace("\r\n", "\n").replace("\r", "\n")
 

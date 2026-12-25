@@ -114,7 +114,8 @@ def durations_from_junit(reports: list[Path]) -> dict[str, float]:
     """
     seconds: dict[str, float] = {}
     for report in reports:
-        for case in ET.parse(report).getroot().iter("testcase"):
+        # The reports come from our own pytest runs, not from untrusted sources.
+        for case in ET.parse(report).getroot().iter("testcase"):  # noqa: S314
             match = _JUNIT_MODULE.match(case.get("classname", ""))
             if match:
                 module = f"tests/{match.group(1)}.py"

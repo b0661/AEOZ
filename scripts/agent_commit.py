@@ -43,7 +43,9 @@ QUERIES = (["git", "diff"], ["git", "diff-tree"], ["git", "var"])
 
 def run_command(command: Sequence[str]) -> subprocess.CompletedProcess[str]:
     """Run a command, show its output unless it is a query, and return the result."""
-    result = subprocess.run(list(command), capture_output=True, text=True, check=False)
+    result = subprocess.run(
+        list(command), capture_output=True, text=True, encoding="utf-8", check=False
+    )
     if list(command[:2]) not in QUERIES:
         sys.stdout.write(result.stdout)
     sys.stderr.write(result.stderr)

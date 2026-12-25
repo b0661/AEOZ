@@ -80,7 +80,7 @@ def update_version_in_file(file_path: Path, new_version: str) -> bool:
 
     Returns True if the file was updated.
     """
-    content = file_path.read_text()
+    content = file_path.read_text(encoding="utf-8")
     new_content = content
     file_would_be_updated = False
 

@@ -14,7 +14,6 @@ from typing import (
     Any,
     Literal,
     Optional,
-    Type,
     TypeVar,
     Union,
     get_args,
@@ -30,7 +29,7 @@ PROJECT_ROOT = Path(__file__).parent.parent
 SRC_DIR = PROJECT_ROOT / "src"
 sys.path.insert(0, str(SRC_DIR))
 
-from aeoz.config.config import ConfigEOS, default_data_folder_path
+from aeoz.config.config import ConfigEOS
 from aeoz.core.coreabc import get_config, singletons_init
 from aeoz.core.pydantic import PydanticBaseModel
 from aeoz.utils.datetimeutil import to_datetime
@@ -405,7 +404,7 @@ def generate_config_table_md(
             if not same_output:
                 # -- code block heading
                 table += "<!-- pyml disable no-emphasis-as-heading -->\n"
-                table += f"**Example Output**\n"
+                table += "**Example Output**\n"
                 table += "<!-- pyml enable no-emphasis-as-heading -->\n\n"
                 # -- code block
                 table += "<!-- pyml disable line-length -->\n"
@@ -483,7 +482,7 @@ def generate_config_md(file_path: Optional[Union[str, Path]], config_eos: Config
     example += "```\n<!-- pyml enable line-length -->\n\n"
     # -- end code block end
     if file_path:
-        example_path = file_path.with_name(file_path.stem + f"example.md")
+        example_path = file_path.with_name(file_path.stem + "example.md")
         write_to_file(example_path, example)
         markdown += f"../_generated/{example_path.name}\n"
         markdown += "```\n\n"

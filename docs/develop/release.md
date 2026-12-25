@@ -211,7 +211,8 @@ chore: bump dev version to X.Y.Z.dev
 
 **Review Checklist:**
 
-- ✅ Only `src/aeoz/core/version.py` is modified
+- ✅ Only `src/aeoz/core/version.py` and the version of the OpenAPI description (`openapi.json`,
+  `docs/_generated/openapi.md`) are modified
 - ✅ Version has `.dev` suffix
 - ✅ No unrelated changes are included
 

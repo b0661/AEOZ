@@ -540,19 +540,36 @@ class TestUpdateVersionMain:
 
 # --- 3️⃣ Test bump_dev_version.py ---
 def test_bump_dev_version_appends_dev(tmp_path):
+    """The generated OpenAPI description gets the dev version too, as tests/test_doc.py expects."""
     version_file = write_file(tmp_path / "version.py", 'VERSION_BASE = "0.2.0"\n')
+    openapi_json = write_file(
+        tmp_path / "openapi.json",
+        '{\n  "info": {\n    "version": "v0.2.0"\n  },\n  "x": {"version": {"type": "string"}}\n}\n',
+    )
+    openapi_md = write_file(tmp_path / "openapi.md", "# AEOZ\n\n**Version**: `v0.2.0`\n")
 
     result = subprocess.run(
-        [sys.executable, str(BUMP_DEV_SCRIPT), str(version_file.resolve())],
+        [
+            sys.executable,
+            str(BUMP_DEV_SCRIPT),
+            str(version_file),
+            str(openapi_json),
+            str(openapi_md),
+        ],
         capture_output=True,
         text=True,
+        encoding="utf-8",
         check=True,
     )
     new_version = result.stdout.strip()
     assert new_version == "0.2.0.dev"
 
-    content = version_file.read_text()
+    content = version_file.read_text(encoding="utf-8")
     assert f'VERSION_BASE = "{new_version}"' in content
+    assert openapi_json.read_text(encoding="utf-8") == (
+        '{\n  "info": {\n    "version": "v0.2.0.dev"\n  },\n  "x": {"version": {"type": "string"}}\n}\n'
+    )
+    assert openapi_md.read_text(encoding="utf-8") == "# AEOZ\n\n**Version**: `v0.2.0.dev`\n"
 
 
 # --- 4️⃣ Full workflow simulation with git ---

@@ -61,7 +61,7 @@ class IngressMiddleware(BaseHTTPMiddleware):
         None
 
     Examples:
-        >>> from fasthtml.common import FastHTML
+        >>> from aeoz.applications.aeozdash.components.html import FastHTML
         >>> from starlette.middleware import Middleware
         >>>
         >>> app = FastHTML(middleware=[Middleware(IngressMiddleware)])

@@ -15,17 +15,7 @@ from typing import (
     get_origin,
 )
 
-from fasthtml.common import Select
 from loguru import logger
-from monsterui.franken import (
-    Card,
-    CardTitle,
-    Div,
-    Grid,
-    Input,
-    LabelCheckboxX,
-    Option,
-)
 
 from aeoz.applications.aeozdash.aeozclient import (
     AeozClient,
@@ -45,6 +35,17 @@ from aeoz.applications.aeozdash.components.configcard.uihints import (
     optional_model_rows,
     register_lazy_options_source,
     resolve_form_factory,
+)
+from aeoz.applications.aeozdash.components.html import (
+    FT,
+    Card,
+    CardTitle,
+    Div,
+    Grid,
+    Input,
+    LabelCheckboxX,
+    Option,
+    Select,
 )
 from aeoz.applications.aeozdash.components.widgets import (
     HTMX_INCLUDE,
@@ -466,7 +467,7 @@ register_lazy_options_source("pvlib.inverters", _cec_inverters_source)
 
 def config_options(
     aeoz: AeozClient, options_source: str, search: str, select_id: str, name: str, current: str
-) -> Select:
+) -> FT:
     """Return a filtered, capped <select> fragment for a select_lazy field.
 
     Args:
@@ -494,7 +495,7 @@ def config_options(
         id=select_id,
         name=name,
         required=True,
-        cls="border rounded px-3 py-2 w-full",
+        cls="w-full",
     )
 
 
@@ -949,7 +950,7 @@ def Configuration(
             hx_target="#page-content",
             hx_swap="innerHTML",
             hx_vals='js:{ "dark": document.documentElement.classList.contains("dark") }',
-            cls="w-full border rounded px-3 py-2",
+            cls="w-full",
         )
     )
 

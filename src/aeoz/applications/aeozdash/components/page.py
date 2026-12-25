@@ -4,19 +4,26 @@ import base64
 import json
 from typing import Any, Optional, Union
 
-from fasthtml.common import H1, A, Button, Div, Img, Li, Script, Select, Span
-from monsterui.foundations import stringify
-from monsterui.franken import (  # Select: does not work, Button: does not pass hx_vals - both from FastHTML instead
+from aeoz.applications.aeozdash.components.html import (
     FT,
+    H1,
+    A,
+    Button,
     ButtonT,
+    Div,
     Form,
-    Input,
+    HiddenInput,
+    Img,
+    Li,
     NavContainer,
     NavT,
     Option,
+    Script,
+    Select,
+    Span,
     UkIcon,
+    stringify,
 )
-
 from aeoz.applications.aeozdash.components.widgets import HTMX_INCLUDE
 from aeoz.applications.aeozdash.context import ASSETS_DIRECTORY, request_url_for
 from aeoz.applications.aeozdash.translation import (
@@ -182,7 +189,7 @@ def DashboardLoadingOverlay() -> Div:
     )
 
 
-def ColorModeSelect() -> Select:
+def ColorModeSelect() -> FT:
     """Creates the color mode selector: auto (follow the system), light or dark.
 
     The color palette itself is fixed to the AEOZdash theme; the AEOZdash script applies and
@@ -195,7 +202,6 @@ def ColorModeSelect() -> Select:
         Option(tr("Auto"), value="auto"),
         Option(tr("Light"), value="light"),
         Option(tr("Dark"), value="dark"),
-        cls="uk-select",
         title=tr("Color mode"),
         aria_label=tr("Color mode"),
         data_aeozdash_mode_select=True,
@@ -219,12 +225,11 @@ def LanguageSelect() -> Form:
                 for code, name in languages().items()
             ),
             name="language",
-            cls="uk-select",
             title=tr("Language"),
             aria_label=tr("Language"),
         ),
-        Input(type="hidden", name="page", value="", data_aeozdash_language_page=True),
-        Button(tr("Apply"), type="submit", cls=f"uk-btn {ButtonT.default}"),
+        HiddenInput(name="page", value="", data_aeozdash_language_page=True),
+        Button(tr("Apply"), type="submit", cls=ButtonT.default),
         # Relative to the dashboard shell at the root, like the other links of the page, so it
         # also resolves behind an ingress proxy.
         action="aeozdash/language",
@@ -263,7 +268,7 @@ def Page(
                 Button(
                     UkIcon("menu"),
                     type="button",
-                    cls=f"uk-btn {ButtonT.ghost} {ButtonT.icon} aeozdash-mobile-only",
+                    cls=(ButtonT.ghost, ButtonT.icon, "aeozdash-mobile-only"),
                     data_aeozdash_menu_toggle=True,
                     title=tr("Open navigation"),
                     aria_label=tr("Open navigation"),

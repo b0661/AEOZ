@@ -90,6 +90,7 @@ Determine whether it should be introduced into the parent project or remain AEOZ
 | `aeoz.applications.aeoz.api.<module>` | `akkudoktoreos.server.rest.<module>` |
 | `aeoz.applications.aeozdash.<module>`, `aeoz.applications.aeozdash.pages.<module>`, `aeoz.applications.aeozdash.components.<module>`, `aeoz.applications.aeozdash.components.configcard.<module>` (ADR 0024) | `akkudoktoreos.server.dash.<module>` |
 | AEOZ application routes (`/v1/...`) | Corresponding parent REST API routes |
+| imports from `aeoz.applications.aeozdash.components.html` (ADR 0025) | the parent's own `fasthtml.common` and `monsterui.franken` imports |
 | AEOZdash routes (`/aeozdash/...`) | Corresponding parent EOSdash routes (`/eosdash/...`) |
 | AEOZ application, AEOZdash (prose) | EOS, EOSdash |
 | `aeoz: AeozClient` page argument, `aeoz.<method>()`, `AeozClientError` (ADR 0019) | the parent page's `eos_host, eos_port` arguments and its own `requests` calls and error handling, in the style of the parent module |

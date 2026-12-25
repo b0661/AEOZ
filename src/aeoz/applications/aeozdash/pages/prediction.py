@@ -2,7 +2,6 @@ from typing import Optional
 
 import pandas as pd
 from bokeh.models import ColumnDataSource, LinearAxis, Range1d
-from monsterui.franken import FT, Grid, P
 
 from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
 from aeoz.applications.aeozdash.components.bokeh import (
@@ -10,6 +9,7 @@ from aeoz.applications.aeozdash.components.bokeh import (
     bokey_apply_theme_to_plot,
     create_figure,
 )
+from aeoz.applications.aeozdash.components.html import FT, Grid, P
 from aeoz.applications.aeozdash.components.widgets import Error
 from aeoz.applications.aeozdash.translation import tr
 

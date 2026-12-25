@@ -11,11 +11,25 @@ import json
 from typing import Any, Optional
 from uuid import UUID
 
-from fasthtml.common import A, Pre, Table, Tbody, Td, Th, Thead, Tr
 from loguru import logger
-from monsterui.franken import Code, Div, DivLAligned, P, UkIcon
 
 from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
+from aeoz.applications.aeozdash.components.html import (
+    ButtonLink,
+    ButtonT,
+    Code,
+    Div,
+    DivLAligned,
+    P,
+    Pre,
+    Table,
+    Tbody,
+    Td,
+    Th,
+    Thead,
+    Tr,
+    UkIcon,
+)
 from aeoz.applications.aeozdash.components.widgets import ConfigSection, Error
 from aeoz.applications.aeozdash.context import request_url_for
 from aeoz.applications.aeozdash.translation import tr, trn
@@ -427,11 +441,11 @@ def RunLogCard(
         return ConfigSection(title, *content, open=open)(id=card_id, data_keep_open="true")
     content.append(
         Div(
-            A(
+            ButtonLink(
                 tr("Download"),
                 href=request_url_for(f"{RUN_LOG_ROUTE}/{log.run_id}.json"),
                 download=run_log_file_name(log.run_id),
-                cls="uk-btn uk-btn-default",
+                cls=ButtonT.default,
             ),
             P(
                 tr(

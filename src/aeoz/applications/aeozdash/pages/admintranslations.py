@@ -12,25 +12,35 @@ from urllib.parse import urlencode
 
 from babel import Locale
 from babel.messages.catalog import Catalog
-from fasthtml.common import (
+
+from aeoz.applications.aeozdash.components.html import (
     A,
     Button,
+    ButtonLink,
+    ButtonT,
+    Card,
+    CheckboxX,
+    Details,
+    Div,
+    DivHStacked,
     Form,
+    FormLabel,
+    HiddenInput,
     Input,
-    Label,
     Option,
+    P,
     Script,
     Select,
+    Summary,
     Table,
     Tbody,
     Td,
-    Textarea,
+    TextArea,
     Th,
     Thead,
     Tr,
+    UkIcon,
 )
-from monsterui.franken import Card, Details, Div, DivHStacked, P, Summary, UkIcon
-
 from aeoz.applications.aeozdash.components.widgets import Error, Success
 from aeoz.applications.aeozdash.context import request_url_for
 from aeoz.applications.aeozdash.pages.adminaeozdashconfig import (
@@ -240,14 +250,14 @@ def _field(text: FormText, form: int, value: str, plural: bool) -> Any:
         "data_plural": "true" if plural else "false",
         "data_placeholder_error": tr("Keep the placeholders {names}.", names=names),
         "aria_label": tr("Translation"),
-        "cls": "uk-textarea w-full" if text.multiline else "uk-input w-full",
+        "cls": "w-full",
     }
     if not fits_placeholders(sources, value):
         attributes["cls"] += " uk-form-danger"
         attributes["aria_invalid"] = "true"
         attributes["title"] = attributes["data_placeholder_error"]
     if text.multiline:
-        return Textarea(
+        return TextArea(
             value, rows=min(12, value.count("\n") + text.singular.count("\n") + 2), **attributes
         )
     return Input(type="text", value=value, **attributes)
@@ -262,7 +272,7 @@ def _text_row(text: FormText, examples: list[int]) -> Tr:
         fields: list[Any] = [_field(text, 0, text.forms[0], plural=False)]
     else:
         fields = [
-            Label(
+            FormLabel(
                 P(tr("n = {n}", n=example), cls="text-xs text-muted-foreground"),
                 _field(text, form, value, plural=True),
             )
@@ -275,13 +285,11 @@ def _text_row(text: FormText, examples: list[int]) -> Tr:
         Td(*source, cls="align-top"),
         Td(*fields, cls="align-top space-y-1"),
         Td(
-            Input(
-                type="checkbox",
+            CheckboxX(
                 name=f"t{text.index}_check",
                 checked=text.needs_check,
                 data_needs_check="true",
                 aria_label=tr("Needs a check"),
-                cls="uk-checkbox",
             ),
             cls="align-top text-center",
         ),
@@ -300,7 +308,7 @@ def _controls(code: str, shipped: list[str], show_all: bool) -> Div:
     codes = shipped if code in shipped else [*shipped, code]
     return Div(
         Form(
-            Input(type="hidden", name="action", value="show"),
+            HiddenInput(name="action", value="show"),
             Select(
                 *(
                     Option(f"{language_name(each)} ({each})", value=each, selected=each == code)
@@ -308,16 +316,10 @@ def _controls(code: str, shipped: list[str], show_all: bool) -> Div:
                 ),
                 name="language",
                 aria_label=tr("Language"),
-                cls="border rounded px-3 py-2",
+                cls="w-auto",
             ),
-            Label(
-                Input(
-                    type="checkbox",
-                    name="show_all",
-                    value="true",
-                    checked=show_all,
-                    cls="uk-checkbox",
-                ),
+            FormLabel(
+                CheckboxX(name="show_all", value="true", checked=show_all),
                 " ",
                 tr("Show all texts"),
             ),
@@ -329,22 +331,28 @@ def _controls(code: str, shipped: list[str], show_all: bool) -> Div:
             **target,
         ),
         Form(
-            Input(type="hidden", name="action", value="new"),
+            HiddenInput(name="action", value="new"),
             Input(
                 type="text",
                 name="language",
                 placeholder=tr("Language code, e.g. fr"),
                 aria_label=tr("Language code"),
-                cls="uk-input w-40",
+                cls="w-40",
             ),
-            Button(tr("Start a new language"), type="submit", cls="uk-btn uk-btn-default"),
+            Button(tr("Start a new language"), type="submit", cls=ButtonT.default),
             cls="flex flex-wrap items-center gap-3",
             **target,
         ),
         Form(
-            Input(type="hidden", name="action", value="import"),
-            Input(type="file", name="catalogue", accept=".po", aria_label=tr("Catalogue file")),
-            Button(tr("Import a file"), type="submit", cls="uk-btn uk-btn-default"),
+            HiddenInput(name="action", value="import"),
+            Input(
+                type="file",
+                name="catalogue",
+                accept=".po",
+                aria_label=tr("Catalogue file"),
+                cls="w-auto",
+            ),
+            Button(tr("Import a file"), type="submit", cls=ButtonT.default),
             hx_encoding="multipart/form-data",
             cls="flex flex-wrap items-center gap-3",
             **target,
@@ -406,14 +414,14 @@ def ShareButton(code: str) -> Optional[Div]:
             "Your translations are too large to include automatically. Download the translation "
             "and attach the file to the GitHub issue."
         )
-    link = A(
+    link = ButtonLink(
         tr("Share"),
         href=url,
         target="_blank",
         rel="noopener noreferrer",
         title=hint,
         aria_label=tr("Share on GitHub. {hint}", hint=hint),
-        cls="uk-btn uk-btn-default",
+        cls=ButtonT.default,
     )
     if includes_catalogue:
         return Div(link, cls="flex items-center")
@@ -476,11 +484,11 @@ def TranslationForm(
                 tr("Save"),
                 type="button",
                 hx_vals='{"action": "save"}',
-                cls="uk-btn uk-btn-primary",
+                cls=ButtonT.primary,
                 **hx,
             )
         )
-    actions.append(Button(tr("Download translation"), type="submit", cls="uk-btn uk-btn-default"))
+    actions.append(Button(tr("Download translation"), type="submit", cls=ButtonT.default))
     if has_user_catalogue:
         share = ShareButton(code)
         if share is not None:
@@ -495,7 +503,7 @@ def TranslationForm(
                     "again.",
                     language=language_name(code),
                 ),
-                cls="uk-btn uk-btn-default",
+                cls=ButtonT.default,
                 **hx,
             )
         )
@@ -521,7 +529,7 @@ def TranslationForm(
             if texts
             else "",
             Div(*actions, cls="flex flex-wrap items-center gap-3"),
-            Input(type="hidden", name="entered_language", value=code),
+            HiddenInput(name="entered_language", value=code),
             action=request_url_for(f"/aeozdash/translations/{code}.po"),
             method="post",
             id=TRANSLATION_TEXTS_ID,

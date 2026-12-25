@@ -36,9 +36,7 @@ from bokeh.models.annotations import ColorBar
 from bokeh.models.glyphs import Image
 from bokeh.models.renderers import DataRenderer
 from bokeh.palettes import Category10_10, Viridis256
-from fasthtml.common import Button, Option, Select, Table, Tbody, Td, Th, Thead, Tr
 from loguru import logger
-from monsterui.franken import Code, Div, P, Span
 
 from aeoz.adapter.controllers.controldiagnostics import (
     DiagnosticGraph,
@@ -50,6 +48,22 @@ from aeoz.applications.aeozdash.components.bokeh import (
     Bokeh,
     bokey_apply_theme_to_plot,
     create_figure,
+)
+from aeoz.applications.aeozdash.components.html import (
+    Button,
+    ButtonT,
+    Code,
+    Div,
+    Option,
+    P,
+    Select,
+    Span,
+    Table,
+    Tbody,
+    Td,
+    Th,
+    Thead,
+    Tr,
 )
 from aeoz.applications.aeozdash.components.widgets import (
     Badge,
@@ -820,7 +834,7 @@ def ConfigLink(device_id: str) -> Button:
         hx_target="#page-content",
         hx_swap="innerHTML",
         hx_vals=_dark_vals(),
-        cls="uk-link underline",
+        cls=ButtonT.link,
     )
 
 
@@ -893,9 +907,9 @@ def Control(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
         hx_swap="innerHTML",
         hx_trigger="change",
         hx_vals=_dark_vals(),
-        cls="border rounded px-3 py-2",
         title=tr("Select device controller"),
         aria_label=tr("Device controller"),
+        cls="w-auto",
     )
 
     try:

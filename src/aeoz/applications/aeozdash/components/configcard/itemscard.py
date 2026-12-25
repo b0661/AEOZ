@@ -29,22 +29,6 @@ import json
 from typing import Any, Callable, Optional
 
 from loguru import logger
-from monsterui.franken import (
-    H4,
-    Card,
-    Details,
-    Div,
-    DivHStacked,
-    DivLAligned,
-    DivRAligned,
-    Form,
-    Grid,
-    Input,
-    Kbd,
-    P,
-    Summary,
-    UkIcon,
-)
 
 from aeoz.applications.aeozdash.components.configcard.carditems import (
     item_model_defaults,
@@ -64,6 +48,23 @@ from aeoz.applications.aeozdash.components.configcard.uihints import (
     optional_model_rows,
     resolve_form_factory,
     resolve_item_model,
+)
+from aeoz.applications.aeozdash.components.html import (
+    H4,
+    Card,
+    Details,
+    Div,
+    DivHStacked,
+    DivLAligned,
+    DivRAligned,
+    Form,
+    Grid,
+    HiddenInput,
+    Input,
+    Kbd,
+    P,
+    Summary,
+    UkIcon,
 )
 from aeoz.applications.aeozdash.components.markdown import Markdown
 from aeoz.applications.aeozdash.components.widgets import (
@@ -351,8 +352,8 @@ def _outer_card(
                     DivRAligned(P(tr("update"))),
                     Grid(
                         Form(
-                            Input(value="update", type="hidden", id="action"),
-                            Input(value=config_name, type="hidden", id="key"),
+                            HiddenInput(value="update", id="action"),
+                            HiddenInput(value=config_name, id="key"),
                             current_value_input(value),
                             Input(value=items_update_value, type="text", id="value"),
                             hx_put=request_url_for("/aeozdash/configuration"),

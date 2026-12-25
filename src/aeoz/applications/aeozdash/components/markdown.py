@@ -5,13 +5,12 @@ import mimetypes
 from pathlib import Path
 from typing import Any, List, Optional, Union
 
-from fasthtml.common import FT, Div, NotStr
 from markdown_it import MarkdownIt
 from markdown_it.renderer import RendererHTML
 from markdown_it.token import Token
 from markdown_it.utils import OptionsDict
-from monsterui.foundations import stringify
 
+from aeoz.applications.aeozdash.components.html import FT, Div, NotStr, stringify
 from aeoz.applications.aeozdash.context import ASSETS_DIRECTORY
 
 # The URL path under which AEOZdash serves the static data assets

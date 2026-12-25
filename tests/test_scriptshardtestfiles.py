@@ -1,32 +1,11 @@
 """Tests for the script that splits the pytest modules into CI shards."""
 
-import importlib.util
 from pathlib import Path
-from types import ModuleType
 
 import pytest
+from conftest import load_script
 
-
-def _load_shard_module() -> ModuleType:
-    """Load the shard script directly from its source file.
-
-    Returns:
-        The imported shard script module.
-
-    Raises:
-        ImportError: If the module cannot be loaded.
-    """
-    script_path = Path(__file__).resolve().parents[1] / "scripts" / "shard_test_files.py"
-    spec = importlib.util.spec_from_file_location("shard_test_files", script_path)
-    if spec is None or spec.loader is None:
-        raise ImportError(f"Cannot load the shard script from {script_path}")
-
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-_shard = _load_shard_module()
+_shard = load_script("shard_test_files")
 
 MODULES = [f"tests/test_m{index}.py" for index in range(11)]
 DURATIONS = {"tests/test_m0.py": 60.0, "tests/test_m1.py": 50.0, "tests/test_m2.py": 5.0}

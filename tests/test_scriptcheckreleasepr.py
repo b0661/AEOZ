@@ -1,33 +1,13 @@
 """Tests for the script that checks release pull requests."""
 
 import dataclasses
-import importlib.util
 import subprocess
 from pathlib import Path
-from types import ModuleType
 
 import pytest
+from conftest import load_script
 
-
-def _load_script() -> ModuleType:
-    """Load the script directly from its source file.
-
-    Returns:
-        The imported script module.
-
-    Raises:
-        ImportError: If the module cannot be loaded.
-    """
-    script_path = Path(__file__).resolve().parents[1] / "scripts" / "check_release_pr.py"
-    spec = importlib.util.spec_from_file_location("check_release_pr", script_path)
-    if spec is None or spec.loader is None:
-        raise ImportError(f"Cannot load the script from {script_path}")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-_check = _load_script()
+_check = load_script("check_release_pr")
 
 HEAD = "# Changelog\n\n"
 OLD_RELEASE = "## 0.4.1 (2026-12-25)\n\n### Fixes\n\n- Old fix.\n"

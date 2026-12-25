@@ -1,33 +1,12 @@
 """Tests for the script that collects the changelog fragments into the changelog."""
 
-import importlib.util
 import tomllib
 from pathlib import Path
-from types import ModuleType
 
 import pytest
+from conftest import load_script
 
-
-def _load_collect_module() -> ModuleType:
-    """Load the collect script directly from its source file.
-
-    Returns:
-        The imported collect script module.
-
-    Raises:
-        ImportError: If the module cannot be loaded.
-    """
-    script_path = Path(__file__).resolve().parents[1] / "scripts" / "changelog_collect.py"
-    spec = importlib.util.spec_from_file_location("changelog_collect", script_path)
-    if spec is None or spec.loader is None:
-        raise ImportError(f"Cannot load the collect script from {script_path}")
-
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-_collect = _load_collect_module()
+_collect = load_script("changelog_collect")
 
 HEAD = "# Changelog\n\nAll notable changes.\n\n"
 FEATURES = "### Features\n\n- Old feature,\n  second line.\n\n"

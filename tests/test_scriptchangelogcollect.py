@@ -50,6 +50,10 @@ class Project:
         self.fragments = root / "changelog.d"
         self.fragments.mkdir()
         (self.fragments / "README.md").write_text("# Changelog fragments\n", encoding="utf-8")
+        self.version = root / "version.py"
+        self.version.write_text('VERSION_BASE = "0.4.3"\n', encoding="utf-8")
+        self.version_date = root / "_version_date.py"
+        self.version_date.write_text('VERSION_DATE = "2026-12-25T07:37:52Z"\n', encoding="utf-8")
 
     def add(self, name: str, text: str) -> None:
         """Write a fragment.
@@ -76,6 +80,8 @@ def project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Project:
     result = Project(tmp_path)
     monkeypatch.setattr(_collect, "CHANGELOG_FILE", result.changelog)
     monkeypatch.setattr(_collect, "FRAGMENTS_DIR", result.fragments)
+    monkeypatch.setattr(_collect, "VERSION_FILE", result.version)
+    monkeypatch.setattr(_collect, "VERSION_DATE_FILE", result.version_date)
     return result
 
 
@@ -395,28 +401,46 @@ class TestCollect:
         assert _collect.main([]) == 0
         assert project.state() == before
 
-    @pytest.mark.parametrize("failing_step", ["read_bytes", "write_bytes", "unlink"])
-    def test_file_error_keeps_the_fragments(
+    @pytest.mark.parametrize("failing_step", ["read_bytes", "write_bytes", "replace"])
+    def test_changelog_error_changes_nothing(
         self,
         project: Project,
         monkeypatch: pytest.MonkeyPatch,
         capsys: pytest.CaptureFixture[str],
         failing_step: str,
     ) -> None:
-        """Reading or writing the changelog fails, or deleting a fragment."""
+        """Reading the changelog, writing the new one or replacing the old one fails."""
 
         def refuse(path: Path, *args: object, **kwargs: object) -> None:
             raise PermissionError("no access")
 
         project.add("a.fix.md", "New fix.\n")
+        before = project.state()
         monkeypatch.setattr(Path, failing_step, refuse)
 
         assert _collect.main([]) == 1
-        assert "error: no access\nCheck CHANGELOG.md and changelog.d/ with git" in (
-            capsys.readouterr().err
-        )
+        assert "error: no access\nNothing was changed." in capsys.readouterr().err
         monkeypatch.undo()
-        assert (project.fragments / "a.fix.md").read_text(encoding="utf-8") == "New fix.\n"
+        assert project.state() == before
+
+    def test_fragment_that_cannot_be_deleted_is_named(
+        self,
+        project: Project,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        """Its entry is in the changelog already, so a second run would add it again."""
+
+        def refuse(path: Path, *args: object, **kwargs: object) -> None:
+            raise PermissionError("no access")
+
+        project.add("a.fix.md", "New fix.\n")
+        monkeypatch.setattr(Path, "unlink", refuse)
+
+        assert _collect.main([]) == 1
+        assert "Delete them by hand" in (err := capsys.readouterr().err)
+        assert "changelog.d/a.fix.md: no access" in err
+        assert "- New fix." in project.changelog.read_text(encoding="utf-8")
 
     def test_nothing_changes_if_one_fragment_is_invalid(
         self, project: Project, capsys: pytest.CaptureFixture[str]
@@ -445,4 +469,46 @@ class TestDryRun:
             capsys.readouterr().out
             == "### Features\n\n- New feature.\n\n### Fixes\n\n- New fix,\n  second line.\n"
         )
+        assert project.state() == before
+
+
+class TestRelease:
+    """Preparing the changelog of a release with ``--release``."""
+
+    def test_heading_of_the_release_follows_an_empty_unreleased_section(
+        self, project: Project
+    ) -> None:
+        """The version and the date come from the files ``make prepare-version`` sets."""
+        project.add("a.fix.md", "New fix.\n")
+
+        assert _collect.main(["--release"]) == 0
+        fixes = "### Fixes\n\n- Old fix.\n- New fix.\n\n"
+        assert project.changelog.read_text(encoding="utf-8") == (
+            f"{HEAD}## Unreleased\n\n## 0.4.3 (2026-12-25)\n\n{FEATURES}{fixes}{RELEASE}"
+        )
+        assert [path.name for path in project.fragments.iterdir()] == ["README.md"]
+
+    @pytest.mark.parametrize(
+        ("version", "changelog", "problem"),
+        [
+            ("0.4.3.dev", CHANGELOG, "development version 0.4.3.dev"),
+            ("0.4.2", CHANGELOG, "already has the heading ## 0.4.2"),
+            ("0.4.3", f"{HEAD}## Unreleased\n\n{RELEASE}", "nothing to release"),
+        ],
+        ids=["development-version", "released-version", "nothing-to-release"],
+    )
+    def test_release_that_cannot_be_prepared_changes_nothing(
+        self,
+        project: Project,
+        capsys: pytest.CaptureFixture[str],
+        version: str,
+        changelog: str,
+        problem: str,
+    ) -> None:
+        project.version.write_text(f'VERSION_BASE = "{version}"\n', encoding="utf-8")
+        project.changelog.write_text(changelog, encoding="utf-8")
+        before = project.state()
+
+        assert _collect.main(["--release"]) == 1
+        assert problem in capsys.readouterr().err
         assert project.state() == before

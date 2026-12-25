@@ -1,11 +1,11 @@
 """UI hint registry for AEOZdash configuration forms.
 
 This module decouples UI rendering decisions from both the domain models and the
-main ``Configuration()`` render function.  Instead of a long if/elif chain that
+card builder ``card.config_card``.  Instead of a long if/elif chain that
 maps config field paths to form factories, all those decisions live here as
 structured ``UiHint`` entries in ``UI_HINTS``.
 
-Typical usage in the Configuration page (``pages/configuration.py``)::
+Typical usage in ``card.config_card``::
 
     from aeoz.applications.aeozdash.components.configcard.uihints import UI_HINTS, resolve_form_factory
 
@@ -16,8 +16,8 @@ Typical usage in the Configuration page (``pages/configuration.py``)::
         update_form_factory = resolve_form_factory(hint, config_details) if hint else None
         rows.append(ConfigCard(..., update_form_factory))
 
-``ConfigItemsCard`` (``itemscard.py``) gets ``create_config_details`` and the latest change
-results of the visitor from the Configuration page.  This module only carries the *data* that
+``ConfigItemsCard`` (``itemscard.py``) gets the latest change results of the visitor from
+``card.config_card``.  This module only carries the *data* that
 drives it.
 """
 

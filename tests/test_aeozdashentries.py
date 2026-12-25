@@ -35,10 +35,11 @@ class Application(NamedTuple):
 
     app: Any
     components: ModuleType
+    card: ModuleType
+    change: ModuleType
     configuration: ModuleType
+    details: ModuleType
     wizard: ModuleType
-    item_delete_control: Callable[..., Any]
-    map_delete_control: Callable[..., Any]
 
 
 @pytest.fixture(params=sorted(APPLICATIONS))
@@ -52,10 +53,11 @@ def application(request: pytest.FixtureRequest) -> Application:
     return Application(
         app=importlib.import_module(server).app,
         components=module("components.configcard.forms"),
+        card=module("components.configcard.card"),
+        change=module("components.configcard.change"),
         configuration=module("pages.configuration"),
+        details=module("components.configcard.details"),
         wizard=module("pages.wizard"),
-        item_delete_control=module("components.configcard.itemscard")._delete_control,
-        map_delete_control=module("components.configcard.mapcard")._delete_control,
     )
 
 
@@ -107,12 +109,11 @@ def dashboard(
     transport: EosTransport, application: Application, monkeypatch: pytest.MonkeyPatch
 ) -> Callable[[dict[str, Any]], dict[str, Any]]:
     """The dashboard talking to the in-process EOS: returns the remembered result of a change."""
-    configuration = application.configuration
     aeoz = AeozClient("localhost", 8603, transport)
     view = VisitorView()
 
     def change(data: dict[str, Any]) -> dict[str, Any]:
-        configuration.config_entry_change(aeoz, data, view)
+        assert application.change.apply_change(aeoz, data, view)
         return dict(view.config_update_latest[data["key"]])
 
     change.sent = transport.sent  # type: ignore[attr-defined]
@@ -127,11 +128,11 @@ def update(
     application: Application,
 ) -> Callable[[dict[str, Any]], dict[str, Any]]:
     """The dashboard setting a whole value, as its list, map and time window forms do."""
-    configuration = application.configuration
 
     def change(data: dict[str, Any]) -> dict[str, Any]:
         view = dashboard.view  # type: ignore[attr-defined]
-        configuration.config_update(dashboard.aeoz, data, view)  # type: ignore[attr-defined]
+        aeoz = dashboard.aeoz  # type: ignore[attr-defined]
+        assert application.change.apply_change(aeoz, {"action": "update", **data}, view)
         return dict(view.config_update_latest[data["key"]])
 
     change.sent = dashboard.sent  # type: ignore[attr-defined]
@@ -141,8 +142,20 @@ def update(
 def shown(application: Application, eos: TestClient, key: str) -> str:
     """The value of a configuration key as the configuration page shows it to its forms."""
     return json.dumps(
-        application.configuration.get_nested_value(eos.get("/v1/config").json(), key.split("."))
+        application.details.get_nested_value(eos.get("/v1/config").json(), key.split("."))
     )
+
+
+def delete_controls(application: Application, dashboard: Callable[..., Any], key: str) -> list[str]:
+    """The ``hx-vals`` of the delete controls of the card of a group, as the page renders it."""
+    aeoz = dashboard.aeoz  # type: ignore[attr-defined]
+    details = application.card.read_config(aeoz)
+    card = to_xml(application.card.config_card(details[key], details, view=VisitorView()))
+    return [
+        str(element["hx-vals"])
+        for element in BeautifulSoup(card, "html.parser").select("[hx-vals]")
+        if "delete_entry" in str(element["hx-vals"])
+    ]
 
 
 def batteries(eos: TestClient) -> list[str]:
@@ -207,12 +220,14 @@ class TestEntryOfAMap:
         assert "name of the entry is missing" in str(result["error"])
         assert batteries(eos) == ["bat1"]
 
-    def test_the_delete_control_does_not_carry_the_group_as_shown(self, application) -> None:
+    def test_the_delete_control_does_not_carry_the_group_as_shown(
+        self, application, dashboard
+    ) -> None:
         # Sending the group as shown would drop every entry added after the page was shown.
-        control = str(application.map_delete_control("devices.batteries", "bat1"))
+        controls = delete_controls(application, dashboard, "devices.batteries")
 
-        assert '"delete_entry"' in control and "bat1" in control
-        assert "min_soc_percentage" not in control
+        assert len(controls) == 1 and "bat1" in controls[0]
+        assert "min_soc_percentage" not in controls[0]
 
 
 class TestItemOfAList:
@@ -268,11 +283,43 @@ class TestItemOfAList:
         assert result["error"] is None
         assert planes(eos) == [PLANE_B]
 
-    def test_the_delete_control_does_not_carry_the_list_as_shown(self, application) -> None:
-        control = str(application.item_delete_control("pvforecast.planes", [PLANE_A, PLANE_B], 1))
+    @pytest.mark.parametrize(
+        ("elsewhere", "changed", "expected", "earlier_result_kept"),
+        [
+            # Plane B is still there: its peak power is set, the card of the field forgets the
+            # result of the earlier change.
+            (None, True, [PLANE_A, {**PLANE_B, "peakpower": 4.0}], False),
+            # Plane B was replaced meanwhile: nothing is changed.
+            ([PLANE_A, PLANE_C], False, [PLANE_A, PLANE_C], True),
+        ],
+    )
+    def test_changing_fields_of_an_item_needs_the_item_still_there(
+        self, application, eos, dashboard, elsewhere, changed, expected, earlier_result_kept
+    ) -> None:
+        view = dashboard.view
+        field = "pvforecast.planes.1.peakpower"
+        view.config_update_latest[field] = {"error": "earlier", "value": "x", "open": True}
+        shown = eos.get("/v1/config/pvforecast/planes").json()[1]  # plane B with all its fields
+        if elsewhere:
+            put_elsewhere(eos, "pvforecast/planes", elsewhere)
 
-        assert '"delete_entry"' in control
-        assert "180.0" not in control  # nothing of plane A
+        error = application.change.change_entry(
+            dashboard.aeoz, "pvforecast.planes", 1, shown, {"peakpower": 4.0}, view
+        )
+
+        assert (error is None) == changed
+        assert planes(eos) == expected
+        assert (field in view.config_update_latest) == earlier_result_kept
+
+    def test_the_delete_control_does_not_carry_the_list_as_shown(
+        self, application, dashboard
+    ) -> None:
+        controls = delete_controls(application, dashboard, "pvforecast.planes")
+
+        # Each control carries its own item, to check it is still there, and nothing else.
+        assert len(controls) == 2
+        assert "180.0" in controls[0] and "180.0" not in controls[1]  # azimuth of plane A
+        assert "45.0" in controls[1] and "45.0" not in controls[0]  # tilt of plane B
 
 
 class TestPrecondition:
@@ -407,10 +454,8 @@ class TestEdgeCases:
     ) -> None:
         wizard = application.wizard
         changes: list[dict[str, Any]] = []
-        monkeypatch.setattr(
-            wizard, "config_entry_change", lambda aeoz, data, view: changes.append(data)
-        )
-        monkeypatch.setattr(wizard, "get_config", lambda aeoz: {})
+        monkeypatch.setattr(wizard, "apply_change", lambda aeoz, data, view: changes.append(data))
+        monkeypatch.setattr(wizard, "read_config", lambda aeoz: {})
         data = {
             "wizard_step": "pv",
             "action": "add_entry",

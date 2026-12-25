@@ -1,7 +1,8 @@
 """Tests of the Config page of AEOZdash, which shows and edits the AEOZ configuration.
 
-The page is ``aeoz.applications.aeozdash.pages.configuration``: it retrieves the configuration of the
-AEOZ application and processes it with Pydantic models. The AEOZdash configuration of ADR 0022
+The page is ``aeoz.applications.aeozdash.pages.configuration``; the configuration edit card
+(``components/configcard/``) retrieves the configuration of the AEOZ application and processes it
+with Pydantic models. The AEOZdash configuration of ADR 0022
 is tested in ``test_aeozdashconfigfile.py``.
 """
 
@@ -24,8 +25,16 @@ from aeoz.adapter.controllers.byd.bydbatterybox import BydBatteryBoxSettings
 from aeoz.adapter.controllers.sma.smaenergymeter import SmaEnergyMeterSettings
 from aeoz.adapter.controllers.sma.smastpe import SmaStpeSettings
 from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
+from aeoz.applications.aeozdash.components.configcard.card import config_card
 from aeoz.applications.aeozdash.components.configcard.carditems import (
     optional_model_is_on,
+)
+from aeoz.applications.aeozdash.components.configcard.details import (
+    config_matches_search,
+    create_config_details,
+    get_default_value,
+    get_nested_value,
+    resolve_nested_types,
 )
 from aeoz.applications.aeozdash.components.configcard.forms import (
     make_config_update_optional_model_form,
@@ -39,14 +48,6 @@ from aeoz.applications.aeozdash.components.configcard.uihints import (
     resolve_entry_model,
     resolve_form_factory,
     resolve_item_model,
-)
-from aeoz.applications.aeozdash.pages.configuration import (
-    config_card,
-    config_matches_search,
-    create_config_details,
-    get_default_value,
-    get_nested_value,
-    resolve_nested_types,
 )
 from aeoz.applications.aeozdash.viewstate import VisitorView
 from aeoz.config.config import ConfigEOS
@@ -613,9 +614,7 @@ class TestConfigurationSearch:
     @pytest.fixture
     def client(self, config_eos: ConfigEOS) -> Iterator[TestClient]:
         values = json.loads(config_eos.model_dump_json())
-        with patch(
-            "aeoz.applications.aeozdash.pages.configuration.get_config", return_value=values
-        ):
+        with patch.object(AeozClient, "config", return_value=values):
             yield TestClient(_aeozdash_app())
 
     def test_search_from_url_filters_the_cards(self, client: TestClient):
@@ -630,12 +629,12 @@ class TestConfigurationSearch:
         assert "general.latitude" in html
 
     def test_get_never_updates_the_configuration(self, client: TestClient):
-        with patch("aeoz.applications.aeozdash.pages.configuration.config_update") as config_update:
+        with patch.object(configuration, "apply_change") as apply_change:
             client.get(
                 "/aeozdash/configuration",
                 params={"action": "update", "key": "general.latitude", "value": "1"},
             )
-        config_update.assert_not_called()
+        apply_change.assert_not_called()
 
     def test_open_from_url_expands_the_controller_card(self, config_eos: ConfigEOS):
         values = json.loads(config_eos.model_dump_json())
@@ -643,9 +642,7 @@ class TestConfigurationSearch:
             {"controllers": {"inv1": STPE_SETTINGS}}
         )
         values["adapter"]["control"] = control.model_dump(mode="json")
-        with patch(
-            "aeoz.applications.aeozdash.pages.configuration.get_config", return_value=values
-        ):
+        with patch.object(AeozClient, "config", return_value=values):
             html = (
                 TestClient(_aeozdash_app())
                 .get(
@@ -890,7 +887,7 @@ class TestAeozConfigurationPage:
         """
         from aeoz.applications.aeozdash import main as aeozdash
 
-        with patch.object(configuration, "get_config", return_value=values):
+        with patch.object(AeozClient, "config", return_value=values):
             yield TestClient(aeozdash.app)
 
     def test_search_shows_only_the_matching_cards(self, client: TestClient) -> None:

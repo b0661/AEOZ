@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2026-12-25 15:42+0000\n"
-"PO-Revision-Date: 2026-12-25 15:42+0000\n"
+"POT-Creation-Date: 2026-12-25 21:14+0000\n"
+"PO-Revision-Date: 2026-12-25 21:14+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
@@ -58,6 +58,67 @@ msgstr ""
 #: aeoz/applications/aeozdash/aeozdashconfig.py
 #, python-brace-format
 msgid "Can not remove the AEOZdash configuration {file}: {error}"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/configcard/change.py
+msgid "It was changed meanwhile, nothing was changed. Check it and try again."
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/configcard/change.py
+#, python-brace-format
+msgid "Can not set {key}: {error}"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/configcard/change.py
+msgid "The name of the entry is missing."
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/configcard/change.py
+#, python-brace-format
+msgid "The name '{entry_key}' contains a dot or a slash. Choose a name without them."
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/configcard/change.py
+#, python-brace-format
+msgid "'{entry_key}' is not there any more, nothing was deleted. Check the current entries."
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/configcard/change.py
+#, python-brace-format
+msgid "Unknown change '{action}'."
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/configcard/change.py
+msgid "The list was changed meanwhile, nothing was deleted. Check the current items."
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/configcard/change.py
+msgid "The list was changed meanwhile, nothing was changed. Check the current items."
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/configcard/change.py
+#, python-brace-format
+msgid "Can not change {key}: {error}"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/configcard/change.py
+#, python-brace-format
+msgid "The AEOZ application gave no valid answer. Check whether {key} was changed: {error}"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/configcard/change.py
+#, python-brace-format
+msgid "{status}: the details are not shown, as the value contains a secret"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/configcard/change.py
+#, python-brace-format
+msgid "{status}: No error details for value '{value}'"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/configcard/change.py
+#, python-brace-format
+msgid "Can not set {key} on {url}: {reason}"
 msgstr ""
 
 #: aeoz/applications/aeozdash/components/configcard/forms.py
@@ -1203,67 +1264,6 @@ msgstr ""
 
 #: aeoz/applications/aeozdash/pages/admintranslations.py
 msgid "Translate"
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/configuration.py
-msgid "It was changed meanwhile, nothing was changed. Check it and try again."
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/configuration.py
-#, python-brace-format
-msgid "Can not set {key}: {error}"
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/configuration.py
-msgid "The name of the entry is missing."
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/configuration.py
-#, python-brace-format
-msgid "The name '{entry_key}' contains a dot or a slash. Choose a name without them."
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/configuration.py
-#, python-brace-format
-msgid "'{entry_key}' is not there any more, nothing was deleted. Check the current entries."
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/configuration.py
-#, python-brace-format
-msgid "Unknown change '{action}'."
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/configuration.py
-msgid "The list was changed meanwhile, nothing was deleted. Check the current items."
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/configuration.py
-msgid "The list was changed meanwhile, nothing was changed. Check the current items."
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/configuration.py
-#, python-brace-format
-msgid "Can not change {key}: {error}"
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/configuration.py
-#, python-brace-format
-msgid "The AEOZ application gave no valid answer. Check whether {key} was changed: {error}"
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/configuration.py
-#, python-brace-format
-msgid "{status}: the details are not shown, as the value contains a secret"
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/configuration.py
-#, python-brace-format
-msgid "{status}: No error details for value '{value}'"
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/configuration.py
-#, python-brace-format
-msgid "Can not set {key} on {url}: {reason}"
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/configuration.py

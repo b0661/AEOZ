@@ -122,12 +122,12 @@ UNKNOWN_VALUE = json.dumps("<unknown>")
 
 
 def _shown_value(value: str) -> str:
-    """Return the ``shown`` property of the request of a select form, see ``config_update``."""
+    """Return the ``shown`` property of the request of a select form, see ``change.apply_change``."""
     return "" if value == UNKNOWN_VALUE else f"shown: {json.dumps(value)},"
 
 
 def current_value_input(value: str) -> Any:
-    """Return the hidden input of a text form with the value it shows, see ``config_update``.
+    """Return the hidden input of a text form with the value it shows, see ``change.apply_change``.
 
     Args:
         value: The current value of the configuration as JSON text.

@@ -25,6 +25,14 @@ from typing import Any, Optional
 import requests
 
 from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
+from aeoz.applications.aeozdash.components.configcard.card import (
+    config_card,
+    read_config,
+)
+from aeoz.applications.aeozdash.components.configcard.change import (
+    apply_change,
+    change_entry,
+)
 from aeoz.applications.aeozdash.components.html import (
     H3,
     A,
@@ -56,16 +64,8 @@ from aeoz.applications.aeozdash.geocoding import (
     LocationServiceError,
     search_locations,
 )
-from aeoz.applications.aeozdash.pages.configuration import (
-    config_card,
-    config_entry_change,
-    config_update,
-    create_config_details,
-    get_config,
-)
 from aeoz.applications.aeozdash.translation import N_, display_language, tr
 from aeoz.applications.aeozdash.viewstate import VisitorView
-from aeoz.config.config import ConfigEOS
 from aeoz.config.readiness import (
     PLANE_REQUIREMENTS,
     PV_PLANES,
@@ -898,30 +898,17 @@ def set_peakpower_from_modules(aeoz: AeozClient, data: dict, view: VisitorView) 
         peakpower = peakpower_from_modules(data.get("modules"), data.get("module_power"))
     except ValueError as e:
         return Error(str(e))
-    index = str(data.get("plane"))
     try:
-        shown = json.loads(data["shown"])[int(index)]
+        index = int(str(data.get("plane")))
+        shown = json.loads(data["shown"])[index]
     except (IndexError, KeyError, TypeError, ValueError):
         return Error(tr("Select a plane."))
     # The AEOZ application adds planes up to an index that does not exist, so the plane has to
     # be the one shown.
-    config_entry_change(
-        aeoz,
-        {
-            "key": PV_PLANES,
-            "action": "change_entry",
-            "entry_key": index,
-            "entry": json.dumps(shown),
-            "change": json.dumps({"peakpower": peakpower}),
-        },
-        view,
-    )
-    error = view.config_update_latest[PV_PLANES]["error"]
+    error = change_entry(aeoz, PV_PLANES, index, shown, {"peakpower": peakpower}, view)
     if error:
-        return Error(str(error))
+        return Error(error)
     key = f"{PV_PLANES}.{index}.peakpower"
-    # The card of the value would still show the error of an earlier change
-    view.config_update_latest.pop(key, None)
     return Success(tr("Set {key} to {value} kW.", key=key, value=peakpower))
 
 
@@ -1318,17 +1305,14 @@ def Wizard(
     try:
         if step.id == "location":
             locations, location_status = location_search(aeoz, data)
-        if action == "update":
-            config_update(aeoz, data, view)
-        elif action in ("add_entry", "delete_entry"):
-            config_entry_change(aeoz, data, view)
-        elif action == "save_to_file":
+        apply_change(aeoz, data, view)
+        if action == "save_to_file":
             save_status = save_config(aeoz)
         elif action == "peakpower_from_modules":
             peakpower_status = set_peakpower_from_modules(aeoz, data, view)
 
         # (Re-)read the configuration to show the actual state
-        config = get_config(aeoz)
+        config_details = read_config(aeoz)
     except AeozClientError as e:
         # The navigation stays, so the user can go on once EOS answers again
         return Div(
@@ -1344,7 +1328,6 @@ def Wizard(
             id="wizard",
             cls="space-y-4",
         )
-    config_details = create_config_details(ConfigEOS, config)
     readiness = get_readiness(aeoz)
 
     content: list[Any] = [

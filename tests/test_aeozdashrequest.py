@@ -16,7 +16,8 @@ from starlette.testclient import TestClient
 
 from aeoz.applications.aeozdash import context
 from aeoz.applications.aeozdash.aeozclient import AeozClient
-from aeoz.applications.aeozdash.pages import admin, configuration
+from aeoz.applications.aeozdash.components.configcard import change
+from aeoz.applications.aeozdash.pages import admin
 from aeoz.applications.aeozdash.viewstate import VisitorView
 from aeoz.config.config import ConfigEOS
 
@@ -299,8 +300,10 @@ class TestSubmittedSecrets:
         transport.request.side_effect = put
         view = VisitorView()
 
-        configuration.config_update(
-            AeozClient("localhost", 8603, transport), {"key": key, "value": value}, view
+        change.apply_change(
+            AeozClient("localhost", 8603, transport),
+            {"action": "update", "key": key, "value": value},
+            view,
         )
 
         latest = view.config_update_latest[key]

@@ -178,7 +178,9 @@ def test_energy_management_initializes_its_start_datetime_once(
 def test_dashboard_details_accept_top_level_settings_and_nested_eos_models(
     config_eos: ConfigEOS,
 ) -> None:
-    from aeoz.applications.aeozdash.pages.configuration import create_config_details
+    from aeoz.applications.aeozdash.components.configcard.details import (
+        create_config_details,
+    )
 
     values = config_eos.model_dump(mode="json")
     top_level = create_config_details(ConfigEOS, values)

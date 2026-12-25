@@ -11,8 +11,11 @@ from bs4 import BeautifulSoup
 from fasthtml.common import to_xml
 
 from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
-from aeoz.applications.aeozdash.pages import configuration, wizard
-from aeoz.applications.aeozdash.pages.configuration import create_config_details
+from aeoz.applications.aeozdash.components.configcard import card, change
+from aeoz.applications.aeozdash.components.configcard.details import (
+    create_config_details,
+)
+from aeoz.applications.aeozdash.pages import wizard
 from aeoz.applications.aeozdash.pages.wizard import (
     WIZARD_STEPS,
     Wizard,
@@ -24,7 +27,7 @@ from aeoz.applications.aeozdash.pages.wizard import (
 )
 from aeoz.applications.aeozdash.translation import using_display_language
 from aeoz.applications.aeozdash.viewstate import VisitorView
-from aeoz.config.config import GeneralSettings
+from aeoz.config.config import ConfigEOS, GeneralSettings
 from aeoz.config.readiness import (
     PROVIDER_REQUIREMENTS,
     PV_PLANES,
@@ -274,7 +277,9 @@ class TestWizardPage:
             calls["save"].append(aeoz)
             return "saved-by-test"
 
-        monkeypatch.setattr(wizard, "get_config", lambda aeoz: config)
+        monkeypatch.setattr(
+            wizard, "read_config", lambda aeoz: create_config_details(ConfigEOS, config)
+        )
         fields = GeneralSettings.model_fields
         monkeypatch.setattr(
             wizard,
@@ -285,9 +290,14 @@ class TestWizardPage:
                 addon=False,
             ),
         )
-        monkeypatch.setattr(
-            wizard, "config_update", lambda aeoz, data, view: calls["update"].append(data)
-        )
+
+        def apply_change(aeoz, data, view) -> bool:
+            if data.get("action") != "update":
+                return False
+            calls["update"].append(data)
+            return True
+
+        monkeypatch.setattr(wizard, "apply_change", apply_change)
         monkeypatch.setattr(wizard, "save_config", save_config)
         return calls
 
@@ -574,7 +584,7 @@ class TestWizardPage:
 
         The configuration is read again, only the change gets no answer.
         """
-        monkeypatch.setattr(wizard, "config_update", configuration.config_update)
+        monkeypatch.setattr(wizard, "apply_change", change.apply_change)
         page = Wizard(
             aeoz_offline,
             {
@@ -590,10 +600,10 @@ class TestWizardPage:
     def test_configuration_error_of_the_server(self, eos, monkeypatch):
         """A configuration the server could not give is no empty setup."""
 
-        def get_config(aeoz):
+        def read_config(aeoz):
             raise AeozClientError("500: configuration not available", status_code=500)
 
-        monkeypatch.setattr(wizard, "get_config", get_config)
+        monkeypatch.setattr(wizard, "read_config", read_config)
         html = to_xml(Wizard(AEOZ, {"wizard_step": "location"}, view=VisitorView()))
         assert "Can not read the configuration from" in html
         assert "Nothing left to do" not in html
@@ -609,7 +619,7 @@ class TestWizardPage:
         )
         aeoz = AeozClient("localhost", 8603, transport)
         with pytest.raises(AeozClientError, match="500: Internal Server Error"):
-            configuration.get_config(aeoz)
+            card.read_config(aeoz)
         html = to_xml(Wizard(aeoz, {"wizard_step": "location"}, view=VisitorView()))
         assert "Can not read the configuration from" in html
 
@@ -714,13 +724,15 @@ class TestPeakpowerHelper:
         """Replace the access to the AEOZ application; records the changes."""
         calls: dict[str, list] = {"change": []}
 
-        def change(aeoz, data, view):
-            calls["change"].append(data)
-            view.config_update_latest[data["key"]] = {"error": None, "value": "", "open": True}
+        def change_entry(aeoz, key, index, entry, change, view):
+            calls["change"].append({"key": key, "index": index, "entry": entry, "change": change})
+            return None
 
-        monkeypatch.setattr(wizard, "get_config", lambda aeoz: config)
+        monkeypatch.setattr(
+            wizard, "read_config", lambda aeoz: create_config_details(ConfigEOS, config)
+        )
         monkeypatch.setattr(wizard, "get_readiness", lambda aeoz: None)
-        monkeypatch.setattr(wizard, "config_entry_change", change)
+        monkeypatch.setattr(wizard, "change_entry", change_entry)
         return calls
 
     def test_shown_with_the_planes(self, eos, config):
@@ -798,7 +810,7 @@ class TestPeakpowerHelper:
         }
         with using_display_language("de"):
             html = to_xml(Wizard(AEOZ, data, view=VisitorView()))
-        assert eos["change"][0]["change"] == '{"peakpower": 0.5}'
+        assert eos["change"][0]["change"] == {"peakpower": 0.5}
         assert "Leistung aus den Modulen" in html
         assert "pvforecast.planes.0.peakpower auf 0.5 kW gesetzt." in html
 

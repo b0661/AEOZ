@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2026-12-25 15:42+0000\n"
-"PO-Revision-Date: 2026-12-25 15:42+0000\n"
+"POT-Creation-Date: 2026-12-25 21:14+0000\n"
+"PO-Revision-Date: 2026-12-25 21:14+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
 "Language-Team: de <LL@li.org>\n"
@@ -61,6 +61,67 @@ msgstr "{setting} der AEOZdash-Konfiguration kann nicht gesetzt werden: {error}"
 #, python-brace-format
 msgid "Can not remove the AEOZdash configuration {file}: {error}"
 msgstr "Die AEOZdash-Konfiguration {file} kann nicht entfernt werden: {error}"
+
+#: aeoz/applications/aeozdash/components/configcard/change.py
+msgid "It was changed meanwhile, nothing was changed. Check it and try again."
+msgstr "Der Wert wurde inzwischen geändert, es wurde nichts übernommen. Prüfe ihn und versuche es erneut."
+
+#: aeoz/applications/aeozdash/components/configcard/change.py
+#, python-brace-format
+msgid "Can not set {key}: {error}"
+msgstr "{key} kann nicht gesetzt werden: {error}"
+
+#: aeoz/applications/aeozdash/components/configcard/change.py
+msgid "The name of the entry is missing."
+msgstr "Der Name des Eintrags fehlt."
+
+#: aeoz/applications/aeozdash/components/configcard/change.py
+#, python-brace-format
+msgid "The name '{entry_key}' contains a dot or a slash. Choose a name without them."
+msgstr "Der Name „{entry_key}“ enthält einen Punkt oder einen Schrägstrich. Wähle einen Namen ohne sie."
+
+#: aeoz/applications/aeozdash/components/configcard/change.py
+#, python-brace-format
+msgid "'{entry_key}' is not there any more, nothing was deleted. Check the current entries."
+msgstr "'{entry_key}' ist nicht mehr vorhanden, es wurde nichts gelöscht. Prüfe die aktuellen Einträge."
+
+#: aeoz/applications/aeozdash/components/configcard/change.py
+#, python-brace-format
+msgid "Unknown change '{action}'."
+msgstr "Unbekannte Änderung '{action}'."
+
+#: aeoz/applications/aeozdash/components/configcard/change.py
+msgid "The list was changed meanwhile, nothing was deleted. Check the current items."
+msgstr "Die Liste wurde inzwischen geändert, es wurde nichts gelöscht. Prüfe die aktuellen Elemente."
+
+#: aeoz/applications/aeozdash/components/configcard/change.py
+msgid "The list was changed meanwhile, nothing was changed. Check the current items."
+msgstr "Die Liste wurde inzwischen geändert, es wurde nichts geändert. Prüfe die aktuellen Elemente."
+
+#: aeoz/applications/aeozdash/components/configcard/change.py
+#, python-brace-format
+msgid "Can not change {key}: {error}"
+msgstr "{key} kann nicht geändert werden: {error}"
+
+#: aeoz/applications/aeozdash/components/configcard/change.py
+#, python-brace-format
+msgid "The AEOZ application gave no valid answer. Check whether {key} was changed: {error}"
+msgstr "Die AEOZ-Anwendung hat nicht gültig geantwortet. Prüfe, ob {key} geändert wurde: {error}"
+
+#: aeoz/applications/aeozdash/components/configcard/change.py
+#, python-brace-format
+msgid "{status}: the details are not shown, as the value contains a secret"
+msgstr "{status}: Die Details werden nicht angezeigt, da der Wert ein Geheimnis enthält"
+
+#: aeoz/applications/aeozdash/components/configcard/change.py
+#, python-brace-format
+msgid "{status}: No error details for value '{value}'"
+msgstr "{status}: Keine Fehlerdetails zum Wert '{value}'"
+
+#: aeoz/applications/aeozdash/components/configcard/change.py
+#, python-brace-format
+msgid "Can not set {key} on {url}: {reason}"
+msgstr "{key} kann auf {url} nicht gesetzt werden: {reason}"
 
 #: aeoz/applications/aeozdash/components/configcard/forms.py
 #, python-brace-format
@@ -1287,67 +1348,6 @@ msgstr "Verwendet in"
 #: aeoz/applications/aeozdash/pages/admintranslations.py
 msgid "Translate"
 msgstr "Übersetzen"
-
-#: aeoz/applications/aeozdash/pages/configuration.py
-msgid "It was changed meanwhile, nothing was changed. Check it and try again."
-msgstr "Der Wert wurde inzwischen geändert, es wurde nichts übernommen. Prüfe ihn und versuche es erneut."
-
-#: aeoz/applications/aeozdash/pages/configuration.py
-#, python-brace-format
-msgid "Can not set {key}: {error}"
-msgstr "{key} kann nicht gesetzt werden: {error}"
-
-#: aeoz/applications/aeozdash/pages/configuration.py
-msgid "The name of the entry is missing."
-msgstr "Der Name des Eintrags fehlt."
-
-#: aeoz/applications/aeozdash/pages/configuration.py
-#, python-brace-format
-msgid "The name '{entry_key}' contains a dot or a slash. Choose a name without them."
-msgstr "Der Name „{entry_key}“ enthält einen Punkt oder einen Schrägstrich. Wähle einen Namen ohne sie."
-
-#: aeoz/applications/aeozdash/pages/configuration.py
-#, python-brace-format
-msgid "'{entry_key}' is not there any more, nothing was deleted. Check the current entries."
-msgstr "'{entry_key}' ist nicht mehr vorhanden, es wurde nichts gelöscht. Prüfe die aktuellen Einträge."
-
-#: aeoz/applications/aeozdash/pages/configuration.py
-#, python-brace-format
-msgid "Unknown change '{action}'."
-msgstr "Unbekannte Änderung '{action}'."
-
-#: aeoz/applications/aeozdash/pages/configuration.py
-msgid "The list was changed meanwhile, nothing was deleted. Check the current items."
-msgstr "Die Liste wurde inzwischen geändert, es wurde nichts gelöscht. Prüfe die aktuellen Elemente."
-
-#: aeoz/applications/aeozdash/pages/configuration.py
-msgid "The list was changed meanwhile, nothing was changed. Check the current items."
-msgstr "Die Liste wurde inzwischen geändert, es wurde nichts geändert. Prüfe die aktuellen Elemente."
-
-#: aeoz/applications/aeozdash/pages/configuration.py
-#, python-brace-format
-msgid "Can not change {key}: {error}"
-msgstr "{key} kann nicht geändert werden: {error}"
-
-#: aeoz/applications/aeozdash/pages/configuration.py
-#, python-brace-format
-msgid "The AEOZ application gave no valid answer. Check whether {key} was changed: {error}"
-msgstr "Die AEOZ-Anwendung hat nicht gültig geantwortet. Prüfe, ob {key} geändert wurde: {error}"
-
-#: aeoz/applications/aeozdash/pages/configuration.py
-#, python-brace-format
-msgid "{status}: the details are not shown, as the value contains a secret"
-msgstr "{status}: Die Details werden nicht angezeigt, da der Wert ein Geheimnis enthält"
-
-#: aeoz/applications/aeozdash/pages/configuration.py
-#, python-brace-format
-msgid "{status}: No error details for value '{value}'"
-msgstr "{status}: Keine Fehlerdetails zum Wert '{value}'"
-
-#: aeoz/applications/aeozdash/pages/configuration.py
-#, python-brace-format
-msgid "Can not set {key} on {url}: {reason}"
-msgstr "{key} kann auf {url} nicht gesetzt werden: {reason}"
 
 #: aeoz/applications/aeozdash/pages/configuration.py
 msgid "Search configuration… (name, description, type)"

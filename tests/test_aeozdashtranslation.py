@@ -1,13 +1,12 @@
 """Tests of the display language of AEOZdash and its translation catalogues (ADR 0021)."""
 
-import importlib.util
 import io
 from pathlib import Path
-from types import ModuleType
 
 import pytest
 from babel.messages.catalog import Catalog
 from babel.messages.pofile import write_po
+from conftest import load_script
 from starlette.applications import Starlette
 from starlette.middleware import Middleware
 from starlette.requests import Request
@@ -31,23 +30,7 @@ from aeoz.applications.aeozdash.translation import (
 )
 from aeoz.applications.aeozdash.translationcoverage import fits_placeholders
 
-
-def _load_script() -> ModuleType:
-    """Load the script of make translations from its source file.
-
-    Raises:
-        ImportError: If the module cannot be loaded.
-    """
-    script_path = Path(__file__).resolve().parents[1] / "scripts" / "update_translations.py"
-    spec = importlib.util.spec_from_file_location("update_translations", script_path)
-    if spec is None or spec.loader is None:
-        raise ImportError(f"Cannot load the script from {script_path}")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-update_translations = _load_script()
+update_translations = load_script("update_translations")
 
 
 # Placeholders of a text, e.g. {"device_id"} for "{device_id} is offline."

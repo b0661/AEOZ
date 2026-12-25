@@ -1,5 +1,4 @@
 # tests/test_version.py
-import importlib.util
 import os
 import subprocess
 import sys
@@ -11,6 +10,7 @@ from typing import Optional
 
 import pytest
 import yaml
+from conftest import load_script
 
 from aeoz.core.version import (
     ALLOWED_SUFFIXES,
@@ -406,12 +406,7 @@ def test_update_version_multiple_formats(tmp_path):
 @pytest.fixture
 def update_version() -> ModuleType:
     """Load scripts/update_version.py as a module."""
-    spec = importlib.util.spec_from_file_location("update_version", UPDATE_SCRIPT)
-    if spec is None or spec.loader is None:
-        raise ImportError(f"Cannot load {UPDATE_SCRIPT}")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+    return load_script("update_version")
 
 
 class TestWriteVersionDate:

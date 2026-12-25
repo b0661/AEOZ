@@ -2,37 +2,13 @@
 
 from __future__ import annotations
 
-import importlib.util
 import re
 from pathlib import Path
-from types import ModuleType
 
 import pytest
+from conftest import load_script
 
-
-def _load_linter_module() -> ModuleType:
-    """Load the filename linter directly from its source file.
-
-    Returns:
-        The imported filename linter module.
-
-    Raises:
-        ImportError: If the module cannot be loaded.
-    """
-    script_path = Path(__file__).resolve().parents[1] / "scripts" / "lint_filenames.py"
-    spec = importlib.util.spec_from_file_location(
-        "lint_filenames",
-        script_path,
-    )
-    if spec is None or spec.loader is None:
-        raise ImportError(f"Cannot load filename linter from {script_path}")
-
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-_linter = _load_linter_module()
+_linter = load_script("lint_filenames")
 
 _find_rule = _linter._find_rule
 _glob_to_regex = _linter._glob_to_regex

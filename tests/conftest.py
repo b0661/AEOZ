@@ -1,4 +1,5 @@
 import bz2
+import importlib.util
 import json
 import logging
 import os
@@ -13,6 +14,7 @@ from contextlib import contextmanager
 from datetime import datetime
 from http import HTTPStatus
 from pathlib import Path
+from types import ModuleType
 from typing import (
     TYPE_CHECKING,
     Any,
@@ -44,6 +46,35 @@ from aeoz.server.server import get_default_host
 from aeoz.thermal.thermallearning import estimate_thermal_state
 from aeoz.thermal.thermalmodels import ThermalRC2Parameters
 from aeoz.utils.datetimeutil import Duration, to_datetime
+
+DIR_SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
+
+
+def load_script(name: str) -> ModuleType:
+    """Load a script of ``scripts/`` as a module, for its tests.
+
+    The module is registered in ``sys.modules`` under its name before it runs, as an import
+    would do: ``dataclasses`` and ``typing`` look up the module of a class there, e.g. for a
+    dataclass with ``from __future__ import annotations``.
+
+    Args:
+        name: The file name of the script without ``.py``, e.g. ``"changelog_collect"``.
+
+    Returns:
+        The loaded module.
+
+    Raises:
+        ImportError: If the script cannot be loaded.
+    """
+    script_path = DIR_SCRIPTS / f"{name}.py"
+    spec = importlib.util.spec_from_file_location(name, script_path)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"Cannot load the script from {script_path}")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
 
 if TYPE_CHECKING:
     from playwright.sync_api import Browser

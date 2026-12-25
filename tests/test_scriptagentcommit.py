@@ -1,36 +1,17 @@
 """Tests for the script that commits as an agent after the checks of the git hooks."""
 
-import importlib.util
 import subprocess
 import sys
 from collections.abc import Sequence
 from pathlib import Path
-from types import ModuleType
 
 import pytest
+from conftest import load_script
 
 GOOD_MESSAGE = "test: add x\n\nAssisted-by: Claude Code (claude-opus-5-5)\n"
 
 
-def _load_script() -> ModuleType:
-    """Load the script directly from its source file.
-
-    Returns:
-        The imported script module.
-
-    Raises:
-        ImportError: If the module cannot be loaded.
-    """
-    script_path = Path(__file__).resolve().parents[1] / "scripts" / "agent_commit.py"
-    spec = importlib.util.spec_from_file_location("agent_commit", script_path)
-    if spec is None or spec.loader is None:
-        raise ImportError(f"Cannot load the script from {script_path}")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-agent_commit_script = _load_script()
+agent_commit_script = load_script("agent_commit")
 
 
 class FakeRunner:

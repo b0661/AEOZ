@@ -1,39 +1,19 @@
 """Tests for the script that checks the test budget."""
 
-import importlib.util
 import json
 import os
 import subprocess
 from pathlib import Path
-from types import ModuleType
 from typing import Any
 
 import pytest
+from conftest import load_script
 
 # The tests of the collection run pytest on a small project in a temporary directory.
 pytest_plugins = ["pytester"]
 
 
-def _load_budget_module() -> ModuleType:
-    """Load the budget script directly from its source file.
-
-    Returns:
-        The imported budget script module.
-
-    Raises:
-        ImportError: If the module cannot be loaded.
-    """
-    script_path = Path(__file__).resolve().parents[1] / "scripts" / "check_test_budget.py"
-    spec = importlib.util.spec_from_file_location("check_test_budget", script_path)
-    if spec is None or spec.loader is None:
-        raise ImportError(f"Cannot load the budget script from {script_path}")
-
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-_budget = _load_budget_module()
+_budget = load_script("check_test_budget")
 
 # The first test fails if it is run: the check only collects.
 TWO_TESTS = "def test_one():\n    raise AssertionError\n\n\ndef test_two():\n    pass\n"

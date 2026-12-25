@@ -11,6 +11,12 @@ Behavior:
   version is then complete without the project environment; tests/test_doc.py ignores the digits
   that the generator adds after ``.dev``.
 
+The other files of ``make prepare-version`` keep the released version on purpose: ``.env`` holds
+the tag of the published Docker image, ``config.yaml`` the version of the Home Assistant add-on,
+and ``src/aeoz/core/_version_date.py`` the release date (a dev version takes its date digits from
+git, and from this file where git is not used, e.g. in GitHub Actions).
+``docs/_generated/config.md`` holds no version.
+
 Usage::
 
     python scripts/bump_dev_version.py                       # the files of the repository

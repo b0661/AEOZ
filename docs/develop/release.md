@@ -201,6 +201,8 @@ chore: bump dev version to X.Y.Z.dev
 
 - ✅ Only `src/aeoz/core/version.py` and the version of the OpenAPI description (`openapi.json`,
   `docs/_generated/openapi.md`) are modified
+- ✅ `.env`, `config.yaml` and `src/aeoz/core/_version_date.py` keep the released version: they
+  name the published Docker image, the Home Assistant add-on version and the release date
 - ✅ Version has `.dev` suffix
 - ✅ No unrelated changes are included
 

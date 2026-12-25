@@ -13,6 +13,9 @@ MYPY := $(UV) run --locked --exact --extra dev python -m mypy --config-file pypr
 PRECOMMIT := $(UV) run --locked --extra dev pre-commit
 COMMITIZEN := $(UV) run cz
 
+# A comma inside the arguments of $(if ...).
+COMMA := ,
+
 # - Take VERSION from version.py
 # Evaluate only for targets that need it, so typing never runs an unlocked uv command.
 VERSION = $(shell $(PYTHON) scripts/get_version.py)
@@ -225,8 +228,10 @@ docker-build:
 	@docker compose build
 
 # Propagete version info to all version files
+# A development version leaves .env, config.yaml and VERSION_DATE at the released version: they
+# name the published Docker image, the Home Assistant add-on version and the release date.
 prepare-version: install
-	$(PYTHON) ./scripts/update_version.py $(VERSION)
+	$(if $(findstring .dev,$(VERSION)),@echo "Development version $(VERSION): .env$(COMMA) config.yaml and VERSION_DATE keep the released version.",$(PYTHON) ./scripts/update_version.py $(VERSION))
 	$(PYTHON) ./scripts/convert_lightweight_tags.py --dry-run
 	$(PYTHON) ./scripts/generate_config_md.py --output-file docs/_generated/config.md
 	$(PYTHON) ./scripts/generate_openapi_md.py --output-file docs/_generated/openapi.md

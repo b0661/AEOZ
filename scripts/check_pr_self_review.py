@@ -41,6 +41,8 @@ Before a push, check a local branch instead: ``--git-base <ref>`` reads the comm
     python scripts/check_pr_self_review.py --body-file .scratch/<branch>/pr.md \
         --git-base origin/main
 
+``--git-head <ref>`` reads another branch than the checked out one, without a checkout.
+
 With ``--report-file`` the check also writes a Markdown report for the pull request comment and
 the job summary: how to fix a failing check, or a short note that the check passes. The report
 starts with ``COMMENT_MARKER``, by which the workflow finds and updates its one comment.
@@ -317,15 +319,19 @@ def read_commit_messages(path: Path) -> list[str]:
     return messages
 
 
-def read_git_commits(base: str, cwd: Path | None = None) -> tuple[list[str], str]:
-    """Read the commits of the local branch from git.
+def read_git_commits(
+    base: str, cwd: Path | None = None, head: str = "HEAD"
+) -> tuple[list[str], str]:
+    """Read the commits of a local branch from git.
 
     Args:
         base: The ref the branch starts from, e.g. ``origin/main``.
         cwd: The working directory of the repository; defaults to the current one.
+        head: The ref of the branch head; the checked out commit by default. Another branch
+            can be checked without a checkout, e.g. while tests run in the work tree.
 
     Returns:
-        The messages of the commits ``base..HEAD``, newest first, and the SHA of ``HEAD``.
+        The messages of the commits ``base..head``, newest first, and the SHA of ``head``.
 
     Raises:
         subprocess.CalledProcessError: If git fails, e.g. for an unknown ref.
@@ -333,12 +339,12 @@ def read_git_commits(base: str, cwd: Path | None = None) -> tuple[list[str], str
 
     def git(*args: str) -> str:
         return subprocess.run(
-            ["git", *args], cwd=cwd, capture_output=True, text=True, check=True
+            ["git", *args], cwd=cwd, capture_output=True, text=True, encoding="utf-8", check=True
         ).stdout
 
-    log = git("log", "--format=%B%x00", f"{base}..HEAD")
+    log = git("log", "--format=%B%x00", f"{base}..{head}")
     messages = [message.strip("\n") + "\n" for message in log.split("\0") if message.strip()]
-    return messages, git("rev-parse", "HEAD").strip()
+    return messages, git("rev-parse", head).strip()
 
 
 def _fenced(text: str, language: str = "") -> str:
@@ -426,7 +432,11 @@ def main(argv: list[str] | None = None) -> int:
     commits = parser.add_mutually_exclusive_group(required=True)
     commits.add_argument("--commits-file", type=Path, help="JSON Lines file of commit messages")
     commits.add_argument(
-        "--git-base", help="read the commits <ref>..HEAD and the head SHA from git instead"
+        "--git-base",
+        help="read the commits <ref>..<--git-head> and the head SHA from git instead",
+    )
+    parser.add_argument(
+        "--git-head", default="HEAD", help="with --git-base: the branch head to read (HEAD)"
     )
     parser.add_argument(
         "--head-sha", help="full SHA of the head commit (with --git-base: HEAD by default)"
@@ -440,7 +450,7 @@ def main(argv: list[str] | None = None) -> int:
     if not args.body_file.is_file():
         parser.error(f"no pull request body at {args.body_file}")
     if args.git_base is not None:
-        commit_messages, head_sha = read_git_commits(args.git_base)
+        commit_messages, head_sha = read_git_commits(args.git_base, head=args.git_head)
         head_sha = args.head_sha or head_sha
     elif args.head_sha is None:
         parser.error("--commits-file needs --head-sha")

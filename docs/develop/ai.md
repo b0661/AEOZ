@@ -221,7 +221,8 @@ Assisted-by: Claude Code (claude-opus-5-5)
 an issue (`#123`), the task plan, or `none`.
 
 `make check-pr-body` checks `.scratch/<branch>/pr.md` of the current branch against the local
-commits since `origin/main`, as the CI job does (`PR_BASE=<ref>` for another base). In a git worktree
+commits since `origin/main`, as the CI job does (`PR_BASE=<ref>` for another base). `PR_HEAD=<branch>`
+checks another branch without a checkout, e.g. while tests run in the work tree. In a git worktree
 without its own `.scratch/<branch>/pr.md` it checks the one of the main checkout; `PR_BODY=<file>`
 names any other file.
 

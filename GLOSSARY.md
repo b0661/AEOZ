@@ -40,6 +40,13 @@ status message, the page shell or the configuration edit card, in
 `aeoz.applications.aeozdash.components` (ADR 0024).
 _Avoid_: helper, UI element
 
+**Configuration edit card**:
+The AEOZdash component that shows one configuration value of the AEOZ application and changes
+it: it reads the configuration, builds the card of a value (also of a list or map of sub-models)
+and sends the change, in `aeoz.applications.aeozdash.components.configcard`. The Config page and
+the setup wizard show it.
+_Avoid_: config form, settings widget
+
 **AEOZ application client**:
 The module of AEOZdash through which AEOZdash, as a client of the AEOZ application, uses the EOS
 REST API (`aeoz.applications.aeozdash.aeozclient`, ADR 0019).

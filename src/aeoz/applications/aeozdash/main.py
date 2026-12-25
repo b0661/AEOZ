@@ -33,6 +33,7 @@ from aeoz.applications.aeozdash.aeozdashconfig import (
 
 # helpers
 from aeoz.applications.aeozdash.components.bokeh import BokehJS
+from aeoz.applications.aeozdash.components.configcard.card import config_options
 from aeoz.applications.aeozdash.components.footer import Footer
 from aeoz.applications.aeozdash.components.html import (
     Base,
@@ -69,7 +70,7 @@ from aeoz.applications.aeozdash.pages.adminrunlogs import (
     run_logs_action,
 )
 from aeoz.applications.aeozdash.pages.admintranslations import TranslationForm
-from aeoz.applications.aeozdash.pages.configuration import Configuration, config_options
+from aeoz.applications.aeozdash.pages.configuration import Configuration
 from aeoz.applications.aeozdash.pages.control import (
     Control,
     DeviceLink,

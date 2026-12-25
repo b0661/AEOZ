@@ -11,6 +11,7 @@ from typing import Any, Optional, Union
 from loguru import logger
 
 from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
+from aeoz.applications.aeozdash.components.configcard.details import get_nested_value
 from aeoz.applications.aeozdash.components.html import (
     H3,
     Card,
@@ -31,7 +32,6 @@ from aeoz.applications.aeozdash.context import export_import_directory, request_
 from aeoz.applications.aeozdash.pages.adminaeozdashconfig import AdminAEOZdashConfig
 from aeoz.applications.aeozdash.pages.adminrunlogs import AdminRunLogs
 from aeoz.applications.aeozdash.pages.admintranslations import AdminTranslations
-from aeoz.applications.aeozdash.pages.configuration import get_nested_value
 from aeoz.applications.aeozdash.translation import N_, tr
 from aeoz.utils.datetimeutil import to_datetime
 

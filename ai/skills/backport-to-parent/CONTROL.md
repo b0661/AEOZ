@@ -37,7 +37,7 @@ pictures and documentation links, and the meter badge.
 | `applications/aeoz/api/control.py` (behaviour), `server/rest/control.py` (structure) | `server/rest/control.py`, router included in `server/eos.py` | adapt |
 | `applications/aeoz/api/controlpicture.py`, the `/v1/control/types` endpoints of `api/control.py` | `server/rest/controlpicture.py`, `server/rest/control.py` | decision D2 |
 | `applications/aeozdash/pages/control.py` (behaviour), `server/dash/control.py` (structure) | `server/dash/control.py`, an entry in the tabs of `server/eosdash.py` | adapt |
-| EOSdash configuration of controllers without JSON (AEOZ 361c8805): `uihints.py`, `mapcard.py`, `itemscard.py`, `components.py`, `carditems.py`, `configuration.py` (since ADR 0024 in `components/configcard/`, `components/configcard/forms.py` and `pages/`) | same modules in `server/dash/` | adapt, required by the Control settings |
+| EOSdash configuration of controllers without JSON (AEOZ 361c8805): `uihints.py`, `mapcard.py`, `itemscard.py`, `components.py`, `carditems.py`, `configuration.py` (since ADR 0024 in `components/configcard/`, `components/configcard/forms.py` and `pages/`; the introspection and change flow of `configuration.py` since #118 step 3 in `components/configcard/details.py`, `change.py` and `card.py`) | same modules in `server/dash/` | adapt, required by the Control settings |
 | `adapter/adapter.py`, `adapterabc.py` (AEOZ f73cf5b9) | same | adapt |
 | `devices/devicesabc.py`, `core/emplan.py` (AEOZ 0d5a20a1) | same | adapt |
 | `config/configmigrate.py`, `config/config.py` (AEOZ f73cf5b9, 290abcd8) | same | adapt; check each migration against the parent's settings history |

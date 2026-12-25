@@ -4,11 +4,10 @@ This module provides `ConfigItemsCard`, a reusable FastHTML/MonsterUI
 card component that renders any ``list[PydanticSubModel]`` config field as a
 collapsible outer card containing one collapsible inner card per list item.
 
-It is intentionally free of imports from the Configuration page (``pages/configuration.py``) to avoid
-circular dependencies.  The one runtime dependency on
-``create_config_details`` is injected by the caller.
+It reads the details of the item fields with ``create_config_details`` from ``details.py``; the
+card of a value is built by ``card.config_card``, which calls it.
 
-Typical usage in ``pages/configuration.py``::
+Typical usage in ``card.py``::
 
     from aeoz.applications.aeozdash.components.configcard.itemscard import ConfigItemsCard
 
@@ -20,7 +19,6 @@ Typical usage in ``pages/configuration.py``::
                 hint=hint,
                 config_details=config_details,
                 config_update_latest=config_update_latest,
-                create_config_details=create_config_details,
             )
         )
 """
@@ -33,6 +31,9 @@ from loguru import logger
 from aeoz.applications.aeozdash.components.configcard.carditems import (
     item_model_defaults,
     required_field_inputs,
+)
+from aeoz.applications.aeozdash.components.configcard.details import (
+    create_config_details,
 )
 from aeoz.applications.aeozdash.components.configcard.forms import (
     VALIDATE_FORM_ATTRS,
@@ -386,7 +387,6 @@ def ConfigItemsCard(
     hint: UiHint,
     config_details: dict[str, dict],
     config_update_latest: dict[str, dict],
-    create_config_details: Callable,
 ) -> Card:
     """Creates a styled configuration card for a list of Pydantic sub-model items.
 
@@ -433,9 +433,6 @@ def ConfigItemsCard(
         config_update_latest: The dict of the visitor (``VisitorView``) that tracks the most
             recent update attempt for each config key, with sub-keys
             ``"error"``, ``"value"``, and ``"open"``.
-        create_config_details: The ``create_config_details`` callable from
-            ``pages/configuration.py``, injected to avoid a circular import.
-            Signature: ``(model, values, values_prefix) -> dict[str, dict]``.
 
     Returns:
         Card: A fully rendered outer ``Card`` component containing the list
@@ -453,7 +450,7 @@ def ConfigItemsCard(
             is checked explicitly to satisfy static analysis.
 
     Example:
-        Typical call from inside the ``Configuration()`` render loop::
+        Typical call from inside ``card.config_card``::
 
             from aeoz.applications.aeozdash.components.configcard.itemscard import ConfigItemsCard
 
@@ -465,7 +462,6 @@ def ConfigItemsCard(
                         hint=hint,
                         config_details=config_details,
                         config_update_latest=config_update_latest,
-                        create_config_details=create_config_details,
                     )
                 )
     """

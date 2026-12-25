@@ -51,7 +51,7 @@ Done when every row has a class and the user confirmed every Excl and every excl
 A parent commit that changes application functionality is ported directly into the corresponding AEOZ application:
 
 - Parent EOS changes (`server/eos.py`, `server/rest/`) are assessed and adapted for `applications/aeoz/`.
-- Parent EOSdash changes (`server/eosdash.py`, `server/dash/`) are assessed and adapted for `applications/aeozdash/`: pages in `pages/`, components in `components/` (ADR 0024).
+- Parent EOSdash changes (`server/eosdash.py`, `server/dash/`) are assessed and adapted for `applications/aeozdash/`: pages in `pages/`, components in `components/` (ADR 0024), HTML tags from `components/html.py` (ADR 0025).
 - Parent `eosdash/...` settings go into the AEOZdash configuration (ADR 0022), see the skill's porting rules.
 
 Each parent commit normally results in one local commit, regardless of how many AEOZ applications or shared modules it affects. The local commit preserves the parent author's attribution and has one `Ported-from:` line for that parent commit.

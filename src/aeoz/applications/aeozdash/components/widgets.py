@@ -4,21 +4,24 @@ import json
 from typing import Any, Literal, Optional, Union
 from urllib.parse import quote
 
-from fasthtml.common import A, Button, Div, Img, Span
-from monsterui.foundations import stringify
-from monsterui.franken import (  # Button: does not pass hx_vals - using Button from FastHTML instead
+from aeoz.applications.aeozdash.components.html import (
     H3,
     H4,
+    A,
+    Button,
     ButtonT,
     Code,
     Details,
+    Div,
     DivLAligned,
+    Img,
     P,
     Pre,
+    Span,
     Summary,
     UkIcon,
+    stringify,
 )
-
 from aeoz.applications.aeozdash.context import request_url_for
 from aeoz.applications.aeozdash.translation import (
     tr,
@@ -144,11 +147,9 @@ def ConfigButton(*c: Any, cls: Optional[Union[str, tuple]] = None, **kwargs: Any
     Returns:
         Button: A styled `Button` component for configuration actions.
     """
-    new_cls = f"px-4 py-2 rounded {ButtonT.primary}"
-    if cls:
-        new_cls += f"{stringify(cls)}"
-    kwargs["cls"] = new_cls
-    return Button(*c, submit=False, **kwargs)
+    return Button(
+        *c, cls=f"{ButtonT.primary} {stringify(cls or ())}".strip(), submit=False, **kwargs
+    )
 
 
 def DeviceType(types_path: str, device_type: str, size: Literal["large", "small"] = "large") -> Div:

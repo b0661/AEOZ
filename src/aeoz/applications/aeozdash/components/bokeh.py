@@ -7,8 +7,8 @@ from bokeh.models import LayoutDOM, Plot
 from bokeh.models.annotations import ColorBar, Title
 from bokeh.plotting import figure
 from bokeh.resources import INLINE
-from monsterui.franken import H4, Card, Div, NotStr
 
+from aeoz.applications.aeozdash.components.html import H4, Card, Div, NotStr
 from aeoz.applications.aeozdash.components.theme import AEOZDASH_PALETTE, hsl_to_hex
 
 # Bokeh accepts FigureOptions as constructor keywords, but its generated

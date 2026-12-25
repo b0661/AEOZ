@@ -10,9 +10,6 @@ The AEOZ application is not involved.
 
 from typing import Optional
 
-from fasthtml.common import A, Button, Form, Input, Pre, Textarea
-from monsterui.franken import Card, Details, Div, DivHStacked, P, Summary, UkIcon
-
 from aeoz.applications.aeozdash.aeozdashconfig import (
     AEOZDASH_CONFIG,
     CONFIG_FILE_NAME,
@@ -21,6 +18,23 @@ from aeoz.applications.aeozdash.aeozdashconfig import (
     config_text,
 )
 from aeoz.applications.aeozdash.aeozdashsettings import AEOZdashSettings
+from aeoz.applications.aeozdash.components.html import (
+    Button,
+    ButtonLink,
+    ButtonT,
+    Card,
+    Details,
+    Div,
+    DivHStacked,
+    Form,
+    HiddenInput,
+    Input,
+    P,
+    Pre,
+    Summary,
+    TextArea,
+    UkIcon,
+)
 from aeoz.applications.aeozdash.components.widgets import Error, Success
 from aeoz.applications.aeozdash.context import request_url_for
 from aeoz.applications.aeozdash.translation import tr
@@ -96,21 +110,22 @@ def AEOZdashConfigCard(
     content.append(Pre(shown, cls="text-xs overflow-x-auto"))
     content.append(
         Div(
-            A(
+            ButtonLink(
                 tr("Download"),
                 href=request_url_for(f"{AEOZDASH_CONFIG_ROUTE}/{CONFIG_FILE_NAME}"),
                 download=CONFIG_FILE_NAME,
-                cls="uk-btn uk-btn-default",
+                cls=ButtonT.default,
             ),
             Form(
-                Input(type="hidden", name="action", value="upload"),
+                HiddenInput(name="action", value="upload"),
                 Input(
                     type="file",
                     name="file",
                     accept=".json,application/json",
                     aria_label=tr("AEOZdash configuration file"),
+                    cls="w-auto",
                 ),
-                Button(tr("Upload"), type="submit", cls="uk-btn uk-btn-default"),
+                Button(tr("Upload"), type="submit", cls=ButtonT.default),
                 hx_encoding="multipart/form-data",
                 cls="flex flex-wrap items-center gap-3",
                 **hx,
@@ -123,7 +138,7 @@ def AEOZdashConfigCard(
                     "Reset the AEOZdash configuration? Your settings, e.g. of the Plan page, are "
                     "removed."
                 ),
-                cls="uk-btn uk-btn-default",
+                cls=ButtonT.default,
                 **hx,
             ),
             cls="flex flex-wrap items-center gap-3",
@@ -133,16 +148,16 @@ def AEOZdashConfigCard(
         Details(
             Summary(tr("Edit as text")),
             Form(
-                Input(type="hidden", name="action", value="save"),
-                Textarea(
+                HiddenInput(name="action", value="save"),
+                TextArea(
                     entered if entered is not None else shown,
                     name="content",
                     rows=16,
                     spellcheck="false",
                     aria_label=tr("AEOZdash configuration"),
-                    cls="uk-textarea font-mono text-xs w-full",
+                    cls="font-mono text-xs w-full",
                 ),
-                Button(tr("Save"), type="submit", cls="uk-btn uk-btn-primary"),
+                Button(tr("Save"), type="submit", cls=ButtonT.primary),
                 cls="space-y-2",
                 **hx,
             ),

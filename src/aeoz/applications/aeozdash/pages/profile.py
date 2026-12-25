@@ -52,9 +52,15 @@ from bokeh.models import LinearColorMapper
 from bokeh.models.annotations import ColorBar, Span
 from bokeh.models.renderers import DataRenderer
 from bokeh.palettes import Viridis256
-from fasthtml.common import Option, Select
 from loguru import logger
-from monsterui.franken import (
+
+from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
+from aeoz.applications.aeozdash.components.bokeh import (
+    Bokeh,
+    bokey_apply_theme_to_plot,
+    create_figure,
+)
+from aeoz.applications.aeozdash.components.html import (
     H4,
     A,
     ButtonT,
@@ -63,8 +69,11 @@ from monsterui.franken import (
     DivHStacked,
     Form,
     Grid,
+    HiddenInput,
     Input,
+    Option,
     P,
+    Select,
     Summary,
     Table,
     Tbody,
@@ -73,13 +82,6 @@ from monsterui.franken import (
     Th,
     Thead,
     Tr,
-)
-
-from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
-from aeoz.applications.aeozdash.components.bokeh import (
-    Bokeh,
-    bokey_apply_theme_to_plot,
-    create_figure,
 )
 from aeoz.applications.aeozdash.components.widgets import (
     ConfigButton,
@@ -1032,7 +1034,7 @@ def ProfileEditor(
             cls=HINT_CLS,
         ),
         Form(
-            Input(type="hidden", name="profile_name", value=name),
+            HiddenInput(name="profile_name", value=name),
             TextArea(
                 document_text,
                 name="document",
@@ -1045,7 +1047,7 @@ def ProfileEditor(
                 Input(
                     name="new_name",
                     placeholder=tr("new profile name"),
-                    cls="uk-input w-64",
+                    cls="w-64",
                 ),
                 action_button(tr("Save as"), "save_as"),
                 action_button(tr("Close"), "close"),
@@ -1327,9 +1329,9 @@ def Profile(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
             hx_swap="innerHTML",
             hx_trigger="change",
             hx_vals=_hx_vals("kind"),
-            cls="border rounded px-3 py-2",
             title=tr("Select profile kind"),
             aria_label=tr("Profile kind"),
+            cls="w-auto",
         ),
         cls="flex items-center",
     )
@@ -1401,7 +1403,7 @@ def Profile(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
             hx_swap="innerHTML",
             hx_trigger="change",
             hx_vals=_hx_vals("select", kind),
-            cls="border rounded px-3 py-2 min-w-64",
+            cls="w-auto min-w-64",
             title=tr("Select profile"),
             aria_label=tr("{label} profile", label=tr(label)),
         ),

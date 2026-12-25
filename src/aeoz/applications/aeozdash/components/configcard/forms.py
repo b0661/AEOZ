@@ -4,30 +4,32 @@ import json
 import re
 from typing import Any, Callable, Optional, Union
 
-from fasthtml.common import Datalist, Div, Select
-from monsterui.franken import (  # Select: does not work - using Select from FastHTML instead
+from aeoz.applications.aeozdash.components.configcard.carditems import (
+    item_model_defaults,
+    optional_model_is_on,
+    required_field_inputs,
+)
+from aeoz.applications.aeozdash.components.html import (
     FT,
     Card,
     Code,
+    Datalist,
     Details,
+    Div,
     DivHStacked,
     DivLAligned,
     DivRAligned,
     Form,
     Grid,
+    HiddenInput,
     Input,
     Kbd,
     Option,
     P,
     Pre,
+    Select,
     Summary,
     UkIcon,
-)
-
-from aeoz.applications.aeozdash.components.configcard.carditems import (
-    item_model_defaults,
-    optional_model_is_on,
-    required_field_inputs,
 )
 from aeoz.applications.aeozdash.components.markdown import Markdown
 from aeoz.applications.aeozdash.components.widgets import (
@@ -133,7 +135,7 @@ def current_value_input(value: str) -> Any:
     Returns:
         The hidden input, None if there is no value yet.
     """
-    return None if value == UNKNOWN_VALUE else Input(value=value, type="hidden", id="current")
+    return None if value == UNKNOWN_VALUE else HiddenInput(value=value, id="current")
 
 
 def make_config_update_form(current: str = UNKNOWN_VALUE) -> Callable[[str, str], Grid]:
@@ -154,8 +156,8 @@ def make_config_update_form(current: str = UNKNOWN_VALUE) -> Callable[[str, str]
             DivRAligned(P(tr("update"))),
             Grid(
                 Form(
-                    Input(value="update", type="hidden", id="action"),
-                    Input(value=config_name, type="hidden", id="key"),
+                    HiddenInput(value="update", id="action"),
+                    HiddenInput(value=config_name, id="key"),
                     current_value_input(current),
                     Input(value=value, type="text", id="value"),
                     hx_put=request_url_for("/aeozdash/configuration"),
@@ -242,7 +244,7 @@ def make_config_update_value_form(
                     id=select_id,
                     name=f"{config_id}_selected_value",
                     required=True,
-                    cls="border rounded px-3 py-2 mr-2 col-span-4",
+                    cls="mr-2 col-span-4",
                 ),
             ),
             id=f"{config_id}-update-value-form",
@@ -318,7 +320,7 @@ def make_config_update_list_form(
                         placeholder=tr("Type or pick a value..."),
                         required=True,
                         autocomplete="off",
-                        cls="border rounded px-3 py-2 mr-2 col-span-4",
+                        cls="mr-2 col-span-4",
                     ),
                     Datalist(
                         *[
@@ -342,7 +344,7 @@ def make_config_update_list_form(
                     id=f"{config_id}-add-value-select",
                     name=f"{config_id}_selected_add_value",  # Name of hidden input with selected value
                     required=True,
-                    cls="border rounded px-3 py-2 mr-2 col-span-4",
+                    cls="mr-2 col-span-4",
                 ),
             )
 
@@ -376,7 +378,7 @@ def make_config_update_list_form(
                         id=f"{config_id}-delete-value-select",
                         name=f"{config_id}_selected_delete_value",  # Name of hidden input with selected value
                         required=True,
-                        cls="border rounded px-3 py-2 mr-2 col-span-4",
+                        cls="mr-2 col-span-4",
                     ),
                 ),
                 cols=1,
@@ -444,7 +446,7 @@ def make_config_update_lazy_select_form(options_source: str) -> Callable[[str, s
                             name: {json.dumps(select_name)},
                             current: {json.dumps(current)}
                         }}""",
-                        cls="border rounded px-3 py-2 mb-1 w-full",
+                        cls="mb-1 w-full",
                     ),
                     Select(
                         Option(current, value=current, selected=True)
@@ -455,7 +457,7 @@ def make_config_update_lazy_select_form(options_source: str) -> Callable[[str, s
                         id=select_id,
                         name=select_name,
                         required=True,
-                        cls="border rounded px-3 py-2 w-full",
+                        cls="w-full",
                     ),
                     cls="col-span-4",
                 ),
@@ -532,7 +534,7 @@ def make_config_update_map_form(
                             *[Option(k, value=k) for k in (sorted(available_keys) or [])],
                             name=f"{config_id}_set_key",
                             required=True,
-                            cls="border rounded px-3 py-2 col-span-2",
+                            cls="col-span-2",
                         )
                         if available_keys
                         else Input(
@@ -540,7 +542,7 @@ def make_config_update_map_form(
                             placeholder=tr("Key"),
                             required=True,
                             pattern=NOT_BLANK_PATTERN,
-                            cls="border rounded px-3 py-2 col-span-2",
+                            cls="col-span-2",
                         ),
                     ),
                     (
@@ -549,7 +551,7 @@ def make_config_update_map_form(
                             *[Option(k, value=k) for k in (sorted(available_values) or [])],
                             name=f"{config_id}_set_value",
                             required=True,
-                            cls="border rounded px-3 py-2 col-span-2",
+                            cls="col-span-2",
                         )
                         if available_values
                         else Input(
@@ -557,7 +559,7 @@ def make_config_update_map_form(
                             placeholder=tr("Value"),
                             required=True,
                             pattern=NOT_BLANK_PATTERN,
-                            cls="border rounded px-3 py-2 col-span-2",
+                            cls="col-span-2",
                         ),
                     ),
                 ),
@@ -588,7 +590,7 @@ def make_config_update_map_form(
                         *[Option(k, value=k) for k in sorted(current_map.keys())],
                         name=f"{config_id}_delete_key",
                         required=True,
-                        cls="border rounded px-3 py-2 col-span-4",
+                        cls="col-span-4",
                     ),
                 ),
                 cols=1,
@@ -619,7 +621,7 @@ def make_config_update_time_windows_windows_form(
         A factory ``(config_name: str, value: str) -> Grid``.
     """
 
-    def _dow_select(name: str, current: Optional[int]) -> Select:
+    def _dow_select(name: str, current: Optional[int]) -> FT:
         """Render a day-of-week dropdown pre-selected to *current*."""
         return Select(
             Option(tr("— any day —"), value="", selected=(current is None)),
@@ -628,10 +630,10 @@ def make_config_update_time_windows_windows_form(
                 for i, day in enumerate(day_names())
             ],
             name=name,
-            cls="border rounded px-2 py-1 text-sm",
+            cls="text-sm",
         )
 
-    def _month_select(name: str, current: Optional[int]) -> Select:
+    def _month_select(name: str, current: Optional[int]) -> FT:
         """Render a month dropdown pre-selected to *current*."""
         return Select(
             Option(tr("— any month —"), value="", selected=(current is None)),
@@ -640,7 +642,7 @@ def make_config_update_time_windows_windows_form(
                 for i, month in enumerate(month_names(), start=1)
             ],
             name=name,
-            cls="border rounded px-2 py-1 text-sm",
+            cls="text-sm",
         )
 
     def _window_summary(win: dict) -> Div:
@@ -791,19 +793,19 @@ def make_config_update_time_windows_windows_form(
                     value=win.get("start_time", ""),
                     name=f"{wid}_start_time",
                     placeholder=tr("e.g. 08:00"),
-                    cls="border rounded px-2 py-1 text-sm",
+                    cls="text-sm",
                 ),
                 Input(
                     value=win.get("duration", ""),
                     name=f"{wid}_duration",
                     placeholder=tr("e.g. 8 hours"),
-                    cls="border rounded px-2 py-1 text-sm",
+                    cls="text-sm",
                 ),
                 Input(
                     value=win.get("end_time", "") or "",
                     name=f"{wid}_end_time",
                     placeholder=tr("e.g. 06:00 (optional)"),
-                    cls="border rounded px-2 py-1 text-sm",
+                    cls="text-sm",
                 ),
             ]
             if value_description is not None:
@@ -813,7 +815,7 @@ def make_config_update_time_windows_windows_form(
                         name=f"{wid}_value",
                         type="number",
                         step="0.001",
-                        cls="border rounded px-2 py-1 text-sm",
+                        cls="text-sm",
                     )
                 )
             edit_cols += [
@@ -823,13 +825,13 @@ def make_config_update_time_windows_windows_form(
                     value=win.get("date") or "",
                     name=f"{wid}_date",
                     placeholder=tr("YYYY-MM-DD"),
-                    cls="border rounded px-2 py-1 text-sm",
+                    cls="text-sm",
                 ),
                 Input(
                     value=win.get("locale") or "",
                     name=f"{wid}_locale",
                     placeholder=tr("e.g. de"),
-                    cls="border rounded px-2 py-1 text-sm",
+                    cls="text-sm",
                 ),
             ]
 
@@ -868,17 +870,17 @@ def make_config_update_time_windows_windows_form(
             Input(
                 placeholder=tr("e.g. 08:00 Europe/Berlin"),
                 name=f"{add_wid}_start_time",
-                cls="border rounded px-2 py-1 text-sm",
+                cls="text-sm",
             ),
             Input(
                 placeholder=tr("e.g. 8 hours"),
                 name=f"{add_wid}_duration",
-                cls="border rounded px-2 py-1 text-sm",
+                cls="text-sm",
             ),
             Input(
                 placeholder=tr("e.g. 06:00 (optional)"),
                 name=f"{add_wid}_end_time",
-                cls="border rounded px-2 py-1 text-sm",
+                cls="text-sm",
             ),
         ]
         if value_description is not None:
@@ -891,7 +893,7 @@ def make_config_update_time_windows_windows_form(
                     name=f"{add_wid}_value",
                     type="number",
                     step="0.001",
-                    cls="border rounded px-2 py-1 text-sm",
+                    cls="text-sm",
                 )
             )
         header_cols += [
@@ -906,12 +908,12 @@ def make_config_update_time_windows_windows_form(
             Input(
                 placeholder=tr("e.g. 2025-12-24"),
                 name=f"{add_wid}_date",
-                cls="border rounded px-2 py-1 text-sm",
+                cls="text-sm",
             ),
             Input(
                 placeholder=tr("e.g. de"),
                 name=f"{add_wid}_locale",
-                cls="border rounded px-2 py-1 text-sm",
+                cls="text-sm",
             ),
         ]
 

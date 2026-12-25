@@ -8,9 +8,10 @@ import json
 import re
 from typing import Any, Optional, Union
 
-from fasthtml.common import Select
 from loguru import logger
-from monsterui.franken import (  # Select, TODO: Select from FrankenUI does not work - using Select from FastHTML instead
+
+from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
+from aeoz.applications.aeozdash.components.html import (
     H3,
     Card,
     Details,
@@ -21,11 +22,10 @@ from monsterui.franken import (  # Select, TODO: Select from FrankenUI does not 
     Input,
     Options,
     P,
+    Select,
     Summary,
     UkIcon,
 )
-
-from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
 from aeoz.applications.aeozdash.components.widgets import ConfigButton, Error, Success
 from aeoz.applications.aeozdash.context import export_import_directory, request_url_for
 from aeoz.applications.aeozdash.pages.adminaeozdashconfig import AdminAEOZdashConfig
@@ -383,7 +383,7 @@ def AdminConfig(
                                     *Options(*revert_to_backup_metadata_list),
                                     id="backup_metadata",
                                     name="selected_backup_metadata",  # Name of hidden input field with selected value
-                                    cls="border rounded px-3 py-2 mr-2",
+                                    cls="w-auto mr-2",
                                     placeholder=tr("Select backup"),
                                 ),
                             ),
@@ -445,7 +445,7 @@ def AdminConfig(
                                     *Options(*import_from_file_names),
                                     id="import_file_name",
                                     name="selected_import_file_name",  # Name of hidden input field with selected value
-                                    cls="border rounded px-3 py-2 mr-2",
+                                    cls="w-auto mr-2",
                                     placeholder=tr("Select file"),
                                 ),
                             ),

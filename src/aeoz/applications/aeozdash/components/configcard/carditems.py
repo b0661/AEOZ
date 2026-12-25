@@ -10,8 +10,7 @@ or ``mapcard.py`` to avoid circular dependencies.
 import json
 from typing import Any, cast
 
-from monsterui.franken import Div, Input, P
-
+from aeoz.applications.aeozdash.components.html import Div, Input, P
 from aeoz.core.pydantic import BaseModel, PydanticUndefined
 
 

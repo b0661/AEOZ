@@ -23,17 +23,26 @@ from dataclasses import dataclass
 from typing import Any, Optional
 
 import requests
-from fasthtml.common import A, Button, Div, Form, Input, Label, Option, Select
-from monsterui.franken import (
-    H3,
-    Card,
-    DivHStacked,
-    DivLAligned,
-    P,
-    UkIcon,
-)
 
 from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
+from aeoz.applications.aeozdash.components.html import (
+    H3,
+    A,
+    Button,
+    ButtonT,
+    Card,
+    Div,
+    DivHStacked,
+    DivLAligned,
+    Form,
+    FormLabel,
+    HiddenInput,
+    Input,
+    Option,
+    P,
+    Select,
+    UkIcon,
+)
 from aeoz.applications.aeozdash.components.markdown import Markdown
 from aeoz.applications.aeozdash.components.widgets import (
     Badge,
@@ -1036,7 +1045,7 @@ def homeassistant_location_preview(aeoz: AeozClient) -> Div:
             Button(
                 tr("Dismiss"),
                 type="button",
-                cls="px-4 py-2 rounded border",
+                cls=ButtonT.default,
                 hx_post=request_url_for(WIZARD_PATH),
                 hx_target="#wizard-ha-preview",
                 hx_vals=json.dumps({"action": "dismiss_homeassistant_location"}),
@@ -1068,7 +1077,7 @@ def LocationSearch(locations: list[Location], status: Any, query: str = "") -> C
     return Card(
         P(tr("Search for a town or postal code. The search term is sent to Open-Meteo.")),
         Form(
-            Label(tr("Town or postal code"), fr="wizard-location-query"),
+            FormLabel(tr("Town or postal code"), fr="wizard-location-query"),
             Input(
                 id="wizard-location-query",
                 name="location_query",
@@ -1077,8 +1086,8 @@ def LocationSearch(locations: list[Location], status: Any, query: str = "") -> C
                 maxlength="120",
                 required=True,
             ),
-            Input(type="hidden", name="action", value="search_location"),
-            Button(tr("Search"), type="submit", cls="px-4 py-2 rounded border"),
+            HiddenInput(name="action", value="search_location"),
+            Button(tr("Search"), type="submit", cls=ButtonT.default),
             # FastHTML can drop multipart fields when Ingress forwards a request without a length.
             enctype="application/x-www-form-urlencoded",
             hx_post=request_url_for(WIZARD_PATH),
@@ -1106,7 +1115,7 @@ def LocationSearch(locations: list[Location], status: Any, query: str = "") -> C
             Button(
                 tr("Preview location from Home Assistant"),
                 type="button",
-                cls="px-4 py-2 rounded border",
+                cls=ButtonT.default,
                 hx_post=request_url_for(WIZARD_PATH),
                 hx_target="#wizard-ha-preview",
                 hx_disabled_elt="this",
@@ -1180,14 +1189,14 @@ def PeakpowerHelper(config_details: dict[str, dict], status: Any = None) -> Card
             )
         ),
         Form(
-            Input(value="peakpower_from_modules", type="hidden", name="action"),
-            Input(value=json.dumps(planes), type="hidden", name="shown"),
+            HiddenInput(value="peakpower_from_modules", name="action"),
+            HiddenInput(value=json.dumps(planes), name="shown"),
             DivHStacked(
                 Select(
                     *options,
                     name="plane",
                     id="wizard-peakpower-plane",
-                    cls="border rounded px-3 py-2",
+                    cls="w-auto",
                 ),
                 Input(
                     type="number",

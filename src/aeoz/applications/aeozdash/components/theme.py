@@ -12,10 +12,14 @@ import json
 from typing import Any
 from urllib.parse import quote
 
-from fasthtml.common import Meta, NotStr, Script, Style
-from fasthtml.core import def_htmx_cfg
-from monsterui.core import scrollspy_style
-
+from aeoz.applications.aeozdash.components.html import (
+    Meta,
+    NotStr,
+    Script,
+    Style,
+    def_htmx_cfg,
+    scrollspy_style,
+)
 from aeoz.applications.aeozdash.context import ASSETS_DIRECTORY
 
 #: Name of the Franken UI theme class that carries the AEOZdash palette.

@@ -19,21 +19,7 @@ from bokeh.models import (
 )
 from bokeh.models.renderers import GlyphRenderer
 from bokeh.plotting import figure
-from fasthtml.common import Button as FhButton
-from fasthtml.common import Form, Input, Script, Style
 from loguru import logger
-from monsterui.franken import (
-    Card,
-    CheckboxX,
-    Details,
-    Div,
-    DivLAligned,
-    FormLabel,
-    Grid,
-    P,
-    Summary,
-    UkIcon,
-)
 
 from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
 from aeoz.applications.aeozdash.aeozdashconfig import (
@@ -50,6 +36,24 @@ from aeoz.applications.aeozdash.components.bokeh import (
     Bokeh,
     bokey_apply_theme_to_plot,
     create_figure,
+)
+from aeoz.applications.aeozdash.components.html import (
+    Button,
+    ButtonT,
+    Card,
+    CheckboxX,
+    Details,
+    Div,
+    DivLAligned,
+    Form,
+    FormLabel,
+    Grid,
+    Input,
+    P,
+    Script,
+    Style,
+    Summary,
+    UkIcon,
 )
 from aeoz.applications.aeozdash.components.runlog import (
     RUN_LOG_ID,
@@ -1471,8 +1475,8 @@ def SolutionStyleMenu(col: str, is_prediction: bool, *, view: PlanView) -> Detai
     dash = solution_column_dash(col, is_prediction, view.settings)
     menu_id = f"{col}-style-menu"
 
-    def option(action: str, value: Any, content: Any, selected: bool, title: str) -> FhButton:
-        return FhButton(
+    def option(action: str, value: Any, content: Any, selected: bool, title: str) -> Button:
+        return Button(
             content,
             title=title,
             hx_post=request_url_for("/aeozdash/plan"),
@@ -1481,8 +1485,7 @@ def SolutionStyleMenu(col: str, is_prediction: bool, *, view: PlanView) -> Detai
             hx_vals=plan_hx_vals(
                 category="solution", action=action, renderer=col, **{action: str(value)}
             ),
-            cls="px-2 py-1 rounded text-xs border "
-            + ("border-current font-bold" if selected else "border-transparent opacity-70"),
+            cls=(ButtonT.primary if selected else ButtonT.ghost, ButtonT.xs),
         )
 
     def dash_sample(value: str) -> Div:
@@ -1559,10 +1562,10 @@ def AliasMenu(
                     value=alias,
                     placeholder=name,
                     maxlength=str(DEVICE_ALIAS_MAX_LEN),
-                    cls="uk-input h-7 px-2 text-xs w-full",
+                    cls="h-7 px-2 text-xs w-full",
                 ),
                 DivLAligned(
-                    FhButton(
+                    Button(
                         tr("Remove"),
                         type="button",
                         hx_post=request_url_for("/aeozdash/plan"),
@@ -1570,10 +1573,9 @@ def AliasMenu(
                         hx_swap="innerHTML",
                         # An empty alias removes it; it replaces the alias of the form.
                         hx_vals=plan_hx_vals(close=menu_id, **vals, alias=""),
-                        cls="text-xs underline opacity-70 hover:opacity-100"
-                        + ("" if alias else " invisible"),
+                        cls=(ButtonT.link, ButtonT.sm, "" if alias else "invisible"),
                     ),
-                    FhButton(tr("Save"), type="submit", cls="uk-btn uk-btn-primary uk-btn-sm"),
+                    Button(tr("Save"), type="submit", cls=(ButtonT.primary, ButtonT.sm)),
                     cls="justify-between",
                 ),
                 hx_post=request_url_for("/aeozdash/plan"),
@@ -1675,14 +1677,14 @@ def SolutionColumnRow(
             cls="h-6 w-8 shrink-0 cursor-pointer border-0 bg-transparent p-0",
         ),
         SolutionStyleMenu(col, is_prediction, view=view),
-        FhButton(
+        Button(
             UkIcon(icon="refresh-ccw", height=14, width=14),
             title=tr("Reset color to default"),
             hx_post=request_url_for("/aeozdash/plan"),
             hx_target="#page-content",
             hx_swap="innerHTML",
             hx_vals=plan_hx_vals(category="solution", action="reset", renderer=col),
-            cls="shrink-0 opacity-60 hover:opacity-100" + ("" if is_user_color else " invisible"),
+            cls=(ButtonT.ghost, ButtonT.icon, "shrink-0", "" if is_user_color else "invisible"),
         ),
         cls="flex items-center gap-2",
     )

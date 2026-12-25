@@ -200,7 +200,7 @@ Parent application changes are ported directly to the corresponding AEOZ applica
 | `server/eos.py` | `applications/aeoz/` |
 | `server/rest/<module>.py` | assess and adapt under `applications/aeoz/` or shared modules where appropriate |
 | `server/eosdash.py` | `applications/aeozdash/` |
-| `server/dash/<module>.py` | by role (ADR 0024): a page under `applications/aeozdash/pages/`, a component under `applications/aeozdash/components/`, the configuration edit card under `applications/aeozdash/components/configcard/` (`AEOZDASH_SUBPACKAGES` in `scripts/port_parent_patch.py`); the parent's `components.py` has no single home (`no-home`): adapt its changes in `components/widgets.py`, `components/page.py` or `components/configcard/forms.py`, and make its imports name that module; other modules assess and adapt under `applications/aeozdash/` or shared modules where appropriate |
+| `server/dash/<module>.py` | by role (ADR 0024): a page under `applications/aeozdash/pages/`, a component under `applications/aeozdash/components/`, the configuration edit card under `applications/aeozdash/components/configcard/` (`AEOZDASH_SUBPACKAGES` in `scripts/port_parent_patch.py`); the parent's `components.py` has no single home (`no-home`): adapt its changes in `components/widgets.py`, `components/page.py` or `components/configcard/forms.py`, and make its imports name that module; other modules assess and adapt under `applications/aeozdash/` or shared modules where appropriate; rewrite `fasthtml` and `monsterui` imports to `applications/aeozdash/components/html.py` (ADR 0025) |
 
 Map by responsibility, not filename alone. A module may need to be split, combined, renamed or redesigned when adapting functionality for an AEOZ application.
 

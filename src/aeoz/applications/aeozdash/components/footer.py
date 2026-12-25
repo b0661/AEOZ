@@ -1,11 +1,10 @@
 from typing import Any, Optional
 from urllib.parse import urlunsplit
 
-from fasthtml.common import Span
 from loguru import logger
-from monsterui.franken import A, DivFullySpaced, P
 
 from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
+from aeoz.applications.aeozdash.components.html import A, DivFullySpaced, P, Span
 from aeoz.applications.aeozdash.translation import tr
 from aeoz.core.version import __version__
 

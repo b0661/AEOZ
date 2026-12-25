@@ -96,6 +96,7 @@ overlap.
 | Skill | Load when |
 |---|---|
 | `ai/skills/libraries/fastapi/SKILL.md` | Working with FastAPI APIs, Pydantic models, dependencies, streaming responses including Server-Sent Events (SSE), and serving frontend apps. |
+| `ai/skills/libraries/monsterui/SKILL.md` | Building or restyling AEOZdash pages and components; looking up a MonsterUI tag, class or `ButtonT` style. |
 
 ### Engineering skills
 

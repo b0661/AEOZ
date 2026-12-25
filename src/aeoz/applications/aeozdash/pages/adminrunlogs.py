@@ -20,11 +20,31 @@ from typing import Any, Optional
 from urllib.parse import urlencode
 from uuid import UUID
 
-from fasthtml.common import A, Button, Form, Input, Pre, Table, Tbody, Td, Th, Thead, Tr
 from loguru import logger
-from monsterui.franken import Card, Details, Div, DivHStacked, P, Summary, UkIcon
 
 from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
+from aeoz.applications.aeozdash.components.html import (
+    Button,
+    ButtonLink,
+    ButtonT,
+    Card,
+    Details,
+    Div,
+    DivHStacked,
+    Form,
+    HiddenInput,
+    Input,
+    P,
+    Pre,
+    Summary,
+    Table,
+    Tbody,
+    Td,
+    Th,
+    Thead,
+    Tr,
+    UkIcon,
+)
 from aeoz.applications.aeozdash.components.runlog import (
     RUN_LOG_ROUTE,
     RunLogCard,
@@ -162,7 +182,7 @@ def _action_button(label: str, action: str, run_id: UUID) -> Button:
         label,
         type="button",
         hx_vals=json.dumps({"action": action, "run_id": str(run_id)}),
-        cls="uk-btn uk-btn-default uk-btn-small",
+        cls=(ButtonT.default, ButtonT.sm),
         **_hx(),
     )
 
@@ -178,11 +198,11 @@ def _row(summary: RunLogSummary, timezone: str) -> Tr:
         Td(
             Div(
                 _action_button(tr("View"), "view", summary.run_id),
-                A(
+                ButtonLink(
                     tr("Download"),
                     href=request_url_for(f"{RUN_LOG_ROUTE}/{summary.run_id}.json"),
                     download=run_log_file_name(summary.run_id),
-                    cls="uk-btn uk-btn-default uk-btn-small",
+                    cls=(ButtonT.default, ButtonT.sm),
                 ),
                 _action_button(tr("Share"), "share", summary.run_id),
                 cls="flex flex-wrap gap-2",
@@ -215,14 +235,15 @@ def _list(summaries: list[RunLogSummary], timezone: str) -> Any:
 
 def _upload_form() -> Form:
     return Form(
-        Input(type="hidden", name="action", value="upload"),
+        HiddenInput(name="action", value="upload"),
         Input(
             type="file",
             name="file",
             accept=".json,application/json",
             aria_label=tr("Run log file"),
+            cls="w-auto",
         ),
-        Button(tr("Upload and view"), type="submit", cls="uk-btn uk-btn-default"),
+        Button(tr("Upload and view"), type="submit", cls=ButtonT.default),
         hx_encoding="multipart/form-data",
         cls="flex flex-wrap items-center gap-3",
         **_hx(),
@@ -252,12 +273,12 @@ def ShareReview(log: RunLog, content: bytes) -> Div:
         ),
         Pre(text, cls="text-xs overflow-x-auto max-h-96"),
         Div(
-            A(
+            ButtonLink(
                 tr("Open GitHub issue"),
                 href=url,
                 target="_blank",
                 rel="noopener noreferrer",
-                cls="uk-btn uk-btn-primary",
+                cls=ButtonT.primary,
             ),
             P(hint, cls="text-xs opacity-70"),
             cls="flex flex-wrap items-center gap-2",

@@ -5,9 +5,11 @@ from collections.abc import Callable
 
 import pytest
 from bs4 import BeautifulSoup
-from fasthtml.common import to_xml
+from fasthtml.common import FT, to_xml
+from monsterui import franken
 from monsterui.franken import Grid
 
+from aeoz.applications.aeozdash.components import html
 from aeoz.applications.aeozdash.components.configcard.forms import (
     ConfigCard,
     UpdateError,
@@ -87,6 +89,32 @@ class TestConfigCard:
         field = page.select_one("#test-setting-update-form input[type='text']")
         assert field is not None
         assert field["value"] == rejected
+
+
+class TestHtmlTags:
+    """The tags of components.html where MonsterUI's own do not work for AEOZdash (ADR 0025)."""
+
+    @pytest.mark.parametrize(
+        ("tag", "monsterui", "expected"),
+        [
+            # MonsterUI's Select is a <uk-select> with a hidden native select.
+            (html.Select(name="n"), franken.Select(name="n"), '<select name="n" class="uk-select'),
+            # MonsterUI's Input shows a hidden field: uk-input is display: inline-block.
+            (
+                html.HiddenInput(name="n"),
+                franken.Input(type="hidden", name="n"),
+                '<input type="hidden" name="n">',
+            ),
+            # MonsterUI's Script and Style escape the code.
+            (html.Script("a => a && b"), franken.Script("a => a && b"), "a => a && b"),
+            (html.Style("a > b {}"), franken.Style("a > b {}"), "a > b {}"),
+        ],
+    )
+    def test_tag_renders_what_monsterui_does_not(
+        self, tag: FT, monsterui: FT, expected: str
+    ) -> None:
+        assert expected in to_xml(tag)
+        assert expected not in to_xml(monsterui)
 
 
 class TestStatusMessages:

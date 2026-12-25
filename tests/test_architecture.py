@@ -41,6 +41,12 @@ It parses the functions of AEOZdash and checks:
   state from the request or the visitor's view (ADR 0020). ``AEOZDASH_STATE_ALLOWED``
   lists the state that is the same for every visitor, with the reason.
 
+It parses the imports of AEOZdash and checks:
+
+- ``aeozdash-html-import``: only ``aeoz.applications.aeozdash.components.html``
+  imports FastHTML and MonsterUI (``HTML_PACKAGES``); every other AEOZdash module
+  imports its tags from there (ADR 0025).
+
 It parses the calls of ``src/aeoz`` and checks:
 
 - ``host-timezone``: no function takes the host's time zone, by
@@ -567,6 +573,23 @@ def _check_aeozdash_state(module: str, path: Path) -> Iterator[Violation]:
             yield Violation("aeozdash-state", module, name)
 
 
+# FastHTML and MonsterUI, imported in AEOZdash only by its HTML tag module (ADR 0025).
+HTML_PACKAGES: tuple[str, ...] = ("fasthtml", "monsterui")
+AEOZDASH_HTML_MODULE = f"{AEOZDASH_PACKAGE}.components.html"
+
+
+def _check_html_import(module: str, imported: str) -> Iterator[Violation]:
+    """AEOZdash imports FastHTML and MonsterUI only through its HTML tag module (ADR 0025)."""
+    source, _, name = imported.partition(":")
+    if (
+        not name
+        and _within(module, AEOZDASH_PACKAGE)
+        and module != AEOZDASH_HTML_MODULE
+        and _within_any(source, HTML_PACKAGES)
+    ):
+        yield Violation("aeozdash-html-import", module, source)
+
+
 HOST_TIMEZONE_EXEMPT = "aeoz.utils.datetimeutil"
 
 
@@ -683,6 +706,7 @@ def collect_violations() -> frozenset[Violation]:
         for imported in _imports(path, module):
             violations.update(_check(module, imported, OPTIMIZERS))
             violations.update(_check_pydantic_import(module, imported))
+            violations.update(_check_html_import(module, imported))
         violations.update(_check_aeozdash_state(module, path))
         violations.update(_check_host_timezone(module, path))
     for path in sorted(TESTS_DIR.rglob("*.py")):
@@ -1642,6 +1666,31 @@ class TestPydanticImport:
         path = tmp_path / "module.py"
         _write(path, source)
         assert [v for i in _imports(path, module) for v in _check_pydantic_import(module, i)] == []
+
+
+class TestAeozdashHtmlImport:
+    """AEOZdash imports its HTML tags only from components.html (ADR 0025)."""
+
+    @pytest.mark.parametrize(
+        ("module", "source", "violations"),
+        [
+            (f"{AEOZDASH_PACKAGE}.pages.plan", "from fasthtml.common import Form\n", 1),
+            (f"{AEOZDASH_PACKAGE}.main", "from monsterui.core import FastHTML\n", 1),
+            (f"{AEOZDASH_PACKAGE}.components.theme", "import fasthtml.core\n", 1),
+            (AEOZDASH_HTML_MODULE, "from monsterui.franken import Card\n", 0),
+            (f"{AEOZDASH_PACKAGE}.pages.plan", f"from {AEOZDASH_HTML_MODULE} import Card\n", 0),
+            # Outside AEOZdash, and a package whose name only starts with "fasthtml".
+            ("tests.test_aeozdashtheme", "from fasthtml.common import to_xml\n", 0),
+            (f"{AEOZDASH_PACKAGE}.main", "import fasthtmlx\n", 0),
+        ],
+    )
+    def test_checks_imports(
+        self, tmp_path: Path, module: str, source: str, violations: int
+    ) -> None:
+        path = tmp_path / "module.py"
+        _write(path, source)
+        found = [v for i in _imports(path, module) for v in _check_html_import(module, i)]
+        assert [v.rule for v in found] == ["aeozdash-html-import"] * violations
 
 
 class TestAeozdashState:

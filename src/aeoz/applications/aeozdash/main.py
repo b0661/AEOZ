@@ -10,13 +10,17 @@ from uuid import UUID
 
 import psutil
 import uvicorn
-from fasthtml.common import Base, Div, FileResponse, JSONResponse, Script, to_xml
 from loguru import logger
-from monsterui.core import FastHTML
 from starlette.datastructures import UploadFile
 from starlette.middleware import Middleware
 from starlette.requests import Request
-from starlette.responses import HTMLResponse, RedirectResponse, Response
+from starlette.responses import (
+    FileResponse,
+    HTMLResponse,
+    JSONResponse,
+    RedirectResponse,
+    Response,
+)
 from starlette.routing import Route
 
 from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
@@ -30,6 +34,13 @@ from aeoz.applications.aeozdash.aeozdashconfig import (
 # helpers
 from aeoz.applications.aeozdash.components.bokeh import BokehJS
 from aeoz.applications.aeozdash.components.footer import Footer
+from aeoz.applications.aeozdash.components.html import (
+    Base,
+    Div,
+    FastHTML,
+    Script,
+    to_xml,
+)
 from aeoz.applications.aeozdash.components.page import DashboardPageLoader, Page
 from aeoz.applications.aeozdash.components.runlog import (
     RUN_LOG_ROUTE,

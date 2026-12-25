@@ -167,9 +167,11 @@ test-ci:
 	$(PYTEST) --finalize --check-config-side-effect -m docker -vs
 
 # Target to check the pull request body an agent wrote to .scratch/<branch>/pr.md, as the
-# ai-self-review CI job does, against the local commits PR_BASE..HEAD. The script uses only the
-# standard library, so it runs without the project environment, like in CI.
-PR_BRANCH ?= $(shell git branch --show-current)
+# ai-self-review CI job does, against the local commits PR_BASE..PR_HEAD. PR_HEAD=<branch> checks
+# another branch than the checked out one, without a checkout. The script uses only the standard
+# library, so it runs without the project environment, like in CI.
+PR_HEAD ?= HEAD
+PR_BRANCH ?= $(if $(filter-out HEAD,$(PR_HEAD)),$(PR_HEAD),$(shell git branch --show-current))
 PR_BASE ?= origin/main
 # The checkout that holds .git; a git worktree shares its .scratch/ when it has none of its own.
 MAIN_CHECKOUT = $(dir $(shell git rev-parse --path-format=absolute --git-common-dir))
@@ -177,7 +179,7 @@ PR_BODY ?= $(firstword $(wildcard .scratch/$(PR_BRANCH)/pr.md \
 	$(MAIN_CHECKOUT).scratch/$(PR_BRANCH)/pr.md) .scratch/$(PR_BRANCH)/pr.md)
 check-pr-body:
 	$(UV_PYTHON) scripts/check_pr_self_review.py --body-file $(PR_BODY) \
-		--git-base $(PR_BASE)
+		--git-base $(PR_BASE) --git-head $(PR_HEAD)
 
 # Target to run the AEOZdash browser tests in headless Chromium.
 # The browser is installed for the user (~/.cache/ms-playwright), not in the virtual environment.

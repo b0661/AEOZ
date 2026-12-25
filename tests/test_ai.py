@@ -689,6 +689,18 @@ class TestPrSelfReviewCheck:
         ]
         assert re.fullmatch(r"[0-9a-f]{40}", head_sha)
 
+        # Another head than the checked out one: the commits up to it, and its SHA.
+        human_sha = subprocess.run(
+            ["git", "rev-parse", "HEAD~1"],
+            cwd=tmp_path,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=True,
+        ).stdout.strip()
+        messages, sha = self_review_check.read_git_commits(base, cwd=tmp_path, head=human_sha)
+        assert ([m.strip() for m in messages], sha) == ([self.HUMAN_COMMIT.strip()], human_sha)
+
     def test_main_with_git_base_checks_the_local_branch(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:

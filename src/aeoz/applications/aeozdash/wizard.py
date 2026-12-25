@@ -911,6 +911,8 @@ def set_peakpower_from_modules(aeoz: AeozClient, data: dict, view: VisitorView) 
     if error:
         return Error(str(error))
     key = f"{PV_PLANES}.{index}.peakpower"
+    # The card of the value would still show the error of an earlier change
+    view.config_update_latest.pop(key, None)
     return Success(tr("Set {key} to {value} kW.", key=key, value=peakpower))
 
 

@@ -652,11 +652,16 @@ class TestPeakpowerHelper:
             "module_power": "500",
         }
 
-    def test_the_plane_shown_is_changed(self, eos, dashboard, application) -> None:
+    def test_the_plane_shown_is_changed(self, eos, dashboard, application, update) -> None:
+        # The error of a value typed into the card before is outdated then
+        rejected = update({"key": "pvforecast.planes.1.peakpower", "value": "abc"})
+        assert "Can not set pvforecast.planes.1.peakpower" in rejected["error"]
+
         html = self.page(application, dashboard, self.form(application, dashboard, 1))
 
         assert planes(eos) == [PLANE_A, {**PLANE_B, "peakpower": 1.5}]
         assert "Set pvforecast.planes.1.peakpower to 1.5 kW." in html
+        assert "Can not set pvforecast.planes.1.peakpower" not in html
 
     def test_a_plane_added_elsewhere_is_kept(self, eos, dashboard, application) -> None:
         data = self.form(application, dashboard, 1)

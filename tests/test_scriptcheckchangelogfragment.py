@@ -25,6 +25,22 @@ def test_needs_fragment(paths: list[str], expected: bool) -> None:
     assert _check.needs_fragment(paths) is expected
 
 
+@pytest.mark.parametrize(
+    ("added", "branch", "expected"),
+    [
+        (["changelog.d/config-startup.fix.md"], "fix/config-startup", []),
+        (["changelog.d/config-startup-log.fix.md"], "fix/config-startup", []),
+        (["changelog.d/prepare.fix.md"], "fix/config-startup", ["changelog.d/prepare.fix.md"]),
+        (["changelog.d/parent-main.sync.md", "changelog.d/README.md"], "feat/sync", []),
+        (["changelog.d/prepare.fix.md"], "", []),
+    ],
+    ids=["branch-name", "extended-name", "other-name", "sync-and-readme", "unknown-branch"],
+)
+def test_misnamed_fragments(added: list[str], branch: str, expected: list[str]) -> None:
+    """A new fragment starts with the branch name without its type prefix."""
+    assert _check.misnamed_fragments(added, branch) == expected
+
+
 def test_main_warns_as_a_github_annotation(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

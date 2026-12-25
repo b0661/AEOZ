@@ -90,7 +90,9 @@ def files_to_check(run: Runner, amend: bool) -> list[str]:
     """
     files = set(_lines(run(["git", "diff", "--cached", "--name-only", "--diff-filter=d"])))
     if amend:
-        files.update(_lines(run(["git", "diff-tree", "--no-commit-id", "--name-only", "-r", "HEAD"])))
+        files.update(
+            _lines(run(["git", "diff-tree", "--no-commit-id", "--name-only", "-r", "HEAD"]))
+        )
     return sorted(path for path in files if Path(path).exists())
 
 

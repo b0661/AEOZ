@@ -368,7 +368,9 @@ def main(argv: Optional[list[str]] = None) -> int:
     args = parser.parse_args(argv)
 
     failed = {name: smoke(APPLICATIONS[name], args.python) for name in args.app}
-    summary = ", ".join(f"{APPLICATIONS[name].name} {count} failed" for name, count in failed.items())
+    summary = ", ".join(
+        f"{APPLICATIONS[name].name} {count} failed" for name, count in failed.items()
+    )
     print(f"SUMMARY: {summary}")
     return 1 if any(failed.values()) else 0
 

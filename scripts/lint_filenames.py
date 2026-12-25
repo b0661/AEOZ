@@ -75,6 +75,7 @@ from typing import Any
 DEFAULT_MAX_FILENAME_LENGTH = 64
 PYTHON_EXTENSION = ".py"
 
+
 def _glob_to_regex(pattern: str) -> re.Pattern[str]:
     """Compile a repository-relative glob into a regular expression.
 
@@ -108,6 +109,7 @@ def _glob_to_regex(pattern: str) -> re.Pattern[str]:
 
     return re.compile("^" + "".join(parts) + "$")
 
+
 def _matches_any(path: str, patterns: list[str]) -> bool:
     """Check whether a path matches at least one glob pattern.
 
@@ -119,6 +121,7 @@ def _matches_any(path: str, patterns: list[str]) -> bool:
         True if at least one pattern matches.
     """
     return any(_glob_to_regex(pattern).fullmatch(path) for pattern in patterns)
+
 
 def _is_excluded(path: str, patterns: list[str]) -> bool:
     """Check whether a file or directory is excluded.
@@ -141,9 +144,7 @@ def _is_excluded(path: str, patterns: list[str]) -> bool:
         # An exclusion such as "docs/generated/**" should also match
         # the directory "docs/generated" so that it can be pruned.
         prefix = normalized_pattern.removesuffix("/**").rstrip("/")
-        if prefix and (
-            normalized == prefix or normalized.startswith(prefix + "/")
-        ):
+        if prefix and (normalized == prefix or normalized.startswith(prefix + "/")):
             return True
 
     return False
@@ -221,7 +222,7 @@ def _suggest_filename(
     if strategy == "test_prefix_alnum":
         prefix = "test_"
         if stem.startswith(prefix):
-            stem = stem[len(prefix):]
+            stem = stem[len(prefix) :]
 
         normalized = _normalize_alphanumeric(stem) or "module"
         available = max_length - len(prefix) - len(extension)
@@ -234,7 +235,7 @@ def _suggest_filename(
     elif strategy == "single_test_prefix_alnum":
         prefix = "single_test_"
         if stem.startswith(prefix):
-            stem = stem[len(prefix):]
+            stem = stem[len(prefix) :]
 
         normalized = _normalize_alphanumeric(stem) or "module"
         available = max_length - len(prefix) - len(extension)
@@ -299,9 +300,7 @@ def _load_config(config_path: Path) -> dict[str, Any]:
     if not isinstance(config, dict):
         raise ValueError("Missing [tool.eos-filename-linter] configuration.")
 
-    global_limit = config.get(
-        "max_filename_length", DEFAULT_MAX_FILENAME_LENGTH
-    )
+    global_limit = config.get("max_filename_length", DEFAULT_MAX_FILENAME_LENGTH)
     if type(global_limit) is not int or global_limit < 1:
         raise ValueError("max_filename_length must be a positive integer.")
 
@@ -329,8 +328,10 @@ def _load_config(config_path: Path) -> dict[str, Any]:
         seen_names.add(name)
 
         paths = rule.get("paths")
-        if not isinstance(paths, list) or not paths or not all(
-            isinstance(item, str) and item for item in paths
+        if (
+            not isinstance(paths, list)
+            or not paths
+            or not all(isinstance(item, str) and item for item in paths)
         ):
             raise ValueError(f"Rule {name!r} requires non-empty path patterns.")
 
@@ -351,9 +352,7 @@ def _load_config(config_path: Path) -> dict[str, Any]:
 
         limit = rule.get("max_filename_length", global_limit)
         if type(limit) is not int or limit < 1:
-            raise ValueError(
-                f"Rule {name!r}: max_filename_length must be a positive integer."
-            )
+            raise ValueError(f"Rule {name!r}: max_filename_length must be a positive integer.")
 
         suggestion = rule.get("suggestion")
         valid_suggestions = {
@@ -371,6 +370,7 @@ def _load_config(config_path: Path) -> dict[str, Any]:
             )
 
     return config
+
 
 def _relative_path(path: str, root: Path) -> str | None:
     """Resolve a path to a repository-relative POSIX path.
@@ -390,9 +390,8 @@ def _relative_path(path: str, root: Path) -> str | None:
     except ValueError:
         return None
 
-def _find_rule(
-    relative_path: str, rules: list[dict[str, Any]]
-) -> dict[str, Any] | None:
+
+def _find_rule(relative_path: str, rules: list[dict[str, Any]]) -> dict[str, Any] | None:
     """Return the first applicable rule matching a repository-relative path.
 
     A rule is applicable when its ``paths`` patterns match the path and the
@@ -416,9 +415,8 @@ def _find_rule(
         return rule
     return None
 
-def _iter_repository_files(
-    root: Path, config: dict[str, Any]
-) -> list[str]:
+
+def _iter_repository_files(root: Path, config: dict[str, Any]) -> list[str]:
     """Find repository files while pruning excluded directories.
 
     Args:
@@ -441,9 +439,7 @@ def _iter_repository_files(
         directory_names[:] = [
             name
             for name in directory_names
-            if not _is_excluded(
-                f"{relative_dir}/{name}".lstrip("/"), global_excludes
-            )
+            if not _is_excluded(f"{relative_dir}/{name}".lstrip("/"), global_excludes)
         ]
 
         for filename in filenames:
@@ -454,6 +450,7 @@ def _iter_repository_files(
                 paths.append(relative_path)
 
     return paths
+
 
 def lint_paths(
     paths: list[str],
@@ -471,9 +468,7 @@ def lint_paths(
         The number of violations found.
     """
     global_excludes = config.get("exclude", [])
-    global_limit = config.get(
-        "max_filename_length", DEFAULT_MAX_FILENAME_LENGTH
-    )
+    global_limit = config.get("max_filename_length", DEFAULT_MAX_FILENAME_LENGTH)
     rules = config["rules"]
     violations = 0
 
@@ -512,10 +507,7 @@ def lint_paths(
             print(f"  Expected pattern: {rule['pattern']}")
 
         if too_long:
-            print(
-                f"  ERROR: Filename is {len(filename)} characters long; "
-                f"maximum is {max_length}."
-            )
+            print(f"  ERROR: Filename is {len(filename)} characters long; maximum is {max_length}.")
 
         if suggestion is not None:
             print(f"  Suggested name:   {suggestion}")
@@ -526,6 +518,7 @@ def lint_paths(
 
     return violations
 
+
 def main(argv: list[str] | None = None) -> int:
     """Run the filename linter command-line interface.
 
@@ -535,9 +528,7 @@ def main(argv: list[str] | None = None) -> int:
     Returns:
         Exit status: 0 for success, 1 for violations, or 2 for errors.
     """
-    parser = argparse.ArgumentParser(
-        description="Lint filenames using AEOZ naming conventions."
-    )
+    parser = argparse.ArgumentParser(description="Lint filenames using AEOZ naming conventions.")
     parser.add_argument(
         "--config",
         type=Path,
@@ -563,6 +554,7 @@ def main(argv: list[str] | None = None) -> int:
 
     print("Filename lint passed.")
     return 0
+
 
 if __name__ == "__main__":
     sys.exit(main())

@@ -38,21 +38,22 @@ def generate_openapi() -> dict:
     ConfigEOS._force_documentation_mode = True
     try:
         # Make minimal config to make the generation reproducable
-        config_eos = get_config(init={
+        config_eos = get_config(
+            init={
                 "with_init_settings": True,
                 "with_env_settings": False,
                 "with_dotenv_settings": False,
                 "with_file_settings": False,
                 "with_file_secret_settings": False,
-            })
+            }
+        )
 
         openapi_spec = app.openapi()
     finally:
         ConfigEOS._force_documentation_mode = force_documentation_mode
 
     config_schema = (
-        openapi_spec
-        .get("components", {})
+        openapi_spec.get("components", {})
         .get("schemas", {})
         .get("ConfigEOS", {})
         .get("properties", {})
@@ -61,12 +62,14 @@ def generate_openapi() -> dict:
     # ---- General settings ----
     general = config_schema.get("general", {}).get("default")
     if general:
-        general.update({
-            "config_file_path": "/home/user/.config/AEOZ/EOS.config.json",
-            "config_folder_path": "/home/user/.config/AEOZ",
-            "data_folder_path": "/home/user/.local/share/AEOZ",
-            "data_output_path": "/home/user/.local/share/AEOZ/output",
-        })
+        general.update(
+            {
+                "config_file_path": "/home/user/.config/AEOZ/EOS.config.json",
+                "config_folder_path": "/home/user/.config/AEOZ",
+                "data_folder_path": "/home/user/.local/share/AEOZ",
+                "data_output_path": "/home/user/.local/share/AEOZ/output",
+            }
+        )
 
     # ---- Logging settings ----
     logging_cfg = config_schema.get("logging", {}).get("default")

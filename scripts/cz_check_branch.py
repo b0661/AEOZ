@@ -32,7 +32,11 @@ def find_cz() -> list[str]:
 
     # Check each candidate for Commitizen binary
     for base in candidates:
-        cz_path = base / ("Scripts" if os.name == "nt" else "bin") / ("cz.exe" if os.name == "nt" else "cz")
+        cz_path = (
+            base
+            / ("Scripts" if os.name == "nt" else "bin")
+            / ("cz.exe" if os.name == "nt" else "cz")
+        )
         if cz_path.exists():
             return [str(cz_path)]
 
@@ -50,7 +54,9 @@ def find_cz() -> list[str]:
 def main():
     # Get current branch name
     try:
-        branch = subprocess.check_output(["git", "rev-parse", "--abbrev-ref", "HEAD"], text=True).strip()
+        branch = subprocess.check_output(
+            ["git", "rev-parse", "--abbrev-ref", "HEAD"], text=True
+        ).strip()
     except subprocess.CalledProcessError:
         print("❌ Could not determine current branch name.")
         return 1

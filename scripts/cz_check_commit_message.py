@@ -37,7 +37,11 @@ def find_cz() -> list[str]:
 
     # Check each candidate for Commitizen binary
     for base in candidates:
-        cz_path = base / ("Scripts" if os.name == "nt" else "bin") / ("cz.exe" if os.name == "nt" else "cz")
+        cz_path = (
+            base
+            / ("Scripts" if os.name == "nt" else "bin")
+            / ("cz.exe" if os.name == "nt" else "cz")
+        )
         if cz_path.exists():
             return [str(cz_path)]
 
@@ -62,7 +66,9 @@ def main():
     if not commit_msg_file:
         msg = os.getenv("GIT_COMMIT_MSG") or ""
         if not msg:
-            print("⚠️  No commit message file or environment message found. Skipping Commitizen check.")
+            print(
+                "⚠️  No commit message file or environment message found. Skipping Commitizen check."
+            )
             return 0
         import tempfile
 
@@ -82,7 +88,7 @@ def main():
         return 1
     finally:
         # Clean up temp file if we created one
-        if 'tmp' in locals():
+        if "tmp" in locals():
             os.unlink(tmp.name)
 
 

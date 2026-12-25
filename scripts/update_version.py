@@ -31,8 +31,8 @@ SRC_DIR = PROJECT_ROOT / "src"
 sys.path.insert(0, str(SRC_DIR))
 
 DEFAULT_VERSION_FILES = [
-    PROJECT_ROOT / ".env",          # Docker compose default environment
-    PROJECT_ROOT / "config.yaml",   # Home Assistant config
+    PROJECT_ROOT / ".env",  # Docker compose default environment
+    PROJECT_ROOT / "config.yaml",  # Home Assistant config
 ]
 
 
@@ -41,40 +41,35 @@ VERSION_PATTERNS = [
     # Python: __version__ = "1.2.3"
     re.compile(
         r'(?<![A-Za-z0-9_])(__version__\s*=\s*")'
-        r'(?P<ver>\d+\.\d+\.\d+(?:[\.\+\-][0-9A-Za-z]+)?)'
+        r"(?P<ver>\d+\.\d+\.\d+(?:[\.\+\-][0-9A-Za-z]+)?)"
         r'(")'
     ),
-
     # Python: version = "1.2.3"
     re.compile(
         r'(?<![A-Za-z0-9_])(version\s*=\s*")'
-        r'(?P<ver>\d+\.\d+\.\d+(?:[\.\+\-][0-9A-Za-z]+)?)'
+        r"(?P<ver>\d+\.\d+\.\d+(?:[\.\+\-][0-9A-Za-z]+)?)"
         r'(")'
     ),
-
     # JSON: "version": "1.2.3"
     re.compile(
         r'(?<![A-Za-z0-9_])("version"\s*:\s*")'
-        r'(?P<ver>\d+\.\d+\.\d+(?:[\.\+\-][0-9A-Za-z]+)?)'
+        r"(?P<ver>\d+\.\d+\.\d+(?:[\.\+\-][0-9A-Za-z]+)?)"
         r'(")'
     ),
-
     # Makefile-style: VERSION ?= 1.2.3
     re.compile(
-        r'(?<![A-Za-z0-9_])(VERSION\s*\?=\s*)'
-        r'(?P<ver>\d+\.\d+\.\d+(?:[\.\+\-][0-9A-Za-z]+)?)'
+        r"(?<![A-Za-z0-9_])(VERSION\s*\?=\s*)"
+        r"(?P<ver>\d+\.\d+\.\d+(?:[\.\+\-][0-9A-Za-z]+)?)"
     ),
-
     # Environment-style: VERSION = 1.2.3
     re.compile(
-        r'(?<![A-Za-z0-9_])(VERSION\s*\=\s*)'
-        r'(?P<ver>\d+\.\d+\.\d+(?:[\.\+\-][0-9A-Za-z]+)?)'
+        r"(?<![A-Za-z0-9_])(VERSION\s*\=\s*)"
+        r"(?P<ver>\d+\.\d+\.\d+(?:[\.\+\-][0-9A-Za-z]+)?)"
     ),
-
     # YAML: version: "1.2.3"
     re.compile(
         r'(?m)^(version\s*:\s*["\']?)'
-        r'(?P<ver>\d+\.\d+\.\d+(?:[\.\+\-][0-9A-Za-z]+)?)'
+        r"(?P<ver>\d+\.\d+\.\d+(?:[\.\+\-][0-9A-Za-z]+)?)"
         r'(["\']?)\s*$'
     ),
 ]
@@ -90,6 +85,7 @@ def update_version_in_file(file_path: Path, new_version: str) -> bool:
     file_would_be_updated = False
 
     for pattern in VERSION_PATTERNS:
+
         def repl(match):
             nonlocal file_would_be_updated
             ver = match.group("ver")
@@ -155,7 +151,9 @@ def update_version_date_file() -> None:
 
     version_date, _ = _version_date_hash()
     if write_version_date(version_date, VERSION_DATE_FILE):
-        print(f"Updated {VERSION_DATE_FILE}: {VERSION_DATE_FILE.read_text(encoding='utf-8').strip()}")
+        print(
+            f"Updated {VERSION_DATE_FILE}: {VERSION_DATE_FILE.read_text(encoding='utf-8').strip()}"
+        )
     else:
         print(f"No change to {VERSION_DATE_FILE}")
 

@@ -103,7 +103,8 @@ jobs:
             echo "Error: bump_dev_version.py returned an empty version."
             exit 1
           fi
-          git add src/aeoz/core/version.py
+          # bump_dev_version.py also writes the dev version into the OpenAPI description.
+          git add src/aeoz/core/version.py openapi.json docs/_generated/openapi.md
           if git diff --cached --quiet; then
             echo "version.py not changed. Skipping."
           else

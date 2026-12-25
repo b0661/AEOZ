@@ -1161,9 +1161,12 @@ The configured system loss (`planes[].loss`, percent) is applied to both DC
 and AC output as a factor of `1 - loss / 100`, with the same semantics as
 `PVForecastAkkudoktorLocal`.
 Module and inverter models are selected from the CEC database by name or by
-their nominal power rating. The `EOS` automatically generates and caches
+their nominal power rating. The AEOZ application automatically generates and caches
 the required CEC databases on first use by combining the current SAM database,
-legacy PVLib entries, and the additional EMHASS models.
+legacy PVLib entries, and the additional EMHASS models. It generates them again on
+the next use after an update that changes one of these sources, so new models become
+available. If that fails, e.g. because the data folder is read-only, the AEOZ application
+logs a warning and keeps using the existing databases.
 
 The forecast ends with the weather data. If they do not cover the prediction horizon, the AEOZ
 application logs a warning, and the time behind them has no PV forecast.

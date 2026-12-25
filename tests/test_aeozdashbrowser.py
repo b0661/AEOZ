@@ -20,8 +20,11 @@ import pytest
 import requests
 from fasthtml.common import to_xml
 
-from aeoz.applications.aeozdash import components
-from aeoz.applications.aeozdash.theme import AEOZDASH_HTMX_CONFIG, inline_script
+from aeoz.applications.aeozdash.components.configcard import forms
+from aeoz.applications.aeozdash.components.theme import (
+    AEOZDASH_HTMX_CONFIG,
+    inline_script,
+)
 
 if TYPE_CHECKING:
     from playwright.sync_api import Browser, ConsoleMessage, Page, Request, Route
@@ -393,8 +396,8 @@ class TestConfigMapFormInBrowser:
         incomplete: list[tuple[str, str]],
     ) -> None:
         """An entry without key or value is not sent, a complete one is."""
-        monkeypatch.setattr(components, "request_url_for", lambda path: self.URL + path[1:])
-        factory = components.make_config_update_map_form(available, available and ["V"])
+        monkeypatch.setattr(forms, "request_url_for", lambda path: self.URL + path[1:])
+        factory = forms.make_config_update_map_form(available, available and ["V"])
         html = (
             "<html><head>"
             f"{to_xml(AEOZDASH_HTMX_CONFIG)}{to_xml(inline_script('htmx-4.0.2.min.js'))}</head>"

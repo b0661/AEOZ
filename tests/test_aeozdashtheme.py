@@ -8,8 +8,8 @@ import pytest
 from fasthtml.common import to_xml
 from fasthtml.core import def_htmx_cfg
 
-from aeoz.applications.aeozdash import theme
-from aeoz.applications.aeozdash.components import Page
+from aeoz.applications.aeozdash.components import theme
+from aeoz.applications.aeozdash.components.page import Page
 
 REPO_ROOT = Path(__file__).parent.parent
 

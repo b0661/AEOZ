@@ -46,14 +46,18 @@ from aeoz.applications.aeozdash.aeozdashsettings import (
     AEOZDASH_MODE_KEY_PREFIX,
     AEOZdashPlanSettings,
 )
-from aeoz.applications.aeozdash.bokeh import (
+from aeoz.applications.aeozdash.components.bokeh import (
     Bokeh,
     bokey_apply_theme_to_plot,
     create_figure,
 )
-from aeoz.applications.aeozdash.components import ConfigSection, Error
+from aeoz.applications.aeozdash.components.runlog import (
+    RUN_LOG_ID,
+    RunLogCard,
+    fetch_run_log,
+)
+from aeoz.applications.aeozdash.components.widgets import ConfigSection, Error
 from aeoz.applications.aeozdash.context import request_url_for
-from aeoz.applications.aeozdash.runlog import RUN_LOG_ID, RunLogCard, fetch_run_log
 from aeoz.applications.aeozdash.translation import tr
 from aeoz.config.config import SettingsEOS
 from aeoz.core.emplan import (

@@ -5,12 +5,12 @@ from bokeh.models import ColumnDataSource, LinearAxis, Range1d
 from monsterui.franken import FT, Grid, P
 
 from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
-from aeoz.applications.aeozdash.bokeh import (
+from aeoz.applications.aeozdash.components.bokeh import (
     Bokeh,
     bokey_apply_theme_to_plot,
     create_figure,
 )
-from aeoz.applications.aeozdash.components import Error
+from aeoz.applications.aeozdash.components.widgets import Error
 from aeoz.applications.aeozdash.translation import tr
 
 # bar width for 15 minutes bars (time given in millseconds)

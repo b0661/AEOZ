@@ -29,6 +29,17 @@ _Avoid_: AEOZ (alone, for the application), EOS server (for this one)
 The independent dashboard server of AEOZ that works with the AEOZ application and replaces EOSdash.
 _Avoid_: EOSdash (for this one), dash
 
+**AEOZdash page**:
+The content of one tab of AEOZdash, e.g. Plan, Configuration or Admin, built by one module in
+`aeoz.applications.aeozdash.pages` (ADR 0024).
+_Avoid_: view, screen, tab (for the module)
+
+**AEOZdash component**:
+A building block of the user interface that AEOZdash pages and other components reuse, e.g. a
+status message, the page shell or the configuration edit card, in
+`aeoz.applications.aeozdash.components` (ADR 0024).
+_Avoid_: helper, UI element
+
 **AEOZ application client**:
 The module of AEOZdash through which AEOZdash, as a client of the AEOZ application, uses the EOS
 REST API (`aeoz.applications.aeozdash.aeozclient`, ADR 0019).

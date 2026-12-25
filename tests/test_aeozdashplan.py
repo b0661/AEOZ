@@ -11,10 +11,10 @@ from bs4 import BeautifulSoup
 from fastapi.encoders import jsonable_encoder
 from fasthtml.common import to_xml
 
-from aeoz.applications.aeozdash import plan
 from aeoz.applications.aeozdash.aeozclient import AeozClient
 from aeoz.applications.aeozdash.aeozdashconfig import AEOZDASH_CONFIG
-from aeoz.applications.aeozdash.plan import AliasMenu, PlanView, column_axis
+from aeoz.applications.aeozdash.pages import plan
+from aeoz.applications.aeozdash.pages.plan import AliasMenu, PlanView, column_axis
 from aeoz.config.config import SettingsEOS
 from aeoz.core.emplan import EnergyManagementPlan, FRBCInstruction
 from aeoz.core.pydantic import PydanticDateTimeDataFrame

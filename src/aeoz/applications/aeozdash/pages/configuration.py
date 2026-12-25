@@ -22,6 +22,7 @@ from monsterui.franken import (
     CardTitle,
     Div,
     Grid,
+    Input,
     LabelCheckboxX,
     Option,
 )
@@ -31,26 +32,27 @@ from aeoz.applications.aeozdash.aeozclient import (
     AeozClientError,
     AeozConfigChanged,
 )
-from aeoz.applications.aeozdash.components import (
-    HTMX_INCLUDE,
+from aeoz.applications.aeozdash.components.configcard.forms import (
     ConfigCard,
-    ConfigSection,
-    Error,
-    Input,
     UpdateError,
     make_config_update_optional_model_form,
 )
-from aeoz.applications.aeozdash.context import request_url_for
-from aeoz.applications.aeozdash.itemscard import ConfigItemsCard
-from aeoz.applications.aeozdash.mapcard import ConfigMapCard
-from aeoz.applications.aeozdash.translation import tr
-from aeoz.applications.aeozdash.uihints import (
+from aeoz.applications.aeozdash.components.configcard.itemscard import ConfigItemsCard
+from aeoz.applications.aeozdash.components.configcard.mapcard import ConfigMapCard
+from aeoz.applications.aeozdash.components.configcard.uihints import (
     LAZY_OPTIONS_SOURCES,
     UI_HINTS,
     optional_model_rows,
     register_lazy_options_source,
     resolve_form_factory,
 )
+from aeoz.applications.aeozdash.components.widgets import (
+    HTMX_INCLUDE,
+    ConfigSection,
+    Error,
+)
+from aeoz.applications.aeozdash.context import request_url_for
+from aeoz.applications.aeozdash.translation import tr
 from aeoz.applications.aeozdash.viewstate import CONFIG_RENDERERS, VisitorView
 from aeoz.config.config import ConfigEOS
 from aeoz.config.configsecrets import is_secret_key, mask_value, redact

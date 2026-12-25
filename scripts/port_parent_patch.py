@@ -54,10 +54,29 @@ SKIPPED_PATHS: tuple[str, ...] = (
     r".*/translations/[^/]+\.json",
 )
 
+# Where AEOZdash keeps a module of parent EOSdash (``server/dash/<module>.py``): its pages in
+# ``pages/``, its components in ``components/`` and the configuration edit card in
+# ``components/configcard/`` (ADR 0024). Other modules keep the package root.
+AEOZDASH_SUBPACKAGES: dict[str, str] = {
+    **dict.fromkeys(
+        ("about", "admin", "configuration", "control", "plan", "prediction", "profile", "wizard"),
+        "pages",
+    ),
+    **dict.fromkeys(("bokeh", "footer", "markdown", "runlog", "theme"), "components"),
+    **dict.fromkeys(("carditems", "itemscard", "mapcard", "uihints"), "components.configcard"),
+}
+
 # Parent path -> AEOZ path, first match wins (the AEOZ layout of the parent-project-port
 # skill, by path; everything else is mapped by meaning).
 PATH_MAP: tuple[tuple[str, str], ...] = (
     (r"src/akkudoktoreos/server/eos\.py", "src/aeoz/applications/aeoz/main.py"),
+    *(
+        (
+            rf"src/akkudoktoreos/server/dash/({module})\.py",
+            rf"src/aeoz/applications/aeozdash/{subpackage.replace('.', '/')}/\1.py",
+        )
+        for module, subpackage in AEOZDASH_SUBPACKAGES.items()
+    ),
     (r"src/akkudoktoreos/server/dash/(.*)", r"src/aeoz/applications/aeozdash/\1"),
     (r"src/akkudoktoreos/(.*)", r"src/aeoz/\1"),
     (r"docs/akkudoktoreos/(.*)", r"docs/eos/\1"),
@@ -66,8 +85,13 @@ PATH_MAP: tuple[tuple[str, str], ...] = (
     (r"tests/test_eosdash([a-z0-9]*)\.py", r"tests/test_aeozdash\1.py"),
 )
 
-# Parent modules that AEOZ moved, as dotted names (the modules of PATH_MAP), longest first.
+# Parent modules that AEOZ moved, as dotted names (the modules of PATH_MAP), a module before the
+# package that contains it.
 MODULE_MAP: tuple[tuple[str, str], ...] = (
+    *(
+        (f"akkudoktoreos.server.dash.{module}", f"aeoz.applications.aeozdash.{subpackage}.{module}")
+        for module, subpackage in AEOZDASH_SUBPACKAGES.items()
+    ),
     ("akkudoktoreos.server.dash", "aeoz.applications.aeozdash"),
     ("akkudoktoreos.server.eos", "aeoz.applications.aeoz.main"),
 )

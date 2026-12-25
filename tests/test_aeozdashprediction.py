@@ -3,8 +3,8 @@ from unittest.mock import Mock
 import pandas as pd
 import pytest
 
-from aeoz.applications.aeozdash import prediction
 from aeoz.applications.aeozdash.aeozclient import AeozClient
+from aeoz.applications.aeozdash.pages import prediction
 
 
 class GetTransport:

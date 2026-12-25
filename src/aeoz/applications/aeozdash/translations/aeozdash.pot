@@ -7,588 +7,14 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2026-12-25 05:29+0000\n"
-"PO-Revision-Date: 2026-12-25 05:29+0000\n"
+"POT-Creation-Date: 2026-12-25 15:42+0000\n"
+"PO-Revision-Date: 2026-12-25 15:42+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.19.0\n"
-
-#: aeoz/applications/aeozdash/about.py
-#, python-brace-format
-msgid ""
-"\n"
-"\n"
-"**AEOZ** provides an adaptable Energy Optimization System (**EOS**).\n"
-"\n"
-"**AEOZ** empowers you to create optimized energy management plans tailored to your unique setup,\n"
-"including PV systems, batteries, electric vehicles, household loads, and electricity pricing.\n"
-"Seamlessly integrate **AEOZ** with popular home automation systems like NodeRED, Home Assistant,\n"
-"and EVCC.\n"
-"\n"
-"**AEOZ** builds upon and extends the principles of\n"
-"[Akkudoktor-EOS](https://github.com/Akkudoktor-EOS).\n"
-"\n"
-"While largely feature-equivalent to Akkudoktor-EOS, **AEOZ** offers enhancements.\n"
-"\n"
-"- The GENETIC0 and GENETIC optimizers are still at your disposal besides OHMRAKEL42.\n"
-"- Easy integration of more optimizers (AI skills and ADRs, pluggable optimizer interface).\n"
-"- An adapter controls local devices directly, without a home automation system:\n"
-"  - controls SMA Sunny Tripower Smart Energy inverters with battery,\n"
-"  - monitors SMA Energy Meters and\n"
-"  - monitors BYD Battery-Box Premium batteries.\n"
-"\n"
-"Documentation can be found at [Read the Docs](https://aeoz.readthedocs.io/en/latest/).\n"
-"\n"
-"# EOS\n"
-"\n"
-"The Energy Optimization System (**EOS**) provided by **AEOZ** is a comprehensive solution for\n"
-"simulating and optimizing home energy systems powered by renewables.\n"
-"\n"
-"# AEOZdash\n"
-"\n"
-"The dashboard for the **EOS** provided by **AEOZ**.\n"
-"\n"
-"---\n"
-"\n"
-"## Version Information\n"
-"\n"
-"**AEOZ:** {version}\n"
-"\n"
-"**Environment:** {environment}\n"
-"\n"
-"**License:** Apache License\n"
-"\n"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admin.py aeoz/applications/aeozdash/adminaeozdashconfig.py
-msgid "AEOZdash configuration"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admin.py
-msgid "Cache"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admin.py aeoz/applications/aeozdash/runlog.py
-msgid "Configuration"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admin.py
-msgid "Database"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admin.py aeoz/applications/aeozdash/adminrunlogs.py
-msgid "Run logs"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admin.py
-msgid "AEOZdash server"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admin.py
-msgid "Cleared all cache files on the AEOZ application"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admin.py
-#, python-brace-format
-msgid "Can not clear all cache files on the AEOZ application: {error}"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admin.py
-msgid "Cleared expired cache files on the AEOZ application"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admin.py
-#, python-brace-format
-msgid "Can not clear expired cache files on the AEOZ application: {error}"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admin.py
-msgid "Clear all"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admin.py
-msgid "cache files on the AEOZ application"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admin.py
-msgid "Clear all cache files on the AEOZ application."
-msgstr ""
-
-#: aeoz/applications/aeozdash/admin.py
-msgid "Clear expired"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admin.py
-msgid "Clear expired cache files on the AEOZ application."
-msgstr ""
-
-#: aeoz/applications/aeozdash/admin.py
-#, python-brace-format
-msgid "Saved configuration to '{path}' on the AEOZ application"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admin.py
-#, python-brace-format
-msgid "Can not save actual config to file on the AEOZ application: {error}"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admin.py
-#, python-brace-format
-msgid "Reverted configuration to backup `{backup_id}` on the AEOZ application"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admin.py
-#, python-brace-format
-msgid "Can not revert to backup `{backup_id}` on the AEOZ application: {error}"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admin.py
-#, python-brace-format
-msgid "Can not revert to backup on the AEOZ application: Invalid backup datetime {date_time}"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admin.py
-msgid "Can not revert to backup configuration on the AEOZ application: No backup selected"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admin.py
-msgid "No config from the AEOZ application"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admin.py
-msgid "Only letters, digits, spaces and the characters _ . - are allowed in the file name"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admin.py
-msgid "The file is a symbolic link"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admin.py
-#, python-brace-format
-msgid "Exported to '{path}' on '{host}'"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admin.py
-#, python-brace-format
-msgid "Can not export actual config to '{path}' on '{host}': {error}"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admin.py
-#, python-brace-format
-msgid "Config imported from '{path}' on '{host}'"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admin.py
-msgid ""
-"Settings that are not in the file stay as they are, e.g. devices added since the export. "
-"Passwords and tokens are not part of an export, enter them again on a new system."
-msgstr ""
-
-#: aeoz/applications/aeozdash/admin.py
-#, python-brace-format
-msgid "Can not import config from '{name}' on '{host}': {error}"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admin.py
-#, python-brace-format
-msgid "Can not import config from '{name}', not found in '{directory}' on '{host}'"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admin.py
-msgid "Backup list not available"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admin.py
-msgid "Save to file"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admin.py
-#, python-brace-format
-msgid "'{path}' on the AEOZ application"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admin.py
-#, python-brace-format
-msgid "Save actual configuration to '{path}' on the AEOZ application."
-msgstr ""
-
-#: aeoz/applications/aeozdash/admin.py
-msgid "Revert to backup"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admin.py
-msgid "Select backup"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admin.py
-msgid "Revert configuration to a backup on the AEOZ application."
-msgstr ""
-
-#: aeoz/applications/aeozdash/admin.py
-msgid "Export to file"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admin.py
-#, python-brace-format
-msgid "Export actual configuration to '{name}' on '{host}'."
-msgstr ""
-
-#: aeoz/applications/aeozdash/admin.py
-msgid "Import from file"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admin.py
-msgid "Select file"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admin.py
-#, python-brace-format
-msgid "Import configuration from config file on '{host}'."
-msgstr ""
-
-#: aeoz/applications/aeozdash/admin.py
-msgid "Removed old data records from database on the AEOZ application"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admin.py
-#, python-brace-format
-msgid "Can not remove old data records from database on the AEOZ application: {error}"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admin.py
-msgid "Vacuum"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admin.py
-msgid "Remove old data records from database on the AEOZ application"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admin.py
-msgid "Remove old data records from database on the AEOZ application."
-msgstr ""
-
-#: aeoz/applications/aeozdash/admin.py aeoz/applications/aeozdash/configuration.py
-#: aeoz/applications/aeozdash/prediction.py
-#, python-brace-format
-msgid "Can not retrieve configuration from {url}: {error}"
-msgstr ""
-
-#: aeoz/applications/aeozdash/adminaeozdashconfig.py
-#, python-brace-format
-msgid ""
-"AEOZdash keeps these settings itself, in {file}. Changes apply at once. The address and port of "
-"AEOZdash are part of the configuration of the AEOZ application."
-msgstr ""
-
-#: aeoz/applications/aeozdash/adminaeozdashconfig.py
-msgid "There is no file yet: AEOZdash uses its defaults."
-msgstr ""
-
-#: aeoz/applications/aeozdash/adminaeozdashconfig.py
-#, python-brace-format
-msgid "AEOZdash ignores the file and uses its defaults: {error}"
-msgstr ""
-
-#: aeoz/applications/aeozdash/adminaeozdashconfig.py aeoz/applications/aeozdash/adminrunlogs.py
-#: aeoz/applications/aeozdash/admintranslations.py aeoz/applications/aeozdash/runlog.py
-msgid "Download"
-msgstr ""
-
-#: aeoz/applications/aeozdash/adminaeozdashconfig.py
-msgid "AEOZdash configuration file"
-msgstr ""
-
-#: aeoz/applications/aeozdash/adminaeozdashconfig.py
-msgid "Upload"
-msgstr ""
-
-#: aeoz/applications/aeozdash/adminaeozdashconfig.py
-msgid "Reset to defaults"
-msgstr ""
-
-#: aeoz/applications/aeozdash/adminaeozdashconfig.py
-msgid "Reset the AEOZdash configuration? Your settings, e.g. of the Plan page, are removed."
-msgstr ""
-
-#: aeoz/applications/aeozdash/adminaeozdashconfig.py
-msgid "Edit as text"
-msgstr ""
-
-#: aeoz/applications/aeozdash/adminaeozdashconfig.py aeoz/applications/aeozdash/admintranslations.py
-#: aeoz/applications/aeozdash/components.py aeoz/applications/aeozdash/plan.py
-#: aeoz/applications/aeozdash/profile.py
-msgid "Save"
-msgstr ""
-
-#: aeoz/applications/aeozdash/adminaeozdashconfig.py aeoz/applications/aeozdash/control.py
-msgid "Settings"
-msgstr ""
-
-#: aeoz/applications/aeozdash/adminrunlogs.py
-msgid "No file selected."
-msgstr ""
-
-#: aeoz/applications/aeozdash/adminrunlogs.py
-#, python-brace-format
-msgid "The file is larger than {size} MiB."
-msgstr ""
-
-#: aeoz/applications/aeozdash/adminrunlogs.py
-#, python-brace-format
-msgid "The file is no run log: {count} errors."
-msgstr ""
-
-#: aeoz/applications/aeozdash/adminrunlogs.py
-msgid "View"
-msgstr ""
-
-#: aeoz/applications/aeozdash/adminrunlogs.py aeoz/applications/aeozdash/admintranslations.py
-#: aeoz/applications/aeozdash/profile.py
-msgid "Share"
-msgstr ""
-
-#: aeoz/applications/aeozdash/adminrunlogs.py
-msgid "No run log is saved."
-msgstr ""
-
-#: aeoz/applications/aeozdash/adminrunlogs.py aeoz/applications/aeozdash/runlog.py
-#: aeoz/applications/aeozdash/wizard.py
-msgid "Start"
-msgstr ""
-
-#: aeoz/applications/aeozdash/adminrunlogs.py
-msgid "Run"
-msgstr ""
-
-#: aeoz/applications/aeozdash/adminrunlogs.py aeoz/applications/aeozdash/runlog.py
-msgid "Outcome"
-msgstr ""
-
-#: aeoz/applications/aeozdash/adminrunlogs.py
-msgid "Failed stage"
-msgstr ""
-
-#: aeoz/applications/aeozdash/adminrunlogs.py
-msgid "Errors/Warnings"
-msgstr ""
-
-#: aeoz/applications/aeozdash/adminrunlogs.py
-msgid "Run log file"
-msgstr ""
-
-#: aeoz/applications/aeozdash/adminrunlogs.py
-msgid "Upload and view"
-msgstr ""
-
-#: aeoz/applications/aeozdash/adminrunlogs.py
-msgid "The link opens a GitHub issue that contains this run log."
-msgstr ""
-
-#: aeoz/applications/aeozdash/adminrunlogs.py
-msgid ""
-"The run log is too large to include automatically. Download it and attach the file to the GitHub "
-"issue."
-msgstr ""
-
-#: aeoz/applications/aeozdash/adminrunlogs.py
-msgid ""
-"Read the run log before you share it: the issue is public. Private settings are left out and "
-"secrets are masked, but messages may still name something you do not want to share."
-msgstr ""
-
-#: aeoz/applications/aeozdash/adminrunlogs.py
-msgid "Open GitHub issue"
-msgstr ""
-
-#: aeoz/applications/aeozdash/adminrunlogs.py
-msgid ""
-"The AEOZ application saves the run log of a run that failed, was aborted or had an error. Upload "
-"a run log file, e.g. from an issue, to view it; it is not kept."
-msgstr ""
-
-#: aeoz/applications/aeozdash/adminrunlogs.py
-#, python-brace-format
-msgid "Can not retrieve the run logs from {url}: {error}"
-msgstr ""
-
-#: aeoz/applications/aeozdash/adminrunlogs.py
-msgid "Uploaded run log, shown here only and not kept."
-msgstr ""
-
-#: aeoz/applications/aeozdash/adminrunlogs.py
-#, python-brace-format
-msgid "No run log of run {run_id} is saved."
-msgstr ""
-
-#: aeoz/applications/aeozdash/adminrunlogs.py
-#, python-brace-format
-msgid "The saved run log of run {run_id} is not valid."
-msgstr ""
-
-#: aeoz/applications/aeozdash/adminrunlogs.py
-#, python-brace-format
-msgid "Can not retrieve the run log {run_id}: {error}"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admintranslations.py
-msgid "source language"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admintranslations.py
-#, python-brace-format
-msgid "{n} guess needs a check"
-msgid_plural "{n} guesses need a check"
-msgstr[0] ""
-msgstr[1] ""
-
-#: aeoz/applications/aeozdash/admintranslations.py
-#, python-brace-format
-msgid "{n} text of yours"
-msgid_plural "{n} texts of yours"
-msgstr[0] ""
-msgstr[1] ""
-
-#: aeoz/applications/aeozdash/admintranslations.py
-msgid "Edit on GitHub"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admintranslations.py
-#, python-brace-format
-msgid "{translated} of {total} ({percent} %)"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admintranslations.py
-#, python-brace-format
-msgid "Languages: {languages}"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admintranslations.py aeoz/applications/aeozdash/components.py
-msgid "Language"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admintranslations.py
-msgid "Translated"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admintranslations.py
-msgid "State"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admintranslations.py
-msgid ""
-"Translate in the card below: AEOZdash shows the texts you save at once. Share them on GitHub so "
-"that AEOZ ships them, or edit a catalogue with GitHub's web editor or a gettext editor such as "
-"Poedit."
-msgstr ""
-
-#: aeoz/applications/aeozdash/admintranslations.py
-msgid "Translation guide"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admintranslations.py
-msgid "Send a translation"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admintranslations.py
-#, python-brace-format
-msgid "Keep the placeholders {names}."
-msgstr ""
-
-#: aeoz/applications/aeozdash/admintranslations.py
-msgid "Translation"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admintranslations.py
-#, python-brace-format
-msgid "n = {n}"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admintranslations.py
-msgid "Needs a check"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admintranslations.py
-msgid "Show all texts"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admintranslations.py
-msgid "Language code, e.g. fr"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admintranslations.py
-msgid "Language code"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admintranslations.py
-msgid "Start a new language"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admintranslations.py
-msgid "Catalogue file"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admintranslations.py
-msgid "Import a file"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admintranslations.py
-msgid "Leave the texts you entered? Texts you did not save are lost."
-msgstr ""
-
-#: aeoz/applications/aeozdash/admintranslations.py
-msgid "Opens a GitHub issue containing your saved translations."
-msgstr ""
-
-#: aeoz/applications/aeozdash/admintranslations.py
-msgid ""
-"Your translations are too large to include automatically. Download the translation and attach the"
-" file to the GitHub issue."
-msgstr ""
-
-#: aeoz/applications/aeozdash/admintranslations.py aeoz/applications/aeozdash/profile.py
-#, python-brace-format
-msgid "Share on GitHub. {hint}"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admintranslations.py
-#, python-brace-format
-msgid ""
-"Save keeps your texts in AEOZdash ({path}) and shows them at once. Share sends them to the AEOZ "
-"project on GitHub, so that AEOZ ships them for everyone. Tick \"Needs a check\" for a translation"
-" you are not sure about: AEOZdash does not show it."
-msgstr ""
-
-#: aeoz/applications/aeozdash/admintranslations.py
-msgid "Download translation"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admintranslations.py
-msgid "Delete your translations"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admintranslations.py
-#, python-brace-format
-msgid "Delete your translations into {language}? AEOZdash shows the packaged texts again."
-msgstr ""
-
-#: aeoz/applications/aeozdash/admintranslations.py
-msgid "All texts are translated."
-msgstr ""
-
-#: aeoz/applications/aeozdash/admintranslations.py
-msgid "English text"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admintranslations.py
-msgid "Used in"
-msgstr ""
-
-#: aeoz/applications/aeozdash/admintranslations.py
-msgid "Translate"
-msgstr ""
 
 #: aeoz/applications/aeozdash/aeozdashconfig.py
 #, python-brace-format
@@ -634,577 +60,544 @@ msgstr ""
 msgid "Can not remove the AEOZdash configuration {file}: {error}"
 msgstr ""
 
-#: aeoz/applications/aeozdash/components.py
-msgid "Scrollable content"
-msgstr ""
-
-#: aeoz/applications/aeozdash/components.py
+#: aeoz/applications/aeozdash/components/configcard/forms.py
 #, python-brace-format
 msgid "Validation error: {field}: {message}"
 msgstr ""
 
-#: aeoz/applications/aeozdash/components.py
-#, python-brace-format
-msgid "Device of {device_type}"
-msgstr ""
-
-#: aeoz/applications/aeozdash/components.py
-#, python-brace-format
-msgid "Product page of {device_type}"
-msgstr ""
-
-#: aeoz/applications/aeozdash/components.py
-msgid "Device documentation"
-msgstr ""
-
-#: aeoz/applications/aeozdash/components.py aeoz/applications/aeozdash/itemscard.py
-#: aeoz/applications/aeozdash/mapcard.py
+#: aeoz/applications/aeozdash/components/configcard/forms.py
+#: aeoz/applications/aeozdash/components/configcard/itemscard.py
+#: aeoz/applications/aeozdash/components/configcard/mapcard.py
 msgid "update"
 msgstr ""
 
-#: aeoz/applications/aeozdash/components.py
+#: aeoz/applications/aeozdash/components/configcard/forms.py
 msgid "update value"
 msgstr ""
 
-#: aeoz/applications/aeozdash/components.py
+#: aeoz/applications/aeozdash/components/configcard/forms.py
 msgid "Set"
 msgstr ""
 
-#: aeoz/applications/aeozdash/components.py
+#: aeoz/applications/aeozdash/components/configcard/forms.py
 msgid "Select a value..."
 msgstr ""
 
-#: aeoz/applications/aeozdash/components.py
+#: aeoz/applications/aeozdash/components/configcard/forms.py
 msgid "Add"
 msgstr ""
 
-#: aeoz/applications/aeozdash/components.py
+#: aeoz/applications/aeozdash/components/configcard/forms.py
 msgid "Type or pick a value..."
 msgstr ""
 
-#: aeoz/applications/aeozdash/components.py
+#: aeoz/applications/aeozdash/components/configcard/forms.py
 msgid "update list"
 msgstr ""
 
-#: aeoz/applications/aeozdash/components.py aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/components/configcard/forms.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "Delete"
 msgstr ""
 
-#: aeoz/applications/aeozdash/components.py
+#: aeoz/applications/aeozdash/components/configcard/forms.py
 msgid "Type to search…"
 msgstr ""
 
-#: aeoz/applications/aeozdash/components.py
+#: aeoz/applications/aeozdash/components/configcard/forms.py
 msgid "update map"
 msgstr ""
 
-#: aeoz/applications/aeozdash/components.py
+#: aeoz/applications/aeozdash/components/configcard/forms.py
 msgid "Select key..."
 msgstr ""
 
-#: aeoz/applications/aeozdash/components.py
+#: aeoz/applications/aeozdash/components/configcard/forms.py
 msgid "Key"
 msgstr ""
 
-#: aeoz/applications/aeozdash/components.py
+#: aeoz/applications/aeozdash/components/configcard/forms.py
 msgid "Select value..."
 msgstr ""
 
-#: aeoz/applications/aeozdash/components.py aeoz/applications/aeozdash/control.py
+#: aeoz/applications/aeozdash/components/configcard/forms.py
+#: aeoz/applications/aeozdash/pages/control.py
 msgid "Value"
 msgstr ""
 
-#: aeoz/applications/aeozdash/components.py
+#: aeoz/applications/aeozdash/components/configcard/forms.py
 msgid "— any day —"
 msgstr ""
 
-#: aeoz/applications/aeozdash/components.py
+#: aeoz/applications/aeozdash/components/configcard/forms.py
 msgid "— any month —"
 msgstr ""
 
-#: aeoz/applications/aeozdash/components.py
+#: aeoz/applications/aeozdash/components/configcard/forms.py
 #, python-brace-format
 msgid "{start}  ·  +{duration}  or  until {end}"
 msgstr ""
 
-#: aeoz/applications/aeozdash/components.py aeoz/applications/aeozdash/itemscard.py
-#: aeoz/applications/aeozdash/mapcard.py
+#: aeoz/applications/aeozdash/components/configcard/forms.py
+#: aeoz/applications/aeozdash/components/configcard/itemscard.py
+#: aeoz/applications/aeozdash/components/configcard/mapcard.py
 msgid "Confirm delete"
 msgstr ""
 
-#: aeoz/applications/aeozdash/components.py
+#: aeoz/applications/aeozdash/components/configcard/forms.py
+#: aeoz/applications/aeozdash/pages/adminaeozdashconfig.py
+#: aeoz/applications/aeozdash/pages/admintranslations.py aeoz/applications/aeozdash/pages/plan.py
+#: aeoz/applications/aeozdash/pages/profile.py
+msgid "Save"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/configcard/forms.py
 msgid "e.g. 08:00"
 msgstr ""
 
-#: aeoz/applications/aeozdash/components.py
+#: aeoz/applications/aeozdash/components/configcard/forms.py
 msgid "e.g. 8 hours"
 msgstr ""
 
-#: aeoz/applications/aeozdash/components.py
+#: aeoz/applications/aeozdash/components/configcard/forms.py
 msgid "e.g. 06:00 (optional)"
 msgstr ""
 
-#: aeoz/applications/aeozdash/components.py
+#: aeoz/applications/aeozdash/components/configcard/forms.py
 msgid "YYYY-MM-DD"
 msgstr ""
 
-#: aeoz/applications/aeozdash/components.py
+#: aeoz/applications/aeozdash/components/configcard/forms.py
 msgid "e.g. de"
 msgstr ""
 
-#: aeoz/applications/aeozdash/components.py
+#: aeoz/applications/aeozdash/components/configcard/forms.py
 msgid "start time *"
 msgstr ""
 
-#: aeoz/applications/aeozdash/components.py
+#: aeoz/applications/aeozdash/components/configcard/forms.py
 msgid "duration"
 msgstr ""
 
-#: aeoz/applications/aeozdash/components.py
+#: aeoz/applications/aeozdash/components/configcard/forms.py
 msgid "end time"
 msgstr ""
 
-#: aeoz/applications/aeozdash/components.py
+#: aeoz/applications/aeozdash/components/configcard/forms.py
 msgid "e.g. 08:00 Europe/Berlin"
 msgstr ""
 
-#: aeoz/applications/aeozdash/components.py
+#: aeoz/applications/aeozdash/components/configcard/forms.py
 msgid "e.g. 0.288"
 msgstr ""
 
-#: aeoz/applications/aeozdash/components.py
+#: aeoz/applications/aeozdash/components/configcard/forms.py
 msgid "day of week"
 msgstr ""
 
-#: aeoz/applications/aeozdash/components.py
+#: aeoz/applications/aeozdash/components/configcard/forms.py
 msgid "month"
 msgstr ""
 
-#: aeoz/applications/aeozdash/components.py
+#: aeoz/applications/aeozdash/components/configcard/forms.py
 msgid "date (YYYY-MM-DD)"
 msgstr ""
 
-#: aeoz/applications/aeozdash/components.py
+#: aeoz/applications/aeozdash/components/configcard/forms.py
 msgid "locale"
 msgstr ""
 
-#: aeoz/applications/aeozdash/components.py
+#: aeoz/applications/aeozdash/components/configcard/forms.py
 msgid "e.g. 2025-12-24"
 msgstr ""
 
-#: aeoz/applications/aeozdash/components.py
+#: aeoz/applications/aeozdash/components/configcard/forms.py
 msgid "Add window"
 msgstr ""
 
-#: aeoz/applications/aeozdash/components.py
+#: aeoz/applications/aeozdash/components/configcard/forms.py
 msgid "update time windows"
 msgstr ""
 
-#: aeoz/applications/aeozdash/components.py
+#: aeoz/applications/aeozdash/components/configcard/forms.py
 msgid "Add new window"
 msgstr ""
 
-#: aeoz/applications/aeozdash/components.py
+#: aeoz/applications/aeozdash/components/configcard/forms.py
 msgid ""
 "* required  |  date, day_of_week and month apply to the start date. Overnight windows remain "
 "applicable after midnight."
 msgstr ""
 
-#: aeoz/applications/aeozdash/components.py
+#: aeoz/applications/aeozdash/components/configcard/forms.py
 msgid "Confirm switch off"
 msgstr ""
 
-#: aeoz/applications/aeozdash/components.py
+#: aeoz/applications/aeozdash/components/configcard/forms.py
 msgid "Switch on"
 msgstr ""
 
-#: aeoz/applications/aeozdash/components.py
+#: aeoz/applications/aeozdash/components/configcard/forms.py
 msgid "on"
 msgstr ""
 
-#: aeoz/applications/aeozdash/components.py
+#: aeoz/applications/aeozdash/components/configcard/forms.py
 msgid "off"
 msgstr ""
 
-#: aeoz/applications/aeozdash/components.py
+#: aeoz/applications/aeozdash/components/configcard/forms.py
 msgid "Deprecated"
 msgstr ""
 
-#: aeoz/applications/aeozdash/components.py
+#: aeoz/applications/aeozdash/components/configcard/forms.py
 msgid "DEPRECATED!"
 msgstr ""
 
-#: aeoz/applications/aeozdash/components.py aeoz/applications/aeozdash/itemscard.py
-#: aeoz/applications/aeozdash/mapcard.py
+#: aeoz/applications/aeozdash/components/configcard/forms.py
+#: aeoz/applications/aeozdash/components/configcard/itemscard.py
+#: aeoz/applications/aeozdash/components/configcard/mapcard.py
 msgid "default"
 msgstr ""
 
-#: aeoz/applications/aeozdash/components.py aeoz/applications/aeozdash/itemscard.py
-#: aeoz/applications/aeozdash/mapcard.py
+#: aeoz/applications/aeozdash/components/configcard/forms.py
+#: aeoz/applications/aeozdash/components/configcard/itemscard.py
+#: aeoz/applications/aeozdash/components/configcard/mapcard.py
 msgid "update error"
 msgstr ""
 
-#: aeoz/applications/aeozdash/components.py
-msgid "Loading page"
-msgstr ""
-
-#: aeoz/applications/aeozdash/components.py
-msgid "Auto"
-msgstr ""
-
-#: aeoz/applications/aeozdash/components.py
-msgid "Light"
-msgstr ""
-
-#: aeoz/applications/aeozdash/components.py
-msgid "Dark"
-msgstr ""
-
-#: aeoz/applications/aeozdash/components.py
-msgid "Color mode"
-msgstr ""
-
-#: aeoz/applications/aeozdash/components.py
-msgid "Apply"
-msgstr ""
-
-#: aeoz/applications/aeozdash/components.py
-msgid "Open navigation"
-msgstr ""
-
-#: aeoz/applications/aeozdash/components.py
-msgid "Copy"
-msgstr ""
-
-#: aeoz/applications/aeozdash/components.py
-msgid "Copied!"
-msgstr ""
-
-#: aeoz/applications/aeozdash/components.py
-msgid "Copied to clipboard"
-msgstr ""
-
-#: aeoz/applications/aeozdash/configuration.py
-msgid "It was changed meanwhile, nothing was changed. Check it and try again."
-msgstr ""
-
-#: aeoz/applications/aeozdash/configuration.py
-#, python-brace-format
-msgid "Can not set {key}: {error}"
-msgstr ""
-
-#: aeoz/applications/aeozdash/configuration.py
-msgid "The name of the entry is missing."
-msgstr ""
-
-#: aeoz/applications/aeozdash/configuration.py
-#, python-brace-format
-msgid "The name '{entry_key}' contains a dot or a slash. Choose a name without them."
-msgstr ""
-
-#: aeoz/applications/aeozdash/configuration.py
-#, python-brace-format
-msgid "'{entry_key}' is not there any more, nothing was deleted. Check the current entries."
-msgstr ""
-
-#: aeoz/applications/aeozdash/configuration.py
-#, python-brace-format
-msgid "Unknown change '{action}'."
-msgstr ""
-
-#: aeoz/applications/aeozdash/configuration.py
-msgid "The list was changed meanwhile, nothing was deleted. Check the current items."
-msgstr ""
-
-#: aeoz/applications/aeozdash/configuration.py
-msgid "The list was changed meanwhile, nothing was changed. Check the current items."
-msgstr ""
-
-#: aeoz/applications/aeozdash/configuration.py
-#, python-brace-format
-msgid "Can not change {key}: {error}"
-msgstr ""
-
-#: aeoz/applications/aeozdash/configuration.py
-#, python-brace-format
-msgid "The AEOZ application gave no valid answer. Check whether {key} was changed: {error}"
-msgstr ""
-
-#: aeoz/applications/aeozdash/configuration.py
-#, python-brace-format
-msgid "{status}: the details are not shown, as the value contains a secret"
-msgstr ""
-
-#: aeoz/applications/aeozdash/configuration.py
-#, python-brace-format
-msgid "{status}: No error details for value '{value}'"
-msgstr ""
-
-#: aeoz/applications/aeozdash/configuration.py
-#, python-brace-format
-msgid "Can not set {key} on {url}: {reason}"
-msgstr ""
-
-#: aeoz/applications/aeozdash/configuration.py
-msgid "Search configuration… (name, description, type)"
-msgstr ""
-
-#: aeoz/applications/aeozdash/configuration.py
-msgid "Choose What's Shown"
-msgstr ""
-
-#: aeoz/applications/aeozdash/control.py aeoz/applications/aeozdash/runlog.py
-msgid "running"
-msgstr ""
-
-#: aeoz/applications/aeozdash/control.py
-msgid "start failed"
-msgstr ""
-
-#: aeoz/applications/aeozdash/control.py
-msgid "stopped"
-msgstr ""
-
-#: aeoz/applications/aeozdash/control.py aeoz/applications/aeozdash/profile.py
-msgid "yes"
-msgstr ""
-
-#: aeoz/applications/aeozdash/control.py aeoz/applications/aeozdash/profile.py
-msgid "no"
-msgstr ""
-
-#: aeoz/applications/aeozdash/control.py
-#, python-brace-format
-msgid "{age} s ago"
-msgstr ""
-
-#: aeoz/applications/aeozdash/control.py
-#, python-brace-format
-msgid "{age} min ago"
-msgstr ""
-
-#: aeoz/applications/aeozdash/control.py
-#, python-brace-format
-msgid "{age} h ago"
-msgstr ""
-
-#: aeoz/applications/aeozdash/control.py
-msgid "connected"
-msgstr ""
-
-#: aeoz/applications/aeozdash/control.py
-msgid "disconnected"
-msgstr ""
-
-#: aeoz/applications/aeozdash/control.py
-msgid "inverter meter"
-msgstr ""
-
-#: aeoz/applications/aeozdash/control.py
-msgid "no inverter meter: grid power controller"
-msgstr ""
-
-#: aeoz/applications/aeozdash/control.py
-#, python-brace-format
-msgid "updated {age}"
-msgstr ""
-
-#: aeoz/applications/aeozdash/control.py
-msgid ""
-"The configured settings differ from the ones this controller runs with. While the Control adapter"
-" is enabled, they are applied when the controller restarts: right after a setting is changed, "
-"otherwise at the next energy management run."
-msgstr ""
-
-#: aeoz/applications/aeozdash/control.py
-msgid "Start failed"
-msgstr ""
-
-#: aeoz/applications/aeozdash/control.py
-msgid "Error"
-msgstr ""
-
-#: aeoz/applications/aeozdash/control.py
-msgid "Command"
-msgstr ""
-
-#: aeoz/applications/aeozdash/control.py
-msgid "Since"
-msgstr ""
-
-#: aeoz/applications/aeozdash/control.py
-msgid "Until"
-msgstr ""
-
-#: aeoz/applications/aeozdash/control.py
-msgid "No command: the device is in its safe state."
-msgstr ""
-
-#: aeoz/applications/aeozdash/control.py
-msgid "Reading"
-msgstr ""
-
-#: aeoz/applications/aeozdash/control.py
-msgid "No readings yet."
-msgstr ""
-
-#: aeoz/applications/aeozdash/control.py
-#, python-brace-format
-msgid "Can not retrieve the status of controller '{device_id}': {error}"
-msgstr ""
-
-#: aeoz/applications/aeozdash/control.py
-msgid "Number"
-msgstr ""
-
-#: aeoz/applications/aeozdash/control.py
-#, python-brace-format
-msgid "Time [{timezone}]"
-msgstr ""
-
-#: aeoz/applications/aeozdash/control.py
-msgid "time"
-msgstr ""
-
-#: aeoz/applications/aeozdash/control.py
-msgid "value"
-msgstr ""
-
-#: aeoz/applications/aeozdash/control.py
-msgid "since"
-msgstr ""
-
-#: aeoz/applications/aeozdash/control.py
-msgid "read"
-msgstr ""
-
-#: aeoz/applications/aeozdash/control.py
-msgid "No diagnostic data collected yet."
-msgstr ""
-
-#: aeoz/applications/aeozdash/control.py
-#, python-brace-format
-msgid "Can not retrieve the diagnostics of controller '{device_id}': {error}"
-msgstr ""
-
-#: aeoz/applications/aeozdash/control.py
-msgid "No diagnostic events recorded yet."
-msgstr ""
-
-#: aeoz/applications/aeozdash/control.py
-#, python-brace-format
-msgid "Last event, newest first. Hover for the full data."
-msgid_plural "Last {n} events, newest first. Hover for the full data."
-msgstr[0] ""
-msgstr[1] ""
-
-#: aeoz/applications/aeozdash/control.py
-msgid "Time"
-msgstr ""
-
-#: aeoz/applications/aeozdash/control.py
-msgid "Seq"
-msgstr ""
-
-#: aeoz/applications/aeozdash/control.py
-msgid "Event"
-msgstr ""
-
-#: aeoz/applications/aeozdash/control.py
-msgid "Data"
-msgstr ""
-
-#: aeoz/applications/aeozdash/control.py
-#, python-brace-format
-msgid "Can not retrieve the events of controller '{device_id}': {error}"
-msgstr ""
-
-#: aeoz/applications/aeozdash/control.py
-msgid "Open in Config tab"
-msgstr ""
-
-#: aeoz/applications/aeozdash/control.py
-#, python-brace-format
-msgid ""
-"Diagnostics are off. Set 'diagnostic_log_capacity' (e.g. 1000) of "
-"'adapter/control/controllers/{device_id}' in the Config tab to collect them."
-msgstr ""
-
-#: aeoz/applications/aeozdash/control.py
-#, python-brace-format
-msgid "Can not retrieve the device controllers from {url}: {error}"
-msgstr ""
-
-#: aeoz/applications/aeozdash/control.py
-msgid "No device controller is configured. Add one in the Config tab under 'adapter/control/controllers'."
-msgstr ""
-
-#: aeoz/applications/aeozdash/control.py
-#, python-brace-format
-msgid "Controller '{device_id}' is no longer configured."
-msgstr ""
-
-#: aeoz/applications/aeozdash/control.py
-msgid "Select device controller"
-msgstr ""
-
-#: aeoz/applications/aeozdash/control.py
-msgid "Device controller"
-msgstr ""
-
-#: aeoz/applications/aeozdash/control.py
-msgid "Loading…"
-msgstr ""
-
-#: aeoz/applications/aeozdash/control.py
-msgid "Diagnostic graphs"
-msgstr ""
-
-#: aeoz/applications/aeozdash/control.py
-msgid "Diagnostic events"
-msgstr ""
-
-#: aeoz/applications/aeozdash/control.py
-#, python-brace-format
-msgid "Change them in the Config tab under 'adapter/control/controllers/{device_id}'."
-msgstr ""
-
-#: aeoz/applications/aeozdash/footer.py
-msgid "Documentation"
-msgstr ""
-
-#: aeoz/applications/aeozdash/footer.py
-msgid "Issues"
-msgstr ""
-
-#: aeoz/applications/aeozdash/footer.py
-msgid "GitHub"
-msgstr ""
-
-#: aeoz/applications/aeozdash/itemscard.py
+#: aeoz/applications/aeozdash/components/configcard/itemscard.py
 msgid "Add item"
 msgstr ""
 
-#: aeoz/applications/aeozdash/itemscard.py
+#: aeoz/applications/aeozdash/components/configcard/itemscard.py
 msgid "Create"
 msgstr ""
 
-#: aeoz/applications/aeozdash/itemscard.py
+#: aeoz/applications/aeozdash/components/configcard/itemscard.py
 #, python-brace-format
 msgid "{n} item"
 msgid_plural "{n} items"
 msgstr[0] ""
 msgstr[1] ""
 
-#: aeoz/applications/aeozdash/itemscard.py aeoz/applications/aeozdash/mapcard.py
+#: aeoz/applications/aeozdash/components/configcard/itemscard.py
+#: aeoz/applications/aeozdash/components/configcard/mapcard.py
 msgid "Advanced (JSON)"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/configcard/mapcard.py
+msgid "name (required)"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/configcard/mapcard.py
+msgid "Entry name / key"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/configcard/mapcard.py
+msgid "Add entry"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/configcard/mapcard.py
+msgid "add entry"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/configcard/mapcard.py
+#, python-brace-format
+msgid "{n} entry"
+msgid_plural "{n} entries"
+msgstr[0] ""
+msgstr[1] ""
+
+#: aeoz/applications/aeozdash/components/configcard/mapcard.py
+#, python-brace-format
+msgid "Unknown {discriminator} {entry_type}, expected one of {types}."
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/footer.py
+msgid "Documentation"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/footer.py
+msgid "Issues"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/footer.py
+msgid "GitHub"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/page.py
+msgid "Loading page"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/page.py
+msgid "Auto"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/page.py
+msgid "Light"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/page.py
+msgid "Dark"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/page.py
+msgid "Color mode"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/page.py aeoz/applications/aeozdash/pages/admintranslations.py
+msgid "Language"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/page.py
+msgid "Apply"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/page.py
+msgid "Open navigation"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/page.py
+msgid "Copy"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/page.py
+msgid "Copied!"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/page.py
+msgid "Copied to clipboard"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/runlog.py
+#, python-brace-format
+msgid "Can not retrieve the run log from {url}: {error}"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/runlog.py aeoz/applications/aeozdash/pages/control.py
+msgid "running"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/runlog.py
+msgid "completed"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/runlog.py
+msgid "failed"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/runlog.py
+msgid "aborted"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/runlog.py
+msgid "ok"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/runlog.py
+#, python-brace-format
+msgid "... {n} further frame"
+msgid_plural "... {n} further frames"
+msgstr[0] ""
+msgstr[1] ""
+
+#: aeoz/applications/aeozdash/components/runlog.py
+msgid "complete"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/runlog.py
+msgid "incomplete"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/runlog.py
+msgid "unavailable"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/runlog.py
+msgid "Forecast Coverage"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/runlog.py
+msgid ""
+"How much of the control horizon each forecast input covered; the preparation filled the other "
+"slots with the fallback."
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/runlog.py
+msgid "Input"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/runlog.py aeoz/applications/aeozdash/pages/wizard.py
+msgid "Status"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/runlog.py
+msgid "Available slots"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/runlog.py
+msgid "Available until"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/runlog.py
+msgid "First missing"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/runlog.py
+msgid "Fallback"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/runlog.py
+msgid "Provider"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/runlog.py
+#, python-brace-format
+msgid "{run} run starting {start}."
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/runlog.py
+#, python-brace-format
+msgid "{run} run from {start} to {end}."
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/runlog.py
+msgid ""
+"The run met no problems: the optimization uses the configuration, measurements and forecasts as "
+"they are."
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/runlog.py
+msgid "The run met no problems."
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/runlog.py
+msgid "Severity"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/runlog.py
+msgid "Stage"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/runlog.py
+msgid "Component"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/runlog.py
+msgid "Parameter"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/runlog.py
+msgid "Description"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/runlog.py
+msgid "Consequence"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/runlog.py
+#, python-brace-format
+msgid "{n} further problem was not listed: the log is full."
+msgid_plural "{n} further problems were not listed: the log is full."
+msgstr[0] ""
+msgstr[1] ""
+
+#: aeoz/applications/aeozdash/components/runlog.py
+msgid "Stages"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/runlog.py aeoz/applications/aeozdash/pages/adminrunlogs.py
+#: aeoz/applications/aeozdash/pages/wizard.py
+msgid "Start"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/runlog.py
+msgid "End"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/runlog.py aeoz/applications/aeozdash/pages/adminrunlogs.py
+msgid "Outcome"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/runlog.py
+msgid "Environment"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/runlog.py
+#, python-brace-format
+msgid "AEOZ {aeoz}, Python {python}, {os} {os_release}."
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/runlog.py aeoz/applications/aeozdash/pages/admin.py
+msgid "Configuration"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/runlog.py
+msgid ""
+"The configuration the run started with: private settings left out, secret values masked, date-"
+"times in UTC."
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/runlog.py
+msgid "Run Log"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/runlog.py
+msgid "No run log: no run has started yet."
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/runlog.py
+#, python-brace-format
+msgid "Run Log: {outcome} ({errors}, {warnings})"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/runlog.py
+#, python-brace-format
+msgid "{n} error"
+msgid_plural "{n} errors"
+msgstr[0] ""
+msgstr[1] ""
+
+#: aeoz/applications/aeozdash/components/runlog.py
+#, python-brace-format
+msgid "{n} warning"
+msgid_plural "{n} warnings"
+msgstr[0] ""
+msgstr[1] ""
+
+#: aeoz/applications/aeozdash/components/runlog.py
+#: aeoz/applications/aeozdash/pages/adminaeozdashconfig.py
+#: aeoz/applications/aeozdash/pages/adminrunlogs.py
+#: aeoz/applications/aeozdash/pages/admintranslations.py
+msgid "Download"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/runlog.py
+#, python-brace-format
+msgid ""
+"Run {run_id}. Read the file before you share it. The run logs of earlier runs that need attention"
+" are in Admin, Run logs."
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/widgets.py
+#, python-brace-format
+msgid "Device of {device_type}"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/widgets.py
+#, python-brace-format
+msgid "Product page of {device_type}"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/widgets.py
+msgid "Device documentation"
 msgstr ""
 
 #: aeoz/applications/aeozdash/main.py
 msgid "Plan"
 msgstr ""
 
-#: aeoz/applications/aeozdash/main.py aeoz/applications/aeozdash/plan.py
+#: aeoz/applications/aeozdash/main.py aeoz/applications/aeozdash/pages/plan.py
 msgid "Prediction"
 msgstr ""
 
@@ -1266,1058 +659,1625 @@ msgstr ""
 msgid "Reset: AEOZdash uses its defaults now."
 msgstr ""
 
-#: aeoz/applications/aeozdash/mapcard.py
-msgid "name (required)"
-msgstr ""
-
-#: aeoz/applications/aeozdash/mapcard.py
-msgid "Entry name / key"
-msgstr ""
-
-#: aeoz/applications/aeozdash/mapcard.py
-msgid "Add entry"
-msgstr ""
-
-#: aeoz/applications/aeozdash/mapcard.py
-msgid "add entry"
-msgstr ""
-
-#: aeoz/applications/aeozdash/mapcard.py
+#: aeoz/applications/aeozdash/pages/about.py
 #, python-brace-format
-msgid "{n} entry"
-msgid_plural "{n} entries"
+msgid ""
+"\n"
+"\n"
+"**AEOZ** provides an adaptable Energy Optimization System (**EOS**).\n"
+"\n"
+"**AEOZ** empowers you to create optimized energy management plans tailored to your unique setup,\n"
+"including PV systems, batteries, electric vehicles, household loads, and electricity pricing.\n"
+"Seamlessly integrate **AEOZ** with popular home automation systems like NodeRED, Home Assistant,\n"
+"and EVCC.\n"
+"\n"
+"**AEOZ** builds upon and extends the principles of\n"
+"[Akkudoktor-EOS](https://github.com/Akkudoktor-EOS).\n"
+"\n"
+"While largely feature-equivalent to Akkudoktor-EOS, **AEOZ** offers enhancements.\n"
+"\n"
+"- The GENETIC0 and GENETIC optimizers are still at your disposal besides OHMRAKEL42.\n"
+"- Easy integration of more optimizers (AI skills and ADRs, pluggable optimizer interface).\n"
+"- An adapter controls local devices directly, without a home automation system:\n"
+"  - controls SMA Sunny Tripower Smart Energy inverters with battery,\n"
+"  - monitors SMA Energy Meters and\n"
+"  - monitors BYD Battery-Box Premium batteries.\n"
+"\n"
+"Documentation can be found at [Read the Docs](https://aeoz.readthedocs.io/en/latest/).\n"
+"\n"
+"# EOS\n"
+"\n"
+"The Energy Optimization System (**EOS**) provided by **AEOZ** is a comprehensive solution for\n"
+"simulating and optimizing home energy systems powered by renewables.\n"
+"\n"
+"# AEOZdash\n"
+"\n"
+"The dashboard for the **EOS** provided by **AEOZ**.\n"
+"\n"
+"---\n"
+"\n"
+"## Version Information\n"
+"\n"
+"**AEOZ:** {version}\n"
+"\n"
+"**Environment:** {environment}\n"
+"\n"
+"**License:** Apache License\n"
+"\n"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py aeoz/applications/aeozdash/pages/adminaeozdashconfig.py
+msgid "AEOZdash configuration"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "Cache"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "Database"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py aeoz/applications/aeozdash/pages/adminrunlogs.py
+msgid "Run logs"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "AEOZdash server"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "Cleared all cache files on the AEOZ application"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+#, python-brace-format
+msgid "Can not clear all cache files on the AEOZ application: {error}"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "Cleared expired cache files on the AEOZ application"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+#, python-brace-format
+msgid "Can not clear expired cache files on the AEOZ application: {error}"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "Clear all"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "cache files on the AEOZ application"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "Clear all cache files on the AEOZ application."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "Clear expired"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "Clear expired cache files on the AEOZ application."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+#, python-brace-format
+msgid "Saved configuration to '{path}' on the AEOZ application"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+#, python-brace-format
+msgid "Can not save actual config to file on the AEOZ application: {error}"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+#, python-brace-format
+msgid "Reverted configuration to backup `{backup_id}` on the AEOZ application"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+#, python-brace-format
+msgid "Can not revert to backup `{backup_id}` on the AEOZ application: {error}"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+#, python-brace-format
+msgid "Can not revert to backup on the AEOZ application: Invalid backup datetime {date_time}"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "Can not revert to backup configuration on the AEOZ application: No backup selected"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "No config from the AEOZ application"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "Only letters, digits, spaces and the characters _ . - are allowed in the file name"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "The file is a symbolic link"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+#, python-brace-format
+msgid "Exported to '{path}' on '{host}'"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+#, python-brace-format
+msgid "Can not export actual config to '{path}' on '{host}': {error}"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+#, python-brace-format
+msgid "Config imported from '{path}' on '{host}'"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid ""
+"Settings that are not in the file stay as they are, e.g. devices added since the export. "
+"Passwords and tokens are not part of an export, enter them again on a new system."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+#, python-brace-format
+msgid "Can not import config from '{name}' on '{host}': {error}"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+#, python-brace-format
+msgid "Can not import config from '{name}', not found in '{directory}' on '{host}'"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "Backup list not available"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "Save to file"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+#, python-brace-format
+msgid "'{path}' on the AEOZ application"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+#, python-brace-format
+msgid "Save actual configuration to '{path}' on the AEOZ application."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "Revert to backup"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "Select backup"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "Revert configuration to a backup on the AEOZ application."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "Export to file"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+#, python-brace-format
+msgid "Export actual configuration to '{name}' on '{host}'."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "Import from file"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "Select file"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+#, python-brace-format
+msgid "Import configuration from config file on '{host}'."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "Removed old data records from database on the AEOZ application"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+#, python-brace-format
+msgid "Can not remove old data records from database on the AEOZ application: {error}"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "Vacuum"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "Remove old data records from database on the AEOZ application"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "Remove old data records from database on the AEOZ application."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py aeoz/applications/aeozdash/pages/configuration.py
+#: aeoz/applications/aeozdash/pages/prediction.py
+#, python-brace-format
+msgid "Can not retrieve configuration from {url}: {error}"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/adminaeozdashconfig.py
+#, python-brace-format
+msgid ""
+"AEOZdash keeps these settings itself, in {file}. Changes apply at once. The address and port of "
+"AEOZdash are part of the configuration of the AEOZ application."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/adminaeozdashconfig.py
+msgid "There is no file yet: AEOZdash uses its defaults."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/adminaeozdashconfig.py
+#, python-brace-format
+msgid "AEOZdash ignores the file and uses its defaults: {error}"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/adminaeozdashconfig.py
+msgid "AEOZdash configuration file"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/adminaeozdashconfig.py
+msgid "Upload"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/adminaeozdashconfig.py
+msgid "Reset to defaults"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/adminaeozdashconfig.py
+msgid "Reset the AEOZdash configuration? Your settings, e.g. of the Plan page, are removed."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/adminaeozdashconfig.py
+msgid "Edit as text"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/adminaeozdashconfig.py aeoz/applications/aeozdash/pages/control.py
+msgid "Settings"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/adminrunlogs.py
+msgid "No file selected."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/adminrunlogs.py
+#, python-brace-format
+msgid "The file is larger than {size} MiB."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/adminrunlogs.py
+#, python-brace-format
+msgid "The file is no run log: {count} errors."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/adminrunlogs.py
+msgid "View"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/adminrunlogs.py
+#: aeoz/applications/aeozdash/pages/admintranslations.py aeoz/applications/aeozdash/pages/profile.py
+msgid "Share"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/adminrunlogs.py
+msgid "No run log is saved."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/adminrunlogs.py
+msgid "Run"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/adminrunlogs.py
+msgid "Failed stage"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/adminrunlogs.py
+msgid "Errors/Warnings"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/adminrunlogs.py
+msgid "Run log file"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/adminrunlogs.py
+msgid "Upload and view"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/adminrunlogs.py
+msgid "The link opens a GitHub issue that contains this run log."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/adminrunlogs.py
+msgid ""
+"The run log is too large to include automatically. Download it and attach the file to the GitHub "
+"issue."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/adminrunlogs.py
+msgid ""
+"Read the run log before you share it: the issue is public. Private settings are left out and "
+"secrets are masked, but messages may still name something you do not want to share."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/adminrunlogs.py
+msgid "Open GitHub issue"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/adminrunlogs.py
+msgid ""
+"The AEOZ application saves the run log of a run that failed, was aborted or had an error. Upload "
+"a run log file, e.g. from an issue, to view it; it is not kept."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/adminrunlogs.py
+#, python-brace-format
+msgid "Can not retrieve the run logs from {url}: {error}"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/adminrunlogs.py
+msgid "Uploaded run log, shown here only and not kept."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/adminrunlogs.py
+#, python-brace-format
+msgid "No run log of run {run_id} is saved."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/adminrunlogs.py
+#, python-brace-format
+msgid "The saved run log of run {run_id} is not valid."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/adminrunlogs.py
+#, python-brace-format
+msgid "Can not retrieve the run log {run_id}: {error}"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admintranslations.py
+msgid "source language"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admintranslations.py
+#, python-brace-format
+msgid "{n} guess needs a check"
+msgid_plural "{n} guesses need a check"
 msgstr[0] ""
 msgstr[1] ""
 
-#: aeoz/applications/aeozdash/mapcard.py
+#: aeoz/applications/aeozdash/pages/admintranslations.py
 #, python-brace-format
-msgid "Unknown {discriminator} {entry_type}, expected one of {types}."
+msgid "{n} text of yours"
+msgid_plural "{n} texts of yours"
+msgstr[0] ""
+msgstr[1] ""
+
+#: aeoz/applications/aeozdash/pages/admintranslations.py
+msgid "Edit on GitHub"
 msgstr ""
 
-#: aeoz/applications/aeozdash/plan.py
+#: aeoz/applications/aeozdash/pages/admintranslations.py
+#, python-brace-format
+msgid "{translated} of {total} ({percent} %)"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admintranslations.py
+#, python-brace-format
+msgid "Languages: {languages}"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admintranslations.py
+msgid "Translated"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admintranslations.py
+msgid "State"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admintranslations.py
+msgid ""
+"Translate in the card below: AEOZdash shows the texts you save at once. Share them on GitHub so "
+"that AEOZ ships them, or edit a catalogue with GitHub's web editor or a gettext editor such as "
+"Poedit."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admintranslations.py
+msgid "Translation guide"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admintranslations.py
+msgid "Send a translation"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admintranslations.py
+#, python-brace-format
+msgid "Keep the placeholders {names}."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admintranslations.py
+msgid "Translation"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admintranslations.py
+#, python-brace-format
+msgid "n = {n}"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admintranslations.py
+msgid "Needs a check"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admintranslations.py
+msgid "Show all texts"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admintranslations.py
+msgid "Language code, e.g. fr"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admintranslations.py
+msgid "Language code"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admintranslations.py
+msgid "Start a new language"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admintranslations.py
+msgid "Catalogue file"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admintranslations.py
+msgid "Import a file"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admintranslations.py
+msgid "Leave the texts you entered? Texts you did not save are lost."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admintranslations.py
+msgid "Opens a GitHub issue containing your saved translations."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admintranslations.py
+msgid ""
+"Your translations are too large to include automatically. Download the translation and attach the"
+" file to the GitHub issue."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admintranslations.py aeoz/applications/aeozdash/pages/profile.py
+#, python-brace-format
+msgid "Share on GitHub. {hint}"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admintranslations.py
+#, python-brace-format
+msgid ""
+"Save keeps your texts in AEOZdash ({path}) and shows them at once. Share sends them to the AEOZ "
+"project on GitHub, so that AEOZ ships them for everyone. Tick \"Needs a check\" for a translation"
+" you are not sure about: AEOZdash does not show it."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admintranslations.py
+msgid "Download translation"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admintranslations.py
+msgid "Delete your translations"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admintranslations.py
+#, python-brace-format
+msgid "Delete your translations into {language}? AEOZdash shows the packaged texts again."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admintranslations.py
+msgid "All texts are translated."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admintranslations.py
+msgid "English text"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admintranslations.py
+msgid "Used in"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admintranslations.py
+msgid "Translate"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/configuration.py
+msgid "It was changed meanwhile, nothing was changed. Check it and try again."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/configuration.py
+#, python-brace-format
+msgid "Can not set {key}: {error}"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/configuration.py
+msgid "The name of the entry is missing."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/configuration.py
+#, python-brace-format
+msgid "The name '{entry_key}' contains a dot or a slash. Choose a name without them."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/configuration.py
+#, python-brace-format
+msgid "'{entry_key}' is not there any more, nothing was deleted. Check the current entries."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/configuration.py
+#, python-brace-format
+msgid "Unknown change '{action}'."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/configuration.py
+msgid "The list was changed meanwhile, nothing was deleted. Check the current items."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/configuration.py
+msgid "The list was changed meanwhile, nothing was changed. Check the current items."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/configuration.py
+#, python-brace-format
+msgid "Can not change {key}: {error}"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/configuration.py
+#, python-brace-format
+msgid "The AEOZ application gave no valid answer. Check whether {key} was changed: {error}"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/configuration.py
+#, python-brace-format
+msgid "{status}: the details are not shown, as the value contains a secret"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/configuration.py
+#, python-brace-format
+msgid "{status}: No error details for value '{value}'"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/configuration.py
+#, python-brace-format
+msgid "Can not set {key} on {url}: {reason}"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/configuration.py
+msgid "Search configuration… (name, description, type)"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/configuration.py
+msgid "Choose What's Shown"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/control.py
+msgid "start failed"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/control.py
+msgid "stopped"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/control.py aeoz/applications/aeozdash/pages/profile.py
+msgid "yes"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/control.py aeoz/applications/aeozdash/pages/profile.py
+msgid "no"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/control.py
+#, python-brace-format
+msgid "{age} s ago"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/control.py
+#, python-brace-format
+msgid "{age} min ago"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/control.py
+#, python-brace-format
+msgid "{age} h ago"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/control.py
+msgid "connected"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/control.py
+msgid "disconnected"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/control.py
+msgid "inverter meter"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/control.py
+msgid "no inverter meter: grid power controller"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/control.py
+#, python-brace-format
+msgid "updated {age}"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/control.py
+msgid ""
+"The configured settings differ from the ones this controller runs with. While the Control adapter"
+" is enabled, they are applied when the controller restarts: right after a setting is changed, "
+"otherwise at the next energy management run."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/control.py
+msgid "Start failed"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/control.py
+msgid "Error"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/control.py
+msgid "Command"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/control.py
+msgid "Since"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/control.py
+msgid "Until"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/control.py
+msgid "No command: the device is in its safe state."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/control.py
+msgid "Reading"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/control.py
+msgid "No readings yet."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/control.py
+#, python-brace-format
+msgid "Can not retrieve the status of controller '{device_id}': {error}"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/control.py
+msgid "Number"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/control.py
+#, python-brace-format
+msgid "Time [{timezone}]"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/control.py
+msgid "time"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/control.py
+msgid "value"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/control.py
+msgid "since"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/control.py
+msgid "read"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/control.py
+msgid "No diagnostic data collected yet."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/control.py
+#, python-brace-format
+msgid "Can not retrieve the diagnostics of controller '{device_id}': {error}"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/control.py
+msgid "No diagnostic events recorded yet."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/control.py
+#, python-brace-format
+msgid "Last event, newest first. Hover for the full data."
+msgid_plural "Last {n} events, newest first. Hover for the full data."
+msgstr[0] ""
+msgstr[1] ""
+
+#: aeoz/applications/aeozdash/pages/control.py
+msgid "Time"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/control.py
+msgid "Seq"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/control.py
+msgid "Event"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/control.py
+msgid "Data"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/control.py
+#, python-brace-format
+msgid "Can not retrieve the events of controller '{device_id}': {error}"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/control.py
+msgid "Open in Config tab"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/control.py
+#, python-brace-format
+msgid ""
+"Diagnostics are off. Set 'diagnostic_log_capacity' (e.g. 1000) of "
+"'adapter/control/controllers/{device_id}' in the Config tab to collect them."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/control.py
+#, python-brace-format
+msgid "Can not retrieve the device controllers from {url}: {error}"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/control.py
+msgid "No device controller is configured. Add one in the Config tab under 'adapter/control/controllers'."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/control.py
+#, python-brace-format
+msgid "Controller '{device_id}' is no longer configured."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/control.py
+msgid "Select device controller"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/control.py
+msgid "Device controller"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/control.py
+msgid "Loading…"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/control.py
+msgid "Diagnostic graphs"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/control.py
+msgid "Diagnostic events"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/control.py
+#, python-brace-format
+msgid "Change them in the Config tab under 'adapter/control/controllers/{device_id}'."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/plan.py
 msgid "Amount"
 msgstr ""
 
-#: aeoz/applications/aeozdash/plan.py
+#: aeoz/applications/aeozdash/pages/plan.py
 msgid "Energy [kWh]"
 msgstr ""
 
-#: aeoz/applications/aeozdash/plan.py
+#: aeoz/applications/aeozdash/pages/plan.py
 msgid "Energy [Wh]"
 msgstr ""
 
-#: aeoz/applications/aeozdash/plan.py aeoz/applications/aeozdash/prediction.py
+#: aeoz/applications/aeozdash/pages/plan.py aeoz/applications/aeozdash/pages/prediction.py
 msgid "Power [W]"
 msgstr ""
 
-#: aeoz/applications/aeozdash/plan.py
+#: aeoz/applications/aeozdash/pages/plan.py
 msgid "Factor [%]"
 msgstr ""
 
-#: aeoz/applications/aeozdash/plan.py
+#: aeoz/applications/aeozdash/pages/plan.py
 msgid "Factor [0.0..1.0]"
 msgstr ""
 
-#: aeoz/applications/aeozdash/plan.py
+#: aeoz/applications/aeozdash/pages/plan.py
 #, python-brace-format
 msgid "Electricity Price [{unit}]"
 msgstr ""
 
-#: aeoz/applications/aeozdash/plan.py
+#: aeoz/applications/aeozdash/pages/plan.py
 #, python-brace-format
 msgid "Amount [{unit}]"
 msgstr ""
 
-#: aeoz/applications/aeozdash/plan.py
+#: aeoz/applications/aeozdash/pages/plan.py
 msgid "unknown"
 msgstr ""
 
-#: aeoz/applications/aeozdash/plan.py
+#: aeoz/applications/aeozdash/pages/plan.py
 #, python-brace-format
 msgid "Optimization Solution - last run: {last_run_datetime}"
 msgstr ""
 
-#: aeoz/applications/aeozdash/plan.py
+#: aeoz/applications/aeozdash/pages/plan.py
 msgid "Total revenues"
 msgstr ""
 
-#: aeoz/applications/aeozdash/plan.py
+#: aeoz/applications/aeozdash/pages/plan.py
 msgid "Total costs"
 msgstr ""
 
-#: aeoz/applications/aeozdash/plan.py
+#: aeoz/applications/aeozdash/pages/plan.py
 msgid "Total losses"
 msgstr ""
 
-#: aeoz/applications/aeozdash/plan.py
+#: aeoz/applications/aeozdash/pages/plan.py
 msgid "Fitness score"
 msgstr ""
 
-#: aeoz/applications/aeozdash/plan.py
+#: aeoz/applications/aeozdash/pages/plan.py
 msgid "More commands"
 msgstr ""
 
-#: aeoz/applications/aeozdash/plan.py
+#: aeoz/applications/aeozdash/pages/plan.py
 msgid "Optimizer"
 msgstr ""
 
-#: aeoz/applications/aeozdash/plan.py
+#: aeoz/applications/aeozdash/pages/plan.py
 msgid "Solution"
 msgstr ""
 
-#: aeoz/applications/aeozdash/plan.py
+#: aeoz/applications/aeozdash/pages/plan.py
 msgid "Instruction"
 msgstr ""
 
-#: aeoz/applications/aeozdash/plan.py aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/plan.py aeoz/applications/aeozdash/pages/wizard.py
 msgid "Devices"
 msgstr ""
 
-#: aeoz/applications/aeozdash/plan.py
+#: aeoz/applications/aeozdash/pages/plan.py
 msgid "Energy in kWh"
 msgstr ""
 
-#: aeoz/applications/aeozdash/plan.py
+#: aeoz/applications/aeozdash/pages/plan.py
 msgid "Factors in %"
 msgstr ""
 
-#: aeoz/applications/aeozdash/plan.py
+#: aeoz/applications/aeozdash/pages/plan.py
 #, python-brace-format
 msgid "Electricity Price in {unit}/kWh"
 msgstr ""
 
-#: aeoz/applications/aeozdash/plan.py
+#: aeoz/applications/aeozdash/pages/plan.py
 #, python-brace-format
 msgid "Not known: {columns}"
 msgstr ""
 
-#: aeoz/applications/aeozdash/plan.py
+#: aeoz/applications/aeozdash/pages/plan.py
 msgid "Show totals"
 msgstr ""
 
-#: aeoz/applications/aeozdash/plan.py
+#: aeoz/applications/aeozdash/pages/plan.py
 msgid "Show chart"
 msgstr ""
 
-#: aeoz/applications/aeozdash/plan.py
+#: aeoz/applications/aeozdash/pages/plan.py
 #, python-brace-format
 msgid "Totals {period}"
 msgstr ""
 
-#: aeoz/applications/aeozdash/plan.py
+#: aeoz/applications/aeozdash/pages/plan.py
 msgid "No energy or amount values displayed."
 msgstr ""
 
-#: aeoz/applications/aeozdash/plan.py
+#: aeoz/applications/aeozdash/pages/plan.py
 msgid "Line"
 msgstr ""
 
-#: aeoz/applications/aeozdash/plan.py
+#: aeoz/applications/aeozdash/pages/plan.py
 msgid "Bar"
 msgstr ""
 
-#: aeoz/applications/aeozdash/plan.py
+#: aeoz/applications/aeozdash/pages/plan.py
 msgid "Width"
 msgstr ""
 
-#: aeoz/applications/aeozdash/plan.py
+#: aeoz/applications/aeozdash/pages/plan.py
 #, python-brace-format
 msgid "Width {w}"
 msgstr ""
 
-#: aeoz/applications/aeozdash/plan.py
+#: aeoz/applications/aeozdash/pages/plan.py
 msgid "Display style"
 msgstr ""
 
-#: aeoz/applications/aeozdash/plan.py
+#: aeoz/applications/aeozdash/pages/plan.py
 #, python-brace-format
 msgid "Alias: {alias}"
 msgstr ""
 
-#: aeoz/applications/aeozdash/plan.py
+#: aeoz/applications/aeozdash/pages/plan.py
 #, python-brace-format
 msgid "Alias for {name}"
 msgstr ""
 
-#: aeoz/applications/aeozdash/plan.py
+#: aeoz/applications/aeozdash/pages/plan.py
 msgid "Remove"
 msgstr ""
 
-#: aeoz/applications/aeozdash/plan.py
+#: aeoz/applications/aeozdash/pages/plan.py
 msgid "Not in the current solution"
 msgstr ""
 
-#: aeoz/applications/aeozdash/plan.py
+#: aeoz/applications/aeozdash/pages/plan.py
 msgid "Color"
 msgstr ""
 
-#: aeoz/applications/aeozdash/plan.py
+#: aeoz/applications/aeozdash/pages/plan.py
 msgid "Reset color to default"
 msgstr ""
 
-#: aeoz/applications/aeozdash/plan.py
+#: aeoz/applications/aeozdash/pages/plan.py
 msgid "EMS Plan"
 msgstr ""
 
-#: aeoz/applications/aeozdash/plan.py
+#: aeoz/applications/aeozdash/pages/plan.py
 msgid "Options"
 msgstr ""
 
-#: aeoz/applications/aeozdash/plan.py
+#: aeoz/applications/aeozdash/pages/plan.py
 msgid "Open by default"
 msgstr ""
 
-#: aeoz/applications/aeozdash/plan.py
+#: aeoz/applications/aeozdash/pages/plan.py
 #, python-brace-format
 msgid "Energy Management Plan ({count})"
 msgstr ""
 
-#: aeoz/applications/aeozdash/plan.py
+#: aeoz/applications/aeozdash/pages/plan.py
 msgid "Instruction without id encountered. Can not handle"
 msgstr ""
 
-#: aeoz/applications/aeozdash/plan.py
+#: aeoz/applications/aeozdash/pages/plan.py
 msgid "TBD"
 msgstr ""
 
-#: aeoz/applications/aeozdash/plan.py
+#: aeoz/applications/aeozdash/pages/plan.py
 #, python-brace-format
 msgid "Can not read from {url}: {error}"
 msgstr ""
 
-#: aeoz/applications/aeozdash/plan.py
+#: aeoz/applications/aeozdash/pages/plan.py
 #, python-brace-format
 msgid "Can not create plan chart: {e}"
 msgstr ""
 
-#: aeoz/applications/aeozdash/prediction.py
+#: aeoz/applications/aeozdash/pages/prediction.py
 #, python-brace-format
 msgid "PV Power Prediction ({provider})"
 msgstr ""
 
-#: aeoz/applications/aeozdash/prediction.py
+#: aeoz/applications/aeozdash/pages/prediction.py
 #, python-brace-format
 msgid "Datetime [localtime {date_time_tz}]"
 msgstr ""
 
-#: aeoz/applications/aeozdash/prediction.py
+#: aeoz/applications/aeozdash/pages/prediction.py
 msgid "AC Power"
 msgstr ""
 
-#: aeoz/applications/aeozdash/prediction.py
+#: aeoz/applications/aeozdash/pages/prediction.py
 #, python-brace-format
 msgid "Electricity Price Prediction ({provider})"
 msgstr ""
 
-#: aeoz/applications/aeozdash/prediction.py
+#: aeoz/applications/aeozdash/pages/prediction.py
 msgid "Price [Amt./kWh]"
 msgstr ""
 
-#: aeoz/applications/aeozdash/prediction.py
+#: aeoz/applications/aeozdash/pages/prediction.py
 msgid "Market Price"
 msgstr ""
 
-#: aeoz/applications/aeozdash/prediction.py
+#: aeoz/applications/aeozdash/pages/prediction.py
 #, python-brace-format
 msgid "Air Temperature and Humidity Prediction ({provider})"
 msgstr ""
 
-#: aeoz/applications/aeozdash/prediction.py
+#: aeoz/applications/aeozdash/pages/prediction.py
 msgid "Temperature [°C]"
 msgstr ""
 
-#: aeoz/applications/aeozdash/prediction.py
+#: aeoz/applications/aeozdash/pages/prediction.py
 msgid "Relative Humidity [%]"
 msgstr ""
 
-#: aeoz/applications/aeozdash/prediction.py
+#: aeoz/applications/aeozdash/pages/prediction.py
 msgid "Air Temperature"
 msgstr ""
 
-#: aeoz/applications/aeozdash/prediction.py
+#: aeoz/applications/aeozdash/pages/prediction.py
 #, python-brace-format
 msgid "Irradiance Prediction ({provider})"
 msgstr ""
 
-#: aeoz/applications/aeozdash/prediction.py
+#: aeoz/applications/aeozdash/pages/prediction.py
 msgid "Irradiance [W/m2]"
 msgstr ""
 
-#: aeoz/applications/aeozdash/prediction.py
+#: aeoz/applications/aeozdash/pages/prediction.py
 msgid "Global Horizontal Irradiance"
 msgstr ""
 
-#: aeoz/applications/aeozdash/prediction.py
+#: aeoz/applications/aeozdash/pages/prediction.py
 msgid "Direct Normal Irradiance"
 msgstr ""
 
-#: aeoz/applications/aeozdash/prediction.py
+#: aeoz/applications/aeozdash/pages/prediction.py
 msgid "Diffuse Horizontal Irradiance"
 msgstr ""
 
-#: aeoz/applications/aeozdash/prediction.py
+#: aeoz/applications/aeozdash/pages/prediction.py
 #, python-brace-format
 msgid "Load Prediction ({provider})"
 msgstr ""
 
-#: aeoz/applications/aeozdash/prediction.py
+#: aeoz/applications/aeozdash/pages/prediction.py
 msgid "Load [W]"
 msgstr ""
 
-#: aeoz/applications/aeozdash/prediction.py
+#: aeoz/applications/aeozdash/pages/prediction.py
 msgid "Load forecast value (adjusted by measurement)"
 msgstr ""
 
-#: aeoz/applications/aeozdash/prediction.py
+#: aeoz/applications/aeozdash/pages/prediction.py
 msgid "Load mean value"
 msgstr ""
 
-#: aeoz/applications/aeozdash/prediction.py
+#: aeoz/applications/aeozdash/pages/prediction.py
 msgid "Load Standard Deviation [W]"
 msgstr ""
 
-#: aeoz/applications/aeozdash/prediction.py
+#: aeoz/applications/aeozdash/pages/prediction.py
 msgid "Load standard deviation"
 msgstr ""
 
-#: aeoz/applications/aeozdash/prediction.py
+#: aeoz/applications/aeozdash/pages/prediction.py
 #, python-brace-format
 msgid "Can not retrieve predictions from {url}: {error}"
 msgstr ""
 
-#: aeoz/applications/aeozdash/prediction.py
+#: aeoz/applications/aeozdash/pages/prediction.py
 msgid "No prediction data available."
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "Battery"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "Inverter"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "battery"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "inverter"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "Charge"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "Discharge"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "charge"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "discharge"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "Model"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "Scale losses from one efficiency"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "Chemistry"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "Nominal capacity"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "Reference capacity for efficiency"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "Nominal voltage"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "Max. charge power"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "Max. discharge power"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "Technical min. SoC"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "Technical max. SoC"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "Full charge interval"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "Full charge detected from"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "Nominal power"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "Standby power"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "Max. AC charge power"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "AC charge limit also limits PV charging"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "DC→AC (discharge)"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "AC→DC (grid charge)"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 #, python-brace-format
 msgid "{name} (packaged)"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 #, python-brace-format
 msgid "{name} (user, overrides packaged)"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 #, python-brace-format
 msgid "{name} (user)"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "Charge temperature"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "Discharge temperature"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "No limit map to show."
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "Charge limit"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "Discharge limit"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 #, python-brace-format
 msgid "{title} [{unit}] (as evaluated by EOS)"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "Temperature [degC]"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "temperature"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 #, python-brace-format
 msgid "limit [{unit}]"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "breakpoint"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "Breakpoint values"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "Charge and discharge limits"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 #, python-brace-format
 msgid "The limit maps can not be compiled: {exc}"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid ""
 "Colors: the limit EOS uses at each SoC and temperature (both maps share the color scale). Gray: "
 "the direction is inhibited (hard temperature cutoff). Circles: the breakpoints of the profile "
 "document."
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "linear"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "nearest"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "breakpoints only"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 #, python-brace-format
 msgid "{mode}, out of range clamped"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 #, python-brace-format
 msgid "{mode}, out of range rejected"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 #, python-brace-format
 msgid "No {curve} efficiency curve: the profile requires '{key}' and cannot be saved without it."
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 #, python-brace-format
 msgid "Invalid {curve} efficiency curve: {error}"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "Efficiency"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "efficiency"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "power"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "Battery efficiency versus C-rate (as evaluated by EOS)"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "Efficiency [%]"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 #, python-brace-format
 msgid ""
 "Dashed: C-rates outside the curve, clamped to its end value. Hover over a breakpoint for its "
 "values (power for {capacity} Wh)."
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid ""
 "Dashed: C-rates outside the curve, clamped to its end value. Hover over a breakpoint for its "
 "values."
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 #, python-brace-format
 msgid "Power at {temperature} degC"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 #, python-brace-format
 msgid "The {curve} efficiency curve is missing."
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "load fraction"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "AC power"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "Inverter efficiency versus load fraction (as evaluated by EOS)"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "Load fraction (AC power / nominal power)"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid ""
 "Linear between the breakpoints. Dashed: load fractions outside the curve, clamped to its end "
 "value."
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "Power derating"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "No power derating: the full nominal power applies at every temperature."
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 #, python-brace-format
 msgid "Invalid power derating: {exc}"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "Allowed power versus ambient temperature (as evaluated by EOS)"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "Ambient temperature [degC]"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 #, python-format
 msgid "Allowed power [% of nominal]"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "Derating"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 #, python-brace-format
 msgid ""
 "Dotted: {temperature} degC, the temperature EOS assumes without a measurement of '<device_id"
 ">-temperature-degc'. Dashed: temperatures outside the curve, clamped to its end value."
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "Close editor"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "Edit"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 #, python-brace-format
 msgid "Save to the user profile '{name}'."
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 #, python-brace-format
 msgid ""
 "'{name}' is packaged with EOS and read only: saving stores a user profile of the same name that "
 "overrides it."
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "Revert to packaged"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "Preview"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 #, python-brace-format
 msgid "Revert '{name}' to the packaged profile?"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 #, python-brace-format
 msgid "Delete the {kind_label} profile '{name}'?"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 #, python-brace-format
 msgid "Edit '{name}'"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid ""
 "Preview updates the summary and plots without saving; saved profiles apply at once, also to "
 "running device controllers."
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "new profile name"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "Save as"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "Close"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 #, python-brace-format
 msgid "Preview of '{name}' as JSON (not saved)"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 #, python-brace-format
 msgid "Stored profile '{name}' as JSON"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid ""
 "The profile is too large to include automatically. Copy it from the JSON view and paste it into "
 "the GitHub issue."
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "Opens a GitHub issue containing the previewed, unsaved profile."
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "Opens a GitHub issue containing this profile."
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 #, python-brace-format
 msgid "The profile name '{name}' is reserved."
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 #, python-brace-format
 msgid ""
 "Invalid profile name '{name}': use letters, digits, '.', '_' and '-', starting with a letter or "
 "digit (at most 100 characters)."
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 #, python-brace-format
 msgid "The document is not valid JSON: {exc}"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "The document must be a JSON object."
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 #, python-brace-format
 msgid "Preview of unsaved changes to '{name}', the document is invalid: {exc}"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 #, python-brace-format
 msgid "Preview of unsaved changes to '{name}'. Save to apply them."
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "Enter a name for the new profile."
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 #, python-brace-format
 msgid "A profile '{target}' already exists. Choose another name, or edit that profile."
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 #, python-brace-format
 msgid "Saved {label} profile '{target}'."
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 #, python-brace-format
 msgid "Reverted '{name}' to the packaged profile."
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 #, python-brace-format
 msgid "Deleted {label} profile '{name}'."
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "This part of the profile can not be shown, the document is invalid."
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 #, python-brace-format
 msgid "{kind_label} profiles"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "Select profile kind"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "Profile kind"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 #, python-brace-format
 msgid "Can not retrieve {label} profiles from {server}: {exc}"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 #, python-brace-format
 msgid "Can not load {label} profile '{selected}': {exc}"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 msgid "Select profile"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 #, python-brace-format
 msgid "{label} profile"
 msgstr ""
 
-#: aeoz/applications/aeozdash/profile.py
+#: aeoz/applications/aeozdash/pages/profile.py
 #, python-brace-format
 msgid "No {label} profiles available."
 msgstr ""
 
-#: aeoz/applications/aeozdash/runlog.py
-#, python-brace-format
-msgid "Can not retrieve the run log from {url}: {error}"
-msgstr ""
-
-#: aeoz/applications/aeozdash/runlog.py
-msgid "completed"
-msgstr ""
-
-#: aeoz/applications/aeozdash/runlog.py
-msgid "failed"
-msgstr ""
-
-#: aeoz/applications/aeozdash/runlog.py
-msgid "aborted"
-msgstr ""
-
-#: aeoz/applications/aeozdash/runlog.py
-msgid "ok"
-msgstr ""
-
-#: aeoz/applications/aeozdash/runlog.py
-#, python-brace-format
-msgid "... {n} further frame"
-msgid_plural "... {n} further frames"
-msgstr[0] ""
-msgstr[1] ""
-
-#: aeoz/applications/aeozdash/runlog.py
-msgid "complete"
-msgstr ""
-
-#: aeoz/applications/aeozdash/runlog.py
-msgid "incomplete"
-msgstr ""
-
-#: aeoz/applications/aeozdash/runlog.py
-msgid "unavailable"
-msgstr ""
-
-#: aeoz/applications/aeozdash/runlog.py
-msgid "Forecast Coverage"
-msgstr ""
-
-#: aeoz/applications/aeozdash/runlog.py
-msgid ""
-"How much of the control horizon each forecast input covered; the preparation filled the other "
-"slots with the fallback."
-msgstr ""
-
-#: aeoz/applications/aeozdash/runlog.py
-msgid "Input"
-msgstr ""
-
-#: aeoz/applications/aeozdash/runlog.py aeoz/applications/aeozdash/wizard.py
-msgid "Status"
-msgstr ""
-
-#: aeoz/applications/aeozdash/runlog.py
-msgid "Available slots"
-msgstr ""
-
-#: aeoz/applications/aeozdash/runlog.py
-msgid "Available until"
-msgstr ""
-
-#: aeoz/applications/aeozdash/runlog.py
-msgid "First missing"
-msgstr ""
-
-#: aeoz/applications/aeozdash/runlog.py
-msgid "Fallback"
-msgstr ""
-
-#: aeoz/applications/aeozdash/runlog.py
-msgid "Provider"
-msgstr ""
-
-#: aeoz/applications/aeozdash/runlog.py
-#, python-brace-format
-msgid "{run} run starting {start}."
-msgstr ""
-
-#: aeoz/applications/aeozdash/runlog.py
-#, python-brace-format
-msgid "{run} run from {start} to {end}."
-msgstr ""
-
-#: aeoz/applications/aeozdash/runlog.py
-msgid ""
-"The run met no problems: the optimization uses the configuration, measurements and forecasts as "
-"they are."
-msgstr ""
-
-#: aeoz/applications/aeozdash/runlog.py
-msgid "The run met no problems."
-msgstr ""
-
-#: aeoz/applications/aeozdash/runlog.py
-msgid "Severity"
-msgstr ""
-
-#: aeoz/applications/aeozdash/runlog.py
-msgid "Stage"
-msgstr ""
-
-#: aeoz/applications/aeozdash/runlog.py
-msgid "Component"
-msgstr ""
-
-#: aeoz/applications/aeozdash/runlog.py
-msgid "Parameter"
-msgstr ""
-
-#: aeoz/applications/aeozdash/runlog.py
-msgid "Description"
-msgstr ""
-
-#: aeoz/applications/aeozdash/runlog.py
-msgid "Consequence"
-msgstr ""
-
-#: aeoz/applications/aeozdash/runlog.py
-#, python-brace-format
-msgid "{n} further problem was not listed: the log is full."
-msgid_plural "{n} further problems were not listed: the log is full."
-msgstr[0] ""
-msgstr[1] ""
-
-#: aeoz/applications/aeozdash/runlog.py
-msgid "Stages"
-msgstr ""
-
-#: aeoz/applications/aeozdash/runlog.py
-msgid "End"
-msgstr ""
-
-#: aeoz/applications/aeozdash/runlog.py
-msgid "Environment"
-msgstr ""
-
-#: aeoz/applications/aeozdash/runlog.py
-#, python-brace-format
-msgid "AEOZ {aeoz}, Python {python}, {os} {os_release}."
-msgstr ""
-
-#: aeoz/applications/aeozdash/runlog.py
-msgid ""
-"The configuration the run started with: private settings left out, secret values masked, date-"
-"times in UTC."
-msgstr ""
-
-#: aeoz/applications/aeozdash/runlog.py
-msgid "Run Log"
-msgstr ""
-
-#: aeoz/applications/aeozdash/runlog.py
-msgid "No run log: no run has started yet."
-msgstr ""
-
-#: aeoz/applications/aeozdash/runlog.py
-#, python-brace-format
-msgid "Run Log: {outcome} ({errors}, {warnings})"
-msgstr ""
-
-#: aeoz/applications/aeozdash/runlog.py
-#, python-brace-format
-msgid "{n} error"
-msgid_plural "{n} errors"
-msgstr[0] ""
-msgstr[1] ""
-
-#: aeoz/applications/aeozdash/runlog.py
-#, python-brace-format
-msgid "{n} warning"
-msgid_plural "{n} warnings"
-msgstr[0] ""
-msgstr[1] ""
-
-#: aeoz/applications/aeozdash/runlog.py
-#, python-brace-format
-msgid ""
-"Run {run_id}. Read the file before you share it. The run logs of earlier runs that need attention"
-" are in Admin, Run logs."
-msgstr ""
-
-#: aeoz/applications/aeozdash/translationcoverage.py
-msgid "English is the source language, choose another one."
-msgstr ""
-
-#: aeoz/applications/aeozdash/translationcoverage.py
-#, python-brace-format
-msgid "'{code}' is no lowercase ISO 639 language code, such as 'fr'."
-msgstr ""
-
-#: aeoz/applications/aeozdash/translationcoverage.py
-#, python-brace-format
-msgid "'{code}' is no known language."
-msgstr ""
-
-#: aeoz/applications/aeozdash/translationcoverage.py
-msgid "Choose a catalogue file (.po) to import."
-msgstr ""
-
-#: aeoz/applications/aeozdash/translationcoverage.py
-#, python-brace-format
-msgid "The file is larger than {size} KiB."
-msgstr ""
-
-#: aeoz/applications/aeozdash/translationcoverage.py
-#, python-brace-format
-msgid "The file is no gettext catalogue: {error}"
-msgstr ""
-
-#: aeoz/applications/aeozdash/translationcoverage.py
-msgid "The file names no language in its header."
-msgstr ""
-
-#: aeoz/applications/aeozdash/translationcoverage.py
-#, python-brace-format
-msgid "The translation cannot be saved in {path}: {error}"
-msgstr ""
-
-#: aeoz/applications/aeozdash/translationcoverage.py
-#, python-brace-format
-msgid "The translation cannot be removed from {path}: {error}"
-msgstr ""
-
-#: aeoz/applications/aeozdash/viewstate.py
-msgid "Configuration (read-only)"
-msgstr ""
-
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 msgid ""
 "\n"
 "This assistant takes you through the settings the EOS needs before it can predict and optimize.\n"
@@ -2340,11 +2300,11 @@ msgid ""
 "you change it.\n"
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 msgid "Location"
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 msgid ""
 "\n"
 "The EOS needs to know where your home is. The weather forecast and the PV forecast are made for\n"
@@ -2357,7 +2317,7 @@ msgid ""
 "  want. Leave it at `null` otherwise.\n"
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 msgid ""
 "\n"
 "A house in Munich: latitude `48.137`, longitude `11.575`. The EOS looks up the time zone\n"
@@ -2366,11 +2326,11 @@ msgid ""
 "To set the time zone yourself use an IANA name such as `Europe/Vienna`.\n"
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 msgid "Horizons and energy management"
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 msgid ""
 "\n"
 "Two horizons decide how far the EOS looks ahead, and the energy management decides whether and\n"
@@ -2387,7 +2347,7 @@ msgid ""
 "- `ems.interval` - seconds between two energy management runs.\n"
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 msgid ""
 "\n"
 "A common setup: `prediction.hours` = `48`, `horizon_hours` = `24`, `ems.mode` =\n"
@@ -2398,11 +2358,11 @@ msgid ""
 "**Prediction** page before EOS optimizes.\n"
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 msgid "PV system"
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 #, python-brace-format
 msgid ""
 "\n"
@@ -2434,7 +2394,7 @@ msgid ""
 "the energy flows of the grid.\n"
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 msgid ""
 "\n"
 "A south-facing roof with 8 kWp, 30° tilt and an 8 kW inverter: select\n"
@@ -2445,11 +2405,11 @@ msgid ""
 "with the peak power of its side.\n"
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 msgid "Weather"
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 msgid ""
 "\n"
 "The weather forecast gives the EOS the outside temperature, the irradiance and the cloud cover\n"
@@ -2460,18 +2420,18 @@ msgid ""
 "retrieve the forecast for your location, `WeatherImport` takes a forecast you provide.\n"
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 msgid ""
 "\n"
 "To use Open-Meteo, select `OpenMeteo` from the list and press **Set**. It uses the\n"
 "location from the **Location** step.\n"
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 msgid "Prices and fees"
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 msgid ""
 "\n"
 "The EOS optimizes costs, so it needs to know what electricity from the grid costs and what you\n"
@@ -2493,7 +2453,7 @@ msgid ""
 "Prices and fees are amounts of your currency per kWh, e.g. `0.30` for 30 ct/kWh.\n"
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 msgid ""
 "\n"
 "A dynamic tariff in Germany: `elecprice.provider` = `ElecPriceEnergyCharts` with bidding zone\n"
@@ -2508,11 +2468,11 @@ msgid ""
 "time window of `0.0786`.\n"
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 msgid "Load"
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 msgid ""
 "\n"
 "The EOS needs a forecast of the electricity your household consumes. Select it with\n"
@@ -2525,7 +2485,7 @@ msgid ""
 "- `LoadImport` - a forecast you provide as a file or as JSON.\n"
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 msgid ""
 "\n"
 "A household that consumes 4500 kWh per year: `load.provider` = `LoadAkkudoktor` and\n"
@@ -2533,7 +2493,7 @@ msgid ""
 "consumption on your electricity bill.\n"
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 msgid ""
 "\n"
 "Tell the EOS which devices it plans for. Each kind of device has its own card; open it to add a\n"
@@ -2565,7 +2525,7 @@ msgid ""
 "the state of charge EOS may use.\n"
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 #, python-brace-format
 msgid ""
 "\n"
@@ -2591,11 +2551,11 @@ msgid ""
 "`time_windows` = `{\"windows\": [{\"start_time\": \"10:00\", \"duration\": \"6 hours\"}]}`.\n"
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 msgid "Measurements"
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 msgid ""
 "\n"
 "To plan a battery or an electric vehicle the EOS must know its **current state of charge**. The\n"
@@ -2621,7 +2581,7 @@ msgid ""
 "`adapter.control.load_emr_data_keys`.\n"
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 msgid ""
 "\n"
 "Your own system, e.g. a Node-RED flow or a script, at least every five minutes:\n"
@@ -2631,11 +2591,11 @@ msgid ""
 "step.\n"
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 msgid "Home Assistant"
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 msgid ""
 "\n"
 "Skip this step if you do not use Home Assistant.\n"
@@ -2687,7 +2647,7 @@ msgid ""
 "sensors.\n"
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 #, python-brace-format, python-format
 msgid ""
 "\n"
@@ -2799,11 +2759,11 @@ msgid ""
 "send new instructions, e.g. because it is stopped.\n"
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 msgid "Finish"
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 msgid ""
 "\n"
 "Below is what the steps of this assistant found. Go back to a step to complete it.\n"
@@ -2820,163 +2780,209 @@ msgid ""
 "result of the optimization.\n"
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 msgid "Enter the number of modules and the Wp of one module."
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 msgid "The number of modules must be at least 1 and the Wp of one module between 0 and 2000."
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 msgid "Select a plane."
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 #, python-brace-format
 msgid "Set {key} to {value} kW."
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 #, python-brace-format
 msgid "Can not save the configuration on '{host}': {error}"
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 #, python-brace-format
 msgid "Saved the configuration to '{path}' on '{host}'."
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 msgid "Enter a place or postal code with 2 to 120 characters, or try again."
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 msgid "Location search is unavailable. Try again or enter coordinates manually."
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 msgid "No places found. Try another search or enter coordinates manually."
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 msgid "Could not confirm the location update. Check the displayed coordinates before trying again."
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 msgid "Location applied. You can adjust the coordinates below."
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 msgid "Use this location"
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 msgid "Set up access in the Home Assistant step or enter coordinates manually."
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 msgid "Latitude"
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 msgid "Longitude"
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 msgid "Dismiss"
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 msgid "Could not read the Home Assistant location. Try again or enter coordinates manually."
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 msgid "Search for a town or postal code. The search term is sent to Open-Meteo."
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 msgid "Town or postal code"
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 msgid "Search"
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 msgid "Location data: GeoNames via Open-Meteo (CC BY 4.0)."
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 msgid "Preview location from Home Assistant"
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 msgid "Find location"
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 msgid "Can not read from EOS what is still to do."
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 msgid "Nothing left to do in this step."
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 msgid "Add a plane in pvforecast.planes first, then come back to calculate its peak power."
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 msgid "Peak power from modules"
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 msgid "plane"
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 msgid ""
 "Enter the number of modules of a plane and the peak power of one module (Wp, on the module label "
 "or data sheet). The assistant sets the peakpower of the plane."
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 msgid "Modules"
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 msgid "Wp per module"
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 msgid "Set peakpower"
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 msgid "Back"
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 msgid "Next"
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 #, python-brace-format
 msgid "Step {step} of {total}: {title}"
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 #, python-brace-format
 msgid "Can not read the configuration from '{host}': {error}"
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 msgid "Example"
 msgstr ""
 
-#: aeoz/applications/aeozdash/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard.py
 msgid "Save configuration"
+msgstr ""
+
+#: aeoz/applications/aeozdash/translationcoverage.py
+msgid "English is the source language, choose another one."
+msgstr ""
+
+#: aeoz/applications/aeozdash/translationcoverage.py
+#, python-brace-format
+msgid "'{code}' is no lowercase ISO 639 language code, such as 'fr'."
+msgstr ""
+
+#: aeoz/applications/aeozdash/translationcoverage.py
+#, python-brace-format
+msgid "'{code}' is no known language."
+msgstr ""
+
+#: aeoz/applications/aeozdash/translationcoverage.py
+msgid "Choose a catalogue file (.po) to import."
+msgstr ""
+
+#: aeoz/applications/aeozdash/translationcoverage.py
+#, python-brace-format
+msgid "The file is larger than {size} KiB."
+msgstr ""
+
+#: aeoz/applications/aeozdash/translationcoverage.py
+#, python-brace-format
+msgid "The file is no gettext catalogue: {error}"
+msgstr ""
+
+#: aeoz/applications/aeozdash/translationcoverage.py
+msgid "The file names no language in its header."
+msgstr ""
+
+#: aeoz/applications/aeozdash/translationcoverage.py
+#, python-brace-format
+msgid "The translation cannot be saved in {path}: {error}"
+msgstr ""
+
+#: aeoz/applications/aeozdash/translationcoverage.py
+#, python-brace-format
+msgid "The translation cannot be removed from {path}: {error}"
+msgstr ""
+
+#: aeoz/applications/aeozdash/viewstate.py
+msgid "Configuration (read-only)"
 msgstr ""
 
 #: aeoz/config/readiness.py

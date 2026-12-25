@@ -3,7 +3,7 @@
 Used by both ``itemscard.py`` (``list[PydanticSubModel]`` fields) and
 ``mapcard.py`` (``dict[str, PydanticSubModel]`` fields) to avoid duplicating
 the Pydantic-introspection and required-field-collection logic between the
-two card types. Free of imports from ``configuration.py``, ``itemscard.py``,
+two card types. Free of imports from ``pages/configuration.py``, ``itemscard.py``,
 or ``mapcard.py`` to avoid circular dependencies.
 """
 

@@ -7,13 +7,13 @@ from unittest.mock import MagicMock, patch
 import pytest
 from fasthtml.common import to_xml
 
-from aeoz.applications.aeozdash import plan
 from aeoz.applications.aeozdash.aeozclient import AeozClient
 from aeoz.applications.aeozdash.aeozdashconfig import AEOZDASH_CONFIG, config_file
 from aeoz.applications.aeozdash.aeozdashsettings import (
     AEOZdashPlanSettings,
     AEOZdashSettings,
 )
+from aeoz.applications.aeozdash.pages import plan
 from aeoz.config.config import SettingsEOS
 from aeoz.core.emplan import EnergyManagementPlan
 from aeoz.core.emsrunlog import NO_RUN_LOG_TITLE

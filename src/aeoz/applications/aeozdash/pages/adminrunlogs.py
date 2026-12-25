@@ -25,13 +25,16 @@ from loguru import logger
 from monsterui.franken import Card, Details, Div, DivHStacked, P, Summary, UkIcon
 
 from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
-from aeoz.applications.aeozdash.components import Error, Success
-from aeoz.applications.aeozdash.context import request_url_for
-from aeoz.applications.aeozdash.profile import SHARE_ISSUE_URL, SHARE_URL_MAX_LENGTH
-from aeoz.applications.aeozdash.runlog import (
+from aeoz.applications.aeozdash.components.runlog import (
     RUN_LOG_ROUTE,
     RunLogCard,
     run_log_file_name,
+)
+from aeoz.applications.aeozdash.components.widgets import Error, Success
+from aeoz.applications.aeozdash.context import request_url_for
+from aeoz.applications.aeozdash.pages.profile import (
+    SHARE_ISSUE_URL,
+    SHARE_URL_MAX_LENGTH,
 )
 from aeoz.applications.aeozdash.translation import tr
 from aeoz.core.emsrunlog import RunLog, RunLogSummary

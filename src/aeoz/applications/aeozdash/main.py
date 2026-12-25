@@ -19,21 +19,6 @@ from starlette.requests import Request
 from starlette.responses import HTMLResponse, RedirectResponse, Response
 from starlette.routing import Route
 
-# Pages
-from aeoz.applications.aeozdash.about import About
-from aeoz.applications.aeozdash.admin import Admin
-from aeoz.applications.aeozdash.adminaeozdashconfig import (
-    AEOZDASH_CONFIG_ROUTE,
-    AEOZdashConfigCard,
-    download_text,
-    error_text,
-)
-from aeoz.applications.aeozdash.adminrunlogs import (
-    ADMIN_RUN_LOGS_ROUTE,
-    RUN_LOG_MAX_BYTES,
-    run_logs_action,
-)
-from aeoz.applications.aeozdash.admintranslations import TranslationForm
 from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
 from aeoz.applications.aeozdash.aeozdashconfig import (
     AEOZDASH_CONFIG,
@@ -43,15 +28,38 @@ from aeoz.applications.aeozdash.aeozdashconfig import (
 )
 
 # helpers
-from aeoz.applications.aeozdash.bokeh import BokehJS
-from aeoz.applications.aeozdash.components import DashboardPageLoader, Page
-from aeoz.applications.aeozdash.configuration import Configuration, config_options
+from aeoz.applications.aeozdash.components.bokeh import BokehJS
+from aeoz.applications.aeozdash.components.footer import Footer
+from aeoz.applications.aeozdash.components.page import DashboardPageLoader, Page
+from aeoz.applications.aeozdash.components.runlog import (
+    RUN_LOG_ROUTE,
+    run_log_download,
+    run_log_file_name,
+)
+from aeoz.applications.aeozdash.components.theme import aeozdash_headers
 from aeoz.applications.aeozdash.context import (
     IngressMiddleware,
     display_parameters,
     safe_asset_path,
 )
-from aeoz.applications.aeozdash.control import (
+
+# Pages
+from aeoz.applications.aeozdash.pages.about import About
+from aeoz.applications.aeozdash.pages.admin import Admin
+from aeoz.applications.aeozdash.pages.adminaeozdashconfig import (
+    AEOZDASH_CONFIG_ROUTE,
+    AEOZdashConfigCard,
+    download_text,
+    error_text,
+)
+from aeoz.applications.aeozdash.pages.adminrunlogs import (
+    ADMIN_RUN_LOGS_ROUTE,
+    RUN_LOG_MAX_BYTES,
+    run_logs_action,
+)
+from aeoz.applications.aeozdash.pages.admintranslations import TranslationForm
+from aeoz.applications.aeozdash.pages.configuration import Configuration, config_options
+from aeoz.applications.aeozdash.pages.control import (
     Control,
     DeviceLink,
     DiagnosticsPartial,
@@ -60,16 +68,10 @@ from aeoz.applications.aeozdash.control import (
     device_link_url,
     device_picture,
 )
-from aeoz.applications.aeozdash.footer import Footer
-from aeoz.applications.aeozdash.plan import Plan
-from aeoz.applications.aeozdash.prediction import Prediction
-from aeoz.applications.aeozdash.profile import Profile
-from aeoz.applications.aeozdash.runlog import (
-    RUN_LOG_ROUTE,
-    run_log_download,
-    run_log_file_name,
-)
-from aeoz.applications.aeozdash.theme import aeozdash_headers
+from aeoz.applications.aeozdash.pages.plan import Plan
+from aeoz.applications.aeozdash.pages.prediction import Prediction
+from aeoz.applications.aeozdash.pages.profile import Profile
+from aeoz.applications.aeozdash.pages.wizard import Wizard
 from aeoz.applications.aeozdash.translation import (
     COOKIE_MAX_AGE,
     COOKIE_NAME,
@@ -93,7 +95,6 @@ from aeoz.applications.aeozdash.translationcoverage import (
     user_languages,
 )
 from aeoz.applications.aeozdash.viewstate import VisitorView, VisitorViews
-from aeoz.applications.aeozdash.wizard import Wizard
 from aeoz.core.coreabc import get_config
 from aeoz.core.logabc import LOGGING_LEVELS
 from aeoz.core.logging import (

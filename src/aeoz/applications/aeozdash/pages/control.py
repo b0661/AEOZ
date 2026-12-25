@@ -46,12 +46,12 @@ from aeoz.adapter.controllers.controldiagnostics import (
     DiagnosticView,
 )
 from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
-from aeoz.applications.aeozdash.bokeh import (
+from aeoz.applications.aeozdash.components.bokeh import (
     Bokeh,
     bokey_apply_theme_to_plot,
     create_figure,
 )
-from aeoz.applications.aeozdash.components import (
+from aeoz.applications.aeozdash.components.widgets import (
     Badge,
     ConfigSection,
     DeviceType,

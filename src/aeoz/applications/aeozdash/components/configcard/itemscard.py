@@ -4,13 +4,13 @@ This module provides `ConfigItemsCard`, a reusable FastHTML/MonsterUI
 card component that renders any ``list[PydanticSubModel]`` config field as a
 collapsible outer card containing one collapsible inner card per list item.
 
-It is intentionally free of imports from ``configuration.py`` to avoid
+It is intentionally free of imports from the Configuration page (``pages/configuration.py``) to avoid
 circular dependencies.  The one runtime dependency on
 ``create_config_details`` is injected by the caller.
 
-Typical usage in ``configuration.py``::
+Typical usage in ``pages/configuration.py``::
 
-    from aeoz.applications.aeozdash.itemscard import ConfigItemsCard
+    from aeoz.applications.aeozdash.components.configcard.itemscard import ConfigItemsCard
 
     hint = UI_HINTS.get(config["name"])
     if hint and hint.form == "items" and not config["deprecated"]:
@@ -46,31 +46,33 @@ from monsterui.franken import (
     UkIcon,
 )
 
-from aeoz.applications.aeozdash.carditems import (
+from aeoz.applications.aeozdash.components.configcard.carditems import (
     item_model_defaults,
     required_field_inputs,
 )
-from aeoz.applications.aeozdash.components import (
+from aeoz.applications.aeozdash.components.configcard.forms import (
     VALIDATE_FORM_ATTRS,
-    CollapsedSection,
-    ConfigButton,
     ConfigCard,
-    JsonView,
     UpdateError,
     config_element_id,
     current_value_input,
     make_config_update_optional_model_form,
 )
-from aeoz.applications.aeozdash.context import request_url_for
-from aeoz.applications.aeozdash.markdown import Markdown
-from aeoz.applications.aeozdash.translation import tr, trn
-from aeoz.applications.aeozdash.uihints import (
+from aeoz.applications.aeozdash.components.configcard.uihints import (
     UiHint,
     hint_for_indexed_field,
     optional_model_rows,
     resolve_form_factory,
     resolve_item_model,
 )
+from aeoz.applications.aeozdash.components.markdown import Markdown
+from aeoz.applications.aeozdash.components.widgets import (
+    CollapsedSection,
+    ConfigButton,
+    JsonView,
+)
+from aeoz.applications.aeozdash.context import request_url_for
+from aeoz.applications.aeozdash.translation import tr, trn
 
 # ---------------------------------------------------------------------------
 # Internal helpers
@@ -431,7 +433,7 @@ def ConfigItemsCard(
             recent update attempt for each config key, with sub-keys
             ``"error"``, ``"value"``, and ``"open"``.
         create_config_details: The ``create_config_details`` callable from
-            ``configuration.py``, injected to avoid a circular import.
+            ``pages/configuration.py``, injected to avoid a circular import.
             Signature: ``(model, values, values_prefix) -> dict[str, dict]``.
 
     Returns:
@@ -452,7 +454,7 @@ def ConfigItemsCard(
     Example:
         Typical call from inside the ``Configuration()`` render loop::
 
-            from aeoz.applications.aeozdash.itemscard import ConfigItemsCard
+            from aeoz.applications.aeozdash.components.configcard.itemscard import ConfigItemsCard
 
             hint = UI_HINTS.get(config["name"])
             if hint and hint.form == "items" and not config["deprecated"]:

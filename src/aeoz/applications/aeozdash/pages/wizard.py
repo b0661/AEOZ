@@ -34,18 +34,12 @@ from monsterui.franken import (
 )
 
 from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
-from aeoz.applications.aeozdash.components import (
+from aeoz.applications.aeozdash.components.markdown import Markdown
+from aeoz.applications.aeozdash.components.widgets import (
     Badge,
     ConfigButton,
     Error,
     Success,
-)
-from aeoz.applications.aeozdash.configuration import (
-    config_card,
-    config_entry_change,
-    config_update,
-    create_config_details,
-    get_config,
 )
 from aeoz.applications.aeozdash.context import request_url_for
 from aeoz.applications.aeozdash.geocoding import (
@@ -53,7 +47,13 @@ from aeoz.applications.aeozdash.geocoding import (
     LocationServiceError,
     search_locations,
 )
-from aeoz.applications.aeozdash.markdown import Markdown
+from aeoz.applications.aeozdash.pages.configuration import (
+    config_card,
+    config_entry_change,
+    config_update,
+    create_config_details,
+    get_config,
+)
 from aeoz.applications.aeozdash.translation import N_, display_language, tr
 from aeoz.applications.aeozdash.viewstate import VisitorView
 from aeoz.config.config import ConfigEOS

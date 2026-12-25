@@ -1,17 +1,12 @@
-import base64
+"""Forms and cards that show and change one configuration value in AEOZdash."""
+
 import json
 import re
-from pathlib import Path
-from typing import Any, Callable, Literal, Optional, Union
-from urllib.parse import quote
+from typing import Any, Callable, Optional, Union
 
-from fasthtml.common import H1, A, Button, Datalist, Div, Img, Li, Script, Select, Span
-from monsterui.foundations import stringify
-from monsterui.franken import (  # Select: Does not work - using Select from FastHTML instead;; Button: Does not pass hx_vals - using Button from FastHTML instead
+from fasthtml.common import Datalist, Div, Select
+from monsterui.franken import (  # Select: does not work - using Select from FastHTML instead
     FT,
-    H3,
-    H4,
-    ButtonT,
     Card,
     Code,
     Details,
@@ -22,8 +17,6 @@ from monsterui.franken import (  # Select: Does not work - using Select from Fas
     Grid,
     Input,
     Kbd,
-    NavContainer,
-    NavT,
     Option,
     P,
     Pre,
@@ -31,198 +24,26 @@ from monsterui.franken import (  # Select: Does not work - using Select from Fas
     UkIcon,
 )
 
-from aeoz.applications.aeozdash.carditems import (
+from aeoz.applications.aeozdash.components.configcard.carditems import (
     item_model_defaults,
     optional_model_is_on,
     required_field_inputs,
 )
+from aeoz.applications.aeozdash.components.markdown import Markdown
+from aeoz.applications.aeozdash.components.widgets import (
+    HTMX_INCLUDE,
+    STATUS_TONES,
+    Badge,
+    ConfigButton,
+    JsonView,
+)
 from aeoz.applications.aeozdash.context import request_url_for
-from aeoz.applications.aeozdash.markdown import Markdown
 from aeoz.applications.aeozdash.translation import (
     day_names,
-    display_language,
-    languages,
     month_names,
     tr,
 )
 from aeoz.core.pydantic import BaseModel
-
-# ---------------------------------------------------------------------------
-# HTMX CONTEXT
-# ---------------------------------------------------------------------------
-# All HTMX requests MUST include these elements to preserve UI state.
-#
-# Currently includes:
-# - #config-search → keeps search/filter state across interactions
-#
-# If you add more global UI state (e.g. filters, toggles), include them here.
-# ---------------------------------------------------------------------------
-
-HTMX_STATE_ELEMENTS = [
-    "#config-search",  # search/filter state
-    # "#config-filter", # future: filter dropdown
-    # "#config-scope",  # future: scope selector
-]
-
-HTMX_INCLUDE = ", ".join(HTMX_STATE_ELEMENTS)
-
-
-scrollbar_viewport_styles = (
-    "scrollbar-width: none; -ms-overflow-style: none; -webkit-overflow-scrolling: touch;"
-)
-
-scrollbar_cls = "flex touch-none select-none transition-colors p-[1px]"
-
-
-def ScrollArea(
-    *c: Any, cls: Optional[Union[str, tuple]] = None, orientation: str = "vertical", **kwargs: Any
-) -> Div:
-    """Creates a styled scroll area.
-
-    Args:
-        orientation (str):	The orientation of the scroll area. Defaults to vertical.
-    """
-    new_cls = "relative overflow-hidden"
-    if cls:
-        new_cls += f" {stringify(cls)}"
-    kwargs["cls"] = new_cls
-
-    content = Div(
-        Div(*c, style="min-width:100%;display:table;"),
-        style=f"overflow: {'hidden scroll' if orientation == 'vertical' else 'scroll'}; {scrollbar_viewport_styles}",
-        cls="w-full h-full rounded-[inherit]",
-        data_ref="viewport",
-    )
-
-    scrollbar = Div(
-        Div(cls="bg-border rounded-full hidden relative flex-1", data_ref="thumb"),
-        cls=f"{scrollbar_cls} flex-col h-2.5 w-full border-t border-t-transparent"
-        if orientation == "horizontal"
-        else f"{scrollbar_cls} w-2.5 h-full border-l border-l-transparent",
-        data_ref="scrollbar",
-        style=f"position: absolute;{'right:0; top:0;' if orientation == 'vertical' else 'bottom:0; left:0;'}",
-    )
-
-    return Div(
-        content,
-        scrollbar,
-        role="region",
-        tabindex="0",
-        data_orientation=orientation,
-        data_ref_scrollarea=True,
-        aria_label=tr("Scrollable content"),
-        **kwargs,
-    )
-
-
-def JsonView(data: Any) -> Pre:
-    """Render structured data as formatted JSON inside a styled <pre> block.
-
-    The data is serialized to JSON using indentation for readability and
-    UTF-8 characters are preserved. The JSON is wrapped in a <code> element
-    with a JSON language class to support syntax highlighting, and then
-    placed inside a <pre> container with MonsterUI-compatible styling.
-
-    The JSON output is height-constrained and scrollable to safely display
-    large payloads without breaking the page layout.
-
-    Args:
-        data: Any JSON-serializable Python object to render.
-
-    Returns:
-        A FastHTML `Pre` element containing a formatted JSON representation
-        of the input data.
-    """
-    code_str = json.dumps(data, indent=2, ensure_ascii=False)
-    return Pre(
-        Code(code_str, cls="language-json"),
-        cls="rounded-lg bg-muted p-3 max-h-[30vh] overflow-y-auto overflow-x-hidden whitespace-pre-wrap",
-    )
-
-
-def TextView(*c: Any, cls: Optional[Union[str, tuple]] = None, **kwargs: Any) -> Pre:
-    """Render plain text with preserved line breaks and wrapped long lines.
-
-    This view uses a <pre> element with whitespace wrapping enabled so that
-    newline characters are respected while long lines are wrapped instead
-    of causing horizontal scrolling.
-
-    Args:
-        *c (Any): Positional arguments representing the TextView content.
-        cls (Optional[Union[str, tuple]]): Additional CSS classes for styling. Defaults to None.
-        **kwargs (Any): Additional keyword arguments passed to the `Pre`.
-
-    Returns:
-        A FastHTML `Pre` element that displays the text with preserved
-        formatting and line wrapping.
-    """
-    new_cls = "whitespace-pre-wrap"
-    if cls:
-        new_cls += f"{stringify(cls)}"
-    kwargs["cls"] = new_cls
-    return Pre(*c, **kwargs)
-
-
-# Colors of the status messages from the theme of AEOZdash, readable in light and
-# dark mode: (box, icon).
-STATUS_TONES: dict[str, tuple[str, str]] = {
-    "success": ("bg-primary/10 border-primary/40", "text-primary"),
-    "info": ("bg-muted border-border", "text-muted-foreground"),
-    "error": ("bg-destructive/10 border-destructive/40", "text-destructive"),
-}
-
-
-def StatusMessage(tone: str, icon: str, *c: Any) -> Div:
-    """A status message box in the colors of the AEOZdash theme.
-
-    Args:
-        tone: ``"success"``, ``"info"`` or ``"error"``, see ``STATUS_TONES``.
-        icon: Name of the icon.
-        *c: Content of the message.
-
-    Returns:
-        The message box, with ``role="alert"``.
-    """
-    box_cls, icon_cls = STATUS_TONES[tone]
-    return Div(
-        DivLAligned(
-            UkIcon(icon, cls=icon_cls),
-            *c,
-        ),
-        role="alert",
-        cls=f"rounded-lg border p-3 text-foreground {box_cls}",
-    )
-
-
-def Success(*c: Any) -> Div:
-    return StatusMessage("success", "check", TextView(*c))
-
-
-def Info(*c: Any) -> Div:
-    return StatusMessage("info", "info", TextView(*c))
-
-
-def Error(*c: Any) -> Div:
-    return StatusMessage("error", "triangle-alert", TextView(*c))
-
-
-def ConfigButton(*c: Any, cls: Optional[Union[str, tuple]] = None, **kwargs: Any) -> Button:
-    """Creates a styled button for configuration actions.
-
-    Args:
-        *c (Any): Positional arguments representing the button's content.
-        cls (Optional[Union[str, tuple]]): Additional CSS classes for styling. Defaults to None.
-        **kwargs (Any): Additional keyword arguments passed to the `Button`.
-
-    Returns:
-        Button: A styled `Button` component for configuration actions.
-    """
-    new_cls = f"px-4 py-2 rounded {ButtonT.primary}"
-    if cls:
-        new_cls += f"{stringify(cls)}"
-    kwargs["cls"] = new_cls
-    return Button(*c, submit=False, **kwargs)
-
 
 # Attributes of a button in a form whose request needs the form's `required` inputs filled in.
 # htmx checks the form before the request and does not send it when an input is missing
@@ -274,67 +95,6 @@ def UpdateError(error_text: str) -> Div:
         ),
         role="alert",
         cls=f"rounded-lg border p-3 text-foreground {box_cls}",
-    )
-
-
-def DeviceType(types_path: str, device_type: str, size: Literal["large", "small"] = "large") -> Div:
-    """Picture of the device of a device type and a link to its device page.
-
-    AEOZdash serves them below ``types_path``: ``<types_path>/<type>/image`` relays the picture
-    cached by the AEOZ application, ``<types_path>/<type>/product`` redirects to the vendor
-    product page, which the picture links, and ``<types_path>/<type>/doc`` to the device page.
-    The picture sits in a box of fixed size, so pictures of any shape take the same room. A
-    picture that is not available is replaced by its alt text, still linking the product page.
-
-    Args:
-        types_path: AEOZdash path of the device types, e.g. ``"/aeozdash/control/types"``.
-        device_type: The device type, e.g. ``"sma:energy-meter"``.
-        size: ``"large"`` for a page header, ``"small"`` for a card header.
-
-    Returns:
-        The picture and the link.
-    """
-    base = f"{request_url_for(types_path)}/{quote(device_type, safe='')}"
-    new_tab = {"target": "_blank", "rel": "noopener noreferrer"}
-    alt = tr("Device of {device_type}", device_type=device_type)
-    return Div(
-        A(
-            Img(
-                src=f"{base}/image",
-                alt=alt,
-                loading="lazy",
-                onerror="this.hidden=true;this.nextElementSibling.hidden=false",
-            ),
-            Span(alt, hidden=True, cls="text-xs underline"),
-            href=f"{base}/product",
-            title=tr("Product page of {device_type}", device_type=device_type),
-            cls="aeozdash-device-picture",
-            **new_tab,
-        ),
-        A(
-            tr("Device documentation"),
-            href=f"{base}/doc",
-            cls="uk-link text-xs underline",
-            **new_tab,
-        ),
-        cls=f"aeozdash-device aeozdash-device-{size}",
-    )
-
-
-def Badge(icon: str, text: str, tone: str = "muted") -> Div:
-    """A small pill with an icon and a label.
-
-    tone: 'muted' (neutral), 'accent' (highlighted), 'warn' (attention).
-    """
-    palette = {
-        "muted": "bg-muted text-muted-foreground border-border",
-        "accent": "bg-primary/10 text-primary border-primary/30",
-        "warn": "bg-destructive/10 text-destructive border-destructive/30",
-    }[tone]
-    return DivLAligned(
-        UkIcon(icon, cls="w-3.5 h-3.5 shrink-0"),
-        P(text, cls="text-xs font-mono leading-none"),
-        cls=f"inline-flex items-center gap-1 rounded-full border px-2 py-0.5 {palette}",
     )
 
 
@@ -1230,35 +990,6 @@ def make_config_update_time_windows_windows_form(
     return ConfigUpdateTimeWindowsWindowsForm
 
 
-def CollapsedSection(title: str, *c: Any, open: bool = False, **kwargs: Any) -> Details:
-    """A titled section that is collapsed unless ``open``.
-
-    Used e.g. for the JSON views and the raw JSON update input of the list and map
-    configuration cards, which only the expert needs.
-
-    Args:
-        title: The title shown while collapsed.
-        *c: The content of the section.
-        open: Show the section expanded.
-        **kwargs: Additional keyword arguments passed to the ``Details``, e.g. ``id``.
-
-    Returns:
-        Details: The section.
-    """
-    return Details(
-        Summary(
-            DivLAligned(
-                UkIcon(icon="chevron-right"),
-                P(title, cls="text-sm text-muted-foreground"),
-            ),
-            cls="list-none cursor-pointer",
-        ),
-        Div(*c, cls="space-y-4 mt-2"),
-        open=open,
-        **kwargs,
-    )
-
-
 def make_config_update_optional_model_form(
     model: type[BaseModel], current_value: str
 ) -> Callable[[str, str], Grid]:
@@ -1451,301 +1182,4 @@ def ConfigCard(
             open=update_open,
         ),
         cls="w-full",
-    )
-
-
-def ConfigSection(
-    title: str, *content: Any, open: bool = False, compact: bool = False, **kwargs: Any
-) -> Details:
-    """Collapsible section for grouping configuration entries.
-
-    Args:
-        title: Title shown in the summary.
-        *content: Content of the section.
-        open: Whether the section is open.
-        compact: Smaller title and less padding, e.g. for pages with plots.
-        **kwargs: Further attributes of the ``details`` element, e.g. ``data_*``.
-    """
-    heading = H4(title, cls="text-base") if compact else H3(title, cls="ml-2")
-    return Details(
-        Summary(
-            Div(
-                UkIcon("chevron-right", cls="transition-transform group-open:rotate-90"),
-                heading,
-                cls="flex items-center gap-2 cursor-pointer",
-            ),
-            cls="list-none",
-        ),
-        Div(*content, cls="space-y-2 mt-2" if compact else "space-y-3 mt-3"),
-        open=open,
-        cls="group border rounded-md px-3 py-2" if compact else "group border rounded-lg p-2",
-        **kwargs,
-    )
-
-
-def _png_data_uri(name: str) -> str:
-    """Return a packaged PNG asset as a data URI.
-
-    The logo is inlined so that it loads behind proxies that change the MIME type of static
-    files, such as some Home Assistant ingress versions.
-
-    Args:
-        name (str): File name in ``assets``.
-
-    Returns:
-        str: The ``data:image/png;base64,...`` URI.
-    """
-    data = (Path(__file__).parent / "assets" / name).read_bytes()
-    return "data:image/png;base64," + base64.b64encode(data).decode("ascii")
-
-
-AEOZDASH_LOGO_DATA_URI = _png_data_uri("logo-tight.png")
-AEOZDASH_LOGO_DARK_DATA_URI = _png_data_uri("logo-dark-tight.png")
-
-
-def DashboardHeader(title: Optional[str]) -> Div:
-    """Creates the top bar of the content area with the page title.
-
-    Args:
-        title (Optional[str]): The page title, updated on navigation by the AEOZdash script.
-
-    Returns:
-        Div: A styled `Div` element containing the page title.
-    """
-    return Div(
-        H1(title or "", cls="aeozdash-page-heading", data_aeozdash_page_title=True),
-        cls="aeozdash-topbar",
-    )
-
-
-def DashboardFooter(*c: Any, path: str) -> Div:
-    """Creates a footer with the provided information.
-
-    The footer content is reloaded every 5 seconds from path.
-
-    Args:
-        path (str): Path to reload footer content from
-
-    Returns:
-        Div: A styled `Div` element containing the footer.
-    """
-    return Div(
-        Div(*c, id="footer-content"),
-        hx_get=request_url_for(path),
-        hx_trigger="every 5s",
-        hx_target="#footer-content",
-        hx_swap="innerHTML",
-        hx_include=HTMX_INCLUDE,
-        cls="aeozdash-footer",
-    )
-
-
-def DashboardTrigger(*c: Any, cls: Optional[Union[str, tuple]] = None, **kwargs: Any) -> A:
-    """Creates a navigation link of the dashboard.
-
-    Args:
-        *c: Positional arguments to pass to the link.
-        cls (Optional[str]): Additional CSS classes for styling. Defaults to None.
-        **kwargs: Additional keyword arguments for the link.
-
-    Returns:
-        A: A navigation link component.
-    """
-    new_cls = "aeozdash-nav-link"
-    if cls:
-        new_cls += f" {stringify(cls)}"
-    kwargs["cls"] = new_cls
-    return A(*c, href="#", **kwargs)
-
-
-def DashboardTabs(dashboard_items: dict[str, str], active: Optional[str] = None) -> FT:
-    """Creates the dashboard navigation with dynamic dashboard items.
-
-    Args:
-        dashboard_items (dict[str, str]): A dictionary of dashboard items where keys are item names
-            and values are paths for navigation.
-        active (Optional[str]): Name of the item to mark as active. Defaults to None.
-
-    Returns:
-        FT: MonsterUI navigation containing the dashboard links.
-    """
-    dash_items = [
-        Li(
-            DashboardTrigger(
-                Span(menu),
-                hx_get=request_url_for(path),
-                hx_target="#page-content",
-                hx_swap="innerHTML",
-                hx_indicator="#aeozdash-page-loading",
-                hx_vals='js:{ "dark": document.documentElement.classList.contains("dark") }',
-                hx_include=HTMX_INCLUDE,
-                data_page_title=menu,
-                data_page_path=path,
-                cls="uk-active" if menu == active else None,
-            )
-        )
-        for menu, path in dashboard_items.items()
-    ]
-    return NavContainer(*dash_items, cls=(NavT.secondary, "aeozdash-nav"))
-
-
-def DashboardContent(content: Any) -> Div:
-    """Creates the unframed dashboard content region.
-
-    Args:
-        content (Any): The content to display.
-
-    Returns:
-        Div: The dashboard content region.
-    """
-    return Div(content, id="page-content", cls="aeozdash-content")
-
-
-def DashboardPageLoader(path: str) -> Div:
-    """Creates a placeholder that loads a page into the content region as soon as it is shown.
-
-    Used when the dashboard opens on another page than the start page, e.g. after the visitor
-    changed the display language on that page.
-
-    Args:
-        path (str): Path of the page, e.g. ``/aeozdash/plan``.
-
-    Returns:
-        Div: The placeholder.
-    """
-    return Div(
-        hx_get=request_url_for(path),
-        hx_trigger="load",
-        hx_target="#page-content",
-        hx_swap="innerHTML",
-        hx_indicator="#aeozdash-page-loading",
-        hx_vals='js:{ "dark": document.documentElement.classList.contains("dark") }',
-        hx_include=HTMX_INCLUDE,
-    )
-
-
-def DashboardLoadingOverlay() -> Div:
-    """Creates the loading indicator shown during dashboard navigation requests.
-
-    Returns:
-        Div: The overlay with a Franken UI spinner.
-    """
-    return Div(
-        Div(data_uk_spinner="ratio: 1.25", cls="aeozdash-loading-spinner"),
-        id="aeozdash-page-loading",
-        cls="aeozdash-loading-overlay",
-        role="status",
-        aria_label=tr("Loading page"),
-    )
-
-
-def ColorModeSelect() -> Select:
-    """Creates the color mode selector: auto (follow the system), light or dark.
-
-    The color palette itself is fixed to the AEOZdash theme; the AEOZdash script applies and
-    stores the chosen mode.
-
-    Returns:
-        Select: The selector element.
-    """
-    return Select(
-        Option(tr("Auto"), value="auto"),
-        Option(tr("Light"), value="light"),
-        Option(tr("Dark"), value="dark"),
-        cls="uk-select",
-        title=tr("Color mode"),
-        aria_label=tr("Color mode"),
-        data_aeozdash_mode_select=True,
-    )
-
-
-def LanguageSelect() -> Form:
-    """Creates the selector of the display language.
-
-    A plain form: the AEOZdash script adds the page the visitor is on, so the dashboard opens
-    there again in the chosen language. Every shipped language is listed by its own name.
-
-    Returns:
-        Form: The selector with its apply button.
-    """
-    language = display_language()
-    return Form(
-        Select(
-            *(
-                Option(name, value=code, selected=code == language, lang=code)
-                for code, name in languages().items()
-            ),
-            name="language",
-            cls="uk-select",
-            title=tr("Language"),
-            aria_label=tr("Language"),
-        ),
-        Input(type="hidden", name="page", value="", data_aeozdash_language_page=True),
-        Button(tr("Apply"), type="submit", cls=f"uk-btn {ButtonT.default}"),
-        # Relative to the dashboard shell at the root, like the other links of the page, so it
-        # also resolves behind an ingress proxy.
-        action="aeozdash/language",
-        method="post",
-        cls="aeozdash-language-form",
-    )
-
-
-def Page(
-    title: Optional[str],
-    dashboard_items: dict[str, str],
-    content: Any,
-    footer_content: Any,
-    footer_path: str,
-) -> Div:
-    """Generates a full-page layout with a header, dashboard items, content, and footer.
-
-    Args:
-        title (Optional[str]): The page title; the dashboard item of the same name is active.
-        dashboard_items (dict[str, str]): A dictionary of dashboard items.
-        content (Any): The main content for the page.
-        footer_content (Any): Footer content.
-        footer_path (Any): Path to reload footer content from.
-
-    Returns:
-        Div: A `Div` element representing the entire page layout.
-    """
-    return Div(
-        Div(
-            Div(
-                Div(
-                    Img(src=AEOZDASH_LOGO_DATA_URI, alt="AEOZ", cls="aeozdash-logo-light"),
-                    Img(src=AEOZDASH_LOGO_DARK_DATA_URI, alt="AEOZ", cls="aeozdash-logo-dark"),
-                    cls="aeozdash-brand",
-                ),
-                Button(
-                    UkIcon("menu"),
-                    type="button",
-                    cls=f"uk-btn {ButtonT.ghost} {ButtonT.icon} aeozdash-mobile-only",
-                    data_aeozdash_menu_toggle=True,
-                    title=tr("Open navigation"),
-                    aria_label=tr("Open navigation"),
-                ),
-                Div(
-                    DashboardTabs(dashboard_items, active=title),
-                    Div(ColorModeSelect(), LanguageSelect(), cls="aeozdash-header-tools"),
-                    cls="aeozdash-nav-panel",
-                ),
-                cls="aeozdash-header-row",
-            ),
-            cls="aeozdash-header",
-        ),
-        Div(
-            DashboardHeader(title),
-            DashboardContent(content),
-            DashboardLoadingOverlay(),
-            DashboardFooter(footer_content, path=footer_path),
-            cls="aeozdash-main",
-        ),
-        # The page is rendered on the server: tell the browser and the scripts its language
-        Script(f"document.documentElement.lang = {json.dumps(display_language())};"),
-        cls="aeozdash-shell",
-        # Texts of the copy buttons that highlight.js adds in the browser
-        data_aeozdash_copy=tr("Copy"),
-        data_aeozdash_copied=tr("Copied!"),
-        data_aeozdash_copied_alert=tr("Copied to clipboard"),
     )

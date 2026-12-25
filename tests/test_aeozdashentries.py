@@ -51,11 +51,11 @@ def application(request: pytest.FixtureRequest) -> Application:
 
     return Application(
         app=importlib.import_module(server).app,
-        components=module("components"),
-        configuration=module("configuration"),
-        wizard=module("wizard"),
-        item_delete_control=module("itemscard")._delete_control,
-        map_delete_control=module("mapcard")._delete_control,
+        components=module("components.configcard.forms"),
+        configuration=module("pages.configuration"),
+        wizard=module("pages.wizard"),
+        item_delete_control=module("components.configcard.itemscard")._delete_control,
+        map_delete_control=module("components.configcard.mapcard")._delete_control,
     )
 
 
@@ -773,7 +773,7 @@ class TestNoAnswer:
         assert f"Check whether {change['key']} was changed" in page
 
     def test_prediction(self, unreachable: AeozClient) -> None:
-        from aeoz.applications.aeozdash import prediction
+        from aeoz.applications.aeozdash.pages import prediction
 
         page = to_xml(prediction.Prediction(unreachable))
         assert "Can not retrieve configuration" in page

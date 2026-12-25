@@ -31,11 +31,11 @@ from fasthtml.common import (
 )
 from monsterui.franken import Card, Details, Div, DivHStacked, P, Summary, UkIcon
 
-from aeoz.applications.aeozdash.adminaeozdashconfig import (
+from aeoz.applications.aeozdash.components.widgets import Error, Success
+from aeoz.applications.aeozdash.context import request_url_for
+from aeoz.applications.aeozdash.pages.adminaeozdashconfig import (
     AEOZDASH_CONFIGURATION_CATEGORY,
 )
-from aeoz.applications.aeozdash.components import Error, Success
-from aeoz.applications.aeozdash.context import request_url_for
 from aeoz.applications.aeozdash.translation import (
     SOURCE_LANGUAGE,
     language_name,

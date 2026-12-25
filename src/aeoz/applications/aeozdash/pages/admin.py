@@ -25,13 +25,13 @@ from monsterui.franken import (  # Select, TODO: Select from FrankenUI does not 
     UkIcon,
 )
 
-from aeoz.applications.aeozdash.adminaeozdashconfig import AdminAEOZdashConfig
-from aeoz.applications.aeozdash.adminrunlogs import AdminRunLogs
-from aeoz.applications.aeozdash.admintranslations import AdminTranslations
 from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
-from aeoz.applications.aeozdash.components import ConfigButton, Error, Success
-from aeoz.applications.aeozdash.configuration import get_nested_value
+from aeoz.applications.aeozdash.components.widgets import ConfigButton, Error, Success
 from aeoz.applications.aeozdash.context import export_import_directory, request_url_for
+from aeoz.applications.aeozdash.pages.adminaeozdashconfig import AdminAEOZdashConfig
+from aeoz.applications.aeozdash.pages.adminrunlogs import AdminRunLogs
+from aeoz.applications.aeozdash.pages.admintranslations import AdminTranslations
+from aeoz.applications.aeozdash.pages.configuration import get_nested_value
 from aeoz.applications.aeozdash.translation import N_, tr
 from aeoz.utils.datetimeutil import to_datetime
 

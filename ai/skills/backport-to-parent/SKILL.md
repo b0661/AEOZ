@@ -88,7 +88,7 @@ Determine whether it should be introduced into the parent project or remain AEOZ
 |---|---|
 | `aeoz.<module>` | `akkudoktoreos.<module>` |
 | `aeoz.applications.aeoz.api.<module>` | `akkudoktoreos.server.rest.<module>` |
-| `aeoz.applications.aeozdash.<module>` | `akkudoktoreos.server.dash.<module>` |
+| `aeoz.applications.aeozdash.<module>`, `aeoz.applications.aeozdash.pages.<module>`, `aeoz.applications.aeozdash.components.<module>`, `aeoz.applications.aeozdash.components.configcard.<module>` (ADR 0024) | `akkudoktoreos.server.dash.<module>` |
 | AEOZ application routes (`/v1/...`) | Corresponding parent REST API routes |
 | AEOZdash routes (`/aeozdash/...`) | Corresponding parent EOSdash routes (`/eosdash/...`) |
 | AEOZ application, AEOZdash (prose) | EOS, EOSdash |

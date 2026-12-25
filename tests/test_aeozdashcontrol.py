@@ -34,8 +34,8 @@ from aeoz.applications.aeoz.api import control as api
 from aeoz.applications.aeoz.api.control import router
 from aeoz.applications.aeoz.api.controlpicture import DevicePicture
 from aeoz.applications.aeoz.api.error import register_problem_handlers
-from aeoz.applications.aeozdash import control as page
 from aeoz.applications.aeozdash.aeozclient import AeozClient
+from aeoz.applications.aeozdash.pages import control as page
 from aeoz.devices.devicesabc import BatteryOperationMode
 from aeoz.utils.datetimeutil import to_datetime
 

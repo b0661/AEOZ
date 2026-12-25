@@ -16,7 +16,7 @@ from loguru import logger
 from monsterui.franken import Code, Div, DivLAligned, P, UkIcon
 
 from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
-from aeoz.applications.aeozdash.components import ConfigSection, Error
+from aeoz.applications.aeozdash.components.widgets import ConfigSection, Error
 from aeoz.applications.aeozdash.context import request_url_for
 from aeoz.applications.aeozdash.translation import tr, trn
 from aeoz.core.emsettings import EnergyManagementMode

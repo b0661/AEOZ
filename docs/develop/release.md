@@ -90,6 +90,17 @@ and `## Unreleased` stays as an empty section for the next one.
 
 Read through the entries of the release in CHANGELOG.md.
 
+Check the branch as the CI will check the pull request:
+
+```bash
+python scripts/check_release_pr.py --git-base origin/main
+```
+
+It reports a changed file that a release does not change, a fragment left in `changelog.d/`, a
+release heading that does not match `VERSION_BASE` and `VERSION_DATE`, and a version that does not
+follow from the breaking changes (see above). For an AI-assisted release pull request, this check
+and reading the entries of the release are the self-review.
+
 #### Create the new release commit
 
 Add all the changed version files and all other changes to the commit.
@@ -157,8 +168,9 @@ pull requests.
 
 **Review Checklist:**
 
-- ✅ Only version files and `CHANGELOG.md` are modified, and the changelog fragments are deleted
-- ✅ Version numbers are consistent
+- ✅ The **changelog / release** check passed: only version files, the generated documentation
+  and `CHANGELOG.md` are modified, the changelog fragments are deleted, and the version matches
+  the release heading and follows from the breaking changes (`scripts/check_release_pr.py`)
 - ✅ Changelog is complete and properly formatted
 - ✅ No unrelated changes are included
 - ✅ The **Cross-platform check** passed. It runs on the release pull request because it

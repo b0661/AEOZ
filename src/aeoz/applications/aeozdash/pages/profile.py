@@ -78,6 +78,7 @@ from aeoz.applications.aeozdash.components.html import (
     Tr,
 )
 from aeoz.applications.aeozdash.components.plot import (
+    ChartMeaning,
     ColorBar,
     ColumnDataSource,
     DataRenderer,
@@ -86,9 +87,10 @@ from aeoz.applications.aeozdash.components.plot import (
     LinearColorMapper,
     Plot,
     Span,
-    Viridis256,
+    chart_colors,
     figure,
     finish_figure,
+    plot_colors,
 )
 from aeoz.applications.aeozdash.components.widgets import (
     ConfigButton,
@@ -98,7 +100,6 @@ from aeoz.applications.aeozdash.components.widgets import (
     JsonView,
     Success,
 )
-from aeoz.applications.aeozdash.context import dark_mode
 from aeoz.applications.aeozdash.translation import N_, tr
 from aeoz.devices.profile.batteryprofile import (
     BatteryProfile,
@@ -164,10 +165,10 @@ SHARE_ISSUE_TEMPLATE = "{kind}-profile.yml"
 # Longer URLs are not reliably accepted by GitHub; the profile is then pasted by hand.
 SHARE_URL_MAX_LENGTH = 8000
 
-# Efficiency curves of a profile document: (document key, label, color).
-EFFICIENCY_CURVES: tuple[tuple[str, str, str], ...] = (
-    ("charge_efficiency", N_("Charge"), "#2b83ba"),
-    ("discharge_efficiency", N_("Discharge"), "#d7191c"),
+# Efficiency curves of a profile document: (document key, label, chart color).
+EFFICIENCY_CURVES: tuple[tuple[str, str, ChartMeaning], ...] = (
+    ("charge_efficiency", N_("Charge"), ChartMeaning.OTHER_1),
+    ("discharge_efficiency", N_("Discharge"), ChartMeaning.OTHER_2),
 )
 # Names of the efficiency curves within a sentence, e.g. "No charge efficiency curve".
 CURVE_NAMES = {"charge_efficiency": N_("charge"), "discharge_efficiency": N_("discharge")}
@@ -199,10 +200,11 @@ INVERTER_SUMMARY_FIELDS: tuple[tuple[str, str, str], ...] = (
     ("max_ac_charge_power_w", N_("Max. AC charge power"), "W"),
     ("ac_charge_limits_total_charge", N_("AC charge limit also limits PV charging"), ""),
 )
-# Efficiency curves of an inverter profile document: (document key, label, color).
-INVERTER_EFFICIENCY_CURVES: tuple[tuple[str, str, str], ...] = (
-    ("dc_to_ac_efficiency", N_("DC→AC (discharge)"), "#d7191c"),
-    ("ac_to_dc_efficiency", N_("AC→DC (grid charge)"), "#2b83ba"),
+# Efficiency curves of an inverter profile document: (document key, label, chart color), the
+# same colors as charge and discharge of a battery.
+INVERTER_EFFICIENCY_CURVES: tuple[tuple[str, str, ChartMeaning], ...] = (
+    ("dc_to_ac_efficiency", N_("DC→AC (discharge)"), ChartMeaning.OTHER_2),
+    ("ac_to_dc_efficiency", N_("AC→DC (grid charge)"), ChartMeaning.OTHER_1),
 )
 
 
@@ -374,8 +376,9 @@ def LimitHeatMap(
     """Bokeh heat map of one limit map, with the breakpoints of the document."""
     unit = profile.limit_unit
     image = limit_heatmap_image(profile, attribute)
+    colors = chart_colors()
     mapper = LinearColorMapper(
-        palette=Viridis256, low=0.0, high=high, nan_color="#555555" if dark_mode() else "#c8c8c8"
+        palette=colors.sequential, low=0.0, high=high, nan_color=colors.missing
     )
     plot = figure(
         title=tr("{title} [{unit}] (as evaluated by EOS)", title=title, unit=unit),
@@ -426,8 +429,8 @@ def LimitHeatMap(
             "temperature",
             source=points,
             size=6,
-            fill_color="white",
-            line_color="black",
+            fill_color=plot_colors().background,
+            line_color=plot_colors().text,
         )
         plot.add_tools(
             HoverTool(
@@ -553,7 +556,8 @@ def EfficiencyPlot(document: dict[str, Any], open: bool = True) -> Any:
     """
     curves: list[tuple[str, str, EfficiencyCurve]] = []
     notes: list[Any] = []
-    for key, label, color in EFFICIENCY_CURVES:
+    for key, label, meaning in EFFICIENCY_CURVES:
+        color = chart_colors().color(meaning)
         raw = document.get(key)
         if raw is None:
             notes.append(
@@ -719,7 +723,8 @@ def InverterEfficiencyPlot(document: dict[str, Any], open: bool = True) -> Any:
     """
     curves: list[tuple[str, str, InverterEfficiencyCurve]] = []
     notes: list[Any] = []
-    for key, label, color in INVERTER_EFFICIENCY_CURVES:
+    for key, label, meaning in INVERTER_EFFICIENCY_CURVES:
+        color = chart_colors().color(meaning)
         raw = document.get(key)
         if raw is None:
             notes.append(Error(tr("The {curve} efficiency curve is missing.", curve=tr(label))))
@@ -842,7 +847,7 @@ def DeratingPlot(document: dict[str, Any], open: bool = True) -> Any:
         height=CURVE_PLOT_HEIGHT_PX,
         tools="pan,wheel_zoom,box_zoom,reset,save",
     )
-    color = "#1a9641"
+    color = chart_colors().color(ChartMeaning.OTHER_1)
     plot.line(xs, ys, color=color, line_width=2, legend_label=tr("Derating"))
     for seg_x, seg_y in _clamped_segments(xs, ys, x_min, x_max):
         plot.line(
@@ -869,7 +874,7 @@ def DeratingPlot(document: dict[str, Any], open: bool = True) -> Any:
         Span(
             location=INVERTER_DEFAULT_TEMPERATURE_DEGC,
             dimension="height",
-            line_color="gray",
+            line_color=chart_colors().neutral,
             line_dash="dotted",
             line_width=2,
         )

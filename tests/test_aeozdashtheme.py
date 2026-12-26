@@ -84,8 +84,9 @@ class TestHslToHex:
 
 class TestPalette:
     @pytest.mark.parametrize("mode", ["light", "dark"])
-    def test_defines_all_franken_variables(self, mode):
-        assert set(theme.AEOZDASH_PALETTE[mode]) == FRANKEN_THEME_VARIABLES
+    def test_defines_all_franken_variables_and_the_chart_colors(self, mode):
+        chart_colors = {f"chart-{number}" for number in range(1, 9)}
+        assert set(theme.AEOZDASH_PALETTE[mode]) == FRANKEN_THEME_VARIABLES | chart_colors
 
     def test_dark_ring_is_logo_yellow(self):
         assert theme.hsl_to_hex(theme.AEOZDASH_PALETTE["dark"]["ring"]) == "#f4e338"

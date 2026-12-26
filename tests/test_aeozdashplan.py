@@ -13,6 +13,15 @@ from fasthtml.common import to_xml
 
 from aeoz.applications.aeozdash.aeozclient import AeozClient
 from aeoz.applications.aeozdash.aeozdashconfig import AEOZDASH_CONFIG
+from aeoz.applications.aeozdash.components.plot import (
+    CHART_DARK,
+    CHART_LIGHT,
+    DARK,
+    LIGHT,
+    ChartColors,
+    ChartMeaning,
+)
+from aeoz.applications.aeozdash.context import using_color_mode
 from aeoz.applications.aeozdash.pages import plan
 from aeoz.applications.aeozdash.pages.plan import AliasMenu, PlanView, column_axis
 from aeoz.config.config import SettingsEOS
@@ -233,18 +242,40 @@ class TestSolutionCard:
             solution, config, None, view=view, plan=None, last_run_datetime=None
         )
 
-    def test_an_earlier_request_does_not_change_the_colors(
-        self, plots: list[Any], config: SettingsEOS, view: PlanView
+    @pytest.mark.parametrize(("dark", "colors"), [(False, CHART_LIGHT), (True, CHART_DARK)])
+    def test_default_colors_follow_the_meaning_and_the_color_mode(
+        self,
+        plots: list[Any],
+        config: SettingsEOS,
+        view: PlanView,
+        dark: bool,
+        colors: ChartColors,
     ) -> None:
-        """The default colors belong to the request, not to the first one that showed a column."""
-        # A process-wide cache would keep the color zzz got alone, the one aaa gets now.
-        self.card_with(view, config, "zzz_energy_wh")
-        both = self.column_colors(self.card_with(view, config, "aaa_energy_wh", "zzz_energy_wh"))
-        assert both["aaa_energy_wh"] != both["zzz_energy_wh"]
-        assert (
-            self.column_colors(self.card_with(view, config, "aaa_energy_wh", "zzz_energy_wh"))
-            == both
-        )
+        """PV is yellow, a column without a meaning neutral, whatever else the solution has."""
+        with using_color_mode(dark):
+            alone = self.column_colors(self.card_with(view, config, "aaa_energy_wh"))
+            both = self.column_colors(
+                self.card_with(view, config, "aaa_energy_wh", "pvforecast_ac_energy_wh")
+            )
+        assert alone["aaa_energy_wh"] == both["aaa_energy_wh"] == colors.neutral
+        assert both["pvforecast_ac_energy_wh"] == colors.color(ChartMeaning.PV)
+        assert both["mode_FAULT"] == colors.critical
+
+
+@pytest.mark.parametrize(
+    ("dark", "color", "shown"),
+    [
+        (False, "#ffffff", LIGHT.text),  # white on the light card
+        (True, "#000000", DARK.text),  # black on the dark card
+        (True, "#ffffff", "#ffffff"),
+        (False, "#000000", "#000000"),
+    ],
+)
+def test_user_colors_invisible_on_the_card_show_in_the_text_color(
+    dark: bool, color: str, shown: str
+) -> None:
+    with using_color_mode(dark):
+        assert plan.theme_color(color) == shown
 
 
 class TestPlanTimezone:

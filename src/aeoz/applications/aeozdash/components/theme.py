@@ -33,6 +33,9 @@ AEOZDASH_MODE_STORAGE_KEY = "aeozdash.mode"
 VENDOR_DIR = ASSETS_DIRECTORY / "vendor"
 
 #: Color variables of the AEOZdash palette per mode, as Franken UI ``"<hue> <saturation>% <lightness>%"``.
+#: ``chart-1`` to ``chart-8`` are the colors of the data series of plots (ADR 0027): hues 45 degrees
+#: apart in OKLCH, starting at the primary green, in an order that keeps neighbours apart also
+#: for color-blind readers; the dark steps are lighter for the dark card.
 AEOZDASH_PALETTE: dict[str, dict[str, str]] = {
     "light": {
         "background": "0 0% 100%",
@@ -54,6 +57,14 @@ AEOZDASH_PALETTE: dict[str, dict[str, str]] = {
         "destructive": "0 72% 45%",
         "destructive-foreground": "0 0% 98%",
         "ring": "90 65% 30%",
+        "chart-1": "85.8 94.2% 27.1%",  # green
+        "chart-2": "279.4 40.4% 52%",  # violet
+        "chart-3": "170.8 91.5% 27.8%",  # teal
+        "chart-4": "20.9 85.4% 40.2%",  # orange
+        "chart-5": "192 98.8% 31.8%",  # cyan
+        "chart-6": "44.7 91.1% 43.9%",  # yellow
+        "chart-7": "225.6 59.1% 55.9%",  # blue
+        "chart-8": "335.3 47% 49.6%",  # rose
     },
     "dark": {
         "background": "140 12% 8%",
@@ -75,6 +86,14 @@ AEOZDASH_PALETTE: dict[str, dict[str, str]] = {
         "destructive": "0 62.8% 45%",
         "destructive-foreground": "0 0% 98%",
         "ring": "54.6 89.4% 58.8%",
+        "chart-1": "91.7 46.1% 45.1%",  # green
+        "chart-2": "279.2 53.7% 65.3%",  # violet
+        "chart-3": "171.1 88% 36.1%",  # teal
+        "chart-4": "18.1 70.9% 56.9%",  # orange
+        "chart-5": "191.7 96.2% 40.8%",  # cyan
+        "chart-6": "44.7 92.9% 38.8%",  # yellow
+        "chart-7": "224.5 82.5% 68.6%",  # blue
+        "chart-8": "337 62.2% 63.7%",  # rose
     },
 }
 

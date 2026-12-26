@@ -49,7 +49,6 @@ from aeoz.applications.aeozdash.components.html import (
     Tr,
 )
 from aeoz.applications.aeozdash.components.plot import (
-    Category10_10,
     ColorBar,
     ColumnDataSource,
     DataRenderer,
@@ -60,10 +59,11 @@ from aeoz.applications.aeozdash.components.plot import (
     LinearColorMapper,
     Plot,
     Range1d,
-    Viridis256,
+    chart_colors,
     column,
     figure,
     finish_figure,
+    label_color,
 )
 from aeoz.applications.aeozdash.components.widgets import (
     Badge,
@@ -433,7 +433,7 @@ def NumericGraph(view: DiagnosticView, graph: Any, timezone: str, x_range: Range
                 "label": [labels[key]] * len(series),
             }
         )
-        color = Category10_10[index % len(Category10_10)]
+        color = chart_colors().series_color(index)
         renderers.append(
             plot.line(
                 "date_time",
@@ -477,7 +477,7 @@ def StateGraph(view: DiagnosticView, graph: Any, timezone: str, x_range: Range1d
     end = x_range.end
     colors: dict[str, str] = {}
     lanes: dict[str, Any] = {
-        name: [] for name in ("lane", "left", "right", "value", "color", "label")
+        name: [] for name in ("lane", "left", "right", "value", "color", "text_color", "label")
     }
     for lane, key in enumerate(keys):
         series = _local_index(view.get_series(key), timezone)
@@ -485,12 +485,13 @@ def StateGraph(view: DiagnosticView, graph: Any, timezone: str, x_range: Range1d
         for position, (start, value) in enumerate(zip(times, series.to_numpy())):
             text = format_value(value.item() if hasattr(value, "item") else value)
             stop = times[position + 1] if position + 1 < len(times) else max(end, start)
-            color = colors.setdefault(text, Category10_10[len(colors) % len(Category10_10)])
+            color = colors.setdefault(text, chart_colors().series_color(len(colors)))
             lanes["lane"].append(lane)
             lanes["left"].append(start)
             lanes["right"].append(stop)
             lanes["value"].append(text)
             lanes["color"].append(color)
+            lanes["text_color"].append(label_color(color))
             lanes["label"].append(labels[key])
     source = ColumnDataSource(lanes)
     renderer = plot.hbar(
@@ -504,7 +505,7 @@ def StateGraph(view: DiagnosticView, graph: Any, timezone: str, x_range: Range1d
         text_baseline="middle",
         text_font_size="10px",
         x_offset=3,
-        text_color="white",
+        text_color="text_color",
     )
     plot.y_range = Range1d(start=-0.6, end=max(len(keys), 1) - 0.4)
     plot.yaxis.ticker = FixedTicker(ticks=list(range(len(keys))))
@@ -551,7 +552,7 @@ def ProfileGraph(view: DiagnosticView, graph: DiagnosticGraph, timezone: str) ->
                 "read_at": [read_at] * len(values),
             }
         )
-        color = Category10_10[position % len(Category10_10)]
+        color = chart_colors().series_color(position)
         renderers.append(
             plot.line("number", "value", source=source, color=color, legend_label=labels[key])
         )
@@ -608,7 +609,10 @@ def HeatmapGraph(
     high = float(np.nanmax(values)) if np.isfinite(values).any() else 1.0
     if high <= low:  # one value only: give the colour scale some width
         low, high = low - 0.5, high + 0.5
-    mapper = LinearColorMapper(palette=Viridis256, low=low, high=high, nan_color="rgba(0, 0, 0, 0)")
+    colors = chart_colors()
+    mapper = LinearColorMapper(
+        palette=colors.sequential, low=low, high=high, nan_color=colors.missing
+    )
     index_label = _index_label(graph)
     plot = figure(
         title=_graph_label(graph),

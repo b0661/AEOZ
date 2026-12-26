@@ -80,6 +80,7 @@ Detailed rules live in `ai/skills/`. Load the relevant skill for the task:
 | `ai/skills/energy-domain/SKILL.md` | Optimization, adapters, units/signs, run log |
 | `ai/skills/eos-fastapi/SKILL.md` | EOS FastAPI application architecture, lifecycle, startup, deployment and runtime integration |
 | `ai/skills/filename-conventions/SKILL.md` | Creating/renaming files |
+| `ai/skills/multi-step-change/SKILL.md` | A change too large for one pull request: umbrella issue, numbered steps |
 | `ai/skills/optimizer-architecture/SKILL.md` | Optimizers, their parameter preparation, simulation, solution conversion |
 | `ai/skills/parent-project-port/SKILL.md` | Porting a parent-project (Akkudoktor-EOS) pull request or branch |
 | `ai/skills/python-environment/SKILL.md` | Before running uv, make, pytest, mypy, ruff or any Python |

@@ -372,6 +372,16 @@ self-review checks the change against, unless a referenced issue explicitly defi
 and acceptance criteria for the change.
 _Avoid_: design note, ticket
 
+**Umbrella issue**:
+The issue of a change too large for one pull request: it states the goal and lists the change's
+indexed steps (`ai/skills/multi-step-change/SKILL.md`); the pull request of the last step closes it.
+_Avoid_: epic, meta issue
+
+**Indexed step**:
+One numbered part of a change listed in an umbrella issue, with a branch
+`<type>/<topic>-<n>-<name>` and a pull request of its own, started after the previous step merged.
+_Avoid_: phase, stage
+
 **Self-review**:
 The agent's advisory review of its own change against the project rules and its spec (the
 referenced issue, otherwise the task plan), done before it hands the change over and declared in

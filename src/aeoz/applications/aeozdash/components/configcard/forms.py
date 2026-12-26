@@ -4,6 +4,7 @@ import json
 import re
 from typing import Any, Callable, Optional, Union
 
+from aeoz.applications.aeozdash.components.action import action_attrs
 from aeoz.applications.aeozdash.components.configcard.carditems import (
     item_model_defaults,
     optional_model_is_on,
@@ -39,7 +40,6 @@ from aeoz.applications.aeozdash.components.widgets import (
     ConfigButton,
     JsonView,
 )
-from aeoz.applications.aeozdash.context import request_url_for
 from aeoz.applications.aeozdash.translation import (
     day_names,
     month_names,
@@ -120,10 +120,13 @@ def config_element_id(config_name: str) -> str:
 # JSON text of a configuration value that does not exist, see ``create_config_details``.
 UNKNOWN_VALUE = json.dumps("<unknown>")
 
+# Route of the Config page, which the forms send their changes to
+CONFIGURATION_PATH = "/aeozdash/configuration"
 
-def _shown_value(value: str) -> str:
-    """Return the ``shown`` property of the request of a select form, see ``change.apply_change``."""
-    return "" if value == UNKNOWN_VALUE else f"shown: {json.dumps(value)},"
+
+def _shown(value: str) -> dict[str, str]:
+    """Return the ``shown`` value of the request of a select form, see ``change.apply_change``."""
+    return {} if value == UNKNOWN_VALUE else {"shown": value}
 
 
 def current_value_input(value: str) -> Any:
@@ -160,9 +163,8 @@ def make_config_update_form(current: str = UNKNOWN_VALUE) -> Callable[[str, str]
                     HiddenInput(value=config_name, id="key"),
                     current_value_input(current),
                     Input(value=value, type="text", id="value"),
-                    hx_put=request_url_for("/aeozdash/configuration"),
-                    hx_target="#page-content",
                     hx_swap="innerHTML",
+                    **action_attrs(CONFIGURATION_PATH, method="put"),
                     hx_include=HTMX_INCLUDE,
                 ),
             ),
@@ -207,17 +209,19 @@ def make_config_update_value_form(
             DivHStacked(
                 ConfigButton(
                     tr("Set"),
-                    hx_put=request_url_for("/aeozdash/configuration"),
-                    hx_target="#page-content",
                     hx_swap="innerHTML",
-                    hx_vals=f"""js:{{
-                        action: "update",
-                        key: {json.dumps(config_name)},
-                        {_shown_value(value)}
-                        value: document
+                    **action_attrs(
+                        CONFIGURATION_PATH,
+                        "update",
+                        method="put",
+                        key=config_name,
+                        values=_shown(value),
+                        js={
+                            "value": f"""document
                             .querySelector("[name='{config_id}_selected_value']")
-                            .value
-                    }}""",
+                            .value"""
+                        },
+                    ),
                     hx_include=HTMX_INCLUDE,
                     **{
                         "hx-on--before-request": (
@@ -290,20 +294,22 @@ def make_config_update_list_form(
 
         add_button = ConfigButton(
             tr("Add"),
-            hx_put=request_url_for("/aeozdash/configuration"),
-            hx_target="#page-content",
             hx_swap="innerHTML",
-            hx_vals=f"""js:{{
-                action: "update",
-                key: {json.dumps(config_name)},
-                shown: {json.dumps(value)},
-                value: JSON.stringify(
+            **action_attrs(
+                CONFIGURATION_PATH,
+                "update",
+                method="put",
+                key=config_name,
+                shown=value,
+                js={
+                    "value": f"""JSON.stringify(
                     [...new Set([
                         ...{json.dumps(current_values)},
                         document.querySelector("[name='{config_id}_selected_add_value']").value.trim()
                     ])].filter(v => v !== "")
-                )
-            }}""",
+                )"""
+                },
+            ),
             hx_include=HTMX_INCLUDE,
             **(VALIDATE_FORM_ATTRS if free_text else {}),
         )
@@ -357,19 +363,21 @@ def make_config_update_list_form(
                 DivHStacked(
                     ConfigButton(
                         tr("Delete"),
-                        hx_put=request_url_for("/aeozdash/configuration"),
-                        hx_target="#page-content",
                         hx_swap="innerHTML",
-                        hx_vals=f"""js:{{
-                            action: "update",
-                            key: {json.dumps(config_name)},
-                            shown: {json.dumps(value)},
-                            value: JSON.stringify(
+                        **action_attrs(
+                            CONFIGURATION_PATH,
+                            "update",
+                            method="put",
+                            key=config_name,
+                            shown=value,
+                            js={
+                                "value": f"""JSON.stringify(
                                 [...new Set([
                                     ...{json.dumps(current_values)}
                                 ])].filter(v => v !== document.querySelector("[name='{config_id}_selected_delete_value']").value.trim())
-                            )
-                        }}""",
+                            )"""
+                            },
+                        ),
                         hx_include=HTMX_INCLUDE,
                     ),
                     Select(
@@ -419,15 +427,15 @@ def make_config_update_lazy_select_form(options_source: str) -> Callable[[str, s
             DivHStacked(
                 ConfigButton(
                     tr("Set"),
-                    hx_put=request_url_for("/aeozdash/configuration"),
-                    hx_target="#page-content",
                     hx_swap="innerHTML",
-                    hx_vals=f"""js:{{
-                        action: "update",
-                        key: {json.dumps(config_name)},
-                        {_shown_value(value)}
-                        value: document.querySelector("#{select_id}").value
-                    }}""",
+                    **action_attrs(
+                        CONFIGURATION_PATH,
+                        "update",
+                        method="put",
+                        key=config_name,
+                        values=_shown(value),
+                        js={"value": f"""document.querySelector("#{select_id}").value"""},
+                    ),
                     hx_include=HTMX_INCLUDE,
                 ),
                 Div(
@@ -435,17 +443,18 @@ def make_config_update_lazy_select_form(options_source: str) -> Callable[[str, s
                         placeholder=tr("Type to search…"),
                         id=f"{config_id}-lazy-search",
                         autocomplete="off",
-                        hx_get=request_url_for(f"/aeozdash/configuration/options/{options_source}"),
                         hx_trigger="load, keyup delay:300ms",
                         # hx_trigger="load, keyup",
-                        hx_target=f"#{select_id}",
                         hx_swap="outerHTML",
-                        hx_vals=f"""js:{{
-                            search: this.value,
-                            select_id: {json.dumps(select_id)},
-                            name: {json.dumps(select_name)},
-                            current: {json.dumps(current)}
-                        }}""",
+                        **action_attrs(
+                            f"{CONFIGURATION_PATH}/options/{options_source}",
+                            method="get",
+                            target=f"#{select_id}",
+                            select_id=select_id,
+                            name=select_name,
+                            current=current,
+                            js={"search": "this.value"},
+                        ),
                         cls="mb-1 w-full",
                     ),
                     Select(
@@ -502,14 +511,15 @@ def make_config_update_map_form(
                 DivHStacked(
                     ConfigButton(
                         tr("Set"),
-                        hx_put=request_url_for("/aeozdash/configuration"),
-                        hx_target="#page-content",
                         hx_swap="innerHTML",
-                        hx_vals=f"""js:{{
-                            action: "update",
-                            key: {json.dumps(config_name)},
-                            shown: {json.dumps(value)},
-                            value: JSON.stringify(
+                        **action_attrs(
+                            CONFIGURATION_PATH,
+                            "update",
+                            method="put",
+                            key=config_name,
+                            shown=value,
+                            js={
+                                "value": f"""JSON.stringify(
                                 Object.assign(
                                     {json.dumps(current_map)},
                                     {{
@@ -517,8 +527,9 @@ def make_config_update_map_form(
                                         document.querySelector("[name='{config_id}_set_value']").value.trim()
                                     }}
                                 )
-                            )
-                        }}""",
+                            )"""
+                            },
+                        ),
                         hx_include=HTMX_INCLUDE,
                         **{
                             "hx-on--before-request": (
@@ -567,22 +578,24 @@ def make_config_update_map_form(
                 DivHStacked(
                     ConfigButton(
                         tr("Delete"),
-                        hx_put=request_url_for("/aeozdash/configuration"),
-                        hx_target="#page-content",
                         hx_swap="innerHTML",
-                        hx_vals=f"""js:{{
-                            action: "update",
-                            key: {json.dumps(config_name)},
-                            shown: {json.dumps(value)},
-                            value: JSON.stringify(
+                        **action_attrs(
+                            CONFIGURATION_PATH,
+                            "update",
+                            method="put",
+                            key=config_name,
+                            shown=value,
+                            js={
+                                "value": f"""JSON.stringify(
                                 Object.fromEntries(
                                     Object.entries({json.dumps(current_map)})
                                         .filter(([k]) =>
                                             k !== document.querySelector("[name='{config_id}_delete_key']").value
                                         )
                                 )
-                            )
-                        }}""",
+                            )"""
+                            },
+                        ),
                         hx_include=HTMX_INCLUDE,
                     ),
                     Select(
@@ -710,7 +723,7 @@ def make_config_update_time_windows_windows_form(
         for idx, win in enumerate(current_windows):
             wid = f"{config_id}_w{idx}"
             remaining = [w for i, w in enumerate(current_windows) if i != idx]
-            rem_json = json.dumps(json.dumps(remaining))
+            remaining_json = json.dumps(remaining)
 
             # --- Two-click delete ---
             delete_ctrl = Details(
@@ -724,12 +737,14 @@ def make_config_update_time_windows_windows_form(
                     ConfigButton(
                         UkIcon("trash-2"),
                         " " + tr("Confirm delete"),
-                        hx_put=request_url_for("/aeozdash/configuration"),
-                        hx_target="#page-content",
                         hx_swap="innerHTML",
-                        hx_vals=(
-                            f'js:{{ action: "update", key: {json.dumps(config_name)}, '
-                            f"shown: {json.dumps(value)}, value: {rem_json} }}"
+                        **action_attrs(
+                            CONFIGURATION_PATH,
+                            "update",
+                            method="put",
+                            key=config_name,
+                            shown=value,
+                            value=remaining_json,
                         ),
                         hx_include=HTMX_INCLUDE,
                         cls="px-3 py-1 text-sm bg-destructive text-destructive-foreground hover:bg-destructive/90",
@@ -753,14 +768,15 @@ def make_config_update_time_windows_windows_form(
             save_button = ConfigButton(
                 UkIcon("save"),
                 " " + tr("Save"),
-                hx_put=request_url_for("/aeozdash/configuration"),
-                hx_target="#page-content",
                 hx_swap="innerHTML",
-                hx_vals=f"""js:{{
-                    action: "update",
-                    key: {json.dumps(config_name)},
-                    shown: {json.dumps(value)},
-                    value: (() => {{
+                **action_attrs(
+                    CONFIGURATION_PATH,
+                    "update",
+                    method="put",
+                    key=config_name,
+                    shown=value,
+                    js={
+                        "value": f"""(() => {{
                         const start    = document.querySelector("[name='{wid}_start_time']").value.trim();
                         const dur      = document.querySelector("[name='{wid}_duration']").value.trim();
                         const end      = document.querySelector("[name='{wid}_end_time']").value.trim();
@@ -782,8 +798,9 @@ def make_config_update_time_windows_windows_form(
                         }};
                         const updated = [...{before_json}, edited, ...{after_json}];
                         return JSON.stringify(updated);
-                    }})()
-                }}""",
+                    }})()"""
+                    },
+                ),
                 hx_include=HTMX_INCLUDE,
             )
 
@@ -932,14 +949,15 @@ def make_config_update_time_windows_windows_form(
             ConfigButton(
                 UkIcon("plus"),
                 " " + tr("Add window"),
-                hx_put=request_url_for("/aeozdash/configuration"),
-                hx_target="#page-content",
                 hx_swap="innerHTML",
-                hx_vals=f"""js:{{
-                    action: "update",
-                    key: {json.dumps(config_name)},
-                    shown: {json.dumps(value)},
-                    value: (() => {{
+                **action_attrs(
+                    CONFIGURATION_PATH,
+                    "update",
+                    method="put",
+                    key=config_name,
+                    shown=value,
+                    js={
+                        "value": f"""(() => {{
                         const start    = document.querySelector("[name='{add_wid}_start_time']").value.trim();
                         const dur      = document.querySelector("[name='{add_wid}_duration']").value.trim();
                         const end      = document.querySelector("[name='{add_wid}_end_time']").value.trim();
@@ -962,8 +980,9 @@ def make_config_update_time_windows_windows_form(
                         const existing = {json.dumps(current_windows)};
                         existing.push(newWin);
                         return JSON.stringify(existing);
-                    }})()
-                }}""",
+                    }})()"""
+                    },
+                ),
                 hx_include=HTMX_INCLUDE,
             ),
             cols=1,
@@ -1029,10 +1048,14 @@ def make_config_update_optional_model_form(
                     ConfigButton(
                         UkIcon("power"),
                         " " + tr("Confirm switch off"),
-                        hx_put=request_url_for("/aeozdash/configuration"),
-                        hx_target="#page-content",
                         hx_swap="innerHTML",
-                        hx_vals=f'js:{{ action: "update", key: {json.dumps(config_name)}, value: "null" }}',
+                        **action_attrs(
+                            CONFIGURATION_PATH,
+                            "update",
+                            method="put",
+                            key=config_name,
+                            value="null",
+                        ),
                         hx_include=HTMX_INCLUDE,
                         cls=" px-3 py-1 text-sm bg-destructive text-destructive-foreground"
                         " hover:bg-destructive/90",
@@ -1050,10 +1073,14 @@ def make_config_update_optional_model_form(
                 ConfigButton(
                     UkIcon("power"),
                     " " + tr("Switch on"),
-                    hx_put=request_url_for("/aeozdash/configuration"),
-                    hx_target="#page-content",
                     hx_swap="innerHTML",
-                    hx_vals=f'js:{{ action: "update", key: {json.dumps(config_name)}, value: {value_expr} }}',
+                    **action_attrs(
+                        CONFIGURATION_PATH,
+                        "update",
+                        method="put",
+                        key=config_name,
+                        js={"value": value_expr},
+                    ),
                     hx_include=HTMX_INCLUDE,
                     **VALIDATE_FORM_ATTRS,
                 ),

@@ -12,10 +12,13 @@ meant opening many files. The revamp of AEOZdash
   name: `about`, `admin`, `adminaeozdashconfig`, `adminrunlogs`, `admintranslations`,
   `configuration`, `control`, `plan`, `prediction`, `profile`, `wizard`.
 - **`aeozdash/components/`** holds the **AEOZdash components**, the building blocks pages and
-  other components reuse: `widgets` (status messages, badges, text views, sections, buttons and
-  the htmx state every request includes), `page` (the page shell), `theme`, `markdown`, `footer`,
-  `runlog` (the run log card) and `bokeh`. `components/configcard/` holds the configuration edit
-  card: its forms (`forms`), UI hints, item defaults and the list and map cards.
+  other components reuse: `html` (every HTML tag, ADR 0025), `widgets` (status messages, badges,
+  text views, sections, buttons and the htmx state every request includes), `action` (the
+  controls of page actions, their dispatch and the error view of a failed call), `page` (the page
+  shell), `theme`, `markdown`, `footer`, `runlog` (the run log card) and `bokeh`.
+  `components/configcard/` holds the configuration edit card: `card` (its interface to pages),
+  `details` (what a setting shows), `change` (sending a change), its forms (`forms`), UI hints,
+  item defaults and the list and map cards.
 - **The package root** keeps `main` (the app and its routes) and the infrastructure: the AEOZ
   application client, the request context, the visitor view state, the translation, the user
   data, the geocoding and the AEOZdash configuration.

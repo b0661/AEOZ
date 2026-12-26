@@ -52,6 +52,13 @@ Pick the first that works:
 - **Headings and sections:** `H1`-`H4`, `Details`, `Summary`, `Card`, `Form` (`space-y-3`) add
   their own classes; `Div`, `P`, `Span`, `Pre`, `Code`, `Li`, `Tr`, `Option` are plain.
 
+## Page actions
+
+A control that sends an action to its page takes its htmx attributes from
+`components/action.py`: `Button(..., **action_attrs(PAGE_PATH, "clear", category="cache"))`, or
+`hx_vals=action_vals(...)` where the request goes elsewhere. The page runs the action with
+`dispatch()` and shows a failed call of the AEOZ application with `client_error()`.
+
 ## Looking things up
 
 MonsterUI's index for agents: <https://raw.githubusercontent.com/AnswerDotAI/MonsterUI/refs/heads/main/docs/llms.txt>.

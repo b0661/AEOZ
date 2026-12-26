@@ -28,6 +28,7 @@ from typing import Any, Callable, Optional
 
 from loguru import logger
 
+from aeoz.applications.aeozdash.components.action import action_attrs
 from aeoz.applications.aeozdash.components.configcard.carditems import (
     item_model_defaults,
     required_field_inputs,
@@ -36,6 +37,7 @@ from aeoz.applications.aeozdash.components.configcard.details import (
     create_config_details,
 )
 from aeoz.applications.aeozdash.components.configcard.forms import (
+    CONFIGURATION_PATH,
     VALIDATE_FORM_ATTRS,
     ConfigCard,
     UpdateError,
@@ -73,7 +75,6 @@ from aeoz.applications.aeozdash.components.widgets import (
     ConfigButton,
     JsonView,
 )
-from aeoz.applications.aeozdash.context import request_url_for
 from aeoz.applications.aeozdash.translation import tr, trn
 
 # ---------------------------------------------------------------------------
@@ -105,14 +106,17 @@ def _add_control(
     new_item_defaults, required_missing = item_model_defaults(item_model)
 
     if not required_missing:
-        entry_json = json.dumps(json.dumps(new_item_defaults))
         return ConfigButton(
             UkIcon("plus"),
             " " + tr("Add item"),
-            hx_put=request_url_for("/aeozdash/configuration"),
-            hx_target="#page-content",
             hx_swap="innerHTML",
-            hx_vals=f'js:{{ action: "add_entry", key: {json.dumps(config_name)}, entry: {entry_json} }}',
+            **action_attrs(
+                CONFIGURATION_PATH,
+                "add_entry",
+                method="put",
+                key=config_name,
+                entry=json.dumps(new_item_defaults),
+            ),
             cls="ml-4 px-3 py-1 text-sm",
         )
 
@@ -138,10 +142,14 @@ def _add_control(
             *inputs,
             ConfigButton(
                 tr("Create"),
-                hx_put=request_url_for("/aeozdash/configuration"),
-                hx_target="#page-content",
                 hx_swap="innerHTML",
-                hx_vals=f'js:{{ action: "add_entry", key: {json.dumps(config_name)}, entry: {build_entry_expr} }}',
+                **action_attrs(
+                    CONFIGURATION_PATH,
+                    "add_entry",
+                    method="put",
+                    key=config_name,
+                    js={"entry": build_entry_expr},
+                ),
                 cls="mt-2 px-3 py-1 text-sm",
                 **VALIDATE_FORM_ATTRS,
             ),
@@ -169,7 +177,6 @@ def _delete_control(config_name: str, items_list: list, index: int) -> Details:
     Returns:
         A ``Details`` component implementing the two-click confirm pattern.
     """
-    entry_json = json.dumps(json.dumps(items_list[index]))
     return Details(
         Summary(
             UkIcon("trash-2", cls="text-muted-foreground hover:text-destructive cursor-pointer"),
@@ -179,12 +186,14 @@ def _delete_control(config_name: str, items_list: list, index: int) -> Details:
             ConfigButton(
                 UkIcon("trash-2"),
                 " " + tr("Confirm delete"),
-                hx_put=request_url_for("/aeozdash/configuration"),
-                hx_target="#page-content",
                 hx_swap="innerHTML",
-                hx_vals=(
-                    f'js:{{ action: "delete_entry", key: {json.dumps(config_name)}, '
-                    f'entry_key: "{index}", entry: {entry_json} }}'
+                **action_attrs(
+                    CONFIGURATION_PATH,
+                    "delete_entry",
+                    method="put",
+                    key=config_name,
+                    entry_key=str(index),
+                    entry=json.dumps(items_list[index]),
                 ),
                 cls="px-3 py-1 text-sm bg-destructive text-destructive-foreground hover:bg-destructive/90",
             ),
@@ -357,9 +366,8 @@ def _outer_card(
                             HiddenInput(value=config_name, id="key"),
                             current_value_input(value),
                             Input(value=items_update_value, type="text", id="value"),
-                            hx_put=request_url_for("/aeozdash/configuration"),
-                            hx_target="#page-content",
                             hx_swap="innerHTML",
+                            **action_attrs(CONFIGURATION_PATH, method="put"),
                         ),
                     ),
                 )

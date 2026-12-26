@@ -44,6 +44,7 @@ from aeoz.adapter.controllers.controldiagnostics import (
     DiagnosticView,
 )
 from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
+from aeoz.applications.aeozdash.components.action import client_error
 from aeoz.applications.aeozdash.components.bokeh import (
     Bokeh,
     bokey_apply_theme_to_plot,
@@ -366,12 +367,12 @@ def StatusPartial(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
     try:
         status = aeoz.controller_status(device_id)
     except AeozClientError as exc:
-        return Error(
+        return client_error(
             tr(
-                "Can not retrieve the status of controller '{device_id}': {error}",
+                "Can not retrieve the status of controller '{device_id}'",
                 device_id=device_id,
-                error=exc,
-            )
+            ),
+            exc,
         )
     return StatusContent(status, _timezone(aeoz))
 
@@ -728,12 +729,12 @@ def DiagnosticsPartial(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
     try:
         view = aeoz.controller_diagnostics(device_id, max_points=DIAGNOSTICS_MAX_POINTS)
     except AeozClientError as exc:
-        return Error(
+        return client_error(
             tr(
-                "Can not retrieve the diagnostics of controller '{device_id}': {error}",
+                "Can not retrieve the diagnostics of controller '{device_id}'",
                 device_id=device_id,
-                error=exc,
-            )
+            ),
+            exc,
         )
     return DiagnosticsContent(view, _timezone(aeoz), _is_dark(data))
 
@@ -787,12 +788,12 @@ def EventsPartial(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
     try:
         events = aeoz.controller_events(device_id, limit=EVENTS_LIMIT)
     except AeozClientError as exc:
-        return Error(
+        return client_error(
             tr(
-                "Can not retrieve the events of controller '{device_id}': {error}",
+                "Can not retrieve the events of controller '{device_id}'",
                 device_id=device_id,
-                error=exc,
-            )
+            ),
+            exc,
         )
     return EventsContent(events, _timezone(aeoz))
 
@@ -867,12 +868,12 @@ def Control(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
         controllers = aeoz.controllers()
     except AeozClientError as exc:
         logger.warning(f"Can not retrieve the device controllers from {aeoz.base_url}: {exc}")
-        message = tr(
-            "Can not retrieve the device controllers from {url}: {error}",
-            url=aeoz.base_url,
-            error=exc,
+        return Div(
+            client_error(
+                tr("Can not retrieve the device controllers from {url}", url=aeoz.base_url), exc
+            ),
+            cls="space-y-3",
         )
-        return Div(Error(message), cls="space-y-3")
     if not controllers:
         return Div(
             Info(
@@ -917,12 +918,12 @@ def Control(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
         status_content: Any = StatusContent(status, timezone)
     except AeozClientError as exc:
         status = {}
-        status_content = Error(
+        status_content = client_error(
             tr(
-                "Can not retrieve the status of controller '{device_id}': {error}",
+                "Can not retrieve the status of controller '{device_id}'",
                 device_id=device_id,
-                error=exc,
-            )
+            ),
+            exc,
         )
     diagnostics_enabled = bool(
         next(c for c in controllers if c["device_id"] == device_id).get("diagnostics_enabled")

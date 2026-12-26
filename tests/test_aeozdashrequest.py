@@ -213,6 +213,43 @@ class TestGetRequests:
         assert received == [{"dark": "true"}]
 
 
+class TestPageActions:
+    """Every page answers an action it does not know with an error, never with a crash."""
+
+    @pytest.mark.parametrize(
+        ("page", "data"),
+        [
+            ("/aeozdash/admin", {"category": "cache"}),
+            ("/aeozdash/admin", {"category": "configuration"}),
+            ("/aeozdash/admin", {"category": "database"}),
+            ("/aeozdash/configuration", {}),
+            ("/aeozdash/profile", {}),
+            ("/aeozdash/wizard", {"wizard_step": "location"}),
+        ],
+    )
+    def test_unknown_action_shows_an_error(
+        self,
+        dash: Any,
+        aeoz_client_for: Callable[[Any], tuple[AeozClient, Any]],
+        monkeypatch: pytest.MonkeyPatch,
+        page: str,
+        data: dict[str, str],
+    ) -> None:
+        from aeoz.applications.aeoz.main import app as aeoz_app
+
+        aeoz, calls = aeoz_client_for(aeoz_app)
+        monkeypatch.setattr(dash, "aeoz_client", aeoz)
+
+        response = TestClient(dash.app, headers={"HX-Request": "true"}).post(
+            page, data={**data, "action": "nonsense"}
+        )
+
+        assert response.status_code == 200
+        assert "Unknown action 'nonsense'." in response.text
+        # Nothing is changed on the AEOZ application
+        assert all(method == "get" for method, _ in calls)
+
+
 class TestAssets:
     def test_packaged_asset(self, client: TestClient) -> None:
         response = client.get("/aeozdash/assets/logo.png")

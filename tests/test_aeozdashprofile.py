@@ -567,7 +567,7 @@ class TestDelete:
 
     def test_delete_of_a_packaged_profile_is_reported(self, rest):
         html = render(rest, {"action": "delete", "profile_name": "generic-lfp"})
-        assert "not deleted" in html and "409" in html
+        assert "Can not delete battery profile 'generic-lfp'" in html and "409" in html
 
 
 def test_page_is_served_by_aeozdash():

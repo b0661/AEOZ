@@ -16,6 +16,11 @@ from aeoz.applications.aeozdash.aeozclient import (
     AeozClient,
     AeozClientError,
 )
+from aeoz.applications.aeozdash.components.action import (
+    action_attrs,
+    client_error,
+    dispatch,
+)
 from aeoz.applications.aeozdash.components.configcard.card import (
     config_card,
     failed_change,
@@ -29,6 +34,7 @@ from aeoz.applications.aeozdash.components.configcard.change import (
 from aeoz.applications.aeozdash.components.configcard.details import (
     config_matches_search,
 )
+from aeoz.applications.aeozdash.components.configcard.forms import CONFIGURATION_PATH
 from aeoz.applications.aeozdash.components.html import (
     Card,
     CardTitle,
@@ -40,11 +46,17 @@ from aeoz.applications.aeozdash.components.html import (
 from aeoz.applications.aeozdash.components.widgets import (
     HTMX_INCLUDE,
     ConfigSection,
-    Error,
 )
 from aeoz.applications.aeozdash.context import request_url_for
 from aeoz.applications.aeozdash.translation import tr
 from aeoz.applications.aeozdash.viewstate import CONFIG_RENDERERS, VisitorView
+
+
+def _set_visible(data: dict, view: VisitorView) -> None:
+    """Show or hide the cards of a kind (``renderer``), e.g. of read-only values."""
+    renderer = data.get("renderer", None)
+    if renderer in CONFIG_RENDERERS:
+        view.config_visible[renderer] = bool(data.get(f"{renderer}-visible", False))
 
 
 def Configuration(
@@ -58,36 +70,33 @@ def Configuration(
     Args:
         aeoz (AeozClient): Client of the AEOZ application.
         data (Optional[dict], optional): The search text in ``search``, and the data of a
-            config action (``visible`` or ``update``). Defaults to None.
+            config action (``visible``, ``update``, ``add_entry`` or ``delete_entry``). Defaults
+            to None.
         view (VisitorView): View state of the visitor.
 
     Returns:
         Div: The Config page with its sections and cards.
     """
-    dark = False
 
-    if data and data.get("action", None):
-        if data.get("dark", None) == "true":
-            dark = True
-        if data["action"] == "visible":
-            renderer = data.get("renderer", None)
-            if renderer in CONFIG_RENDERERS:
-                view.config_visible[renderer] = bool(data.get(f"{renderer}-visible", False))
-        else:
-            apply_change(aeoz, data, view)
+    def change(data: dict) -> None:
+        apply_change(aeoz, data, view)
+
+    status = dispatch(
+        data,
+        {
+            "visible": lambda data: _set_visible(data, view),
+            "update": change,
+            "add_entry": change,
+            "delete_entry": change,
+        },
+    )
 
     # (Re-)read configuration details to be shure we display actual data
     try:
         config_details = read_config(aeoz)
     except AeozClientError as e:
         return Div(
-            Error(
-                tr(
-                    "Can not retrieve configuration from {url}: {error}",
-                    url=aeoz.base_url,
-                    error=e,
-                )
-            ),
+            client_error(tr("Can not retrieve configuration from {url}", url=aeoz.base_url), e),
             failed_change(view, data.get("key") if data else None),
             cls="space-y-4",
         )
@@ -103,7 +112,7 @@ def Configuration(
             id="config-search",  # included in the requests of the page, see HTMX_INCLUDE
             name="search",
             value=search_text,
-            hx_get=request_url_for("/aeozdash/configuration"),
+            hx_get=request_url_for(CONFIGURATION_PATH),
             hx_push_url="true",
             hx_trigger="keyup changed delay:250ms",
             hx_target="#page-content",
@@ -123,16 +132,14 @@ def Configuration(
                     name=f"{renderer}-visible",
                     value="true",
                     checked=view.config_visible.get(renderer, False),
-                    hx_post=request_url_for("/aeozdash/configuration"),
-                    hx_target="#page-content",
                     hx_swap="innerHTML",
-                    hx_vals='js:{ "action": "visible", "renderer": '
-                    + '"'
-                    + f"{renderer}"
-                    + '", '
-                    + '"dark": document.documentElement.classList.contains("dark") '
-                    + "}",
                     hx_include=HTMX_INCLUDE,
+                    **action_attrs(
+                        CONFIGURATION_PATH,
+                        "visible",
+                        renderer=renderer,
+                        js={"dark": 'document.documentElement.classList.contains("dark")'},
+                    ),
                     # lbl_cls=f"text-{solution_color[renderer]}",
                 )
                 for renderer, label in CONFIG_RENDERERS.items()
@@ -226,6 +233,7 @@ def Configuration(
         section_components.append(ConfigSection(category, *cards, open=open_section))
 
     return Div(
+        status,
         Grid(
             ConfigMenu,
             SearchBar,

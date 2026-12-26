@@ -408,7 +408,7 @@ class TestControllerConfigCard:
         switch_on = _form_html_by_id(
             html, "adapter-control-controllers-inv1-pv_curtailment-switch-on"
         )
-        assert f'key: "{CONTROLLERS}.inv1.pv_curtailment"' in switch_on
+        assert f'"key": "{CONTROLLERS}.inv1.pv_curtailment"' in switch_on
         assert '"deadband_w": 50.0' in switch_on
 
     def test_pv_curtailment_on_shows_its_fields_and_a_confirmed_switch_off(self, config_eos):
@@ -424,7 +424,13 @@ class TestControllerConfigCard:
         assert "hx-put" not in summary
         confirm = switch_off[switch_off.index("</summary>") :]
         assert "Confirm switch off" in confirm
-        assert f'key: "{CONTROLLERS}.inv1.pv_curtailment", value: "null"' in confirm
+        button = BeautifulSoup(confirm, "html.parser").select_one("[hx-vals]")
+        assert button is not None
+        assert json.loads(str(button["hx-vals"])) == {
+            "action": "update",
+            "key": f"{CONTROLLERS}.inv1.pv_curtailment",
+            "value": "null",
+        }
 
     def test_entry_header_shows_the_type_and_hides_the_json(self, config_eos):
         html = _render_controllers(

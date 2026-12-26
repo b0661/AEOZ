@@ -20,11 +20,19 @@ answer with the wizard instead of the Config page.
 
 import json
 from dataclasses import dataclass
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 import requests
 
 from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
+from aeoz.applications.aeozdash.components.action import (
+    action_attrs,
+    action_vals,
+    client_error,
+    dispatch,
+    status_of,
+    unknown_status,
+)
 from aeoz.applications.aeozdash.components.configcard.card import (
     config_card,
     read_config,
@@ -34,6 +42,7 @@ from aeoz.applications.aeozdash.components.configcard.change import (
     change_entry,
 )
 from aeoz.applications.aeozdash.components.html import (
+    FT,
     H3,
     A,
     Button,
@@ -58,7 +67,6 @@ from aeoz.applications.aeozdash.components.widgets import (
     Error,
     Success,
 )
-from aeoz.applications.aeozdash.context import request_url_for
 from aeoz.applications.aeozdash.geocoding import (
     Location,
     LocationServiceError,
@@ -75,6 +83,9 @@ from aeoz.config.readiness import (
 from aeoz.utils.location import coordinates
 
 WIZARD_PATH = "/aeozdash/wizard"
+
+# Actions of the location step that answer only the preview of the Home Assistant location
+PREVIEW_ACTIONS = ("preview_homeassistant_location", "dismiss_homeassistant_location")
 
 
 # ---------------------------------------------------------------------------
@@ -921,9 +932,7 @@ def save_config(aeoz: AeozClient) -> Any:
     try:
         config_file_path = aeoz.save_config_file()
     except AeozClientError as e:
-        return Error(
-            tr("Can not save the configuration on '{host}': {error}", host=aeoz.host, error=e)
-        )
+        return client_error(tr("Can not save the configuration on '{host}'", host=aeoz.host), e)
     return Success(
         tr(
             "Saved the configuration to '{path}' on '{host}'.",
@@ -990,12 +999,8 @@ def _apply_location_button(latitude: float, longitude: float) -> Any:
     """Button that applies a pair of coordinates from either source by the same action."""
     return ConfigButton(
         tr("Use this location"),
-        hx_post=request_url_for(WIZARD_PATH),
-        hx_target="#page-content",
         hx_swap="innerHTML",
-        hx_vals=json.dumps(
-            {"action": "apply_location", "latitude": latitude, "longitude": longitude}
-        ),
+        **action_attrs(WIZARD_PATH, "apply_location", latitude=latitude, longitude=longitude),
     )
 
 
@@ -1033,9 +1038,9 @@ def homeassistant_location_preview(aeoz: AeozClient) -> Div:
                 tr("Dismiss"),
                 type="button",
                 cls=ButtonT.default,
-                hx_post=request_url_for(WIZARD_PATH),
-                hx_target="#wizard-ha-preview",
-                hx_vals=json.dumps({"action": "dismiss_homeassistant_location"}),
+                **action_attrs(
+                    WIZARD_PATH, "dismiss_homeassistant_location", target="#wizard-ha-preview"
+                ),
             ),
             cls="flex flex-wrap gap-2",
         ),
@@ -1077,9 +1082,8 @@ def LocationSearch(locations: list[Location], status: Any, query: str = "") -> C
             Button(tr("Search"), type="submit", cls=ButtonT.default),
             # FastHTML can drop multipart fields when Ingress forwards a request without a length.
             enctype="application/x-www-form-urlencoded",
-            hx_post=request_url_for(WIZARD_PATH),
-            hx_target="#page-content",
             hx_swap="innerHTML",
+            **action_attrs(WIZARD_PATH),
         ),
         status,
         *[
@@ -1103,10 +1107,10 @@ def LocationSearch(locations: list[Location], status: Any, query: str = "") -> C
                 tr("Preview location from Home Assistant"),
                 type="button",
                 cls=ButtonT.default,
-                hx_post=request_url_for(WIZARD_PATH),
-                hx_target="#wizard-ha-preview",
                 hx_disabled_elt="this",
-                hx_vals=json.dumps({"action": "preview_homeassistant_location"}),
+                **action_attrs(
+                    WIZARD_PATH, "preview_homeassistant_location", target="#wizard-ha-preview"
+                ),
             ),
             Div(id="wizard-ha-preview", aria_live="polite"),
             cls="border-t pt-4 mt-4",
@@ -1119,10 +1123,8 @@ def _step_button(label: Any, step: WizardStep, **kwargs: Any) -> Any:
     """Button that opens a step."""
     return ConfigButton(
         label,
-        hx_get=request_url_for(WIZARD_PATH),
-        hx_target="#page-content",
         hx_swap="innerHTML",
-        hx_vals=json.dumps({"wizard_step": step.id}),
+        **action_attrs(WIZARD_PATH, method="get", wizard_step=step.id),
         **kwargs,
     )
 
@@ -1208,9 +1210,8 @@ def PeakpowerHelper(config_details: dict[str, dict], status: Any = None) -> Card
             ),
             # FastHTML can drop multipart fields when Ingress forwards a request without a length.
             enctype="application/x-www-form-urlencoded",
-            hx_post=request_url_for(WIZARD_PATH),
-            hx_target="#page-content",
             hx_swap="innerHTML",
+            **action_attrs(WIZARD_PATH),
         ),
         status,
         header=H3(tr("Peak power from modules")),
@@ -1236,10 +1237,8 @@ def WizardSteps(current: WizardStep, readiness: Optional[ConfigReadiness]) -> Ca
                     f"{number + 1}. {tr(step.title)}",
                     "accent" if step is current else "muted",
                 ),
-                hx_get=request_url_for(WIZARD_PATH),
-                hx_target="#page-content",
                 hx_swap="innerHTML",
-                hx_vals=json.dumps({"wizard_step": step.id}),
+                **action_attrs(WIZARD_PATH, method="get", wizard_step=step.id),
                 id=f"wizard-step-{step.id}",
                 cls="cursor-pointer",
             )
@@ -1291,25 +1290,38 @@ def Wizard(
     data = data or {}
     step = wizard_step(data.get("wizard_step"))
 
-    save_status = None
-    peakpower_status = None
-    locations: list[Location] = []
-    location_status = None
     action = data.get("action")
     # Only the preview is replaced, so a lookup cannot overwrite unfinished manual entries.
-    if step.id == "location":
-        if action == "preview_homeassistant_location":
-            return homeassistant_location_preview(aeoz)
-        if action == "dismiss_homeassistant_location":
-            return Div()
-    try:
-        if step.id == "location":
-            locations, location_status = location_search(aeoz, data)
+    if step.id == "location" and action in PREVIEW_ACTIONS:
+        return dispatch(
+            data,
+            {
+                "preview_homeassistant_location": lambda data: homeassistant_location_preview(aeoz),
+                "dismiss_homeassistant_location": lambda data: Div(),
+            },
+        )
+
+    locations: list[Location] = []
+
+    def location(data: dict) -> Optional[FT]:
+        nonlocal locations
+        locations, location_status = location_search(aeoz, data)
+        return location_status
+
+    def change(data: dict) -> None:
         apply_change(aeoz, data, view)
-        if action == "save_to_file":
-            save_status = save_config(aeoz)
-        elif action == "peakpower_from_modules":
-            peakpower_status = set_peakpower_from_modules(aeoz, data, view)
+
+    table: dict[str, Callable[[dict], Optional[FT]]] = {
+        "update": change,
+        "add_entry": change,
+        "delete_entry": change,
+        "save_to_file": lambda data: save_config(aeoz),
+        "peakpower_from_modules": lambda data: set_peakpower_from_modules(aeoz, data, view),
+    }
+    if step.id == "location":
+        table.update({"search_location": location, "apply_location": location})
+    try:
+        status = dispatch(data, table)
 
         # (Re-)read the configuration to show the actual state
         config_details = read_config(aeoz)
@@ -1317,21 +1329,21 @@ def Wizard(
         # The navigation stays, so the user can go on once EOS answers again
         return Div(
             WizardSteps(step, None),
-            Error(
-                tr(
-                    "Can not read the configuration from '{host}': {error}",
-                    host=aeoz.host,
-                    error=e,
-                )
-            ),
-            hx_vals=json.dumps({"wizard_step": step.id}),
+            client_error(tr("Can not read the configuration from '{host}'", host=aeoz.host), e),
+            hx_vals=action_vals(wizard_step=step.id),
             id="wizard",
             cls="space-y-4",
         )
+
+    # Each status is shown where its control is, of an unknown action above the step
+    save_status = status_of(data, status, "save_to_file")
+    peakpower_status = status_of(data, status, "peakpower_from_modules")
+    location_status = status_of(data, status, "search_location", "apply_location")
     readiness = get_readiness(aeoz)
 
     content: list[Any] = [
         WizardSteps(step, readiness),
+        unknown_status(data, status, table),
         Card(Markdown(tr(step.intro))),
     ]
     if step.example:
@@ -1370,10 +1382,8 @@ def Wizard(
                     Div(
                         ConfigButton(
                             tr("Save configuration"),
-                            hx_post=request_url_for(WIZARD_PATH),
-                            hx_target="#page-content",
                             hx_swap="innerHTML",
-                            hx_vals=json.dumps({"action": "save_to_file"}),
+                            **action_attrs(WIZARD_PATH, "save_to_file"),
                             id="wizard-save",
                         ),
                         cls="shrink-0",

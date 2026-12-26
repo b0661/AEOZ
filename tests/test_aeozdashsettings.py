@@ -172,6 +172,7 @@ class TestPlanSettings:
             {"action": "width", "renderer": "load", "width": "9"},
             {"action": "dash", "renderer": "load", "dash": "dashdot"},
             {"action": "color", "color": "#ABCDEF"},
+            {"action": "nonsense", "renderer": "load"},
         ],
     )
     def test_solution_settings_action_invalid(self, plan_settings_stored, data):
@@ -187,7 +188,12 @@ class TestPlanSettings:
         to_xml(
             plan.Plan(
                 aeoz,
-                {"category": "plan_option", "option": "plan_table_open", "plan_table_open": "true"},
+                {
+                    "category": "plan_option",
+                    "action": "set",
+                    "option": "plan_table_open",
+                    "plan_table_open": "true",
+                },
             )
         )
 

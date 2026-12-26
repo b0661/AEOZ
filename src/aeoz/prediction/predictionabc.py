@@ -16,6 +16,7 @@ from functools import partial
 from typing import Any, Callable, Generic, List, Optional, TypeVar
 
 import numpy as np
+import pandas as pd
 from loguru import logger
 
 from aeoz.core.cache import Param, RetType, cache_in_file
@@ -42,6 +43,49 @@ T = TypeVar("T")
 # Default for how long a provider response stays cached, and the shortest time between
 # two requests caused by settings changes (see `cache_request`).
 REQUEST_CACHE_TTL = "1 hour"
+
+
+# A stored value is valid for one hour at most.
+MAX_VALIDITY_SECONDS = 3600.0
+
+# Number of following distances that must be at least as long before a longer distance counts
+# as a new time grid instead of a gap.
+GRID_CHANGE_DISTANCES = 4
+
+
+def validity_seconds(stamps: np.ndarray, record_stamps: np.ndarray) -> np.ndarray:
+    """Return how long each stored value is valid, at most until the next one.
+
+    A series can change its time grid, for example when an import switches from 15 minutes to
+    one hour, so the validity is determined locally: the distance to the next value counts if
+    it is not longer than the validity before, or if the following distances confirm it as the
+    new time grid. Any other longer distance is a gap, and the value keeps the validity before.
+
+    A record without a value either belongs to another key or marks a missing value. Until the
+    distances between the values confirm a time grid, it is taken as the latter.
+
+    Args:
+        stamps: Ascending unique timestamps [s] of the stored values.
+        record_stamps: The same for all records, also those without a value.
+
+    Returns:
+        Validity [s] of each value.
+    """
+    validity = np.empty(len(stamps))
+    distances = np.diff(stamps)
+    following_records = record_stamps[record_stamps > stamps[0]]
+    current = min([MAX_VALIDITY_SECONDS, *distances[:GRID_CHANGE_DISTANCES]])
+    if len(following_records):
+        current = min(current, float(following_records[0] - stamps[0]))
+    for position, distance in enumerate(distances):
+        following = distances[position : position + GRID_CHANGE_DISTANCES]
+        shortest = float(np.min(following)) if len(following) == GRID_CHANGE_DISTANCES else 0.0
+        # The tolerance covers the float rounding of timestamps with a fraction of a second.
+        if distance <= max(current, shortest) + 1e-3:
+            current = float(distance)
+        validity[position] = current
+    validity[-1] = current
+    return np.minimum(validity, MAX_VALIDITY_SECONDS)
 
 
 def request_config_context(*config_paths: str) -> Callable[..., str]:
@@ -434,6 +478,51 @@ class PredictionImportProvider(
             if 0 < offset < interval.total_seconds():
                 date_time = to_datetime(stamp, in_timezone="UTC")
                 await self.key_delete_by_datetime(key, date_time, date_time.add(seconds=1))
+
+    async def _drop_covered_values(
+        self, key: str, start_datetimes: list[DateTime], interval: Duration
+    ) -> None:
+        """Remove the stored values that the imported values cover when the forecast is read.
+
+        How long a value is valid follows from the timestamps around it (``validity_seconds``). A
+        few hourly values between quarter-hour ones, for example, are valid for a quarter of an
+        hour only. Stored values that are valid beyond that stay, otherwise the forecast had a gap.
+
+        Args:
+            key: Key of the imported values.
+            start_datetimes: Timestamps of the imported values, ascending.
+            interval: Longest time a value covers.
+        """
+        if not start_datetimes:
+            return
+        series = await self.key_to_raw_series(key, dropna=False)
+        record_stamps = pd.to_datetime(series.index, utc=True).as_unit("ns").asi8 / 1e9
+        stored = record_stamps[np.isfinite(pd.to_numeric(series, errors="coerce").to_numpy(float))]
+        starts = np.array([start.timestamp() for start in start_datetimes])
+        record_stamps = np.union1d(record_stamps, starts)
+
+        # Imported value before each stored one. -1 is none, its offset is not in the interval.
+        position = np.searchsorted(starts, stored, "right") - 1
+        offset = np.where(position < 0, np.inf, stored - starts[position])
+        dropped = (offset > 0) & (offset < interval.total_seconds())
+
+        # End of each stored value if nothing is removed, relative to that imported value.
+        stamps = np.union1d(stored, starts)
+        ends = stamps + validity_seconds(stamps, record_stamps)
+        ends[:-1] = np.minimum(ends[:-1], stamps[1:])
+        end_offset = offset + ends[np.searchsorted(stamps, stored)] - stored
+        while dropped.any():
+            stamps = np.union1d(stored[~dropped], starts)
+            validity = validity_seconds(stamps, record_stamps)[np.searchsorted(stamps, starts)]
+            # The tolerance covers the float rounding of timestamps with a fraction of a second.
+            covered = dropped & (end_offset <= validity[position] + 1e-3)
+            if (covered == dropped).all():
+                break
+            # A value that stays shortens the validity of the imported one before it.
+            dropped = covered
+        for stamp in stored[dropped]:
+            date_time = to_datetime(float(stamp), in_timezone="UTC")
+            await self.key_delete_by_datetime(key, date_time, date_time.add(seconds=1))
 
 
 PredictionProviderT = TypeVar("PredictionProviderT", bound=PredictionProvider)

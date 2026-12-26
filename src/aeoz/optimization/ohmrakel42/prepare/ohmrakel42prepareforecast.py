@@ -8,6 +8,7 @@ import pandas as pd
 
 from aeoz.optimization.ohmrakel42.ohmrakel42grid import TimeGrid
 from aeoz.optimization.preparationlog import report_preparation_issue
+from aeoz.prediction.predictionabc import validity_seconds
 from aeoz.utils.datetimeutil import (
     DateTime,
     Duration,
@@ -16,48 +17,6 @@ from aeoz.utils.datetimeutil import (
 
 # Problems the preparation meets go to the preparation log and to the application log.
 _report = partial(report_preparation_issue, log_prefix="OHMRAKEL42: ")
-
-# A stored value is valid for one hour at most.
-MAX_VALIDITY_SECONDS = 3600.0
-
-# Number of following distances that must be at least as long before a longer distance counts
-# as a new time grid instead of a gap.
-GRID_CHANGE_DISTANCES = 4
-
-
-def _validity_seconds(stamps: np.ndarray, record_stamps: np.ndarray) -> np.ndarray:
-    """Return how long each stored value is valid, at most until the next one.
-
-    A series can change its time grid, for example when an import switches from 15 minutes to
-    one hour, so the validity is determined locally: the distance to the next value counts if
-    it is not longer than the validity before, or if the following distances confirm it as the
-    new time grid. Any other longer distance is a gap, and the value keeps the validity before.
-
-    A record without a value either belongs to another key or marks a missing value. Until the
-    distances between the values confirm a time grid, it is taken as the latter.
-
-    Args:
-        stamps: Ascending unique timestamps [s] of the stored values.
-        record_stamps: The same for all records, also those without a value.
-
-    Returns:
-        Validity [s] of each value.
-    """
-    validity = np.empty(len(stamps))
-    distances = np.diff(stamps)
-    following_records = record_stamps[record_stamps > stamps[0]]
-    current = min([MAX_VALIDITY_SECONDS, *distances[:GRID_CHANGE_DISTANCES]])
-    if len(following_records):
-        current = min(current, float(following_records[0] - stamps[0]))
-    for position, distance in enumerate(distances):
-        following = distances[position : position + GRID_CHANGE_DISTANCES]
-        shortest = float(np.min(following)) if len(following) == GRID_CHANGE_DISTANCES else 0.0
-        # The tolerance covers the float rounding of timestamps with a fraction of a second.
-        if distance <= max(current, shortest) + 1e-3:
-            current = float(distance)
-        validity[position] = current
-    validity[-1] = current
-    return np.minimum(validity, MAX_VALIDITY_SECONDS)
 
 
 async def bounded_forecast_array(
@@ -93,7 +52,7 @@ async def bounded_forecast_array(
         return result
     record_stamps = pd.to_datetime(series.index, utc=True).as_unit("ns").asi8 / 1e9
     stamps, values = record_stamps[finite], values[finite]
-    validity = _validity_seconds(stamps, record_stamps)
+    validity = validity_seconds(stamps, record_stamps)
     for slot in range(len(result)):
         left = start + slot * seconds
         right = left + seconds

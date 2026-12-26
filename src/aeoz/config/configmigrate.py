@@ -14,6 +14,7 @@ from typing import (
     Any,
     Callable,
     Dict,
+    Iterator,
     List,
     Optional,
     Set,
@@ -27,7 +28,7 @@ from typing import (
 from loguru import logger
 
 from aeoz.config.configabc import validating_with
-from aeoz.core.pydantic import BaseModel
+from aeoz.core.pydantic import BaseModel, ValidationError
 from aeoz.core.version import __version__
 from aeoz.devices.devices import DEVICE_MAP_GROUPS
 
@@ -48,9 +49,52 @@ _DEVICE_KEY_PREFIXES = {
 }
 
 
+class MigrationError(ValueError):
+    """The content of a configuration file can be read, but not be migrated."""
+
+
 # -----------------------------
 # Migration helpers
 # -----------------------------
+
+
+def _validation_errors(error: Exception, section: str = "") -> List[Tuple[str, str]]:
+    """Return the setting and the message of each validation error.
+
+    Without the values: one may be a credential.
+
+    Args:
+        error: The error of a validation or of `set_nested_value`.
+        section: The '/'-separated path of the validated model.
+
+    Returns:
+        List[Tuple[str, str]]: The errors, empty if the error does not come from a validation.
+    """
+    validation = error if isinstance(error, ValidationError) else error.__cause__
+    if not isinstance(validation, ValidationError):
+        return []
+    return [
+        (".".join(map(str, (*filter(None, section.split("/")), *detail["loc"]))), detail["msg"])
+        for detail in validation.errors(include_input=False, include_context=False)
+    ]
+
+
+@contextlib.contextmanager
+def _validating_section(section: str) -> Iterator[None]:
+    """Name the settings with their section in the errors of a validation.
+
+    Args:
+        section: The '/'-separated path of the validated model.
+
+    Raises:
+        ValueError: If the validation fails.
+    """
+    try:
+        yield
+    except Exception as e:
+        if not (errors := _validation_errors(e, section)):
+            raise
+        raise ValueError("\n".join(f"{name}: {message}" for name, message in errors)) from None
 
 
 def _device_key(item: Dict[str, Any], prefix: str, index: int) -> Any:
@@ -860,7 +904,9 @@ def _site_settings(
 
 
 def migrate_config_data(
-    config_data: Dict[str, Any], overrides: Optional[List[Dict[str, Any]]] = None
+    config_data: Dict[str, Any],
+    overrides: Optional[List[Dict[str, Any]]] = None,
+    reject_invalid: bool = False,
 ) -> "SettingsEOSDefaults":
     """Migrate configuration data to the current version settings.
 
@@ -872,15 +918,22 @@ def migrate_config_data(
         overrides: Settings that override the data when it is loaded (environment, dotenv),
             highest priority first; they may name another site. None if the data overrides the
             environment, as a backup does: the environment then only supplies a missing site.
+        reject_invalid: Raise an error for an invalid value of a setting. By default, the value is
+            left out with a warning. Keys that are no settings are always left out.
 
     Returns:
         SettingsEOSDefaults: The migrated settings.
+
+    Raises:
+        ValueError: If a value is not valid and `reject_invalid` is set.
     """
     with validating_with(_site_settings(config_data, overrides)):
-        return _migrate_config_data(config_data)
+        return _migrate_config_data(config_data, reject_invalid)
 
 
-def _migrate_config_data(config_data: Dict[str, Any]) -> "SettingsEOSDefaults":
+def _migrate_config_data(
+    config_data: Dict[str, Any], reject_invalid: bool = False
+) -> "SettingsEOSDefaults":
     """Migrate configuration data within the context of its site, see ``migrate_config_data``."""
     global migrated_source_paths, mapped_count, auto_count, skipped_paths
 
@@ -914,9 +967,10 @@ def _migrate_config_data(config_data: Dict[str, Any]) -> "SettingsEOSDefaults":
 
     new_config = SettingsEOSDefaults()
     if isinstance(pv_settings, dict) and "akkudoktor" in pv_settings:
-        local_settings = PVForecastAkkudoktorLocalCommonSettings.model_validate(
-            pv_settings["akkudoktor"]
-        )
+        with _validating_section("pvforecast/akkudoktor"):
+            local_settings = PVForecastAkkudoktorLocalCommonSettings.model_validate(
+                pv_settings["akkudoktor"]
+            )
         new_config.set_nested_value("pvforecast/akkudoktor", local_settings)
         migrated_source_paths.add("pvforecast/akkudoktor")
         mapped_count += 1
@@ -926,7 +980,8 @@ def _migrate_config_data(config_data: Dict[str, Any]) -> "SettingsEOSDefaults":
     for path in ("measurement/channels", "presence/zones", "thermal/zones", "devices/heat_sources"):
         value = _get_json_nested_value(config_data, path)
         if value is not None:
-            new_config.set_nested_value(path, value)
+            with _validating_section(path.split("/")[0]):
+                new_config.set_nested_value(path, value)
             migrated_source_paths.add(path)
             mapped_count += 1
 
@@ -982,6 +1037,11 @@ def _migrate_config_data(config_data: Dict[str, Any]) -> "SettingsEOSDefaults":
             # Without the value: it may be a credential.
             logger.debug(f"✅ Migrated mapped '{old_path}' → '{new_path}'")
         except Exception as e:
+            if reject_invalid:
+                # The message of another error may hold the value, which may be a credential.
+                messages = [message for _, message in _validation_errors(e)]
+                reason = "; ".join(messages) or "The value is not valid."
+                raise ValueError(f"{old_path.replace('/', '.')}: {reason}") from None
             logger.opt(exception=True).warning(
                 f"Failed mapped migration '{old_path}' -> '{new_path}': {e}"
             )
@@ -990,7 +1050,10 @@ def _migrate_config_data(config_data: Dict[str, Any]) -> "SettingsEOSDefaults":
     auto_count += _migrate_matching_fields(
         config_data, new_config, migrated_source_paths, skipped_paths
     )
-
+    rejected_paths = [path for path in skipped_paths if _is_setting(new_config, path)]
+    if reject_invalid and rejected_paths:
+        new_config = _with_rejected_values(new_config, config_data, rejected_paths)
+        rejected_paths = []
     SettingsEOSDefaults.model_validate(new_config)
 
     # The controllers' former measurement_sources need the migrated devices and measurement lists
@@ -1012,11 +1075,7 @@ def _migrate_config_data(config_data: Dict[str, Any]) -> "SettingsEOSDefaults":
     )
     if skipped_paths:
         logger.debug(f"Skipped paths: {', '.join(skipped_paths)}")
-    for path in skipped_paths:
-        try:
-            new_config._validate_path_structure(path)
-        except Exception:  # noqa: S112
-            continue  # No setting of this version: nothing is lost
+    for path in rejected_paths:
         # Without the value: it may be a credential.
         logger.warning(
             f"The value of '{path}' in the configuration file is not valid any more and was left "
@@ -1025,6 +1084,49 @@ def _migrate_config_data(config_data: Dict[str, Any]) -> "SettingsEOSDefaults":
 
     logger.success(f"Configuration successfully migrated to version {__version__}.")
     return new_config
+
+
+def _is_setting(settings: "SettingsEOSDefaults", path: str) -> bool:
+    """Return whether a path is a setting of this version. Otherwise, nothing is lost with it."""
+    try:
+        settings._validate_path_structure(path)
+    except Exception:
+        return False
+    return True
+
+
+def _with_rejected_values(
+    settings: "SettingsEOSDefaults", config_data: Dict[str, Any], paths: List[str]
+) -> "SettingsEOSDefaults":
+    """Return migrated settings with the values that could not be set one by one.
+
+    Some values are only valid together, e.g. a switch and what it needs. All of them are therefore
+    validated at once.
+
+    Args:
+        settings: The migrated settings without the values.
+        config_data: The data they were migrated from.
+        paths: The paths of the values.
+
+    Returns:
+        SettingsEOSDefaults: The settings with the values.
+
+    Raises:
+        ValidationError: If the settings are not valid with the values.
+    """
+    data = settings.model_dump(exclude_defaults=True, exclude_computed_fields=True)
+    for path in paths:
+        value = _get_json_nested_value(config_data, path)
+        if value is None:
+            continue  # Not set, the default applies
+        *parents, key = path.split("/")
+        section = data
+        for parent in parents:
+            if not isinstance(section.get(parent), dict):
+                section[parent] = {}
+            section = section[parent]
+        section[key] = value
+    return type(settings).model_validate(data)
 
 
 # Settings that mean something else when they are empty than when they are missing.
@@ -1208,14 +1310,17 @@ def migrate_file_data(
         overrides: Settings that override the file, see ``migrate_config_data``.
 
     Raises:
-        Exception: If the content can not be migrated.
+        MigrationError: If the content can not be migrated.
     """
     from aeoz.config.config import SettingsEOSDefaults
 
-    new_config = migrate_config_data(
-        _strip_computed_fields(config_data, SettingsEOSDefaults), overrides or []
-    )
-    return remove_empty(settings_file_data(new_config))
+    try:
+        new_config = migrate_config_data(
+            _strip_computed_fields(config_data, SettingsEOSDefaults), overrides or []
+        )
+        return remove_empty(settings_file_data(new_config))
+    except Exception as e:
+        raise MigrationError(f"The configuration file could not be migrated: {e}") from e
 
 
 def migrate_config_file(

@@ -18,6 +18,11 @@ The tracker is the upstream repository **`b0661/AEOZ`**, not a contributor's for
 `--repo b0661/AEOZ` to every `gh issue` command, because a clone of a fork may resolve to
 the fork.
 
+Before drafting an issue, search the parent project Akkudoktor-EOS for the same topic, in its
+issues and pull requests, open and closed (`gh search issues --repo Akkudoktor-EOS/EOS "<words>"
+--include-prs`). Name what you find in the draft (`Akkudoktor-EOS/EOS#<n>`): a fix to port, an
+analysis to build on, or a decision already made.
+
 Reading issues needs no confirmation. Before creating, editing, labelling, commenting on or closing
 an issue, show the content to the user and wait for their go: these are public actions in the
 upstream project. Never file into `mattpocock/skills` (the repo these skills come from).

@@ -90,6 +90,7 @@ from aeoz.applications.aeozdash.components.html import (
 )
 from aeoz.applications.aeozdash.components.markdown import Markdown
 from aeoz.applications.aeozdash.components.widgets import (
+    HTMX_INCLUDE,
     CollapsedSection,
     ConfigButton,
     DeviceType,
@@ -232,6 +233,7 @@ def _add_control(
             UkIcon("plus"),
             " " + tr("Add entry"),
             hx_swap="innerHTML",
+            hx_include=HTMX_INCLUDE,
             **action_attrs(
                 CONFIGURATION_PATH,
                 "add_entry",
@@ -277,6 +279,7 @@ def _delete_control(config_name: str, key: str) -> Details:
                 UkIcon("trash-2"),
                 " " + tr("Confirm delete"),
                 hx_swap="innerHTML",
+                hx_include=HTMX_INCLUDE,
                 **action_attrs(
                     CONFIGURATION_PATH,
                     "delete_entry",
@@ -463,6 +466,7 @@ def _outer_card(
                             current_value_input(value),
                             Input(value=items_update_value, type="text", id="value"),
                             hx_swap="innerHTML",
+                            hx_include=HTMX_INCLUDE,
                             **action_attrs(CONFIGURATION_PATH, method="put"),
                         ),
                     ),

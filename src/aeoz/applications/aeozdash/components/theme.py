@@ -566,8 +566,12 @@ def inline_style(name: str, *, element_id: str | None = None) -> Style:
 #: htmx configuration of AEOZdash: FastHTML's htmx 4 defaults (``-`` as meta character, e.g.
 #: ``hx-target-inherited``, no request timeout, no swap of error responses as in htmx 2).
 #: htmx 4 also names its events with the meta character: ``htmx-before-swap``, not
-#: ``htmx:before:swap``.
-AEOZDASH_HTMX_CONFIG = Meta(name="htmx-config", content=json.dumps(def_htmx_cfg))
+#: ``htmx:before:swap``. On **Back** htmx 4 keeps no copy of the page: it loads the URL of the
+#: history again. ``reload`` loads it as a page. Swapped into the body, the whole page would run
+#: its scripts a second time.
+AEOZDASH_HTMX_CONFIG = Meta(
+    name="htmx-config", content=json.dumps({**def_htmx_cfg, "history": "reload"})
+)
 
 
 def aeozdash_headers() -> tuple[Any, ...]:

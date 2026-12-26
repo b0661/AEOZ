@@ -10,6 +10,7 @@ from typing import (
     Callable,
     Optional,
 )
+from urllib.parse import urlencode
 
 from loguru import logger
 from starlette.requests import Request
@@ -45,6 +46,8 @@ from aeoz.applications.aeozdash.components.html import (
     Div,
     FastHTML,
     Grid,
+    HtmxResponseHeaders,
+    HttpHeader,
     Input,
     LabelCheckboxX,
 )
@@ -56,6 +59,29 @@ from aeoz.applications.aeozdash.context import request_url_for
 from aeoz.applications.aeozdash.pageservices import PageServices
 from aeoz.applications.aeozdash.translation import tr
 from aeoz.applications.aeozdash.viewstate import CONFIG_RENDERERS, VisitorView
+
+# Id of the element that holds the sections of the page; a search swaps only this element.
+CONFIG_SECTIONS_ID = "config-sections"
+# Id of the search box; htmx names it in the header HX-Source of a search.
+CONFIG_SEARCH_ID = "config-search"
+
+
+def dashboard_url(request: Request, search: str) -> str:
+    """The URL of the dashboard on the Config page with a search, for the history of the browser.
+
+    htmx 4 loads a URL of the history again on **Back**. The route of the Config page answers
+    with the page alone; the URL of the dashboard brings back the navigation and the page with
+    the search.
+
+    Args:
+        request (Request): The request of the search, with the Ingress path.
+        search (str): The text of the search box.
+
+    Returns:
+        str: The URL, with the Ingress path.
+    """
+    root = str(request.scope.get("root_path", "")).rstrip("/") + "/"
+    return f"{root}?{urlencode({'page': CONFIGURATION_PATH, 'search': search})}"
 
 
 def _set_visible(data: dict, view: VisitorView) -> None:
@@ -104,6 +130,8 @@ def Configuration(
         return Div(
             client_error(tr("Can not retrieve configuration from {url}", url=aeoz.base_url), e),
             failed_change(view, data.get("key") if data else None),
+            # A search swaps the element with this id. So the error takes the place of the cards.
+            id=CONFIG_SECTIONS_ID,
             cls="space-y-4",
         )
 
@@ -115,14 +143,19 @@ def Configuration(
     SearchBar = Card(
         Input(
             placeholder=tr("Search configuration… (name, description, type)"),
-            id="config-search",  # included in the requests of the page, see HTMX_INCLUDE
+            id=CONFIG_SEARCH_ID,  # included in the requests of the page, see HTMX_INCLUDE
             name="search",
             value=search_text,
             hx_get=request_url_for(CONFIGURATION_PATH),
-            hx_push_url="true",
             hx_trigger="keyup changed delay:250ms",
-            hx_target="#page-content",
-            hx_swap="innerHTML",
+            # A search swaps only the cards. The box stays in the page and keeps every key
+            # while a person types. A newer search replaces one that is on its way. htmx 4
+            # keeps no copy of the page for the history: Back loads the URL that the answer
+            # pushed (see dashboard_url) again, with the search text that fits its cards.
+            hx_target=f"#{CONFIG_SECTIONS_ID}",
+            hx_swap="outerHTML",
+            hx_select=f"#{CONFIG_SECTIONS_ID}",
+            hx_sync="this:replace",
             cls="w-full",
         )
     )
@@ -242,7 +275,7 @@ def Configuration(
             ConfigMenu,
             SearchBar,
         ),
-        *section_components,
+        Div(*section_components, id=CONFIG_SECTIONS_ID, cls="space-y-4"),
         cls="space-y-4",
     )
 
@@ -270,7 +303,9 @@ def register_routes(app: FastHTML, services: PageServices, wizard: Callable[...,
         return config_options(services.aeoz, options_source, search, select_id, name, current)
 
     @app.get("/aeozdash/configuration")
-    def get_aeozdash_configuration(request: Request, search: str = "", open: str = "") -> Div:
+    def get_aeozdash_configuration(
+        request: Request, search: str = "", open: str = ""
+    ) -> FT | tuple[FT, HttpHeader]:
         """Serve the AEOZdash Config page.
 
         The route gives only the search text and the value to show expanded to the page (e.g.
@@ -283,11 +318,16 @@ def register_routes(app: FastHTML, services: PageServices, wizard: Callable[...,
             open (str): Configuration value or map entry to show expanded.
 
         Returns:
-            Div: The Config page component.
+            FT | tuple[FT, HttpHeader]: The Config page component; for a search with the
+                header that pushes the URL of the dashboard into the history.
         """
-        return Configuration(
+        page = Configuration(
             services.aeoz, {"search": search, "open": open}, view=services.visitor_view(request)
         )
+        if request.headers.get("hx-source") != f"input#{CONFIG_SEARCH_ID}":
+            # E.g. the page loader of the dashboard, which must not add to the history.
+            return page
+        return page, HtmxResponseHeaders(push_url=dashboard_url(request, search))
 
     @app.put("/aeozdash/configuration")
     def put_aeozdash_configuration(request: Request, data: dict) -> Div:

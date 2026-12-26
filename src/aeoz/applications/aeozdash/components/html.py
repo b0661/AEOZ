@@ -16,7 +16,7 @@ that is not enough, it provides a tag of its own, or one of FastHTML's:
 
 from typing import Any
 
-from fasthtml.common import Base, Datalist
+from fasthtml.common import Base, Datalist, HtmxResponseHeaders, HttpHeader
 from fasthtml.common import Input as _PlainInput
 from fasthtml.common import Meta, Script
 from fasthtml.common import Select as _NativeSelect
@@ -143,6 +143,8 @@ __all__ = [
     "FormLabel",
     "Grid",
     "HiddenInput",
+    "HtmxResponseHeaders",
+    "HttpHeader",
     "Img",
     "Input",
     "Kbd",

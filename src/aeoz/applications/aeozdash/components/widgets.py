@@ -30,12 +30,11 @@ from aeoz.applications.aeozdash.translation import (
 # ---------------------------------------------------------------------------
 # HTMX CONTEXT
 # ---------------------------------------------------------------------------
-# All HTMX requests MUST include these elements to preserve UI state.
-#
-# Currently includes:
-# - #config-search → keeps search/filter state across interactions
-#
-# If you add more global UI state (e.g. filters, toggles), include them here.
+# The forms of the Config page and of its configuration cards send these elements
+# with each request. Then the page keeps their values when htmx swaps the content.
+# The menu tabs, the footer and the page loader do not include these elements. On the
+# Config page they would send its search text to every page and to the footer, which
+# need none of it; elsewhere htmx would not find the elements.
 # ---------------------------------------------------------------------------
 
 HTMX_STATE_ELEMENTS = [

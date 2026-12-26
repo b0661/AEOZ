@@ -14,7 +14,7 @@ from typing import Any, Iterator, Literal, Optional, Union
 from unittest.mock import patch
 
 import pytest
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, Tag
 from fasthtml.common import to_xml
 from monsterui.core import FastHTML
 from starlette.testclient import TestClient
@@ -904,6 +904,26 @@ class TestAeozConfigurationPage:
         assert 'id="ems-notify_url-update-form"' not in with_search
         assert 'id="general-latitude-update-form"' in with_search
 
+    def test_search_pushes_the_dashboard_url(self, client: TestClient) -> None:
+        """A search puts the dashboard on the Config page with this search into the history.
+
+        htmx 4 loads a URL of the history again on **Back**. The URL of the dashboard brings
+        back the whole dashboard, also under Home Assistant Ingress. The page loader of the
+        dashboard asks for the same page and pushes nothing, so **Back** does not stay put.
+        """
+        ingress = "/api/hassio_ingress/visitor"
+        search = {"HX-Request": "true", "HX-Source": "input#config-search"}
+        params = {"search": "general lat"}
+        dashboard = "/?page=%2Faeozdash%2Fconfiguration&search=general+lat"
+
+        def pushed(headers: dict[str, str]) -> Optional[str]:
+            response = client.get("/aeozdash/configuration", params=params, headers=headers)
+            return response.headers.get("hx-push-url")
+
+        assert pushed(search) == dashboard
+        assert pushed({**search, "X-Ingress-Path": ingress}) == ingress + dashboard
+        assert pushed({"HX-Request": "true", "HX-Source": "div"}) is None
+
     def test_search_shows_fewer_cards_than_without_a_search(self, client: TestClient) -> None:
         """A search text shows fewer cards than the page without a search."""
         assert config_page(client, "general.latitude").card_count < config_page(client).card_count
@@ -934,6 +954,59 @@ class TestAeozConfigurationPage:
         page = config_page(client, search)
         assert page.search_text == search
         assert 'id="general-latitude-update-form"' in page.html
+
+    def test_every_action_of_the_page_sends_the_search_box(self, client: TestClient) -> None:
+        """Each action that sends a change to the configuration route also sends the search box.
+
+        So the page keeps the search text when a person changes a value or clicks
+        **Configuration (read-only)**. htmx finds the box through the ``id`` that the
+        ``hx-include`` of the action names.
+        """
+        page = BeautifulSoup(config_page(client).html, "html.parser")
+        box = page.select_one("input[name='search']")
+        assert box is not None
+        route = "/aeozdash/configuration"
+        actions = page.select(f"[hx-put='{route}'], [hx-post='{route}']")
+        assert actions
+        for action in actions:
+            include = action.get("hx-include")
+            assert isinstance(include, str)
+            assert page.select_one(include) is box
+
+    def test_a_search_swaps_only_the_cards(self, client: TestClient) -> None:
+        """A search does not replace the search box. So every key that a person types stays.
+
+        A search replaces the element that ``hx-target`` names with the part of its answer
+        that ``hx-select`` names. That element holds each section of the page and not the box.
+        """
+        page = BeautifulSoup(config_page(client).html, "html.parser")
+        box = page.select_one("input[name='search']")
+        assert isinstance(box, Tag)
+        target = page.select_one(str(box["hx-target"]))
+        assert isinstance(target, Tag)
+        # Each section of the page is inside that element, and the box is outside it.
+        assert target.find_all("details") == page.find_all("details")
+        assert target.find("input", attrs={"name": "search"}) is None
+        # htmx takes from the answer the same element that a search replaces in the page.
+        assert box.get("hx-select") == box["hx-target"]
+
+    def test_an_unreadable_configuration_keeps_the_target_of_a_search(
+        self, client: TestClient
+    ) -> None:
+        """A search that the AEOZ application can not answer shows the error in place of the cards.
+
+        The error carries the element that the search box swaps. So the next search
+        finds its target again.
+        """
+        page = BeautifulSoup(config_page(client).html, "html.parser")
+        box = page.select_one("input[name='search']")
+        assert isinstance(box, Tag)
+        with patch.object(AeozClient, "config", side_effect=AeozClientError("offline")):
+            response = client.get("/aeozdash/configuration", params={"search": "general"})
+        assert response.status_code == 200
+        error = BeautifulSoup(response.text, "html.parser")
+        assert error.select_one(str(box["hx-target"])) is not None
+        assert "offline" in response.text
 
     def test_get_with_update_data_does_not_update_eos(self, client: TestClient) -> None:
         """A GET request with the data of an update does not send the update to EOS."""

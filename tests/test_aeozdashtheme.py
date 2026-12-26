@@ -199,12 +199,16 @@ class TestHeaders:
         assert theme.aeozdash_headers()[0] is theme.AEOZDASH_INIT_SCRIPT
 
     def test_htmx_is_configured_before_it_loads(self):
-        """Htmx reads its configuration once, when it loads; FastHTML's htmx 4 defaults apply."""
+        """Htmx reads its configuration once, when it loads; FastHTML's htmx 4 defaults apply.
+
+        **Back** loads the page of the history again, so the scripts of the page run once.
+        """
         headers = list(theme.aeozdash_headers())
         config = headers.index(theme.AEOZDASH_HTMX_CONFIG)
         script = next(i for i, e in enumerate(headers) if "htmx-4" in str(e.attrs.get("id", "")))
         assert config < script
-        assert json.loads(theme.AEOZDASH_HTMX_CONFIG.attrs["content"]) == def_htmx_cfg
+        config_values = json.loads(theme.AEOZDASH_HTMX_CONFIG.attrs["content"])
+        assert config_values == {**def_htmx_cfg, "history": "reload"}
 
     def test_script_uses_htmx_4_events(self):
         """The script listens to the htmx 4 event names, spelled with the meta character.

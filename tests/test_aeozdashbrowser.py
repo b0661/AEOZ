@@ -13,6 +13,7 @@ What only needs a form and htmx intercepts the requests and starts no server.
 from __future__ import annotations
 
 import time
+from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, Iterator, Literal
 from urllib.parse import parse_qs, urlsplit
 
@@ -36,8 +37,8 @@ pytestmark = pytest.mark.browser
 KNOWN_CONSOLE_NOISE = (
     # Tailwind's browser build warns about itself.
     "cdn.tailwindcss.com should not be used in production",
-    # The navigation includes the search box of the Config page in its requests;
-    # on the other pages htmx reports that it is missing.
+    # The configuration cards include the search box of the Config page in their requests.
+    # The setup wizard shows the cards without that box, so htmx reports that it is missing.
     'The selector "#config-search" on hx-include returned no matches',
 )
 
@@ -50,6 +51,19 @@ PAGE_TIMEOUT_MS = 30000
 PAGE_CONTENT_SELECTOR = "#page-content"
 # Navigation links.
 NAV_LINK_SELECTOR = "a.aeozdash-nav-link"
+# The search box of the Config page.
+SEARCH_BOX = "input[name='search']"
+# The cards and sections of the Config page.
+CONFIG_SUMMARIES = "#page-content summary"
+# The name of the element that has the focus.
+FOCUSED_NAME = "() => document.activeElement?.getAttribute('name')"
+# htmx 4 triggers ``htmx-after-settle`` on the target of a swap when it processed the new content.
+ARM_SETTLE = """() => {
+    window.aeozdashSettled = false
+    document.addEventListener(
+        'htmx-after-settle', () => { window.aeozdashSettled = true }, { once: true })
+}"""
+SETTLED = "() => window.aeozdashSettled === true"
 
 
 class DashPage:
@@ -133,6 +147,19 @@ class DashPage:
                 # Nothing was swapped in; the caller's content check reports it.
                 pass
         return response.status
+
+    def swap(self, action: Callable[[], object]) -> None:
+        """Run an action that makes htmx swap content. Return when htmx processed it.
+
+        htmx attaches its behavior to the new content some time after the swap. An input or a
+        submit that comes before that reaches the browser and not htmx.
+
+        Args:
+            action: The action, for example typing into the search box.
+        """
+        self.page.evaluate(ARM_SETTLE)
+        action()
+        self.page.wait_for_function(SETTLED)
 
     def is_dark(self) -> bool:
         """Return whether the page is shown in dark mode."""
@@ -386,6 +413,135 @@ class TestAEOZdashInBrowser:
         page.select_option("#translation-form select[name='language']", "de")
         page.wait_for_selector("#translation-texts[data-language='de']")
         page.unroute_all(behavior="ignoreErrors")
+        assert dash.errors == []
+
+    def test_config_search_keeps_the_focus(self, dash: DashPage) -> None:
+        """A person types a search in parts. The focus stays, and **Back** brings a part back.
+
+        A search swaps only the cards of the page and leaves the box in the page. So the
+        focus stays, and the keys of the next part go into the box. htmx 4 loads the pushed
+        URL of a search again on **Back**, so the part before comes back with its text and its
+        cards. The search waits 250 ms after the last key, and each swap needs an answer.
+        """
+        page = dash.page
+        assert dash.open_page("/aeozdash/configuration") == 200
+        all_cards = page.locator(CONFIG_SUMMARIES).count()
+        page.click(SEARCH_BOX)
+        dash.swap(lambda: page.keyboard.type("general"))
+        assert page.evaluate(FOCUSED_NAME) == "search"
+        general_cards = page.locator(CONFIG_SUMMARIES).count()
+        assert general_cards < all_cards
+        dash.swap(lambda: page.keyboard.type(".lat"))
+        assert page.evaluate(FOCUSED_NAME) == "search"
+        assert page.locator(SEARCH_BOX).input_value() == "general.lat"
+        assert page.locator(CONFIG_SUMMARIES).count() < general_cards
+        page.go_back()
+        page.wait_for_function(
+            "selector => document.querySelector(selector)?.value === 'general'", arg=SEARCH_BOX
+        )
+        page.wait_for_load_state("networkidle")
+        assert page.locator(CONFIG_SUMMARIES).count() == general_cards
+        assert page.locator(NAV_LINK_SELECTOR).count() > 0
+        assert dash.errors == []
+
+    def test_config_search_keeps_keys_typed_during_a_search(self, dash: DashPage) -> None:
+        """A person types slowly while the answers of a search come late. Each key stays.
+
+        The test types ``lat`` with 300 ms between 2 keys. A route answers each search
+        400 ms late. So a search is on its way when the next keys come. The search swaps
+        only the cards and leaves the box in the page. So each key goes into the box, and
+        only the newest answer reaches the cards. A newer search replaces one that is on
+        its way. So the page sends the search ``lat`` before an answer for ``la`` comes.
+        The case needs about 3 seconds, because only a pause between the keys shows the
+        behavior.
+        """
+        page = dash.page
+        assert dash.open_page("/aeozdash/configuration") == 200
+        events: list[tuple[str, str]] = []
+
+        def is_search(url: str) -> bool:
+            """Tell whether a request is a search of the Config page."""
+            parts = urlsplit(url)
+            return parts.path == "/aeozdash/configuration" and "search=" in parts.query
+
+        def record(kind: str, url: str) -> None:
+            """Put a search that the page sent or got into the list of the events."""
+            if is_search(url):
+                events.append((kind, parse_qs(urlsplit(url).query)["search"][0]))
+
+        def late_answer(route: Route) -> None:
+            """Answer a search 400 ms late, as a slow server does."""
+            response = route.fetch()
+            page.wait_for_timeout(400)
+            route.fulfill(response=response)
+
+        page.on("request", lambda request: record("request", request.url))
+        page.on("response", lambda response: record("response", response.url))
+        page.route(is_search, late_answer)
+        page.click(SEARCH_BOX)
+        page.keyboard.type("lat", delay=300)
+        page.wait_for_timeout(1500)
+        assert page.locator(SEARCH_BOX).input_value() == "lat"
+        response = requests.get(
+            f"{dash.base_url}/aeozdash/configuration", params={"search": "lat"}, timeout=10
+        )
+        matching = response.text.count("<summary")
+        assert matching > 0
+        assert page.locator(CONFIG_SUMMARIES).count() == matching
+        # A newer search does not wait for the answer of an older one.
+        newest = events.index(("request", "lat"))
+        assert ("response", "la") not in events[:newest]
+        page.unroute_all(behavior="ignoreErrors")
+        assert dash.errors == []
+
+    def test_config_update_keeps_the_search(self, dash: DashPage) -> None:
+        """A person changes a value while a search is active. The page keeps the search.
+
+        The request of the card carries the search text, so the answer shows only the
+        matching cards again and the search box keeps the text.
+        """
+        page = dash.page
+        assert dash.open_page("/aeozdash/configuration") == 200
+        all_cards = page.locator(CONFIG_SUMMARIES).count()
+        page.click(SEARCH_BOX)
+        dash.swap(lambda: page.keyboard.type("general.latitude"))
+        cards = page.locator(CONFIG_SUMMARIES).count()
+        assert cards < all_cards
+        value_input = "#general-latitude-update-form input[type='text']"
+        page.locator(value_input).evaluate("field => field.closest('details').open = true")
+        page.fill(value_input, "48.137")
+        with page.expect_response(
+            lambda response: (
+                urlsplit(response.url).path == "/aeozdash/configuration"
+                and response.request.method == "PUT"
+            )
+        ) as response_info:
+            dash.swap(lambda: page.press(value_input, "Enter"))
+        assert response_info.value.ok
+        assert page.locator(SEARCH_BOX).input_value() == "general.latitude"
+        assert page.locator(CONFIG_SUMMARIES).count() == cards
+        assert dash.errors == []
+
+    def test_navigation_sends_no_search(self, dash: DashPage) -> None:
+        """The navigation sends no search text, and htmx reports no missing search box.
+
+        The navigation is on every page. A search that is active on the Config page must not
+        reach the other pages. The case needs a few seconds, because it loads every page.
+        """
+        page = dash.page
+        assert dash.open_page("/aeozdash/configuration") == 200
+        page.click(SEARCH_BOX)
+        dash.swap(lambda: page.keyboard.type("general.lat"))
+        sent: list[Request] = []
+        messages: list[str] = []
+        page.on("request", sent.append)
+        page.on("console", lambda message: messages.append(message.text))
+        for path in dash.nav_paths():
+            dash.open_page(path)
+        assert sent
+        assert all("search" not in parse_qs(urlsplit(request.url).query) for request in sent)
+        assert all("search" not in parse_qs(request.post_data or "") for request in sent)
+        assert [text for text in messages if "config-search" in text] == []
         assert dash.errors == []
 
 

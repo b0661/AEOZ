@@ -2185,7 +2185,7 @@
           "config"
         ],
         "summary": "Fastapi Config Readiness Get",
-        "description": "Report what EOS still needs before it can predict and optimize.\n\nThe setup wizard of AEOZdash shows the same result. Each area (location, horizon, pv,\nweather, prices, load, devices, measurements, homeassistant) lists what is still to do,\none sentence each; an empty list means the area is done.\n\nReturns:\n    readiness (ConfigReadiness): What is still to do, by area.",
+        "description": "Report what EOS still needs before it can predict and optimize.\n\nThe setup wizard of AEOZdash shows the same result. Each area (location, horizon, pv,\nweather, prices, load, devices, control, measurements, homeassistant) lists what is still to do,\none sentence each; an empty list means the area is done.\n\nReturns:\n    readiness (ConfigReadiness): What is still to do, by area.",
         "operationId": "fastapi_config_readiness_get_v1_config_readiness_get",
         "responses": {
           "200": {
@@ -6992,7 +6992,7 @@
             },
             "type": "object",
             "title": "Areas",
-            "description": "What is still to do, by area (location, horizon, pv, weather, prices, load, devices, measurements, homeassistant), one sentence each. An empty list means the area is done."
+            "description": "What is still to do, by area (location, horizon, pv, weather, prices, load, devices, control, measurements, homeassistant), one sentence each. An empty list means the area is done."
           },
           "hints": {
             "additionalProperties": {

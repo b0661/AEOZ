@@ -618,7 +618,7 @@ Fastapi Config Readiness Get
 Report what EOS still needs before it can predict and optimize.
 
 The setup wizard of AEOZdash shows the same result. Each area (location, horizon, pv,
-weather, prices, load, devices, measurements, homeassistant) lists what is still to do,
+weather, prices, load, devices, control, measurements, homeassistant) lists what is still to do,
 one sentence each; an empty list means the area is done.
 
 Returns:

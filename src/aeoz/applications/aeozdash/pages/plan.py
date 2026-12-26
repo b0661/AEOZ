@@ -44,6 +44,8 @@ from aeoz.applications.aeozdash.components.html import (
     UkIcon,
 )
 from aeoz.applications.aeozdash.components.plot import (
+    ChartColorRole,
+    ChartMeaning,
     ColumnDataSource,
     CustomJS,
     CustomJSTickFormatter,
@@ -55,7 +57,9 @@ from aeoz.applications.aeozdash.components.plot import (
     Plot,
     Range1d,
     bokeh_value,
+    chart_colors,
     figure,
+    label_color,
     plot_colors,
 )
 from aeoz.applications.aeozdash.components.runlog import (
@@ -82,28 +86,6 @@ from aeoz.utils.datetimeutil import to_datetime
 # bar width for 1 hour bars (time given in millseconds)
 BAR_WIDTH_1HOUR = 1000 * 60 * 60
 
-
-# Tailwind compatible color palette
-color_palette = {
-    "red-500": "#EF4444",  # red-500
-    "orange-500": "#F97316",  # orange-500
-    "amber-500": "#F59E0B",  # amber-500
-    "yellow-500": "#EAB308",  # yellow-500
-    "lime-500": "#84CC16",  # lime-500
-    "green-500": "#22C55E",  # green-500
-    "emerald-500": "#10B981",  # emerald-500
-    "teal-500": "#14B8A6",  # teal-500
-    "cyan-500": "#06B6D4",  # cyan-500
-    "sky-500": "#0EA5E9",  # sky-500
-    "blue-500": "#3B82F6",  # blue-500
-    "indigo-500": "#6366F1",  # indigo-500
-    "violet-500": "#8B5CF6",  # violet-500
-    "purple-500": "#A855F7",  # purple-500
-    "pink-500": "#EC4899",  # pink-500
-    "rose-500": "#F43F5E",  # rose-500
-}
-# Color names
-colors = list(color_palette.keys())
 
 # Colums that are exclude from the the solution card display
 # They are currently not used or are covered by others
@@ -143,60 +125,59 @@ solution_dash_default: dict[str, str] = {
     "loadforecast_energy_wh": "solid",
 }
 
-# Default colors of solution columns, following the openWB colors in Home Assistant
-solution_color_default: dict[str, str] = {
+# Default colors of the solution columns, by meaning (ADR 0027). The five columns shown by
+# default (PV, price, load, grid consumption and feed-in) and the battery SoC take colors that
+# stay apart. Other columns are neutral grey.
+solution_color_default: dict[str, ChartColorRole] = {
     # Prediction
-    "elec_price_amt_kwh": "#C084FC",  # light purple
-    "feed_in_tariff_amt_kwh": "#B2DF8A",  # light green (feed-in)
-    "loadforecast_energy_wh": "#7F7F7F",  # grey (house)
-    "pvforecast_ac_energy_wh": "#33A02C",  # green (PV)
+    "elec_price_amt_kwh": ChartMeaning.PRICE,
+    "feed_in_tariff_amt_kwh": ChartMeaning.FEED_IN,
+    "loadforecast_energy_wh": "neutral",  # house
+    "pvforecast_ac_energy_wh": ChartMeaning.PV,
     # Solution
-    "costs_amt": "#FF4D4D",  # light red
-    "revenue_amt": "#10B981",  # emerald
-    "grid_consumption_energy_wh": "#B22222",  # red (grid)
-    "grid_feedin_energy_wh": "#B2DF8A",  # light green (feed-in)
-    "load_energy_wh": "#7F7F7F",  # grey (house)
-    "losses_energy_wh": "#6366F1",  # indigo
+    "costs_amt": ChartMeaning.GRID,
+    "revenue_amt": ChartMeaning.FEED_IN,
+    "grid_consumption_energy_wh": ChartMeaning.GRID,
+    "grid_feedin_energy_wh": ChartMeaning.FEED_IN,
+    "load_energy_wh": "neutral",  # house
+    "losses_energy_wh": ChartMeaning.OTHER_1,
     # Instruction
-    "genetic_ac_charge_factor": "#B22222",  # red (grid)
-    "genetic_battery_grid_export_allowed_factor": "#84CC16",  # lime
-    "genetic_dc_charge_factor": "#33A02C",  # green (PV)
-    "genetic_discharge_allowed_factor": "#F5D061",  # light gold (storage)
-    "genetic_ev_charge_factor": "#0EA5E9",  # sky
+    "genetic_ac_charge_factor": ChartMeaning.GRID,
+    "genetic_battery_grid_export_allowed_factor": ChartMeaning.FEED_IN,
+    "genetic_dc_charge_factor": ChartMeaning.PV,
+    "genetic_discharge_allowed_factor": ChartMeaning.STORAGE,
+    "genetic_ev_charge_factor": ChartMeaning.EV,
 }
 # Default colors of device columns, by device type
-solution_color_battery_soc = "#DAA520"  # gold (storage)
-solution_color_ev_soc = "#1F78B4"  # blue (charging)
-solution_color_appliance_energy = "#FFFFFF"  # white
+solution_color_battery_soc: ChartColorRole = ChartMeaning.STORAGE
+solution_color_ev_soc: ChartColorRole = ChartMeaning.EV
+solution_color_appliance_energy: ChartColorRole = ChartMeaning.OTHER_2
 
-# Colors of the plan timeline, by operation mode
-# The first four follow the EMS plan chart of the Home Assistant integration
-plan_mode_color: dict[str, str] = {
-    "SELF_CONSUMPTION": "#3A9A3A",  # green
-    "IDLE": "#7A7A7A",  # grey
-    "RUN": "#6F8EE0",  # blue
-    "OFF": "#A12525",  # red
-    "NON_EXPORT": "#D4A017",  # amber
-    "FORCED_CHARGE": "#14B8A6",  # teal
-    "FORCED_DISCHARGE": "#8B5CF6",  # violet
-    "PEAK_SHAVING": "#F97316",  # orange
-    "GRID_SUPPORT_EXPORT": "#EC4899",  # pink
-    "GRID_SUPPORT_IMPORT": "#F43F5E",  # rose
-    "FREQUENCY_REGULATION": "#0EA5E9",  # sky
-    "RAMP_RATE_CONTROL": "#06B6D4",  # cyan
-    "RESERVE_BACKUP": "#84CC16",  # lime
-    "OUTAGE_SUPPLY": "#EAB308",  # yellow
-    "FORCED_RUN": "#3B5BDB",  # dark blue
-    "LIMIT_POWER": "#9AA5CE",  # light blue grey
-    "DEFER": "#B08D57",  # brown
-    "PAUSE": "#B08D57",  # brown
-    "RESUME": "#6F8EE0",  # blue
-    "FAULT": "#E11D48",  # crimson
+# Colors of the plan timeline, by operation mode: the meaning of the energy it moves where one
+# fits, else a color without a meaning of its own (appliance modes teal like the appliance
+# energy); idle, off and waiting neutral, a fault critical.
+plan_mode_color: dict[str, ChartColorRole] = {
+    "SELF_CONSUMPTION": ChartMeaning.PV,
+    "IDLE": "neutral",
+    "RUN": ChartMeaning.OTHER_2,
+    "OFF": "neutral",
+    "NON_EXPORT": ChartMeaning.OTHER_2,
+    "FORCED_CHARGE": ChartMeaning.GRID,  # charges from the grid
+    "FORCED_DISCHARGE": ChartMeaning.STORAGE,
+    "PEAK_SHAVING": ChartMeaning.STORAGE,
+    "GRID_SUPPORT_EXPORT": ChartMeaning.FEED_IN,
+    "GRID_SUPPORT_IMPORT": ChartMeaning.GRID,
+    "FREQUENCY_REGULATION": ChartMeaning.OTHER_1,
+    "RAMP_RATE_CONTROL": ChartMeaning.OTHER_2,
+    "RESERVE_BACKUP": ChartMeaning.STORAGE,
+    "OUTAGE_SUPPLY": ChartMeaning.STORAGE,
+    "FORCED_RUN": ChartMeaning.OTHER_2,
+    "LIMIT_POWER": ChartMeaning.OTHER_1,
+    "DEFER": "neutral",
+    "PAUSE": "neutral",
+    "RESUME": ChartMeaning.OTHER_2,
+    "FAULT": "critical",
 }
-plan_mode_color_default = "#A1A1AA"  # zinc-400
-
-# White is not visible on the light theme, it is displayed dark grey there
-LIGHT_THEME_WHITE_REPLACEMENT = "#4B5563"  # gray-600
 
 
 # Charts use the system font like the rest of the page. Bokeh's default "helvetica"
@@ -222,10 +203,19 @@ def apply_chart_font(plot: Any) -> None:
 
 
 def theme_color(color: str) -> str:
-    """Color as displayed in the color mode of the request."""
-    if not dark_mode() and color.upper() == "#FFFFFF":
-        return LIGHT_THEME_WHITE_REPLACEMENT
-    return color
+    """Color as displayed in the color mode of the request.
+
+    White, chosen by a user, is not visible on the light card, black not on the dark one: they
+    are displayed in the text color.
+
+    Args:
+        color: The color of a column or mode as ``#rrggbb``.
+
+    Returns:
+        str: The color to display.
+    """
+    invisible = "#000000" if dark_mode() else "#FFFFFF"
+    return plot_colors().text if color.upper() == invisible else color
 
 
 # Display names of the devices chosen by the user (device_id -> alias), used on the
@@ -437,13 +427,14 @@ def plan_settings_put(key: str, value: Any) -> Optional[AEOZdashPlanSettings]:
         return None
 
 
-def solution_default_color(col: str, config: Optional[SettingsEOS]) -> Optional[str]:
-    """Default color of a solution column, None if there is no specific default.
+def solution_default_color(col: str, config: Optional[SettingsEOS]) -> str:
+    """Default color of a solution column in the color mode of the request.
 
-    Device columns get their color by device type.
+    Device columns get their color by device type, columns without a default the neutral color.
     """
+    colors = chart_colors()
     if col in solution_color_default:
-        return solution_color_default[col]
+        return colors.color(solution_color_default[col])
     devices = config.devices if config else None
     if devices:
         for device_configs, suffix, color in (
@@ -453,8 +444,8 @@ def solution_default_color(col: str, config: Optional[SettingsEOS]) -> Optional[
         ):
             for device in (device_configs or {}).values():
                 if col == f"{device.device_id}{suffix}":
-                    return color
-    return None
+                    return colors.color(color)
+    return colors.neutral
 
 
 def mode_key(mode: str) -> str:
@@ -475,9 +466,10 @@ def solution_column_color(
     color = settings.color.get(col)
     if color:
         return color
+    colors = chart_colors()
     if col.startswith(MODE_KEY_PREFIX):
-        return plan_mode_color.get(col[len(MODE_KEY_PREFIX) :], plan_mode_color_default)
-    return (default_colors or {}).get(col, plan_mode_color_default)
+        return colors.color(plan_mode_color.get(col[len(MODE_KEY_PREFIX) :], "neutral"))
+    return (default_colors or {}).get(col, colors.neutral)
 
 
 def solution_column_style(col: str, settings: AEOZdashPlanSettings) -> str:
@@ -982,24 +974,11 @@ def SolutionCard(
 
     # Default colors of the columns of this request
     default_colors: dict[str, str] = {}
-    # Have an index for the colors of predictions, solutions and instructions.
-    prediction_color_idx = 0
-    solution_color_idx = int(len(colors) * 0.33) + 1
-    instruction_color_idx = int(len(colors) * 0.66) + 1
     for col in sorted(df.columns):
         # Exclude some columns that are currently not used or are covered by others
         if any(exclude in col for exclude in excludes):
             continue
-        if col in prediction_columns:
-            color = colors[prediction_color_idx % len(colors)]
-            prediction_color_idx += 3
-        elif col in solution_columns:
-            color = colors[solution_color_idx % len(colors)]
-            solution_color_idx += 3
-        else:
-            color = colors[instruction_color_idx % len(colors)]
-            instruction_color_idx += 3
-        default_colors[col] = solution_default_color(col, config) or color_palette[color]
+        default_colors[col] = solution_default_color(col, config)
         # Operation mode factors share the settings of their EMS plan command
         key = column_key(col, device_ids)
         axis = column_axis(col)
@@ -1737,6 +1716,7 @@ def PlanChartCard(
             "mode_label",
             "text",
             "color",
+            "text_color",
             "factor",
         )
     }
@@ -1764,7 +1744,9 @@ def PlanChartCard(
             bars["mode"].append(mode)
             bars["mode_label"].append(mode_label)
             bars["text"].append(text)
-            bars["color"].append(theme_color(plan_color(mode, view.settings)))
+            color = theme_color(plan_color(mode, view.settings))
+            bars["color"].append(color)
+            bars["text_color"].append(label_color(color))
             bars["factor"].append("" if factor is None else f"{factor:.2f}")
     source = ColumnDataSource(pd.DataFrame(bars))
 
@@ -1797,7 +1779,7 @@ def PlanChartCard(
         text="text",
         x_offset=8,
         text_baseline="middle",
-        text_color="white",
+        text_color="text_color",
         text_font=bokeh_value(CHART_FONT),  # a plain string would be read as a column name
         text_font_size="12px",
         source=source,

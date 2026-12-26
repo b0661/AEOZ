@@ -47,6 +47,12 @@ and sends the change, in `aeoz.applications.aeozdash.components.configcard`. The
 the setup wizard show it.
 _Avoid_: config form, settings widget
 
+**Chart colors**:
+The eight colors of the data in AEOZdash plots, in a fixed order, from the theme and stepped per
+color mode (`plot.chart_colors()`, ADR 0027); a color carries the same meaning on every page, e.g.
+PV yellow.
+_Avoid_: plot colors (the colors of a plot's background, text and grid), series palette
+
 **Color mode**:
 How AEOZdash shows its pages, light or dark: chosen by the visitor (`auto` follows the system) and
 kept in the browser; the server renders the plots in it (`context.dark_mode()`, ADR 0026).

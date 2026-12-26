@@ -4,17 +4,20 @@ AEOZdash builds every plot with this module, the only one that imports Bokeh (ar
 ``aeozdash-bokeh-import``, ADR 0026). A page creates a figure with ``figure(...)``, adds its
 glyphs and embeds it with ``Plot(layout, header)``. ``Plot`` applies the color mode of the request
 (``context.dark_mode()``) to every figure of the layout: background, text, axes, grid, legends,
-color bars and tooltips take their colors from the palette of the theme. A page asks
-``dark_mode()`` only for the colors of its data, and ``plot_colors()`` for a glyph drawn in a theme
-color, e.g. bar outlines in the background color.
+color bars and tooltips take their colors from the palette of the theme. A page takes the colors
+of its data from ``chart_colors()`` (ADR 0027): ``color(ChartMeaning.PV)`` for data with a meaning
+on every page, ``series_color(i)`` for its i-th series otherwise, the same for a line and its
+points; and ``plot_colors()`` for a glyph drawn in a theme color,
+e.g. bar outlines in the background color.
 
-The Bokeh models and palettes the pages need are re-exported here; add one when a page needs it.
+The Bokeh models the pages need are re-exported here; add one when a page needs it.
 ``Figure`` is Bokeh's figure class, for type annotations.
 """
 
 # Plot embedding taken from https://github.com/koaning/fh-altair
 # MIT license
-from typing import Callable, Literal, Optional, cast
+from enum import IntEnum
+from typing import Callable, Literal, Optional, Union, cast
 
 from bokeh.core.properties import value as bokeh_value
 from bokeh.embed import components
@@ -38,7 +41,7 @@ from bokeh.models import (
 from bokeh.models.annotations import ColorBar, Span, Title
 from bokeh.models.glyphs import Image as ImageGlyph
 from bokeh.models.renderers import DataRenderer, GlyphRenderer
-from bokeh.palettes import Category10_10, Viridis256
+from bokeh.palettes import Viridis256
 
 # Bokeh's figure class, for annotations: ``Figure``; the typed constructor below keeps its usual name
 from bokeh.plotting import figure as Figure
@@ -50,7 +53,9 @@ from aeoz.applications.aeozdash.context import dark_mode
 
 __all__ = [
     "BokehJS",
-    "Category10_10",
+    "ChartColorRole",
+    "ChartColors",
+    "ChartMeaning",
     "ColorBar",
     "ColumnDataSource",
     "CustomJS",
@@ -68,11 +73,13 @@ __all__ = [
     "PlotColors",
     "Range1d",
     "Span",
-    "Viridis256",
     "bokeh_value",
+    "chart_colors",
     "column",
+    "contrast_ratio",
     "figure",
     "finish_figure",
+    "label_color",
     "plot_colors",
 ]
 
@@ -87,7 +94,7 @@ BokehJS = [NotStr(INLINE.render_css()), NotStr(INLINE.render_js())]
 class PlotColors:
     """The colors of a plot in one color mode, from the palette of the AEOZdash theme.
 
-    The colors of the data series are not themed.
+    The colors of the data are the chart colors, see ``ChartColors``.
 
     Attributes:
         background: The card the plot sits on, also of legends and color bars.
@@ -122,6 +129,138 @@ def plot_colors() -> PlotColors:
         PlotColors: The dark colors in dark mode, else the light ones.
     """
     return DARK if dark_mode() else LIGHT
+
+
+#: Number of chart colors, ``chart-1`` to ``chart-8`` of the palette.
+CHART_SERIES_COLOR_COUNT = 8
+
+
+class ChartMeaning(IntEnum):
+    """Index of the chart color of a meaning, the same on every page (ADR 0027).
+
+    ``OTHER_1`` and ``OTHER_2`` carry no meaning of their own: for data that has none.
+    """
+
+    STORAGE = 0  # green
+    OTHER_1 = 1  # violet
+    OTHER_2 = 2  # teal
+    EV = 3  # orange
+    FEED_IN = 4  # cyan
+    PV = 5  # yellow
+    PRICE = 6  # blue
+    GRID = 7  # rose: grid consumption
+
+
+#: A chart color by role: a meaning or the index of a series color, or ``neutral`` or
+#: ``critical``.
+ChartColorRole = Union[int, Literal["neutral", "critical"]]
+
+
+class ChartColors:
+    """The colors of the data of a plot in one color mode, from the palette of the AEOZdash theme.
+
+    Attributes:
+        series: The colors of the data series, in their fixed order (``chart-1`` to ``chart-8``):
+            take them by index, a series keeps its index when others are hidden. More series than
+            colors repeat them.
+        sequential: The colors of a heat map, low to high (Viridis: readable in both modes and
+            for color-blind readers).
+        missing: A heat map cell without a value.
+        neutral: Data without a color of its own, e.g. the house load or an idle mode.
+        critical: A fault.
+    """
+
+    def __init__(self, mode: Literal["light", "dark"]) -> None:
+        """Take the colors of a color mode from the palette.
+
+        Args:
+            mode: ``light`` or ``dark``.
+        """
+        palette = AEOZDASH_PALETTE[mode]
+        self.series: tuple[str, ...] = tuple(
+            hsl_to_hex(palette[f"chart-{number}"])
+            for number in range(1, CHART_SERIES_COLOR_COUNT + 1)
+        )
+        self.sequential: tuple[str, ...] = tuple(Viridis256)
+        self.missing: str = hsl_to_hex(palette["border"])
+        self.neutral: str = hsl_to_hex(palette["muted-foreground"])
+        self.critical: str = hsl_to_hex(palette["destructive"])
+
+    def series_color(self, index: int) -> str:
+        """Return the color of a series, repeating the colors for more series than colors.
+
+        Args:
+            index: Index of the series, from 0.
+
+        Returns:
+            str: The color as ``"#rrggbb"``.
+        """
+        return self.series[index % len(self.series)]
+
+    def color(self, role: ChartColorRole) -> str:
+        """Return the color of a role.
+
+        Args:
+            role: A ``ChartMeaning`` or the index of a series color, or ``neutral`` or
+                ``critical``.
+
+        Returns:
+            str: The color as ``"#rrggbb"``.
+        """
+        if isinstance(role, int):
+            return self.series_color(role)
+        return self.neutral if role == "neutral" else self.critical
+
+
+CHART_LIGHT = ChartColors("light")
+CHART_DARK = ChartColors("dark")
+
+
+def _luminance(color: str) -> float:
+    """Relative luminance (WCAG) of a ``#rrggbb`` color."""
+    channels = [int(color[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+    red, green, blue = (
+        c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in channels
+    )
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+
+
+def contrast_ratio(color: str, other: str) -> float:
+    """Return the contrast ratio (WCAG) of two colors.
+
+    Args:
+        color: A color as ``#rrggbb``.
+        other: Another color as ``#rrggbb``.
+
+    Returns:
+        float: The ratio, from 1 (equal) to 21 (black on white).
+    """
+    lighter, darker = sorted((_luminance(color), _luminance(other)), reverse=True)
+    return (lighter + 0.05) / (darker + 0.05)
+
+
+def label_color(fill: str) -> str:
+    """Return the color for a label on a glyph, readable on its fill.
+
+    The label takes the theme's text or background color, whichever contrasts more with the fill.
+
+    Args:
+        fill: The fill color of the glyph as ``#rrggbb``, e.g. a chart color.
+
+    Returns:
+        str: The color of the label as ``#rrggbb``.
+    """
+    colors = plot_colors()
+    return max((colors.text, colors.background), key=lambda color: contrast_ratio(color, fill))
+
+
+def chart_colors() -> ChartColors:
+    """Return the chart colors of the color mode of the current request.
+
+    Returns:
+        ChartColors: The dark colors in dark mode, else the light ones.
+    """
+    return CHART_DARK if dark_mode() else CHART_LIGHT
 
 
 # Bokeh renders tooltips in a shadow DOM that neither the page theme nor the plot colors reach.

@@ -4,10 +4,12 @@ from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
 from aeoz.applications.aeozdash.components.action import client_error
 from aeoz.applications.aeozdash.components.html import FT, Grid, P
 from aeoz.applications.aeozdash.components.plot import (
+    ChartMeaning,
     ColumnDataSource,
     LinearAxis,
     Plot,
     Range1d,
+    chart_colors,
     figure,
 )
 from aeoz.applications.aeozdash.translation import tr
@@ -34,7 +36,7 @@ def PVForecast(predictions: pd.DataFrame, config: dict, date_time_tz: str) -> FT
         source=source,
         width=BAR_WIDTH_15MIN * 0.8,
         legend_label=tr("AC Power"),
-        color="lightblue",
+        color=chart_colors().color(ChartMeaning.PV),
     )
     plot.toolbar.autohide = True
 
@@ -63,7 +65,7 @@ def ElectricityPriceForecast(predictions: pd.DataFrame, config: dict, date_time_
         source=source,
         width=BAR_WIDTH_15MIN * 0.8,
         legend_label=tr("Market Price"),
-        color="lightblue",
+        color=chart_colors().color(ChartMeaning.PRICE),
     )
     plot.toolbar.autohide = True
 
@@ -87,7 +89,7 @@ def WeatherTempAirHumidityForecast(
     # Add secondary y-axis for humidity
     plot.extra_y_ranges["humidity"] = Range1d(start=-5, end=105)
     y2_axis = LinearAxis(y_range_name="humidity", axis_label=tr("Relative Humidity [%]"))
-    y2_axis.axis_label_text_color = "green"
+    y2_axis.axis_label_text_color = chart_colors().color(ChartMeaning.OTHER_2)
     plot.add_layout(y2_axis, "left")
 
     plot.line(
@@ -95,14 +97,14 @@ def WeatherTempAirHumidityForecast(
         "weather_temp_air",
         source=source,
         legend_label=tr("Air Temperature"),
-        color="blue",
+        color=chart_colors().color(ChartMeaning.OTHER_1),
     )
     plot.line(
         "date_time",
         "weather_relative_humidity",
         source=source,
         legend_label=tr("Relative Humidity [%]"),
-        color="green",
+        color=chart_colors().color(ChartMeaning.OTHER_2),
         y_range_name="humidity",
     )
     plot.toolbar.autohide = True
@@ -127,21 +129,21 @@ def WeatherIrradianceForecast(predictions: pd.DataFrame, config: dict, date_time
         "weather_ghi",
         source=source,
         legend_label=tr("Global Horizontal Irradiance"),
-        color="red",
+        color=chart_colors().color(ChartMeaning.PV),
     )
     plot.line(
         "date_time",
         "weather_dni",
         source=source,
         legend_label=tr("Direct Normal Irradiance"),
-        color="green",
+        color=chart_colors().color(ChartMeaning.OTHER_1),
     )
     plot.line(
         "date_time",
         "weather_dhi",
         source=source,
         legend_label=tr("Diffuse Horizontal Irradiance"),
-        color="blue",
+        color=chart_colors().color(ChartMeaning.OTHER_2),
     )
     plot.toolbar.autohide = True
 
@@ -168,7 +170,7 @@ def LoadForecast(predictions: pd.DataFrame, config: dict, date_time_tz: str) -> 
         "loadforecast_power_w",
         source=source,
         legend_label=tr("Load forecast value (adjusted by measurement)"),
-        color="red",
+        color=chart_colors().neutral,
     )
     if "loadakkudoktor_mean_power_w" in predictions:
         plot.line(
@@ -176,7 +178,7 @@ def LoadForecast(predictions: pd.DataFrame, config: dict, date_time_tz: str) -> 
             "loadakkudoktor_mean_power_w",
             source=source,
             legend_label=tr("Load mean value"),
-            color="blue",
+            color=chart_colors().color(ChartMeaning.OTHER_1),
         )
     if "loadakkudoktor_std_power_w" in predictions:
         # Add secondary y-axis for stddev
@@ -184,7 +186,7 @@ def LoadForecast(predictions: pd.DataFrame, config: dict, date_time_tz: str) -> 
         stddev_max = predictions["loadakkudoktor_std_power_w"].max()
         plot.extra_y_ranges["stddev"] = Range1d(start=stddev_min - 5, end=stddev_max + 5)
         y2_axis = LinearAxis(y_range_name="stddev", axis_label=tr("Load Standard Deviation [W]"))
-        y2_axis.axis_label_text_color = "green"
+        y2_axis.axis_label_text_color = chart_colors().color(ChartMeaning.OTHER_2)
         plot.add_layout(y2_axis, "left")
 
         plot.line(
@@ -192,7 +194,7 @@ def LoadForecast(predictions: pd.DataFrame, config: dict, date_time_tz: str) -> 
             "loadakkudoktor_std_power_w",
             source=source,
             legend_label=tr("Load standard deviation"),
-            color="green",
+            color=chart_colors().color(ChartMeaning.OTHER_2),
             y_range_name="stddev",
         )
     plot.toolbar.autohide = True

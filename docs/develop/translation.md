@@ -120,3 +120,7 @@ It updates `aeozdash.pot` and every catalogue: new texts are added untranslated,
 guesses, and removed texts are dropped. Commit the changed files and translate the new German
 texts in `de.po`. The tests (`tests/test_aeozdashtranslation.py`) fail if the template or a
 catalogue is out of date, if a translation loses a placeholder, or if German is not complete.
+
+Translate in a text editor or in AEOZdash. A script that writes a catalogue reads and writes it
+with `read_catalog` and `render` of `scripts/update_translations.py`: Babel's own defaults wrap
+the lines at another width and rewrite every entry of the file.

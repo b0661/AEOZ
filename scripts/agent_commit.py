@@ -10,8 +10,9 @@ hooks would run, in order, and commits only when all of them pass:
 2. run the pre-commit hooks on the staged files, and on the files of ``HEAD`` with
    ``--amend`` (``pre-commit run --files``, which stashes nothing); when a hook fixed files,
    stage the fixes and run the hooks once more;
-3. check the message with ``cz check`` and that it carries an ``Assisted-by:`` trailer
-   (see the ``commit-messages`` skill);
+3. check the message with ``cz check``, that it carries an ``Assisted-by:`` trailer and that
+   a body whose first word is ``Additional`` starts with one of the headings of the
+   ``commit-messages`` skill, as written there;
 4. ``git -c core.hooksPath=/dev/null commit -F <message> [--amend]``.
 
 Before step 1 the script checks that the message file exists and that git knows the author and
@@ -35,6 +36,9 @@ from pathlib import Path
 Runner = Callable[[Sequence[str]], "subprocess.CompletedProcess[str]"]
 
 ASSISTED_BY = re.compile(r"^Assisted-by: \S.*\(\S+\)$", re.MULTILINE)
+
+# The headings of the body of the commit-messages skill
+BODY_HEADINGS = ("Additional changes", "Additional fixes", "Additional improvements")
 
 
 # Commands whose output the script reads instead of showing.
@@ -131,9 +135,33 @@ def check_message(run: Runner, message_file: Path) -> list[str]:
     cz = [sys.executable, "-m", "commitizen", "check", "--commit-msg-file", str(message_file)]
     if run(cz).returncode != 0:
         problems.append("commitizen rejects the message")
-    if not ASSISTED_BY.search(message_file.read_text(encoding="utf-8")):
+    text = message_file.read_text(encoding="utf-8")
+    if not ASSISTED_BY.search(text):
         problems.append("the message has no 'Assisted-by: <tool> (<model id>)' trailer")
+    heading = body_heading_problem(text)
+    if heading:
+        problems.append(heading)
     return problems
+
+
+def body_heading_problem(text: str) -> str | None:
+    """Check the heading of a body that starts with ``Additional``.
+
+    A body whose first word is ``Additional`` starts with one of ``BODY_HEADINGS``, exactly so: no
+    colon, no other words. A body that starts otherwise (also ``Additionally, ...``) is not
+    checked.
+
+    Args:
+        text: The commit message.
+
+    Returns:
+        The problem; None when the heading is fine or the body has none.
+    """
+    body = [line.strip() for line in text.splitlines()[1:] if line.strip()]
+    if not body or body[0].split()[0].rstrip(":") != "Additional" or body[0] in BODY_HEADINGS:
+        return None
+    headings = ", ".join(f"'{heading}'" for heading in BODY_HEADINGS)
+    return f"the body heading '{body[0]}' is none of {headings} (commit-messages skill)"
 
 
 def agent_commit(

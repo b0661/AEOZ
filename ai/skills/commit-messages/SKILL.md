@@ -209,4 +209,5 @@ as shown above.)
 □ Agent-written commits end with `Assisted-by: <tool> (<model id>)`.
 □ Commit with `uv run --frozen python scripts/agent_commit.py -F <message file> [--amend] <path> ...`:
   it stages only the given paths, runs the pre-commit hooks and `cz check`, checks the
-  `Assisted-by:` trailer, and commits only when every check passes.
+  `Assisted-by:` trailer and that a body whose first word is `Additional` starts with one of the
+  headings above, exactly as written, and commits only when every check passes.

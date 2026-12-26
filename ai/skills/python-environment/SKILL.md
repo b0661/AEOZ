@@ -47,6 +47,13 @@ pytest or mypy go missing).
   `uv.lock` did not change.
 - Do not run commands that remove the workspace `.venv`, e.g. `make clean`
   (`rm -rf build .venv`) or `rm -rf .venv`.
+- Run every ad-hoc Python script that imports AEOZ (`uv run python -c ...`,
+  a script in the scratchpad) with its own configuration directory:
+  `AEOZ_CONFIG_DIR="$(mktemp -d)" uv run --frozen python ...`. Outside pytest
+  no fixture redirects the configuration, so creating it (`get_config()`,
+  importing `aeoz.applications.aeozdash.main`) writes the user's
+  `~/.config/AEOZ/EOS.config.json`, and the next `make test-ci` stops at its
+  start until the file is removed.
 
 ## Running pytest
 

@@ -8,7 +8,8 @@ from pathlib import Path
 import pytest
 from conftest import load_script
 
-GOOD_MESSAGE = "test: add x\n\nAssisted-by: Claude Code (claude-opus-5-5)\n"
+ASSISTED = "Assisted-by: Claude Code (claude-opus-5-5)\n"
+GOOD_MESSAGE = "test: add x\n\n" + ASSISTED
 
 
 agent_commit_script = load_script("agent_commit")
@@ -120,15 +121,29 @@ class TestAgentCommit:
         assert agent_commit_script.agent_commit(message(workdir), ["a.py"], run=run) == 1
         assert not run.committed
 
-    def test_message_without_assisted_by_stops_the_commit(
-        self, workdir: Path, capsys: pytest.CaptureFixture[str]
+    @pytest.mark.parametrize(
+        ("text", "problem"),
+        [
+            ("test: add x\n", "Assisted-by"),
+            ("test: add x\n\nAdditional changes:\nb\n\n" + ASSISTED, "Additional changes:"),
+            ("test: add x\n\nAdditional cleanups\nb\n\n" + ASSISTED, "Additional cleanups"),
+            ("test: add x\n\nAdditional fixes\nb\n\n" + ASSISTED, ""),
+            ("test: add x\n\nAdditionally, the port\n\n" + ASSISTED, ""),
+        ],
+        ids=["no-assisted-by", "heading-colon", "heading-unknown", "heading-ok", "free-body"],
+    )
+    def test_message_rules_of_the_skill(
+        self, workdir: Path, capsys: pytest.CaptureFixture[str], text: str, problem: str
     ) -> None:
-        """Agent commits carry the trailer (commit-messages skill)."""
+        """Agent commits carry the trailer; a body heading 'Additional ...' is one of the skill's.
+
+        A body that starts otherwise is not checked (commit-messages skill).
+        """
         run = FakeRunner()
-        path = message(workdir, "test: add x\n")
-        assert agent_commit_script.agent_commit(path, ["a.py"], run=run) == 1
-        assert not run.committed
-        assert "Assisted-by" in capsys.readouterr().err
+        result = agent_commit_script.agent_commit(message(workdir, text), ["a.py"], run=run)
+        assert result == (1 if problem else 0)
+        assert run.committed != bool(problem)
+        assert problem in capsys.readouterr().err
 
     @pytest.mark.parametrize(
         ("ident_code", "message_name", "problem"),

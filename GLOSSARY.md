@@ -382,6 +382,12 @@ One numbered part of a change listed in an umbrella issue, with a branch
 `<type>/<topic>-<n>-<name>` and a pull request of its own, started after the previous step merged.
 _Avoid_: phase, stage
 
+**AEOZdash page snapshot**:
+The rendered HTML of every AEOZdash page and action and the route table, written by
+`scripts/aeozdash_snapshot.py`; two of them, of `main` and of a branch, show that a change keeps
+the pages as they are. Not the AEOZ application snapshot.
+_Avoid_: screenshot
+
 **Self-review**:
 The agent's advisory review of its own change against the project rules and its spec (the
 referenced issue, otherwise the task plan), done before it hands the change over and declared in

@@ -348,6 +348,28 @@ class TestCombineBatteries:
             assert objective.terminal_energy_wh(final) == old
             assert objective.terminal_credit_many(final[None, :])[0] == old * price
 
+    def test_inverter_values_do_not_depend_on_the_battery_order(self) -> None:
+        """Standby power and reference load fraction are weighted by inverter power."""
+        units = (
+            InverterParams(
+                max_power_w=3000.0,
+                dc_to_ac_efficiency_reference_load_fraction=0.04,
+                standby_power_w=13.0,
+            ),
+            InverterParams(
+                max_power_w=1000.0,
+                dc_to_ac_efficiency_reference_load_fraction=0.08,
+                standby_power_w=5.0,
+            ),
+        )
+        for first, second in (units, units[::-1]):
+            _, unit = combine_batteries(
+                (battery(10000.0, 60.0), battery(10000.0, 60.0)),
+                (replace(first, battery_index=0), replace(second, battery_index=1)),
+            )
+            assert unit.standby_power_w == pytest.approx(11.0)
+            assert unit.dc_to_ac_efficiency_reference_load_fraction == pytest.approx(0.05)
+
 
 class TestObjective:
     """Tests of ``Objective``."""

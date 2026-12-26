@@ -101,7 +101,7 @@ def plots(monkeypatch: pytest.MonkeyPatch, config: SettingsEOS) -> list[Any]:
         rendered.append(plot)
         return ""
 
-    monkeypatch.setattr(plan, "Bokeh", render)
+    monkeypatch.setattr(plan, "Plot", render)
     return rendered
 
 
@@ -139,7 +139,7 @@ class TestPlanChartCard:
         )
 
         plan.PlanChartCard(
-            steps, make_solution(start, {"grid_energy_wh": [1.0] * 4}), config, None, view=view
+            steps, make_solution(start, {"grid_energy_wh": [1.0] * 4}), config, view=view
         )
 
         assert self.bars(plots[0]) == [
@@ -162,7 +162,6 @@ class TestPlanChartCard:
             make_plan((start, "IDLE")),
             make_solution(start, {"grid_energy_wh": [1.0] * 4}),
             config,
-            None,
             view=view,
         )
 
@@ -267,7 +266,7 @@ class TestPlanTimezone:
         solution = make_solution(start, {"grid_energy_wh": [1.0] * 2})
 
         plan.SolutionCard(solution, config, None, view=view, plan=None, last_run_datetime=None)
-        plan.PlanChartCard(make_plan((start, "IDLE")), solution, config, None, view=view)
+        plan.PlanChartCard(make_plan((start, "IDLE")), solution, config, view=view)
 
         assert plots[0].renderers[0].data_source.data["time_label"] == [
             "19.10. 23:00",
@@ -313,7 +312,7 @@ def test_the_plan_page_reports_an_unreachable_aeoz_application(
     aeoz_offline: AeozClient,
 ) -> None:
     """The page shows the error and logs with the logger, not on standard output."""
-    html = to_xml(plan.Plan(aeoz_offline, {"dark": "true"}))
+    html = to_xml(plan.Plan(aeoz_offline))
 
     assert "Can not read from http://localhost:8603" in html
     assert "AEOZ application not reachable" in html

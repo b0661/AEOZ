@@ -20,7 +20,7 @@ from aeoz.applications.aeozdash.components.html import (
     def_htmx_cfg,
     scrollspy_style,
 )
-from aeoz.applications.aeozdash.context import ASSETS_DIRECTORY
+from aeoz.applications.aeozdash.context import ASSETS_DIRECTORY, COLOR_MODE_COOKIE
 
 #: Name of the Franken UI theme class that carries the AEOZdash palette.
 AEOZDASH_THEME_CLASS = "uk-theme-aeoz"
@@ -293,6 +293,15 @@ AEOZDASH_STYLES = Style(
 )
 
 
+# JavaScript statement that writes the resolved color mode of the local variable ``dark`` to the
+# cookie the server renders the plots by (ADR 0026), for the paths of this AEOZdash, also under
+# Home Assistant Ingress.
+WRITE_MODE_COOKIE_JS = (
+    f"document.cookie = '{COLOR_MODE_COOKIE}=' + (dark ? 'dark' : 'light')"
+    " + '; path=' + location.pathname.replace(/[^/]*$/, '') + '; max-age=31536000; SameSite=Lax';"
+)
+
+
 AEOZDASH_SCRIPT = Script(
     """
     (() => {
@@ -307,7 +316,10 @@ AEOZDASH_SCRIPT = Script(
         try { return localStorage.getItem(modeKey) || 'auto'; } catch (error) { return 'auto'; }
       };
       const applyMode = (mode) => {
-        root.classList.toggle('dark', mode === 'dark' || (mode !== 'light' && systemDark.matches));
+        const dark = mode === 'dark' || (mode !== 'light' && systemDark.matches);
+        // Before the class change reloads the page content in the new mode
+        __AEOZDASH_WRITE_MODE_COOKIE__
+        root.classList.toggle('dark', dark);
         root.dataset.aeozdashMode = mode;
         document.querySelectorAll('[data-aeozdash-mode-select]').forEach((select) => { select.value = mode; });
       };
@@ -317,6 +329,10 @@ AEOZDASH_SCRIPT = Script(
         applyMode(event.target.value);
       });
       systemDark.addEventListener('change', () => applyMode(storedMode()));
+      // Tabs share the cookie: the tab the visitor turns to renders in its own mode again
+      const claimMode = () => { const dark = isDark(); __AEOZDASH_WRITE_MODE_COOKIE__ };
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) claimMode(); });
+      window.addEventListener('pageshow', claimMode);
       document.addEventListener('DOMContentLoaded', () => applyMode(storedMode()));
 
       const closeMenu = () => document.querySelector('.aeozdash-nav-panel')?.classList.remove('aeozdash-open');
@@ -417,7 +433,9 @@ AEOZDASH_SCRIPT = Script(
         if (active && window.htmx) window.htmx.trigger(active, 'click');
       }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     })();
-    """.replace("__AEOZDASH_MODE_STORAGE_KEY__", AEOZDASH_MODE_STORAGE_KEY)
+    """.replace("__AEOZDASH_MODE_STORAGE_KEY__", AEOZDASH_MODE_STORAGE_KEY).replace(
+        "__AEOZDASH_WRITE_MODE_COOKIE__", WRITE_MODE_COOKIE_JS
+    )
 )
 
 # Set the color mode and the theme classes before the page is rendered, to prevent a flash of the
@@ -431,14 +449,16 @@ AEOZDASH_INIT_SCRIPT = Script(
       try { mode = localStorage.getItem('__AEOZDASH_MODE_STORAGE_KEY__') || 'auto'; } catch (error) { /* private mode */ }
       const dark = mode === 'dark'
         || (mode !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      // Before the first request of the page content
+      __AEOZDASH_WRITE_MODE_COOKIE__
       root.classList.toggle('dark', dark);
       root.dataset.aeozdashMode = mode;
       [...root.classList].filter((cls) => cls.startsWith('uk-theme-')).forEach((cls) => root.classList.remove(cls));
       root.classList.add('__AEOZDASH_THEME_CLASS__', 'uk-radii-sm', 'uk-shadows-sm', 'uk-font-sm');
     })();
-    """.replace("__AEOZDASH_MODE_STORAGE_KEY__", AEOZDASH_MODE_STORAGE_KEY).replace(
-            "__AEOZDASH_THEME_CLASS__", AEOZDASH_THEME_CLASS
-        )
+    """.replace("__AEOZDASH_MODE_STORAGE_KEY__", AEOZDASH_MODE_STORAGE_KEY)
+        .replace("__AEOZDASH_THEME_CLASS__", AEOZDASH_THEME_CLASS)
+        .replace("__AEOZDASH_WRITE_MODE_COOKIE__", WRITE_MODE_COOKIE_JS)
     ),
     id="aeozdash-init",
 )

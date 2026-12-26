@@ -127,7 +127,6 @@ def DashboardTabs(dashboard_items: dict[str, str], active: Optional[str] = None)
                 hx_target="#page-content",
                 hx_swap="innerHTML",
                 hx_indicator="#aeozdash-page-loading",
-                hx_vals='js:{ "dark": document.documentElement.classList.contains("dark") }',
                 hx_include=HTMX_INCLUDE,
                 data_page_title=menu,
                 data_page_path=path,
@@ -169,7 +168,6 @@ def DashboardPageLoader(path: str) -> Div:
         hx_target="#page-content",
         hx_swap="innerHTML",
         hx_indicator="#aeozdash-page-loading",
-        hx_vals='js:{ "dark": document.documentElement.classList.contains("dark") }',
         hx_include=HTMX_INCLUDE,
     )
 

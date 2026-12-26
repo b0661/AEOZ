@@ -32,8 +32,7 @@ PREDICTION_KEYS = [
 ]
 
 
-@pytest.mark.parametrize("dark", [False, True])
-def test_prediction_preserves_series_and_local_times_without_pandas_deprecations(monkeypatch, dark):
+def test_prediction_preserves_series_and_local_times_without_pandas_deprecations(monkeypatch):
     # Across the autumn DST transition, two distinct instants share a local wall time.
     timestamps = ["2026-10-25T00:30:00Z", "2026-10-25T01:30:00Z", "2026-10-25T02:30:00Z"]
     values = [1.0, 2.0, 3.0]
@@ -71,7 +70,7 @@ def test_prediction_preserves_series_and_local_times_without_pandas_deprecations
     grid = Mock(return_value="prediction grid")
     monkeypatch.setattr(prediction, "Grid", grid)
 
-    assert prediction.Prediction(aeoz, {"dark": str(dark).lower()}) == "prediction grid"
+    assert prediction.Prediction(aeoz) == "prediction grid"
 
     expected = pd.DataFrame(
         {
@@ -82,11 +81,10 @@ def test_prediction_preserves_series_and_local_times_without_pandas_deprecations
     assert len(keys) == 10
     for plot in plots:
         plot.assert_called_once()
-        actual, actual_config, timezone, actual_dark = plot.call_args.args
+        actual, actual_config, timezone = plot.call_args.args
         pd.testing.assert_frame_equal(actual, expected)
         assert actual_config == config
         assert str(timezone) == "Europe/Berlin"
-        assert actual_dark is dark
     grid.assert_called_once_with(*(plot.return_value for plot in plots), cols_max=2)
 
 
@@ -137,7 +135,7 @@ class TestAvailablePredictionSeries:
 
         self.aeoz = AeozClient("localhost", 8603, GetTransport(get))
         # Keep real Bokeh plotting: missing columns must not be hidden by plot mocks.
-        monkeypatch.setattr(prediction, "Bokeh", lambda plot: plot)
+        monkeypatch.setattr(prediction, "Plot", lambda plot: plot)
         self.grid = Mock(return_value="prediction grid")
         self.error = Mock(return_value="prediction error")
         self.message = Mock(return_value="prediction message")

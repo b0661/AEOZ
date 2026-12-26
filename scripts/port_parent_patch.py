@@ -54,16 +54,30 @@ SKIPPED_PATHS: tuple[str, ...] = (
     r".*/translations/[^/]+\.json",
 )
 
-# Where AEOZdash keeps a module of parent EOSdash (``server/dash/<module>.py``): its pages in
-# ``pages/``, its components in ``components/`` and the configuration edit card in
-# ``components/configcard/`` (ADR 0024). Other modules keep the package root.
-AEOZDASH_SUBPACKAGES: dict[str, str] = {
-    **dict.fromkeys(
-        ("about", "admin", "configuration", "control", "plan", "prediction", "profile", "wizard"),
-        "pages",
-    ),
-    **dict.fromkeys(("bokeh", "footer", "markdown", "runlog", "theme"), "components"),
-    **dict.fromkeys(("carditems", "itemscard", "mapcard", "uihints"), "components.configcard"),
+# The AEOZdash module of a module of parent EOSdash (``server/dash/<module>.py``), dotted below
+# ``aeoz.applications.aeozdash``: its pages in ``pages/``, its components in ``components/`` and
+# the configuration edit card in ``components/configcard/`` (ADR 0024); ``bokeh`` became
+# ``components.plot`` (ADR 0026). Other modules keep the package root and their name.
+AEOZDASH_MODULES: dict[str, str] = {
+    **{
+        module: f"pages.{module}"
+        for module in (
+            "about",
+            "admin",
+            "configuration",
+            "control",
+            "plan",
+            "prediction",
+            "profile",
+            "wizard",
+        )
+    },
+    **{module: f"components.{module}" for module in ("footer", "markdown", "runlog", "theme")},
+    "bokeh": "components.plot",
+    **{
+        module: f"components.configcard.{module}"
+        for module in ("carditems", "itemscard", "mapcard", "uihints")
+    },
 }
 
 # Parent path -> AEOZ path, first match wins (the AEOZ layout of the parent-project-port
@@ -72,10 +86,10 @@ PATH_MAP: tuple[tuple[str, str], ...] = (
     (r"src/akkudoktoreos/server/eos\.py", "src/aeoz/applications/aeoz/main.py"),
     *(
         (
-            rf"src/akkudoktoreos/server/dash/({module})\.py",
-            rf"src/aeoz/applications/aeozdash/{subpackage.replace('.', '/')}/\1.py",
+            rf"src/akkudoktoreos/server/dash/{module}\.py",
+            f"src/aeoz/applications/aeozdash/{target.replace('.', '/')}.py",
         )
-        for module, subpackage in AEOZDASH_SUBPACKAGES.items()
+        for module, target in AEOZDASH_MODULES.items()
     ),
     (r"src/akkudoktoreos/server/dash/(.*)", r"src/aeoz/applications/aeozdash/\1"),
     (r"src/akkudoktoreos/(.*)", r"src/aeoz/\1"),
@@ -89,8 +103,8 @@ PATH_MAP: tuple[tuple[str, str], ...] = (
 # package that contains it.
 MODULE_MAP: tuple[tuple[str, str], ...] = (
     *(
-        (f"akkudoktoreos.server.dash.{module}", f"aeoz.applications.aeozdash.{subpackage}.{module}")
-        for module, subpackage in AEOZDASH_SUBPACKAGES.items()
+        (f"akkudoktoreos.server.dash.{module}", f"aeoz.applications.aeozdash.{target}")
+        for module, target in AEOZDASH_MODULES.items()
     ),
     ("akkudoktoreos.server.dash", "aeoz.applications.aeozdash"),
     ("akkudoktoreos.server.eos", "aeoz.applications.aeoz.main"),

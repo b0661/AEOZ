@@ -55,7 +55,8 @@ pictures and documentation links, and the meter badge.
 
 The parent already has `adapter/adapterabc.py`, `core/pydantic.py`, `core/emplan.py`,
 `devices/settings/`, `server/rest/error.py` (`EOSProblem`) and the EOSdash modules
-`components`, `context` and `bokeh` that the EOS-side AEOZ files use.
+`components`, `context` and `bokeh` that the EOS-side AEOZ files use (AEOZ's `components/plot.py`
+is the parent's `bokeh.py`).
 
 ## Decisions for the user
 

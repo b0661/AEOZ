@@ -30,9 +30,6 @@ from aeoz.applications.aeozdash.aeozdashconfig import (
     CONFIG_MAX_BYTES,
     AEOZdashConfigError,
 )
-
-# helpers
-from aeoz.applications.aeozdash.components.bokeh import BokehJS
 from aeoz.applications.aeozdash.components.configcard.card import config_options
 from aeoz.applications.aeozdash.components.footer import Footer
 from aeoz.applications.aeozdash.components.html import (
@@ -43,6 +40,9 @@ from aeoz.applications.aeozdash.components.html import (
     to_xml,
 )
 from aeoz.applications.aeozdash.components.page import DashboardPageLoader, Page
+
+# helpers
+from aeoz.applications.aeozdash.components.plot import BokehJS
 from aeoz.applications.aeozdash.components.runlog import (
     RUN_LOG_ROUTE,
     run_log_download,
@@ -50,6 +50,7 @@ from aeoz.applications.aeozdash.components.runlog import (
 )
 from aeoz.applications.aeozdash.components.theme import aeozdash_headers
 from aeoz.applications.aeozdash.context import (
+    ColorModeMiddleware,
     IngressMiddleware,
     display_parameters,
     safe_asset_path,
@@ -322,7 +323,11 @@ app: FastHTML = FastHTML(
     htmx=False,  # htmx 4 and fasthtml-js are inlined from the vendored assets by aeozdash_headers()
     htmx4=True,
     surreal=False,  # surreal.js and css-scope-inline are not used and would load from a CDN
-    middleware=[Middleware(IngressMiddleware), Middleware(LanguageMiddleware)],
+    middleware=[
+        Middleware(IngressMiddleware),
+        Middleware(LanguageMiddleware),
+        Middleware(ColorModeMiddleware),
+    ],
     secret_key=os.getenv("AEOZ_SERVER__AEOZDASH_SESSKEY"),  # Signing key for sessions
 )
 
@@ -792,28 +797,22 @@ def get_aeozdash_configuration_options(  # type: ignore
 
 
 @app.get("/aeozdash/configuration")
-def get_aeozdash_configuration(
-    request: Request, search: str = "", dark: str = "", open: str = ""
-) -> Div:
+def get_aeozdash_configuration(request: Request, search: str = "", open: str = "") -> Div:
     """Serve the AEOZdash Config page.
 
-    The route gives only the search text, the value to show expanded and the dark mode to the
-    page (e.g. ``?search=latitude`` as sent by the search box, or
-    ``?open=adapter.control.controllers.inverter1`` from a link). Then a GET request cannot
-    change a configuration value.
+    The route gives only the search text and the value to show expanded to the page (e.g.
+    ``?search=latitude`` as sent by the search box, or ``?open=adapter.control.controllers.inverter1``
+    from a link). Then a GET request cannot change a configuration value.
 
     Args:
         request (Request): The incoming FastHTML request.
         search (str): The text of the search box. An empty text shows all cards.
-        dark (str): "true" when the browser is in dark mode.
         open (str): Configuration value or map entry to show expanded.
 
     Returns:
         Div: The Config page component.
     """
-    return Configuration(
-        aeoz_client, {"search": search, "dark": dark, "open": open}, view=visitor_view(request)
-    )
+    return Configuration(aeoz_client, {"search": search, "open": open}, view=visitor_view(request))
 
 
 @app.put("/aeozdash/configuration")
@@ -853,12 +852,12 @@ def get_aeozdash_profile(request: Request, data: dict):  # type: ignore
 
     Args:
         request (Request): The incoming FastHTML request.
-        data (dict): Optional query data (e.g. dark mode). Actions are left out.
+        data (dict): Optional query data (kind, profile name). Actions are left out.
 
     Returns:
         Profile: The battery profile page component.
     """
-    return Profile(aeoz_client, display_parameters(data, "kind", "profile_name", "dark"))
+    return Profile(aeoz_client, display_parameters(data, "kind", "profile_name"))
 
 
 @app.post("/aeozdash/profile")
@@ -914,7 +913,7 @@ def get_aeozdash_plan(request: Request, data: dict):  # type: ignore
     Returns:
         Plan: The Plan page component.
     """
-    return Plan(aeoz_client, display_parameters(data, "dark", "open", "close"))
+    return Plan(aeoz_client, display_parameters(data, "open", "close"))
 
 
 @app.post("/aeozdash/plan")
@@ -937,7 +936,7 @@ def get_aeozdash_control(request: Request, data: dict):  # type: ignore
 
     Args:
         request (Request): The incoming FastHTML request.
-        data (dict): Optional query data (selected ``device_id``, dark mode).
+        data (dict): Optional query data (selected ``device_id``).
 
     Returns:
         Control: The Control page component.
@@ -951,7 +950,7 @@ def post_aeozdash_control(request: Request, data: dict):  # type: ignore
 
     Args:
         request (Request): The incoming FastHTML request.
-        data (dict): User-submitted data (selected ``device_id``, dark mode).
+        data (dict): User-submitted data (selected ``device_id``).
 
     Returns:
         Control: The Control page component.
@@ -979,7 +978,7 @@ def get_aeozdash_control_diagnostics(request: Request, data: dict):  # type: ign
 
     Args:
         request (Request): The incoming FastHTML request.
-        data (dict): Query data with the ``device_id`` and dark mode.
+        data (dict): Query data with the ``device_id``.
 
     Returns:
         DiagnosticsPartial: The diagnostic graphs.
@@ -1045,13 +1044,12 @@ def get_aeozdash_prediction(request: Request, data: dict) -> str:
 
     Args:
         request (Request): The incoming FastHTML request.
-        data (dict): Optional query data, for example dark mode.
-            The route gives the page only the dark mode.
+        data (dict): Optional query data; the page uses none of it.
 
     Returns:
         Prediction: The Prediction page component.
     """
-    return Prediction(aeoz_client, display_parameters(data, "dark"))
+    return Prediction(aeoz_client)
 
 
 @app.get("/aeozdash/health")

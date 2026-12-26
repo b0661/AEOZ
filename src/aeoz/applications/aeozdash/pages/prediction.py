@@ -1,27 +1,26 @@
-from typing import Optional
-
 import pandas as pd
-from bokeh.models import ColumnDataSource, LinearAxis, Range1d
 
 from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
 from aeoz.applications.aeozdash.components.action import client_error
-from aeoz.applications.aeozdash.components.bokeh import (
-    Bokeh,
-    bokey_apply_theme_to_plot,
-    create_figure,
-)
 from aeoz.applications.aeozdash.components.html import FT, Grid, P
+from aeoz.applications.aeozdash.components.plot import (
+    ColumnDataSource,
+    LinearAxis,
+    Plot,
+    Range1d,
+    figure,
+)
 from aeoz.applications.aeozdash.translation import tr
 
 # bar width for 15 minutes bars (time given in millseconds)
 BAR_WIDTH_15MIN = 1000 * 60 * 15
 
 
-def PVForecast(predictions: pd.DataFrame, config: dict, date_time_tz: str, dark: bool) -> FT:
+def PVForecast(predictions: pd.DataFrame, config: dict, date_time_tz: str) -> FT:
     source = ColumnDataSource(predictions)
     provider = config["pvforecast"]["provider"]
 
-    plot = create_figure(
+    plot = figure(
         x_axis_type="datetime",
         title=tr("PV Power Prediction ({provider})", provider=provider),
         x_axis_label=tr("Datetime [localtime {date_time_tz}]", date_time_tz=date_time_tz),
@@ -38,18 +37,15 @@ def PVForecast(predictions: pd.DataFrame, config: dict, date_time_tz: str, dark:
         color="lightblue",
     )
     plot.toolbar.autohide = True
-    bokey_apply_theme_to_plot(plot, dark)
 
-    return Bokeh(plot)
+    return Plot(plot)
 
 
-def ElectricityPriceForecast(
-    predictions: pd.DataFrame, config: dict, date_time_tz: str, dark: bool
-) -> FT:
+def ElectricityPriceForecast(predictions: pd.DataFrame, config: dict, date_time_tz: str) -> FT:
     source = ColumnDataSource(predictions)
     provider = config["elecprice"]["provider"]
 
-    plot = create_figure(
+    plot = figure(
         x_axis_type="datetime",
         y_range=Range1d(
             predictions["elecprice_marketprice_kwh"].min() - 0.1,
@@ -70,18 +66,17 @@ def ElectricityPriceForecast(
         color="lightblue",
     )
     plot.toolbar.autohide = True
-    bokey_apply_theme_to_plot(plot, dark)
 
-    return Bokeh(plot)
+    return Plot(plot)
 
 
 def WeatherTempAirHumidityForecast(
-    predictions: pd.DataFrame, config: dict, date_time_tz: str, dark: bool
+    predictions: pd.DataFrame, config: dict, date_time_tz: str
 ) -> FT:
     source = ColumnDataSource(predictions)
     provider = config["weather"]["provider"]
 
-    plot = create_figure(
+    plot = figure(
         x_axis_type="datetime",
         title=tr("Air Temperature and Humidity Prediction ({provider})", provider=provider),
         x_axis_label=tr("Datetime [localtime {date_time_tz}]", date_time_tz=date_time_tz),
@@ -111,18 +106,15 @@ def WeatherTempAirHumidityForecast(
         y_range_name="humidity",
     )
     plot.toolbar.autohide = True
-    bokey_apply_theme_to_plot(plot, dark)
 
-    return Bokeh(plot)
+    return Plot(plot)
 
 
-def WeatherIrradianceForecast(
-    predictions: pd.DataFrame, config: dict, date_time_tz: str, dark: bool
-) -> FT:
+def WeatherIrradianceForecast(predictions: pd.DataFrame, config: dict, date_time_tz: str) -> FT:
     source = ColumnDataSource(predictions)
     provider = config["weather"]["provider"]
 
-    plot = create_figure(
+    plot = figure(
         x_axis_type="datetime",
         title=tr("Irradiance Prediction ({provider})", provider=provider),
         x_axis_label=tr("Datetime [localtime {date_time_tz}]", date_time_tz=date_time_tz),
@@ -152,19 +144,18 @@ def WeatherIrradianceForecast(
         color="blue",
     )
     plot.toolbar.autohide = True
-    bokey_apply_theme_to_plot(plot, dark)
 
-    return Bokeh(plot)
+    return Plot(plot)
 
 
-def LoadForecast(predictions: pd.DataFrame, config: dict, date_time_tz: str, dark: bool) -> FT:
+def LoadForecast(predictions: pd.DataFrame, config: dict, date_time_tz: str) -> FT:
     source = ColumnDataSource(predictions)
     provider = config["load"]["provider"]
     if provider == "LoadAkkudoktorAdjusted":
         year_energy = config["load"]["loadakkudoktor"]["loadakkudoktor_year_energy_kwh"]
         provider = f"{provider}, {year_energy} kWh"
 
-    plot = create_figure(
+    plot = figure(
         title=tr("Load Prediction ({provider})", provider=provider),
         x_axis_type="datetime",
         x_axis_label=tr("Datetime [localtime {date_time_tz}]", date_time_tz=date_time_tz),
@@ -205,16 +196,11 @@ def LoadForecast(predictions: pd.DataFrame, config: dict, date_time_tz: str, dar
             y_range_name="stddev",
         )
     plot.toolbar.autohide = True
-    bokey_apply_theme_to_plot(plot, dark)
 
-    return Bokeh(plot)
+    return Plot(plot)
 
 
-def Prediction(aeoz: AeozClient, data: Optional[dict] = None) -> str:
-    dark = False
-    if data and data.get("dark", None) == "true":
-        dark = True
-
+def Prediction(aeoz: AeozClient) -> str:
     # ---------------------------------------------------------------------
     # Get configuration
     # ---------------------------------------------------------------------
@@ -291,7 +277,7 @@ def Prediction(aeoz: AeozClient, data: Optional[dict] = None) -> str:
         (LoadForecast, {"loadforecast_power_w"}),
     ):
         if required_keys.issubset(predictions.columns):
-            plots.append(forecast(predictions, config, date_time_tz, dark))
+            plots.append(forecast(predictions, config, date_time_tz))
 
     if not plots:
         return P(tr("No prediction data available."), cls="text-center")

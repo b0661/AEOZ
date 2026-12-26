@@ -226,7 +226,7 @@ class TestDiagnostics:
             layouts.append(layout)
             return Div()
 
-        monkeypatch.setattr(page, "Bokeh", capture)
+        monkeypatch.setattr(page, "Plot", capture)
 
         page.DiagnosticsPartial(rest.aeoz, {"device_id": "inverter1"})
 
@@ -266,7 +266,7 @@ class TestDiagnostics:
             layouts.append(layout)
             return Div()
 
-        monkeypatch.setattr(page, "Bokeh", capture)
+        monkeypatch.setattr(page, "Plot", capture)
 
         page.DiagnosticsPartial(rest.aeoz, {"device_id": "inverter1"})
 

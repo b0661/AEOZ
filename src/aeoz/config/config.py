@@ -46,6 +46,7 @@ from aeoz.config.configabc import (
 )
 from aeoz.config.configenvironment import outdated_environment_variables
 from aeoz.config.configmigrate import (
+    MigrationError,
     migrate_config_data,
     migrate_config_file,
     migrate_file_data,
@@ -926,6 +927,8 @@ class ConfigEOS(SingletonMixin, SettingsEOSDefaults):
     _config_file_load_error: ClassVar[Optional[str]] = None
     # Why the settings of the configuration file are left out, see _build_settings().
     _rejected_file_error: ClassVar[Optional[str]] = None
+    # Whether a failed migration of the configuration file is an error, see _build_settings().
+    _require_valid_file: ClassVar[bool] = False
     _config_autosave: ClassVar[str] = ""
     # Settings provided at runtime, e.g. by the REST interface. Highest priority after CLI.
     _runtime_settings: ClassVar[dict[str, Any]] = {}
@@ -1189,6 +1192,8 @@ class ConfigEOS(SingletonMixin, SettingsEOSDefaults):
                 else:
                     cls._config_file_load_error = "the file could not be read or migrated"
             except Exception as ex:
+                if cls._require_valid_file and isinstance(ex, MigrationError):
+                    raise
                 cls._config_file_load_error = str(ex)
             if cls._config_file_load_error is not None:
                 logger.error(
@@ -1290,8 +1295,14 @@ class ConfigEOS(SingletonMixin, SettingsEOSDefaults):
         self._setup(*args, **kwargs)
 
     @_one_at_a_time
-    def _setup(self, *args: Any, **kwargs: Any) -> None:
-        """Re-initialize global settings."""
+    def _setup(self, *args: Any, require_valid_file: bool = False, **kwargs: Any) -> None:
+        """Re-initialize global settings.
+
+        Args:
+            *args (Any): Passed to the settings.
+            require_valid_file (bool): See `_build_settings`.
+            **kwargs (Any): Passed to the settings.
+        """
         logger.debug("Config setup with parameters {} {}", args, kwargs)
         ConfigEOS._settings_generation += 1
 
@@ -1307,13 +1318,16 @@ class ConfigEOS(SingletonMixin, SettingsEOSDefaults):
             for name in ("__dict__", "__pydantic_fields_set__", "__pydantic_private__")
             if hasattr(self, "_initialized")
         }
+        load_error = ConfigEOS._config_file_load_error
         ConfigEOS._source_settings = dict(source_settings)
         try:
-            self._build_settings(*args, **kwargs)
+            self._build_settings(*args, require_valid_file=require_valid_file, **kwargs)
         except Exception:
-            # The previous settings stay in use, and so does what saving them depends on.
+            # The previous settings stay in use, and so does what saving them depends on: a file
+            # that is not in use stays unsaved.
             for name, value in previous_state.items():
                 object.__setattr__(self, name, value)
+            ConfigEOS._config_file_load_error = load_error or ConfigEOS._config_file_load_error
             ConfigEOS._source_settings = source_settings
             raise
         # Lets to_config_json() tell which values changed after the setup
@@ -1344,20 +1358,31 @@ class ConfigEOS(SingletonMixin, SettingsEOSDefaults):
             path: to_jsonable_python(self.get_nested_value(path)) for path in self._tracked_paths()
         }
 
-    def _build_settings(self, *args: Any, **kwargs: Any) -> None:
+    def _build_settings(self, *args: Any, require_valid_file: bool = False, **kwargs: Any) -> None:
         """Build the settings from all sources.
 
         At the start of the AEOZ application, a configuration file with an invalid value is treated
         like a file that cannot be read: the error is reported, and the application runs without
-        the settings of the file, which it keeps. Later on, the settings in use are better than
-        none, so the error is raised.
+        the settings of the file, which it keeps. Changes at runtime stay possible until the file is
+        corrected. Once a file is in use, its settings are better than none, so the error is raised.
+
+        Args:
+            *args (Any): Passed to the settings.
+            require_valid_file (bool): Always raise the error, as the file is to be loaded.
+            **kwargs (Any): Passed to the settings.
 
         Raises:
             ValidationError: If the settings are not valid.
+            MigrationError: If `require_valid_file` is set and the file can not be migrated.
         """
-        fall_back = (
-            not hasattr(self, "_initialized") or ConfigEOS._config_file_load_error is not None
+        fall_back = not require_valid_file and (
+            not hasattr(self, "_initialized")
+            or (
+                ConfigEOS._config_file_load_error is not None
+                and not ConfigEOS._source_settings.get("file")
+            )
         )
+        ConfigEOS._require_valid_file = require_valid_file
         try:
             SettingsEOSDefaults.__init__(self, *args, **kwargs)
         except ValidationError as error:
@@ -1374,6 +1399,8 @@ class ConfigEOS(SingletonMixin, SettingsEOSDefaults):
                 raise error
             finally:
                 ConfigEOS._rejected_file_error = None
+        finally:
+            ConfigEOS._require_valid_file = False
 
     def _settings_for_log(self) -> str:
         """Return the settings as JSON, without the values of credentials."""
@@ -1687,30 +1714,40 @@ class ConfigEOS(SingletonMixin, SettingsEOSDefaults):
         """Reset all changed settings to environment/config file defaults.
 
         This functions basically deletes the settings provided before.
+
+        Raises:
+            ValueError: If the environment/config file holds an invalid value, also if a config file
+                of an older version can not be migrated because of it. The settings stay as they
+                are.
         """
-        self._replace_runtime_settings({})
+        self._replace_runtime_settings({}, require_valid_file=True)
 
     @_one_at_a_time
     def _replace_runtime_settings(
-        self, settings: dict[str, Any], groups: Optional[set[SettingPath]] = None
+        self,
+        settings: dict[str, Any],
+        groups: Optional[set[SettingPath]] = None,
+        require_valid_file: bool = False,
     ) -> None:
         """Replace the settings provided before. If the setup fails, they stay in use.
 
         Args:
             settings (dict[str, Any]): The new runtime settings.
             groups (Optional[set[SettingPath]]): The paths of the groups they replace as a whole.
+            require_valid_file (bool): See `_build_settings`.
         """
         previous_settings = ConfigEOS._runtime_settings
         previous_groups = ConfigEOS._runtime_groups
         ConfigEOS._runtime_settings = settings
         ConfigEOS._runtime_groups = groups or set()
         try:
-            self._setup()
+            self._setup(require_valid_file=require_valid_file)
         except Exception:
             ConfigEOS._runtime_settings = previous_settings
             ConfigEOS._runtime_groups = previous_groups
             raise
 
+    @_one_at_a_time
     def revert_settings(self, backup_id: str) -> None:
         """Revert application settings to a stored backup.
 
@@ -1734,6 +1771,7 @@ class ConfigEOS(SingletonMixin, SettingsEOSDefaults):
             TypeError: If the unpacked backup data fails to match the signature
                 required by ``self._setup()``.
             OSError: If reading the backup file fails due to I/O issues.
+            ValueError: If the backup holds an invalid value. The settings stay as they are.
         """
         config_file_path = self.general.config_file_path
         # Configuration setup initializes this path; should never raise.
@@ -1747,7 +1785,7 @@ class ConfigEOS(SingletonMixin, SettingsEOSDefaults):
 
         with backup_file_path.open("r", encoding="utf-8") as f:
             backup_data: dict[str, Any] = json.load(f)
-        backup_settings = migrate_config_data(backup_data)
+        backup_settings = migrate_config_data(backup_data, reject_invalid=True)
 
         # Backup settings are runtime settings - they supersede environment and config file. So
         # do the defaults the backup names, and those of values only the config file holds.

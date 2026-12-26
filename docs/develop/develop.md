@@ -436,6 +436,21 @@ On Linux the browser needs system libraries. Install them once with `--with-deps
 `install-deps` (requires root). On Windows no system libraries are needed. Without
 `--browser-test` the browser tests are skipped.
 
+A change of AEOZdash that keeps its pages as they are, such as a refactor, shows it with two
+snapshots of the rendered pages and the route table, one of `main` and one of the branch.
+Keep them outside the repository:
+
+```bash
+git switch main
+uv run --frozen python scripts/aeozdash_snapshot.py take ~/aeozdash-snapshots/main
+git switch <branch>
+uv run --frozen python scripts/aeozdash_snapshot.py take ~/aeozdash-snapshots/branch
+uv run --frozen python scripts/aeozdash_snapshot.py compare \
+    ~/aeozdash-snapshots/main ~/aeozdash-snapshots/branch
+```
+
+`compare` prints each file that differs with its first difference.
+
 To do profiling use:
 
 ```{eval-rst}

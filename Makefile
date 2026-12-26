@@ -161,10 +161,15 @@ TEST_CI_MAX_WORKERS ?= 8
 test-ci: export COVERAGE_CORE := sysmon
 test-ci:
 	@echo "Running tests as CI..."
-	$(PYTEST) --finalize --check-config-side-effect -m "eos_server and not docs and not docker" -vs --durations=25 --cov src --cov-report=
-	$(PYTEST) --finalize --check-config-side-effect -m "not eos_server and not docs and not docker" -n auto --maxprocesses=$(TEST_CI_MAX_WORKERS) -v --durations=25 --cov src --cov-append --cov-report term-missing
-	$(PYTEST) --finalize --check-config-side-effect -m docs -vs
-	$(PYTEST) --finalize --check-config-side-effect -m docker -vs
+	$(PYTEST) --finalize --check-config-side-effect -m "eos_server and not docs and not docker" -vs --durations=25 --cov src --cov-report= \
+		|| { echo "test-ci: FAILED in the server tests"; exit 1; }
+	$(PYTEST) --finalize --check-config-side-effect -m "not eos_server and not docs and not docker" -n auto --maxprocesses=$(TEST_CI_MAX_WORKERS) -v --durations=25 --cov src --cov-append --cov-report term-missing \
+		|| { echo "test-ci: FAILED in the main tests"; exit 1; }
+	$(PYTEST) --finalize --check-config-side-effect -m docs -vs \
+		|| { echo "test-ci: FAILED in the docs tests"; exit 1; }
+	$(PYTEST) --finalize --check-config-side-effect -m docker -vs \
+		|| { echo "test-ci: FAILED in the docker tests"; exit 1; }
+	@echo "test-ci: passed"
 
 # Target to check the pull request body an agent wrote to .scratch/<branch>/pr.md, as the
 # ai-self-review CI job does, against the local commits PR_BASE..PR_HEAD. PR_HEAD=<branch> checks

@@ -85,3 +85,6 @@ function does not oblige you to reduce or to justify the variants it already has
 - Run a full test run:
   - Only one run at a time. Stop any running full test run before start of a new.
   - Run the equivalent of make gen-docs before a full run.
+  - Judge it by its last line, `test-ci: passed` or `test-ci: FAILED in the
+    <part>`, and by the exit status of `make` itself. When you filter its log
+    (`| grep`, `| tail`), the exit status of the pipeline is the filter's.

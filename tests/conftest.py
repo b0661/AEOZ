@@ -192,6 +192,15 @@ def pytest_addoption(parser):
         help="System test mode. Tests may access real resources, like prediction providers!",
     )
     parser.addoption(
+        "--aeozdash-snapshot",
+        default="",
+        metavar="DIR",
+        help=(
+            "Write a snapshot of the rendered AEOZdash pages to DIR "
+            "(tests/test_aeozdashsnapshot.py, see scripts/aeozdash_snapshot.py)."
+        ),
+    )
+    parser.addoption(
         "--browser-test",
         action="store_true",
         default=False,
@@ -405,6 +414,41 @@ def fixed_elecfee(config_eos: ConfigEOS) -> Callable[..., Awaitable[None]]:
     return configure
 
 
+def side_effect_config_files() -> tuple[Path, Path]:
+    """Return the config files no test may write: the user's and the one in the working directory.
+
+    Returns:
+        tuple[Path, Path]: The user config file (the directory ``ConfigEOS`` uses, e.g.
+        ``~/.config/AEOZ/EOS.config.json``) and the config file in the working directory.
+    """
+    from platformdirs import user_config_dir
+
+    user_dir = user_config_dir(ConfigEOS.APP_PACKAGE, False)
+    return (
+        Path(user_dir).joinpath(ConfigEOS.CONFIG_FILE_NAME),
+        Path.cwd().joinpath(ConfigEOS.CONFIG_FILE_NAME),
+    )
+
+
+def pytest_sessionstart(session: pytest.Session) -> None:
+    """Stop a run with --check-config-side-effect at once if a config file is already there.
+
+    Without this check every test errors in ``cfg_non_existent``; the run stops instead with the
+    file and the command that removes it. Such a file is usually left by a script run outside
+    pytest that created the AEOZ configuration without ``AEOZ_CONFIG_DIR``.
+    """
+    if not session.config.getoption("--check-config-side-effect"):
+        return
+    stray = [path for path in side_effect_config_files() if path.exists()]
+    if stray:
+        names = " ".join(str(path) for path in stray)
+        pytest.exit(
+            f"Config file exists before the test run, remove it if you did not write it on "
+            f"purpose: rm {names}",
+            returncode=pytest.ExitCode.USAGE_ERROR,
+        )
+
+
 # Test if test has side effect of writing to system (user) config file
 # Before activating, make sure that no user config file exists (e.g. ~/.config/AEOZ/EOS.config.json)
 @pytest.fixture(autouse=True)
@@ -414,12 +458,7 @@ def cfg_non_existent(request):
         return
 
     # Before test
-    from platformdirs import user_config_dir
-
-    # The same directory as ConfigEOS uses.
-    user_dir = user_config_dir(ConfigEOS.APP_PACKAGE, False)
-    user_config_file = Path(user_dir).joinpath(ConfigEOS.CONFIG_FILE_NAME)
-    cwd_config_file = Path.cwd().joinpath(ConfigEOS.CONFIG_FILE_NAME)
+    user_config_file, cwd_config_file = side_effect_config_files()
     assert not user_config_file.exists(), (
         f"Config file {user_config_file} exists, please delete before test!"
     )

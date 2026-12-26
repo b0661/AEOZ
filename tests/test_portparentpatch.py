@@ -103,8 +103,8 @@ class TestPortParentPatch:
         [
             ("src/akkudoktoreos/server/eos.py", "src/aeoz/applications/aeoz/main.py"),
             (
-                "src/akkudoktoreos/server/dash/plan.py",
-                "src/aeoz/applications/aeozdash/pages/plan.py",
+                "src/akkudoktoreos/server/dash/bokeh.py",
+                "src/aeoz/applications/aeozdash/components/plot.py",
             ),
             ("src/akkudoktoreos/core/ems.py", "src/aeoz/core/ems.py"),
             ("docs/akkudoktoreos/configuration.md", "docs/eos/configuration.md"),
@@ -118,10 +118,10 @@ class TestPortParentPatch:
         assert port_parent_patch.map_path(parent_path) == aeoz_path
 
     def test_aeozdash_modules_are_where_the_map_puts_them(self) -> None:
-        """A moved or renamed AEOZdash page or component is moved in AEOZDASH_SUBPACKAGES too."""
+        """A moved or renamed AEOZdash page or component is moved in AEOZDASH_MODULES too."""
         missing = [
             module
-            for module in port_parent_patch.AEOZDASH_SUBPACKAGES
+            for module in port_parent_patch.AEOZDASH_MODULES
             if not (
                 home := port_parent_patch.map_path(f"src/akkudoktoreos/server/dash/{module}.py")
             )

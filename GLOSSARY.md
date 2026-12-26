@@ -47,6 +47,11 @@ and sends the change, in `aeoz.applications.aeozdash.components.configcard`. The
 the setup wizard show it.
 _Avoid_: config form, settings widget
 
+**Color mode**:
+How AEOZdash shows its pages, light or dark: chosen by the visitor (`auto` follows the system) and
+kept in the browser; the server renders the plots in it (`context.dark_mode()`, ADR 0026).
+_Avoid_: theme (the palette of AEOZdash, the same in both color modes), dark flag
+
 **Page action**:
 What a control of an AEOZdash page asks its page to do, sent with the request as `action`, e.g.
 `clear` on the Admin page. The page runs its handler from a table of its actions; an action the

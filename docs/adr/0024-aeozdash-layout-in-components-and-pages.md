@@ -15,7 +15,8 @@ meant opening many files. The revamp of AEOZdash
   other components reuse: `html` (every HTML tag, ADR 0025), `widgets` (status messages, badges,
   text views, sections, buttons and the htmx state every request includes), `action` (the
   controls of page actions, their dispatch and the error view of a failed call), `page` (the page
-  shell), `theme`, `markdown`, `footer`, `runlog` (the run log card) and `bokeh`.
+  shell), `theme`, `markdown`, `footer`, `runlog` (the run log card) and `plot` (themed
+  plots, ADR 0026).
   `components/configcard/` holds the configuration edit card: `card` (its interface to pages),
   `details` (what a setting shows), `change` (sending a change), its forms (`forms`), UI hints,
   item defaults and the list and map cards.
@@ -52,7 +53,7 @@ The move does not change what AEOZdash renders; the text `Scrollable content` of
   added.
 - A port of a parent EOSdash change maps `server/dash/<module>.py` by the module's role:
   `scripts/port_parent_patch.py` maps the pages to `pages/`, the components to `components/` and
-  the configuration edit card to `components/configcard/` (`AEOZDASH_SUBPACKAGES`). The parent's
+  the configuration edit card to `components/configcard/` (`AEOZDASH_MODULES`). The parent's
   `components.py` has no single home: the script reports it as `no-home`, and its changes are
   assessed and adapted where the changed code lives now. An import of it is renamed to the
   package `components`, which re-exports nothing, so it fails until it names the module that

@@ -117,7 +117,6 @@ def Configuration(
             hx_trigger="keyup changed delay:250ms",
             hx_target="#page-content",
             hx_swap="innerHTML",
-            hx_vals='js:{ "dark": document.documentElement.classList.contains("dark") }',
             cls="w-full",
         )
     )
@@ -138,7 +137,6 @@ def Configuration(
                         CONFIGURATION_PATH,
                         "visible",
                         renderer=renderer,
-                        js={"dark": 'document.documentElement.classList.contains("dark")'},
                     ),
                     # lbl_cls=f"text-{solution_color[renderer]}",
                 )

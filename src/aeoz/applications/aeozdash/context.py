@@ -1,8 +1,9 @@
 import os
 import re
+from contextlib import contextmanager
 from contextvars import ContextVar
 from pathlib import Path
-from typing import Awaitable, Callable, Optional
+from typing import Awaitable, Callable, Iterator, Optional
 
 from loguru import logger
 from platformdirs import user_data_dir
@@ -18,6 +19,13 @@ ROOT_PATH = "/"
 
 # Root path of the current request. Every visitor has an own one under Ingress.
 _request_root_path: ContextVar[str] = ContextVar("request_root_path", default=ROOT_PATH)
+
+# Cookie in which the browser keeps the resolved color mode, ``light`` or ``dark``: the color mode
+# the visitor chose, or the one of the system for ``auto`` (see components/theme.py).
+COLOR_MODE_COOKIE = "aeozdash_color_mode"
+
+# Whether the current request renders in dark mode. Every visitor has an own color mode.
+_dark_mode: ContextVar[bool] = ContextVar("dark_mode", default=False)
 
 # Ingress path accepted from the request header
 _INGRESS_PATH = re.compile(r"(?:/[A-Za-z0-9._~-]+)+/?")
@@ -108,6 +116,56 @@ class IngressMiddleware(BaseHTTPMiddleware):
             return await call_next(request)
         finally:
             _request_root_path.reset(token)
+
+
+class ColorModeMiddleware(BaseHTTPMiddleware):
+    """Take the color mode of every request from the cookie the browser keeps it in.
+
+    The color mode is request-scoped like the display language: under Home Assistant Ingress
+    several people with different color modes use the same AEOZdash. Without the cookie, e.g. on
+    the very first request, the page renders in light mode. The response varies by the cookie, so
+    a cache does not serve one visitor's plots to another.
+    """
+
+    async def dispatch(
+        self, request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        """Set the color mode for the handler of the request.
+
+        Args:
+            request: The incoming request.
+            call_next: The next middleware or the route handler.
+
+        Returns:
+            The response, with ``Vary: Cookie``.
+        """
+        with using_color_mode(request.cookies.get(COLOR_MODE_COOKIE) == "dark"):
+            response = await call_next(request)
+        response.headers.add_vary_header("Cookie")
+        return response
+
+
+def dark_mode() -> bool:
+    """Return whether the current request renders in dark mode.
+
+    Returns:
+        bool: True in dark mode, False in light mode and outside of a request.
+    """
+    return _dark_mode.get()
+
+
+@contextmanager
+def using_color_mode(dark: bool) -> Iterator[None]:
+    """Render in a color mode, for a request or outside of one, e.g. in a test.
+
+    Args:
+        dark: True for dark mode, False for light mode.
+    """
+    token = _dark_mode.set(dark)
+    try:
+        yield
+    finally:
+        _dark_mode.reset(token)
 
 
 # Helper functions

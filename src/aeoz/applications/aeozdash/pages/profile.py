@@ -46,12 +46,6 @@ from typing import Any, Callable, Optional
 from urllib.parse import urlencode
 
 import numpy as np
-from bokeh.models import ColumnDataSource, HoverTool
-from bokeh.models import Image as ImageGlyph
-from bokeh.models import LinearColorMapper
-from bokeh.models.annotations import ColorBar, Span
-from bokeh.models.renderers import DataRenderer
-from bokeh.palettes import Viridis256
 from loguru import logger
 
 from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
@@ -59,11 +53,6 @@ from aeoz.applications.aeozdash.components.action import (
     action_attrs,
     client_error,
     dispatch,
-)
-from aeoz.applications.aeozdash.components.bokeh import (
-    Bokeh,
-    bokey_apply_theme_to_plot,
-    create_figure,
 )
 from aeoz.applications.aeozdash.components.html import (
     H4,
@@ -88,6 +77,19 @@ from aeoz.applications.aeozdash.components.html import (
     Thead,
     Tr,
 )
+from aeoz.applications.aeozdash.components.plot import (
+    ColorBar,
+    ColumnDataSource,
+    DataRenderer,
+    HoverTool,
+    ImageGlyph,
+    LinearColorMapper,
+    Plot,
+    Span,
+    Viridis256,
+    figure,
+    finish_figure,
+)
 from aeoz.applications.aeozdash.components.widgets import (
     ConfigButton,
     ConfigSection,
@@ -96,6 +98,7 @@ from aeoz.applications.aeozdash.components.widgets import (
     JsonView,
     Success,
 )
+from aeoz.applications.aeozdash.context import dark_mode
 from aeoz.applications.aeozdash.translation import N_, tr
 from aeoz.devices.profile.batteryprofile import (
     BatteryProfile,
@@ -367,15 +370,14 @@ def LimitHeatMap(
     key: str,
     title: str,
     high: float,
-    dark: bool,
 ) -> Any:
     """Bokeh heat map of one limit map, with the breakpoints of the document."""
     unit = profile.limit_unit
     image = limit_heatmap_image(profile, attribute)
     mapper = LinearColorMapper(
-        palette=Viridis256, low=0.0, high=high, nan_color="#555555" if dark else "#c8c8c8"
+        palette=Viridis256, low=0.0, high=high, nan_color="#555555" if dark_mode() else "#c8c8c8"
     )
-    plot = create_figure(
+    plot = figure(
         title=tr("{title} [{unit}] (as evaluated by EOS)", title=title, unit=unit),
         x_axis_label="SoC [%]",
         y_axis_label=tr("Temperature [degC]"),
@@ -438,11 +440,10 @@ def LimitHeatMap(
         )
     plot.add_layout(ColorBar(color_mapper=mapper, title=unit), "right")
     plot.toolbar.autohide = True
-    bokey_apply_theme_to_plot(plot, dark)
-    return Bokeh(plot)
+    return Plot(plot)
 
 
-def LimitMaps(document: dict[str, Any], dark: bool = False, open: bool = True) -> Any:
+def LimitMaps(document: dict[str, Any], open: bool = True) -> Any:
     """Heat maps of the charge and discharge limit maps, and their breakpoint values.
 
     The document is compiled like EOS compiles it; a document that does not
@@ -474,7 +475,7 @@ def LimitMaps(document: dict[str, Any], dark: bool = False, open: bool = True) -
         tr("Charge and discharge limits"),
         Grid(
             *(
-                LimitHeatMap(profile, document, attribute, key, tr(label), high, dark)
+                LimitHeatMap(profile, document, attribute, key, tr(label), high)
                 for attribute, key, label in LIMIT_MAPS
             ),
             cols_max=2,
@@ -543,7 +544,7 @@ def _interpolation_label(curve: EfficiencyCurve) -> str:
     return tr("{mode}, out of range rejected", mode=tr(mode))
 
 
-def EfficiencyPlot(document: dict[str, Any], dark: bool = False, open: bool = True) -> Any:
+def EfficiencyPlot(document: dict[str, Any], open: bool = True) -> Any:
     """Bokeh plot of the charge and discharge efficiency curves of a profile document.
 
     Curves the document does not have (e.g. while editing) are reported as an
@@ -595,7 +596,7 @@ def EfficiencyPlot(document: dict[str, Any], dark: bool = False, open: bool = Tr
     if capacity_wh:
         tooltips.insert(2, (tr("power"), "@power_w{0} W"))
 
-    plot = create_figure(
+    plot = figure(
         title=tr("Battery efficiency versus C-rate (as evaluated by EOS)"),
         x_axis_label="C-rate [1/h]",
         y_axis_label=tr("Efficiency [%]"),
@@ -642,10 +643,9 @@ def EfficiencyPlot(document: dict[str, Any], dark: bool = False, open: bool = Tr
     plot.legend.location = "bottom_left"
     plot.legend.click_policy = "hide"
     plot.toolbar.autohide = True
-    bokey_apply_theme_to_plot(plot, dark)
     return ProfileSection(
         tr("Efficiency"),
-        Bokeh(plot),
+        Plot(plot),
         P(
             tr(
                 "Dashed: C-rates outside the curve, clamped to its end value. Hover over a "
@@ -675,13 +675,6 @@ def _clamped_segments(
     if x_max > xs[-1]:
         segments.append(([xs[-1], x_max], [ys[-1], ys[-1]]))
     return segments
-
-
-def _style_legend(plot: Any, dark: bool) -> None:
-    plot.legend.location = "bottom_left"
-    plot.legend.click_policy = "hide"
-    plot.toolbar.autohide = True
-    bokey_apply_theme_to_plot(plot, dark)
 
 
 def _derating_fraction(document: dict[str, Any], temperature_degC: float) -> Optional[float]:
@@ -719,7 +712,7 @@ def InverterSummary(document: dict[str, Any]) -> Div:
     return _summary_strip(items)
 
 
-def InverterEfficiencyPlot(document: dict[str, Any], dark: bool = False, open: bool = True) -> Any:
+def InverterEfficiencyPlot(document: dict[str, Any], open: bool = True) -> Any:
     """Bokeh plot of the DC→AC and AC→DC efficiency curves of an inverter profile.
 
     Invalid curves (e.g. while editing) are reported instead of drawn.
@@ -753,7 +746,7 @@ def InverterEfficiencyPlot(document: dict[str, Any], dark: bool = False, open: b
     ]
     if nominal_power_w:
         tooltips.insert(2, (tr("AC power"), "@power_w{0} W"))
-    plot = create_figure(
+    plot = figure(
         title=tr("Inverter efficiency versus load fraction (as evaluated by EOS)"),
         x_axis_label=tr("Load fraction (AC power / nominal power)"),
         y_axis_label=tr("Efficiency [%]"),
@@ -798,10 +791,10 @@ def InverterEfficiencyPlot(document: dict[str, Any], dark: bool = False, open: b
             )
         )
     plot.add_tools(HoverTool(renderers=point_renderers, tooltips=tooltips))
-    _style_legend(plot, dark)
+    finish_figure(plot, "bottom_left")
     return ProfileSection(
         tr("Efficiency"),
-        Bokeh(plot),
+        Plot(plot),
         P(
             tr(
                 "Linear between the breakpoints. Dashed: load fractions outside the curve, "
@@ -815,7 +808,7 @@ def InverterEfficiencyPlot(document: dict[str, Any], dark: bool = False, open: b
     )
 
 
-def DeratingPlot(document: dict[str, Any], dark: bool = False, open: bool = True) -> Any:
+def DeratingPlot(document: dict[str, Any], open: bool = True) -> Any:
     """Bokeh plot of the power derating of an inverter profile over the temperature."""
     raw = document.get("power_derating")
     if raw is None:
@@ -839,7 +832,7 @@ def DeratingPlot(document: dict[str, Any], dark: bool = False, open: bool = True
     ys = [100.0 * y for y in derating.power_fraction]
     x_min = min(xs[0], INVERTER_DEFAULT_TEMPERATURE_DEGC) - 10.0
     x_max = max(xs[-1], INVERTER_DEFAULT_TEMPERATURE_DEGC) + 10.0
-    plot = create_figure(
+    plot = figure(
         title=tr("Allowed power versus ambient temperature (as evaluated by EOS)"),
         x_axis_label=tr("Ambient temperature [degC]"),
         y_axis_label=tr("Allowed power [% of nominal]"),
@@ -881,10 +874,10 @@ def DeratingPlot(document: dict[str, Any], dark: bool = False, open: bool = True
             line_width=2,
         )
     )
-    _style_legend(plot, dark)
+    finish_figure(plot, "bottom_left")
     return ProfileSection(
         tr("Power derating"),
-        Bokeh(plot),
+        Plot(plot),
         P(
             tr(
                 "Dotted: {temperature} degC, the temperature EOS assumes without a measurement "
@@ -899,11 +892,9 @@ def DeratingPlot(document: dict[str, Any], dark: bool = False, open: bool = True
     )
 
 
-# Values every action of the page sends, read in the browser: the dark mode and the sections
-# that are open now, so the page keeps them open or closed when it is replaced. A section that is
+# Values every action of the page sends, read in the browser: the sections that are open now, so the page keeps them open or closed when it is replaced. A section that is
 # no ``details`` element (the editor) counts as open while it is on the page.
 PAGE_JS = {
-    "dark": 'document.documentElement.classList.contains("dark")',
     "open_sections": 'Array.from(document.querySelectorAll("#page-content [data-profile-section]"))'
     '.filter(d => d.tagName !== "DETAILS" || d.open)'
     '.map(d => d.dataset.profileSection).join(",")',
@@ -1308,14 +1299,12 @@ def Profile(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
         aeoz: Client of the AEOZ application.
         data: Action of the page: ``kind`` (``battery``, ``inverter``),
             ``action`` (``kind``, ``select``, ``preview``, ``save``, ``save_as``,
-            ``delete``), ``profile_name``, ``new_name``, ``document`` (JSON) and
-            ``dark`` (``"true"`` for the dark theme of the plots).
+            ``delete``), ``profile_name``, ``new_name``, and ``document`` (JSON).
 
     Returns:
         The page content.
     """
     data = data or {}
-    dark = str(data.get("dark", "")).lower() == "true"
     kind = str(data.get("kind") or DEFAULT_KIND)
     if kind not in PROFILE_KINDS:
         kind = DEFAULT_KIND
@@ -1448,9 +1437,7 @@ def Profile(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
                     (LimitMaps, section_open(data, SECTION_LIMITS)),
                     (EfficiencyPlot, efficiency_open),
                 ]
-            content.extend(
-                _document_view(plot, document, dark, open=open_) for plot, open_ in plots
-            )
+            content.extend(_document_view(plot, document, open=open_) for plot, open_ in plots)
             content.append(
                 ProfileJson(selected, document, preview, open=section_open(data, SECTION_JSON))
             )

@@ -12,6 +12,11 @@ from babel.messages.catalog import Catalog, Message
 from babel.messages.pofile import read_po
 from bs4 import BeautifulSoup
 from fasthtml.common import to_xml
+from starlette.applications import Starlette
+from starlette.middleware import Middleware
+from starlette.requests import Request
+from starlette.responses import PlainTextResponse
+from starlette.routing import Route
 from starlette.testclient import TestClient
 
 from aeoz.applications.aeozdash import context
@@ -154,7 +159,7 @@ class TestGetRequests:
             (
                 "Profile",
                 {"action": "delete", "kind": "inverter", "profile_name": "mine", "dark": "true"},
-                {"kind": "inverter", "profile_name": "mine", "dark": "true"},
+                {"kind": "inverter", "profile_name": "mine"},
             ),
             (
                 "Wizard",
@@ -163,8 +168,8 @@ class TestGetRequests:
             ),
             (
                 "Plan",
-                {"category": "plan_option", "option": "energy_kwh", "dark": "false"},
-                {"dark": "false"},
+                {"category": "plan_option", "option": "energy_kwh", "open": "plan-chart"},
+                {"open": "plan-chart"},
             ),
         ],
     )
@@ -191,18 +196,18 @@ class TestGetRequests:
 
         assert received == [shown, query]
 
-    def test_prediction_gets_only_the_dark_mode(
+    def test_prediction_gets_no_query_values(
         self, dash: Any, client: TestClient, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        """A link gives the Prediction page only its dark mode.
+        """A link with an action can not reach the Prediction page, which reads no data.
 
-        The page reads no action, so the test has no POST control.
+        The color mode comes from the cookie (``ColorModeMiddleware``), not from the query.
         """
-        received: list[dict] = []
+        received: list[tuple] = []
 
-        def render(aeoz: Any, data: dict) -> str:
-            """Stand-in for the page. It records the data that the route gives it."""
-            received.append(data)
+        def render(*args: Any, **kwargs: Any) -> str:
+            """Stand-in for the page. It records what the route gives it."""
+            received.append(args[1:])
             return ""
 
         monkeypatch.setattr(dash, "Prediction", render)
@@ -210,7 +215,31 @@ class TestGetRequests:
 
         assert client.get("/aeozdash/prediction", params=link).status_code == 200
 
-        assert received == [{"dark": "true"}]
+        assert received == [()]
+
+
+class TestColorMode:
+    """The color mode of a request comes from the cookie the browser keeps it in."""
+
+    @pytest.fixture
+    def client(self) -> TestClient:
+        def color_mode(request: Request) -> PlainTextResponse:
+            return PlainTextResponse("dark" if context.dark_mode() else "light")
+
+        app = Starlette(
+            routes=[Route("/", color_mode)], middleware=[Middleware(context.ColorModeMiddleware)]
+        )
+        return TestClient(app)
+
+    def test_color_mode_of_each_request(self, client: TestClient) -> None:
+        light = client.get("/")
+        assert light.text == "light"  # without the cookie, e.g. the very first request
+        assert "Cookie" in light.headers["Vary"]
+        client.cookies.set(context.COLOR_MODE_COOKIE, "dark")
+        assert client.get("/").text == "dark"
+        client.cookies.set(context.COLOR_MODE_COOKIE, "nonsense")
+        assert client.get("/").text == "light"
+        assert not context.dark_mode()
 
 
 class TestPageActions:

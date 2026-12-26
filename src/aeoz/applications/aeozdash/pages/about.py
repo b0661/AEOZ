@@ -1,14 +1,22 @@
-from typing import Any, Optional
+from typing import Any
 
 from aeoz.applications.aeozdash.aeozclient import AeozClient
-from aeoz.applications.aeozdash.components.html import Div
+from aeoz.applications.aeozdash.components.html import Div, Img
 from aeoz.applications.aeozdash.components.markdown import Markdown
+from aeoz.applications.aeozdash.components.page import (
+    AEOZDASH_LOGO_DARK_DATA_URI,
+    AEOZDASH_LOGO_DATA_URI,
+)
 from aeoz.applications.aeozdash.translation import N_, tr
 from aeoz.config.configabc import runtime_environment
 from aeoz.core.version import __version__
 
-about_logo_md = "![Logo](/aeozdash/assets/logo-tight.png)"
-about_logo_dark_md = "![Logo](/aeozdash/assets/logo-dark-tight.png)"
+# Logos for the light and the dark color mode, like in the page header: the theme shows the one of
+# the color mode
+ABOUT_LOGOS = (
+    (AEOZDASH_LOGO_DATA_URI, "aeozdash-logo-light"),
+    (AEOZDASH_LOGO_DARK_DATA_URI, "aeozdash-logo-dark"),
+)
 
 about_md = N_(
     """
@@ -57,13 +65,16 @@ The dashboard for the **EOS** provided by **AEOZ**.
 )
 
 
-def About(aeoz: AeozClient, data: Optional[dict] = None, **kwargs: Any) -> Div:
-    data = data or {}
-    text = tr(about_md, version=__version__, environment=runtime_environment())
-    dark = str(data.get("dark", "")).lower() == "true"
-    if dark:
-        md = about_logo_dark_md + text
-    else:
-        md = about_logo_md + text
+def About(aeoz: AeozClient, **kwargs: Any) -> Div:
+    """Generate the About page: the logo, what AEOZ is, its version and environment.
 
-    return Markdown(md, **kwargs)
+    Args:
+        aeoz: Client of the AEOZ application.
+        **kwargs: Further attributes of the page content.
+
+    Returns:
+        The page content.
+    """
+    text = tr(about_md, version=__version__, environment=runtime_environment())
+    logos = [Img(src=uri, alt="Logo", cls=cls) for uri, cls in ABOUT_LOGOS]
+    return Div(*logos, Markdown(text), cls="space-y-4", **kwargs)

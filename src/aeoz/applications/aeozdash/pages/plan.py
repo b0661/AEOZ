@@ -6,18 +6,6 @@ from typing import Any, Callable, Mapping, Optional, Union
 import pandas as pd
 from babel.core import get_global
 from babel.numbers import get_currency_precision, get_territory_currencies
-from bokeh.core.properties import value as bokeh_value
-from bokeh.models import (
-    ColumnDataSource,
-    CustomJS,
-    CustomJSTickFormatter,
-    FactorRange,
-    HoverTool,
-    LinearAxis,
-    Range1d,
-)
-from bokeh.models.renderers import GlyphRenderer
-from bokeh.plotting import figure
 from loguru import logger
 
 from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
@@ -35,11 +23,6 @@ from aeoz.applications.aeozdash.components.action import (
     action_attrs,
     client_error,
     dispatch,
-)
-from aeoz.applications.aeozdash.components.bokeh import (
-    Bokeh,
-    bokey_apply_theme_to_plot,
-    create_figure,
 )
 from aeoz.applications.aeozdash.components.html import (
     FT,
@@ -60,12 +43,28 @@ from aeoz.applications.aeozdash.components.html import (
     Summary,
     UkIcon,
 )
+from aeoz.applications.aeozdash.components.plot import (
+    ColumnDataSource,
+    CustomJS,
+    CustomJSTickFormatter,
+    FactorRange,
+    Figure,
+    GlyphRenderer,
+    HoverTool,
+    LinearAxis,
+    Plot,
+    Range1d,
+    bokeh_value,
+    figure,
+    plot_colors,
+)
 from aeoz.applications.aeozdash.components.runlog import (
     RUN_LOG_ID,
     RunLogCard,
     fetch_run_log,
 )
 from aeoz.applications.aeozdash.components.widgets import ConfigSection, Error
+from aeoz.applications.aeozdash.context import dark_mode
 from aeoz.applications.aeozdash.translation import tr
 from aeoz.config.config import SettingsEOS
 from aeoz.core.emplan import (
@@ -222,9 +221,9 @@ def apply_chart_font(plot: Any) -> None:
         legend.label_text_font_size = CHART_FONT_SIZE
 
 
-def theme_color(color: str, dark: bool) -> str:
-    """Color as displayed on the current theme."""
-    if not dark and color.upper() == "#FFFFFF":
+def theme_color(color: str) -> str:
+    """Color as displayed in the color mode of the request."""
+    if not dark_mode() and color.upper() == "#FFFFFF":
         return LIGHT_THEME_WHITE_REPLACEMENT
     return color
 
@@ -232,34 +231,6 @@ def theme_color(color: str, dark: bool) -> str:
 # Display names of the devices chosen by the user (device_id -> alias), used on the
 # whole plan page instead of the device ids
 DEVICE_ALIAS_MAX_LEN = AEOZDASH_ALIAS_MAX_LEN
-
-# Bokeh renders tooltips in a shadow DOM that the page theme does not reach. On the
-# dark theme this hover callback adds a dark style sheet to the tooltips of the page.
-DARK_TOOLTIP_JS = """
-const now = Date.now();
-if (window.aeozdashDarkTooltip && now - window.aeozdashDarkTooltip < 100) return;
-window.aeozdashDarkTooltip = now;
-const css = ":host { --tooltip-color: #262626; --tooltip-text: #e5e5e5; "
-    + "--tooltip-border: #555555; --tooltip-arrow-color: #555555; }";
-function walk(root) {
-    root.querySelectorAll("*").forEach((e) => {
-        if (!e.shadowRoot) return;
-        if (e.classList.contains("bk-Tooltip") && !e.shadowRoot.aeozdashDark) {
-            const sheet = new CSSStyleSheet();
-            sheet.replaceSync(css);
-            e.shadowRoot.adoptedStyleSheets = [...e.shadowRoot.adoptedStyleSheets, sheet];
-            e.shadowRoot.aeozdashDark = true;
-        }
-        walk(e.shadowRoot);
-    });
-}
-walk(document);
-"""
-
-
-def tooltip_callback(dark: bool) -> Optional[CustomJS]:
-    """Hover callback that styles the tooltips for the current theme."""
-    return CustomJS(code=DARK_TOOLTIP_JS) if dark else None
 
 
 def tooltip_text(text: str) -> str:
@@ -440,10 +411,8 @@ window.aeozdashAlignSchedule();
 # Route of the Plan page
 PAGE_PATH = "/aeozdash/plan"
 
-# Values every control of the Plan page sends, read in the browser: the color mode and the
-# sections kept open
+# Values every control of the Plan page sends, read in the browser: the sections kept open
 PAGE_JS = {
-    "dark": 'document.documentElement.classList.contains("dark")',
     "open": 'Array.from(document.querySelectorAll("details[data-keep-open][open]"))'
     '.map((e) => e.id).join(",")',
 }
@@ -768,7 +737,7 @@ class ChartTimeAxis:
         label = f"{time:%d.%m. %H:%M}"
         return label if self.change is None else f"{label} {time.isoformat()[-6:]}"
 
-    def apply(self, plot: figure) -> None:
+    def apply(self, plot: Figure) -> None:
         """Let the ticks of the plot show the local time after a change of the clock, too."""
         if self.change is None:
             return
@@ -903,10 +872,6 @@ def SolutionCard(
         plan: The energy management plan, for its commands and devices.
         last_run_datetime: Time of the latest energy management run, None if unknown.
     """
-    dark = False
-    if data and data.get("dark", None) == "true":
-        dark = True
-
     df = solution.solution.to_dataframe()
     if df.empty or len(df.columns) <= 1:
         raise ValueError(
@@ -1042,7 +1007,7 @@ def SolutionCard(
             # Skip columns with unrecognized suffix rather than raising
             logger.warning(f"Skipping column with unrecognized suffix: {col}")
         renderer_colors[col] = theme_color(
-            solution_column_color(key, view.settings, default_colors), dark
+            solution_column_color(key, view.settings, default_colors)
         )
         column_settings[col] = (
             key,
@@ -1076,7 +1041,7 @@ def SolutionCard(
     shown_axes = [axis for axis in SOLUTION_AXES if axis in axis_ranges]
     main_axis = shown_axes[0]
 
-    plot = create_figure(
+    plot = figure(
         title=tr(
             "Optimization Solution - last run: {last_run_datetime}",
             last_run_datetime=last_run_text,
@@ -1199,14 +1164,9 @@ def SolutionCard(
                 renderers=[hover_renderer],
                 mode="vline",
                 tooltips=tooltips,
-                callback=tooltip_callback(dark),
             )
         )
-    bokey_apply_theme_to_plot(plot, dark)
     apply_chart_font(plot)
-    if plot.legend:
-        plot.legend[0].background_fill_color = "#1e1e1e" if dark else "white"
-        plot.legend[0].label_text_color = "white" if dark else "black"
     # An axis with a single displayed column gets the color of that column
     for y_axis in plot.yaxis:
         axis_columns = [
@@ -1261,7 +1221,6 @@ def SolutionCard(
     totals_view = SolutionTotals(
         total_rows,
         f"{time_axis.label(period_start)} - {time_axis.label(period_end)}",
-        dark,
         view=view,
     )
 
@@ -1307,7 +1266,6 @@ def SolutionCard(
             SolutionColumnRow(
                 col,
                 column_label(col, device_ids, view.settings),
-                dark,
                 col in prediction_columns,
                 view=view,
             )
@@ -1337,7 +1295,6 @@ def SolutionCard(
         return SolutionColumnRow(
             mode_key(mode),
             plan_mode_label(mode, view.settings),
-            dark,
             False,
             name=mode,
             enabled=mode in mode_columns,
@@ -1396,7 +1353,7 @@ def SolutionCard(
     return Div(
         totals,
         Div(
-            Bokeh(plot),
+            Plot(plot),
             totals_view,
             # Top right corner of the chart background, left of the Bokeh toolbar
             Div(chart_options, style="position: absolute; top: 21px; right: 48px; z-index: 20;"),
@@ -1423,7 +1380,7 @@ def SolutionCard(
 
 
 def SolutionTotals(
-    rows: list[tuple[str, str, str, str, float]], period: str, dark: bool, *, view: PlanView
+    rows: list[tuple[str, str, str, str, float]], period: str, *, view: PlanView
 ) -> Details:
     """Totals of the solution chart as bars, shown instead of the chart.
 
@@ -1434,7 +1391,6 @@ def SolutionTotals(
         rows (list[tuple[str, str, str, str, float]]): Icon, label, color, value text and
             bar length in percent of each displayed column.
         period (str): Time range of the totals.
-        dark (bool): Dark theme.
     """
 
     def total_row(icon: str, label: str, color: str, value: str, percent: float) -> Div:
@@ -1456,7 +1412,6 @@ def SolutionTotals(
             cls="space-y-1",
         )
 
-    background = "#1e1e1e" if dark else "white"
     return Details(
         Summary(
             UkIcon(icon="chart-bar", title=tr("Show totals"), cls="totals-show"),
@@ -1479,9 +1434,9 @@ def SolutionTotals(
                 cls="space-y-3",
             ),
             # Covers the chart background
-            style=f"position: absolute; inset: 17px; z-index: 10; padding: 1.75rem 0 1rem 0; "
-            f"background: {background}; overflow-y: auto;",
-            cls="space-y-4",
+            style="position: absolute; inset: 17px; z-index: 10; padding: 1.75rem 0 1rem 0; "
+            "overflow-y: auto;",
+            cls="space-y-4 bg-card",
         ),
         Style(SOLUTION_TOTALS_STYLE),
         id=SOLUTION_TOTALS_ID,
@@ -1639,7 +1594,6 @@ def DeviceRow(device_id: str, *, view: PlanView) -> Div:
 def SolutionColumnRow(
     col: str,
     label: str,
-    dark: bool,
     is_prediction: bool,
     name: Optional[str] = None,
     enabled: bool = True,
@@ -1653,7 +1607,6 @@ def SolutionColumnRow(
     Args:
         col (str): Settings key, the column name or the mode key of a command.
         label (str): Display name.
-        dark (bool): Dark theme.
         is_prediction (bool): Prediction columns are dotted by default.
         name (Optional[str]): The id that gets the alias, defaults to the column.
         enabled (bool): Whether there is something to display in the solution chart.
@@ -1676,7 +1629,7 @@ def SolutionColumnRow(
             label,
             fr=f"{col}-visible",
             title=name,
-            style=f"color: {theme_color(color, dark)}",
+            style=f"color: {theme_color(color)}",
             cls="text-xs flex-1 min-w-0 truncate",
         ),
         AliasMenu(
@@ -1717,7 +1670,6 @@ def PlanChartCard(
     plan: EnergyManagementPlan,
     solution: OptimizationSolution,
     config: SettingsEOS,
-    data: Optional[dict],
     *,
     view: PlanView,
 ) -> Div:
@@ -1731,13 +1683,10 @@ def PlanChartCard(
         plan (EnergyManagementPlan): The energy management plan.
         solution (OptimizationSolution): The optimization solution (gives the plan end).
         config (SettingsEOS): The EOS configuration.
-        data (Optional[dict]): Incoming data containing the dark mode flag.
 
     Returns:
         Div: The plan timeline chart.
     """
-    dark = bool(data and data.get("dark", None) == "true")
-
     # Determine desired timezone
     date_time_tz = config_timezone(config)
 
@@ -1815,12 +1764,12 @@ def PlanChartCard(
             bars["mode"].append(mode)
             bars["mode_label"].append(mode_label)
             bars["text"].append(text)
-            bars["color"].append(theme_color(plan_color(mode, view.settings), dark))
+            bars["color"].append(theme_color(plan_color(mode, view.settings)))
             bars["factor"].append("" if factor is None else f"{factor:.2f}")
     source = ColumnDataSource(pd.DataFrame(bars))
 
-    background = "#1e1e1e" if dark else "white"
-    plot = create_figure(
+    background = plot_colors().background
+    plot = figure(
         title=tr("EMS Plan"),
         name=TIME_AXIS_FIGURE_NAME,
         x_axis_type="datetime",
@@ -1862,7 +1811,6 @@ def PlanChartCard(
                 '<div style="opacity: 0.7;">@period</div>'
                 "</div>"
             ),
-            callback=tooltip_callback(dark),
         )
     )
     time_axis.apply(plot)
@@ -1881,14 +1829,11 @@ def PlanChartCard(
     legend.border_line_color = None
     plot.add_layout(legend, "below")
 
-    bokey_apply_theme_to_plot(plot, dark)
     apply_chart_font(plot)
     # Device names larger than the axis numbers
     plot.yaxis.major_label_text_font_size = "14px"
-    legend.background_fill_color = background
-    legend.label_text_color = "white" if dark else "black"
 
-    return Div(Bokeh(plot), cls="w-full")
+    return Div(Plot(plot), cls="w-full")
 
 
 def PlanOptionsMenu(menu_id: str, options: list[tuple[str, str]], *, view: PlanView) -> Details:
@@ -2175,7 +2120,7 @@ def Plan(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
         ),
     ]
     try:
-        rows.append(PlanChartCard(snapshot.plan, snapshot.solution, config, data=data, view=view))
+        rows.append(PlanChartCard(snapshot.plan, snapshot.solution, config, view=view))
     except Exception as e:
         logger.warning(f"Can not create plan chart: {e}")
         rows.append(Error(tr("Can not create plan chart: {e}", e=e)))

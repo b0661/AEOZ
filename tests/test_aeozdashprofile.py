@@ -17,7 +17,8 @@ from monsterui.franken import ButtonT
 from aeoz.applications.aeoz.api.error import register_problem_handlers
 from aeoz.applications.aeoz.api.profile import router
 from aeoz.applications.aeozdash.aeozclient import AeozClient
-from aeoz.applications.aeozdash.components.bokeh import DARK_BACKGROUND, DARK_TEXT
+from aeoz.applications.aeozdash.components.plot import DARK, LIGHT
+from aeoz.applications.aeozdash.context import using_color_mode
 from aeoz.applications.aeozdash.pages import profile as page
 from aeoz.devices.profile.batteryprofile import BatteryProfileSettings
 from aeoz.devices.profile.inverterprofile import InverterProfileSettings
@@ -681,10 +682,9 @@ class TestEfficiencyPlot:
         assert "@power_w" not in to_xml(page.EfficiencyPlot(generic_lfp()))
 
     def test_dark_theme(self, rest):
-        from aeoz.applications.aeozdash.components.bokeh import DARK_BACKGROUND
-
-        assert DARK_BACKGROUND in render(rest, {"dark": "true"})
-        assert DARK_BACKGROUND not in render(rest, {"dark": "false"})
+        with using_color_mode(True):
+            assert DARK.background in render(rest)
+        assert DARK.background not in render(rest)
 
 
 # --- limit map heat maps --------------------------------------------------
@@ -752,20 +752,18 @@ class TestDarkMode:
 
         monkeypatch.setattr(bokeh.plotting.figure, "add_layout", capture)
         profile = BatteryProfileSettings.model_validate(generic_lfp()).to_limits()
-        page.LimitHeatMap(
-            profile, generic_lfp(), "charge_map", "charge_limit_crate", "Charge", 1.0, dark
-        )
+        with using_color_mode(dark):
+            page.LimitHeatMap(
+                profile, generic_lfp(), "charge_map", "charge_limit_crate", "Charge", 1.0
+            )
         return [obj for obj in added if isinstance(obj, ColorBar)]
 
-    def test_color_bar_is_dark_in_dark_mode(self, monkeypatch):
-        (bar,) = self.color_bars(True, monkeypatch)
-        assert bar.background_fill_color == DARK_BACKGROUND
-        assert bar.major_label_text_color == DARK_TEXT
-        assert bar.title_text_color == DARK_TEXT
-
-    def test_color_bar_keeps_the_light_default_in_light_mode(self, monkeypatch):
-        (bar,) = self.color_bars(False, monkeypatch)
-        assert bar.background_fill_color == "#ffffff"
+    @pytest.mark.parametrize(("dark", "colors"), [(True, DARK), (False, LIGHT)])
+    def test_color_bar_has_the_colors_of_the_color_mode(self, monkeypatch, dark, colors):
+        (bar,) = self.color_bars(dark, monkeypatch)
+        assert bar.background_fill_color == colors.background
+        assert bar.major_label_text_color == colors.text
+        assert bar.title_text_color == colors.text
 
 
 # ---------------------------------------------------------------------------

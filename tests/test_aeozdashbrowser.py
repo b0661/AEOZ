@@ -200,8 +200,13 @@ class TestAEOZdashInBrowser:
     @pytest.mark.parametrize("dash", ["light", "dark"], indirect=True)
     def test_auto_mode_follows_the_system(self, dash: DashPage, request) -> None:
         """Without a chosen mode the page follows the system's color scheme."""
-        assert dash.is_dark() == (request.node.callspec.params["dash"] == "dark")
+        dark = request.node.callspec.params["dash"] == "dark"
+        assert dash.is_dark() == dark
         assert dash.page.eval_on_selector("[data-aeozdash-mode-select]", "s => s.value") == "auto"
+        # The server renders the plots in the resolved mode of the cookie
+        assert f"aeozdash_color_mode={'dark' if dark else 'light'}" in dash.page.evaluate(
+            "document.cookie"
+        )
 
     def test_chosen_mode_is_applied_and_kept(self, dash: DashPage) -> None:
         """A chosen color mode applies at once and is kept after a reload."""
@@ -212,6 +217,14 @@ class TestAEOZdashInBrowser:
         assert dash.page.eval_on_selector("[data-aeozdash-mode-select]", "s => s.value") == "dark"
         dash.page.select_option("[data-aeozdash-mode-select]", "light")
         assert not dash.is_dark()
+        assert "aeozdash_color_mode=light" in dash.page.evaluate("document.cookie")
+        # Another tab writes its mode; this tab claims its own when the visitor turns to it again
+        claimed = dash.page.evaluate(
+            "() => { document.cookie = 'aeozdash_color_mode=dark; path=/';"
+            " window.dispatchEvent(new Event('pageshow')); return document.cookie; }"
+        )
+        assert "aeozdash_color_mode=light" in claimed
+        assert "aeozdash_color_mode=dark" not in claimed
         assert dash.errors == []
 
     def test_palette_is_fixed(self, dash: DashPage) -> None:

@@ -44,8 +44,11 @@ It parses the functions of AEOZdash and checks:
 It parses the imports of AEOZdash and checks:
 
 - ``aeozdash-html-import``: only ``aeoz.applications.aeozdash.components.html``
-  imports FastHTML and MonsterUI (``HTML_PACKAGES``); every other AEOZdash module
-  imports its tags from there (ADR 0025).
+  imports FastHTML and MonsterUI; every other AEOZdash module imports its tags from
+  there (ADR 0025).
+- ``aeozdash-bokeh-import``: only ``aeoz.applications.aeozdash.components.plot``
+  imports Bokeh; every other AEOZdash module builds its plots with it (ADR 0026).
+  ``AEOZDASH_WRAPPED_PACKAGES`` lists both.
 
 It parses the calls of ``src/aeoz`` and checks:
 
@@ -573,21 +576,26 @@ def _check_aeozdash_state(module: str, path: Path) -> Iterator[Violation]:
             yield Violation("aeozdash-state", module, name)
 
 
-# FastHTML and MonsterUI, imported in AEOZdash only by its HTML tag module (ADR 0025).
-HTML_PACKAGES: tuple[str, ...] = ("fasthtml", "monsterui")
 AEOZDASH_HTML_MODULE = f"{AEOZDASH_PACKAGE}.components.html"
+AEOZDASH_PLOT_MODULE = f"{AEOZDASH_PACKAGE}.components.plot"
+
+# Libraries AEOZdash imports only through the one module that wraps them: rule -> (packages,
+# module). FastHTML and MonsterUI through the HTML tag module (ADR 0025), Bokeh through the plot
+# module (ADR 0026).
+AEOZDASH_WRAPPED_PACKAGES: dict[str, tuple[tuple[str, ...], str]] = {
+    "aeozdash-html-import": (("fasthtml", "monsterui"), AEOZDASH_HTML_MODULE),
+    "aeozdash-bokeh-import": (("bokeh",), AEOZDASH_PLOT_MODULE),
+}
 
 
-def _check_html_import(module: str, imported: str) -> Iterator[Violation]:
-    """AEOZdash imports FastHTML and MonsterUI only through its HTML tag module (ADR 0025)."""
+def _check_wrapped_import(module: str, imported: str) -> Iterator[Violation]:
+    """AEOZdash imports a wrapped library only through the module that wraps it."""
     source, _, name = imported.partition(":")
-    if (
-        not name
-        and _within(module, AEOZDASH_PACKAGE)
-        and module != AEOZDASH_HTML_MODULE
-        and _within_any(source, HTML_PACKAGES)
-    ):
-        yield Violation("aeozdash-html-import", module, source)
+    if name or not _within(module, AEOZDASH_PACKAGE):
+        return
+    for rule, (packages, wrapper) in AEOZDASH_WRAPPED_PACKAGES.items():
+        if module != wrapper and _within_any(source, packages):
+            yield Violation(rule, module, source)
 
 
 HOST_TIMEZONE_EXEMPT = "aeoz.utils.datetimeutil"
@@ -706,7 +714,7 @@ def collect_violations() -> frozenset[Violation]:
         for imported in _imports(path, module):
             violations.update(_check(module, imported, OPTIMIZERS))
             violations.update(_check_pydantic_import(module, imported))
-            violations.update(_check_html_import(module, imported))
+            violations.update(_check_wrapped_import(module, imported))
         violations.update(_check_aeozdash_state(module, path))
         violations.update(_check_host_timezone(module, path))
     for path in sorted(TESTS_DIR.rglob("*.py")):
@@ -1668,29 +1676,30 @@ class TestPydanticImport:
         assert [v for i in _imports(path, module) for v in _check_pydantic_import(module, i)] == []
 
 
-class TestAeozdashHtmlImport:
-    """AEOZdash imports its HTML tags only from components.html (ADR 0025)."""
+class TestAeozdashWrappedImport:
+    """AEOZdash imports HTML tags from components.html (ADR 0025), Bokeh from components.plot."""
 
     @pytest.mark.parametrize(
-        ("module", "source", "violations"),
+        ("module", "source", "rules"),
         [
-            (f"{AEOZDASH_PACKAGE}.pages.plan", "from fasthtml.common import Form\n", 1),
-            (f"{AEOZDASH_PACKAGE}.main", "from monsterui.core import FastHTML\n", 1),
-            (f"{AEOZDASH_PACKAGE}.components.theme", "import fasthtml.core\n", 1),
-            (AEOZDASH_HTML_MODULE, "from monsterui.franken import Card\n", 0),
-            (f"{AEOZDASH_PACKAGE}.pages.plan", f"from {AEOZDASH_HTML_MODULE} import Card\n", 0),
-            # Outside AEOZdash, and a package whose name only starts with "fasthtml".
-            ("tests.test_aeozdashtheme", "from fasthtml.common import to_xml\n", 0),
-            (f"{AEOZDASH_PACKAGE}.main", "import fasthtmlx\n", 0),
+            (f"{AEOZDASH_PACKAGE}.pages.plan", "from fasthtml.common import Form\n", ["html"]),
+            (f"{AEOZDASH_PACKAGE}.main", "from monsterui.core import FastHTML\n", ["html"]),
+            (f"{AEOZDASH_PACKAGE}.pages.plan", "from bokeh.models import Span\n", ["bokeh"]),
+            (AEOZDASH_HTML_MODULE, "import bokeh.embed\n", ["bokeh"]),
+            (AEOZDASH_HTML_MODULE, "from monsterui.franken import Card\n", []),
+            (AEOZDASH_PLOT_MODULE, "from bokeh.plotting import figure\n", []),
+            # Outside AEOZdash, and a package whose name only starts with "bokeh".
+            ("tests.test_aeozdashplot", "from bokeh.models import Span\n", []),
+            (f"{AEOZDASH_PACKAGE}.main", "import bokehx\n", []),
         ],
     )
     def test_checks_imports(
-        self, tmp_path: Path, module: str, source: str, violations: int
+        self, tmp_path: Path, module: str, source: str, rules: list[str]
     ) -> None:
         path = tmp_path / "module.py"
         _write(path, source)
-        found = [v for i in _imports(path, module) for v in _check_html_import(module, i)]
-        assert [v.rule for v in found] == ["aeozdash-html-import"] * violations
+        found = [v for i in _imports(path, module) for v in _check_wrapped_import(module, i)]
+        assert [v.rule for v in found] == [f"aeozdash-{rule}-import" for rule in rules]
 
 
 class TestAeozdashState:

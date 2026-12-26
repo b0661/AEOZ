@@ -23,19 +23,6 @@ from urllib.parse import urlencode
 
 import numpy as np
 import pandas as pd
-from bokeh.layouts import column
-from bokeh.models import (
-    ColumnDataSource,
-    FixedTicker,
-    HoverTool,
-    LinearColorMapper,
-    Plot,
-    Range1d,
-)
-from bokeh.models.annotations import ColorBar
-from bokeh.models.glyphs import Image
-from bokeh.models.renderers import DataRenderer
-from bokeh.palettes import Category10_10, Viridis256
 from loguru import logger
 
 from aeoz.adapter.controllers.controldiagnostics import (
@@ -45,11 +32,6 @@ from aeoz.adapter.controllers.controldiagnostics import (
 )
 from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
 from aeoz.applications.aeozdash.components.action import client_error
-from aeoz.applications.aeozdash.components.bokeh import (
-    Bokeh,
-    bokey_apply_theme_to_plot,
-    create_figure,
-)
 from aeoz.applications.aeozdash.components.html import (
     Button,
     ButtonT,
@@ -65,6 +47,23 @@ from aeoz.applications.aeozdash.components.html import (
     Th,
     Thead,
     Tr,
+)
+from aeoz.applications.aeozdash.components.plot import (
+    Category10_10,
+    ColorBar,
+    ColumnDataSource,
+    DataRenderer,
+    Figure,
+    FixedTicker,
+    HoverTool,
+    ImageGlyph,
+    LinearColorMapper,
+    Plot,
+    Range1d,
+    Viridis256,
+    column,
+    figure,
+    finish_figure,
 )
 from aeoz.applications.aeozdash.components.widgets import (
     Badge,
@@ -195,14 +194,6 @@ def device_link_url(aeoz: AeozClient, controller_type: str, link: DeviceLink) ->
 
 def _partial_url(path: str, device_id: str) -> str:
     return f"{request_url_for(path)}?{urlencode({'device_id': device_id})}"
-
-
-def _dark_vals() -> str:
-    return 'js:{ "dark": document.documentElement.classList.contains("dark") }'
-
-
-def _is_dark(data: Optional[dict]) -> bool:
-    return str((data or {}).get("dark", "")).lower() == "true"
 
 
 # ---------------------------------------------------------------------------
@@ -407,14 +398,9 @@ def _local_ms(index: pd.DatetimeIndex, timezone: str) -> np.ndarray:
     return np.asarray((local - pd.Timestamp(0)) / pd.Timedelta(milliseconds=1), dtype=float)
 
 
-def _finish_plot(plot: Plot, dark: bool, legend: bool = False) -> Plot:
-    """Finish a graph: legend top left (a click hides a line), toolbar on hover, theme last."""
-    if legend:
-        plot.legend.location = "top_left"
-        plot.legend.click_policy = "hide"
-    plot.toolbar.autohide = True
-    bokey_apply_theme_to_plot(plot, dark)
-    return plot
+def _finish_plot(plot: Figure, legend: bool = False) -> Figure:
+    """Finish a graph: legend top left (a click hides a line), toolbar on hover."""
+    return finish_figure(plot, "top_left" if legend else None)
 
 
 def _index_label(graph: DiagnosticGraph) -> str:
@@ -422,11 +408,9 @@ def _index_label(graph: DiagnosticGraph) -> str:
     return graph.index_label or tr("Number")
 
 
-def NumericGraph(
-    view: DiagnosticView, graph: Any, timezone: str, dark: bool, x_range: Range1d
-) -> Plot:
+def NumericGraph(view: DiagnosticView, graph: Any, timezone: str, x_range: Range1d) -> Figure:
     """Line plot of the numeric series of one graph, on the shared time axis ``x_range``."""
-    plot = create_figure(
+    plot = figure(
         title=_graph_label(graph),
         x_range=x_range,
         x_axis_type="datetime",
@@ -471,19 +455,17 @@ def NumericGraph(
             formatters={"@date_time": "datetime"},
         )
     )
-    return _finish_plot(plot, dark, legend=bool(renderers))
+    return _finish_plot(plot, legend=bool(renderers))
 
 
-def StateGraph(
-    view: DiagnosticView, graph: Any, timezone: str, dark: bool, x_range: Range1d
-) -> Plot:
+def StateGraph(view: DiagnosticView, graph: Any, timezone: str, x_range: Range1d) -> Figure:
     """Lanes of the state series of one graph, on the shared time axis ``x_range``.
 
     A value holds until the next change; the last one until the end of ``x_range`` (now).
     """
     keys = [key for key in graph.series if key in view.series]
     labels = _series_labels(keys)
-    plot = create_figure(
+    plot = figure(
         title=graph.title,
         x_range=x_range,
         x_axis_type="datetime",
@@ -534,17 +516,17 @@ def StateGraph(
             formatters={"@left": "datetime"},
         )
     )
-    return _finish_plot(plot, dark)
+    return _finish_plot(plot)
 
 
 def _graph_label(graph: DiagnosticGraph) -> str:
     return f"{graph.title} [{graph.unit}]" if graph.unit else graph.title
 
 
-def ProfileGraph(view: DiagnosticView, graph: DiagnosticGraph, timezone: str, dark: bool) -> Plot:
+def ProfileGraph(view: DiagnosticView, graph: DiagnosticGraph, timezone: str) -> Figure:
     """The latest values of vector series over the element number, one line per series."""
     index_label = _index_label(graph)
-    plot = create_figure(
+    plot = figure(
         title=_graph_label(graph),
         x_axis_label=index_label,
         y_axis_label=graph.unit or None,
@@ -585,7 +567,7 @@ def ProfileGraph(view: DiagnosticView, graph: DiagnosticGraph, timezone: str, da
             ],
         )
     )
-    return _finish_plot(plot, dark, legend=bool(renderers))
+    return _finish_plot(plot, legend=bool(renderers))
 
 
 def _heatmap_columns(
@@ -610,8 +592,8 @@ def _heatmap_columns(
 
 
 def HeatmapGraph(
-    view: DiagnosticView, graph: DiagnosticGraph, timezone: str, dark: bool, x_range: Range1d
-) -> Optional[Plot]:
+    view: DiagnosticView, graph: DiagnosticGraph, timezone: str, x_range: Range1d
+) -> Optional[Figure]:
     """A vector series over time on the shared time axis, colour for the value.
 
     Shows the first series of the graph that has points, None if none has.
@@ -628,7 +610,7 @@ def HeatmapGraph(
         low, high = low - 0.5, high + 0.5
     mapper = LinearColorMapper(palette=Viridis256, low=low, high=high, nan_color="rgba(0, 0, 0, 0)")
     index_label = _index_label(graph)
-    plot = create_figure(
+    plot = figure(
         title=_graph_label(graph),
         x_range=x_range,
         y_range=Range1d(start=0.5, end=count + 0.5),
@@ -649,7 +631,7 @@ def HeatmapGraph(
         }
     )
     renderer = plot.add_glyph(
-        source, Image(image="image", x="x", y="y", dw="dw", dh="dh", color_mapper=mapper)
+        source, ImageGlyph(image="image", x="x", y="y", dw="dw", dh="dh", color_mapper=mapper)
     )
     plot.add_layout(ColorBar(color_mapper=mapper, title=graph.unit or None), "right")
     plot.add_tools(
@@ -663,7 +645,7 @@ def HeatmapGraph(
             formatters={"$x": "datetime"},
         )
     )
-    return _finish_plot(plot, dark)
+    return _finish_plot(plot)
 
 
 def _time_range(view: DiagnosticView, keys: list[str], timezone: str) -> Range1d:
@@ -686,9 +668,7 @@ def _time_range(view: DiagnosticView, keys: list[str], timezone: str) -> Range1d
     return Range1d(start=start, end=end)
 
 
-def DiagnosticsContent(
-    view: DiagnosticView, timezone: str = DEFAULT_TIMEZONE, dark: bool = False
-) -> Div:
+def DiagnosticsContent(view: DiagnosticView, timezone: str = DEFAULT_TIMEZONE) -> Div:
     """Diagnostic graphs of a controller."""
     graphs = [graph for graph in view.graphs if any(view.has_series(k) for k in graph.series)]
     if not graphs:
@@ -703,24 +683,24 @@ def DiagnosticsContent(
         if view.has_series(key)
     ]
     x_range = _time_range(view, keys, timezone)
-    plots: list[Plot] = []
+    plots: list[Figure] = []
     for graph in graphs:
         if graph.kind == "state":
-            plots.append(StateGraph(view, graph, timezone, dark, x_range))
+            plots.append(StateGraph(view, graph, timezone, x_range))
         elif graph.kind == "profile":
-            plots.append(ProfileGraph(view, graph, timezone, dark))
+            plots.append(ProfileGraph(view, graph, timezone))
         elif graph.kind == "heatmap":
-            heatmap = HeatmapGraph(view, graph, timezone, dark, x_range)
+            heatmap = HeatmapGraph(view, graph, timezone, x_range)
             if heatmap is not None:
                 plots.append(heatmap)
         else:
-            plots.append(NumericGraph(view, graph, timezone, dark, x_range))
+            plots.append(NumericGraph(view, graph, timezone, x_range))
     layout = column(
         *plots,
         sizing_mode="stretch_width",
         height=sum(plot.height or 0 for plot in plots),
     )
-    return Div(Bokeh(layout))
+    return Div(Plot(layout))
 
 
 def DiagnosticsPartial(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
@@ -736,7 +716,7 @@ def DiagnosticsPartial(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
             ),
             exc,
         )
-    return DiagnosticsContent(view, _timezone(aeoz), _is_dark(data))
+    return DiagnosticsContent(view, _timezone(aeoz))
 
 
 # ---------------------------------------------------------------------------
@@ -834,7 +814,6 @@ def ConfigLink(device_id: str) -> Button:
         hx_get=config_url(device_id),
         hx_target="#page-content",
         hx_swap="innerHTML",
-        hx_vals=_dark_vals(),
         cls=ButtonT.link,
     )
 
@@ -856,14 +835,12 @@ def Control(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
 
     Args:
         aeoz: Client of the AEOZ application.
-        data: ``device_id`` of the selected controller and ``dark`` (``"true"`` for the dark
-            theme of the plots).
+        data: ``device_id`` of the selected controller.
 
     Returns:
         The page content.
     """
     data = data or {}
-    dark = _is_dark(data)
     try:
         controllers = aeoz.controllers()
     except AeozClientError as exc:
@@ -907,7 +884,6 @@ def Control(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
         hx_target="#page-content",
         hx_swap="innerHTML",
         hx_trigger="change",
-        hx_vals=_dark_vals(),
         title=tr("Select device controller"),
         aria_label=tr("Device controller"),
         cls="w-auto",
@@ -940,12 +916,11 @@ def Control(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
 
     if diagnostics_enabled:
         diagnostics_body: Any = Div(
-            DiagnosticsPartial(aeoz, {"device_id": device_id, "dark": dark}),
+            DiagnosticsPartial(aeoz, {"device_id": device_id}),
             id="control-diagnostics",
             hx_get=_partial_url(DIAGNOSTICS_PATH, device_id),
             hx_trigger=DIAGNOSTICS_POLL,
             hx_swap="innerHTML",
-            hx_vals=_dark_vals(),
         )
         events_body: Any = Div(
             P(tr("Loading…"), cls=HINT_CLS),

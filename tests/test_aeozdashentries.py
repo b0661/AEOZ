@@ -40,6 +40,7 @@ class Application(NamedTuple):
     configuration: ModuleType
     details: ModuleType
     wizard: ModuleType
+    wizard_pv: ModuleType
 
 
 @pytest.fixture(params=sorted(APPLICATIONS))
@@ -57,7 +58,8 @@ def application(request: pytest.FixtureRequest) -> Application:
         change=module("components.configcard.change"),
         configuration=module("pages.configuration"),
         details=module("components.configcard.details"),
-        wizard=module("pages.wizard"),
+        wizard=module("pages.wizard.page"),
+        wizard_pv=module("pages.wizard.steps.pv"),
     )
 
 
@@ -744,7 +746,7 @@ class TestPeakpowerHelper:
     ) -> None:
         data = self.form(application, dashboard, 0)
         monkeypatch.setattr(
-            application.wizard, "peakpower_from_modules", lambda modules, power: "none"
+            application.wizard_pv, "peakpower_from_modules", lambda modules, power: "none"
         )
 
         html = self.page(application, dashboard, data)

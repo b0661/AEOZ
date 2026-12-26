@@ -15,16 +15,21 @@ from aeoz.applications.aeozdash.components.configcard import card, change
 from aeoz.applications.aeozdash.components.configcard.details import (
     create_config_details,
 )
-from aeoz.applications.aeozdash.pages import wizard
-from aeoz.applications.aeozdash.pages.wizard import (
+from aeoz.applications.aeozdash.pages.wizard import page as page_module
+from aeoz.applications.aeozdash.pages.wizard import step as step_module
+from aeoz.applications.aeozdash.pages.wizard.page import (
     WIZARD_STEPS,
     Wizard,
+)
+from aeoz.applications.aeozdash.pages.wizard.step import (
+    StepRegistry,
+    WizardStep,
     config_value,
-    peakpower_from_modules,
     step_config_names,
     step_todo,
-    wizard_step,
 )
+from aeoz.applications.aeozdash.pages.wizard.steps import finish, location, pv
+from aeoz.applications.aeozdash.pages.wizard.steps.pv import peakpower_from_modules
 from aeoz.applications.aeozdash.translation import using_display_language
 from aeoz.applications.aeozdash.viewstate import VisitorView
 from aeoz.config.config import ConfigEOS, GeneralSettings
@@ -67,17 +72,17 @@ class TestWizardSteps:
     """The step definitions."""
 
     def test_step_ids_are_unique(self):
-        ids = [step.id for step in WIZARD_STEPS]
+        ids = [step.id for step in WIZARD_STEPS.steps()]
         assert len(ids) == len(set(ids))
 
     def test_steps_have_title_and_intro(self):
-        for step in WIZARD_STEPS:
+        for step in WIZARD_STEPS.steps():
             assert step.title
             assert step.intro.strip()
 
     def test_config_names_exist(self, config_details):
         """A renamed configuration value must not silently drop out of the wizard."""
-        for step in WIZARD_STEPS:
+        for step in WIZARD_STEPS.steps():
             names = list(step.config_names)
             for choice in step.choices:
                 assert choice.name in step.config_names, f"{step.id}: {choice.name}"
@@ -90,7 +95,7 @@ class TestWizardSteps:
 
     def test_choice_values_exist(self, config_details):
         """A renamed provider must not silently lose its settings in the wizard."""
-        for step in WIZARD_STEPS:
+        for step in WIZARD_STEPS.steps():
             for choice in step.choices:
                 if choice.name == "optimization.algorithm":
                     available = [algorithm.value for algorithm in OptimizationAlgorithm]
@@ -108,17 +113,17 @@ class TestWizardSteps:
             default_location=(fields["latitude"].default, fields["longitude"].default),
             addon=False,
         ).areas
-        assert {step.id for step in WIZARD_STEPS if step.checked} == set(areas)
+        assert {step.id for step in WIZARD_STEPS.steps() if step.checked} == set(areas)
 
     def test_planes_providers_show_the_planes(self):
         """Providers that need planes show them in the PV step."""
-        choice = wizard_step("pv").choices[0]
+        choice = WIZARD_STEPS.step("pv").choices[0]
         for provider, names in PROVIDER_REQUIREMENTS["pvforecast"].items():
             if PV_PLANES in names:
                 assert PV_PLANES in choice.config_names[provider], provider
 
     def test_choice_follows_value(self, config_details):
-        step = wizard_step("load")
+        step = WIZARD_STEPS.step("load")
         set_value(config_details, "load.provider", "LoadVrm")
         assert step_config_names(step, config_details) == [
             "load.provider",
@@ -129,7 +134,7 @@ class TestWizardSteps:
         assert step_config_names(step, config_details) == ["load.provider"]
 
     def test_choice_with_list_value(self, config_details):
-        step = wizard_step("measurements")
+        step = WIZARD_STEPS.step("measurements")
         set_value(config_details, "adapter.provider", ["HomeAssistant", "NodeRED"])
         names = step_config_names(step, config_details)
         assert "adapter.nodered.host" in names
@@ -147,12 +152,12 @@ class TestWizardSteps:
             and not details["deprecated"]
         ]
         assert adapter_names
-        names = step_config_names(wizard_step("homeassistant"), config_details)
+        names = step_config_names(WIZARD_STEPS.step("homeassistant"), config_details)
         assert sorted(names) == sorted(adapter_names)
 
     def test_homeassistant_soc_template_requires_valid_percentage(self) -> None:
         """The wizard must not turn a missing battery reading into an empty battery."""
-        example = wizard_step("homeassistant").example
+        example = WIZARD_STEPS.step("homeassistant").example
         block = example.split("```yaml", 1)[1].split("```", 1)[0]
         sensor = yaml.safe_load(block)["template"][0]["sensor"][0]
 
@@ -165,7 +170,7 @@ class TestWizardSteps:
     @pytest.mark.parametrize("algorithm", [algorithm.value for algorithm in OptimizationAlgorithm])
     def test_horizon_follows_algorithm(self, config_details, algorithm):
         set_value(config_details, "optimization.algorithm", algorithm)
-        names = step_config_names(wizard_step("horizon"), config_details)
+        names = step_config_names(WIZARD_STEPS.step("horizon"), config_details)
         horizons = [name for name in names if name.endswith(".horizon_hours")]
         assert horizons == [f"optimization.{algorithm.lower()}.horizon_hours"]
 
@@ -179,13 +184,41 @@ class TestWizardSteps:
     )
     def test_measurement_age_follows_algorithm(self, config_details, algorithm, expected):
         set_value(config_details, "optimization.algorithm", algorithm)
-        names = step_config_names(wizard_step("measurements"), config_details)
+        names = step_config_names(WIZARD_STEPS.step("measurements"), config_details)
         assert [name for name in names if name.endswith("measurement_max_age_seconds")] == expected
 
+    def test_registry_orders_by_number(self):
+        """Steps are ordered by their number, not by when they were registered."""
+        registry = StepRegistry()
+        with pytest.raises(ValueError, match="No wizard step"):
+            registry.step("first")
+        later = registry.register(20, WizardStep(id="later", title="Later", intro="2"))
+        first = registry.register(10, WizardStep(id="first", title="First", intro="1"))
+        assert registry.steps() == (first, later)
+        assert registry.step("later") is later
+        assert registry.step("unknown") is first
+        with pytest.raises(ValueError, match="number 10"):
+            registry.register(10, WizardStep(id="other", title="Other", intro="3"))
+        with pytest.raises(ValueError, match="'later' is registered twice"):
+            registry.register(30, WizardStep(id="later", title="Again", intro="4"))
+
+    def test_every_step_module_is_registered(self):
+        """A step module the page does not register would silently be missing."""
+        import importlib
+        import pkgutil
+
+        from aeoz.applications.aeozdash.pages.wizard import steps
+
+        defined = sorted(
+            importlib.import_module(f"{steps.__name__}.{module.name}").STEP.id
+            for module in pkgutil.iter_modules(steps.__path__)
+        )
+        assert defined == sorted(step.id for step in WIZARD_STEPS.steps())
+
     def test_wizard_step(self):
-        assert wizard_step("location").id == "location"
-        assert wizard_step(None) is WIZARD_STEPS[0]
-        assert wizard_step("unknown") is WIZARD_STEPS[0]
+        assert WIZARD_STEPS.step("location").id == "location"
+        assert WIZARD_STEPS.step(None) is WIZARD_STEPS.steps()[0]
+        assert WIZARD_STEPS.step("unknown") is WIZARD_STEPS.steps()[0]
 
     def test_config_value(self, config_details):
         assert config_value(config_details, "prediction.hours") == 48
@@ -199,10 +232,10 @@ class TestWizardStatus:
         readiness = ConfigReadiness(
             ready=False, areas={"location": ["one"], "pv": []}, hints={"pv": ["hint"]}
         )
-        assert step_todo(wizard_step("location"), readiness) == ["one"]
-        assert step_todo(wizard_step("pv"), readiness) == []
-        assert wizard.step_hints(wizard_step("pv"), readiness) == ["hint"]
-        assert wizard.step_hints(wizard_step("location"), readiness) == []
+        assert step_todo(WIZARD_STEPS.step("location"), readiness) == ["one"]
+        assert step_todo(WIZARD_STEPS.step("pv"), readiness) == []
+        assert step_module.step_hints(WIZARD_STEPS.step("pv"), readiness) == ["hint"]
+        assert step_module.step_hints(WIZARD_STEPS.step("location"), readiness) == []
 
     def test_step_shows_its_area_in_the_display_language(self, config):
         without_latitude = {**config, "general": {**config["general"], "latitude": None}}
@@ -210,12 +243,12 @@ class TestWizardStatus:
             without_latitude, default_location=DEFAULT_LOCATION, addon=False
         )
         with using_display_language("de"):
-            assert step_todo(wizard_step("location"), readiness) == [
+            assert step_todo(WIZARD_STEPS.step("location"), readiness) == [
                 "Breiten- und Längengrad sind nicht eingestellt."
             ]
             # Sentences without matching items, e.g. from another version, stay English
             readiness.area_items["location"] = []
-            assert step_todo(wizard_step("location"), readiness) == [
+            assert step_todo(WIZARD_STEPS.step("location"), readiness) == [
                 "Latitude and longitude are not set."
             ]
 
@@ -227,21 +260,21 @@ class TestWizardStatus:
             addon=False,
         )
         with using_display_language("de"):
-            (todo,) = step_todo(wizard_step("measurements"), readiness)
+            (todo,) = step_todo(WIZARD_STEPS.step("measurements"), readiness)
         assert "Ladezustand von Plan bekannt" in todo
 
     def test_step_without_check_has_nothing_to_do(self):
         readiness = ConfigReadiness(ready=False, areas={"start": ["x"]}, hints={"start": ["y"]})
-        assert step_todo(wizard_step("start"), readiness) == []
-        assert wizard.step_hints(wizard_step("start"), readiness) == []
+        assert step_todo(WIZARD_STEPS.step("start"), readiness) == []
+        assert step_module.step_hints(WIZARD_STEPS.step("start"), readiness) == []
 
     def test_unknown_readiness_reports_nothing(self):
-        assert step_todo(wizard_step("location"), None) == []
-        assert wizard.step_hints(wizard_step("location"), None) == []
+        assert step_todo(WIZARD_STEPS.step("location"), None) == []
+        assert step_module.step_hints(WIZARD_STEPS.step("location"), None) == []
 
     def test_hints_do_not_make_a_step_undone(self):
         readiness = ConfigReadiness(ready=True, areas={"prices": []}, hints={"prices": ["hint"]})
-        html = to_xml(wizard._todo_list(wizard_step("prices"), readiness))
+        html = to_xml(step_module.todo_list(WIZARD_STEPS.step("prices"), readiness))
         assert "Nothing left to do in this step." in html
         assert "hint" in html
 
@@ -250,7 +283,7 @@ class TestWizardStatus:
         transport.request.return_value = MagicMock(
             status_code=200, json=lambda: {"ready": False, "areas": {"location": ["one"]}}
         )
-        readiness = wizard.get_readiness(AeozClient("localhost", 8603, transport))
+        readiness = page_module.get_readiness(AeozClient("localhost", 8603, transport))
         assert readiness is not None
         assert (readiness.ready, readiness.areas, readiness.hints) == (
             False,
@@ -262,7 +295,7 @@ class TestWizardStatus:
         ]
 
     def test_get_readiness_without_server(self, aeoz_offline):
-        assert wizard.get_readiness(aeoz_offline) is None
+        assert page_module.get_readiness(aeoz_offline) is None
 
 
 class TestWizardPage:
@@ -278,11 +311,11 @@ class TestWizardPage:
             return "saved-by-test"
 
         monkeypatch.setattr(
-            wizard, "read_config", lambda aeoz: create_config_details(ConfigEOS, config)
+            page_module, "read_config", lambda aeoz: create_config_details(ConfigEOS, config)
         )
         fields = GeneralSettings.model_fields
         monkeypatch.setattr(
-            wizard,
+            page_module,
             "get_readiness",
             lambda aeoz: config_readiness(
                 config,
@@ -297,25 +330,28 @@ class TestWizardPage:
             calls["update"].append(data)
             return True
 
-        monkeypatch.setattr(wizard, "apply_change", apply_change)
-        monkeypatch.setattr(wizard, "save_config", save_config)
+        monkeypatch.setattr(page_module, "apply_change", apply_change)
+        monkeypatch.setattr(finish, "save_config", save_config)
         return calls
 
     def test_first_step_is_default(self, eos):
         html = to_xml(Wizard(AEOZ, view=VisitorView()))
-        assert f"Step 1 of {len(WIZARD_STEPS)}: Start" in html
+        assert f"Step 1 of {len(WIZARD_STEPS.steps())}: Start" in html
         assert 'id="wizard-next"' in html
         assert 'id="wizard-back"' not in html
 
-    @pytest.mark.parametrize("step_id", [step.id for step in WIZARD_STEPS])
+    @pytest.mark.parametrize("step_id", [step.id for step in WIZARD_STEPS.steps()])
     def test_every_step_renders(self, eos, step_id):
         """Every step shows its number and its title.
 
         Variants: one per step of the wizard.
         """
         html = to_xml(Wizard(AEOZ, {"wizard_step": step_id}, view=VisitorView()))
-        number = [step.id for step in WIZARD_STEPS].index(step_id) + 1
-        assert f"Step {number} of {len(WIZARD_STEPS)}: {wizard_step(step_id).title}" in html
+        number = [step.id for step in WIZARD_STEPS.steps()].index(step_id) + 1
+        assert (
+            f"Step {number} of {len(WIZARD_STEPS.steps())}: {WIZARD_STEPS.step(step_id).title}"
+            in html
+        )
 
     def test_step_shows_only_its_config(self, eos):
         html = to_xml(Wizard(AEOZ, {"wizard_step": "location"}, view=VisitorView()))
@@ -373,11 +409,11 @@ class TestWizardPage:
         html = to_xml(Wizard(AEOZ, data, view=VisitorView()))
         assert eos["update"] == [data]
         assert eos["save"] == []
-        assert f"Step 2 of {len(WIZARD_STEPS)}: Location" in html
+        assert f"Step 2 of {len(WIZARD_STEPS.steps())}: Location" in html
 
     def test_search_does_not_change_config(self, eos, monkeypatch):
         monkeypatch.setattr(
-            wizard,
+            location,
             "search_locations",
             lambda query, language: [
                 {"name": "München, Bayern, Deutschland", "latitude": 48.137, "longitude": 11.575}
@@ -407,7 +443,7 @@ class TestWizardPage:
             languages.append(language)
             return []
 
-        monkeypatch.setattr(wizard, "search_locations", search)
+        monkeypatch.setattr(location, "search_locations", search)
         with using_display_language("de"):
             html = to_xml(
                 Wizard(
@@ -536,7 +572,7 @@ class TestWizardPage:
         def fail(*args, **kwargs):
             raise requests.Timeout("service unavailable")
 
-        monkeypatch.setattr(wizard, "search_locations", fail)
+        monkeypatch.setattr(location, "search_locations", fail)
         aeoz = MagicMock(spec=AeozClient)
         with using_display_language("de"):
             html = to_xml(
@@ -562,7 +598,7 @@ class TestWizardPage:
         assert eos["save"] == []
 
     def test_unknown_readiness_is_reported(self, eos, monkeypatch):
-        monkeypatch.setattr(wizard, "get_readiness", lambda aeoz: None)
+        monkeypatch.setattr(page_module, "get_readiness", lambda aeoz: None)
         html = to_xml(Wizard(AEOZ, {"wizard_step": "location"}, view=VisitorView()))
         assert "Can not read from EOS what is still to do." in html
         assert "Nothing left to do" not in html
@@ -584,7 +620,7 @@ class TestWizardPage:
 
         The configuration is read again, only the change gets no answer.
         """
-        monkeypatch.setattr(wizard, "apply_change", change.apply_change)
+        monkeypatch.setattr(page_module, "apply_change", change.apply_change)
         page = Wizard(
             aeoz_offline,
             {
@@ -603,7 +639,7 @@ class TestWizardPage:
         def read_config(aeoz):
             raise AeozClientError("500: configuration not available", status_code=500)
 
-        monkeypatch.setattr(wizard, "read_config", read_config)
+        monkeypatch.setattr(page_module, "read_config", read_config)
         html = to_xml(Wizard(AEOZ, {"wizard_step": "location"}, view=VisitorView()))
         assert "Can not read the configuration from" in html
         assert "Nothing left to do" not in html
@@ -625,7 +661,9 @@ class TestWizardPage:
 
     def test_tibber_feed_in_shows_the_tibber_token(self):
         """FeedInTariffTibber needs the token of the electricity price: the step shows it."""
-        choice = next(c for c in wizard_step("prices").choices if c.name == "feedintariff.provider")
+        choice = next(
+            c for c in WIZARD_STEPS.step("prices").choices if c.name == "feedintariff.provider"
+        )
         assert "elecprice.tibber.access_token" in choice.config_names["FeedInTariffTibber"]
 
     def test_save(self, eos):
@@ -634,6 +672,15 @@ class TestWizardPage:
         )
         assert eos["save"] == [AEOZ]
         assert "saved-by-test" in html
+
+    def test_actions_belong_to_their_step(self, eos):
+        """An action of another step is unknown and does nothing."""
+        html = to_xml(
+            Wizard(AEOZ, {"wizard_step": "prices", "action": "save_to_file"}, view=VisitorView())
+        )
+        assert eos["save"] == []
+        assert "Unknown action" in html
+        assert 'id="wizard-save"' not in html
 
     def test_devices_step_has_an_example_for_every_device_type(self, eos):
         html = to_xml(Wizard(AEOZ, {"wizard_step": "devices"}, view=VisitorView()))
@@ -670,7 +717,7 @@ class TestWizardPage:
 
     def test_homeassistant_example_handles_every_battery_mode(self):
         """No mode in which the battery must not discharge ends up in self consumption."""
-        example = next(step.example for step in WIZARD_STEPS if step.id == "homeassistant")
+        example = next(step.example for step in WIZARD_STEPS.steps() if step.id == "homeassistant")
         text = next(part for part in example.split("```yaml") if "automation:" in part)
         actions = yaml.safe_load(text.split("```")[0])["automation"][0]["actions"][0]
         options = {
@@ -729,10 +776,10 @@ class TestPeakpowerHelper:
             return None
 
         monkeypatch.setattr(
-            wizard, "read_config", lambda aeoz: create_config_details(ConfigEOS, config)
+            page_module, "read_config", lambda aeoz: create_config_details(ConfigEOS, config)
         )
-        monkeypatch.setattr(wizard, "get_readiness", lambda aeoz: None)
-        monkeypatch.setattr(wizard, "change_entry", change_entry)
+        monkeypatch.setattr(page_module, "get_readiness", lambda aeoz: None)
+        monkeypatch.setattr(pv, "change_entry", change_entry)
         return calls
 
     def test_shown_with_the_planes(self, eos, config):

@@ -231,7 +231,7 @@ class TestAEOZdash:
 
     def test_no_implicit_htmx_inheritance(self, server_setup_for_class):
         """No page relies on htmx 2's implicit attribute inheritance (htmx 4 has none)."""
-        from aeoz.applications.aeozdash.pages.wizard import WIZARD_STEPS
+        from aeoz.applications.aeozdash.pages.wizard.page import WIZARD_STEPS
 
         base = server_setup_for_class["aeozdash_server"]
         self._assert_server_alive(base, server_setup_for_class["timeout"])
@@ -246,7 +246,7 @@ class TestAEOZdash:
             response = requests.get(f"{base}{path}", timeout=60)
             response.raise_for_status()
             pages[path] = response.text
-        for step in WIZARD_STEPS:
+        for step in WIZARD_STEPS.steps():
             response = requests.get(
                 f"{base}/aeozdash/wizard", params={"wizard_step": step.id}, timeout=60
             )

@@ -47,6 +47,12 @@ and sends the change, in `aeoz.applications.aeozdash.components.configcard`. The
 the setup wizard show it.
 _Avoid_: config form, settings widget
 
+**Wizard step**:
+One step of the AEOZdash setup wizard: a module in `aeoz.applications.aeozdash.pages.wizard.steps`
+that defines its `WizardStep` (explanation, example, configuration values, own page actions and
+content) as `STEP`; the wizard page registers it with a number that orders the steps (ADR 0028).
+_Avoid_: wizard page (the whole wizard), stage
+
 **Chart colors**:
 The eight colors of the data in AEOZdash plots, in a fixed order, from the theme and stepped per
 color mode (`plot.chart_colors()`, ADR 0027); a color carries the same meaning on every page, e.g.

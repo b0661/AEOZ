@@ -42,6 +42,7 @@ from aeoz.utils.datetimeutil import (
     UTC,
     DateTime,
     Duration,
+    compare_datetimes,
     to_datetime,
     to_duration,
 )
@@ -2099,7 +2100,8 @@ class DatabaseRecordProtocolMixin(
         timestamps are snapped to interval boundaries without changing values.
 
         Args:
-            age_threshold: Records older than (newest - age_threshold) are compacted.
+            age_threshold: Records older than (newest - age_threshold) are compacted. ``newest``
+                is the newest record, or now if that record is in the future.
             target_interval: Target resolution after compaction.
 
         Returns:
@@ -2117,7 +2119,11 @@ class DatabaseRecordProtocolMixin(
         if db_max is None or isinstance(db_max, _DatabaseTimestampUnbound):
             return 0
 
+        # The newest record of a forecast is ahead. Values that are still ahead must not count as old.
         newest_dt = DatabaseTimestamp.to_datetime(db_max)
+        now = to_datetime(in_timezone="UTC")
+        if compare_datetimes(newest_dt, now).gt:
+            newest_dt = now
         raw_cutoff_dt = newest_dt - age_threshold
 
         # Snap new_cutoff DOWN to the nearest interval boundary.

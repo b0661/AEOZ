@@ -19,6 +19,11 @@ from aeoz.applications.aeozdash.components.configcard.forms import (
     make_config_update_time_windows_windows_form,
     make_config_update_value_form,
 )
+from aeoz.applications.aeozdash.components.page import (
+    DashboardFooter,
+    DashboardPageLoader,
+    DashboardTabs,
+)
 from aeoz.applications.aeozdash.components.widgets import (
     STATUS_TONES,
     Error,
@@ -184,6 +189,26 @@ class TestActions:
         html = to_xml(action.client_error("Can not clear the cache", error))
         assert "Can not clear the cache: 503: busy" in html
         assert 'role="alert"' in html
+
+
+class TestDashboardTabsAndFooter:
+    """The menu tabs, the footer and the page loader are on every page.
+
+    They send no value of the Config page.
+    """
+
+    @pytest.mark.parametrize(
+        "component",
+        [
+            pytest.param(lambda: DashboardTabs({"Config": "/aeozdash/configuration"}), id="tabs"),
+            pytest.param(lambda: DashboardFooter("AEOZ", path="/aeozdash/footer"), id="footer"),
+            pytest.param(lambda: DashboardPageLoader("/aeozdash/configuration"), id="loader"),
+        ],
+    )
+    def test_includes_no_search_box(self, component: Callable[[], FT]) -> None:
+        page = BeautifulSoup(to_xml(component()), "html.parser")
+        includes = [element["hx-include"] for element in page.select("[hx-include]")]
+        assert all("config-search" not in include for include in includes)
 
 
 class TestStatusMessages:

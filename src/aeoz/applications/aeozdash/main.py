@@ -352,7 +352,8 @@ def get_aeozdash(request: Request, page: str = ""):  # type: ignore
     Args:
         request (Request): The incoming FastHTML request.
         page (str): Path of the page to open, one of ``DASHBOARD_ITEMS``; default the About
-            page. Another value is ignored.
+            page. Another value is ignored. The other parameters of the request go to the
+            page, e.g. the search of the Config page that a pushed URL of the history holds.
 
     Returns:
         Page: The main dashboard page with navigation links and footer.
@@ -362,13 +363,18 @@ def get_aeozdash(request: Request, page: str = ""):  # type: ignore
         page = START_PAGE
     items = {tr(name): path for name, path in DASHBOARD_ITEMS.items()}
     title = next(name for name, path in items.items() if path == page)
+    page_params = urlencode(
+        [(key, value) for key, value in request.query_params.multi_items() if key != "page"]
+    )
 
     return (
         Base(href=f"{root_path}/") if root_path else None,
         Page(
             title,
             items,
-            About(page_services.aeoz) if page == START_PAGE else DashboardPageLoader(page),
+            About(page_services.aeoz)
+            if page == START_PAGE
+            else DashboardPageLoader(f"{page}?{page_params}" if page_params else page),
             Footer(page_services.aeoz, request.url.hostname or "localhost", api_link=not root_path),
             "/aeozdash/footer",
         ),

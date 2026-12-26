@@ -129,6 +129,9 @@ class TestDisplayLanguage:
         assert 'hx-trigger="load"' in plan
         assert 'hx-get="/aeozdash/plan"' in plan
         assert "About page" not in plan
+        # The search of a Config page that Back or a reload opens again goes to its loader.
+        config = page(client, page="/aeozdash/configuration", search="general lat")
+        assert 'hx-get="/aeozdash/configuration?search=general+lat"' in config
         assert "About page" in page(client, page="https://evil.example/")
 
 

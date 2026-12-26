@@ -24,7 +24,6 @@ from aeoz.applications.aeozdash.components.html import (
     UkIcon,
     stringify,
 )
-from aeoz.applications.aeozdash.components.widgets import HTMX_INCLUDE
 from aeoz.applications.aeozdash.context import ASSETS_DIRECTORY, request_url_for
 from aeoz.applications.aeozdash.translation import (
     display_language,
@@ -85,7 +84,6 @@ def DashboardFooter(*c: Any, path: str) -> Div:
         hx_trigger="every 5s",
         hx_target="#footer-content",
         hx_swap="innerHTML",
-        hx_include=HTMX_INCLUDE,
         cls="aeozdash-footer",
     )
 
@@ -127,7 +125,6 @@ def DashboardTabs(dashboard_items: dict[str, str], active: Optional[str] = None)
                 hx_target="#page-content",
                 hx_swap="innerHTML",
                 hx_indicator="#aeozdash-page-loading",
-                hx_include=HTMX_INCLUDE,
                 data_page_title=menu,
                 data_page_path=path,
                 cls="uk-active" if menu == active else None,
@@ -168,7 +165,6 @@ def DashboardPageLoader(path: str) -> Div:
         hx_target="#page-content",
         hx_swap="innerHTML",
         hx_indicator="#aeozdash-page-loading",
-        hx_include=HTMX_INCLUDE,
     )
 
 

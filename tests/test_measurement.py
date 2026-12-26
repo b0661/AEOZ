@@ -2,7 +2,7 @@ import asyncio
 import json
 from pathlib import Path
 from threading import Event, get_ident
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, Mock, patch
 
 import numpy as np
 import pandas as pd
@@ -15,6 +15,7 @@ from pendulum import datetime, duration
 
 from aeoz.applications.aeoz.api.error import register_problem_handlers
 from aeoz.applications.aeoz.api.measurement import router as measurement_router
+from aeoz.core import pydantic as pydantic_models
 from aeoz.core.coreabc import get_database, get_measurement
 from aeoz.core.dataabc import DataSequence
 from aeoz.core.databaseabc import DatabaseTimestamp
@@ -327,6 +328,50 @@ class TestMeasurement:
         returned = response.json()["data"]
         assert {key: returned[key] for key in values} == values
         assert await measurement_eos.key_to_value("load0_mr", start) == 999.0
+
+    async def test_series_answer_is_not_validated_again(
+        self, measurement_eos: DataSequence, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """The answer is the JSON of the model, with null for a missing value."""
+        from aeoz.applications.aeoz.main import app
+
+        start = to_datetime("2023-01-02T00:00:00Z", in_timezone="UTC")
+        await measurement_eos.update_value(start, "load0_mr", float("nan"))
+        render = Mock(wraps=pydantic_models._render_index_in_tz)
+        monkeypatch.setattr(pydantic_models, "_render_index_in_tz", render)
+
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            response = await client.get(
+                "/v1/measurement/series",
+                params={
+                    "key": "load0_mr",
+                    "start_datetime": start.to_iso8601_string(),
+                    "dropna": False,
+                },
+            )
+
+        assert response.headers["content-type"] == "application/json"
+        assert response.json() == {
+            "data": {"2023-01-02T00:00:00Z": None},
+            "dtype": "float64",
+            "tz": "UTC",
+        }
+        assert render.call_count == 1
+
+    async def test_series_value_that_is_no_json_is_a_server_error(
+        self, measurement_eos: DataSequence
+    ) -> None:
+        """The request is fine, so the answer is not 400."""
+        from aeoz.applications.aeoz.main import app
+
+        start = to_datetime("2023-01-02T00:00:00Z", in_timezone="UTC")
+        await measurement_eos.update_value(start, "load0_mr", "\ud800")
+
+        transport = ASGITransport(app=app, raise_app_exceptions=False)
+        async with AsyncClient(transport=transport, base_url="http://test") as client:
+            response = await client.get("/v1/measurement/series", params={"key": "load0_mr"})
+
+        assert response.status_code == 500
 
     async def test_interval_count(self, measurement_eos):
         """Test interval count calculation."""

@@ -54,7 +54,9 @@ Each step is done when its result exists and the hard rules it touches hold.
    `_create_control_thread()` builds the thread with `self._thread_kwargs()`. A controlling
    controller overrides `_emplan_to_commands()` when the plan needs more than the base mapping.
 5. **Registration**: add the settings class to the `ControllerSettings` union in
-   `src/aeoz/adapter/control.py`.
+   `src/aeoz/adapter/control.py`, and name the controller type in the intro of the AEOZdash
+   setup wizard step `pages/wizard/steps/control.py` (a test checks it); then run
+   `scripts/update_translations.py` and translate the changed intro in `translations/de.po`.
 6. **Tests**: a fake device (fake Modbus client, recorded packets), no hardware and no network.
    Real captures go in as fixtures (`tests/testdata/`). Cover decoding, every command or mode,
    the safe state, missing and stale inputs, reconnect, and each fallback of DC2 and DC3. Derive

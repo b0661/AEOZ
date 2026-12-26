@@ -19,15 +19,16 @@ There are two ways to get measurements into the EOS:
   measurements from Home Assistant entities before each energy management run and writes
   its instructions back to Home Assistant - this needs the AEOZ application to run as a Home
   Assistant add-on, the next step explains it. With `NodeRED` EOS sends its instructions to a
-  Node-RED flow; the measurements still have to come from your flow.
+  Node-RED flow; the measurements still have to come from your flow. With `Control` the device
+  controllers of the step **Device control** read them from your devices.
 - Your own system sends each value to the AEOZ application with `PUT /v1/measurement/value`.
 
 Energy meter readings are optional. They are meter readings in kWh that only count up, not
 the current power. With `LoadAkkudoktorAdjusted` the EOS uses the load meter readings to adapt
 the load forecast to your household; list their measurement keys in
 `measurement.load_emr_keys`. The Home Assistant adapter does this on its own for the
-entities it reads; the readings of a device controller are picked in
-`adapter.control.load_emr_data_keys`.
+entities it reads; the readings of a device controller are picked in the step **Device
+control**.
 """),
     example=N_("""
 Your own system, e.g. a Node-RED flow or a script, at least every five minutes:

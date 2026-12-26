@@ -14,6 +14,7 @@ from aeoz.config.readiness import (
     PV_PLANES,
     ReadinessItem,
     ReadinessMessage,
+    check_control,
     check_devices,
     check_homeassistant,
     check_horizon,
@@ -86,7 +87,8 @@ class TestProviderRequirements:
             for name, section in config.items()
             if isinstance(section, dict) and "providers" in section
         }
-        # The adapters are checked in measurements and homeassistant, the database is no setup
+        # The adapters are checked in measurements, control and homeassistant, the database is
+        # no setup
         assert sections - {"adapter", "database"} == set(PROVIDER_REQUIREMENTS)
 
     def test_required_settings_exist(self, config):
@@ -465,6 +467,46 @@ class TestChecks:
         assert len(todo) == 1
         assert "state of charge is known" in todo[0]
 
+    def test_control(self, config):
+        set_value(config, "devices.batteries", {"battery1": {}})
+        set_value(config, "adapter.provider", ["HomeAssistant"])
+        assert check_control(config) == []
+
+        set_value(config, "adapter.provider", ["Control"])
+        set_value(config, "adapter.control.controllers", {})
+        assert "No device controller is configured" in check_control(config)[0]
+
+        # A key of a removed controller is left to do, the hint names the unfed SoC
+        set_value(config, "adapter.control.controllers", {"meter1": {}})
+        set_value(config, "adapter.control.grid_import_emr_data_keys", ["meter1:grid_import_kwh"])
+        set_value(config, "adapter.control.device_measurement_data_keys", {"x": "inverter1:soc"})
+        todo = check_control(config)
+        assert len(todo) == 1
+        assert "names inverter1:soc, but there is no device controller inverter1" in todo[0]
+        hints = config_readiness(config, default_location=DEFAULT_LOCATION, addon=False).hints
+        assert "battery1-soc-factor" in hints["control"][0]
+
+        # A state of charge Home Assistant maps needs no hint
+        set_value(config, "adapter.provider", ["Control", "HomeAssistant"])
+        set_value(
+            config,
+            "adapter.homeassistant.device_measurement_entity_ids",
+            {"battery1-soc-factor": "sensor.soc"},
+        )
+        hints = config_readiness(config, default_location=DEFAULT_LOCATION, addon=False).hints
+        assert hints["control"] == []
+
+        set_value(config, "adapter.provider", ["Control"])
+        set_value(config, "adapter.control.controllers", {"meter1": {}, "inverter1": {}})
+        set_value(
+            config,
+            "adapter.control.device_measurement_data_keys",
+            {"battery1-soc-factor": "inverter1:bat_soc_factor"},
+        )
+        assert check_control(config) == []
+        hints = config_readiness(config, default_location=DEFAULT_LOCATION, addon=False).hints
+        assert hints["control"] == []
+
     def test_homeassistant_not_selected(self, config):
         set_value(config, "devices.batteries", {"battery1": {}})
         for providers in (None, ["NodeRED"]):
@@ -704,6 +746,7 @@ class TestReadinessEndpoint:
             "load",
             "devices",
             "measurements",
+            "control",
             "homeassistant",
         }
         assert "still the default values" in body["areas"]["location"][0]

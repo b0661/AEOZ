@@ -213,7 +213,7 @@ class ConfigReadiness(PydanticBaseModel):
         json_schema_extra={
             "description": (
                 "What is still to do, by area (location, horizon, pv, weather, prices, load, "
-                "devices, measurements, homeassistant), one sentence each. An empty list "
+                "devices, control, measurements, homeassistant), one sentence each. An empty list "
                 "means the area is done."
             )
         }
@@ -718,6 +718,24 @@ def check_measurements(config: ConfigDict) -> list[str]:
     return []
 
 
+def _adapter_selected(config: ConfigDict, provider_id: str) -> bool:
+    """Whether the adapter with this provider id is selected in ``adapter.provider``."""
+    return provider_id in (config_value(config, "adapter.provider") or [])
+
+
+def _homeassistant_mapped_keys(config: ConfigDict) -> set[str]:
+    """Return the device measurement keys the Home Assistant adapter maps to an entity."""
+    entity_ids = config_value(config, "adapter.homeassistant.device_measurement_entity_ids")
+    entity_ids = entity_ids if isinstance(entity_ids, Mapping) else {}
+    registered = set(config_value(config, "devices.measurement_keys") or [])
+    # Legacy keys with underscores are mapped as the adapter does
+    return {
+        _resolve_measurement_key(key, registered)
+        for key, entity_id in entity_ids.items()
+        if entity_id
+    }
+
+
 def _resolve_measurement_key(key: str, registered: set[str]) -> str:
     """Resolve a legacy key with underscores to one registered device measurement key.
 
@@ -739,21 +757,12 @@ def check_homeassistant(config: ConfigDict, addon: bool) -> list[str]:
         config: The configuration as the AEOZ application reports it.
         addon: Whether the AEOZ application runs as a Home Assistant add-on.
     """
-    providers = config_value(config, "adapter.provider") or []
-    if "HomeAssistant" not in providers:
+    if not _adapter_selected(config, "HomeAssistant"):
         return []
 
     todo = _homeassistant_access(config, "adapter.homeassistant", addon)
 
-    entity_ids = config_value(config, "adapter.homeassistant.device_measurement_entity_ids")
-    entity_ids = entity_ids if isinstance(entity_ids, Mapping) else {}
-    registered = set(config_value(config, "devices.measurement_keys") or [])
-    # Legacy keys with underscores are mapped as the adapter does
-    mapped = {
-        _resolve_measurement_key(key, registered)
-        for key, entity_id in entity_ids.items()
-        if entity_id
-    }
+    mapped = _homeassistant_mapped_keys(config)
     for kind in ("batteries", "electric_vehicles"):
         for device_id in _device_ids(config, kind):
             key = f"{device_id}-soc-factor"
@@ -783,6 +792,101 @@ def check_homeassistant(config: ConfigDict, addon: bool) -> list[str]:
     return todo
 
 
+# Settings of the control adapter that name readings of the controllers ``<device_id>:<key>``
+CONTROL_DATA_KEY_LISTS = tuple(
+    f"adapter.control.{role}_emr_data_keys"
+    for role in ("load", "pv_production", "grid_import", "grid_export")
+)
+CONTROL_DEVICE_MEASUREMENTS = "adapter.control.device_measurement_data_keys"
+
+
+def _control_data_keys(config: ConfigDict) -> dict[str, list[str]]:
+    """Return the shared data keys the control adapter settings name, by setting."""
+    keys: dict[str, list[str]] = {}
+    for name in CONTROL_DATA_KEY_LISTS:
+        value = config_value(config, name)
+        keys[name] = [str(key) for key in value] if isinstance(value, list) else []
+    measurements = config_value(config, CONTROL_DEVICE_MEASUREMENTS)
+    keys[CONTROL_DEVICE_MEASUREMENTS] = (
+        [str(key) for key in measurements.values()] if isinstance(measurements, Mapping) else []
+    )
+    return keys
+
+
+def check_control(config: ConfigDict) -> list[str]:
+    """Report what is still to do for the control adapter.
+
+    Nothing is to do if the control adapter is not selected.
+
+    Args:
+        config: The configuration as the AEOZ application reports it.
+    """
+    if not _adapter_selected(config, "Control"):
+        return []
+    controllers = config_value(config, "adapter.control.controllers")
+    device_ids = set(controllers) if isinstance(controllers, Mapping) else set()
+    if not device_ids:
+        return [
+            ReadinessMessage(
+                N_(
+                    "No device controller is configured in adapter.control.controllers, so the "
+                    "control adapter has nothing to read or control."
+                )
+            )
+        ]
+    todo: list[str] = []
+    for name, keys in _control_data_keys(config).items():
+        for key in keys:
+            device_id = key.split(":", 1)[0]
+            if device_id not in device_ids:
+                todo.append(
+                    ReadinessMessage(
+                        N_(
+                            "{name} names {key}, but there is no device controller "
+                            "{device_id} in adapter.control.controllers."
+                        ),
+                        name=name,
+                        key=key,
+                        device_id=device_id,
+                    )
+                )
+    return todo
+
+
+def hint_control(config: ConfigDict) -> list[str]:
+    """Advise on the state of charge no controller feeds; it may come from another source.
+
+    A state of charge the Home Assistant adapter maps, if it is selected, needs no hint.
+
+    Args:
+        config: The configuration as the AEOZ application reports it.
+    """
+    if not _adapter_selected(config, "Control"):
+        return []
+    measurements = config_value(config, CONTROL_DEVICE_MEASUREMENTS)
+    fed_measurement_keys = set(measurements) if isinstance(measurements, Mapping) else set()
+    if _adapter_selected(config, "HomeAssistant"):
+        fed_measurement_keys |= _homeassistant_mapped_keys(config)
+    hints: list[str] = []
+    for kind in ("batteries", "electric_vehicles"):
+        for device_id in _device_ids(config, kind):
+            key = f"{device_id}-soc-factor"
+            if key not in fed_measurement_keys:
+                hints.append(
+                    ReadinessMessage(
+                        N_(
+                            "No device controller feeds the state of charge of {device_id} "
+                            "({key}); map it in {name} unless another adapter or your own "
+                            "system sends it."
+                        ),
+                        device_id=device_id,
+                        key=key,
+                        name=CONTROL_DEVICE_MEASUREMENTS,
+                    )
+                )
+    return hints
+
+
 def config_readiness(
     config: ConfigDict,
     *,
@@ -804,12 +908,14 @@ def config_readiness(
         "prices": lambda: check_prices(config),
         "load": lambda: check_load(config),
         "devices": lambda: check_devices(config),
+        "control": lambda: check_control(config),
         "measurements": lambda: check_measurements(config),
         "homeassistant": lambda: check_homeassistant(config, addon),
     }
     areas = {area: check() for area, check in checks.items()}
     hints: dict[str, list[str]] = {area: [] for area in areas}
     hints["prices"] = hint_prices(config)
+    hints["control"] = hint_control(config)
     return ConfigReadiness(
         ready=not any(areas.values()),
         areas=areas,

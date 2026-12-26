@@ -49,6 +49,7 @@ from aeoz.applications.aeozdash.pages.wizard.step import (
     todo_list,
 )
 from aeoz.applications.aeozdash.pages.wizard.steps import (
+    control,
     devices,
     finish,
     homeassistant,
@@ -75,6 +76,7 @@ WIZARD_STEPS.register(50, weather.STEP)
 WIZARD_STEPS.register(60, prices.STEP)
 WIZARD_STEPS.register(70, load.STEP)
 WIZARD_STEPS.register(80, devices.STEP)
+WIZARD_STEPS.register(85, control.STEP)
 WIZARD_STEPS.register(90, measurements.STEP)
 WIZARD_STEPS.register(100, homeassistant.STEP)
 WIZARD_STEPS.register(1000, finish.STEP)

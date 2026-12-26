@@ -105,6 +105,13 @@ class TestWizardSteps:
                 for value in choice.config_names:
                     assert value in available, f"Step {step.id}: unknown {value}."
 
+    def test_control_step_names_every_controller_type(self):
+        """A new controller type must not be missing from the Device control step."""
+        from aeoz.adapter.control import controller_types
+
+        for controller_type in controller_types():
+            assert f"`{controller_type}`" in WIZARD_STEPS.step("control").intro
+
     def test_checked_steps_are_the_readiness_areas(self, config):
         """Each checked step shows the area of the same id, and every area has a step."""
         fields = GeneralSettings.model_fields

@@ -18,7 +18,7 @@ It is a rework, not a merge. Every file of the pull request is read and placed b
 
 AEOZ renamed the parent project's package, paths, environment variables and defaults; the [AEOZ layout](#aeoz-layout) maps them.
 
-A **branch sync** ports the commits of a parent branch since an earlier port commit by commit. Read [BRANCH-SYNC.md](BRANCH-SYNC.md) before writing its task plan; the steps below apply per commit.
+A **branch sync** ports the commits of a parent branch since an earlier port commit by commit. Read [BRANCH-SYNC.md](BRANCH-SYNC.md) before writing its task plan; the steps below apply per commit, and the questions of step 5 go into its one [upfront round](BRANCH-SYNC.md#upfront-round).
 
 ## Application structure and porting strategy
 

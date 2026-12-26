@@ -57,7 +57,8 @@ SKIPPED_PATHS: tuple[str, ...] = (
 # The AEOZdash module of a module of parent EOSdash (``server/dash/<module>.py``), dotted below
 # ``aeoz.applications.aeozdash``: its pages in ``pages/``, its components in ``components/`` and
 # the configuration edit card in ``components/configcard/`` (ADR 0024); ``bokeh`` became
-# ``components.plot`` (ADR 0026). Other modules keep the package root and their name.
+# ``components.plot`` (ADR 0026), the wizard the package ``pages.wizard`` with its page in
+# ``page`` and one module per step (ADR 0028). Other modules keep the package root and their name.
 AEOZDASH_MODULES: dict[str, str] = {
     **{
         module: f"pages.{module}"
@@ -69,9 +70,9 @@ AEOZDASH_MODULES: dict[str, str] = {
             "plan",
             "prediction",
             "profile",
-            "wizard",
         )
     },
+    "wizard": "pages.wizard.page",
     **{module: f"components.{module}" for module in ("footer", "markdown", "runlog", "theme")},
     "bokeh": "components.plot",
     **{

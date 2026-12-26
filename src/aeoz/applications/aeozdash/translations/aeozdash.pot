@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2026-12-26 04:14+0000\n"
-"PO-Revision-Date: 2026-12-26 04:14+0000\n"
+"POT-Creation-Date: 2026-12-26 12:51+0000\n"
+"PO-Revision-Date: 2026-12-26 12:51+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
@@ -493,7 +493,8 @@ msgstr ""
 msgid "Input"
 msgstr ""
 
-#: aeoz/applications/aeozdash/components/runlog.py aeoz/applications/aeozdash/pages/wizard.py
+#: aeoz/applications/aeozdash/components/runlog.py aeoz/applications/aeozdash/pages/wizard/page.py
+#: aeoz/applications/aeozdash/pages/wizard/steps/finish.py
 msgid "Status"
 msgstr ""
 
@@ -573,7 +574,7 @@ msgid "Stages"
 msgstr ""
 
 #: aeoz/applications/aeozdash/components/runlog.py aeoz/applications/aeozdash/pages/adminrunlogs.py
-#: aeoz/applications/aeozdash/pages/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard/steps/start.py
 msgid "Start"
 msgstr ""
 
@@ -1561,7 +1562,7 @@ msgstr ""
 msgid "Instruction"
 msgstr ""
 
-#: aeoz/applications/aeozdash/pages/plan.py aeoz/applications/aeozdash/pages/wizard.py
+#: aeoz/applications/aeozdash/pages/plan.py aeoz/applications/aeozdash/pages/wizard/steps/devices.py
 msgid "Devices"
 msgstr ""
 
@@ -2292,223 +2293,37 @@ msgstr ""
 msgid "No {label} profiles available."
 msgstr ""
 
-#: aeoz/applications/aeozdash/pages/wizard.py
-msgid ""
-"\n"
-"This assistant takes you through the settings the EOS needs before it can predict and optimize.\n"
-"\n"
-"Each step explains a few settings, gives an example and shows the configuration cards of\n"
-"these settings. The cards are the same as on the **Config** page:\n"
-"\n"
-"- Click a card to open it. It shows the description, the type and the default of the setting.\n"
-"- Type the new value into the **update** field and press Enter, or choose a value and press\n"
-"  **Set**. The AEOZ application checks the value; if it rejects it, the card shows why.\n"
-"- The AEOZ application uses a new value right away. By default it also saves it to the\n"
-"  configuration file within a minute, so it survives a restart. If you switched the automatic\n"
-"  saving off, save the configuration in the last step.\n"
-"\n"
-"Above the explanation you see all steps. A check mark means the EOS has what it needs from that\n"
-"step, a warning sign means something is left to do. You can leave the assistant at any time\n"
-"and come back later: it reads the state from the EOS configuration.\n"
-"\n"
-"If the EOS is already configured, save a copy of the configuration on the **Admin** page before\n"
-"you change it.\n"
+#: aeoz/applications/aeozdash/pages/wizard/page.py
+msgid "Back"
 msgstr ""
 
-#: aeoz/applications/aeozdash/pages/wizard.py
-msgid "Location"
+#: aeoz/applications/aeozdash/pages/wizard/page.py
+msgid "Next"
 msgstr ""
 
-#: aeoz/applications/aeozdash/pages/wizard.py
-msgid ""
-"\n"
-"The EOS needs to know where your home is. The weather forecast and the PV forecast are made for\n"
-"this location, and the EOS looks up your **time zone** from it. All times in the predictions and\n"
-"in the plan are local times of this time zone.\n"
-"\n"
-"- `general.latitude` - decimal degrees, north is positive.\n"
-"- `general.longitude` - decimal degrees, east is positive.\n"
-"- `general.timezone_override` - only needed if the time zone the EOS looks up is not the one you\n"
-"  want. Leave it at `null` otherwise.\n"
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/wizard.py
-msgid ""
-"\n"
-"A house in Munich: latitude `48.137`, longitude `11.575`. The EOS looks up the time zone\n"
-"`Europe/Berlin`. Three decimal places are precise enough (about 100 m).\n"
-"\n"
-"To set the time zone yourself use an IANA name such as `Europe/Vienna`.\n"
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/wizard.py
-msgid "Horizons and energy management"
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/wizard.py
-msgid ""
-"\n"
-"Two horizons decide how far the EOS looks ahead, and the energy management decides whether and\n"
-"how often the EOS works on its own.\n"
-"\n"
-"- `prediction.hours` - how many hours into the future the EOS predicts PV yield, load and prices."
-"\n"
-"- `optimization.<algorithm>.horizon_hours` - how many hours the plan covers. The predictions\n"
-"  must cover at least this horizon, otherwise the optimization fails.\n"
-"- `ems.mode` - what the energy management does in each run: `DISABLED` nothing,\n"
-"  `PREDICTION` updates the predictions, `OPTIMIZATION` updates the predictions and\n"
-"  calculates a new plan. Outside of Home Assistant the default is `DISABLED`, so EOS stays\n"
-"  idle until you change it.\n"
-"- `ems.interval` - seconds between two energy management runs.\n"
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/wizard.py
-msgid ""
-"\n"
-"A common setup: `prediction.hours` = `48`, `horizon_hours` = `24`, `ems.mode` =\n"
-"`OPTIMIZATION` and `ems.interval` = `300`. EOS then predicts two days ahead and calculates\n"
-"a plan for the next 24 hours every five minutes.\n"
-"\n"
-"Use `PREDICTION` while you are still setting up the forecasts and want to look at them on the\n"
-"**Prediction** page before EOS optimizes.\n"
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/wizard.py
-msgid "PV system"
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard/page.py
 #, python-brace-format
-msgid ""
-"\n"
-"The EOS predicts the yield of your PV system. Select who makes the forecast with\n"
-"`pvforecast.provider`; the settings the selected provider needs appear below it.\n"
-"\n"
-"- `PVForecastAkkudoktor`, `PVForecastAdaptiveAkkudoktor`, `PVForecastForecastSolar` and\n"
-"  `PVForecastPVLib` calculate the forecast from your location and the **planes** of your PV\n"
-"  system. A plane is a group of modules with the same orientation, e.g. one side of the roof.\n"
-"- `PVForecastSolcast`, `PVForecastPVNode`, `PVForecastVrm` and `PVForecastHomeAssistant` take\n"
-"  the forecast from a service or system that already knows your PV system. They need the\n"
-"  access data of that service.\n"
-"- `PVForecastImport` takes a forecast you provide as a file or as JSON.\n"
-"\n"
-"The most important settings of a plane:\n"
-"\n"
-"- `peakpower` - nominal power of the modules of the plane in kW. **Peak power from modules**\n"
-"  below the planes calculates it from the number of modules and the Wp of one module.\n"
-"  `PVForecastPVLib` does not use it: there, set `module_model`, `modules_per_string` and\n"
-"  `strings_per_inverter` instead.\n"
-"- `surface_azimuth` - orientation, clockwise from north: north = 0, east = 90, south = 180,\n"
-"  west = 270.\n"
-"- `surface_tilt` - tilt from the horizontal in degrees: 0 is flat, 90 is vertical.\n"
-"- `inverter_paco` - AC power rating of the inverter in W.\n"
-"\n"
-"If you have no PV system, EOS needs a forecast of zeros: select `PVForecastImport` and set\n"
-"`pvforecast.pvforecastimport.import_json` to `{\"pvforecast_ac_power\": [0, 0, 0]}`, with a zero\n"
-"for every hour of `prediction.hours`. EOS also needs an inverter in the step **Devices** to plan\n"
-"the energy flows of the grid.\n"
+msgid "Step {step} of {total}: {title}"
 msgstr ""
 
-#: aeoz/applications/aeozdash/pages/wizard.py
-msgid ""
-"\n"
-"A south-facing roof with 8 kWp, 30° tilt and an 8 kW inverter: select\n"
-"`PVForecastAkkudoktor`, open `pvforecast.planes`, add a plane and set `peakpower` = `8`,\n"
-"`surface_azimuth` = `180`, `surface_tilt` = `30` and `inverter_paco` = `8000`.\n"
-"\n"
-"An east/west roof is two planes, one with `surface_azimuth` = `90` and one with `270`, each\n"
-"with the peak power of its side.\n"
+#: aeoz/applications/aeozdash/pages/wizard/page.py
+#, python-brace-format
+msgid "Can not read the configuration from '{host}'"
 msgstr ""
 
-#: aeoz/applications/aeozdash/pages/wizard.py
-msgid "Weather"
+#: aeoz/applications/aeozdash/pages/wizard/page.py
+msgid "Example"
 msgstr ""
 
-#: aeoz/applications/aeozdash/pages/wizard.py
-msgid ""
-"\n"
-"The weather forecast gives the EOS the outside temperature, the irradiance and the cloud cover\n"
-"at your location. You see it on the **Prediction** page, and `PVForecastPVLib` calculates\n"
-"the PV forecast from it.\n"
-"\n"
-"Select the service with `weather.provider`: `BrightSky`, `ClearOutside` or `OpenMeteo`\n"
-"retrieve the forecast for your location, `WeatherImport` takes a forecast you provide.\n"
+#: aeoz/applications/aeozdash/pages/wizard/step.py
+msgid "Can not read from EOS what is still to do."
 msgstr ""
 
-#: aeoz/applications/aeozdash/pages/wizard.py
-msgid ""
-"\n"
-"To use Open-Meteo, select `OpenMeteo` from the list and press **Set**. It uses the\n"
-"location from the **Location** step.\n"
+#: aeoz/applications/aeozdash/pages/wizard/step.py
+msgid "Nothing left to do in this step."
 msgstr ""
 
-#: aeoz/applications/aeozdash/pages/wizard.py
-msgid "Prices and fees"
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/wizard.py
-msgid ""
-"\n"
-"The EOS optimizes costs, so it needs to know what electricity from the grid costs and what you\n"
-"get for the energy you feed in. Three predictions work together:\n"
-"\n"
-"- `elecprice.provider` - the electricity price. The market price providers\n"
-"  (`ElecPriceAkkudoktor`, `ElecPriceEnergyCharts`, `ElecPriceResidualLoad`,\n"
-"  `ElecPriceSMARD`) deliver the raw market price **without** fees. `ElecPriceTibber`\n"
-"  delivers your Tibber price, which already includes taxes and grid fees.\n"
-"  `ElecPriceResidualLoad` is for the bidding zone `DE-LU`: day-ahead prices from SMARD and\n"
-"  Energy-Charts, plus a residual-load model for the days after the published ones (D+2 to D+5).\n"
-"  `ElecPriceFixed` uses prices you set for time windows of the day.\n"
-"- `elecfee.provider` - what is added to the raw price. With `ElecFeeFixed` you set a fee per\n"
-"  kWh (grid fee, levies, the margin of your supplier) and a surcharge in percent (VAT). The\n"
-"  price EOS uses is `(raw price + fee per kWh) * (100 + percent) / 100`.\n"
-"- `feedintariff.provider` - what you get per kWh fed into the grid. `FeedInTariffFixed` uses\n"
-"  the tariff you set; the other providers use market prices, for direct marketing.\n"
-"\n"
-"Prices and fees are amounts of your currency per kWh, e.g. `0.30` for 30 ct/kWh.\n"
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/wizard.py
-msgid ""
-"\n"
-"A dynamic tariff in Germany: `elecprice.provider` = `ElecPriceEnergyCharts` with bidding zone\n"
-"`DE-LU`, `elecfee.provider` = `ElecFeeFixed` with `consumption_amt_kwh` = `0.15` (all fees\n"
-"per kWh without VAT) and `consumption_percent_amt` = `19` (VAT), each in one time window\n"
-"that covers the whole day.\n"
-"\n"
-"A fixed tariff of 32 ct/kWh including everything: `elecprice.provider` = `ElecPriceFixed`\n"
-"with one time window of `0.32`, and no `elecfee.provider`.\n"
-"\n"
-"A fixed feed-in tariff of 7.86 ct/kWh: `feedintariff.provider` = `FeedInTariffFixed` with one\n"
-"time window of `0.0786`.\n"
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/wizard.py
-msgid "Load"
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/wizard.py
-msgid ""
-"\n"
-"The EOS needs a forecast of the electricity your household consumes. Select it with\n"
-"`load.provider`:\n"
-"\n"
-"- `LoadAkkudoktor` - a generic load profile, scaled to your yearly consumption.\n"
-"- `LoadAkkudoktorAdjusted` - the same profile, refined with your measured consumption. It\n"
-"  needs load measurements, see the **Measurements** step.\n"
-"- `LoadVrm` - the forecast of the Victron Remote Management (VRM) portal.\n"
-"- `LoadImport` - a forecast you provide as a file or as JSON.\n"
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/wizard.py
-msgid ""
-"\n"
-"A household that consumes 4500 kWh per year: `load.provider` = `LoadAkkudoktor` and\n"
-"`load.loadakkudoktor.loadakkudoktor_year_energy_kwh` = `4500`. You find the yearly\n"
-"consumption on your electricity bill.\n"
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard/steps/devices.py
 msgid ""
 "\n"
 "Tell the EOS which devices it plans for. Each kind of device has its own card; open it to add a\n"
@@ -2540,7 +2355,7 @@ msgid ""
 "the state of charge EOS may use.\n"
 msgstr ""
 
-#: aeoz/applications/aeozdash/pages/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard/steps/devices.py
 #, python-brace-format
 msgid ""
 "\n"
@@ -2566,51 +2381,46 @@ msgid ""
 "`time_windows` = `{\"windows\": [{\"start_time\": \"10:00\", \"duration\": \"6 hours\"}]}`.\n"
 msgstr ""
 
-#: aeoz/applications/aeozdash/pages/wizard.py
-msgid "Measurements"
+#: aeoz/applications/aeozdash/pages/wizard/steps/finish.py
+#, python-brace-format
+msgid "Can not save the configuration on '{host}'"
 msgstr ""
 
-#: aeoz/applications/aeozdash/pages/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard/steps/finish.py
+#, python-brace-format
+msgid "Saved the configuration to '{path}' on '{host}'."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/finish.py
+msgid "Save configuration"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/finish.py
+msgid "Finish"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/finish.py
 msgid ""
 "\n"
-"To plan a battery or an electric vehicle the EOS must know its **current state of charge**. The\n"
-"measurement is named `<device_id>-soc-factor` and is a factor from `0.0` (empty) to `1.0`\n"
-"(full) - not a percentage. It must be fresh: the GENETIC and OHMRAKEL42 optimizations do not\n"
-"use a state of charge older than `optimization.<algorithm>.measurement_max_age_seconds` and\n"
-"then assume an **empty** battery (0 %).\n"
+"Below is what the steps of this assistant found. Go back to a step to complete it.\n"
 "\n"
-"There are two ways to get measurements into the EOS:\n"
+"The AEOZ application saves changes of the configuration to the configuration file on its own if\n"
+"`general.config_save_mode` is `AUTOMATIC`, which is the default. With `MANUAL` your settings\n"
+"are lost when the AEOZ application restarts unless you save them. **Save configuration** writes "
+"the\n"
+"configuration file right now in both modes.\n"
 "\n"
-"- An adapter, selected with `adapter.provider`. With `HomeAssistant` EOS reads the\n"
-"  measurements from Home Assistant entities before each energy management run and writes\n"
-"  its instructions back to Home Assistant - this needs the AEOZ application to run as a Home\n"
-"  Assistant add-on, the next step explains it. With `NodeRED` EOS sends its instructions to a\n"
-"  Node-RED flow; the measurements still have to come from your flow.\n"
-"- Your own system sends each value to the AEOZ application with `PUT /v1/measurement/value`.\n"
+"All other settings of the EOS are on the **Config** page.\n"
 "\n"
-"Energy meter readings are optional. They are meter readings in kWh that only count up, not\n"
-"the current power. With `LoadAkkudoktorAdjusted` the EOS uses the load meter readings to adapt\n"
-"the load forecast to your household; list their measurement keys in\n"
-"`measurement.load_emr_keys`. The Home Assistant adapter does this on its own for the\n"
-"entities it reads; the readings of a device controller are picked in\n"
-"`adapter.control.load_emr_data_keys`.\n"
+"Then look at the **Prediction** page to check the forecasts and at the **Plan** page for the\n"
+"result of the optimization.\n"
 msgstr ""
 
-#: aeoz/applications/aeozdash/pages/wizard.py
-msgid ""
-"\n"
-"Your own system, e.g. a Node-RED flow or a script, at least every five minutes:\n"
-"`PUT /v1/measurement/value?datetime=2026-01-31T12:00:00&key=battery1-soc-factor&value=0.55`\n"
-"\n"
-"Home Assistant: select `HomeAssistant` in `adapter.provider` and continue with the next\n"
-"step.\n"
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard/steps/homeassistant.py
 msgid "Home Assistant"
 msgstr ""
 
-#: aeoz/applications/aeozdash/pages/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard/steps/homeassistant.py
 msgid ""
 "\n"
 "Skip this step if you do not use Home Assistant.\n"
@@ -2662,7 +2472,7 @@ msgid ""
 "sensors.\n"
 msgstr ""
 
-#: aeoz/applications/aeozdash/pages/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard/steps/homeassistant.py
 #, python-brace-format, python-format
 msgid ""
 "\n"
@@ -2774,184 +2584,375 @@ msgid ""
 "send new instructions, e.g. because it is stopped.\n"
 msgstr ""
 
-#: aeoz/applications/aeozdash/pages/wizard.py
-msgid "Finish"
+#: aeoz/applications/aeozdash/pages/wizard/steps/horizon.py
+msgid "Horizons and energy management"
 msgstr ""
 
-#: aeoz/applications/aeozdash/pages/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard/steps/horizon.py
 msgid ""
 "\n"
-"Below is what the steps of this assistant found. Go back to a step to complete it.\n"
+"Two horizons decide how far the EOS looks ahead, and the energy management decides whether and\n"
+"how often the EOS works on its own.\n"
 "\n"
-"The AEOZ application saves changes of the configuration to the configuration file on its own if\n"
-"`general.config_save_mode` is `AUTOMATIC`, which is the default. With `MANUAL` your settings\n"
-"are lost when the AEOZ application restarts unless you save them. **Save configuration** writes "
-"the\n"
-"configuration file right now in both modes.\n"
+"- `prediction.hours` - how many hours into the future the EOS predicts PV yield, load and prices."
 "\n"
-"All other settings of the EOS are on the **Config** page.\n"
-"\n"
-"Then look at the **Prediction** page to check the forecasts and at the **Plan** page for the\n"
-"result of the optimization.\n"
+"- `optimization.<algorithm>.horizon_hours` - how many hours the plan covers. The predictions\n"
+"  must cover at least this horizon, otherwise the optimization fails.\n"
+"- `ems.mode` - what the energy management does in each run: `DISABLED` nothing,\n"
+"  `PREDICTION` updates the predictions, `OPTIMIZATION` updates the predictions and\n"
+"  calculates a new plan. Outside of Home Assistant the default is `DISABLED`, so EOS stays\n"
+"  idle until you change it.\n"
+"- `ems.interval` - seconds between two energy management runs.\n"
 msgstr ""
 
-#: aeoz/applications/aeozdash/pages/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard/steps/horizon.py
+msgid ""
+"\n"
+"A common setup: `prediction.hours` = `48`, `horizon_hours` = `24`, `ems.mode` =\n"
+"`OPTIMIZATION` and `ems.interval` = `300`. EOS then predicts two days ahead and calculates\n"
+"a plan for the next 24 hours every five minutes.\n"
+"\n"
+"Use `PREDICTION` while you are still setting up the forecasts and want to look at them on the\n"
+"**Prediction** page before EOS optimizes.\n"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/load.py
+msgid "Load"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/load.py
+msgid ""
+"\n"
+"The EOS needs a forecast of the electricity your household consumes. Select it with\n"
+"`load.provider`:\n"
+"\n"
+"- `LoadAkkudoktor` - a generic load profile, scaled to your yearly consumption.\n"
+"- `LoadAkkudoktorAdjusted` - the same profile, refined with your measured consumption. It\n"
+"  needs load measurements, see the **Measurements** step.\n"
+"- `LoadVrm` - the forecast of the Victron Remote Management (VRM) portal.\n"
+"- `LoadImport` - a forecast you provide as a file or as JSON.\n"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/load.py
+msgid ""
+"\n"
+"A household that consumes 4500 kWh per year: `load.provider` = `LoadAkkudoktor` and\n"
+"`load.loadakkudoktor.loadakkudoktor_year_energy_kwh` = `4500`. You find the yearly\n"
+"consumption on your electricity bill.\n"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/location.py
+msgid "Enter a place or postal code with 2 to 120 characters, or try again."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/location.py
+msgid "Location search is unavailable. Try again or enter coordinates manually."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/location.py
+msgid "No places found. Try another search or enter coordinates manually."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/location.py
+msgid "Could not confirm the location update. Check the displayed coordinates before trying again."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/location.py
+msgid "Location applied. You can adjust the coordinates below."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/location.py
+msgid "Use this location"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/location.py
+msgid "Set up access in the Home Assistant step or enter coordinates manually."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/location.py
+msgid "Latitude"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/location.py
+msgid "Longitude"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/location.py
+msgid "Dismiss"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/location.py
+msgid "Could not read the Home Assistant location. Try again or enter coordinates manually."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/location.py
+msgid "Search for a town or postal code. The search term is sent to Open-Meteo."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/location.py
+msgid "Town or postal code"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/location.py
+msgid "Search"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/location.py
+msgid "Location data: GeoNames via Open-Meteo (CC BY 4.0)."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/location.py
+msgid "Preview location from Home Assistant"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/location.py
+msgid "Find location"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/location.py
+msgid "Location"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/location.py
+msgid ""
+"\n"
+"The EOS needs to know where your home is. The weather forecast and the PV forecast are made for\n"
+"this location, and the EOS looks up your **time zone** from it. All times in the predictions and\n"
+"in the plan are local times of this time zone.\n"
+"\n"
+"- `general.latitude` - decimal degrees, north is positive.\n"
+"- `general.longitude` - decimal degrees, east is positive.\n"
+"- `general.timezone_override` - only needed if the time zone the EOS looks up is not the one you\n"
+"  want. Leave it at `null` otherwise.\n"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/location.py
+msgid ""
+"\n"
+"A house in Munich: latitude `48.137`, longitude `11.575`. The EOS looks up the time zone\n"
+"`Europe/Berlin`. Three decimal places are precise enough (about 100 m).\n"
+"\n"
+"To set the time zone yourself use an IANA name such as `Europe/Vienna`.\n"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/measurements.py
+msgid "Measurements"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/measurements.py
+msgid ""
+"\n"
+"To plan a battery or an electric vehicle the EOS must know its **current state of charge**. The\n"
+"measurement is named `<device_id>-soc-factor` and is a factor from `0.0` (empty) to `1.0`\n"
+"(full) - not a percentage. It must be fresh: the GENETIC and OHMRAKEL42 optimizations do not\n"
+"use a state of charge older than `optimization.<algorithm>.measurement_max_age_seconds` and\n"
+"then assume an **empty** battery (0 %).\n"
+"\n"
+"There are two ways to get measurements into the EOS:\n"
+"\n"
+"- An adapter, selected with `adapter.provider`. With `HomeAssistant` EOS reads the\n"
+"  measurements from Home Assistant entities before each energy management run and writes\n"
+"  its instructions back to Home Assistant - this needs the AEOZ application to run as a Home\n"
+"  Assistant add-on, the next step explains it. With `NodeRED` EOS sends its instructions to a\n"
+"  Node-RED flow; the measurements still have to come from your flow.\n"
+"- Your own system sends each value to the AEOZ application with `PUT /v1/measurement/value`.\n"
+"\n"
+"Energy meter readings are optional. They are meter readings in kWh that only count up, not\n"
+"the current power. With `LoadAkkudoktorAdjusted` the EOS uses the load meter readings to adapt\n"
+"the load forecast to your household; list their measurement keys in\n"
+"`measurement.load_emr_keys`. The Home Assistant adapter does this on its own for the\n"
+"entities it reads; the readings of a device controller are picked in\n"
+"`adapter.control.load_emr_data_keys`.\n"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/measurements.py
+msgid ""
+"\n"
+"Your own system, e.g. a Node-RED flow or a script, at least every five minutes:\n"
+"`PUT /v1/measurement/value?datetime=2026-01-31T12:00:00&key=battery1-soc-factor&value=0.55`\n"
+"\n"
+"Home Assistant: select `HomeAssistant` in `adapter.provider` and continue with the next\n"
+"step.\n"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/prices.py
+msgid "Prices and fees"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/prices.py
+msgid ""
+"\n"
+"The EOS optimizes costs, so it needs to know what electricity from the grid costs and what you\n"
+"get for the energy you feed in. Three predictions work together:\n"
+"\n"
+"- `elecprice.provider` - the electricity price. The market price providers\n"
+"  (`ElecPriceAkkudoktor`, `ElecPriceEnergyCharts`, `ElecPriceResidualLoad`,\n"
+"  `ElecPriceSMARD`) deliver the raw market price **without** fees. `ElecPriceTibber`\n"
+"  delivers your Tibber price, which already includes taxes and grid fees.\n"
+"  `ElecPriceResidualLoad` is for the bidding zone `DE-LU`: day-ahead prices from SMARD and\n"
+"  Energy-Charts, plus a residual-load model for the days after the published ones (D+2 to D+5).\n"
+"  `ElecPriceFixed` uses prices you set for time windows of the day.\n"
+"- `elecfee.provider` - what is added to the raw price. With `ElecFeeFixed` you set a fee per\n"
+"  kWh (grid fee, levies, the margin of your supplier) and a surcharge in percent (VAT). The\n"
+"  price EOS uses is `(raw price + fee per kWh) * (100 + percent) / 100`.\n"
+"- `feedintariff.provider` - what you get per kWh fed into the grid. `FeedInTariffFixed` uses\n"
+"  the tariff you set; the other providers use market prices, for direct marketing.\n"
+"\n"
+"Prices and fees are amounts of your currency per kWh, e.g. `0.30` for 30 ct/kWh.\n"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/prices.py
+msgid ""
+"\n"
+"A dynamic tariff in Germany: `elecprice.provider` = `ElecPriceEnergyCharts` with bidding zone\n"
+"`DE-LU`, `elecfee.provider` = `ElecFeeFixed` with `consumption_amt_kwh` = `0.15` (all fees\n"
+"per kWh without VAT) and `consumption_percent_amt` = `19` (VAT), each in one time window\n"
+"that covers the whole day.\n"
+"\n"
+"A fixed tariff of 32 ct/kWh including everything: `elecprice.provider` = `ElecPriceFixed`\n"
+"with one time window of `0.32`, and no `elecfee.provider`.\n"
+"\n"
+"A fixed feed-in tariff of 7.86 ct/kWh: `feedintariff.provider` = `FeedInTariffFixed` with one\n"
+"time window of `0.0786`.\n"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "Enter the number of modules and the Wp of one module."
 msgstr ""
 
-#: aeoz/applications/aeozdash/pages/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "The number of modules must be at least 1 and the Wp of one module between 0 and 2000."
 msgstr ""
 
-#: aeoz/applications/aeozdash/pages/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "Select a plane."
 msgstr ""
 
-#: aeoz/applications/aeozdash/pages/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 #, python-brace-format
 msgid "Set {key} to {value} kW."
 msgstr ""
 
-#: aeoz/applications/aeozdash/pages/wizard.py
-#, python-brace-format
-msgid "Can not save the configuration on '{host}'"
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/wizard.py
-#, python-brace-format
-msgid "Saved the configuration to '{path}' on '{host}'."
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/wizard.py
-msgid "Enter a place or postal code with 2 to 120 characters, or try again."
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/wizard.py
-msgid "Location search is unavailable. Try again or enter coordinates manually."
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/wizard.py
-msgid "No places found. Try another search or enter coordinates manually."
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/wizard.py
-msgid "Could not confirm the location update. Check the displayed coordinates before trying again."
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/wizard.py
-msgid "Location applied. You can adjust the coordinates below."
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/wizard.py
-msgid "Use this location"
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/wizard.py
-msgid "Set up access in the Home Assistant step or enter coordinates manually."
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/wizard.py
-msgid "Latitude"
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/wizard.py
-msgid "Longitude"
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/wizard.py
-msgid "Dismiss"
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/wizard.py
-msgid "Could not read the Home Assistant location. Try again or enter coordinates manually."
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/wizard.py
-msgid "Search for a town or postal code. The search term is sent to Open-Meteo."
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/wizard.py
-msgid "Town or postal code"
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/wizard.py
-msgid "Search"
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/wizard.py
-msgid "Location data: GeoNames via Open-Meteo (CC BY 4.0)."
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/wizard.py
-msgid "Preview location from Home Assistant"
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/wizard.py
-msgid "Find location"
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/wizard.py
-msgid "Can not read from EOS what is still to do."
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/wizard.py
-msgid "Nothing left to do in this step."
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "Add a plane in pvforecast.planes first, then come back to calculate its peak power."
 msgstr ""
 
-#: aeoz/applications/aeozdash/pages/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "Peak power from modules"
 msgstr ""
 
-#: aeoz/applications/aeozdash/pages/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "plane"
 msgstr ""
 
-#: aeoz/applications/aeozdash/pages/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid ""
 "Enter the number of modules of a plane and the peak power of one module (Wp, on the module label "
 "or data sheet). The assistant sets the peakpower of the plane."
 msgstr ""
 
-#: aeoz/applications/aeozdash/pages/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "Modules"
 msgstr ""
 
-#: aeoz/applications/aeozdash/pages/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "Wp per module"
 msgstr ""
 
-#: aeoz/applications/aeozdash/pages/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "Set peakpower"
 msgstr ""
 
-#: aeoz/applications/aeozdash/pages/wizard.py
-msgid "Back"
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "PV system"
 msgstr ""
 
-#: aeoz/applications/aeozdash/pages/wizard.py
-msgid "Next"
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/wizard.py
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 #, python-brace-format
-msgid "Step {step} of {total}: {title}"
+msgid ""
+"\n"
+"The EOS predicts the yield of your PV system. Select who makes the forecast with\n"
+"`pvforecast.provider`; the settings the selected provider needs appear below it.\n"
+"\n"
+"- `PVForecastAkkudoktor`, `PVForecastAdaptiveAkkudoktor`, `PVForecastForecastSolar` and\n"
+"  `PVForecastPVLib` calculate the forecast from your location and the **planes** of your PV\n"
+"  system. A plane is a group of modules with the same orientation, e.g. one side of the roof.\n"
+"- `PVForecastSolcast`, `PVForecastPVNode`, `PVForecastVrm` and `PVForecastHomeAssistant` take\n"
+"  the forecast from a service or system that already knows your PV system. They need the\n"
+"  access data of that service.\n"
+"- `PVForecastImport` takes a forecast you provide as a file or as JSON.\n"
+"\n"
+"The most important settings of a plane:\n"
+"\n"
+"- `peakpower` - nominal power of the modules of the plane in kW. **Peak power from modules**\n"
+"  below the planes calculates it from the number of modules and the Wp of one module.\n"
+"  `PVForecastPVLib` does not use it: there, set `module_model`, `modules_per_string` and\n"
+"  `strings_per_inverter` instead.\n"
+"- `surface_azimuth` - orientation, clockwise from north: north = 0, east = 90, south = 180,\n"
+"  west = 270.\n"
+"- `surface_tilt` - tilt from the horizontal in degrees: 0 is flat, 90 is vertical.\n"
+"- `inverter_paco` - AC power rating of the inverter in W.\n"
+"\n"
+"If you have no PV system, EOS needs a forecast of zeros: select `PVForecastImport` and set\n"
+"`pvforecast.pvforecastimport.import_json` to `{\"pvforecast_ac_power\": [0, 0, 0]}`, with a zero\n"
+"for every hour of `prediction.hours`. EOS also needs an inverter in the step **Devices** to plan\n"
+"the energy flows of the grid.\n"
 msgstr ""
 
-#: aeoz/applications/aeozdash/pages/wizard.py
-#, python-brace-format
-msgid "Can not read the configuration from '{host}'"
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid ""
+"\n"
+"A south-facing roof with 8 kWp, 30° tilt and an 8 kW inverter: select\n"
+"`PVForecastAkkudoktor`, open `pvforecast.planes`, add a plane and set `peakpower` = `8`,\n"
+"`surface_azimuth` = `180`, `surface_tilt` = `30` and `inverter_paco` = `8000`.\n"
+"\n"
+"An east/west roof is two planes, one with `surface_azimuth` = `90` and one with `270`, each\n"
+"with the peak power of its side.\n"
 msgstr ""
 
-#: aeoz/applications/aeozdash/pages/wizard.py
-msgid "Example"
+#: aeoz/applications/aeozdash/pages/wizard/steps/start.py
+msgid ""
+"\n"
+"This assistant takes you through the settings the EOS needs before it can predict and optimize.\n"
+"\n"
+"Each step explains a few settings, gives an example and shows the configuration cards of\n"
+"these settings. The cards are the same as on the **Config** page:\n"
+"\n"
+"- Click a card to open it. It shows the description, the type and the default of the setting.\n"
+"- Type the new value into the **update** field and press Enter, or choose a value and press\n"
+"  **Set**. The AEOZ application checks the value; if it rejects it, the card shows why.\n"
+"- The AEOZ application uses a new value right away. By default it also saves it to the\n"
+"  configuration file within a minute, so it survives a restart. If you switched the automatic\n"
+"  saving off, save the configuration in the last step.\n"
+"\n"
+"Above the explanation you see all steps. A check mark means the EOS has what it needs from that\n"
+"step, a warning sign means something is left to do. You can leave the assistant at any time\n"
+"and come back later: it reads the state from the EOS configuration.\n"
+"\n"
+"If the EOS is already configured, save a copy of the configuration on the **Admin** page before\n"
+"you change it.\n"
 msgstr ""
 
-#: aeoz/applications/aeozdash/pages/wizard.py
-msgid "Save configuration"
+#: aeoz/applications/aeozdash/pages/wizard/steps/weather.py
+msgid "Weather"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/weather.py
+msgid ""
+"\n"
+"The weather forecast gives the EOS the outside temperature, the irradiance and the cloud cover\n"
+"at your location. You see it on the **Prediction** page, and `PVForecastPVLib` calculates\n"
+"the PV forecast from it.\n"
+"\n"
+"Select the service with `weather.provider`: `BrightSky`, `ClearOutside` or `OpenMeteo`\n"
+"retrieve the forecast for your location, `WeatherImport` takes a forecast you provide.\n"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/weather.py
+msgid ""
+"\n"
+"To use Open-Meteo, select `OpenMeteo` from the list and press **Set**. It uses the\n"
+"location from the **Location** step.\n"
 msgstr ""
 
 #: aeoz/applications/aeozdash/translationcoverage.py

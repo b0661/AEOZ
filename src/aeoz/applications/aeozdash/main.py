@@ -84,7 +84,7 @@ from aeoz.applications.aeozdash.pages.control import (
 from aeoz.applications.aeozdash.pages.plan import Plan
 from aeoz.applications.aeozdash.pages.prediction import Prediction
 from aeoz.applications.aeozdash.pages.profile import Profile
-from aeoz.applications.aeozdash.pages.wizard import Wizard
+from aeoz.applications.aeozdash.pages.wizard.page import Wizard
 from aeoz.applications.aeozdash.translation import (
     COOKIE_MAX_AGE,
     COOKIE_NAME,

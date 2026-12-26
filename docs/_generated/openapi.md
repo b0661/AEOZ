@@ -1221,7 +1221,8 @@ Fastapi Energy Management Run Logs Get
 List the saved run logs, newest first.
 
 The run log of a run that failed, was aborted or had an error is saved in the data output
-path; the newest ``ems.run_log_keep`` are kept.
+path; the newest ``ems.run_log_keep`` are kept. The list changes with each such run, so it is
+not cached.
 """
 ```
 <!-- pyml enable line-length -->

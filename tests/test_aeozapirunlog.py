@@ -115,7 +115,9 @@ class TestSavedRunLogEndpoints:
     PATH = "/v1/energy-management/run-logs"
 
     def test_lists_the_saved_logs(self, client: TestClient, output: Path) -> None:
-        assert client.get(self.PATH).json() == []
+        response = client.get(self.PATH)
+        assert response.json() == []
+        assert response.headers["cache-control"] == "no-store"
         log = _log()
         log.close("failed")
         save_run_log(log, output, keep=10)

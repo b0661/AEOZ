@@ -1115,6 +1115,9 @@ def load_run_log(output: Optional[Path], run_id: UUID) -> bytes:
 def list_run_logs(output: Optional[Path]) -> list[RunLogSummary]:
     """The summaries of the saved run logs, newest first. Unreadable files are skipped.
 
+    A file that can not be read is reported with a warning; one removed meanwhile or with content
+    that is no run log is skipped silently.
+
     Args:
         output: The data output path of the configuration.
 
@@ -1129,6 +1132,10 @@ def list_run_logs(output: Optional[Path]) -> list[RunLogSummary]:
     for path in files:
         try:
             summaries.append(RunLogSummary.of(RunLog.model_validate_json(path.read_bytes())))
+        except FileNotFoundError:
+            continue  # Removed by a newer run that keeps only the newest
+        except OSError as exc:
+            logger.warning("Could not read the saved run log {}: {}", path.name, exc)
         except Exception as exc:
             logger.debug("Run log {} skipped: {}", path.name, exc)
     return summaries

@@ -4170,7 +4170,7 @@
           "energy-management"
         ],
         "summary": "Fastapi Energy Management Run Logs Get",
-        "description": "List the saved run logs, newest first.\n\nThe run log of a run that failed, was aborted or had an error is saved in the data output\npath; the newest ``ems.run_log_keep`` are kept.",
+        "description": "List the saved run logs, newest first.\n\nThe run log of a run that failed, was aborted or had an error is saved in the data output\npath; the newest ``ems.run_log_keep`` are kept. The list changes with each such run, so it is\nnot cached.",
         "operationId": "fastapi_energy_management_run_logs_get_v1_energy_management_run_logs_get",
         "responses": {
           "200": {

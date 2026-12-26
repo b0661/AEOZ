@@ -15,12 +15,21 @@ card lists them and lets the user
 AEOZdash reads the run logs through ``AeozClient`` (ADR 0019).
 """
 
+import asyncio
 import json
 from typing import Any, Optional
 from urllib.parse import urlencode
 from uuid import UUID
 
 from loguru import logger
+from starlette.datastructures import UploadFile
+from starlette.requests import Request
+from starlette.responses import (
+    HTMLResponse,
+    JSONResponse,
+    Response,
+)
+from starlette.routing import Route
 
 from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
 from aeoz.applications.aeozdash.components.action import action_vals, client_error
@@ -32,6 +41,7 @@ from aeoz.applications.aeozdash.components.html import (
     Details,
     Div,
     DivHStacked,
+    FastHTML,
     Form,
     HiddenInput,
     Input,
@@ -45,10 +55,12 @@ from aeoz.applications.aeozdash.components.html import (
     Thead,
     Tr,
     UkIcon,
+    to_xml,
 )
 from aeoz.applications.aeozdash.components.runlog import (
     RUN_LOG_ROUTE,
     RunLogCard,
+    run_log_download,
     run_log_file_name,
 )
 from aeoz.applications.aeozdash.components.widgets import Error, Success
@@ -57,6 +69,7 @@ from aeoz.applications.aeozdash.pages.profile import (
     SHARE_ISSUE_URL,
     SHARE_URL_MAX_LENGTH,
 )
+from aeoz.applications.aeozdash.pageservices import PageServices
 from aeoz.applications.aeozdash.translation import tr
 from aeoz.core.emsrunlog import RunLog, RunLogSummary
 from aeoz.core.pydantic import ValidationError
@@ -412,3 +425,73 @@ def run_logs_action(aeoz: AeozClient, action: str, run_id: str, upload: Optional
     if action == "share":
         return AdminRunLogsCard(aeoz, review=(log, content))
     return AdminRunLogsCard(aeoz, shown=log)
+
+
+def register_routes(app: FastHTML, services: PageServices) -> None:
+    """Add the routes of the card Run logs of the Admin page to the AEOZdash application.
+
+    Args:
+        app: The AEOZdash application.
+        services: What the routes of all pages share.
+    """
+
+    @app.get(f"{RUN_LOG_ROUTE}/{{filename}}")
+    def get_aeozdash_run_log_file(request: Request, filename: str) -> Response:
+        """Download the run log of a run of the AEOZ application.
+
+        AEOZdash fetches the file, so the browser does not need to reach the AEOZ application.
+
+        Args:
+            request (Request): The incoming FastHTML request.
+            filename (str): ``<run_id>.json``.
+
+        Returns:
+            Response: The run log as an attachment; 404 if the AEOZ application has no run log of
+            the run, 502 if it cannot be read.
+        """
+        try:
+            run_id = UUID(filename.removesuffix(".json"))
+        except ValueError:
+            return JSONResponse({"error": "File not found"}, status_code=404)
+        try:
+            content = run_log_download(services.aeoz, run_id)
+        except AeozClientError as e:
+            logger.warning(f"Can not retrieve the run log {run_id}: {e}")
+            return JSONResponse({"error": "AEOZ application not readable"}, status_code=502)
+        if content is None:
+            return JSONResponse({"error": "File not found"}, status_code=404)
+        return Response(
+            content,
+            media_type="application/json",
+            headers={"Content-Disposition": f'attachment; filename="{run_log_file_name(run_id)}"'},
+        )
+
+    async def post_aeozdash_run_logs(request: Request) -> HTMLResponse:
+        """Answer the controls of the card Run logs of the Admin page.
+
+        The form field ``action`` selects ``view`` or ``share`` of the saved run log ``run_id``, or
+        ``upload`` of the run log file ``file`` to view it; the uploaded file is not kept.
+
+        A plain Starlette route, like ``post_aeozdash_config()``: it reads an uploaded file.
+
+        Args:
+            request (Request): The incoming request.
+
+        Returns:
+            HTMLResponse: The card Run logs.
+        """
+        form = await request.form()
+        upload = form.get("file")
+        content = (
+            await upload.read(RUN_LOG_MAX_BYTES + 1) if isinstance(upload, UploadFile) else None
+        )
+        card = await asyncio.to_thread(
+            run_logs_action,
+            services.aeoz,
+            str(form.get("action", "")),
+            str(form.get("run_id", "")),
+            content,
+        )
+        return HTMLResponse(to_xml(card))
+
+    app.add_route(Route(ADMIN_RUN_LOGS_ROUTE, post_aeozdash_run_logs, methods=["POST"]))

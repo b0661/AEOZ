@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2026-12-26 15:28+0000\n"
-"PO-Revision-Date: 2026-12-26 15:28+0000\n"
+"POT-Creation-Date: 2026-12-26 16:55+0000\n"
+"PO-Revision-Date: 2026-12-26 16:55+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
@@ -696,36 +696,6 @@ msgstr ""
 msgid "Unsupported language"
 msgstr ""
 
-#: aeoz/applications/aeozdash/main.py
-#, python-brace-format
-msgid "Imported: {n} text of yours is saved."
-msgid_plural "Imported: {n} texts of yours are saved."
-msgstr[0] ""
-msgstr[1] ""
-
-#: aeoz/applications/aeozdash/main.py
-#, python-brace-format
-msgid "Saved: AEOZdash shows your translations now ({n} text of yours)."
-msgid_plural "Saved: AEOZdash shows your translations now ({n} texts of yours)."
-msgstr[0] ""
-msgstr[1] ""
-
-#: aeoz/applications/aeozdash/main.py
-msgid "Deleted: AEOZdash shows the packaged texts again."
-msgstr ""
-
-#: aeoz/applications/aeozdash/main.py
-msgid "Saved: AEOZdash uses the new settings now."
-msgstr ""
-
-#: aeoz/applications/aeozdash/main.py
-msgid "Uploaded: AEOZdash uses the new settings now."
-msgstr ""
-
-#: aeoz/applications/aeozdash/main.py
-msgid "Reset: AEOZdash uses its defaults now."
-msgstr ""
-
 #: aeoz/applications/aeozdash/pages/about.py
 #, python-brace-format
 msgid ""
@@ -1017,6 +987,18 @@ msgstr ""
 msgid "Settings"
 msgstr ""
 
+#: aeoz/applications/aeozdash/pages/adminaeozdashconfig.py
+msgid "Saved: AEOZdash uses the new settings now."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/adminaeozdashconfig.py
+msgid "Uploaded: AEOZdash uses the new settings now."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/adminaeozdashconfig.py
+msgid "Reset: AEOZdash uses its defaults now."
+msgstr ""
+
 #: aeoz/applications/aeozdash/pages/adminrunlogs.py
 msgid "No file selected."
 msgstr ""
@@ -1265,6 +1247,24 @@ msgstr ""
 
 #: aeoz/applications/aeozdash/pages/admintranslations.py
 msgid "Translate"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admintranslations.py
+#, python-brace-format
+msgid "Imported: {n} text of yours is saved."
+msgid_plural "Imported: {n} texts of yours are saved."
+msgstr[0] ""
+msgstr[1] ""
+
+#: aeoz/applications/aeozdash/pages/admintranslations.py
+#, python-brace-format
+msgid "Saved: AEOZdash shows your translations now ({n} text of yours)."
+msgid_plural "Saved: AEOZdash shows your translations now ({n} texts of yours)."
+msgstr[0] ""
+msgstr[1] ""
+
+#: aeoz/applications/aeozdash/pages/admintranslations.py
+msgid "Deleted: AEOZdash shows the packaged texts again."
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/configuration.py

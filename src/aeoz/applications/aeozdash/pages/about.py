@@ -1,12 +1,15 @@
 from typing import Any
 
+from starlette.requests import Request
+
 from aeoz.applications.aeozdash.aeozclient import AeozClient
-from aeoz.applications.aeozdash.components.html import Div, Img
+from aeoz.applications.aeozdash.components.html import Div, FastHTML, Img
 from aeoz.applications.aeozdash.components.markdown import Markdown
 from aeoz.applications.aeozdash.components.page import (
     AEOZDASH_LOGO_DARK_DATA_URI,
     AEOZDASH_LOGO_DATA_URI,
 )
+from aeoz.applications.aeozdash.pageservices import PageServices
 from aeoz.applications.aeozdash.translation import N_, tr
 from aeoz.config.configabc import runtime_environment
 from aeoz.core.version import __version__
@@ -78,3 +81,24 @@ def About(aeoz: AeozClient, **kwargs: Any) -> Div:
     text = tr(about_md, version=__version__, environment=runtime_environment())
     logos = [Img(src=uri, alt="Logo", cls=cls) for uri, cls in ABOUT_LOGOS]
     return Div(*logos, Markdown(text), cls="space-y-4", **kwargs)
+
+
+def register_routes(app: FastHTML, services: PageServices) -> None:
+    """Add the routes of the About page to the AEOZdash application.
+
+    Args:
+        app: The AEOZdash application.
+        services: What the routes of all pages share.
+    """
+
+    @app.get("/aeozdash/about")
+    def get_aeozdash_about(request: Request) -> Div:
+        """Serve the AEOZdash About page.
+
+        Args:
+            request (Request): The incoming FastHTML request.
+
+        Returns:
+            Div: The About page component.
+        """
+        return About(services.aeoz)

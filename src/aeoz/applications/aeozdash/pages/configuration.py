@@ -7,10 +7,12 @@ configuration and the changes are the configuration edit card (``components/conf
 import json
 from typing import (
     Any,
+    Callable,
     Optional,
 )
 
 from loguru import logger
+from starlette.requests import Request
 
 from aeoz.applications.aeozdash.aeozclient import (
     AeozClient,
@@ -23,6 +25,7 @@ from aeoz.applications.aeozdash.components.action import (
 )
 from aeoz.applications.aeozdash.components.configcard.card import (
     config_card,
+    config_options,
     failed_change,
     read_config,
     shown_configs,
@@ -36,9 +39,11 @@ from aeoz.applications.aeozdash.components.configcard.details import (
 )
 from aeoz.applications.aeozdash.components.configcard.forms import CONFIGURATION_PATH
 from aeoz.applications.aeozdash.components.html import (
+    FT,
     Card,
     CardTitle,
     Div,
+    FastHTML,
     Grid,
     Input,
     LabelCheckboxX,
@@ -48,6 +53,7 @@ from aeoz.applications.aeozdash.components.widgets import (
     ConfigSection,
 )
 from aeoz.applications.aeozdash.context import request_url_for
+from aeoz.applications.aeozdash.pageservices import PageServices
 from aeoz.applications.aeozdash.translation import tr
 from aeoz.applications.aeozdash.viewstate import CONFIG_RENDERERS, VisitorView
 
@@ -239,3 +245,75 @@ def Configuration(
         *section_components,
         cls="space-y-4",
     )
+
+
+def register_routes(app: FastHTML, services: PageServices, wizard: Callable[..., Div]) -> None:
+    """Add the routes of the Config page to the AEOZdash application.
+
+    Args:
+        app: The AEOZdash application.
+        services: What the routes of all pages share.
+        wizard: The setup wizard page: a configuration change sent from the wizard (it
+            carries ``wizard_step``) is answered with the wizard.
+    """
+
+    @app.get("/aeozdash/configuration/options/{options_source:path}")
+    def get_aeozdash_configuration_options(
+        request: Request,
+        options_source: str,
+        search: str = "",
+        select_id: str = "",
+        name: str = "",
+        current: str = "",
+    ) -> FT:
+        """Serve a filtered <select> fragment for a select_lazy config field."""
+        return config_options(services.aeoz, options_source, search, select_id, name, current)
+
+    @app.get("/aeozdash/configuration")
+    def get_aeozdash_configuration(request: Request, search: str = "", open: str = "") -> Div:
+        """Serve the AEOZdash Config page.
+
+        The route gives only the search text and the value to show expanded to the page (e.g.
+        ``?search=latitude`` as sent by the search box, or ``?open=adapter.control.controllers.inverter1``
+        from a link). Then a GET request cannot change a configuration value.
+
+        Args:
+            request (Request): The incoming FastHTML request.
+            search (str): The text of the search box. An empty text shows all cards.
+            open (str): Configuration value or map entry to show expanded.
+
+        Returns:
+            Div: The Config page component.
+        """
+        return Configuration(
+            services.aeoz, {"search": search, "open": open}, view=services.visitor_view(request)
+        )
+
+    @app.put("/aeozdash/configuration")
+    def put_aeozdash_configuration(request: Request, data: dict) -> Div:
+        """Update a configuration key/value pair.
+
+        Args:
+            request (Request): The incoming FastHTML request.
+            data (dict): Dictionary containing 'key' and 'value' to trigger configuration update.
+
+        Returns:
+            Div: The Configuration page component with updated configuration, or the
+                setup wizard if the update was sent from the wizard.
+        """
+        if data.get("wizard_step"):
+            return wizard(services.aeoz, data, view=services.visitor_view(request))
+        return Configuration(services.aeoz, data, view=services.visitor_view(request))
+
+    @app.post("/aeozdash/configuration")
+    def post_aeozdash_configuration(request: Request, data: dict) -> Div:
+        """Provide control data to the configuration page.
+
+        Args:
+            request (Request): The incoming FastHTML request.
+            data (dict): User-submitted data from the configuration page.
+
+        Returns:
+            Div: The Configuration page component with updated configuration.
+        """
+        return Configuration(services.aeoz, data, view=services.visitor_view(request))

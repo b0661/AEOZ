@@ -8,11 +8,22 @@ refused one keeps the configuration and says why.
 The AEOZ application is not involved.
 """
 
+import asyncio
 from typing import Optional
+
+from loguru import logger
+from starlette.datastructures import UploadFile
+from starlette.requests import Request
+from starlette.responses import (
+    HTMLResponse,
+    Response,
+)
+from starlette.routing import Route
 
 from aeoz.applications.aeozdash.aeozdashconfig import (
     AEOZDASH_CONFIG,
     CONFIG_FILE_NAME,
+    CONFIG_MAX_BYTES,
     AEOZdashConfigError,
     config_file,
     config_text,
@@ -27,6 +38,7 @@ from aeoz.applications.aeozdash.components.html import (
     Details,
     Div,
     DivHStacked,
+    FastHTML,
     Form,
     HiddenInput,
     Input,
@@ -35,9 +47,11 @@ from aeoz.applications.aeozdash.components.html import (
     Summary,
     TextArea,
     UkIcon,
+    to_xml,
 )
 from aeoz.applications.aeozdash.components.widgets import Error, Success
 from aeoz.applications.aeozdash.context import request_url_for
+from aeoz.applications.aeozdash.pageservices import PageServices
 from aeoz.applications.aeozdash.translation import tr
 
 #: Category of the Admin page with what AEOZdash keeps itself: its settings and translations.
@@ -185,3 +199,79 @@ def AdminAEOZdashConfig() -> tuple[str, list[Card]]:
         The category and its card.
     """
     return AEOZDASH_CONFIGURATION_CATEGORY, [AEOZdashConfigCard()]
+
+
+def register_routes(app: FastHTML, services: PageServices) -> None:
+    """Add the routes of the AEOZdash configuration card of the Admin page to the AEOZdash application.
+
+    Args:
+        app: The AEOZdash application.
+        services: What the routes of all pages share.
+    """
+
+    @app.get(f"{AEOZDASH_CONFIG_ROUTE}/{CONFIG_FILE_NAME}")
+    def get_aeozdash_config_file(request: Request) -> Response:
+        """Download the AEOZdash configuration: the file as it is, the defaults without a file.
+
+        Args:
+            request (Request): The incoming FastHTML request.
+
+        Returns:
+            Response: The file as an attachment.
+        """
+        return Response(
+            download_text(),
+            media_type="application/json; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="{CONFIG_FILE_NAME}"'},
+        )
+
+    async def post_aeozdash_config(request: Request) -> HTMLResponse:
+        """Answer the controls of the AEOZdash configuration on the Admin page (ADR 0022).
+
+        The form field ``action`` selects:
+
+        - ``save``: replace the configuration by the edited text ``content``.
+        - ``upload``: replace the configuration by the uploaded file ``file``.
+        - ``reset``: remove the configuration file; AEOZdash uses its defaults.
+
+        An upload or edit that is not a valid AEOZdash configuration is refused with the reason;
+        an edited text is shown again for a correction.
+
+        A plain Starlette route, like ``post_aeozdash_translations()``: it reads an uploaded file.
+
+        Args:
+            request (Request): The incoming request.
+
+        Returns:
+            HTMLResponse: The card of the AEOZdash configuration.
+        """
+        form = await request.form()
+        action = str(form.get("action", ""))
+        entered: Optional[str] = None
+        try:
+            if action == "save":
+                entered = str(form.get("content", ""))
+                await asyncio.to_thread(AEOZDASH_CONFIG.replace, entered)
+                card = AEOZdashConfigCard(notice=tr("Saved: AEOZdash uses the new settings now."))
+            elif action == "upload":
+                upload = form.get("file")
+                content = (
+                    await upload.read(CONFIG_MAX_BYTES + 1)
+                    if isinstance(upload, UploadFile)
+                    else b""
+                )
+                await asyncio.to_thread(AEOZDASH_CONFIG.replace, content)
+                card = AEOZdashConfigCard(
+                    notice=tr("Uploaded: AEOZdash uses the new settings now.")
+                )
+            elif action == "reset":
+                await asyncio.to_thread(AEOZDASH_CONFIG.reset)
+                card = AEOZdashConfigCard(notice=tr("Reset: AEOZdash uses its defaults now."))
+            else:
+                card = AEOZdashConfigCard()
+        except AEOZdashConfigError as e:
+            logger.warning(f"AEOZdash configuration not changed: {e}")
+            card = AEOZdashConfigCard(error=error_text(e), entered=entered)
+        return HTMLResponse(to_xml(card))
+
+    app.add_route(Route(AEOZDASH_CONFIG_ROUTE, post_aeozdash_config, methods=["POST"]))

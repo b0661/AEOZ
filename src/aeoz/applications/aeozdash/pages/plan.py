@@ -7,6 +7,7 @@ import pandas as pd
 from babel.core import get_global
 from babel.numbers import get_currency_precision, get_territory_currencies
 from loguru import logger
+from starlette.requests import Request
 
 from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
 from aeoz.applications.aeozdash.aeozdashconfig import (
@@ -33,6 +34,7 @@ from aeoz.applications.aeozdash.components.html import (
     Details,
     Div,
     DivLAligned,
+    FastHTML,
     Form,
     FormLabel,
     Grid,
@@ -68,7 +70,8 @@ from aeoz.applications.aeozdash.components.runlog import (
     fetch_run_log,
 )
 from aeoz.applications.aeozdash.components.widgets import ConfigSection, Error
-from aeoz.applications.aeozdash.context import dark_mode
+from aeoz.applications.aeozdash.context import dark_mode, display_parameters
+from aeoz.applications.aeozdash.pageservices import PageServices
 from aeoz.applications.aeozdash.translation import tr
 from aeoz.config.config import SettingsEOS
 from aeoz.core.emplan import (
@@ -2117,3 +2120,38 @@ def Plan(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
     ]
     rows.append(PlanTable(cards, table_open, view=view))
     return Div(*rows, cls="space-y-4")
+
+
+def register_routes(app: FastHTML, services: PageServices) -> None:
+    """Add the routes of the Plan page to the AEOZdash application.
+
+    Args:
+        app: The AEOZdash application.
+        services: What the routes of all pages share.
+    """
+
+    @app.get("/aeozdash/plan")
+    def get_aeozdash_plan(request: Request, data: dict) -> Div:
+        """Serve the AEOZdash Plan page.
+
+        Args:
+            request (Request): The incoming FastHTML request.
+            data (dict): Optional query data. Actions are left out.
+
+        Returns:
+            Div: The Plan page component.
+        """
+        return Plan(services.aeoz, display_parameters(data, "open", "close"))
+
+    @app.post("/aeozdash/plan")
+    def post_aeozdash_plan(request: Request, data: dict) -> Div:
+        """Provide control data to the Plan page.
+
+        Args:
+            request (Request): The incoming FastHTML request.
+            data (dict): User-submitted data from the Plan page.
+
+        Returns:
+            Div: The Plan page component.
+        """
+        return Plan(services.aeoz, data)

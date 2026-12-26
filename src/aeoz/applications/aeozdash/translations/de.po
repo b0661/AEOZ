@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2026-12-26 15:29+0000\n"
-"PO-Revision-Date: 2026-12-26 15:30+0000\n"
+"POT-Creation-Date: 2026-12-26 16:55+0000\n"
+"PO-Revision-Date: 2026-12-26 16:55+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
 "Language-Team: de <LL@li.org>\n"
@@ -708,36 +708,6 @@ msgstr "Über"
 msgid "Unsupported language"
 msgstr "Diese Sprache wird nicht unterstützt"
 
-#: aeoz/applications/aeozdash/main.py
-#, python-brace-format
-msgid "Imported: {n} text of yours is saved."
-msgid_plural "Imported: {n} texts of yours are saved."
-msgstr[0] "Importiert: {n} Text von dir ist gespeichert."
-msgstr[1] "Importiert: {n} Texte von dir sind gespeichert."
-
-#: aeoz/applications/aeozdash/main.py
-#, python-brace-format
-msgid "Saved: AEOZdash shows your translations now ({n} text of yours)."
-msgid_plural "Saved: AEOZdash shows your translations now ({n} texts of yours)."
-msgstr[0] "Gespeichert: AEOZdash zeigt jetzt deine Übersetzungen ({n} Text von dir)."
-msgstr[1] "Gespeichert: AEOZdash zeigt jetzt deine Übersetzungen ({n} Texte von dir)."
-
-#: aeoz/applications/aeozdash/main.py
-msgid "Deleted: AEOZdash shows the packaged texts again."
-msgstr "Gelöscht: AEOZdash zeigt wieder die mitgelieferten Texte."
-
-#: aeoz/applications/aeozdash/main.py
-msgid "Saved: AEOZdash uses the new settings now."
-msgstr "Gespeichert: AEOZdash verwendet jetzt die neuen Einstellungen."
-
-#: aeoz/applications/aeozdash/main.py
-msgid "Uploaded: AEOZdash uses the new settings now."
-msgstr "Hochgeladen: AEOZdash verwendet jetzt die neuen Einstellungen."
-
-#: aeoz/applications/aeozdash/main.py
-msgid "Reset: AEOZdash uses its defaults now."
-msgstr "Zurückgesetzt: AEOZdash verwendet jetzt seine Standardwerte."
-
 #: aeoz/applications/aeozdash/pages/about.py
 #, python-brace-format
 msgid ""
@@ -1084,6 +1054,18 @@ msgstr "Als Text bearbeiten"
 msgid "Settings"
 msgstr "Einstellungen"
 
+#: aeoz/applications/aeozdash/pages/adminaeozdashconfig.py
+msgid "Saved: AEOZdash uses the new settings now."
+msgstr "Gespeichert: AEOZdash verwendet jetzt die neuen Einstellungen."
+
+#: aeoz/applications/aeozdash/pages/adminaeozdashconfig.py
+msgid "Uploaded: AEOZdash uses the new settings now."
+msgstr "Hochgeladen: AEOZdash verwendet jetzt die neuen Einstellungen."
+
+#: aeoz/applications/aeozdash/pages/adminaeozdashconfig.py
+msgid "Reset: AEOZdash uses its defaults now."
+msgstr "Zurückgesetzt: AEOZdash verwendet jetzt seine Standardwerte."
+
 #: aeoz/applications/aeozdash/pages/adminrunlogs.py
 msgid "No file selected."
 msgstr "Keine Datei ausgewählt."
@@ -1349,6 +1331,24 @@ msgstr "Verwendet in"
 #: aeoz/applications/aeozdash/pages/admintranslations.py
 msgid "Translate"
 msgstr "Übersetzen"
+
+#: aeoz/applications/aeozdash/pages/admintranslations.py
+#, python-brace-format
+msgid "Imported: {n} text of yours is saved."
+msgid_plural "Imported: {n} texts of yours are saved."
+msgstr[0] "Importiert: {n} Text von dir ist gespeichert."
+msgstr[1] "Importiert: {n} Texte von dir sind gespeichert."
+
+#: aeoz/applications/aeozdash/pages/admintranslations.py
+#, python-brace-format
+msgid "Saved: AEOZdash shows your translations now ({n} text of yours)."
+msgid_plural "Saved: AEOZdash shows your translations now ({n} texts of yours)."
+msgstr[0] "Gespeichert: AEOZdash zeigt jetzt deine Übersetzungen ({n} Text von dir)."
+msgstr[1] "Gespeichert: AEOZdash zeigt jetzt deine Übersetzungen ({n} Texte von dir)."
+
+#: aeoz/applications/aeozdash/pages/admintranslations.py
+msgid "Deleted: AEOZdash shows the packaged texts again."
+msgstr "Gelöscht: AEOZdash zeigt wieder die mitgelieferten Texte."
 
 #: aeoz/applications/aeozdash/pages/configuration.py
 msgid "Search configuration… (name, description, type)"

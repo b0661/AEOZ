@@ -1,8 +1,9 @@
 import pandas as pd
+from starlette.requests import Request
 
 from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
 from aeoz.applications.aeozdash.components.action import client_error
-from aeoz.applications.aeozdash.components.html import FT, Grid, P
+from aeoz.applications.aeozdash.components.html import FT, FastHTML, Grid, P
 from aeoz.applications.aeozdash.components.plot import (
     ChartMeaning,
     ColumnDataSource,
@@ -12,6 +13,7 @@ from aeoz.applications.aeozdash.components.plot import (
     chart_colors,
     figure,
 )
+from aeoz.applications.aeozdash.pageservices import PageServices
 from aeoz.applications.aeozdash.translation import tr
 
 # bar width for 15 minutes bars (time given in millseconds)
@@ -284,3 +286,25 @@ def Prediction(aeoz: AeozClient) -> str:
     if not plots:
         return P(tr("No prediction data available."), cls="text-center")
     return Grid(*plots, cols_max=2)
+
+
+def register_routes(app: FastHTML, services: PageServices) -> None:
+    """Add the routes of the Prediction page to the AEOZdash application.
+
+    Args:
+        app: The AEOZdash application.
+        services: What the routes of all pages share.
+    """
+
+    @app.get("/aeozdash/prediction")
+    def get_aeozdash_prediction(request: Request, data: dict) -> str:
+        """Serve the AEOZdash Prediction page.
+
+        Args:
+            request (Request): The incoming FastHTML request.
+            data (dict): Optional query data; the page uses none of it.
+
+        Returns:
+            str: The Prediction page component.
+        """
+        return Prediction(services.aeoz)

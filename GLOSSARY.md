@@ -34,6 +34,13 @@ The content of one tab of AEOZdash, e.g. Plan, Configuration or Admin, built by 
 `aeoz.applications.aeozdash.pages` (ADR 0024).
 _Avoid_: view, screen, tab (for the module)
 
+**Page route**:
+A route of AEOZdash that belongs to one AEOZdash page, e.g. `POST /aeozdash/plan`: the page adds
+it in `register_routes` of its module, with the `PageServices` the shell and all pages share
+(ADR 0029). The routes of the shell (the dashboard page, display language, footer, health,
+assets) stay in `main.py`.
+_Avoid_: endpoint (the REST API of the AEOZ application), view
+
 **AEOZdash component**:
 A building block of the user interface that AEOZdash pages and other components reuse, e.g. a
 status message, the page shell or the configuration edit card, in

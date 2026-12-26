@@ -207,7 +207,7 @@ class TestRoute:
         monkeypatch.setattr("sys.argv", ["aeozdash"])
         from aeoz.applications.aeozdash import main as aeozdash
 
-        monkeypatch.setattr(aeozdash, "aeoz_client", aeoz)
+        monkeypatch.setattr(aeozdash.page_services, "aeoz", aeoz)
         return TestClient(aeozdash.app)
 
     def test_upload(self, client: TestClient) -> None:

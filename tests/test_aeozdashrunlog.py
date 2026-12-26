@@ -278,7 +278,7 @@ class TestRunLogRoute:
         monkeypatch.setattr("sys.argv", ["aeozdash"])
         from aeoz.applications.aeozdash import main as aeozdash
 
-        monkeypatch.setattr(aeozdash, "aeoz_client", aeoz)
+        monkeypatch.setattr(aeozdash.page_services, "aeoz", aeoz)
         return TestClient(aeozdash.app)
 
     def test_download(self, client: TestClient, output: Path) -> None:
@@ -301,5 +301,5 @@ class TestRunLogRoute:
     ) -> None:
         from aeoz.applications.aeozdash import main as aeozdash
 
-        monkeypatch.setattr(aeozdash, "aeoz_client", aeoz_offline)
+        monkeypatch.setattr(aeozdash.page_services, "aeoz", aeoz_offline)
         assert client.get(f"{runlog.RUN_LOG_ROUTE}/{uuid4()}.json").status_code == 502

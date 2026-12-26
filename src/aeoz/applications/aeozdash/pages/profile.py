@@ -47,6 +47,7 @@ from urllib.parse import urlencode
 
 import numpy as np
 from loguru import logger
+from starlette.requests import Request
 
 from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
 from aeoz.applications.aeozdash.components.action import (
@@ -61,6 +62,7 @@ from aeoz.applications.aeozdash.components.html import (
     Details,
     Div,
     DivHStacked,
+    FastHTML,
     Form,
     Grid,
     HiddenInput,
@@ -100,6 +102,8 @@ from aeoz.applications.aeozdash.components.widgets import (
     JsonView,
     Success,
 )
+from aeoz.applications.aeozdash.context import display_parameters
+from aeoz.applications.aeozdash.pageservices import PageServices
 from aeoz.applications.aeozdash.translation import N_, tr
 from aeoz.devices.profile.batteryprofile import (
     BatteryProfile,
@@ -1447,3 +1451,38 @@ def Profile(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
                 ProfileJson(selected, document, preview, open=section_open(data, SECTION_JSON))
             )
     return Div(*(c for c in content if c is not None), cls="space-y-3")
+
+
+def register_routes(app: FastHTML, services: PageServices) -> None:
+    """Add the routes of the Profile page to the AEOZdash application.
+
+    Args:
+        app: The AEOZdash application.
+        services: What the routes of all pages share.
+    """
+
+    @app.get("/aeozdash/profile")
+    def get_aeozdash_profile(request: Request, data: dict) -> Div:
+        """Serve the AEOZdash battery profile page.
+
+        Args:
+            request (Request): The incoming FastHTML request.
+            data (dict): Optional query data (kind, profile name). Actions are left out.
+
+        Returns:
+            Div: The battery profile page component.
+        """
+        return Profile(services.aeoz, display_parameters(data, "kind", "profile_name"))
+
+    @app.post("/aeozdash/profile")
+    def post_aeozdash_profile(request: Request, data: dict) -> Div:
+        """Run an action of the battery profile page (select, save, save as, delete).
+
+        Args:
+            request (Request): The incoming FastHTML request.
+            data (dict): User-submitted data from the battery profile page.
+
+        Returns:
+            Div: The battery profile page component.
+        """
+        return Profile(services.aeoz, data)

@@ -24,7 +24,7 @@ Check that the baseline is an ancestor of the pinned HEAD (`git merge-base --is-
 
 ## Sync issue
 
-File the AEOZ sync issue (content shown to the user first) once the commit table is agreed and before the first commit, so `Refs:` and the changelog fragments carry its number from the start. A placeholder costs a rewrite of the whole branch later (`git filter-branch` with a msg filter and a tree filter on `changelog.d/`).
+File the AEOZ sync issue (content shown to the user first, unless the [upfront round](#upfront-round) allowed filing it) once the commit table is agreed and before the first commit, so `Refs:` and the changelog fragments carry its number from the start. A placeholder costs a rewrite of the whole branch later (`git filter-branch` with a msg filter and a tree filter on `changelog.d/`).
 
 The issue lists the parent commits to port, their application mapping where relevant, and the exclusions. It reflects the commit table: when a row changes class, update the corresponding entry in the issue body in the same step. The commit table remains the single source of truth.
 
@@ -45,6 +45,14 @@ The task plan holds one row per commit of that range, in parent order: number, p
 Release commits that only change version strings and the parent changelog are Excl (version-only); the user confirms that once per sync. A change that AEOZ already has but whose test adds coverage is a Part with only its test ("test only").
 
 Done when every row has a class and the user confirmed every Excl and every excluded part. The table is the **single source of truth** for the sync: change a row in the same step as the change it records, right after the local commit exists, and keep a progress log below it (one line per commit: parent SHA → local SHA, goldens changed or not, next commit). When a sync resumes, first reconcile every row with the `Ported-from:` trailers of the branch (`git log origin/main.. --format='%h %(trailers:key=Ported-from,valueonly,separator=%x2C%x20)'`). The [sync record](#sync-record) lists the commits not ported with their reasons; the pull request body repeats it. Before the self-review, no Port or Part row is left without its local commit.
+
+## Upfront round
+
+Ask every question of the sync in one round, after the whole range is assessed and before the first commit; the porting then runs without interruption.
+
+1. **Assess every row.** Write each mapped patch with `scripts/port_parent_patch.py --output <dir>/<n>.patch <commit>` and try it with `git apply --check`. A file without an AEOZ path (`No such file`) gets its home by meaning; read the hunks of every such file and of every application change. Done when every row has a draft class, every file a home or an exclusion, and the rows that change results on purpose are named.
+2. **Ask once**, each question naming its row: the outward-facing steps the run may take alone (file the sync issue, push and open the pull request), the goldens (regenerate for the named rows, stop on any other), every Excl and every excluded part, every deviation a rule forces (ADR clash, architecture test, AEOZ layout). Record the answers in the task plan under "Decisions".
+3. **Run.** A further judgement call within these decisions follows the default ("same behaviour as the parent, changed only where a rule forces it") and goes into a "Decisions for review" list in the pull request body. Stop only for what the decisions do not cover and that users notice: a new exclusion, a golden of a row not named, a changed recorded input.
 
 ## Application mapping
 
@@ -80,9 +88,12 @@ A style commit (formatting, import order) whose result AEOZ's hooks already prod
 
 ## Checks
 
-- Per commit: `tests/test_aeozlayout.py`, `tests/test_architecture.py` and the tests of the touched modules.
+`make test-ci` dominates the time of a sync: run it once, at the end.
+
+- Per commit: `tests/test_aeozlayout.py` and `tests/test_architecture.py` (about 15 s).
+- Per **test batch**: consecutive rows whose changes and tests share no module (two providers, the database and the AEOZdash Config page) form a batch, planned in the task plan. After the last commit of a batch, run the tests of all its touched modules and the parent's tests of its rows in one pytest call. A failure is traced to its row by rerunning the failing tests at the commits of the batch; the fix goes into that row's commit (see [Rewriting an earlier commit](#rewriting-an-earlier-commit)). A row that changes results on purpose runs the goldens in its own batch.
 - A failure is pre-existing only when it fails the same way on the commit before the port. The server restart tests can fail under `-n 2` from port contention; rerun them alone before calling a port broken.
-- Before the self-review: the full test run, mypy and `make gen-docs` without a diff (see the `python-environment` skill for a small machine).
+- Before the self-review: `make test-ci` once, mypy and `make gen-docs` without a diff (see the `python-environment` skill for a small machine). A fix after it reruns only the tests of the modules it touches, unless it changes shared code (`core/`, `config/`, `utils/`).
 
 ## Sync record
 

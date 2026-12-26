@@ -2444,12 +2444,14 @@ def fastapi_energy_management_run_log_get(
 
 
 @app.get("/v1/energy-management/run-logs", tags=["energy-management"])
-def fastapi_energy_management_run_logs_get() -> list[RunLogSummary]:
+def fastapi_energy_management_run_logs_get(response: Response) -> list[RunLogSummary]:
     """List the saved run logs, newest first.
 
     The run log of a run that failed, was aborted or had an error is saved in the data output
-    path; the newest ``ems.run_log_keep`` are kept.
+    path; the newest ``ems.run_log_keep`` are kept. The list changes with each such run, so it is
+    not cached.
     """
+    response.headers["Cache-Control"] = "no-store"
     return list_run_logs(get_config().general.data_output_path)
 
 

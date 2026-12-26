@@ -744,6 +744,24 @@ class TestSaveRunLog:
         )
         assert list_run_logs(None) == []
 
+    def test_list_warns_of_an_unreadable_file(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        readable, unreadable = _closed("failed"), _closed("failed")
+        save_run_log(readable, tmp_path, keep=10)
+        broken = save_run_log(unreadable, tmp_path, keep=10)
+        read_bytes = Path.read_bytes
+
+        def refuse(path: Path) -> bytes:
+            if path == broken:
+                raise PermissionError("denied")
+            return read_bytes(path)
+
+        monkeypatch.setattr(Path, "read_bytes", refuse)
+        with caplog.at_level("WARNING"):
+            assert [s.run_id for s in list_run_logs(tmp_path)] == [readable.run_id]
+        assert f"Could not read the saved run log {unreadable.run_id}.json" in caplog.text
+
 
 class StubOptimizer:
     """An optimizer whose preparation reports one problem and logs one warning."""

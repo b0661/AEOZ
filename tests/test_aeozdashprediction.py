@@ -142,7 +142,7 @@ class TestAvailablePredictionSeries:
         self.error = Mock(return_value="prediction error")
         self.message = Mock(return_value="prediction message")
         monkeypatch.setattr(prediction, "Grid", self.grid)
-        monkeypatch.setattr(prediction, "Error", self.error)
+        monkeypatch.setattr(prediction, "client_error", self.error)
         monkeypatch.setattr(prediction, "P", self.message)
 
     def test_loadimport_preserves_all_five_charts_without_optional_statistics(self):
@@ -202,13 +202,13 @@ class TestAvailablePredictionSeries:
     def test_other_http_errors_remain_visible(self, status):
         self.failures = {"pvforecast_ac_power": status}
         assert prediction.Prediction(self.aeoz) == "prediction error"
-        assert "Cannot retrieve pvforecast_ac_power" in self.error.call_args.args[0]
+        assert "Cannot retrieve pvforecast_ac_power" in str(self.error.call_args.args[1])
         self.grid.assert_not_called()
 
     def test_key_discovery_errors_remain_visible(self):
         self.keys_status = 500
         assert prediction.Prediction(self.aeoz) == "prediction error"
-        assert "Cannot list keys" in self.error.call_args.args[0]
+        assert "Cannot list keys" in str(self.error.call_args.args[1])
         assert self.requested == []
 
     def test_unavailable_charts_are_skipped(self):

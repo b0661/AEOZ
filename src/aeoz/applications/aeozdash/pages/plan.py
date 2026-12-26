@@ -1,8 +1,7 @@
 import html
-import json
 import re
 from dataclasses import dataclass, field, replace
-from typing import Any, Mapping, Optional
+from typing import Any, Callable, Mapping, Optional, Union
 
 import pandas as pd
 from babel.core import get_global
@@ -32,12 +31,18 @@ from aeoz.applications.aeozdash.aeozdashsettings import (
     AEOZDASH_MODE_KEY_PREFIX,
     AEOZdashPlanSettings,
 )
+from aeoz.applications.aeozdash.components.action import (
+    action_attrs,
+    client_error,
+    dispatch,
+)
 from aeoz.applications.aeozdash.components.bokeh import (
     Bokeh,
     bokey_apply_theme_to_plot,
     create_figure,
 )
 from aeoz.applications.aeozdash.components.html import (
+    FT,
     Button,
     ButtonT,
     Card,
@@ -61,7 +66,6 @@ from aeoz.applications.aeozdash.components.runlog import (
     fetch_run_log,
 )
 from aeoz.applications.aeozdash.components.widgets import ConfigSection, Error
-from aeoz.applications.aeozdash.context import request_url_for
 from aeoz.applications.aeozdash.translation import tr
 from aeoz.config.config import SettingsEOS
 from aeoz.core.emplan import (
@@ -433,16 +437,16 @@ window.aeozdashAlignSchedule();
 )
 
 
-def plan_hx_vals(**vals: str) -> str:
-    """Htmx values of a plan page control, including dark mode and open sections."""
-    js_vals = "".join(f"{json.dumps(k)}: {json.dumps(v)}, " for k, v in vals.items())
-    return (
-        "js:{ "
-        + js_vals
-        + '"dark": document.documentElement.classList.contains("dark"), '
-        + '"open": Array.from(document.querySelectorAll("details[data-keep-open][open]"))'
-        + '.map((e) => e.id).join(",") }'
-    )
+# Route of the Plan page
+PAGE_PATH = "/aeozdash/plan"
+
+# Values every control of the Plan page sends, read in the browser: the color mode and the
+# sections kept open
+PAGE_JS = {
+    "dark": 'document.documentElement.classList.contains("dark")',
+    "open": 'Array.from(document.querySelectorAll("details[data-keep-open][open]"))'
+    '.map((e) => e.id).join(",")',
+}
 
 
 def plan_settings() -> AEOZdashPlanSettings:
@@ -813,7 +817,7 @@ def validate_source(source: ColumnDataSource, x_col: str = "date_time") -> None:
 
 def solution_settings_action(
     data: dict, settings: AEOZdashPlanSettings
-) -> Optional[AEOZdashPlanSettings]:
+) -> Optional[Union[AEOZdashPlanSettings, FT]]:
     """Store a setting changed with the controls of a solution column or command.
 
     Args:
@@ -821,44 +825,63 @@ def solution_settings_action(
         settings: Plan page settings before the change.
 
     Returns:
-        The plan page settings after the change; None if nothing was changed.
+        The plan page settings after the change; an error for an unknown action; None if
+        nothing was changed.
     """
-    action = data.get("action", None)
     col = data.get("renderer", None)
     if not col:
         return None
-    if action == "visible":
-        return plan_settings_put(
-            "visible", {**settings.visible, col: bool(data.get(f"{col}-visible", False))}
-        )
-    elif action == "color":
+
+    def color(data: dict) -> Optional[AEOZdashPlanSettings]:
         color = str(data.get("color", ""))
-        if HEX_COLOR_RE.match(color):
-            return plan_settings_put("color", {**settings.color, col: color.upper()})
-    elif action == "style":
+        if not HEX_COLOR_RE.match(color):
+            return None
+        return plan_settings_put("color", {**settings.color, col: color.upper()})
+
+    def style(data: dict) -> Optional[AEOZdashPlanSettings]:
         style = str(data.get("style", ""))
-        if style in ("line", "bar"):
-            return plan_settings_put("style", {**settings.style, col: style})
-    elif action == "width":
+        if style not in ("line", "bar"):
+            return None
+        return plan_settings_put("style", {**settings.style, col: style})
+
+    def width(data: dict) -> Optional[AEOZdashPlanSettings]:
         try:
             width = int(data.get("width", 0))
         except (TypeError, ValueError):
             width = 0
-        if width in SOLUTION_LINE_WIDTHS:
-            return plan_settings_put("width", {**settings.width, col: width})
-    elif action == "dash":
+        if width not in SOLUTION_LINE_WIDTHS:
+            return None
+        return plan_settings_put("width", {**settings.width, col: width})
+
+    def dash(data: dict) -> Optional[AEOZdashPlanSettings]:
         dash = str(data.get("dash", ""))
-        if dash in SOLUTION_LINE_DASHES:
-            return plan_settings_put("line_dash", {**settings.line_dash, col: dash})
-    elif action == "alias":
+        if dash not in SOLUTION_LINE_DASHES:
+            return None
+        return plan_settings_put("line_dash", {**settings.line_dash, col: dash})
+
+    def alias(data: dict) -> Optional[AEOZdashPlanSettings]:
         alias = alias_clean(str(data.get("alias", "")))
         aliases = {k: v for k, v in settings.alias.items() if k != col}
         if alias:
             aliases[col] = alias
         return plan_settings_put("alias", aliases)
-    elif action == "reset":
-        return plan_settings_put("color", {k: v for k, v in settings.color.items() if k != col})
-    return None
+
+    return dispatch(
+        data,
+        {
+            "visible": lambda data: plan_settings_put(
+                "visible", {**settings.visible, col: bool(data.get(f"{col}-visible", False))}
+            ),
+            "color": color,
+            "style": style,
+            "width": width,
+            "dash": dash,
+            "alias": alias,
+            "reset": lambda data: plan_settings_put(
+                "color", {k: v for k, v in settings.color.items() if k != col}
+            ),
+        },
+    )
 
 
 def SolutionCard(
@@ -1479,11 +1502,14 @@ def SolutionStyleMenu(col: str, is_prediction: bool, *, view: PlanView) -> Detai
         return Button(
             content,
             title=title,
-            hx_post=request_url_for("/aeozdash/plan"),
-            hx_target="#page-content",
             hx_swap="innerHTML",
-            hx_vals=plan_hx_vals(
-                category="solution", action=action, renderer=col, **{action: str(value)}
+            **action_attrs(
+                PAGE_PATH,
+                action,
+                js=PAGE_JS,
+                values={action: str(value)},
+                category="solution",
+                renderer=col,
             ),
             cls=(ButtonT.primary if selected else ButtonT.ghost, ButtonT.xs),
         )
@@ -1568,20 +1594,18 @@ def AliasMenu(
                     Button(
                         tr("Remove"),
                         type="button",
-                        hx_post=request_url_for("/aeozdash/plan"),
-                        hx_target="#page-content",
                         hx_swap="innerHTML",
                         # An empty alias removes it; it replaces the alias of the form.
-                        hx_vals=plan_hx_vals(close=menu_id, **vals, alias=""),
+                        **action_attrs(
+                            PAGE_PATH, js=PAGE_JS, values={**vals, "alias": ""}, close=menu_id
+                        ),
                         cls=(ButtonT.link, ButtonT.sm, "" if alias else "invisible"),
                     ),
                     Button(tr("Save"), type="submit", cls=(ButtonT.primary, ButtonT.sm)),
                     cls="justify-between",
                 ),
-                hx_post=request_url_for("/aeozdash/plan"),
-                hx_target="#page-content",
                 hx_swap="innerHTML",
-                hx_vals=plan_hx_vals(close=menu_id, **vals),
+                **action_attrs(PAGE_PATH, js=PAGE_JS, values=vals, close=menu_id),
                 cls="space-y-2",
             ),
             cls="absolute right-0 top-full z-50 mt-1 p-2 w-64 space-y-2 rounded-md border "
@@ -1645,10 +1669,8 @@ def SolutionColumnRow(
             checked=enabled and solution_column_visible(col, view.settings),
             disabled=not enabled,
             title=None if enabled else tr("Not in the current solution"),
-            hx_post=request_url_for("/aeozdash/plan"),
-            hx_target="#page-content",
             hx_swap="innerHTML",
-            hx_vals=plan_hx_vals(category="solution", action="visible", renderer=col),
+            **action_attrs(PAGE_PATH, "visible", js=PAGE_JS, category="solution", renderer=col),
         ),
         FormLabel(
             label,
@@ -1669,21 +1691,17 @@ def SolutionColumnRow(
             name="color",
             value=color,
             title=tr("Color"),
-            hx_post=request_url_for("/aeozdash/plan"),
             hx_trigger="change",
-            hx_target="#page-content",
             hx_swap="innerHTML",
-            hx_vals=plan_hx_vals(category="solution", action="color", renderer=col),
+            **action_attrs(PAGE_PATH, "color", js=PAGE_JS, category="solution", renderer=col),
             cls="h-6 w-8 shrink-0 cursor-pointer border-0 bg-transparent p-0",
         ),
         SolutionStyleMenu(col, is_prediction, view=view),
         Button(
             UkIcon(icon="refresh-ccw", height=14, width=14),
             title=tr("Reset color to default"),
-            hx_post=request_url_for("/aeozdash/plan"),
-            hx_target="#page-content",
             hx_swap="innerHTML",
-            hx_vals=plan_hx_vals(category="solution", action="reset", renderer=col),
+            **action_attrs(PAGE_PATH, "reset", js=PAGE_JS, category="solution", renderer=col),
             cls=(ButtonT.ghost, ButtonT.icon, "shrink-0", "" if is_user_color else "invisible"),
         ),
         cls="flex items-center gap-2",
@@ -1896,10 +1914,10 @@ def PlanOptionsMenu(menu_id: str, options: list[tuple[str, str]], *, view: PlanV
                         name=option,
                         value="true",
                         checked=plan_option(option, view.settings),
-                        hx_post=request_url_for("/aeozdash/plan"),
-                        hx_target="#page-content",
                         hx_swap="innerHTML",
-                        hx_vals=plan_hx_vals(category="plan_option", option=option),
+                        **action_attrs(
+                            PAGE_PATH, "set", js=PAGE_JS, category="plan_option", option=option
+                        ),
                     ),
                     FormLabel(label, fr=option, cls="text-xs"),
                     cls="gap-2",
@@ -2099,41 +2117,54 @@ def Plan(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
         snapshot = aeoz.snapshot()
     except AeozClientError as e:
         logger.warning(f"Can not read from {aeoz.base_url}: {e}")
-        message = tr("Can not read from {url}: {error}", url=aeoz.base_url, error=e)
-        return Div(Error(message), run_log_card(None), cls="space-y-4")
+        return Div(
+            client_error(tr("Can not read from {url}", url=aeoz.base_url), e),
+            run_log_card(None),
+            cls="space-y-4",
+        )
     config = snapshot.config
     settings = plan_settings()
-    changed: Optional[AEOZdashPlanSettings] = None
 
-    # Device alias changed in the plan settings menu
-    if data and data.get("category", None) == "device_alias" and data.get("action") == "alias":
+    def device_alias(data: dict) -> Optional[AEOZdashPlanSettings]:
+        """Store the alias of a device changed in the plan settings menu."""
         device_id = str(data.get("device", ""))
         known = set(config_device_ids(config)) | {
             i.resource_id for i in snapshot.plan.instructions if i.id is not None
         }
-        if device_id in known:
-            alias = alias_clean(str(data.get("alias", "")))
-            aliases = {k: v for k, v in settings.device_alias.items() if k != device_id}
-            if alias and alias != device_id:
-                aliases[device_id] = alias
-            changed = plan_settings_put("device_alias", aliases)
+        if device_id not in known:
+            return None
+        alias = alias_clean(str(data.get("alias", "")))
+        aliases = {k: v for k, v in settings.device_alias.items() if k != device_id}
+        if alias and alias != device_id:
+            aliases[device_id] = alias
+        return plan_settings_put("device_alias", aliases)
 
-    # Setting of a solution column or command changed
-    if data and data.get("category", None) == "solution":
-        changed = solution_settings_action(data, settings)
-
-    # Option changed in a gear menu
-    if data and data.get("category", None) == "plan_option":
+    def plan_option_set(data: dict) -> Optional[AEOZdashPlanSettings]:
+        """Store an option changed in a gear menu."""
         option = str(data.get("option", ""))
-        if option in PLAN_OPTIONS:
-            changed = plan_settings_put(option, bool(data.get(option, False)))
+        if option not in PLAN_OPTIONS:
+            return None
+        return plan_settings_put(option, bool(data.get(option, False)))
 
+    # The controls of the page send their category: each has its own actions
+    categories: dict[str, Callable[[dict], Optional[Union[AEOZdashPlanSettings, FT]]]] = {
+        "device_alias": lambda data: dispatch(data, {"alias": device_alias}),
+        "solution": lambda data: solution_settings_action(data, settings),
+        "plan_option": lambda data: dispatch(data, {"set": plan_option_set}),
+    }
+    data = data or {}
+    handler = categories.get(str(data.get("category")))
+    result = handler(data) if handler is not None else None
     # The changed settings apply at once
-    if changed is not None:
-        settings = changed
+    status = None
+    if isinstance(result, AEOZdashPlanSettings):
+        settings = result
+    else:
+        status = result
     view = PlanView(settings=settings, open_sections=frozenset(open_sections))
 
     rows = [
+        status,
         SolutionCard(
             snapshot.solution,
             config,

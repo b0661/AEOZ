@@ -23,6 +23,7 @@ from uuid import UUID
 from loguru import logger
 
 from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
+from aeoz.applications.aeozdash.components.action import action_vals, client_error
 from aeoz.applications.aeozdash.components.html import (
     Button,
     ButtonLink,
@@ -181,7 +182,7 @@ def _action_button(label: str, action: str, run_id: UUID) -> Button:
     return Button(
         label,
         type="button",
-        hx_vals=json.dumps({"action": action, "run_id": str(run_id)}),
+        hx_vals=action_vals(action, run_id=str(run_id)),
         cls=(ButtonT.default, ButtonT.sm),
         **_hx(),
     )
@@ -325,12 +326,12 @@ def AdminRunLogsCard(
     except AeozClientError as exc:
         logger.warning(f"Can not retrieve the run logs from {aeoz.base_url}: {exc}")
         content.append(
-            Error(
+            client_error(
                 tr(
-                    "Can not retrieve the run logs from {url}: {error}",
+                    "Can not retrieve the run logs from {url}",
                     url=aeoz.base_url,
-                    error=exc,
-                )
+                ),
+                exc,
             )
         )
     content.append(_upload_form())

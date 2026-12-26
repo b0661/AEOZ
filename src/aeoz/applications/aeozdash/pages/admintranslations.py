@@ -13,6 +13,7 @@ from urllib.parse import urlencode
 from babel import Locale
 from babel.messages.catalog import Catalog
 
+from aeoz.applications.aeozdash.components.action import action_vals
 from aeoz.applications.aeozdash.components.html import (
     A,
     Button,
@@ -483,7 +484,7 @@ def TranslationForm(
             Button(
                 tr("Save"),
                 type="button",
-                hx_vals='{"action": "save"}',
+                hx_vals=action_vals("save"),
                 cls=ButtonT.primary,
                 **hx,
             )
@@ -497,7 +498,7 @@ def TranslationForm(
             Button(
                 tr("Delete your translations"),
                 type="button",
-                hx_vals='{"action": "delete"}',
+                hx_vals=action_vals("delete"),
                 hx_confirm=tr(
                     "Delete your translations into {language}? AEOZdash shows the packaged texts "
                     "again.",

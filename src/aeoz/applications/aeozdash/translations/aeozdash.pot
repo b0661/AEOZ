@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2026-12-25 21:14+0000\n"
-"PO-Revision-Date: 2026-12-25 21:14+0000\n"
+"POT-Creation-Date: 2026-12-26 04:14+0000\n"
+"PO-Revision-Date: 2026-12-26 04:14+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
@@ -58,6 +58,11 @@ msgstr ""
 #: aeoz/applications/aeozdash/aeozdashconfig.py
 #, python-brace-format
 msgid "Can not remove the AEOZdash configuration {file}: {error}"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/action.py
+#, python-brace-format
+msgid "Unknown action '{action}'."
 msgstr ""
 
 #: aeoz/applications/aeozdash/components/configcard/change.py
@@ -784,7 +789,7 @@ msgid "Run logs"
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/admin.py
-msgid "AEOZdash server"
+msgid "Can not clear all cache files on the AEOZ application"
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/admin.py
@@ -792,8 +797,7 @@ msgid "Cleared all cache files on the AEOZ application"
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/admin.py
-#, python-brace-format
-msgid "Can not clear all cache files on the AEOZ application: {error}"
+msgid "Can not clear expired cache files on the AEOZ application"
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/admin.py
@@ -801,8 +805,86 @@ msgid "Cleared expired cache files on the AEOZ application"
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/admin.py
+msgid "Can not save actual config to file on the AEOZ application"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
 #, python-brace-format
-msgid "Can not clear expired cache files on the AEOZ application: {error}"
+msgid "Saved configuration to '{path}' on the AEOZ application"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "Can not revert to backup configuration on the AEOZ application: No backup selected"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+#, python-brace-format
+msgid "Can not revert to backup on the AEOZ application: Invalid backup datetime {date_time}"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+#, python-brace-format
+msgid "Can not revert to backup `{backup_id}` on the AEOZ application"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+#, python-brace-format
+msgid "Reverted configuration to backup `{backup_id}` on the AEOZ application"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "AEOZdash server"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "No config from the AEOZ application"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "Only letters, digits, spaces and the characters _ . - are allowed in the file name"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "The file is a symbolic link"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+#, python-brace-format
+msgid "Can not export actual config to '{path}' on '{host}': {error}"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+#, python-brace-format
+msgid "Exported to '{path}' on '{host}'"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+#, python-brace-format
+msgid "Can not import config from '{name}', not found in '{directory}' on '{host}'"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+#, python-brace-format
+msgid "Can not import config from '{name}' on '{host}': {error}"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+#, python-brace-format
+msgid "Config imported from '{path}' on '{host}'"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid ""
+"Settings that are not in the file stay as they are, e.g. devices added since the export. "
+"Passwords and tokens are not part of an export, enter them again on a new system."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "Can not remove old data records from database on the AEOZ application"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "Removed old data records from database on the AEOZ application"
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/admin.py
@@ -823,78 +905,6 @@ msgstr ""
 
 #: aeoz/applications/aeozdash/pages/admin.py
 msgid "Clear expired cache files on the AEOZ application."
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/admin.py
-#, python-brace-format
-msgid "Saved configuration to '{path}' on the AEOZ application"
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/admin.py
-#, python-brace-format
-msgid "Can not save actual config to file on the AEOZ application: {error}"
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/admin.py
-#, python-brace-format
-msgid "Reverted configuration to backup `{backup_id}` on the AEOZ application"
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/admin.py
-#, python-brace-format
-msgid "Can not revert to backup `{backup_id}` on the AEOZ application: {error}"
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/admin.py
-#, python-brace-format
-msgid "Can not revert to backup on the AEOZ application: Invalid backup datetime {date_time}"
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/admin.py
-msgid "Can not revert to backup configuration on the AEOZ application: No backup selected"
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/admin.py
-msgid "No config from the AEOZ application"
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/admin.py
-msgid "Only letters, digits, spaces and the characters _ . - are allowed in the file name"
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/admin.py
-msgid "The file is a symbolic link"
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/admin.py
-#, python-brace-format
-msgid "Exported to '{path}' on '{host}'"
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/admin.py
-#, python-brace-format
-msgid "Can not export actual config to '{path}' on '{host}': {error}"
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/admin.py
-#, python-brace-format
-msgid "Config imported from '{path}' on '{host}'"
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/admin.py
-msgid ""
-"Settings that are not in the file stay as they are, e.g. devices added since the export. "
-"Passwords and tokens are not part of an export, enter them again on a new system."
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/admin.py
-#, python-brace-format
-msgid "Can not import config from '{name}' on '{host}': {error}"
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/admin.py
-#, python-brace-format
-msgid "Can not import config from '{name}', not found in '{directory}' on '{host}'"
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/admin.py
@@ -950,15 +960,6 @@ msgid "Import configuration from config file on '{host}'."
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/admin.py
-msgid "Removed old data records from database on the AEOZ application"
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/admin.py
-#, python-brace-format
-msgid "Can not remove old data records from database on the AEOZ application: {error}"
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/admin.py
 msgid "Vacuum"
 msgstr ""
 
@@ -971,9 +972,8 @@ msgid "Remove old data records from database on the AEOZ application."
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/admin.py aeoz/applications/aeozdash/pages/configuration.py
-#: aeoz/applications/aeozdash/pages/prediction.py
 #, python-brace-format
-msgid "Can not retrieve configuration from {url}: {error}"
+msgid "Can not retrieve configuration from {url}"
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/adminaeozdashconfig.py
@@ -1091,7 +1091,7 @@ msgstr ""
 
 #: aeoz/applications/aeozdash/pages/adminrunlogs.py
 #, python-brace-format
-msgid "Can not retrieve the run logs from {url}: {error}"
+msgid "Can not retrieve the run logs from {url}"
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/adminrunlogs.py
@@ -1367,7 +1367,7 @@ msgstr ""
 
 #: aeoz/applications/aeozdash/pages/control.py
 #, python-brace-format
-msgid "Can not retrieve the status of controller '{device_id}': {error}"
+msgid "Can not retrieve the status of controller '{device_id}'"
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/control.py
@@ -1401,7 +1401,7 @@ msgstr ""
 
 #: aeoz/applications/aeozdash/pages/control.py
 #, python-brace-format
-msgid "Can not retrieve the diagnostics of controller '{device_id}': {error}"
+msgid "Can not retrieve the diagnostics of controller '{device_id}'"
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/control.py
@@ -1433,7 +1433,7 @@ msgstr ""
 
 #: aeoz/applications/aeozdash/pages/control.py
 #, python-brace-format
-msgid "Can not retrieve the events of controller '{device_id}': {error}"
+msgid "Can not retrieve the events of controller '{device_id}'"
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/control.py
@@ -1449,7 +1449,7 @@ msgstr ""
 
 #: aeoz/applications/aeozdash/pages/control.py
 #, python-brace-format
-msgid "Can not retrieve the device controllers from {url}: {error}"
+msgid "Can not retrieve the device controllers from {url}"
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/control.py
@@ -1674,7 +1674,7 @@ msgstr ""
 
 #: aeoz/applications/aeozdash/pages/plan.py
 #, python-brace-format
-msgid "Can not read from {url}: {error}"
+msgid "Can not read from {url}"
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/plan.py
@@ -1774,7 +1774,12 @@ msgstr ""
 
 #: aeoz/applications/aeozdash/pages/prediction.py
 #, python-brace-format
-msgid "Can not retrieve predictions from {url}: {error}"
+msgid "Can not retrieve configuration from {url}: {error}"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/prediction.py
+#, python-brace-format
+msgid "Can not retrieve predictions from {url}"
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/prediction.py
@@ -2223,7 +2228,17 @@ msgstr ""
 
 #: aeoz/applications/aeozdash/pages/profile.py
 #, python-brace-format
+msgid "Can not save {label} profile '{target}'"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/profile.py
+#, python-brace-format
 msgid "Saved {label} profile '{target}'."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/profile.py
+#, python-brace-format
+msgid "Can not delete {label} profile '{name}'"
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/profile.py
@@ -2255,12 +2270,12 @@ msgstr ""
 
 #: aeoz/applications/aeozdash/pages/profile.py
 #, python-brace-format
-msgid "Can not retrieve {label} profiles from {server}: {exc}"
+msgid "Can not retrieve {label} profiles from {server}"
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/profile.py
 #, python-brace-format
-msgid "Can not load {label} profile '{selected}': {exc}"
+msgid "Can not load {label} profile '{selected}'"
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/profile.py
@@ -2799,7 +2814,7 @@ msgstr ""
 
 #: aeoz/applications/aeozdash/pages/wizard.py
 #, python-brace-format
-msgid "Can not save the configuration on '{host}': {error}"
+msgid "Can not save the configuration on '{host}'"
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/wizard.py
@@ -2928,7 +2943,7 @@ msgstr ""
 
 #: aeoz/applications/aeozdash/pages/wizard.py
 #, python-brace-format
-msgid "Can not read the configuration from '{host}': {error}"
+msgid "Can not read the configuration from '{host}'"
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/wizard.py

@@ -47,6 +47,13 @@ and sends the change, in `aeoz.applications.aeozdash.components.configcard`. The
 the setup wizard show it.
 _Avoid_: config form, settings widget
 
+**Page action**:
+What a control of an AEOZdash page asks its page to do, sent with the request as `action`, e.g.
+`clear` on the Admin page. The page runs its handler from a table of its actions; an action the
+page does not know shows an error. Controls, dispatch and the error view of a failed call to the
+AEOZ application are in `aeoz.applications.aeozdash.components.action`.
+_Avoid_: command, event, operation
+
 **AEOZ application client**:
 The module of AEOZdash through which AEOZdash, as a client of the AEOZ application, uses the EOS
 REST API (`aeoz.applications.aeozdash.aeozclient`, ADR 0019).

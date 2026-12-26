@@ -18,6 +18,7 @@ from aeoz.applications.aeozdash.aeozdashconfig import (
     config_text,
 )
 from aeoz.applications.aeozdash.aeozdashsettings import AEOZdashSettings
+from aeoz.applications.aeozdash.components.action import action_vals
 from aeoz.applications.aeozdash.components.html import (
     Button,
     ButtonLink,
@@ -133,7 +134,7 @@ def AEOZdashConfigCard(
             Button(
                 tr("Reset to defaults"),
                 type="button",
-                hx_vals='{"action": "reset"}',
+                hx_vals=action_vals("reset"),
                 hx_confirm=tr(
                     "Reset the AEOZdash configuration? Your settings, e.g. of the Plan page, are "
                     "removed."

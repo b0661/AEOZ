@@ -596,11 +596,14 @@ class TestWholeValueForms:
     def test_every_change_of_the_forms_sends_the_value_they_show(
         self, application, make_form, value
     ) -> None:
-        html = to_xml(make_form(application.components)("some.key", value))
+        soup = BeautifulSoup(
+            to_xml(make_form(application.components)("some.key", value)), "html.parser"
+        )
+        vals = [str(element["hx-vals"]) for element in soup.select("[hx-vals]")]
 
-        changes = html.count("action: &quot;update&quot;") + html.count('action: "update"')
-        assert changes >= 2
-        assert html.count("shown:") == changes
+        changes = [v for v in vals if '"action": "update"' in v]
+        assert len(changes) >= 2
+        assert all('"shown": ' in v for v in changes)
 
 
 class TestStalePage:
@@ -659,7 +662,7 @@ class TestStalePage:
                 soup = BeautifulSoup(to_xml(factory("x.y", value)), "html.parser")
                 button = soup.find("button")
                 assert button is not None
-                assert (f"shown: {json.dumps(value)}" in str(button["hx-vals"])) == sent
+                assert (f'"shown": {json.dumps(value)}' in str(button["hx-vals"])) == sent
 
 
 class TestPeakpowerHelper:

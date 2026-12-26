@@ -4,13 +4,13 @@ import pandas as pd
 from bokeh.models import ColumnDataSource, LinearAxis, Range1d
 
 from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
+from aeoz.applications.aeozdash.components.action import client_error
 from aeoz.applications.aeozdash.components.bokeh import (
     Bokeh,
     bokey_apply_theme_to_plot,
     create_figure,
 )
 from aeoz.applications.aeozdash.components.html import FT, Grid, P
-from aeoz.applications.aeozdash.components.widgets import Error
 from aeoz.applications.aeozdash.translation import tr
 
 # bar width for 15 minutes bars (time given in millseconds)
@@ -267,9 +267,7 @@ def Prediction(aeoz: AeozClient, data: Optional[dict] = None) -> str:
                 series_list.append(series)
 
     except AeozClientError as err:
-        return Error(
-            tr("Can not retrieve predictions from {url}: {error}", url=aeoz.base_url, error=err)
-        )
+        return client_error(tr("Can not retrieve predictions from {url}", url=aeoz.base_url), err)
 
     # ---------------------------------------------------------------------
     # Merge into dataframe

@@ -9,7 +9,8 @@ from fasthtml.common import FT, to_xml
 from monsterui import franken
 from monsterui.franken import Grid
 
-from aeoz.applications.aeozdash.components import html
+from aeoz.applications.aeozdash.aeozclient import AeozClientError
+from aeoz.applications.aeozdash.components import action, html
 from aeoz.applications.aeozdash.components.configcard.forms import (
     ConfigCard,
     UpdateError,
@@ -83,9 +84,9 @@ class TestConfigCard:
             update_form_factory=form,
         )
         page = BeautifulSoup(to_xml(card), "html.parser")
-        editor_buttons = page.select("button[hx-vals*='shown:']")
+        editor_buttons = page.select("button[hx-vals*='\"shown\":']")
         assert editor_buttons
-        assert all(f"shown: {json.dumps(value)}" in str(b["hx-vals"]) for b in editor_buttons)
+        assert all(f'"shown": {json.dumps(value)}' in str(b["hx-vals"]) for b in editor_buttons)
         field = page.select_one("#test-setting-update-form input[type='text']")
         assert field is not None
         assert field["value"] == rejected
@@ -115,6 +116,74 @@ class TestHtmlTags:
     ) -> None:
         assert expected in to_xml(tag)
         assert expected not in to_xml(monsterui)
+
+
+class TestActions:
+    """The controls of page actions, their dispatch and their errors (components.action)."""
+
+    @pytest.mark.parametrize(
+        ("vals", "expected"),
+        [
+            (
+                action.action_vals("clear", category="cache"),
+                {"action": "clear", "category": "cache"},
+            ),
+            (action.action_vals(wizard_step="pv"), {"wizard_step": "pv"}),
+            (action.action_vals("set", values={"dyn": 1}), {"action": "set", "dyn": 1}),
+            # A value can not break out of the JSON
+            (action.action_vals("x", key='a", evil: "b'), {"action": "x", "key": 'a", evil: "b'}),
+        ],
+    )
+    def test_static_values_are_json(self, vals: str, expected: dict) -> None:
+        assert json.loads(vals) == expected
+
+    def test_values_read_in_the_browser_are_javascript(self) -> None:
+        vals = action.action_vals("x", js={"v": "this.value"}, key='a"b')
+        assert vals == 'js:{ "action": "x", "key": "a\\"b", "v": this.value }'
+
+    def test_attrs_post_to_the_page_content(self) -> None:
+        assert action.action_attrs("/aeozdash/admin", "clear") == {
+            "hx_post": "/aeozdash/admin",
+            "hx_target": "#page-content",
+            "hx_vals": '{"action": "clear"}',
+        }
+        # A form sends its fields, no values
+        assert action.action_attrs("/aeozdash/wizard", method="put", target=None) == {
+            "hx_put": "/aeozdash/wizard"
+        }
+
+    @pytest.mark.parametrize(
+        ("data", "expected"),
+        [
+            (None, None),
+            ({}, None),
+            ({"category": "cache"}, None),
+            ({"category": "database", "action": "clear"}, None),
+            ({"category": "cache", "action": "clear"}, "cleared"),
+        ],
+    )
+    def test_dispatch_runs_the_handler_of_the_category(
+        self, data: dict | None, expected: str | None
+    ) -> None:
+        assert (
+            action.dispatch(data, {"clear": lambda data: "cleared"}, category="cache") == expected
+        )
+
+    def test_dispatch_shows_an_unknown_action(self) -> None:
+        data = {"category": "cache", "action": "nonsense"}
+        status = action.dispatch(data, {"clear": lambda data: "cleared"}, category="cache")
+        assert "Unknown action 'nonsense'." in to_xml(status)
+        assert action.unknown_status(data, status, {"clear": None}) is status
+        assert action.status_of(data, status, "clear") is None
+        assert action.status_of(data, status, "clear", "nonsense") is status
+        # A known action's status is shown at its control, not as unknown
+        assert action.unknown_status({"action": "clear"}, "cleared", {"clear": None}) is None
+
+    def test_client_error_appends_the_error(self) -> None:
+        error = AeozClientError("503: busy", status_code=503)
+        html = to_xml(action.client_error("Can not clear the cache", error))
+        assert "Can not clear the cache: 503: busy" in html
+        assert 'role="alert"' in html
 
 
 class TestStatusMessages:

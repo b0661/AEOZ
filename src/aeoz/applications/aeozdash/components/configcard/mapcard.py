@@ -42,6 +42,7 @@ from typing import Any, Callable, Optional
 
 from loguru import logger
 
+from aeoz.applications.aeozdash.components.action import action_attrs
 from aeoz.applications.aeozdash.components.configcard.carditems import (
     item_model_defaults,
     required_field_inputs,
@@ -50,6 +51,7 @@ from aeoz.applications.aeozdash.components.configcard.details import (
     create_config_details,
 )
 from aeoz.applications.aeozdash.components.configcard.forms import (
+    CONFIGURATION_PATH,
     VALIDATE_FORM_ATTRS,
     ConfigCard,
     UpdateError,
@@ -93,7 +95,6 @@ from aeoz.applications.aeozdash.components.widgets import (
     DeviceType,
     JsonView,
 )
-from aeoz.applications.aeozdash.context import request_url_for
 from aeoz.applications.aeozdash.translation import tr, trn
 
 # ---------------------------------------------------------------------------
@@ -230,12 +231,13 @@ def _add_control(
         ConfigButton(
             UkIcon("plus"),
             " " + tr("Add entry"),
-            hx_put=request_url_for("/aeozdash/configuration"),
-            hx_target="#page-content",
             hx_swap="innerHTML",
-            hx_vals=(
-                f'js:{{ action: "add_entry", key: {json.dumps(config_name)}, '
-                f"entry_key: {key_expr}, entry: {build_entry_expr} }}"
+            **action_attrs(
+                CONFIGURATION_PATH,
+                "add_entry",
+                method="put",
+                key=config_name,
+                js={"entry_key": key_expr, "entry": build_entry_expr},
             ),
             cls="mt-2",
             **VALIDATE_FORM_ATTRS,
@@ -265,7 +267,6 @@ def _delete_control(config_name: str, key: str) -> Details:
     Returns:
         A ``Details`` component implementing the two-click confirm pattern.
     """
-    entry_key_json = json.dumps(key)
     return Details(
         Summary(
             UkIcon("trash-2", cls="text-muted-foreground hover:text-destructive cursor-pointer"),
@@ -275,12 +276,13 @@ def _delete_control(config_name: str, key: str) -> Details:
             ConfigButton(
                 UkIcon("trash-2"),
                 " " + tr("Confirm delete"),
-                hx_put=request_url_for("/aeozdash/configuration"),
-                hx_target="#page-content",
                 hx_swap="innerHTML",
-                hx_vals=(
-                    f'js:{{ action: "delete_entry", key: {json.dumps(config_name)}, '
-                    f"entry_key: {entry_key_json} }}"
+                **action_attrs(
+                    CONFIGURATION_PATH,
+                    "delete_entry",
+                    method="put",
+                    key=config_name,
+                    entry_key=key,
                 ),
                 cls="px-3 py-1 text-sm bg-destructive text-destructive-foreground hover:bg-destructive/90",
             ),
@@ -460,9 +462,8 @@ def _outer_card(
                             HiddenInput(value=config_name, id="key"),
                             current_value_input(value),
                             Input(value=items_update_value, type="text", id="value"),
-                            hx_put=request_url_for("/aeozdash/configuration"),
-                            hx_target="#page-content",
                             hx_swap="innerHTML",
+                            **action_attrs(CONFIGURATION_PATH, method="put"),
                         ),
                     ),
                 )

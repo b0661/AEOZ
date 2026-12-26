@@ -55,6 +55,11 @@ from bokeh.palettes import Viridis256
 from loguru import logger
 
 from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
+from aeoz.applications.aeozdash.components.action import (
+    action_attrs,
+    client_error,
+    dispatch,
+)
 from aeoz.applications.aeozdash.components.bokeh import (
     Bokeh,
     bokey_apply_theme_to_plot,
@@ -91,7 +96,6 @@ from aeoz.applications.aeozdash.components.widgets import (
     JsonView,
     Success,
 )
-from aeoz.applications.aeozdash.context import request_url_for
 from aeoz.applications.aeozdash.translation import N_, tr
 from aeoz.devices.profile.batteryprofile import (
     BatteryProfile,
@@ -895,23 +899,15 @@ def DeratingPlot(document: dict[str, Any], dark: bool = False, open: bool = True
     )
 
 
-def _hx_vals(action: str, kind: Optional[str] = None) -> str:
-    """Htmx values of a page action.
-
-    Besides the action: the profile kind, the dark mode of the browser, and the
-    sections that are open now, so the page keeps them open or closed when it
-    is replaced. A section that is no ``details`` element (the editor) counts
-    as open while it is on the page.
-    """
-    kind_value = f'"kind": "{kind}", ' if kind is not None else ""
-    return (
-        f'js:{{ "action": "{action}", {kind_value}'
-        '"dark": document.documentElement.classList.contains("dark"), '
-        '"open_sections": Array.from(document.querySelectorAll('
-        '"#page-content [data-profile-section]"))'
-        '.filter(d => d.tagName !== "DETAILS" || d.open)'
-        '.map(d => d.dataset.profileSection).join(",") }'
-    )
+# Values every action of the page sends, read in the browser: the dark mode and the sections
+# that are open now, so the page keeps them open or closed when it is replaced. A section that is
+# no ``details`` element (the editor) counts as open while it is on the page.
+PAGE_JS = {
+    "dark": 'document.documentElement.classList.contains("dark")',
+    "open_sections": 'Array.from(document.querySelectorAll("#page-content [data-profile-section]"))'
+    '.filter(d => d.tagName !== "DETAILS" || d.open)'
+    '.map(d => d.dataset.profileSection).join(",")',
+}
 
 
 # Actions that use the editor: it stays open after them.
@@ -938,11 +934,9 @@ def EditButton(kind: str, editing: bool) -> Any:
     """Toolbar button that opens or closes the editor of the selected profile."""
     return ConfigButton(
         tr("Close editor") if editing else tr("Edit"),
-        hx_post=request_url_for(PAGE_PATH),
-        hx_target="#page-content",
         hx_swap="innerHTML",
         hx_include=f"#{PROFILE_SELECT_ID}",
-        hx_vals=_hx_vals("close" if editing else "edit", kind),
+        **action_attrs(PAGE_PATH, "close" if editing else "edit", js=PAGE_JS, kind=kind),
     )
 
 
@@ -994,11 +988,9 @@ def ProfileEditor(
     def action_button(label: str, action: str, **kwargs: Any) -> Any:
         return ConfigButton(
             label,
-            hx_post=request_url_for(PAGE_PATH),
-            hx_target="#page-content",
             hx_swap="innerHTML",
             hx_include=f"#{EDITOR_FORM_ID}",
-            hx_vals=_hx_vals(action, kind),
+            **action_attrs(PAGE_PATH, action, js=PAGE_JS, kind=kind),
             **kwargs,
         )
 
@@ -1174,19 +1166,14 @@ def _apply_action(
         instead of the stored document (kept after a failed save, so edits are
         not lost).
     """
-    action = data.get("action")
     name = str(data.get("profile_name") or "").strip()
     text = str(data.get("document") or "")
     _, _, document_type = PROFILE_KINDS[kind]
     label = tr(KIND_NAMES[kind])
+    # The selected profile stays, the editor shows the stored document
+    keep: tuple[Optional[Any], Optional[str], Optional[str]] = (None, name or None, None)
 
-    if action == "kind":
-        return None, None, None
-
-    if action == "select":
-        return None, name or None, None
-
-    if action == "preview":
+    def preview(data: dict[str, Any]) -> tuple[Optional[Any], Optional[str], Optional[str]]:
         try:
             document = json.loads(text)
         except json.JSONDecodeError as exc:
@@ -1213,8 +1200,9 @@ def _apply_action(
             text,
         )
 
-    if action in ("save", "save_as"):
-        target = name if action == "save" else str(data.get("new_name") or "").strip()
+    def save(data: dict[str, Any]) -> tuple[Optional[Any], Optional[str], Optional[str]]:
+        save_as = data.get("action") == "save_as"
+        target = str(data.get("new_name") or "").strip() if save_as else name
         if not target:
             return Error(tr("Enter a name for the new profile.")), name or None, text
         name_error = profile_name_error(target)
@@ -1225,9 +1213,7 @@ def _apply_action(
         except json.JSONDecodeError as exc:
             return Error(tr("The document is not valid JSON: {exc}", exc=exc)), name or None, text
         try:
-            if action == "save_as" and any(
-                entry["name"] == target for entry in aeoz.profiles(kind)
-            ):
+            if save_as and any(entry["name"] == target for entry in aeoz.profiles(kind)):
                 return (
                     Error(
                         tr(
@@ -1242,7 +1228,9 @@ def _apply_action(
             aeoz.save_profile(kind, target, document)
         except AeozClientError as exc:
             return (
-                Error(f"{label.capitalize()} profile '{target}' not saved: {exc}"),
+                client_error(
+                    tr("Can not save {label} profile '{target}'", label=label, target=target), exc
+                ),
                 name or None,
                 text,
             )
@@ -1252,12 +1240,14 @@ def _apply_action(
             None,
         )
 
-    if action == "delete":
+    def delete(data: dict[str, Any]) -> tuple[Optional[Any], Optional[str], Optional[str]]:
         try:
             restored = aeoz.delete_profile(kind, name)
         except AeozClientError as exc:
             return (
-                Error(f"{label.capitalize()} profile '{name}' not deleted: {exc}"),
+                client_error(
+                    tr("Can not delete {label} profile '{name}'", label=label, name=name), exc
+                ),
                 name or None,
                 None,
             )
@@ -1265,7 +1255,26 @@ def _apply_action(
             return Success(tr("Reverted '{name}' to the packaged profile.", name=name)), name, None
         return Success(tr("Deleted {label} profile '{name}'.", label=label, name=name)), None, None
 
-    return None, name or None, None
+    result = dispatch(
+        data,
+        {
+            # A new kind shows its default profile
+            "kind": lambda data: (None, None, None),
+            "select": lambda data: keep,
+            # Edit mode, see editor_open()
+            "edit": lambda data: keep,
+            "close": lambda data: keep,
+            "preview": preview,
+            "save": save,
+            "save_as": save,
+            "delete": delete,
+        },
+    )
+    if result is None:
+        return keep
+    if isinstance(result, tuple):
+        return result
+    return result, name or None, None
 
 
 def _document_view(
@@ -1324,11 +1333,9 @@ def Profile(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
                 for key, (kind_label, _, _) in PROFILE_KINDS.items()
             ),
             name="kind",
-            hx_post=request_url_for(PAGE_PATH),
-            hx_target="#page-content",
             hx_swap="innerHTML",
             hx_trigger="change",
-            hx_vals=_hx_vals("kind"),
+            **action_attrs(PAGE_PATH, "kind", js=PAGE_JS),
             title=tr("Select profile kind"),
             aria_label=tr("Profile kind"),
             cls="w-auto",
@@ -1340,19 +1347,20 @@ def Profile(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
         entries = aeoz.profiles(kind)
     except AeozClientError as exc:
         logger.warning(f"Can not retrieve {kind} profiles from {aeoz.base_url}: {exc}")
-        message = tr(
-            "Can not retrieve {label} profiles from {server}: {exc}",
-            label=tr(KIND_NAMES[kind]),
-            server=aeoz.base_url,
-            exc=exc,
-        )
         return Div(
             Div(
                 kind_selection,
                 Div(status, cls="min-w-0 flex-1") if status is not None else None,
                 cls="flex flex-wrap items-center gap-2",
             ),
-            Error(message),
+            client_error(
+                tr(
+                    "Can not retrieve {label} profiles from {server}",
+                    label=tr(KIND_NAMES[kind]),
+                    server=aeoz.base_url,
+                ),
+                exc,
+            ),
             cls="space-y-3",
         )
 
@@ -1368,13 +1376,13 @@ def Profile(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
         try:
             document = aeoz.profile(kind, selected)
         except AeozClientError as exc:
-            load_error = Error(
+            load_error = client_error(
                 tr(
-                    "Can not load {label} profile '{selected}': {exc}",
+                    "Can not load {label} profile '{selected}'",
                     label=tr(KIND_NAMES[kind]),
                     selected=selected,
-                    exc=exc,
-                )
+                ),
+                exc,
             )
     preview = False
     if document_text is None:
@@ -1398,11 +1406,9 @@ def Profile(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
             ),
             name="profile_name",
             id=PROFILE_SELECT_ID,
-            hx_post=request_url_for(PAGE_PATH),
-            hx_target="#page-content",
             hx_swap="innerHTML",
             hx_trigger="change",
-            hx_vals=_hx_vals("select", kind),
+            **action_attrs(PAGE_PATH, "select", js=PAGE_JS, kind=kind),
             cls="w-auto min-w-64",
             title=tr("Select profile"),
             aria_label=tr("{label} profile", label=tr(label)),

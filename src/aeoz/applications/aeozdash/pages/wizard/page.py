@@ -22,6 +22,8 @@ answer with the wizard instead of the Config page.
 
 from typing import Any, Optional
 
+from starlette.requests import Request
+
 from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
 from aeoz.applications.aeozdash.components.action import (
     action_attrs,
@@ -35,9 +37,16 @@ from aeoz.applications.aeozdash.components.configcard.card import (
     read_config,
 )
 from aeoz.applications.aeozdash.components.configcard.change import apply_change
-from aeoz.applications.aeozdash.components.html import H3, Card, Div, DivHStacked
+from aeoz.applications.aeozdash.components.html import (
+    H3,
+    Card,
+    Div,
+    DivHStacked,
+    FastHTML,
+)
 from aeoz.applications.aeozdash.components.markdown import Markdown
 from aeoz.applications.aeozdash.components.widgets import Badge, ConfigButton
+from aeoz.applications.aeozdash.context import display_parameters
 from aeoz.applications.aeozdash.pages.wizard.step import (
     WIZARD_PATH,
     StepAction,
@@ -62,6 +71,7 @@ from aeoz.applications.aeozdash.pages.wizard.steps import (
     start,
     weather,
 )
+from aeoz.applications.aeozdash.pageservices import PageServices
 from aeoz.applications.aeozdash.translation import tr
 from aeoz.applications.aeozdash.viewstate import VisitorView
 from aeoz.config.readiness import ConfigReadiness
@@ -231,3 +241,42 @@ def Wizard(
         id="wizard",
         cls="space-y-4",
     )
+
+
+def register_routes(app: FastHTML, services: PageServices) -> None:
+    """Add the routes of the setup wizard to the AEOZdash application.
+
+    Args:
+        app: The AEOZdash application.
+        services: What the routes of all pages share.
+    """
+
+    @app.get("/aeozdash/wizard")
+    def get_aeozdash_wizard(request: Request, data: dict) -> Div:
+        """Serve the AEOZdash setup wizard.
+
+        Args:
+            request (Request): The incoming FastHTML request.
+            data (dict): Optional query data, the step to show in 'wizard_step'. Actions are left out.
+
+        Returns:
+            Div: The setup wizard page component.
+        """
+        return Wizard(
+            services.aeoz,
+            display_parameters(data, "wizard_step"),
+            view=services.visitor_view(request),
+        )
+
+    @app.post("/aeozdash/wizard")
+    def post_aeozdash_wizard(request: Request, data: dict) -> Div:
+        """Provide control data to the setup wizard.
+
+        Args:
+            request (Request): The incoming FastHTML request.
+            data (dict): User-submitted data from the setup wizard.
+
+        Returns:
+            Div: The setup wizard page component.
+        """
+        return Wizard(services.aeoz, data, view=services.visitor_view(request))

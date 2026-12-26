@@ -49,6 +49,10 @@ It parses the imports of AEOZdash and checks:
 - ``aeozdash-bokeh-import``: only ``aeoz.applications.aeozdash.components.plot``
   imports Bokeh; every other AEOZdash module builds its plots with it (ADR 0026).
   ``AEOZDASH_WRAPPED_PACKAGES`` lists both.
+- ``aeozdash-page-routes``: a page adds its own routes in ``register_routes`` of its
+  module, and ``main`` adds only the routes of the shell, ``AEOZDASH_SHELL_ROUTES``
+  (ADR 0029). A route below ``/aeozdash/<page>`` of an existing page is in the module of
+  that page; other paths (e.g. ``/aeozdash/run-logs``) only in some page module.
 
 It parses the calls of ``src/aeoz`` and checks:
 
@@ -598,6 +602,85 @@ def _check_wrapped_import(module: str, imported: str) -> Iterator[Violation]:
             yield Violation(rule, module, source)
 
 
+AEOZDASH_MAIN_MODULE = f"{AEOZDASH_PACKAGE}.main"
+AEOZDASH_PAGES_PACKAGE = f"{AEOZDASH_PACKAGE}.pages"
+
+# Routes main adds itself: the shell of the dashboard, which belongs to no page (ADR 0029)
+AEOZDASH_SHELL_ROUTES = frozenset(
+    {
+        "/",
+        "/favicon.ico",
+        "/aeozdash/language",
+        "/aeozdash/footer",
+        "/aeozdash/health",
+        "/aeozdash/assets/{filepath:path}",
+    }
+)
+
+# Methods of the application that add a route
+ROUTE_METHODS = frozenset({"get", "post", "put", "patch", "delete", "route", "add_route"})
+
+
+def _route_path(node: ast.Call) -> str:
+    """The path a route call adds, ``?`` if it is not a literal (also inside ``Route(...)``)."""
+    argument = node.args[0] if node.args else None
+    if isinstance(argument, ast.Call) and argument.args:
+        argument = argument.args[0]
+    if isinstance(argument, ast.Constant) and isinstance(argument.value, str):
+        return argument.value
+    return "?"
+
+
+def _app_routes(path: Path) -> Iterator[tuple[str, str]]:
+    """The routes a file adds to ``app``: the function it does it in, and the path."""
+    source = path.read_text(encoding="utf-8")
+    if "app." not in source:
+        return
+    for scope, node in _scoped_nodes(_parse_source(source, str(path))):
+        if (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr in ROUTE_METHODS
+            and isinstance(node.func.value, ast.Name)
+            and node.func.value.id == "app"
+        ):
+            yield scope, _route_path(node)
+
+
+def _page_of_path(path: str, src_dir: Path = SRC_DIR) -> Optional[str]:
+    """The page module a path ``/aeozdash/<page>/...`` belongs to, if there is such a page."""
+    parts = path.split("/")
+    if len(parts) < 3 or parts[1] != "aeozdash":
+        return None
+    # A page that is a package has its page in ``page``
+    for module in (
+        f"{AEOZDASH_PAGES_PACKAGE}.{parts[2]}.page",
+        f"{AEOZDASH_PAGES_PACKAGE}.{parts[2]}",
+    ):
+        if _is_module(module, src_dir):
+            return module
+    return None
+
+
+def _check_aeozdash_routes(module: str, path: Path, src_dir: Path = SRC_DIR) -> Iterator[Violation]:
+    """A page adds its own routes; main only those of the shell (ADR 0029)."""
+    if not _within(module, AEOZDASH_PACKAGE):
+        return
+    for scope, route in _app_routes(path):
+        if module == AEOZDASH_MAIN_MODULE:
+            if route not in AEOZDASH_SHELL_ROUTES:
+                yield Violation("aeozdash-page-routes", module, route)
+            continue
+        in_register = scope == "register_routes" or scope.startswith("register_routes.")
+        page = _page_of_path(route, src_dir)
+        if (
+            not _within(module, AEOZDASH_PAGES_PACKAGE)
+            or not in_register
+            or (page is not None and page != module)
+        ):
+            yield Violation("aeozdash-page-routes", module, route)
+
+
 HOST_TIMEZONE_EXEMPT = "aeoz.utils.datetimeutil"
 
 
@@ -716,6 +799,7 @@ def collect_violations() -> frozenset[Violation]:
             violations.update(_check_pydantic_import(module, imported))
             violations.update(_check_wrapped_import(module, imported))
         violations.update(_check_aeozdash_state(module, path))
+        violations.update(_check_aeozdash_routes(module, path))
         violations.update(_check_host_timezone(module, path))
     for path in sorted(TESTS_DIR.rglob("*.py")):
         module = _module_name(path, ROOT_DIR)
@@ -1700,6 +1784,55 @@ class TestAeozdashWrappedImport:
         _write(path, source)
         found = [v for i in _imports(path, module) for v in _check_wrapped_import(module, i)]
         assert [v.rule for v in found] == [f"aeozdash-{rule}-import" for rule in rules]
+
+
+class TestAeozdashRoutes:
+    """A page adds its own routes, main those of the shell (ADR 0029)."""
+
+    @pytest.mark.parametrize(
+        ("module", "source", "found"),
+        [
+            # main adds the shell, a page route there is a violation
+            ("main", '@app.get("/aeozdash/footer")\ndef f(): ...\n', []),
+            ("main", '@app.get("/aeozdash/plan")\ndef f(): ...\n', ["/aeozdash/plan"]),
+            # a page adds its routes in register_routes, below its own path
+            (
+                "pages.plan",
+                'def register_routes(app, services):\n    @app.post("/aeozdash/plan")\n'
+                "    def f(): ...\n",
+                [],
+            ),
+            (
+                "pages.adminrunlogs",
+                "def register_routes(app, services):\n"
+                '    app.add_route(Route("/aeozdash/run-logs", f, methods=["POST"]))\n',
+                [],
+            ),
+            # a page that is a package registers in its page module
+            (
+                "pages.wizard.page",
+                'def register_routes(app, services):\n    @app.get("/aeozdash/wizard")\n'
+                "    def f(): ...\n",
+                [],
+            ),
+            ("pages.plan", '@app.get("/aeozdash/plan")\ndef f(): ...\n', ["/aeozdash/plan"]),
+            (
+                "pages.plan",
+                'def register_routes(app, services):\n    @app.get("/aeozdash/wizard")\n'
+                "    def f(): ...\n",
+                ["/aeozdash/wizard"],
+            ),
+            # a component adds no route
+            ("components.footer", 'app.get("/x")\n', ["/x"]),
+        ],
+    )
+    def test_checks_routes(
+        self, tmp_path: Path, module: str, source: str, found: list[str]
+    ) -> None:
+        path = tmp_path / "module.py"
+        _write(path, source)
+        violations = _check_aeozdash_routes(f"{AEOZDASH_PACKAGE}.{module}", path)
+        assert [v.imported for v in violations] == found
 
 
 class TestAeozdashState:

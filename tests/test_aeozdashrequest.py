@@ -22,7 +22,8 @@ from starlette.testclient import TestClient
 from aeoz.applications.aeozdash import context
 from aeoz.applications.aeozdash.aeozclient import AeozClient
 from aeoz.applications.aeozdash.components.configcard import change
-from aeoz.applications.aeozdash.pages import admin
+from aeoz.applications.aeozdash.pages import about, admin, plan, prediction, profile
+from aeoz.applications.aeozdash.pages.wizard import page as wizard_page
 from aeoz.applications.aeozdash.viewstate import VisitorView
 from aeoz.config.config import ConfigEOS
 
@@ -56,7 +57,7 @@ class TestIngress:
     ) -> None:
         """A visitor never gets links with the ingress path of another one."""
         monkeypatch.setattr(
-            dash, "About", lambda *args, **kwargs: context.request_url_for("footer")
+            about, "About", lambda *args, **kwargs: context.request_url_for("footer")
         )
 
         def link(**headers: str) -> str:
@@ -188,7 +189,8 @@ class TestGetRequests:
             received.append(data)
             return ""
 
-        monkeypatch.setattr(dash, page, render)
+        modules = {"Profile": profile, "Wizard": wizard_page, "Plan": plan}
+        monkeypatch.setattr(modules[page], page, render)
         url = f"/aeozdash/{page.lower()}"
 
         assert client.get(url, params=query).status_code == 200
@@ -210,7 +212,7 @@ class TestGetRequests:
             received.append(args[1:])
             return ""
 
-        monkeypatch.setattr(dash, "Prediction", render)
+        monkeypatch.setattr(prediction, "Prediction", render)
         link = {"dark": "true", "action": "update", "key": "general.longitude", "value": "1.11"}
 
         assert client.get("/aeozdash/prediction", params=link).status_code == 200
@@ -267,7 +269,7 @@ class TestPageActions:
         from aeoz.applications.aeoz.main import app as aeoz_app
 
         aeoz, calls = aeoz_client_for(aeoz_app)
-        monkeypatch.setattr(dash, "aeoz_client", aeoz)
+        monkeypatch.setattr(dash.page_services, "aeoz", aeoz)
 
         response = TestClient(dash.app, headers={"HX-Request": "true"}).post(
             page, data={**data, "action": "nonsense"}

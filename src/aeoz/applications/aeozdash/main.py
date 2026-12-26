@@ -1,90 +1,57 @@
 import argparse
-import asyncio
 import os
 import sys
 import traceback
 from pathlib import Path
-from typing import Optional, cast
 from urllib.parse import urlencode
-from uuid import UUID
 
 import psutil
 import uvicorn
 from loguru import logger
-from starlette.datastructures import UploadFile
 from starlette.middleware import Middleware
 from starlette.requests import Request
 from starlette.responses import (
     FileResponse,
-    HTMLResponse,
     JSONResponse,
     RedirectResponse,
     Response,
 )
-from starlette.routing import Route
 
-from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
-from aeoz.applications.aeozdash.aeozdashconfig import (
-    AEOZDASH_CONFIG,
-    CONFIG_FILE_NAME,
-    CONFIG_MAX_BYTES,
-    AEOZdashConfigError,
-)
-from aeoz.applications.aeozdash.components.configcard.card import config_options
+from aeoz.applications.aeozdash.aeozclient import AeozClient
 from aeoz.applications.aeozdash.components.footer import Footer
 from aeoz.applications.aeozdash.components.html import (
     Base,
-    Div,
     FastHTML,
     Script,
-    to_xml,
 )
 from aeoz.applications.aeozdash.components.page import DashboardPageLoader, Page
 
 # helpers
 from aeoz.applications.aeozdash.components.plot import BokehJS
-from aeoz.applications.aeozdash.components.runlog import (
-    RUN_LOG_ROUTE,
-    run_log_download,
-    run_log_file_name,
-)
 from aeoz.applications.aeozdash.components.theme import aeozdash_headers
 from aeoz.applications.aeozdash.context import (
     ColorModeMiddleware,
     IngressMiddleware,
-    display_parameters,
     safe_asset_path,
 )
 
 # Pages
+from aeoz.applications.aeozdash.pages import (
+    about,
+    admin,
+    adminaeozdashconfig,
+    adminrunlogs,
+    admintranslations,
+    configuration,
+    control,
+    plan,
+    prediction,
+    profile,
+)
 from aeoz.applications.aeozdash.pages.about import About
-from aeoz.applications.aeozdash.pages.admin import Admin
-from aeoz.applications.aeozdash.pages.adminaeozdashconfig import (
-    AEOZDASH_CONFIG_ROUTE,
-    AEOZdashConfigCard,
-    download_text,
-    error_text,
-)
-from aeoz.applications.aeozdash.pages.adminrunlogs import (
-    ADMIN_RUN_LOGS_ROUTE,
-    RUN_LOG_MAX_BYTES,
-    run_logs_action,
-)
-from aeoz.applications.aeozdash.pages.admintranslations import TranslationForm
-from aeoz.applications.aeozdash.pages.configuration import Configuration
-from aeoz.applications.aeozdash.pages.control import (
-    Control,
-    DeviceLink,
-    DiagnosticsPartial,
-    EventsPartial,
-    StatusPartial,
-    device_link_url,
-    device_picture,
-)
-from aeoz.applications.aeozdash.pages.plan import Plan
-from aeoz.applications.aeozdash.pages.prediction import Prediction
-from aeoz.applications.aeozdash.pages.profile import Profile
+from aeoz.applications.aeozdash.pages.wizard import page as wizard_page
 from aeoz.applications.aeozdash.pages.wizard.page import Wizard
+from aeoz.applications.aeozdash.pageservices import PageServices
 from aeoz.applications.aeozdash.translation import (
     COOKIE_MAX_AGE,
     COOKIE_NAME,
@@ -92,20 +59,6 @@ from aeoz.applications.aeozdash.translation import (
     LanguageMiddleware,
     languages,
     tr,
-    trn,
-)
-from aeoz.applications.aeozdash.translationcoverage import (
-    UPLOAD_MAX_BYTES,
-    TranslatorInputError,
-    build_catalogue,
-    catalogue_files,
-    check_language,
-    delete_user_catalogue,
-    entered_catalogue,
-    entered_texts,
-    import_user_catalogue,
-    save_user_catalogue,
-    user_languages,
 )
 from aeoz.applications.aeozdash.viewstate import VisitorView, VisitorViews
 from aeoz.core.coreabc import get_config
@@ -339,9 +292,6 @@ logger.info(
 )
 
 
-# Client of the AEOZ application, shared by all pages
-aeoz_client = AeozClient(config_aeozdash["aeoz_host"], config_aeozdash["aeoz_port"])
-
 # View state of the visitors, by the visitor id in their session
 visitor_views = VisitorViews()
 
@@ -353,6 +303,14 @@ def visitor_view(request: Request) -> VisitorView:
         request (Request): The incoming FastHTML request, with its session.
     """
     return visitor_views.view(request.session)
+
+
+# What the routes of the shell and of all pages share: the client of the AEOZ application and the
+# view state of the visitors (ADR 0029)
+page_services = PageServices(
+    aeoz=AeozClient(config_aeozdash["aeoz_host"], config_aeozdash["aeoz_port"]),
+    visitor_view=visitor_view,
+)
 
 
 # -------------------------------------------------------------------
@@ -386,11 +344,6 @@ DASHBOARD_ITEMS: dict[str, str] = {
 }
 START_PAGE = "/aeozdash/about"
 
-# Fields of a translation form with all texts: a few per text, of about 500 texts
-TRANSLATION_FORM_MAX_FIELDS = 10000
-
-GETTEXT_MEDIA_TYPE = "text/x-gettext; charset=utf-8"
-
 
 @app.get("/")
 def get_aeozdash(request: Request, page: str = ""):  # type: ignore
@@ -415,8 +368,8 @@ def get_aeozdash(request: Request, page: str = ""):  # type: ignore
         Page(
             title,
             items,
-            About(aeoz_client) if page == START_PAGE else DashboardPageLoader(page),
-            Footer(aeoz_client, request.url.hostname or "localhost", api_link=not root_path),
+            About(page_services.aeoz) if page == START_PAGE else DashboardPageLoader(page),
+            Footer(page_services.aeoz, request.url.hostname or "localhost", api_link=not root_path),
             "/aeozdash/footer",
         ),
     )
@@ -465,591 +418,24 @@ def get_aeozdash_footer(request: Request):  # type: ignore
         Footer: The Footer component.
     """
     return Footer(
-        aeoz_client,
+        page_services.aeoz,
         request.url.hostname or "localhost",
         api_link=not request.scope.get("root_path"),
     )
 
 
-@app.get("/aeozdash/about")
-def get_aeozdash_about(request: Request):  # type: ignore
-    """Serve the AEOZdash About page.
-
-    Args:
-        request (Request): The incoming FastHTML request.
-
-    Returns:
-        About: The About page component.
-    """
-    return About(aeoz_client)
-
-
-@app.get("/aeozdash/admin")
-def get_aeozdash_admin(request: Request):  # type: ignore
-    """Serve the AEOZdash Admin page.
-
-    Args:
-        request (Request): The incoming FastHTML request.
-
-    Returns:
-        Admin: The Admin page component.
-    """
-    return Admin(aeoz_client)
-
-
-@app.post("/aeozdash/admin")
-def post_aeozdash_admin(request: Request, data: dict):  # type: ignore
-    """Provide control data to the Admin page.
-
-    Args:
-        request (Request): The incoming FastHTML request.
-        data (dict): User-submitted data from the Admin page.
-
-    Returns:
-        Admin: The Admin page component.
-    """
-    return Admin(aeoz_client, data)
-
-
-@app.get("/aeozdash/translations/{filename}")
-def get_aeozdash_translation_file(request: Request, filename: str):  # type: ignore
-    """Download the translation template or the catalogue of a language.
-
-    The catalogue of a language the user has translated holds the packaged texts with those of
-    the user, as AEOZdash shows them; otherwise it is the packaged file.
-
-    Args:
-        request (Request): The incoming FastHTML request.
-        filename (str): ``aeozdash.pot``, or ``<code>.po`` of a shipped language or one the user
-            has a catalogue of.
-
-    Returns:
-        Response: The file as an attachment; 404 for any other name.
-    """
-    code = filename.removesuffix(".po")
-    if code != filename and code in user_languages():
-        return Response(
-            build_catalogue(code, {}, set()),
-            media_type=GETTEXT_MEDIA_TYPE,
-            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
-        )
-    path = catalogue_files().get(filename)
-    if path is None:
-        return JSONResponse({"error": "File not found"}, status_code=404)
-    return FileResponse(path=path, filename=filename, media_type=GETTEXT_MEDIA_TYPE)
-
-
-async def post_aeozdash_translations(request: Request) -> HTMLResponse:
-    """Answer the controls of the translation form of the Admin page.
-
-    The form fields are ``action``, ``language``, ``show_all``, for ``import`` the file
-    ``catalogue``, and the translations entered so far (see ``entered_texts()``) with
-    ``entered_language``, the language they were entered for. The actions:
-
-    - ``show`` (default) and ``new``: show the form for ``language``. Unsaved entered texts of
-      that language are shown again, so switching "Show all texts" or a refused input loses no
-      work.
-    - ``save``: save the entered texts in the catalogue of the user (``entered_language``).
-    - ``delete``: remove the catalogue of the user for ``entered_language``.
-    - ``import``: save the texts of the uploaded catalogue in the catalogue of the user.
-
-    The catalogues of the user live in the user data directory of AEOZdash; AEOZdash shows them
-    at once.
-
-    A plain Starlette route, like ``post_aeozdash_translation_file()``.
-
-    Args:
-        request (Request): The incoming request.
-
-    Returns:
-        HTMLResponse: The translation form for the chosen language or uploaded catalogue.
-    """
-    form = await request.form(max_fields=TRANSLATION_FORM_MAX_FIELDS)
-    action = str(form.get("action", "show"))
-    show_all = form.get("show_all") == "true"
-    entered_language = str(form.get("entered_language", ""))
-    values, needs_check = entered_texts(form.multi_items())
-    try:
-        entered_code = check_language(entered_language) if entered_language else None
-    except TranslatorInputError:
-        entered_code = None
-    entered = entered_catalogue(entered_code, values, needs_check) if entered_code else None
-    try:
-        if action == "import":
-            upload = form.get("catalogue")
-            content = (
-                await upload.read(UPLOAD_MAX_BYTES + 1) if isinstance(upload, UploadFile) else b""
-            )
-            code, count = await asyncio.to_thread(import_user_catalogue, content)
-            notice = trn(
-                "Imported: {n} text of yours is saved.",
-                "Imported: {n} texts of yours are saved.",
-                count,
-            )
-            component = TranslationForm(code, show_all=show_all, notice=notice)
-        elif action == "save":
-            code = check_language(entered_language)
-            count = await asyncio.to_thread(save_user_catalogue, code, values, needs_check)
-            notice = trn(
-                "Saved: AEOZdash shows your translations now ({n} text of yours).",
-                "Saved: AEOZdash shows your translations now ({n} texts of yours).",
-                count,
-            )
-            component = TranslationForm(code, show_all=show_all, notice=notice)
-        elif action == "delete":
-            code = check_language(entered_language)
-            await asyncio.to_thread(delete_user_catalogue, code)
-            component = TranslationForm(
-                code,
-                show_all=show_all,
-                notice=tr("Deleted: AEOZdash shows the packaged texts again."),
-            )
-        else:
-            code = check_language(str(form.get("language", "")).strip())
-            # Entered texts belong to their language; the page asks before switching
-            unsaved = entered if code == entered_code else None
-            component = TranslationForm(code, show_all=show_all, entered=unsaved)
-    except TranslatorInputError as exc:
-        component = TranslationForm(
-            entered_code, show_all=show_all, entered=entered, error=tr(exc.template, **exc.values)
-        )
-    return HTMLResponse(to_xml(component))
-
-
-async def post_aeozdash_translation_file(request: Request) -> Response:
-    """Download the catalogue of a language with the texts entered in the translation form.
-
-    The path parameter ``filename`` is ``<code>.po`` of the language; the form fields are the
-    entered translations, see ``entered_texts()``. The catalogue holds the packaged texts, those
-    of the user and the entered ones; nothing is saved.
-
-    A plain Starlette route: FastHTML parses forms with at most 1000 fields before the handler
-    runs, and a form with all texts has more.
-
-    Args:
-        request (Request): The incoming request.
-
-    Returns:
-        Response: The catalogue as an attachment; 404 for a file name that names no language.
-    """
-    filename = str(request.path_params["filename"])
-    code = filename.removesuffix(".po")
-    try:
-        if code == filename:
-            raise ValueError(f"No catalogue file name: {filename}")
-        check_language(code)
-    except ValueError:
-        return JSONResponse({"error": "File not found"}, status_code=404)
-    form = await request.form(max_fields=TRANSLATION_FORM_MAX_FIELDS)
-    values, needs_check = entered_texts(form.multi_items())
-    return Response(
-        build_catalogue(code, values, needs_check),
-        media_type=GETTEXT_MEDIA_TYPE,
-        headers={"Content-Disposition": f'attachment; filename="{code}.po"'},
-    )
-
-
-@app.get(f"{RUN_LOG_ROUTE}/{{filename}}")
-def get_aeozdash_run_log_file(request: Request, filename: str) -> Response:
-    """Download the run log of a run of the AEOZ application.
-
-    AEOZdash fetches the file, so the browser does not need to reach the AEOZ application.
-
-    Args:
-        request (Request): The incoming FastHTML request.
-        filename (str): ``<run_id>.json``.
-
-    Returns:
-        Response: The run log as an attachment; 404 if the AEOZ application has no run log of
-        the run, 502 if it cannot be read.
-    """
-    try:
-        run_id = UUID(filename.removesuffix(".json"))
-    except ValueError:
-        return JSONResponse({"error": "File not found"}, status_code=404)
-    try:
-        content = run_log_download(aeoz_client, run_id)
-    except AeozClientError as e:
-        logger.warning(f"Can not retrieve the run log {run_id}: {e}")
-        return JSONResponse({"error": "AEOZ application not readable"}, status_code=502)
-    if content is None:
-        return JSONResponse({"error": "File not found"}, status_code=404)
-    return Response(
-        content,
-        media_type="application/json",
-        headers={"Content-Disposition": f'attachment; filename="{run_log_file_name(run_id)}"'},
-    )
-
-
-@app.get(f"{AEOZDASH_CONFIG_ROUTE}/{CONFIG_FILE_NAME}")
-def get_aeozdash_config_file(request: Request) -> Response:
-    """Download the AEOZdash configuration: the file as it is, the defaults without a file.
-
-    Args:
-        request (Request): The incoming FastHTML request.
-
-    Returns:
-        Response: The file as an attachment.
-    """
-    return Response(
-        download_text(),
-        media_type="application/json; charset=utf-8",
-        headers={"Content-Disposition": f'attachment; filename="{CONFIG_FILE_NAME}"'},
-    )
-
-
-async def post_aeozdash_run_logs(request: Request) -> HTMLResponse:
-    """Answer the controls of the card Run logs of the Admin page.
-
-    The form field ``action`` selects ``view`` or ``share`` of the saved run log ``run_id``, or
-    ``upload`` of the run log file ``file`` to view it; the uploaded file is not kept.
-
-    A plain Starlette route, like ``post_aeozdash_config()``: it reads an uploaded file.
-
-    Args:
-        request (Request): The incoming request.
-
-    Returns:
-        HTMLResponse: The card Run logs.
-    """
-    form = await request.form()
-    upload = form.get("file")
-    content = await upload.read(RUN_LOG_MAX_BYTES + 1) if isinstance(upload, UploadFile) else None
-    card = await asyncio.to_thread(
-        run_logs_action,
-        aeoz_client,
-        str(form.get("action", "")),
-        str(form.get("run_id", "")),
-        content,
-    )
-    return HTMLResponse(to_xml(card))
-
-
-async def post_aeozdash_config(request: Request) -> HTMLResponse:
-    """Answer the controls of the AEOZdash configuration on the Admin page (ADR 0022).
-
-    The form field ``action`` selects:
-
-    - ``save``: replace the configuration by the edited text ``content``.
-    - ``upload``: replace the configuration by the uploaded file ``file``.
-    - ``reset``: remove the configuration file; AEOZdash uses its defaults.
-
-    An upload or edit that is not a valid AEOZdash configuration is refused with the reason;
-    an edited text is shown again for a correction.
-
-    A plain Starlette route, like ``post_aeozdash_translations()``: it reads an uploaded file.
-
-    Args:
-        request (Request): The incoming request.
-
-    Returns:
-        HTMLResponse: The card of the AEOZdash configuration.
-    """
-    form = await request.form()
-    action = str(form.get("action", ""))
-    entered: Optional[str] = None
-    try:
-        if action == "save":
-            entered = str(form.get("content", ""))
-            await asyncio.to_thread(AEOZDASH_CONFIG.replace, entered)
-            card = AEOZdashConfigCard(notice=tr("Saved: AEOZdash uses the new settings now."))
-        elif action == "upload":
-            upload = form.get("file")
-            content = (
-                await upload.read(CONFIG_MAX_BYTES + 1) if isinstance(upload, UploadFile) else b""
-            )
-            await asyncio.to_thread(AEOZDASH_CONFIG.replace, content)
-            card = AEOZdashConfigCard(notice=tr("Uploaded: AEOZdash uses the new settings now."))
-        elif action == "reset":
-            await asyncio.to_thread(AEOZDASH_CONFIG.reset)
-            card = AEOZdashConfigCard(notice=tr("Reset: AEOZdash uses its defaults now."))
-        else:
-            card = AEOZdashConfigCard()
-    except AEOZdashConfigError as e:
-        logger.warning(f"AEOZdash configuration not changed: {e}")
-        card = AEOZdashConfigCard(error=error_text(e), entered=entered)
-    return HTMLResponse(to_xml(card))
-
-
-app.add_route(Route(AEOZDASH_CONFIG_ROUTE, post_aeozdash_config, methods=["POST"]))
-app.add_route(Route(ADMIN_RUN_LOGS_ROUTE, post_aeozdash_run_logs, methods=["POST"]))
-app.add_route(Route("/aeozdash/translations", post_aeozdash_translations, methods=["POST"]))
-app.add_route(
-    Route(
-        "/aeozdash/translations/{filename}",
-        post_aeozdash_translation_file,
-        methods=["POST"],
-    )
-)
-
-
-@app.get("/aeozdash/configuration/options/{options_source:path}")
-def get_aeozdash_configuration_options(  # type: ignore
-    request: Request,
-    options_source: str,
-    search: str = "",
-    select_id: str = "",
-    name: str = "",
-    current: str = "",
-):
-    """Serve a filtered <select> fragment for a select_lazy config field."""
-    return config_options(aeoz_client, options_source, search, select_id, name, current)
-
-
-@app.get("/aeozdash/configuration")
-def get_aeozdash_configuration(request: Request, search: str = "", open: str = "") -> Div:
-    """Serve the AEOZdash Config page.
-
-    The route gives only the search text and the value to show expanded to the page (e.g.
-    ``?search=latitude`` as sent by the search box, or ``?open=adapter.control.controllers.inverter1``
-    from a link). Then a GET request cannot change a configuration value.
-
-    Args:
-        request (Request): The incoming FastHTML request.
-        search (str): The text of the search box. An empty text shows all cards.
-        open (str): Configuration value or map entry to show expanded.
-
-    Returns:
-        Div: The Config page component.
-    """
-    return Configuration(aeoz_client, {"search": search, "open": open}, view=visitor_view(request))
-
-
-@app.put("/aeozdash/configuration")
-def put_aeozdash_configuration(request: Request, data: dict):  # type: ignore
-    """Update a configuration key/value pair.
-
-    Args:
-        request (Request): The incoming FastHTML request.
-        data (dict): Dictionary containing 'key' and 'value' to trigger configuration update.
-
-    Returns:
-        Configuration: The Configuration page component with updated configuration, or the
-            setup wizard if the update was sent from the wizard.
-    """
-    if data.get("wizard_step"):
-        return Wizard(aeoz_client, data, view=visitor_view(request))
-    return Configuration(aeoz_client, data, view=visitor_view(request))
-
-
-@app.post("/aeozdash/configuration")
-def post_aeozdash_configuration(request: Request, data: dict):  # type: ignore
-    """Provide control data to the configuration page.
-
-    Args:
-        request (Request): The incoming FastHTML request.
-        data (dict): User-submitted data from the configuration page.
-
-    Returns:
-        Configuration: The Configuration page component with updated configuration.
-    """
-    return Configuration(aeoz_client, data, view=visitor_view(request))
-
-
-@app.get("/aeozdash/profile")
-def get_aeozdash_profile(request: Request, data: dict):  # type: ignore
-    """Serve the AEOZdash battery profile page.
-
-    Args:
-        request (Request): The incoming FastHTML request.
-        data (dict): Optional query data (kind, profile name). Actions are left out.
-
-    Returns:
-        Profile: The battery profile page component.
-    """
-    return Profile(aeoz_client, display_parameters(data, "kind", "profile_name"))
-
-
-@app.post("/aeozdash/profile")
-def post_aeozdash_profile(request: Request, data: dict):  # type: ignore
-    """Run an action of the battery profile page (select, save, save as, delete).
-
-    Args:
-        request (Request): The incoming FastHTML request.
-        data (dict): User-submitted data from the battery profile page.
-
-    Returns:
-        Profile: The battery profile page component.
-    """
-    return Profile(aeoz_client, data)
-
-
-@app.get("/aeozdash/wizard")
-def get_aeozdash_wizard(request: Request, data: dict):  # type: ignore
-    """Serve the AEOZdash setup wizard.
-
-    Args:
-        request (Request): The incoming FastHTML request.
-        data (dict): Optional query data, the step to show in 'wizard_step'. Actions are left out.
-
-    Returns:
-        Wizard: The setup wizard page component.
-    """
-    return Wizard(aeoz_client, display_parameters(data, "wizard_step"), view=visitor_view(request))
-
-
-@app.post("/aeozdash/wizard")
-def post_aeozdash_wizard(request: Request, data: dict):  # type: ignore
-    """Provide control data to the setup wizard.
-
-    Args:
-        request (Request): The incoming FastHTML request.
-        data (dict): User-submitted data from the setup wizard.
-
-    Returns:
-        Wizard: The setup wizard page component.
-    """
-    return Wizard(aeoz_client, data, view=visitor_view(request))
-
-
-@app.get("/aeozdash/plan")
-def get_aeozdash_plan(request: Request, data: dict):  # type: ignore
-    """Serve the AEOZdash Plan page.
-
-    Args:
-        request (Request): The incoming FastHTML request.
-        data (dict): Optional query data. Actions are left out.
-
-    Returns:
-        Plan: The Plan page component.
-    """
-    return Plan(aeoz_client, display_parameters(data, "open", "close"))
-
-
-@app.post("/aeozdash/plan")
-def post_aeozdash_plan(request: Request, data: dict):  # type: ignore
-    """Provide control data to the Plan page.
-
-    Args:
-        request (Request): The incoming FastHTML request.
-        data (dict): User-submitted data from the Plan page.
-
-    Returns:
-        Plan: The Plan page component.
-    """
-    return Plan(aeoz_client, data)
-
-
-@app.get("/aeozdash/control")
-def get_aeozdash_control(request: Request, data: dict):  # type: ignore
-    """Serve the AEOZdash Control page.
-
-    Args:
-        request (Request): The incoming FastHTML request.
-        data (dict): Optional query data (selected ``device_id``).
-
-    Returns:
-        Control: The Control page component.
-    """
-    return Control(aeoz_client, data)
-
-
-@app.post("/aeozdash/control")
-def post_aeozdash_control(request: Request, data: dict):  # type: ignore
-    """Serve the AEOZdash Control page for the selected device controller.
-
-    Args:
-        request (Request): The incoming FastHTML request.
-        data (dict): User-submitted data (selected ``device_id``).
-
-    Returns:
-        Control: The Control page component.
-    """
-    return Control(aeoz_client, data)
-
-
-@app.get("/aeozdash/control/status")
-def get_aeozdash_control_status(request: Request, data: dict):  # type: ignore
-    """Serve the status of one device controller (polled by the Control page).
-
-    Args:
-        request (Request): The incoming FastHTML request.
-        data (dict): Query data with the ``device_id``.
-
-    Returns:
-        StatusPartial: The status content.
-    """
-    return StatusPartial(aeoz_client, data)
-
-
-@app.get("/aeozdash/control/diagnostics")
-def get_aeozdash_control_diagnostics(request: Request, data: dict):  # type: ignore
-    """Serve the diagnostic graphs of one device controller (polled by the Control page).
-
-    Args:
-        request (Request): The incoming FastHTML request.
-        data (dict): Query data with the ``device_id``.
-
-    Returns:
-        DiagnosticsPartial: The diagnostic graphs.
-    """
-    return DiagnosticsPartial(aeoz_client, data)
-
-
-@app.get("/aeozdash/control/events")
-def get_aeozdash_control_events(request: Request, data: dict):  # type: ignore
-    """Serve the raw diagnostic events of one device controller (polled by the Control page).
-
-    Args:
-        request (Request): The incoming FastHTML request.
-        data (dict): Query data with the ``device_id``.
-
-    Returns:
-        EventsPartial: The events table.
-    """
-    return EventsPartial(aeoz_client, data)
-
-
-@app.get("/aeozdash/control/types/{controller_type}/image")
-def get_aeozdash_control_type_image(request: Request, controller_type: str):  # type: ignore
-    """Serve the device picture of a controller type, relayed from the AEOZ application.
-
-    Args:
-        request (Request): The incoming FastHTML request.
-        controller_type (str): The controller type, e.g. ``sma:energy-meter``.
-
-    Returns:
-        Response: The picture, or 404 if the AEOZ application has none.
-    """
-    picture = device_picture(aeoz_client, controller_type)
-    if picture is None:
-        return JSONResponse({"error": "Device picture not available"}, status_code=404)
-    content, media_type = picture
-    return Response(content, media_type=media_type, headers={"Cache-Control": "max-age=86400"})
-
-
-@app.get("/aeozdash/control/types/{controller_type}/{link}")
-def get_aeozdash_control_type_link(request: Request, controller_type: str, link: str):  # type: ignore
-    """Redirect to the device page (``doc``) or the vendor product page (``product``).
-
-    Args:
-        request (Request): The incoming FastHTML request.
-        controller_type (str): The controller type, e.g. ``sma:energy-meter``.
-        link (str): ``doc`` or ``product``.
-
-    Returns:
-        RedirectResponse: To the page, or 404 if it is not known.
-    """
-    if link not in ("doc", "product"):
-        return JSONResponse({"error": "Not found"}, status_code=404)
-    url = device_link_url(aeoz_client, controller_type, cast(DeviceLink, link))
-    if url is None:
-        return JSONResponse({"error": "Page not available"}, status_code=404)
-    return RedirectResponse(url, status_code=307)
-
-
-@app.get("/aeozdash/prediction")
-def get_aeozdash_prediction(request: Request, data: dict) -> str:
-    """Serve the AEOZdash Prediction page.
-
-    Args:
-        request (Request): The incoming FastHTML request.
-        data (dict): Optional query data; the page uses none of it.
-
-    Returns:
-        Prediction: The Prediction page component.
-    """
-    return Prediction(aeoz_client)
+# Page routes: each page adds its own (ADR 0029)
+about.register_routes(app, page_services)
+admin.register_routes(app, page_services)
+admintranslations.register_routes(app, page_services)
+adminrunlogs.register_routes(app, page_services)
+adminaeozdashconfig.register_routes(app, page_services)
+configuration.register_routes(app, page_services, wizard=Wizard)
+profile.register_routes(app, page_services)
+wizard_page.register_routes(app, page_services)
+plan.register_routes(app, page_services)
+control.register_routes(app, page_services)
+prediction.register_routes(app, page_services)
 
 
 @app.get("/aeozdash/health")

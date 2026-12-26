@@ -430,9 +430,9 @@ class TestDevice:
     ) -> None:
         from aeoz.applications.aeozdash import main
 
-        monkeypatch.setattr(main, "device_picture", lambda aeoz, t: (PNG, "image/png"))
+        monkeypatch.setattr(page, "device_picture", lambda aeoz, t: (PNG, "image/png"))
         monkeypatch.setattr(
-            main, "device_link_url", lambda aeoz, t, link: f"https://{link}.example/x"
+            page, "device_link_url", lambda aeoz, t, link: f"https://{link}.example/x"
         )
         client = TestClient(main.app)
         base = "/aeozdash/control/types/sma%3Aenergy-meter"
@@ -447,8 +447,8 @@ class TestDevice:
         assert response.headers["location"] == "https://product.example/x"
         assert client.get(f"{base}/other", follow_redirects=False).status_code == 404
 
-        monkeypatch.setattr(main, "device_picture", lambda aeoz, t: None)
-        monkeypatch.setattr(main, "device_link_url", lambda aeoz, t, link: None)
+        monkeypatch.setattr(page, "device_picture", lambda aeoz, t: None)
+        monkeypatch.setattr(page, "device_link_url", lambda aeoz, t, link: None)
         assert client.get(f"{base}/image").status_code == 404
         assert client.get(f"{base}/doc", follow_redirects=False).status_code == 404
 

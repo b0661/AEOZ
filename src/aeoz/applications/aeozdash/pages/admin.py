@@ -9,6 +9,7 @@ import re
 from typing import Any, Optional, Union
 
 from loguru import logger
+from starlette.requests import Request
 
 from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
 from aeoz.applications.aeozdash.components.action import (
@@ -27,6 +28,7 @@ from aeoz.applications.aeozdash.components.html import (
     Div,
     DivHStacked,
     DividerLine,
+    FastHTML,
     Grid,
     Input,
     Options,
@@ -40,6 +42,7 @@ from aeoz.applications.aeozdash.context import export_import_directory
 from aeoz.applications.aeozdash.pages.adminaeozdashconfig import AdminAEOZdashConfig
 from aeoz.applications.aeozdash.pages.adminrunlogs import AdminRunLogs
 from aeoz.applications.aeozdash.pages.admintranslations import AdminTranslations
+from aeoz.applications.aeozdash.pageservices import PageServices
 from aeoz.applications.aeozdash.translation import N_, tr
 from aeoz.utils.datetimeutil import to_datetime
 
@@ -582,3 +585,37 @@ def Admin(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
             rows.append(admin)
 
     return Div(*rows, cls="space-y-4")
+
+
+def register_routes(app: FastHTML, services: PageServices) -> None:
+    """Add the routes of the Admin page to the AEOZdash application.
+
+    Args:
+        app: The AEOZdash application.
+        services: What the routes of all pages share.
+    """
+
+    @app.get("/aeozdash/admin")
+    def get_aeozdash_admin(request: Request) -> Div:
+        """Serve the AEOZdash Admin page.
+
+        Args:
+            request (Request): The incoming FastHTML request.
+
+        Returns:
+            Div: The Admin page component.
+        """
+        return Admin(services.aeoz)
+
+    @app.post("/aeozdash/admin")
+    def post_aeozdash_admin(request: Request, data: dict) -> Div:
+        """Provide control data to the Admin page.
+
+        Args:
+            request (Request): The incoming FastHTML request.
+            data (dict): User-submitted data from the Admin page.
+
+        Returns:
+            Div: The Admin page component.
+        """
+        return Admin(services.aeoz, data)

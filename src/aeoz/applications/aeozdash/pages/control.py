@@ -18,12 +18,18 @@ stays that way. Polling ends when another tab is opened, as the tab replaces the
 
 import json
 import math
-from typing import Any, Literal, Optional
+from typing import Any, Literal, Optional, cast
 from urllib.parse import urlencode
 
 import numpy as np
 import pandas as pd
 from loguru import logger
+from starlette.requests import Request
+from starlette.responses import (
+    JSONResponse,
+    RedirectResponse,
+    Response,
+)
 
 from aeoz.adapter.controllers.controldiagnostics import (
     DiagnosticGraph,
@@ -37,6 +43,7 @@ from aeoz.applications.aeozdash.components.html import (
     ButtonT,
     Code,
     Div,
+    FastHTML,
     Option,
     P,
     Select,
@@ -74,6 +81,7 @@ from aeoz.applications.aeozdash.components.widgets import (
     JsonView,
 )
 from aeoz.applications.aeozdash.context import request_url_for
+from aeoz.applications.aeozdash.pageservices import PageServices
 from aeoz.applications.aeozdash.translation import N_, tr, trn
 from aeoz.utils.datetimeutil import to_datetime, to_duration
 
@@ -965,3 +973,115 @@ def Control(aeoz: AeozClient, data: Optional[dict] = None) -> Div:
         ),
         cls="space-y-3",
     )
+
+
+def register_routes(app: FastHTML, services: PageServices) -> None:
+    """Add the routes of the Control page to the AEOZdash application.
+
+    Args:
+        app: The AEOZdash application.
+        services: What the routes of all pages share.
+    """
+
+    @app.get("/aeozdash/control")
+    def get_aeozdash_control(request: Request, data: dict) -> Div:
+        """Serve the AEOZdash Control page.
+
+        Args:
+            request (Request): The incoming FastHTML request.
+            data (dict): Optional query data (selected ``device_id``).
+
+        Returns:
+            Div: The Control page component.
+        """
+        return Control(services.aeoz, data)
+
+    @app.post("/aeozdash/control")
+    def post_aeozdash_control(request: Request, data: dict) -> Div:
+        """Serve the AEOZdash Control page for the selected device controller.
+
+        Args:
+            request (Request): The incoming FastHTML request.
+            data (dict): User-submitted data (selected ``device_id``).
+
+        Returns:
+            Div: The Control page component.
+        """
+        return Control(services.aeoz, data)
+
+    @app.get("/aeozdash/control/status")
+    def get_aeozdash_control_status(request: Request, data: dict) -> Div:
+        """Serve the status of one device controller (polled by the Control page).
+
+        Args:
+            request (Request): The incoming FastHTML request.
+            data (dict): Query data with the ``device_id``.
+
+        Returns:
+            Div: The status content.
+        """
+        return StatusPartial(services.aeoz, data)
+
+    @app.get("/aeozdash/control/diagnostics")
+    def get_aeozdash_control_diagnostics(request: Request, data: dict) -> Div:
+        """Serve the diagnostic graphs of one device controller (polled by the Control page).
+
+        Args:
+            request (Request): The incoming FastHTML request.
+            data (dict): Query data with the ``device_id``.
+
+        Returns:
+            Div: The diagnostic graphs.
+        """
+        return DiagnosticsPartial(services.aeoz, data)
+
+    @app.get("/aeozdash/control/events")
+    def get_aeozdash_control_events(request: Request, data: dict) -> Div:
+        """Serve the raw diagnostic events of one device controller (polled by the Control page).
+
+        Args:
+            request (Request): The incoming FastHTML request.
+            data (dict): Query data with the ``device_id``.
+
+        Returns:
+            Div: The events table.
+        """
+        return EventsPartial(services.aeoz, data)
+
+    @app.get("/aeozdash/control/types/{controller_type}/image")
+    def get_aeozdash_control_type_image(request: Request, controller_type: str) -> Response:
+        """Serve the device picture of a controller type, relayed from the AEOZ application.
+
+        Args:
+            request (Request): The incoming FastHTML request.
+            controller_type (str): The controller type, e.g. ``sma:energy-meter``.
+
+        Returns:
+            Response: The picture, or 404 if the AEOZ application has none.
+        """
+        picture = device_picture(services.aeoz, controller_type)
+        if picture is None:
+            return JSONResponse({"error": "Device picture not available"}, status_code=404)
+        content, media_type = picture
+        return Response(content, media_type=media_type, headers={"Cache-Control": "max-age=86400"})
+
+    @app.get("/aeozdash/control/types/{controller_type}/{link}")
+    def get_aeozdash_control_type_link(
+        request: Request, controller_type: str, link: str
+    ) -> Response:
+        """Redirect to the device page (``doc``) or the vendor product page (``product``).
+
+        Args:
+            request (Request): The incoming FastHTML request.
+            controller_type (str): The controller type, e.g. ``sma:energy-meter``.
+            link (str): ``doc`` or ``product``.
+
+        Returns:
+            Response: A redirect to the page, or 404 if it is not known.
+        """
+        if link not in ("doc", "product"):
+            return JSONResponse({"error": "Not found"}, status_code=404)
+        url = device_link_url(services.aeoz, controller_type, cast(DeviceLink, link))
+        if url is None:
+            return JSONResponse({"error": "Page not available"}, status_code=404)
+        return RedirectResponse(url, status_code=307)

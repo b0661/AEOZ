@@ -32,8 +32,8 @@ description: Use when adding or updating pytest tests, fixing bugs, or changing 
   with its configuration, as `TestConfigMapFormInBrowser` in `tests/test_aeozdashbrowser.py` does
   (`AEOZDASH_HTMX_CONFIG` and `inline_script()` of the vendored htmx from
   `applications/aeozdash/components/theme.py`). A page with htmx from a CDN tests another htmx version: it
-  passed where AEOZdash ignored a handler. The browser tests run in the CI job `browser-test`; when
-  they cannot run locally, say so and check that job.
+  passed where AEOZdash ignored a handler. The browser tests run in `make test-ci` and in the CI job
+  `test-checks`; when they cannot run locally, say so and check that job.
 
 ## Size and runtime of the suite
 

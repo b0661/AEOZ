@@ -19,6 +19,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import pytest
 import requests
+from conftest import chromium_start_failure
 from fasthtml.common import to_xml
 
 from aeoz.applications.aeozdash.components import action
@@ -64,6 +65,30 @@ ARM_SETTLE = """() => {
         'htmx-after-settle', () => { window.aeozdashSettled = true }, { once: true })
 }"""
 SETTLED = "() => window.aeozdashSettled === true"
+
+
+class TestChromiumStartFailure:
+    """The message of a browser test when headless Chromium cannot be started."""
+
+    @pytest.mark.parametrize(
+        "error, fix",
+        [
+            (
+                "chrome-headless-shell: error while loading shared libraries: libglib-2.0.so.0",
+                "playwright install-deps chromium",
+            ),
+            (
+                "Executable doesn't exist at /home/dev/.cache/ms-playwright",
+                "playwright install chromium",
+            ),
+        ],
+    )
+    def test_names_the_fix(self, error: str, fix: str) -> None:
+        """A missing library needs root (and the AI sandbox image), a missing browser does not."""
+        message = chromium_start_failure(error)
+        assert error in message
+        assert fix in message
+        assert ("ai/Dockerfile" in message) == ("libraries" in error)
 
 
 class DashPage:

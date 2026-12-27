@@ -309,6 +309,26 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
             item.add_marker(skip_browser)
 
 
+def chromium_start_failure(error: str) -> str:
+    """The message of a browser test when headless Chromium cannot be started.
+
+    Args:
+        error: The error of Playwright.
+
+    Returns:
+        The error and how to fix it: install the browser, or the system libraries it lacks.
+    """
+    if "Host system is missing dependencies" in error or "shared libraries" in error:
+        fix = (
+            "Chromium lacks system libraries. Install them as root with: "
+            "uv run --extra dev playwright install-deps chromium. "
+            "The AI sandbox has no root: its image (ai/Dockerfile) must install them."
+        )
+    else:
+        fix = "Install it with: uv run --extra dev playwright install chromium"
+    return f"Headless Chromium cannot be started: {error}\n{fix}"
+
+
 @pytest.fixture(scope="class")
 def chromium() -> Iterator["Browser"]:
     """Headless Chromium for the AEOZdash browser tests, shared by a test class.
@@ -326,12 +346,7 @@ def chromium() -> Iterator["Browser"]:
         try:
             browser = playwright.chromium.launch()
         except PlaywrightError as exc:
-            pytest.fail(
-                f"Headless Chromium cannot be started: {exc}\n"
-                "Install it with: uv run --extra dev playwright install chromium"
-                " (Linux: add --with-deps)",
-                pytrace=False,
-            )
+            pytest.fail(chromium_start_failure(str(exc)), pytrace=False)
         yield browser
         browser.close()
 

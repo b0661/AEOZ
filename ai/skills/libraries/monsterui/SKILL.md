@@ -52,6 +52,16 @@ Pick the first that works:
 - **Headings and sections:** `H1`-`H4`, `Details`, `Summary`, `Card`, `Form` (`space-y-3`) add
   their own classes; `Div`, `P`, `Span`, `Pre`, `Code`, `Li`, `Tr`, `Option` are plain.
 
+## htmx 4 history
+
+htmx 4 keeps no copy of a page for **Back**: it loads the URL of the history again, as a whole page
+(`"history": "reload"` in `AEOZDASH_HTMX_CONFIG`). A route of a page answers with the page alone,
+without the navigation, so a URL pushed into the history must be the dashboard URL
+`/?page=<page path>&<parameters>`, behind the Ingress path if there is one; the dashboard hands the
+parameters to the page. The Config search pushes it with the response header `HX-Push-Url`
+(`dashboard_url()` in `pages/configuration.py`), and only for a request of the search box
+(`HX-Source`), never for the page loader. A browser test of **Back** shows whether it works (`make test-browser`).
+
 ## Page actions
 
 A control that sends an action to its page takes its htmx attributes from

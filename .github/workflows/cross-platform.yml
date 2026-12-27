@@ -2,10 +2,12 @@ name: Cross-platform check
 
 # Installs AEOZ on Linux, macOS and Windows and runs the AEOZ application once
 # (scripts/smoke_install.py), and runs the tests on macOS and Windows; the pytest
-# workflow covers Linux. It runs every week,
-# on pull requests that change the dependencies or the version (release pull requests), and
-# on demand:
+# workflow covers Linux. It runs every week, on demand
 #   gh workflow run cross-platform.yml --ref <branch>
+# and on pull requests that change the dependencies or the version (release pull requests),
+# or that carry the label 'cross-platform': on every push to them, so the check always covers
+# the head of the pull request. Add the label to a pull request whose code or tests touch
+# files, paths, temporary directories or subprocesses (ai/skills/cross-platform/SKILL.md).
 
 permissions:
   contents: read
@@ -14,21 +16,58 @@ on:
   schedule:
     - cron: "17 3 * * 1"  # Mondays 03:17 UTC
   workflow_dispatch:
+  # No paths filter: it would also hide the labeled pull requests. The job 'gate' decides.
   pull_request:
-    paths:
-      - pyproject.toml
-      - uv.lock
-      - src/aeoz/core/version.py
-      - scripts/smoke_install.py
-      - .github/workflows/cross-platform.yml
+    types: [opened, synchronize, reopened, labeled]
 
 concurrency:
-  group: cross-platform-${{ github.ref }}
+  # A run for another label gets a group of its own: it must not cancel a running check.
+  group: >-
+    cross-platform-${{ github.ref }}${{
+    github.event.action == 'labeled' && github.event.label.name != 'cross-platform'
+    && format('-{0}', github.run_id) || '' }}
   cancel-in-progress: true
 
 jobs:
+  gate:
+    # Whether the checks below run: always on schedule and on demand; on a pull request only
+    # with the label 'cross-platform' or when it changes one of the files listed in 'TRIGGERS'.
+    name: Decide whether to run
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.decide.outputs.run }}
+    steps:
+      - name: Checkout code
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 2  # the merge commit of the pull request and its parents
+
+      - name: Decide
+        id: decide
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          ACTION: ${{ github.event.action }}
+          ADDED_LABEL: ${{ github.event.label.name }}
+          LABELED: ${{ contains(github.event.pull_request.labels.*.name, 'cross-platform') }}
+          TRIGGERS: >-
+            ^(pyproject\.toml|uv\.lock|src/aeoz/core/version\.py|scripts/smoke_install\.py|\.github/workflows/cross-platform\.yml)$
+        run: |
+          run=true
+          if [ "$EVENT" = pull_request ]; then
+            if [ "$ACTION" = labeled ]; then
+              [ "$ADDED_LABEL" = cross-platform ] || run=false
+            elif [ "$LABELED" != true ]; then
+              git diff --name-only HEAD^1 HEAD | grep -qE "$TRIGGERS" || run=false
+            fi
+          fi
+          echo "run=$run" | tee -a "$GITHUB_OUTPUT"
+
   install-and-run:
     name: Install and run (${{ matrix.os }}, Python ${{ matrix.python }})
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     strategy:
@@ -71,6 +110,8 @@ jobs:
 
   tests:
     name: Tests (${{ matrix.os }})
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     strategy:

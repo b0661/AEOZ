@@ -144,7 +144,7 @@ For documentation changes in a follow-up, repeat the documentation assessment. U
 
 - **Page actions:** an AEOZdash control takes its htmx attributes from `action_attrs()` or `action_vals()` (`applications/aeozdash/components/action.py`), never a hand-written `hx_vals` string: static values go in as JSON, values read in the browser as `js={name: expression}`. A page runs its actions from a table with `dispatch()`, and shows a failed call of the AEOZ application with `client_error(tr("Can not …"), e)`. A parent EOSdash change that adds an `hx_vals` string, an `if action == …` branch or an `Error(f"…: {e}")` becomes one of these.
 
-- **htmx 4 in AEOZdash:** AEOZdash runs its vendored htmx 4 with the meta character `-` (`AEOZDASH_HTMX_CONFIG` in `applications/aeozdash/components/theme.py`); parent EOSdash code may use htmx 2 syntax. Write event handlers as `hx-on--before-request` and listen for `htmx-before-request`: htmx 4 silently ignores `hx-on::before-request`. A browser test page of a ported test loads AEOZdash's htmx and its configuration (`testing` skill).
+- **htmx 4 in AEOZdash:** AEOZdash runs its vendored htmx 4 with the meta character `-` (`AEOZDASH_HTMX_CONFIG` in `applications/aeozdash/components/theme.py`); parent EOSdash code may use htmx 2 syntax. Write event handlers as `hx-on--before-request` and listen for `htmx-before-request`: htmx 4 silently ignores `hx-on::before-request`. htmx 4 keeps no copy of the page for **Back**, so a parent htmx 2 history handler has no counterpart; see "htmx 4 history" in the `monsterui` skill. A browser test page of a ported test loads AEOZdash's htmx and its configuration (`testing` skill).
 
 - **Documentation:** keep `docs/` as AEOZ's canonical documentation. Do not retain or synchronize parent documentation. Assess parent documentation changes for relevant technical information and adapt only what AEOZ documentation needs. Keep the existing AEOZ documentation organization unless there is an explicit reason to evolve it.
 
@@ -247,3 +247,5 @@ Assisted-by: <tool> (<model id>)
 A branch sync names the parent commit itself: `Ported-from: Akkudoktor-EOS/EOS#<n> (<full SHA of the parent commit>)`, where `#<n>` is the pull request of the parent branch. A local commit that carries several parent commits has one `Ported-from:` line per parent commit, in parent order. `Refs:` names the AEOZ issue of the sync.
 
 Parent-project references are always written cross-repository (`Akkudoktor-EOS/EOS#<n>`); a plain `#<n>` points at AEOZ. The pull request body credits the parent pull request the same way.
+
+The message body lists the deviations from the parent commit. A deviation that states what the code does at run time names the test that ran it. One whose test could not run here, such as a browser test without Chromium, says "unverified", and the pull request body lists it under "Decisions for review".

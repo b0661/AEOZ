@@ -690,12 +690,11 @@ CI runs every test exactly once, spread over several jobs:
 - `test`: prints the coverage report of all parts. It is the required check and fails if one of
   these jobs failed.
 
-`make test-ci` runs the tests of the jobs `test-server`, `test-shard` and `docker-test` and the
-Sphinx build of `test-checks` locally, with the markers and options of these jobs and one part
-after the other: the server tests, the other tests with pytest-xdist (not split into shards), the
-Sphinx build and the Docker checks. It prints the coverage report of the first two parts and stops
-at the first part that fails. The browser tests of `test-checks` have their own target,
-`make test-browser`.
+`make test-ci` runs the tests of the jobs `test-server`, `test-shard`, `test-checks` and
+`docker-test` locally, with the markers and options of these jobs and one part after the other:
+the server tests, the other tests with pytest-xdist (not split into shards), the browser tests
+(`make test-browser`, which also installs Chromium), the Sphinx build and the Docker checks. It
+prints the coverage report of the first two parts and stops at the first part that fails.
 
 The parallel part of `make test-ci` starts one worker per core, but at most eight. Without the
 limit a machine with many cores can run out of memory or threads: a machine with 32 cores and

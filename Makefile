@@ -44,7 +44,7 @@ help:
 	@echo "  test          - Run tests."
 	@echo "  test-finalize - Run all tests (e.g. to finalize a commit)."
 	@echo "  test-system   - Run tests with system tests enabled."
-	@echo "  test-ci       - Run tests as CI does (server tests, other tests in parallel, docs, Docker)."
+	@echo "  test-ci       - Run tests as CI does (server tests, other tests in parallel, browser, docs, Docker)."
 	@echo "                  No user config file allowed."
 	@echo "  test-browser  - Run the AEOZdash browser tests in headless Chromium (installs Chromium)."
 	@echo "  test-profile  - Run tests of the optimization with profiling."
@@ -152,9 +152,9 @@ test:
 
 # Target to run tests as done by CI on Github (.github/workflows/pytest.yml), one part after
 # the other: the server tests (test-server), the other tests in parallel (test-shard, without
-# splitting them into shards), the Sphinx build (test-checks) and the Docker checks (docker-test).
-# Every test runs once. The coverage report covers the first two parts, like the test job.
-# The browser tests (test-checks) have their own target test-browser.
+# splitting them into shards), the browser tests (test-browser) and the Sphinx build (test-checks)
+# and the Docker checks (docker-test). Every test runs once. The coverage report covers the first
+# two parts, like the test job.
 # The parallel part starts one pytest-xdist worker per core, but at most TEST_CI_MAX_WORKERS:
 # one worker per core runs out of memory or threads on machines with many cores.
 TEST_CI_MAX_WORKERS ?= 8
@@ -165,6 +165,8 @@ test-ci:
 		|| { echo "test-ci: FAILED in the server tests"; exit 1; }
 	$(PYTEST) --finalize --check-config-side-effect -m "not eos_server and not docs and not docker" -n auto --maxprocesses=$(TEST_CI_MAX_WORKERS) -v --durations=25 --cov src --cov-append --cov-report term-missing \
 		|| { echo "test-ci: FAILED in the main tests"; exit 1; }
+	$(MAKE) --no-print-directory test-browser \
+		|| { echo "test-ci: FAILED in the browser tests"; exit 1; }
 	$(PYTEST) --finalize --check-config-side-effect -m docs -vs \
 		|| { echo "test-ci: FAILED in the docs tests"; exit 1; }
 	$(PYTEST) --finalize --check-config-side-effect -m docker -vs \

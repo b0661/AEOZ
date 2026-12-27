@@ -6,9 +6,10 @@ description: Use when code or tests read or write files, build paths, check file
 # Cross-platform
 
 AEOZ runs on Linux, macOS and Windows. The pull request CI runs on Linux only; the
-`Cross-platform check` workflow runs the tests on macOS and Windows weekly and for dependency
-changes. A Windows bug in an ordinary pull request therefore shows up on `main`, days later.
-Each rule below names the case where it broke.
+`Cross-platform check` workflow runs the tests on macOS and Windows weekly, for dependency
+changes and on pull requests with the label `cross-platform`. A Windows bug in an ordinary pull
+request without the label shows up on `main`, days later. Each rule below names the case where
+it broke.
 
 ## Rules
 
@@ -36,12 +37,17 @@ Each rule below names the case where it broke.
 
 ## Verify
 
-When a change touches one of the triggers above, start the cross-platform workflow on the branch
-before the merge and report its result:
+When a change touches one of the triggers above, give its pull request the label
+`cross-platform`. The `Cross-platform check` then runs on the pull request and again on every
+push to it, so its result always belongs to the head of the pull request:
 
 ```bash
-gh workflow run cross-platform.yml --ref <branch>
+gh pr edit <number> --add-label cross-platform
 ```
+
+If `gh pr edit` fails, add the label through the API:
+`gh api repos/b0661/AEOZ/issues/<number>/labels -f "labels[]=cross-platform"`. A branch without a
+pull request runs the check on demand: `gh workflow run cross-platform.yml --ref <branch>`.
 
 macOS runners are often unavailable; a macOS job cancelled without any step is no result, say so
 instead of counting it as passed.

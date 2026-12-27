@@ -20,6 +20,7 @@ if str(DIR_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(DIR_PROJECT_ROOT))
 
 from scripts import check_pr_self_review as self_review_check  # noqa: E402
+from scripts import update_library_skills as library_skills  # noqa: E402
 from scripts import update_mattpocock_skills as skills_updater  # noqa: E402
 
 
@@ -317,6 +318,51 @@ class TestMattpocockSkills:
         missing_url = (tmp_path / "missing").as_uri()
 
         assert skills_updater.main(["--url", missing_url, "--target", str(skills_dir)]) == 2
+
+
+class TestLibrarySkills:
+    """The library skills in ``ai/skills/libraries`` follow the libraries of ``uv.lock``."""
+
+    def test_copies_match_the_skills_the_libraries_ship(self) -> None:
+        """A copy changes with its library: a library update must update the copy too."""
+        for name, (package, skill_path) in library_skills.LIBRARY_SKILLS.items():
+            shipped = library_skills.shipped_skill_dir(package, skill_path)
+            differing = library_skills.differing_files(
+                shipped, library_skills.DEFAULT_TARGET_DIR / name
+            )
+            assert differing == [], (
+                f"ai/skills/libraries/{name} differs from the skill of {package}: "
+                f"{', '.join(differing)}. Run '{library_skills.UPDATE_COMMAND}'."
+            )
+
+    def test_update_replaces_a_stale_copy(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        """The update makes a stale copy equal to the shipped skill; --check then passes.
+
+        A library that ships no skill where expected ends the run with status 2 and a hint.
+        """
+        stale = tmp_path / "fastapi"
+        (stale / "references").mkdir(parents=True)
+        (stale / "SKILL.md").write_text("old", encoding="utf-8")
+        (stale / "references" / "gone.md").write_text("old", encoding="utf-8")
+        assert library_skills.main(["--check"], target_dir=tmp_path) == 1
+        assert library_skills.main([], target_dir=tmp_path) == 0
+        assert not (stale / "references" / "gone.md").exists()
+        assert library_skills.main(["--check"], target_dir=tmp_path) == 0
+
+        monkeypatch.setitem(library_skills.LIBRARY_SKILLS, "fastapi", ("fastapi", "no/skill"))
+        assert library_skills.main(["--check"], target_dir=tmp_path) == 2
+        assert "ships no skill in no/skill" in capsys.readouterr().err
+
+    def test_monsterui_skill_names_the_pinned_version(self) -> None:
+        """MonsterUI ships no skill; the project's own names the version its facts are checked against."""
+        pin = re.search(
+            r'"MonsterUI==([^"]+)"', (DIR_PROJECT_ROOT / "pyproject.toml").read_text("utf-8")
+        )
+        assert pin is not None
+        skill = (DIR_PROJECT_ROOT / "ai/skills/libraries/monsterui/SKILL.md").read_text("utf-8")
+        assert f"checked against MonsterUI {pin.group(1)} " in skill
 
 
 class TestPrSelfReviewCheck:

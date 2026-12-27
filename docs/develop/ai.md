@@ -156,6 +156,21 @@ the update needs `AI_SANDBOX_SKILLS_RW=1`, because `ai/skills` is read-only ther
 If you also installed the skills as an agent plugin, e.g. `mattpocock-skills` in Claude Code, the
 agent sees every skill twice. Use either the plugin or the copy in the repository.
 
+## Library skills
+
+`ai/skills/libraries` holds skills for libraries of the project. FastAPI ships its skill in its
+package (`fastapi/.agents/skills/fastapi`); `ai/skills/libraries/fastapi` is a copy of the skill of
+the version pinned in `uv.lock`, not edited in this repository. The test `tests/test_ai.py` fails
+when the copy differs from the installed package, so a FastAPI update also updates the copy:
+
+```bash
+uv run python scripts/update_library_skills.py
+```
+
+MonsterUI ships no skill. `ai/skills/libraries/monsterui` is the project's own, with facts checked
+against the pinned MonsterUI version, which it names; the test fails when the pin changes, as a
+reminder to check the facts again.
+
 (ai-self-review)=
 
 ## Self-review and the pull request check

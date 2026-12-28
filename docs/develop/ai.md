@@ -141,10 +141,16 @@ The skills that work with issues and tickets (`to-spec`, `to-tickets`, `triage`,
 writes. See the [`mattpocock/skills` README](https://github.com/mattpocock/skills#readme) for an
 overview of all skills and flows.
 
-The copy is not edited in this repository; change requests go to `mattpocock/skills`. The test
-`tests/test_ai.py` warns when the copy differs from the `main` branch of `mattpocock/skills`. It
+Several of them call the `grilling` skill, which `mattpocock/skills` keeps among its productivity
+skills. `ai/skills/productivity` therefore holds a copy of
+[`skills/productivity`](https://github.com/mattpocock/skills/tree/main/skills/productivity) (same
+license, see `ai/skills/productivity/LICENSE`). `AGENTS.md` lists only `grilling`; the agent loads
+the other productivity skills only when you ask for them by name.
+
+The copies are not edited in this repository; change requests go to `mattpocock/skills`. The test
+`tests/test_ai.py` warns when a copy differs from the `main` branch of `mattpocock/skills`. It
 keeps their file hashes in the pytest cache and fetches them at most once a day; `pytest --cache-clear`
-forces a fresh check. To update the copy, run
+forces a fresh check. To update both copies, run
 
 ```bash
 uv run python scripts/update_mattpocock_skills.py

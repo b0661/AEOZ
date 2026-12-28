@@ -3,7 +3,8 @@
 A Speedwire datagram (UDP, port 9522) starts with the SMA signature, followed by tags: Tag0 with
 the group, SMA Net 2 data tags whose payload starts with a protocol ID (0x6069 energy meter,
 0x6065 inverter), and an end tag. This module reads the envelope and provides the sockets; the
-protocols build on it: ``smaspeedwireemeter`` for energy meter telegrams. It also holds the
+protocols build on it: ``smaspeedwireemeter`` for energy meter telegrams, ``smaspeedwireinverter``
+for the inverter protocol. It also holds the
 Speedwire device discovery request and the start of its answer.
 
 Protocol references:
@@ -184,6 +185,14 @@ class SpeedwireRequestSocket:
     """UDP socket for requests, bound to the interface on an ephemeral port; non-blocking."""
 
     def __init__(self, interface_ip: str) -> None:
+        """Open the socket, bound to ``(interface_ip, 0)``, multicast TTL 1 and no loopback.
+
+        Args:
+            interface_ip: Local IPv4 address to send from; ``0.0.0.0`` for the default interface.
+
+        Raises:
+            OSError: If the socket cannot be opened or bound.
+        """
         self._socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
         try:
             self._socket.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_TTL, 1)
@@ -200,9 +209,15 @@ class SpeedwireRequestSocket:
             raise
 
     def fileno(self) -> int:
+        """File descriptor of the socket, e.g. to wait for answers with ``selectors``."""
         return self._socket.fileno()
 
     def sendto(self, data: bytes, target: tuple[str, int]) -> None:
+        """Send one datagram to ``(address, port)``.
+
+        Raises:
+            OSError: If it cannot be sent, e.g. without a route for multicast.
+        """
         self._socket.sendto(data, target)
 
     def receive_datagram(self) -> tuple[bytes, str] | None:

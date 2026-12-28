@@ -17,13 +17,15 @@ To see the meters on the network, run the device discovery from the command line
 
 import struct
 from dataclasses import dataclass
-from typing import Any, Iterator
+from typing import Iterator
 
 from loguru import logger
 
 from aeoz.adapter.controllers.sma.smaspeedwire import (
     ANY_INTERFACE_IP,
+    MULTICAST_ADDRESS,
     SMA_SIGNATURE,
+    SPEEDWIRE_PORT,
     TAG_SMA_NET2,
     SpeedwireDecodeError,
     SpeedwireSocket,
@@ -269,18 +271,30 @@ class SpeedwireListener(SpeedwireSocket):
         self,
         interface_ip: str = ANY_INTERFACE_IP,
         *,
+        multicast_address: str = MULTICAST_ADDRESS,
+        port: int = SPEEDWIRE_PORT,
+        timeout: float = 3.0,
         expected_serial: int | None = None,
-        **socket_args: Any,
+        bind_address: str = "",
     ) -> None:
         """Configure the listener.
 
         Args:
             interface_ip: Local IPv4 address to join multicast on. Use
                 ``0.0.0.0`` for the OS-selected default interface.
+            multicast_address: Speedwire multicast group.
+            port: UDP port (normally 9522).
+            timeout: Socket timeout in seconds.
             expected_serial: Optional meter serial number filter.
-            **socket_args: Further arguments of ``SpeedwireSocket``, e.g. ``port``, ``timeout``.
+            bind_address: Local address the socket binds to, see ``SpeedwireSocket``.
         """
-        super().__init__(interface_ip, **socket_args)
+        super().__init__(
+            interface_ip,
+            multicast_address=multicast_address,
+            port=port,
+            timeout=timeout,
+            bind_address=bind_address,
+        )
         self.expected_serial = expected_serial
         self._last_decode_error: str | None = None
 

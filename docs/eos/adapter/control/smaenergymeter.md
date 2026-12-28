@@ -97,14 +97,17 @@ count as grid import and export energy meter readings.
 
 ## Diagnostics tool
 
-The Speedwire module prints every telegram it receives, of all meters in the network, decoded:
+The device discovery lists the meters whose telegrams reach the host, with their serial numbers
+and addresses, without a running AEOZ application:
 
 ```bash
-uv run python -m aeoz.adapter.controllers.sma.smaspeedwire
+uv run python -m aeoz.adapter.controllers.sma.smaspeedwirediscovery
 ```
 
-No output: the multicast telegrams do not reach the host. Check with
-`sudo tcpdump -ni any 'udp port 9522'`.
+No meter in the list: the multicast telegrams do not reach the host. A meter that sends by unicast
+to this host is not listed either. Check both with `sudo tcpdump -ni any 'udp port 9522'`. The
+values the controller reads are in its diagnostic log (`diagnostic_log_capacity` > 0) and on the
+AEOZdash page Control.
 
 ## Troubleshooting
 
@@ -113,7 +116,8 @@ No output: the multicast telegrams do not reach the host. Check with
 - **The log says "ignoring telegrams of meter ...".** Another meter is in the network; check
   `serial`.
 - **"telegram lacks required values".** The meter's telegrams have no grid power or energy
-  values; the controller ignores them. Check with the diagnostics tool what the meter sends.
+  values; the controller ignores them. Check with `sudo tcpdump -ni any -X 'udp port 9522'` what
+  the meter sends.
 
 ## Sources
 

@@ -7,12 +7,8 @@ Protocol reference:
 This implementation is independently written against the published protocol
 description and uses only the Python standard library.
 
-You mayp print decoded EMETER readings as JSON-like Python dictionaries for testing.
-
-Usage::
-
-    uv run python src/aeoz/adapter/controllers/sma/smaspeedwire.py
-
+To see the meters on the network, run the device discovery from the command line:
+``python -m aeoz.adapter.controllers.sma.smaspeedwirediscovery``.
 """
 
 import socket
@@ -293,6 +289,26 @@ def decode_datagram(
     )
 
 
+def is_energy_meter_datagram(packet: bytes) -> bool:
+    """Whether a datagram carries an energy meter telegram.
+
+    One of its SMA Net 2 data tags starts with the protocol ID 0x6069 (EMETER protocol); the tags
+    are read as ``decode_datagram`` reads them. Other Speedwire traffic, e.g. the device discovery, has no
+    such tag. An SMA datagram whose tags cannot be read counts as a malformed meter telegram, so
+    that decoding it reports the error.
+    """
+    if packet[:4] != SMA_SIGNATURE:
+        return False
+    meter_protocol = struct.pack(">H", ENERGY_METER_PROTOCOL_ID)
+    try:
+        return any(
+            tag_id == TAG_SMA_NET2 and payload[:2] == meter_protocol
+            for tag_id, payload in _read_tags(packet)
+        )
+    except SpeedwireDecodeError:
+        return True
+
+
 class SpeedwireListener:
     """Receive and decode EMETER Speedwire multicast telegrams."""
 
@@ -304,6 +320,7 @@ class SpeedwireListener:
         port: int = SPEEDWIRE_PORT,
         timeout: float = 3.0,
         expected_serial: int | None = None,
+        bind_address: str = "",
     ) -> None:
         """Configure the listener.
 
@@ -314,12 +331,16 @@ class SpeedwireListener:
             port: UDP port (normally 9522).
             timeout: Socket timeout in seconds.
             expected_serial: Optional meter serial number filter.
+            bind_address: Local address the socket binds to; empty: all, which also receives
+                telegrams a meter sends by unicast. The multicast address receives only the
+                group's datagrams (not possible on Windows).
         """
         self.interface_ip = interface_ip
         self.multicast_address = multicast_address
         self.port = port
         self.timeout = timeout
         self.expected_serial = expected_serial
+        self.bind_address = bind_address
         self._socket: socket.socket | None = None
         self._last_decode_error: str | None = None
 
@@ -331,7 +352,7 @@ class SpeedwireListener:
         sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
         try:
             sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-            sock.bind(("", self.port))
+            sock.bind((self.bind_address, self.port))
             membership = struct.pack(
                 "=4s4s",
                 socket.inet_aton(self.multicast_address),
@@ -350,6 +371,12 @@ class SpeedwireListener:
             self._socket.close()
             self._socket = None
 
+    def fileno(self) -> int:
+        """File descriptor of the open socket, e.g. to wait for telegrams with ``selectors``."""
+        if self._socket is None:
+            raise RuntimeError("Listener socket is not open")
+        return self._socket.fileno()
+
     def __enter__(self) -> "SpeedwireListener":
         self.open()
         return self
@@ -357,8 +384,8 @@ class SpeedwireListener:
     def __exit__(self, exc_type: object, exc: object, traceback: object) -> None:
         self.close()
 
-    def receive(self) -> MeterTelegram | None:
-        """Receive one telegram; return None on timeout or malformed packets."""
+    def receive_datagram(self) -> tuple[bytes, str] | None:
+        """Receive one raw datagram and its sender address; return None on timeout."""
         if self._socket is None:
             self.open()
         sock = self._socket
@@ -368,11 +395,26 @@ class SpeedwireListener:
             packet, address = sock.recvfrom(65535)
         except TimeoutError:
             return None
+        return packet, str(address[0])
+
+    def receive(self) -> MeterTelegram | None:
+        """Receive one telegram; return None on timeout, other traffic or malformed packets.
+
+        Datagrams that are no energy meter telegram, e.g. a Speedwire device discovery, are
+        skipped without a warning.
+        """
+        datagram = self.receive_datagram()
+        if datagram is None:
+            return None
+        packet, source_ip = datagram
+        if not is_energy_meter_datagram(packet):
+            logger.debug("Speedwire datagram of {} is no energy meter telegram", source_ip)
+            return None
 
         try:
             telegram = decode_datagram(
                 packet,
-                source_ip=address[0],
+                source_ip=source_ip,
                 received_at=to_datetime(in_timezone="UTC"),
             )
         except SpeedwireDecodeError as exc:
@@ -391,34 +433,3 @@ class SpeedwireListener:
             telegram = self.receive()
             if telegram is not None:
                 yield telegram
-
-
-def main() -> None:
-    """Print decoded EMETER readings as JSON-like Python dictionaries."""
-    import json
-
-    interface_ip = ANY_INTERFACE_IP  # Set to the local LAN interface IP if needed.
-    with SpeedwireListener(interface_ip=interface_ip, timeout=3.0) as listener:
-        print(f"Listening on UDP {SPEEDWIRE_PORT}, multicast {MULTICAST_ADDRESS}; Ctrl+C to stop.")
-        try:
-            for telegram in listener.listen():
-                output = {
-                    "received_at": telegram.received_at.isoformat()
-                    if telegram.received_at
-                    else None,
-                    "source_ip": telegram.source_ip,
-                    "susy_id": telegram.susy_id,
-                    "serial_number": telegram.serial_number,
-                    "ticker_ms": telegram.ticker_ms,
-                    "values": {
-                        name: {"value": item.value, "unit": item.unit}
-                        for name, item in telegram.by_name().items()
-                    },
-                }
-                print(json.dumps(output, indent=2))
-        except KeyboardInterrupt:
-            pass
-
-
-if __name__ == "__main__":
-    main()

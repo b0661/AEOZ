@@ -27,6 +27,7 @@ from aeoz.adapter.controllers.controldiscovery import (
     discovery_registry,
 )
 from aeoz.adapter.controllers.sma.smaenergymeter import SmaEnergyMeterSettings
+from aeoz.adapter.controllers.sma.smaspeedwirediscovery import SmaSpeedwireDiscovery
 from aeoz.adapter.controllers.sma.smastpe import SmaStpeSettings
 from aeoz.config.configabc import SettingsBaseModel
 from aeoz.core.emsettings import EnergyManagementStage
@@ -67,7 +68,7 @@ def controller_settings_classes() -> dict[str, type[ControllerBaseSettings]]:
 
 
 # Device discovery methods (ADR 0030), one per protocol.
-DISCOVERY_METHODS: tuple[type[DiscoveryMethod], ...] = ()
+DISCOVERY_METHODS: tuple[type[DiscoveryMethod], ...] = (SmaSpeedwireDiscovery,)
 
 
 def discovery_methods() -> dict[str, type[DiscoveryMethod]]:

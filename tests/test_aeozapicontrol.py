@@ -1,13 +1,15 @@
 """Tests for the REST API of the device controllers (/v1/control)."""
 
+import ipaddress
 import math
 from types import MappingProxyType
-from typing import Any, Iterator
+from typing import Any, ClassVar, Iterator
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from aeoz.adapter import control as control_module
 from aeoz.adapter.control import ControlAdapter
 from aeoz.adapter.controllers.controlabc import (
     ControlDiagnosticEntry,
@@ -15,9 +17,19 @@ from aeoz.adapter.controllers.controlabc import (
     ControlStatus,
 )
 from aeoz.adapter.controllers.controldiagnostics import DiagnosticGraph
+from aeoz.adapter.controllers.controldiscovery import (
+    DiscoveryBusy,
+    DiscoveryHints,
+    DiscoveryMethod,
+    DiscoveryResult,
+    FoundDevice,
+    SettingsProposal,
+)
+from aeoz.adapter.controllers.sma.smaenergymeter import SmaEnergyMeterSettings
 from aeoz.adapter.controllers.sma.smastpe import SmaCommand
 from aeoz.applications.aeoz.api import control as rest
 from aeoz.applications.aeoz.api.error import register_problem_handlers
+from aeoz.core.pydantic import ValidationError
 from aeoz.devices.devicesabc import BatteryOperationMode
 from aeoz.utils.datetimeutil import to_datetime
 
@@ -263,3 +275,106 @@ class TestUnknownDevice:
         assert response.status_code == 404
         assert response.headers["content-type"] == "application/problem+json"
         assert response.json()["title"] == "Unknown device controller"
+
+
+def settings_error() -> ValidationError:
+    """A validation error as a method could raise while it reads a device."""
+    try:
+        SmaEnergyMeterSettings.model_validate({})
+    except ValidationError as exc:
+        return exc
+    raise AssertionError("settings without serial must be invalid")
+
+
+class FakeDiscovery(DiscoveryMethod):
+    """Finds one meter; ``error`` is raised by ``discover`` if set."""
+
+    METHOD_ID: ClassVar[str] = "fake:protocol"
+    DESCRIPTION: ClassVar[str] = "Fake discovery."
+    CONTROLLER_TYPES: ClassVar[tuple[str, ...]] = ("sma:energy-meter",)
+    error: ClassVar[Exception | None] = None
+
+    def discover(self, hints: DiscoveryHints) -> DiscoveryResult:
+        error = type(self).error
+        if error is not None:
+            raise error
+        proposals = tuple(
+            SettingsProposal("sma:energy-meter", {"serial": serial}, ("serial",))
+            for serial in (1900123456, 1900999999)
+        )
+        device = FoundDevice(
+            self.METHOD_ID,
+            "SMA",
+            serial=1900123456,  # type: ignore[arg-type]  # a method that forgot str()
+            address=ipaddress.ip_address("192.168.178.5"),  # type: ignore[arg-type]
+            proposals=proposals,
+            facts={"susy_id": 349},  # type: ignore[dict-item]
+        )
+        return DiscoveryResult(devices=(device,), notes=("note",))
+
+
+class TestDiscovery:
+    @pytest.fixture(autouse=True)
+    def registered(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setattr(control_module, "DISCOVERY_METHODS", (FakeDiscovery,))
+        monkeypatch.setattr(FakeDiscovery, "error", None)
+
+    def test_methods_with_hints_schema_and_defaults(self, client: TestClient) -> None:
+        (method,) = client.get("/v1/control/discovery/methods").json()
+        assert method["method_id"] == "fake:protocol"
+        assert method["controller_types"] == ["sma:energy-meter"]
+        assert "duration_s" in method["hints_schema"]["properties"]
+        assert method["default_hints"] == {"duration_s": 3.0}
+
+    def test_found_devices_name_the_configured_controller(self, client: TestClient) -> None:
+        response = client.post("/v1/control/discovery/fake:protocol", json={"duration_s": 1})
+        assert response.status_code == 200
+        (device,) = response.json()["devices"]
+        assert [(p["settings"], p["configured_as"]) for p in device["proposals"]] == [
+            ({"serial": 1900123456}, "meter1"),
+            ({"serial": 1900999999}, None),
+        ]
+        assert response.json()["notes"] == ["note"]
+        assert (device["serial"], device["address"], device["facts"]) == (
+            "1900123456",
+            "192.168.178.5",
+            {"susy_id": "349"},
+        )
+
+    @pytest.mark.parametrize(
+        ("path", "body", "error", "status", "title"),
+        [
+            ("other:protocol", None, None, 404, "Unknown discovery method"),
+            ("fake:protocol", {"duration_s": 11}, None, 422, "Invalid discovery hints"),
+            (
+                "fake:protocol",
+                None,
+                DiscoveryBusy("running"),
+                409,
+                "Device discovery already running",
+            ),
+            ("fake:protocol", None, OSError("no socket"), 503, "Device discovery not possible"),
+        ],
+    )
+    def test_errors_are_problems(
+        self,
+        client: TestClient,
+        path: str,
+        body: Any,
+        error: Exception | None,
+        status: int,
+        title: str,
+    ) -> None:
+        FakeDiscovery.error = error
+        response = client.post(f"/v1/control/discovery/{path}", json=body)
+        assert response.status_code == status
+        assert response.headers["content-type"] == "application/problem+json"
+        assert response.json()["title"] == title
+        if status == 422:
+            assert response.json()["errors"][0]["loc"] == ["duration_s"]
+
+    def test_validation_inside_the_method_is_no_hints_error(self, client: TestClient) -> None:
+        """It reaches the handler of unexpected errors (500), which the test client re-raises."""
+        FakeDiscovery.error = settings_error()
+        with pytest.raises(ValidationError):
+            client.post("/v1/control/discovery/fake:protocol")

@@ -803,6 +803,85 @@ Return the configured device controllers with their state, sorted by device id.
 
 ---
 
+## GET /v1/control/discovery/methods
+
+<!-- pyml disable line-length -->
+**Links**: [local](http://localhost:8603/docs#/default/get_discovery_methods_v1_control_discovery_methods_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/get_discovery_methods_v1_control_discovery_methods_get)
+<!-- pyml enable line-length -->
+
+Get Discovery Methods
+
+<!-- pyml disable line-length -->
+```python
+"""
+Return the device discovery methods with the schema and the defaults of their hints.
+"""
+```
+<!-- pyml enable line-length -->
+
+**Responses**:
+
+- **200**: Successful Response
+
+---
+
+## POST /v1/control/discovery/{method_id}
+
+<!-- pyml disable line-length -->
+**Links**: [local](http://localhost:8603/docs#/default/post_discovery_v1_control_discovery__method_id__post), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/post_discovery_v1_control_discovery__method_id__post)
+<!-- pyml enable line-length -->
+
+Post Discovery
+
+<!-- pyml disable line-length -->
+```python
+"""
+Look for devices with one discovery method and propose settings for their controllers.
+
+Blocks for at most the ``duration_s`` of the hints. Nothing is written to a device or to the
+configuration; proposals of devices that are already configured name the controller in
+``configured_as``.
+
+Raises:
+    EOSProblem: 404 for an unknown method, 422 for invalid hints, 409 while a device discovery of
+        the same method runs, 503 if the method cannot run here (e.g. no socket).
+"""
+```
+<!-- pyml enable line-length -->
+
+**Parameters**:
+
+- `method_id` (path, required): Id of the discovery method, e.g. 'sma:speedwire'.
+
+**Request Body**:
+
+- `application/json`: {
+  "anyOf": [
+    {
+      "type": "object",
+      "additionalProperties": true
+    },
+    {
+      "type": "null"
+    }
+  ],
+  "description": "Hints of the method (see GET /v1/control/discovery/methods); missing hints take their default.",
+  "examples": [
+    {
+      "duration_s": 3.0
+    }
+  ],
+  "title": "Hints"
+}
+
+**Responses**:
+
+- **200**: Successful Response
+
+- **422**: Validation Error
+
+---
+
 ## GET /v1/control/types
 
 <!-- pyml disable line-length -->

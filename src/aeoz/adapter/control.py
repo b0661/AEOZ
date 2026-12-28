@@ -22,6 +22,10 @@ from aeoz.adapter.controllers.controlabc import (
     ControlSharedDataStore,
     utc_now,
 )
+from aeoz.adapter.controllers.controldiscovery import (
+    DiscoveryMethod,
+    discovery_registry,
+)
 from aeoz.adapter.controllers.sma.smaenergymeter import SmaEnergyMeterSettings
 from aeoz.adapter.controllers.sma.smastpe import SmaStpeSettings
 from aeoz.config.configabc import SettingsBaseModel
@@ -52,6 +56,32 @@ def controller_types() -> dict[str, type[ControllerBase]]:
         (controller_type,) = get_args(settings_class.model_fields["controller_type"].annotation)
         types[str(controller_type)] = settings_class.controller_class()
     return dict(sorted(types.items()))
+
+
+def controller_settings_classes() -> dict[str, type[ControllerBaseSettings]]:
+    """Return the settings class of each registered controller type, sorted by controller type."""
+    return {
+        controller_type: controller_class.Settings
+        for controller_type, controller_class in controller_types().items()
+    }
+
+
+# Device discovery methods (ADR 0030), one per protocol.
+DISCOVERY_METHODS: tuple[type[DiscoveryMethod], ...] = ()
+
+
+def discovery_methods() -> dict[str, type[DiscoveryMethod]]:
+    """Return the registered discovery methods by id, sorted by id.
+
+    Raises:
+        ValueError: If the methods break the rules of ``discovery_registry``: unique ids, known
+            controller types, ``DiscoveryHints`` with a default for every hint.
+    """
+    return discovery_registry(DISCOVERY_METHODS, controller_types())
+
+
+# Fail at import, not at the first discovery, if the registered methods do not fit together.
+discovery_methods()
 
 
 _SHARED_DATA_KEY = re.compile(r"^[^:\s]+:[^:\s]+$")

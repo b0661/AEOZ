@@ -47,7 +47,8 @@ from aeoz.adapter.controllers.controldiagnostics import (
 )
 from aeoz.core.pydantic import Field
 
-from .smaspeedwire import ANY_INTERFACE_IP, MeterTelegram, SpeedwireListener
+from .smaspeedwire import ANY_INTERFACE_IP
+from .smaspeedwireemeter import MeterTelegram, SpeedwireListener
 
 _IMPORT_ENERGY = "active_power_import_energy"  # OBIS 1:1.8.0, kWh
 _EXPORT_ENERGY = "active_power_export_energy"  # OBIS 1:2.8.0, kWh

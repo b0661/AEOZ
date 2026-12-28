@@ -2,7 +2,7 @@
 
 Scope: ``SmaEnergyMeterSettings``, ``SmaEnergyMeterThread`` and ``SmaEnergyMeter``.
 
-The Speedwire socket layer (``smaspeedwire.SpeedwireListener``) is replaced by
+The Speedwire socket layer (``smaspeedwireemeter.SpeedwireListener``) is replaced by
 fakes; its own decoding logic is tested separately in the smaspeedwire test
 module. These tests therefore need no network access and never open a socket.
 """
@@ -19,7 +19,7 @@ from aeoz.adapter.controllers.controlabc import (
     ControlSharedDataStore,
 )
 from aeoz.adapter.controllers.sma import smaenergymeter as em
-from aeoz.adapter.controllers.sma.smaspeedwire import (
+from aeoz.adapter.controllers.sma.smaspeedwireemeter import (
     Measurement,
     MeterTelegram,
     ObisCode,
@@ -34,7 +34,7 @@ from aeoz.utils.datetimeutil import to_datetime
 
 
 class FakeListener:
-    """Stand-in for ``smaspeedwire.SpeedwireListener``.
+    """Stand-in for ``smaspeedwireemeter.SpeedwireListener``.
 
     ``receive()`` pops from a scripted list of return values (``None`` or a
     ``MeterTelegram``), so the thread's cycle logic can be driven step by step.

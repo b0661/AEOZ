@@ -15,17 +15,21 @@ and marks the proposals that match an already configured controller.
 """
 
 import json
+import os
+import tempfile
 import threading
 import time
 from abc import ABC, abstractmethod
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field, replace
+from pathlib import Path
 from types import MappingProxyType
 from typing import Annotated, Any, ClassVar, Optional
 
 from loguru import logger
 
 from aeoz.adapter.controllers.controlabc import ControllerBaseSettings
+from aeoz.adapter.controllers.controldiagnostics import json_safe
 from aeoz.core.pydantic import (
     ConfigDict,
     Field,
@@ -33,6 +37,7 @@ from aeoz.core.pydantic import (
     TypeAdapter,
     ValidationError,
 )
+from aeoz.utils.datetimeutil import DateTime, to_datetime
 
 #: Longest time in seconds a discovery may run: the REST call waits for it.
 MAX_DURATION_S = 10.0
@@ -423,3 +428,320 @@ def run_discovery(
     for device in devices:
         logger.debug("Device discovery {}: {}", method_id, device)
     return replace(result, devices=devices)
+
+
+#: Folder below ``general.data_folder_path`` that holds the discovery reports.
+REPORT_FOLDER = "devicediscovery"
+
+
+def _addresses(device: FoundDevice) -> set[str]:
+    """Every address a found device was seen on: its address and its ``other_addresses`` fact."""
+    addresses = {str(device.address)} if device.address else set()
+    other = device.facts.get("other_addresses", "")
+    addresses.update(a.strip() for a in str(other).split(",") if a.strip())
+    return addresses
+
+
+def device_identity(device: FoundDevice) -> str:
+    """Key of a found device in a report: its serial number, else its address."""
+    if device.serial:
+        return f"serial:{device.serial}"
+    return f"address:{device.address or device.vendor}"  # str() of an address object
+
+
+def mark_configured(
+    devices: tuple[FoundDevice, ...], configured: Mapping[str, ControllerBaseSettings]
+) -> tuple[FoundDevice, ...]:
+    """The devices with ``configured_as`` of each proposal set from the configuration as it is now."""
+    return tuple(
+        replace(
+            device,
+            proposals=tuple(
+                replace(proposal, configured_as=_configured_as(proposal, configured))
+                for proposal in device.proposals
+            ),
+        )
+        for device in devices
+    )
+
+
+@dataclass(frozen=True)
+class DiscoveryReport:
+    """What the discovery runs of one method found, kept until it is cleared.
+
+    A run updates the report: the devices it found replace their entries (same serial, else same
+    address) or are added; devices it did not find stay with the time they were seen last.
+
+    Attributes:
+        method_id: Id of the discovery method.
+        time: Time of the latest run.
+        hints: Hints of the latest run.
+        notes: Notes of the latest run.
+        devices: Found devices in the order they were first found.
+        last_seen: Time of the run that found each device last, by ``device_identity``.
+    """
+
+    method_id: str
+    time: DateTime
+    hints: Mapping[str, Any]
+    notes: tuple[str, ...]
+    devices: tuple[FoundDevice, ...]
+    last_seen: Mapping[str, DateTime]
+
+
+class DiscoveryReports:
+    """The discovery reports of all methods, one JSON file per method in a folder.
+
+    The files are written atomically. An unreadable file counts as no report.
+    """
+
+    _lock = threading.Lock()
+
+    def __init__(self, folder: Path) -> None:
+        """Keep the reports in ``folder``; it is created when the first report is written."""
+        self.folder = folder
+
+    def path(self, method_id: str) -> Path:
+        """File of the report of a method.
+
+        Characters other than ASCII letters, digits and ``-`` are encoded, so that two method ids
+        never share a file: ``sma:speedwire`` gives ``sma_3a_speedwire.json``.
+
+        Raises:
+            ValueError: The file would lie outside the folder; the encoding rules that out.
+        """
+        name = "".join(
+            c if c.isascii() and (c.isalnum() or c == "-") else f"_{ord(c):x}_" for c in method_id
+        )
+        folder = os.path.realpath(self.folder)
+        path = os.path.normpath(os.path.join(folder, f"{name}.json"))
+        if not path.startswith(folder + os.sep):
+            raise ValueError(f"Report file of '{method_id}' outside {folder}")
+        return Path(path)
+
+    def load(self, method_id: str) -> Optional[DiscoveryReport]:
+        """Return the report of a method, or None if there is none or it cannot be read."""
+        path = self.path(method_id)
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            return _report_from_json(data)
+        except FileNotFoundError:
+            return None
+        except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+            logger.warning("Device discovery report {} unreadable, ignored: {}", path, exc)
+            return None
+
+    def merge(
+        self, method_id: str, hints: Mapping[str, Any], result: DiscoveryResult, now: DateTime
+    ) -> DiscoveryReport:
+        """Merge a run into the report of its method, save and return the report.
+
+        Args:
+            method_id: Id of the discovery method.
+            hints: Hints of the run.
+            result: What the run found.
+            now: Time of the run.
+
+        Raises:
+            OSError: If the report cannot be written.
+        """
+        with self._lock:
+            old = self.load(method_id)
+            devices: dict[str, FoundDevice] = {}
+            last_seen: dict[str, DateTime] = {}
+            if old is not None:
+                for device in old.devices:
+                    key = device_identity(device)
+                    devices[key] = device
+                    last_seen[key] = old.last_seen.get(key, old.time)
+            fresh = [
+                replace(
+                    device,
+                    proposals=tuple(replace(p, configured_as=None) for p in device.proposals),
+                )
+                for device in result.devices
+            ]
+            known_before = set(devices)
+            run_order = {device_identity(d): index for index, d in enumerate(fresh)}
+            # Devices with a serial first: they are unambiguous and bring their addresses up to
+            # date (e.g. after the router gave out new ones), then the devices without serial.
+            for device in [d for d in fresh if d.serial]:
+                key = device_identity(device)
+                # Entries without serial on one of its addresses are this device, heard before
+                # without its serial (e.g. LAN and WLAN, a lost answer, a new address): they go
+                # into its entry; the first takes its place in the order if the device is new.
+                absorbed = [
+                    other_key
+                    for other_key, other in devices.items()
+                    if not other.serial and _addresses(other) & _addresses(device)
+                ]
+                if absorbed and key not in devices:
+                    devices = {
+                        (key if k == absorbed[0] else k): (device if k == absorbed[0] else v)
+                        for k, v in devices.items()
+                    }
+                    known_before.add(key)  # the known entry, now under its serial
+                for other_key in absorbed:
+                    if other_key != key:
+                        devices.pop(other_key, None)
+                        last_seen.pop(other_key, None)
+                devices[key] = device
+                last_seen[key] = now
+            for device in [d for d in fresh if not d.serial]:
+                # Known with its serial at this address (also its other address, e.g. LAN and
+                # WLAN), heard now without (e.g. a lost Speedwire answer): the entry stays as it
+                # is, it was only seen again.
+                known = next(
+                    (
+                        other_key
+                        for other_key, other in devices.items()
+                        if other.serial and str(device.address) in _addresses(other)
+                    ),
+                    None,
+                )
+                if known is not None and device.address:
+                    last_seen[known] = now
+                    continue
+                key = device_identity(device)
+                devices[key] = device
+                last_seen[key] = now
+            # New devices in the order the run reported them, after the known ones.
+            added = sorted(
+                (key for key in devices if key not in known_before),
+                key=lambda key: run_order.get(key, len(run_order)),
+            )
+            devices = {
+                **{k: v for k, v in devices.items() if k in known_before},
+                **{k: devices[k] for k in added},
+            }
+            report = DiscoveryReport(
+                method_id=method_id,
+                time=now,
+                hints=MappingProxyType(dict(hints)),
+                notes=result.notes,
+                devices=tuple(devices.values()),
+                last_seen=MappingProxyType(last_seen),
+            )
+            self._write(self.path(method_id), _report_to_json(report))
+            return report
+
+    def clear(self, method_id: str) -> None:
+        """Delete the report of a method; no error if there is none."""
+        with self._lock:
+            self.path(method_id).unlink(missing_ok=True)
+
+    def _write(self, path: Path, data: dict[str, Any]) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        fd, temporary = tempfile.mkstemp(dir=path.parent, prefix=f".{path.stem}-", suffix=".tmp")
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as file:
+                json.dump(data, file, indent=1)
+            os.replace(temporary, path)
+        except BaseException:
+            Path(temporary).unlink(missing_ok=True)
+            raise
+
+
+def _report_to_json(report: DiscoveryReport) -> dict[str, Any]:
+    return {
+        "method_id": report.method_id,
+        "time": report.time.isoformat(),
+        "hints": json_safe(dict(report.hints)),
+        "notes": list(report.notes),
+        "devices": [
+            {
+                # str(): a method may give e.g. an IP address object, as the REST view allows
+                "method_id": str(device.method_id),
+                "vendor": str(device.vendor),
+                "product": None if device.product is None else str(device.product),
+                "serial": None if device.serial is None else str(device.serial),
+                "address": None if device.address is None else str(device.address),
+                "facts": {str(key): str(value) for key, value in device.facts.items()},
+                "last_seen": report.last_seen[device_identity(device)].isoformat(),
+                "proposals": [
+                    {
+                        "controller_type": proposal.controller_type,
+                        "settings": json_safe(dict(proposal.settings)),
+                        "match_keys": list(proposal.match_keys),
+                    }
+                    for proposal in device.proposals
+                ],
+            }
+            for device in report.devices
+        ],
+    }
+
+
+def _strings(value: Any) -> tuple[str, ...]:
+    """A list of strings of a report file, or TypeError."""
+    if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
+        raise TypeError(f"not a list of strings: {value!r}")
+    return tuple(value)
+
+
+def _text(value: Any) -> Optional[str]:
+    """A text or null of a report file, or TypeError."""
+    if value is not None and not isinstance(value, str):
+        raise TypeError(f"not a text: {value!r}")
+    return value
+
+
+def _required_text(value: Any) -> str:
+    """A text of a report file that must be there, or TypeError."""
+    if not isinstance(value, str):
+        raise TypeError(f"not a text: {value!r}")
+    return value
+
+
+def _time(value: Any) -> DateTime:
+    """A time of a report file, written as ISO text, or TypeError/ValueError."""
+    if not isinstance(value, str):
+        raise TypeError(f"not a time: {value!r}")
+    return to_datetime(value)
+
+
+def _mapping(value: Any) -> dict[str, Any]:
+    """An object of a report file, or TypeError."""
+    if not isinstance(value, dict):
+        raise TypeError(f"not an object: {value!r}")
+    return value
+
+
+def _report_from_json(data: Any) -> DiscoveryReport:
+    """The report a file holds; TypeError, KeyError or ValueError if it is not one."""
+    data = _mapping(data)
+    devices: list[FoundDevice] = []
+    last_seen: dict[str, DateTime] = {}
+    if not isinstance(data["devices"], list):
+        raise TypeError("devices is not a list")
+    for item in map(_mapping, data["devices"]):
+        if not isinstance(item.get("proposals", []), list):
+            raise TypeError("proposals is not a list")
+        device = FoundDevice(
+            method_id=_required_text(item["method_id"]),
+            vendor=_required_text(item["vendor"]),
+            product=_text(item.get("product")),
+            serial=_text(item.get("serial")),
+            address=_text(item.get("address")),
+            proposals=tuple(
+                SettingsProposal(
+                    controller_type=_required_text(p["controller_type"]),
+                    settings=MappingProxyType(_mapping(p["settings"])),
+                    match_keys=_strings(p.get("match_keys", [])),
+                )
+                for p in map(_mapping, item.get("proposals", []))
+            ),
+            facts=MappingProxyType(
+                {str(k): str(v) for k, v in _mapping(item.get("facts", {})).items()}
+            ),
+        )
+        devices.append(device)
+        last_seen[device_identity(device)] = _time(item["last_seen"])
+    return DiscoveryReport(
+        method_id=_required_text(data["method_id"]),
+        time=_time(data["time"]),
+        hints=MappingProxyType(_mapping(data.get("hints", {}))),
+        notes=_strings(data.get("notes", [])),
+        devices=tuple(devices),
+        last_seen=MappingProxyType(last_seen),
+    )

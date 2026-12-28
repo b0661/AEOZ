@@ -373,6 +373,39 @@ class TestDiscovery:
         if status == 422:
             assert response.json()["errors"][0]["loc"] == ["duration_s"]
 
+    def test_report_is_kept_and_reflects_the_configuration(
+        self, client: TestClient, config_eos: Any
+    ) -> None:
+        """A search fills the report; configured_as follows the configuration; clear empties it."""
+        url = "/v1/control/discovery/fake:protocol/report"
+        assert client.get(url).status_code == 404
+        assert client.post("/v1/control/discovery/fake:protocol", json={}).status_code == 200
+
+        report = client.get(url).json()
+        assert [len(d["proposals"]) for d in report["devices"]] == [2]
+        assert report["devices"][0]["last_seen"] == report["time"]
+        configured = [p["configured_as"] for p in report["devices"][0]["proposals"]]
+        assert configured == ["meter1", None]
+        config_eos.merge_settings_from_dict(
+            {
+                "adapter": {
+                    "control": {
+                        "controllers": {
+                            "meter2": {"controller_type": "sma:energy-meter", "serial": 1900999999}
+                        }
+                    }
+                }
+            }
+        )
+        configured = [p["configured_as"] for p in client.get(url).json()["devices"][0]["proposals"]]
+        assert configured == ["meter1", "meter2"]
+
+        assert client.delete(url).status_code == 204
+        assert client.get(url).status_code == 404
+        unknown = "/v1/control/discovery/fake-protocol/report"  # not a registered method
+        assert [client.get(unknown).status_code, client.delete(unknown).status_code] == [404, 404]
+        assert client.get(unknown).json()["title"] == "Unknown discovery method"
+
     def test_validation_inside_the_method_is_no_hints_error(self, client: TestClient) -> None:
         """It reaches the handler of unexpected errors (500), which the test client re-raises."""
         FakeDiscovery.error = settings_error()

@@ -12,6 +12,8 @@ AEOZdash::
                                               picture of the device, cached locally
     GET /v1/control/discovery/methods         device discovery methods and their hints
     POST /v1/control/discovery/{method_id}    look for devices, propose controller settings
+    GET /v1/control/discovery/{method_id}/report     what its runs found so far (persistent)
+    DELETE /v1/control/discovery/{method_id}/report  clear that report
 
 Every configured controller is listed, also one that failed to start (state
 ``start_failed`` with the start error) or is not running (state ``stopped``). The
@@ -24,11 +26,13 @@ configured controllers, for the default hints and to mark devices that are alrea
 
 import asyncio
 import dataclasses
+from pathlib import Path
 from typing import Annotated, Any, Literal, Optional
 
 from fastapi import APIRouter, Body
 from fastapi import Path as FastapiPath
 from fastapi import Query, Response
+from loguru import logger
 
 from aeoz.adapter.control import (
     ControlAdapter,
@@ -44,18 +48,24 @@ from aeoz.adapter.controllers.controlabc import (
 )
 from aeoz.adapter.controllers.controldiagnostics import DiagnosticView, json_safe
 from aeoz.adapter.controllers.controldiscovery import (
+    REPORT_FOLDER,
     DiscoveryBusy,
+    DiscoveryReport,
+    DiscoveryReports,
     DiscoveryResult,
     DiscoveryUnavailable,
+    FoundDevice,
     InvalidHints,
     UnknownDiscoveryMethod,
+    device_identity,
     hints_data,
+    mark_configured,
     run_discovery,
 )
 from aeoz.applications.aeoz.api.controlpicture import device_pictures
 from aeoz.applications.aeoz.api.error import EOSProblem
 from aeoz.core.pydantic import Field, PydanticBaseModel
-from aeoz.utils.datetimeutil import DateTime
+from aeoz.utils.datetimeutil import DateTime, to_datetime
 
 router = APIRouter(prefix="/v1/control", tags=["control"])
 
@@ -220,6 +230,29 @@ class DiscoveryResultView(PydanticBaseModel):
     )
 
 
+class ReportedDeviceView(FoundDeviceView):
+    """A device in a discovery report."""
+
+    last_seen: DateTime = Field(description="Time of the latest run that found the device.")
+
+
+class DiscoveryReportView(PydanticBaseModel):
+    """What the runs of one discovery method found, kept until the report is cleared.
+
+    A run replaces the entries of the devices it found again (same serial, else same address)
+    and adds new ones; devices it did not find stay with their ``last_seen``.
+    """
+
+    method_id: str = Field(description="Id of the discovery method.")
+    time: DateTime = Field(description="Time of the latest run.")
+    hints: dict[str, Any] = Field(default_factory=dict, description="Hints of the latest run.")
+    notes: list[str] = Field(default_factory=list, description="Notes of the latest run.")
+    devices: list[ReportedDeviceView] = Field(
+        default_factory=list,
+        description="The devices found so far; `configured_as` reflects the configuration now.",
+    )
+
+
 class DiagnosticEvent(PydanticBaseModel):
     """One raw event of the diagnostic log of a controller."""
 
@@ -251,32 +284,65 @@ def _text(value: Any) -> Optional[str]:
     return None if value is None else str(value)
 
 
+def _device_fields(device: FoundDevice) -> dict[str, Any]:
+    """Fields of the view of a found device; text fields become strings."""
+    return {
+        "method_id": str(device.method_id),
+        "vendor": str(device.vendor),
+        "product": _text(device.product),
+        "serial": _text(device.serial),
+        "address": _text(device.address),
+        "proposals": [
+            SettingsProposalView(
+                controller_type=str(proposal.controller_type),
+                settings={str(key): json_safe(value) for key, value in proposal.settings.items()},
+                configured_as=proposal.configured_as,
+            )
+            for proposal in device.proposals
+        ],
+        "facts": {str(key): str(value) for key, value in device.facts.items()},
+    }
+
+
 def discovery_result_view(result: DiscoveryResult) -> DiscoveryResultView:
     """View of a discovery result; text fields become strings, settings JSON compatible data."""
     return DiscoveryResultView(
-        devices=[
-            FoundDeviceView(
-                method_id=str(device.method_id),
-                vendor=str(device.vendor),
-                product=_text(device.product),
-                serial=_text(device.serial),
-                address=_text(device.address),
-                proposals=[
-                    SettingsProposalView(
-                        controller_type=str(proposal.controller_type),
-                        settings={
-                            str(key): json_safe(value) for key, value in proposal.settings.items()
-                        },
-                        configured_as=proposal.configured_as,
-                    )
-                    for proposal in device.proposals
-                ],
-                facts={str(key): str(value) for key, value in device.facts.items()},
-            )
-            for device in result.devices
-        ],
+        devices=[FoundDeviceView(**_device_fields(device)) for device in result.devices],
         notes=[str(note) for note in result.notes],
     )
+
+
+def discovery_report_view(
+    report: DiscoveryReport, configured: dict[str, ControllerBaseSettings]
+) -> DiscoveryReportView:
+    """View of a discovery report, with ``configured_as`` from the configuration now."""
+    return DiscoveryReportView(
+        method_id=report.method_id,
+        time=report.time,
+        hints={str(key): json_safe(value) for key, value in report.hints.items()},
+        notes=list(report.notes),
+        devices=[
+            ReportedDeviceView(
+                **_device_fields(device), last_seen=report.last_seen[device_identity(device)]
+            )
+            for device in mark_configured(report.devices, configured)
+        ],
+    )
+
+
+def _known_method(method_id: str) -> None:
+    """Raise 404 unless a discovery method with this id is registered."""
+    if method_id not in discovery_methods():
+        raise EOSProblem(
+            status=404,
+            title="Unknown discovery method",
+            detail=f"No discovery method '{method_id}' is registered.",
+        )
+
+
+def _reports(adapter: ControlAdapter) -> DiscoveryReports:
+    """The discovery reports, in the data folder of the AEOZ application."""
+    return DiscoveryReports(Path(adapter.config.general.data_folder_path) / REPORT_FOLDER)
 
 
 def _adapter() -> ControlAdapter:
@@ -581,4 +647,39 @@ async def post_discovery(
             title="Device discovery not possible",
             detail=f"Discovery method '{method_id}' cannot run here: {exc}",
         ) from exc  # run_discovery logged it as a warning
+    try:
+        _reports(_adapter()).merge(method_id, hints or {}, result, to_datetime(in_timezone="UTC"))
+    except OSError as exc:  # the search itself succeeded
+        logger.warning("Device discovery report of {} not saved: {}", method_id, exc)
     return discovery_result_view(result)
+
+
+@router.get("/discovery/{method_id}/report", response_model=DiscoveryReportView)
+async def get_discovery_report(method_id: DiscoveryMethodPath) -> DiscoveryReportView:
+    """Return what the runs of a discovery method found so far, kept until it is cleared.
+
+    Raises:
+        EOSProblem: 404 for an unknown method or if the method has no report.
+    """
+    _known_method(method_id)
+    adapter = _adapter()
+    report = await asyncio.to_thread(_reports(adapter).load, method_id)
+    if report is None:
+        raise EOSProblem(
+            status=404,
+            title="No device discovery report",
+            detail=f"Discovery method '{method_id}' has no report yet.",
+        )
+    return discovery_report_view(report, _configured(adapter))
+
+
+@router.delete("/discovery/{method_id}/report", status_code=204)
+async def delete_discovery_report(method_id: DiscoveryMethodPath) -> Response:
+    """Clear the report of a discovery method; nothing happens if it has none.
+
+    Raises:
+        EOSProblem: 404 for an unknown method.
+    """
+    _known_method(method_id)
+    await asyncio.to_thread(_reports(_adapter()).clear, method_id)
+    return Response(status_code=204)

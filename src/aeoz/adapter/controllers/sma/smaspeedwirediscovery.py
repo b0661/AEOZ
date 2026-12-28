@@ -30,7 +30,6 @@ import ipaddress
 import json
 import os
 import selectors
-import socket
 import sys
 import time
 from collections.abc import Mapping, Sequence
@@ -54,11 +53,16 @@ from aeoz.adapter.controllers.controlmodbus import UNIT_KWARG
 from aeoz.adapter.controllers.sma.smaenergymeter import SmaEnergyMeterSettings
 from aeoz.adapter.controllers.sma.smaspeedwire import (
     ANY_INTERFACE_IP,
+    DISCOVERY_ANSWER_PREFIX,
+    DISCOVERY_REQUEST,
     MULTICAST_ADDRESS,
     SPEEDWIRE_PORT,
-    MeterTelegram,
     SpeedwireDecodeError,
-    SpeedwireListener,
+    SpeedwireRequestSocket,
+    SpeedwireSocket,
+)
+from aeoz.adapter.controllers.sma.smaspeedwireemeter import (
+    MeterTelegram,
     decode_datagram,
     is_energy_meter_datagram,
 )
@@ -68,10 +72,6 @@ METHOD_ID = "sma:speedwire"
 METER_TYPE = "sma:energy-meter"
 INVERTER_TYPE = "sma:sunny-tripower-smart-energy"
 
-#: Speedwire discovery request: "SMA\0", tag 0x02A0 group 0xFFFFFFFF, discovery tag.
-REQUEST = bytes.fromhex("534d4100000402a0ffffffff0000002000000000")
-#: Start of an answer: "SMA\0", tag 0x02A0 group 1, then the discovery tag.
-ANSWER_PREFIX = bytes.fromhex("534d4100000402a000000001000200000001")
 #: The request is sent at the start and once more after this time; UDP may lose a packet.
 REPEAT_S = 0.5
 #: Time for the Modbus probes after the listening; the margin of the method contract.
@@ -327,13 +327,13 @@ class SmaSpeedwireDiscovery(DiscoveryMethod):
         answers: list[str] = []
         targets = [self.request_target, *((host, self.request_target[1]) for host in hints.hosts)]
         with (
-            SpeedwireListener(
+            SpeedwireSocket(
                 hints.interface_ip,
                 port=self.meter_port,
                 timeout=0.1,
                 bind_address=METER_BIND_ADDRESS,
             ) as listener,
-            _request_socket(hints.interface_ip) as request_socket,
+            SpeedwireRequestSocket(hints.interface_ip) as request_socket,
             selectors.DefaultSelector() as selector,
         ):
             selector.register(listener, selectors.EVENT_READ)
@@ -355,7 +355,7 @@ class SmaSpeedwireDiscovery(DiscoveryMethod):
                     if datagram is None:
                         continue
                     packet, address = datagram
-                    if packet.startswith(ANSWER_PREFIX):  # to the sender or to the group
+                    if packet.startswith(DISCOVERY_ANSWER_PREFIX):  # to the sender or to the group
                         if address not in answers:
                             answers.append(address)
                     elif key.fileobj is listener and is_energy_meter_datagram(packet):
@@ -444,54 +444,12 @@ class SmaSpeedwireDiscovery(DiscoveryMethod):
         )
 
 
-class _RequestSocket:
-    """UDP socket for the discovery request, bound to the interface on an ephemeral port."""
-
-    def __init__(self, interface_ip: str) -> None:
-        self._socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
-        try:
-            self._socket.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_TTL, 1)
-            # The meter controllers of this host need not see the request.
-            self._socket.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_LOOP, 0)
-            self._socket.bind((interface_ip, 0))
-            if interface_ip != ANY_INTERFACE_IP:
-                self._socket.setsockopt(
-                    socket.IPPROTO_IP, socket.IP_MULTICAST_IF, socket.inet_aton(interface_ip)
-                )
-            self._socket.setblocking(False)
-        except OSError:
-            self._socket.close()
-            raise
-
-    def fileno(self) -> int:
-        return self._socket.fileno()
-
-    def sendto(self, data: bytes, target: tuple[str, int]) -> None:
-        self._socket.sendto(data, target)
-
-    def receive_datagram(self) -> tuple[bytes, str] | None:
-        """One datagram and its sender address; None if none is waiting."""
-        try:
-            packet, address = self._socket.recvfrom(1500)
-        except OSError:
-            return None
-        return packet, str(address[0])
-
-    def __enter__(self) -> "_RequestSocket":
-        return self
-
-    def __exit__(self, *exc: object) -> None:
-        self._socket.close()
-
-
-def _request_socket(interface_ip: str) -> _RequestSocket:
-    return _RequestSocket(interface_ip)
-
-
-def _send_request(request_socket: _RequestSocket, targets: Sequence[tuple[str, int]]) -> None:
+def _send_request(
+    request_socket: SpeedwireRequestSocket, targets: Sequence[tuple[str, int]]
+) -> None:
     for target in targets:
         try:
-            request_socket.sendto(REQUEST, target)
+            request_socket.sendto(DISCOVERY_REQUEST, target)
         except OSError as exc:  # e.g. no route for multicast: the other targets still count
             logger.debug("Device discovery {}: request to {} failed: {}", METHOD_ID, target, exc)
 

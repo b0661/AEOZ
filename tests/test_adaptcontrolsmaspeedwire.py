@@ -6,9 +6,9 @@ import unittest
 
 import pytest
 
-from aeoz.adapter.controllers.sma.smaspeedwire import (
+from aeoz.adapter.controllers.sma.smaspeedwire import SpeedwireDecodeError
+from aeoz.adapter.controllers.sma.smaspeedwireemeter import (
     ENERGY_METER_PROTOCOL_ID,
-    SpeedwireDecodeError,
     SpeedwireListener,
     decode_datagram,
 )

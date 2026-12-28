@@ -15,6 +15,10 @@ from aeoz.adapter.controllers.controldiscovery import DiscoveryResult
 from aeoz.adapter.controllers.sma import smaspeedwirediscovery as sw
 from aeoz.adapter.controllers.sma.smaenergymeter import SmaEnergyMeterSettings
 from aeoz.adapter.controllers.sma.smaspeedwire import (
+    DISCOVERY_ANSWER_PREFIX,
+    DISCOVERY_REQUEST,
+)
+from aeoz.adapter.controllers.sma.smaspeedwireemeter import (
     ENERGY_METER_PROTOCOL_ID,
     SpeedwireListener,
     decode_datagram,
@@ -71,7 +75,7 @@ class FakeNetwork:
             self.requests.append(data)
             if self.answer:
                 to = ("127.0.0.1", self.meter_port) if self.answer_to_meter_port else sender
-                self.inverter.sendto(sw.ANSWER_PREFIX + bytes(4), to)  # + end tag
+                self.inverter.sendto(DISCOVERY_ANSWER_PREFIX + bytes(4), to)  # + end tag
             if self.meter:
                 self.meter_socket.sendto(meter_telegram(), ("127.0.0.1", self.meter_port))
 
@@ -147,7 +151,7 @@ class TestDiscover:
             ("sma:sunny-tripower-smart-energy", {"host": INVERTER_IP})
         ]
         assert result.notes == ()
-        assert network.requests[0] == sw.REQUEST
+        assert network.requests[0] == DISCOVERY_REQUEST
 
     @pytest.mark.parametrize(
         ("probe", "product", "facts"),

@@ -129,7 +129,7 @@ def _config_update(aeoz: AeozClient, data: dict, view: VisitorView) -> None:
     _remember_update(view, key, error, shown_value)
 
 
-def _changed_group(
+def changed_group(
     group: Any,
     items: bool,
     action: str,
@@ -218,7 +218,7 @@ def _config_entry_change(aeoz: AeozClient, data: dict, view: VisitorView) -> Non
         aeoz (AeozClient): Client of the AEOZ application.
         data (dict): Request data: the config name in ``key``, the change in ``action``
             (``add_entry``, ``delete_entry`` or ``change_entry``), and ``entry_key``, ``entry``
-            and ``change`` as needed by ``_changed_group``. ``entry`` and ``change`` are JSON text.
+            and ``change`` as needed by ``changed_group``. ``entry`` and ``change`` are JSON text.
     """
     key = data["key"]
     error = None
@@ -232,7 +232,7 @@ def _config_entry_change(aeoz: AeozClient, data: dict, view: VisitorView) -> Non
         entry = json.loads(entry_text) if entry_text else None
         change_text = data.get("change")
         change = json.loads(change_text) if change_text else None
-        new_group = _changed_group(
+        new_group = changed_group(
             group,
             hint is not None and hint.form == "items",
             data["action"],

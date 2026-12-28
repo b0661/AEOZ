@@ -364,6 +364,23 @@ class TestAEOZdashInBrowser:
         assert "Step 2 of" in dash.page_content()
         assert dash.errors == []
 
+    def test_find_devices_adds_a_device_that_was_not_found(self, dash: DashPage) -> None:
+        """The card "Find devices" of the wizard adds a controller from its form, through htmx."""
+        assert dash.open_page("/aeozdash/wizard") == 200
+        dash.swap(lambda: dash.page.click("#wizard-step-control"))
+        card = "#wizard-device-discovery"
+        dash.page.wait_for_selector(card)
+        fieldset = f"{card} fieldset[data-controller-type='sma:energy-meter']"
+        dash.page.fill(f"{fieldset} input[name=device_id]", "browsermeter1")
+        dash.page.fill(f"{fieldset} input[name=setting_serial]", "1900123456")
+        dash.swap(lambda: dash.page.click(f"{card} button:has-text('Add device')"))
+        dash.page.wait_for_function(
+            "selector => document.querySelector(selector)?.innerHTML.includes('browsermeter1 was added')",
+            arg=PAGE_CONTENT_SELECTOR,
+        )
+        assert dash.page.locator("#wizard[data-aeozdash-wizard-step='control']").count() == 1
+        assert dash.errors == []
+
     def test_translation_form_keeps_entered_texts(self, dash: DashPage) -> None:
         """The controls of the translation form keep entered texts, and a switch asks first."""
         page = dash.page

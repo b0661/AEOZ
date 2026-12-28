@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2026-12-26 16:55+0000\n"
-"PO-Revision-Date: 2026-12-26 16:55+0000\n"
+"POT-Creation-Date: 2026-12-28 20:41+0000\n"
+"PO-Revision-Date: 2026-12-28 20:41+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
 "Language-Team: de <LL@li.org>\n"
@@ -382,6 +382,108 @@ msgstr[1] "{n} Einträge"
 #, python-brace-format
 msgid "Unknown {discriminator} {entry_type}, expected one of {types}."
 msgstr "Unbekannter Wert {entry_type} für {discriminator}, erwartet wird einer von {types}."
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+#: aeoz/applications/aeozdash/pages/wizard/steps/location.py
+msgid "Search"
+msgstr "Suchen"
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+msgid "Device id"
+msgstr "Geräte-ID"
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+msgid "Add this device"
+msgstr "Dieses Gerät hinzufügen"
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+msgid "serial"
+msgstr "Seriennummer"
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+msgid "address"
+msgstr "Adresse"
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+#, python-brace-format
+msgid "Configured as {device_id}."
+msgstr "Eingerichtet als {device_id}."
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+msgid "No controller type of AEOZ drives this device."
+msgstr "Kein Controllertyp von AEOZ steuert dieses Gerät."
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+msgid "Device"
+msgstr "Gerät"
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+msgid "Add a device that was not found"
+msgstr "Ein Gerät hinzufügen, das nicht gefunden wurde"
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+msgid "Add device"
+msgstr "Gerät hinzufügen"
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+#, python-brace-format
+msgid "Device discovery is unavailable: {error}"
+msgstr "Die Gerätesuche ist nicht verfügbar: {error}"
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+msgid ""
+"Search the network for devices and add them as device controllers. The search only reads; nothing"
+" is written to a device."
+msgstr ""
+"Suche im Netzwerk nach Geräten und füge sie als Gerätecontroller hinzu. Die Suche liest nur; in "
+"kein Gerät wird etwas geschrieben."
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+msgid "Find devices"
+msgstr "Geräte finden"
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+#, python-brace-format
+msgid "Unknown discovery method '{method}'."
+msgstr "Unbekannte Suchmethode '{method}'."
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+#, python-brace-format
+msgid "The search failed: {error}"
+msgstr "Die Suche ist fehlgeschlagen: {error}"
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+msgid "No devices found."
+msgstr "Keine Geräte gefunden."
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+#, python-brace-format
+msgid "Unknown controller type '{type}'."
+msgstr "Unbekannter Controllertyp '{type}'."
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+msgid "The proposed settings are not valid."
+msgstr "Die vorgeschlagenen Einstellungen sind ungültig."
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+#, python-brace-format
+msgid "'{device_id}' is already configured. Choose another device id."
+msgstr "'{device_id}' ist bereits eingerichtet. Wähle eine andere Geräte-ID."
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+#, python-brace-format
+msgid "Nothing was added: {error}"
+msgstr "Nichts wurde hinzugefügt: {error}"
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+#, python-brace-format
+msgid "Could not add {device_id}: {error}"
+msgstr "{device_id} konnte nicht hinzugefügt werden: {error}"
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+#, python-brace-format
+msgid "{device_id} was added. Check its settings in adapter.control.controllers below."
+msgstr "{device_id} wurde hinzugefügt. Prüfe seine Einstellungen unten in adapter.control.controllers."
 
 #: aeoz/applications/aeozdash/components/footer.py
 msgid "Documentation"
@@ -2449,7 +2551,9 @@ msgid ""
 "\n"
 "Add `Control` to `adapter.provider` to use it, then add a controller in\n"
 "`adapter.control.controllers` for each device, keyed by a device id of your choice. Its\n"
-"`controller_type` selects the kind of device:\n"
+"`controller_type` selects the kind of device. **Find devices** below searches the network and "
+"adds\n"
+"a controller for a device it finds, or one you name:\n"
 "\n"
 "- `sma:energy-meter` - SMA Energy Meter: reports the grid power and the grid energy.\n"
 "- `sma:sunny-tripower-smart-energy` - SMA Sunny Tripower Smart Energy: controls the battery along"
@@ -2475,7 +2579,9 @@ msgstr ""
 "\n"
 "Füge `Control` zu `adapter.provider` hinzu, um ihn zu verwenden, und lege dann in\n"
 "`adapter.control.controllers` für jedes Gerät einen Controller an, mit einer Geräte-ID deiner\n"
-"Wahl als Schlüssel. Sein `controller_type` wählt die Art des Geräts:\n"
+"Wahl als Schlüssel. Sein `controller_type` wählt die Art des Geräts. **Geräte finden** unten\n"
+"sucht im Netzwerk und legt einen Controller für ein gefundenes Gerät an, oder für eines, das du\n"
+"angibst:\n"
 "\n"
 "- `sma:energy-meter` - SMA Energy Meter: meldet die Netzleistung und die Netzenergie.\n"
 "- `sma:sunny-tripower-smart-energy` - SMA Sunny Tripower Smart Energy: steuert den Speicher nach\n"
@@ -3136,10 +3242,6 @@ msgstr "Suche nach einem Ort oder einer Postleitzahl. Der Suchbegriff wird an Op
 #: aeoz/applications/aeozdash/pages/wizard/steps/location.py
 msgid "Town or postal code"
 msgstr "Ort oder Postleitzahl"
-
-#: aeoz/applications/aeozdash/pages/wizard/steps/location.py
-msgid "Search"
-msgstr "Suchen"
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/location.py
 msgid "Location data: GeoNames via Open-Meteo (CC BY 4.0)."

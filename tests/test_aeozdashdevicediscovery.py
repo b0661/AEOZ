@@ -65,9 +65,19 @@ FOUND: dict[str, Any] = {
 }
 
 
+#: The report the AEOZ application keeps: FOUND plus the time and hints of the last search.
+REPORT: dict[str, Any] = {
+    **FOUND,
+    "method_id": "sma:speedwire",
+    "time": "2026-12-28T10:00:00+00:00",
+    "hints": {"hosts": ["192.0.2.6"]},
+}
+
+
 def client(**answers: Any) -> MagicMock:
     aeoz = MagicMock(spec=AeozClient)
     aeoz.discovery_methods.return_value = [METHOD]
+    aeoz.discovery_report.return_value = None
     for name, value in answers.items():
         setattr(
             getattr(aeoz, name),
@@ -104,15 +114,20 @@ class TestHintsFromForm:
 
 
 class TestDeviceDiscoveryCard:
-    def test_search_form_results_and_manual_add(self) -> None:
-        page = render(dd.DeviceDiscoveryCard(client(), "/wizard", {"meter1", "inverter1"}, FOUND))
+    def test_search_form_report_and_manual_add(self) -> None:
+        aeoz = client(discovery_report=REPORT)
+        page = render(dd.DeviceDiscoveryCard(aeoz, "/wizard", {"meter1", "inverter1"}))
 
+        aeoz.discovery_report.assert_called_once_with("sma:speedwire")
         duration = page.select_one("input[name=hint_duration_s]")
         assert duration is not None and duration["type"] == "number" and duration["max"] == "10"
-        assert duration["value"] == "3.0"
-        assert page.select_one("textarea[name=hint_hosts]") is not None
+        assert duration["value"] == "3.0" and duration["min"] == "0"  # exclusiveMinimum
+        hosts = page.select_one("textarea[name=hint_hosts]")
+        assert hosts is not None and hosts.text == "192.0.2.6"  # hints of the report
         assert page.select_one("[name=hint_secret]") is None
-        assert "A note." in page.text
+        assert "A note." in page.text and "ago" in page.text
+        clear = page.select_one("form:has(input[name=action][value=clear_discovery])")
+        assert clear is not None
 
         assert "Configured as meter1." in page.text
         found_forms = [f for f in page.select("form") if f.select_one("input[name=settings]")]
@@ -132,21 +147,25 @@ class TestDeviceDiscoveryCard:
         enabled = [f for f in manual.select("fieldset") if not f.has_attr("disabled")]
         assert [f["data-controller-type"] for f in enabled] == ["sma:energy-meter"]
         assert attribute(enabled[0], "input[name=device_id]") == "meter2"
+        inverter_by_hand = manual.select_one("fieldset[data-controller-type$=smart-energy]")
+        assert attribute(inverter_by_hand, "input[name=device_id]") == "inverter3"  # 2 suggested
 
     def test_two_found_devices_get_different_ids(self) -> None:
         meter = FOUND["devices"][1] | {
             "proposals": [{"controller_type": "sma:energy-meter", "settings": {"serial": 1}}]
         }
-        found = {"devices": [meter, meter], "notes": []}
-        page = render(dd.DeviceDiscoveryCard(client(), "/w", {"meter1"}, found))
+        report = REPORT | {"devices": [meter, meter], "notes": []}
+        page = render(dd.DeviceDiscoveryCard(client(discovery_report=report), "/w", {"meter1"}))
         ids = [
             i["value"] for i in page.select("form:has(input[name=settings]) input[name=device_id]")
         ]
         assert ids[:2] == ["meter2", "meter3"]
 
     def test_posted_hosts_are_shown_one_per_line(self) -> None:
-        values = {"hosts": "192.0.2.6\n192.0.2.7"}  # as the redisplayed form passes them back
-        page = render(dd.DeviceDiscoveryCard(client(), "/w", set(), values=values))
+        posted = ("sma:speedwire", {"hosts": "192.0.2.6\n192.0.2.7"})  # as the form posts them
+        page = render(
+            dd.DeviceDiscoveryCard(client(discovery_report=REPORT), "/w", set(), None, posted)
+        )
         textarea = page.select_one("textarea[name=hint_hosts]")
         assert textarea is not None and textarea.text == "192.0.2.6\n192.0.2.7"
 
@@ -166,7 +185,7 @@ class TestSearchDevices:
             (
                 {"discovery_method": "sma:speedwire"},
                 {"devices": [], "notes": []},
-                "No devices found.",
+                "This search found no devices.",
             ),
             ({"discovery_method": "other"}, FOUND, "Unknown discovery method 'other'."),
             ({"discovery_method": "sma:speedwire"}, AeozClientError("409: busy"), "409: busy"),
@@ -174,12 +193,21 @@ class TestSearchDevices:
     )
     def test_search(self, data: dict, discover: Any, message: Optional[str]) -> None:
         aeoz = client(discover=discover)
-        found, status = dd.search_devices(aeoz, data)
+        status = dd.search_devices(aeoz, data)
         if message is None:
-            assert status is None and found == FOUND
+            assert status is None
             aeoz.discover.assert_called_once_with("sma:speedwire", {"duration_s": 1.0})
         else:
             assert message in to_xml(status)
+
+    @pytest.mark.parametrize(
+        ("error", "message"),
+        [(None, "Results cleared."), (AeozClientError("x"), "could not be cleared")],
+    )
+    def test_clear(self, error: Optional[Exception], message: str) -> None:
+        aeoz = client(**({"clear_discovery_report": error} if error else {}))
+        assert message in to_xml(dd.clear_discovery(aeoz, {"discovery_method": "sma:speedwire"}))
+        aeoz.clear_discovery_report.assert_called_once_with("sma:speedwire")
 
 
 class TestAddDevice:

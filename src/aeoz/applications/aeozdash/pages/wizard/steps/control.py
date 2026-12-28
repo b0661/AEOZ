@@ -10,6 +10,7 @@ from aeoz.applications.aeozdash.components.devicediscovery import (
     HINT_PREFIX,
     DeviceDiscoveryCard,
     add_device,
+    clear_discovery,
     search_devices,
 )
 from aeoz.applications.aeozdash.components.html import FT
@@ -37,33 +38,32 @@ class ControlStep(WizardStep):
     """The Device control step: the controllers' card and the card "Find devices"."""
 
     def actions(self, context: WizardContext) -> dict[str, StepAction]:
-        """Search devices or add one; what a search found goes to the content."""
-
-        def search(data: dict) -> Optional[FT]:
-            found, status = search_devices(context.aeoz, data)
-            context.found["discovery"] = found
-            return status
-
-        return {"search_devices": search, "add_device": lambda data: add_device(context.aeoz, data)}
+        """Search devices, add one, or clear the results of a method."""
+        return {
+            "search_devices": lambda data: search_devices(context.aeoz, data),
+            "add_device": lambda data: add_device(context.aeoz, data),
+            "clear_discovery": lambda data: clear_discovery(context.aeoz, data),
+        }
 
     def content(self, context: WizardContext, status: Optional[FT]) -> list[FT]:
-        """The card "Find devices", with what the last search found."""
-        method = str(context.data.get("discovery_method", ""))
-        values = None
-        if context.data.get("action") == "search_devices" and method:
-            values = {
-                key[len(HINT_PREFIX) :]: value
-                for key, value in context.data.items()
-                if key.startswith(HINT_PREFIX)
-            }
+        """The card "Find devices", with the results the AEOZ application keeps."""
+        posted = None
+        if context.data.get("action") == "search_devices":
+            posted = (
+                str(context.data.get("discovery_method", "")),
+                {
+                    key[len(HINT_PREFIX) :]: value
+                    for key, value in context.data.items()
+                    if key.startswith(HINT_PREFIX)
+                },
+            )
         return [
             DeviceDiscoveryCard(
                 context.aeoz,
                 WIZARD_PATH,
                 configured_device_ids(context),
-                context.found.get("discovery"),
-                status_of(context.data, status, "search_devices", "add_device"),
-                values,
+                status_of(context.data, status, "search_devices", "add_device", "clear_discovery"),
+                posted,
             )
         ]
 

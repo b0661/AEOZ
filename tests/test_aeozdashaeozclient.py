@@ -315,6 +315,49 @@ class TestAeozClientControl:
         aeoz, _ = client_answering(result)
         assert aeoz.controller_type_picture("sma:energy-meter") is None
 
+    def test_discovery_report_and_clear(self) -> None:
+        aeoz, transport = client_answering(
+            answer(404, {}), answer(200, {"devices": []}), answer(204, {})
+        )
+        assert aeoz.discovery_report("sma:speedwire") is None
+        assert aeoz.discovery_report("sma:speedwire") == {"devices": []}
+        aeoz.clear_discovery_report("sma:speedwire")
+        method, url = transport.request.call_args.args
+        assert (method, url.split("8603")[1]) == (
+            "DELETE",
+            "/v1/control/discovery/sma:speedwire/report",
+        )
+
+    @pytest.mark.parametrize(
+        ("hints", "timeout"), [({"duration_s": 4}, 14.0), ({"duration_s": -20}, 10.0), ({}, 13.0)]
+    )
+    def test_discover_waits_for_the_duration(self, hints: dict, timeout: float) -> None:
+        """The client waits the duration plus a margin, at least the margin (AEOZ refuses <= 0)."""
+        aeoz, transport = client_answering(answer(200, {"devices": [], "notes": []}))
+        aeoz.discover("sma:speedwire", hints)
+        assert transport.request.call_args.kwargs["timeout"] == timeout
+
+    @pytest.mark.parametrize(
+        ("status", "loc", "named"),
+        [
+            (422, ["duration_s"], " (duration_s: too long)"),
+            (422, None, ""),
+            (422, "x", ""),
+            (409, None, ""),
+        ],
+    )
+    def test_refused_search_is_named(self, status: int, loc: Any, named: str) -> None:
+        """A problem names its title, a 422 the invalid hints by location; an odd loc is left out."""
+        problem = {
+            "title": "Refused",
+            "detail": "The hints are invalid.",
+            "errors": [{"loc": loc, "msg": "too long"}],
+        }
+        aeoz, _ = client_answering(answer(status, problem))
+        with pytest.raises(AeozClientError) as excinfo:
+            aeoz.discover("sma:speedwire", {"duration_s": 11})
+        assert str(excinfo.value) == f"{status}: Refused: The hints are invalid.{named}"
+
 
 RUN = "2100-01-01T00:00:00Z"
 LATER_RUN = "2100-01-01T01:00:00Z"

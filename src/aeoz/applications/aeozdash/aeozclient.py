@@ -11,6 +11,7 @@ The requests go through a transport, an object with the ``request`` method of
 REST routes of the AEOZ application, so they cover the client and the API together.
 """
 
+import math
 import threading
 from dataclasses import dataclass, replace
 from typing import Any, Callable, Optional, Protocol, TypeVar, Union
@@ -41,6 +42,9 @@ VACUUM_TIMEOUT_S = 30.0
 #: beyond it (Modbus probes, network), in seconds.
 DISCOVERY_DEFAULT_DURATION_S = 3.0
 DISCOVERY_MARGIN_S = 10.0
+#: Problems of a device discovery that are shown with their title: unknown method, invalid
+#: hints, already running, unavailable.
+DISCOVERY_PROBLEMS = (404, 409, 422, 503)
 
 #: Kinds of the pvlib CEC databases of the AEOZ application.
 CEC_KINDS = ("modules", "inverters")
@@ -126,6 +130,35 @@ def _problem_title(response: Any) -> Optional[str]:
     except ValueError:
         return None
     return body.get("title") if isinstance(body, dict) else None
+
+
+def _discovery_problem_detail(response: Any) -> str:
+    """Title, detail and invalid hints of a refused device discovery, for people.
+
+    Args:
+        response: The error answer; a 422 problem has the validation ``errors`` of the hints.
+
+    Returns:
+        ``<title>: <detail>``, for a 422 followed by ``(<loc>: <msg>; ...)``, e.g.
+        ``(duration_s: Input should be less than or equal to 10)``.
+    """
+    detail = response_detail(response)
+    title = _problem_title(response)
+    if title and title != detail:
+        detail = f"{title}: {detail}"
+    try:
+        errors = response.json().get("errors")
+    except (ValueError, AttributeError):
+        errors = None
+    if isinstance(errors, list):
+        fields = [
+            f"{'.'.join(str(part) for part in error['loc'])}: {error.get('msg', '')}"
+            for error in errors
+            if isinstance(error, dict) and isinstance(error.get("loc"), (list, tuple))
+        ]
+        if fields:
+            detail = f"{detail} ({'; '.join(fields)})"
+    return detail
 
 
 @dataclass(frozen=True)
@@ -612,14 +645,34 @@ class AeozClient:
             duration_s = float(hints.get("duration_s", DISCOVERY_DEFAULT_DURATION_S))
         except (TypeError, ValueError):
             duration_s = DISCOVERY_DEFAULT_DURATION_S
-        return self._json(
-            self._send(
-                "POST",
-                f"/v1/control/discovery/{quote(method_id, safe=':')}",
-                json=hints,
-                timeout=duration_s + DISCOVERY_MARGIN_S,
-            )
+        if not math.isfinite(duration_s) or duration_s <= 0:  # AEOZ refuses it; wait for that
+            duration_s = 0.0
+        response = self._send(
+            "POST",
+            f"/v1/control/discovery/{quote(method_id, safe=':')}",
+            ok=DISCOVERY_PROBLEMS,
+            json=hints,
+            timeout=duration_s + DISCOVERY_MARGIN_S,
         )
+        if response.status_code in DISCOVERY_PROBLEMS:
+            detail = _discovery_problem_detail(response)
+            raise AeozClientError(
+                f"{response.status_code}: {detail}",
+                status_code=response.status_code,
+                detail=detail,
+            )
+        return self._json(response)
+
+    def discovery_report(self, method_id: str) -> Optional[dict[str, Any]]:
+        """What the searches of a discovery method found so far, or None if it has no report."""
+        response = self._send(
+            "GET", f"/v1/control/discovery/{quote(method_id, safe=':')}/report", ok=(404,)
+        )
+        return None if response.status_code == 404 else self._json(response)
+
+    def clear_discovery_report(self, method_id: str) -> None:
+        """Clear the report of a discovery method."""
+        self._send("DELETE", f"/v1/control/discovery/{quote(method_id, safe=':')}/report")
 
     def controller_types(self) -> list[dict[str, Any]]:
         """Descriptions of the known controller types, as JSON."""

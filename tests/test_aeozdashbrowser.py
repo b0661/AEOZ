@@ -65,6 +65,14 @@ ARM_SETTLE = """() => {
         'htmx-after-settle', () => { window.aeozdashSettled = true }, { once: true })
 }"""
 SETTLED = "() => window.aeozdashSettled === true"
+# htmx 4 triggers ``htmx-finally-request`` when it processed the answer of a request, also an
+# answer that swaps nothing.
+ARM_ANSWER = """() => {
+    window.aeozdashAnswered = false
+    document.addEventListener(
+        'htmx-finally-request', () => { window.aeozdashAnswered = true }, { once: true })
+}"""
+ANSWERED = "() => window.aeozdashAnswered === true"
 
 
 class TestChromiumStartFailure:
@@ -185,6 +193,19 @@ class DashPage:
         self.page.evaluate(ARM_SETTLE)
         action()
         self.page.wait_for_function(SETTLED)
+
+    def answer(self, action: Callable[[], object]) -> None:
+        """Run an action that makes htmx send a request. Return when htmx processed the answer.
+
+        The event ``htmx-finally-request`` comes also for an answer that swaps nothing, for
+        example one with the status 500. For that answer ``swap()`` does not return.
+
+        Args:
+            action: The action, for example typing into the search box.
+        """
+        self.page.evaluate(ARM_ANSWER)
+        action()
+        self.page.wait_for_function(ANSWERED)
 
     def is_dark(self) -> bool:
         """Return whether the page is shown in dark mode."""
@@ -468,6 +489,48 @@ class TestAEOZdashInBrowser:
         assert page.locator(CONFIG_SUMMARIES).count() == general_cards
         assert page.locator(NAV_LINK_SELECTOR).count() > 0
         assert dash.errors == []
+
+    def test_config_search_back_brings_the_text_that_fits_the_cards(self, dash: DashPage) -> None:
+        """A search fails between 2 searches. **Back** brings the text that fits the cards.
+
+        The answer of a search pushes its URL into the history of the browser. An answer with
+        the status 500 swaps nothing and pushes nothing. So **Back** brings the search before,
+        with its text and its cards. The search waits 250 ms after the last key, and each swap
+        needs an answer.
+        """
+        page = dash.page
+        assert dash.open_page("/aeozdash/configuration") == 200
+        page.click(SEARCH_BOX)
+        dash.swap(lambda: page.keyboard.type("general"))
+        general_cards = page.locator(CONFIG_SUMMARIES).count()
+
+        def is_failed_search(url: str) -> bool:
+            """Tell whether a request is the search ``general.lat``."""
+            parts = urlsplit(url)
+            searches = parse_qs(parts.query).get("search", [])
+            return parts.path == "/aeozdash/configuration" and searches == ["general.lat"]
+
+        def fail(route: Route) -> None:
+            """Answer the search with the status 500."""
+            route.fulfill(status=500, body="Internal Server Error")
+
+        page.route(is_failed_search, fail)
+        dash.answer(lambda: page.keyboard.type(".lat"))
+        # The failed answer swaps nothing, so the cards of the search before stay.
+        assert page.locator(CONFIG_SUMMARIES).count() == general_cards
+        dash.swap(lambda: page.keyboard.type("itude"))
+        assert page.locator(SEARCH_BOX).input_value() == "general.latitude"
+        assert page.locator(CONFIG_SUMMARIES).count() < general_cards
+        page.go_back()
+        page.wait_for_function(
+            "selector => document.querySelector(selector)?.value === 'general'", arg=SEARCH_BOX
+        )
+        page.wait_for_load_state("networkidle")
+        assert page.locator(CONFIG_SUMMARIES).count() == general_cards
+        page.unroute_all(behavior="ignoreErrors")
+        # Only the browser writes a console error for the answer with the status 500.
+        assert len(dash.errors) == 1
+        assert "status of 500" in dash.errors[0]
 
     def test_config_search_keeps_keys_typed_during_a_search(self, dash: DashPage) -> None:
         """A person types slowly while the answers of a search come late. Each key stays.

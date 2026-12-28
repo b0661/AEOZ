@@ -13,14 +13,18 @@ How to add or change a controller: `docs/develop/devicecontroller.md`.
 ## Files
 
 - `smaspeedwire.py`: Speedwire packet and tag parser, OBIS decoder and UDP multicast listener of
-  the SMA Energy Meter protocol. `python -m aeoz.adapter.controllers.sma.smaspeedwire` prints the
-  decoded telegrams.
+  the SMA Energy Meter protocol.
+- `smaspeedwirediscovery.py`: device discovery `sma:speedwire` (ADR 0030): energy meters by their
+  telegrams, inverters by the Speedwire discovery request and a read-only Modbus TCP probe.
+  `python -m aeoz.adapter.controllers.sma.smaspeedwirediscovery` prints what it finds, without a
+  running AEOZ application.
 - `smaenergymeter.py`: controller `sma:energy-meter` on top of the listener.
 - `smastpe.py`: controller `sma:sunny-tripower-smart-energy`: settings, control thread, mode
   mapping and register access. The module docstring describes the control methods.
 - `smastpepid.py`: grid power controller (PID) and PV limiter of the STP-SE.
 - `smastpediagnostics.py`: diagnostics tool of the STP-SE, not used by EOS.
-- Tests: `tests/test_adaptcontrolsmaspeedwire.py`, `test_adaptcontrolsmaenergymeter.py`,
+- Tests: `tests/test_adaptcontrolsmaspeedwire.py`, `test_adaptcontrolsmaspeedwirediscovery.py`,
+  `test_adaptcontrolsmaenergymeter.py`,
   `test_adaptcontrolsmastpe.py`, `test_adaptcontrolsmastpepid.py`,
   `test_adaptcontrolsmastpediagnostics.py`.
 

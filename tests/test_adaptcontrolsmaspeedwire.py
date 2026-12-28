@@ -1,11 +1,15 @@
 """Tests for the independent SMA Speedwire / EMETER decoder."""
 
+import socket
 import struct
 import unittest
+
+import pytest
 
 from aeoz.adapter.controllers.sma.smaspeedwire import (
     ENERGY_METER_PROTOCOL_ID,
     SpeedwireDecodeError,
+    SpeedwireListener,
     decode_datagram,
 )
 
@@ -76,6 +80,43 @@ class TestDecodeDatagram(unittest.TestCase):
         packet = make_packet(bytes((0, 1, 7, 0)) + b"\x00" * 4)
         with self.assertRaises(SpeedwireDecodeError):
             decode_datagram(packet)
+
+
+class TestSpeedwireListener:
+    def test_other_speedwire_traffic_is_skipped_without_warning(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        """A device discovery answer is no meter telegram: no warning; a broken telegram warns."""
+        discovery_answer = bytes.fromhex("534d4100000402a000000001000200000001") + bytes(4)
+        tag0, rest = make_packet(b"")[:12], make_packet(b"")[12:]
+        extra_tag = (
+            tag0 + struct.pack(">HH", 2, 0x0070) + b"\x00\x01" + rest
+        )  # an unknown outer tag is ignored
+        # An inverter payload (0x6065) in a first SMA Net 2 tag, the meter's in a second one.
+        second_net2 = tag0 + struct.pack(">HH", 2, 0x0010) + b"\x60\x65" + rest
+        broken_telegram = make_packet(record(0, 1, 4, 0, 1))[:-6] + bytes((0, 0, 0, 0))
+        with (
+            SpeedwireListener("0.0.0.0", port=0, timeout=0.5) as listener,
+            socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sender,
+        ):
+            port = listener._socket.getsockname()[1]  # type: ignore[union-attr]
+            for packet in (
+                discovery_answer,
+                make_packet(b""),
+                extra_tag,
+                second_net2,
+                broken_telegram,
+                b"SMA\x00\x00\x04",
+            ):
+                sender.sendto(packet, ("127.0.0.1", port))
+            assert listener.receive() is None
+            for _ in range(3):  # plain, with an unknown outer tag, in a second SMA Net 2 tag
+                telegram = listener.receive()
+                assert telegram is not None and telegram.serial_number == 258
+            assert listener.receive() is None
+            assert listener.receive() is None  # too short for the header: still a warning
+        warnings = [r.getMessage() for r in caplog.records if r.levelname == "WARNING"]
+        assert len(set(warnings)) == 2 and all("decode error" in w for w in warnings)
 
 
 if __name__ == "__main__":

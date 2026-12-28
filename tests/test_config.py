@@ -1904,6 +1904,13 @@ class TestCliServerSettingsPaths:
                 "server.aeozdash.port",
                 None,
             ),
+            # The directories of the started module decide, not those above them.
+            (
+                "/opt/applications/aeozdash/src/aeoz/applications/aeoz/main.py",
+                "server.aeoz.host",
+                "server.aeoz.port",
+                "server.aeoz.run_as_user",
+            ),
             # Any other program gets the settings of the AEOZ application.
             ("", "server.aeoz.host", "server.aeoz.port", "server.aeoz.run_as_user"),
         ],

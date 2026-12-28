@@ -568,8 +568,9 @@ def cli_server_settings_paths(program: str) -> dict[str, Optional[str]]:
         dict[str, Optional[str]]: Dotted settings path per option name (``host``, ``port``,
         ``startup_aeozdash``, ``run_as_user``, ``reload``, ``mdns_enabled``, ``mdns_host``).
     """
-    path = Path(program).as_posix() if program else ""
-    if "/applications/aeozdash/" in path:
+    # Only the directories of the started module count, those above may be called anything.
+    module_directory = Path(program).parent if program else Path()
+    if (module_directory.parent.name, module_directory.name) == ("applications", "aeozdash"):
         return {
             "host": "server.aeozdash.host",
             "port": "server.aeozdash.port",

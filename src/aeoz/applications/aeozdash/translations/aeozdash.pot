@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2026-12-26 16:55+0000\n"
-"PO-Revision-Date: 2026-12-26 16:55+0000\n"
+"POT-Creation-Date: 2026-12-28 20:41+0000\n"
+"PO-Revision-Date: 2026-12-28 20:41+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
@@ -377,6 +377,106 @@ msgstr[1] ""
 #: aeoz/applications/aeozdash/components/configcard/mapcard.py
 #, python-brace-format
 msgid "Unknown {discriminator} {entry_type}, expected one of {types}."
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+#: aeoz/applications/aeozdash/pages/wizard/steps/location.py
+msgid "Search"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+msgid "Device id"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+msgid "Add this device"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+msgid "serial"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+msgid "address"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+#, python-brace-format
+msgid "Configured as {device_id}."
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+msgid "No controller type of AEOZ drives this device."
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+msgid "Device"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+msgid "Add a device that was not found"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+msgid "Add device"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+#, python-brace-format
+msgid "Device discovery is unavailable: {error}"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+msgid ""
+"Search the network for devices and add them as device controllers. The search only reads; nothing"
+" is written to a device."
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+msgid "Find devices"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+#, python-brace-format
+msgid "Unknown discovery method '{method}'."
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+#, python-brace-format
+msgid "The search failed: {error}"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+msgid "No devices found."
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+#, python-brace-format
+msgid "Unknown controller type '{type}'."
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+msgid "The proposed settings are not valid."
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+#, python-brace-format
+msgid "'{device_id}' is already configured. Choose another device id."
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+#, python-brace-format
+msgid "Nothing was added: {error}"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+#, python-brace-format
+msgid "Could not add {device_id}: {error}"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+#, python-brace-format
+msgid "{device_id} was added. Check its settings in adapter.control.controllers below."
 msgstr ""
 
 #: aeoz/applications/aeozdash/components/footer.py
@@ -2338,7 +2438,9 @@ msgid ""
 "\n"
 "Add `Control` to `adapter.provider` to use it, then add a controller in\n"
 "`adapter.control.controllers` for each device, keyed by a device id of your choice. Its\n"
-"`controller_type` selects the kind of device:\n"
+"`controller_type` selects the kind of device. **Find devices** below searches the network and "
+"adds\n"
+"a controller for a device it finds, or one you name:\n"
 "\n"
 "- `sma:energy-meter` - SMA Energy Meter: reports the grid power and the grid energy.\n"
 "- `sma:sunny-tripower-smart-energy` - SMA Sunny Tripower Smart Energy: controls the battery along"
@@ -2740,10 +2842,6 @@ msgstr ""
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/location.py
 msgid "Town or postal code"
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/wizard/steps/location.py
-msgid "Search"
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/location.py

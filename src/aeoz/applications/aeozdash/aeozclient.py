@@ -37,6 +37,10 @@ T = TypeVar("T")
 DEFAULT_TIMEOUT_S = 10.0
 #: Seconds to wait for the removal of old database records.
 VACUUM_TIMEOUT_S = 30.0
+#: Duration of a device discovery when its hints name none, and the margin a discovery may take
+#: beyond it (Modbus probes, network), in seconds.
+DISCOVERY_DEFAULT_DURATION_S = 3.0
+DISCOVERY_MARGIN_S = 10.0
 
 #: Kinds of the pvlib CEC databases of the AEOZ application.
 CEC_KINDS = ("modules", "inverters")
@@ -587,6 +591,35 @@ class AeozClient:
     def controllers(self) -> list[dict[str, Any]]:
         """The configured device controllers, as JSON."""
         return self._get("/v1/control")
+
+    def discovery_methods(self) -> list[dict[str, Any]]:
+        """Device discovery methods with the JSON schema and the defaults of their hints."""
+        return self._get("/v1/control/discovery/methods")
+
+    def discover(self, method_id: str, hints: dict[str, Any]) -> dict[str, Any]:
+        """Look for devices with one discovery method; nothing is written to a device.
+
+        Waits ``duration_s`` of the hints plus a margin for the Modbus probes and the network.
+
+        Args:
+            method_id: Id of the discovery method, e.g. ``sma:speedwire``.
+            hints: Hints of the method; missing hints take their default.
+
+        Returns:
+            The found devices and notes, as ``POST /v1/control/discovery/{method_id}`` answers.
+        """
+        try:
+            duration_s = float(hints.get("duration_s", DISCOVERY_DEFAULT_DURATION_S))
+        except (TypeError, ValueError):
+            duration_s = DISCOVERY_DEFAULT_DURATION_S
+        return self._json(
+            self._send(
+                "POST",
+                f"/v1/control/discovery/{quote(method_id, safe=':')}",
+                json=hints,
+                timeout=duration_s + DISCOVERY_MARGIN_S,
+            )
+        )
 
     def controller_types(self) -> list[dict[str, Any]]:
         """Descriptions of the known controller types, as JSON."""

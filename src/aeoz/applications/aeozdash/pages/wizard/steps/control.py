@@ -1,9 +1,74 @@
 """The Device control step of the setup wizard: the controllers of the control adapter."""
 
-from aeoz.applications.aeozdash.pages.wizard.step import WizardChoice, WizardStep
+import json
+from dataclasses import dataclass
+from typing import Optional
+
+from aeoz.applications.aeozdash.components.action import status_of
+from aeoz.applications.aeozdash.components.devicediscovery import (
+    CONTROLLERS_KEY,
+    HINT_PREFIX,
+    DeviceDiscoveryCard,
+    add_device,
+    search_devices,
+)
+from aeoz.applications.aeozdash.components.html import FT
+from aeoz.applications.aeozdash.pages.wizard.step import (
+    WIZARD_PATH,
+    StepAction,
+    WizardChoice,
+    WizardContext,
+    WizardStep,
+)
 from aeoz.applications.aeozdash.translation import N_
 
-STEP = WizardStep(
+
+def configured_device_ids(context: WizardContext) -> set[str]:
+    """Device ids of the configured controllers, from the configuration details."""
+    try:
+        value = json.loads(context.config_details[CONTROLLERS_KEY]["value"])
+    except (KeyError, TypeError, ValueError):
+        return set()
+    return set(value) if isinstance(value, dict) else set()
+
+
+@dataclass(frozen=True)
+class ControlStep(WizardStep):
+    """The Device control step: the controllers' card and the card "Find devices"."""
+
+    def actions(self, context: WizardContext) -> dict[str, StepAction]:
+        """Search devices or add one; what a search found goes to the content."""
+
+        def search(data: dict) -> Optional[FT]:
+            found, status = search_devices(context.aeoz, data)
+            context.found["discovery"] = found
+            return status
+
+        return {"search_devices": search, "add_device": lambda data: add_device(context.aeoz, data)}
+
+    def content(self, context: WizardContext, status: Optional[FT]) -> list[FT]:
+        """The card "Find devices", with what the last search found."""
+        method = str(context.data.get("discovery_method", ""))
+        values = None
+        if context.data.get("action") == "search_devices" and method:
+            values = {
+                key[len(HINT_PREFIX) :]: value
+                for key, value in context.data.items()
+                if key.startswith(HINT_PREFIX)
+            }
+        return [
+            DeviceDiscoveryCard(
+                context.aeoz,
+                WIZARD_PATH,
+                configured_device_ids(context),
+                context.found.get("discovery"),
+                status_of(context.data, status, "search_devices", "add_device"),
+                values,
+            )
+        ]
+
+
+STEP = ControlStep(
     id="control",
     title=N_("Device control"),
     intro=N_("""
@@ -14,7 +79,8 @@ your own system talks to your devices.
 
 Add `Control` to `adapter.provider` to use it, then add a controller in
 `adapter.control.controllers` for each device, keyed by a device id of your choice. Its
-`controller_type` selects the kind of device:
+`controller_type` selects the kind of device. **Find devices** below searches the network and adds
+a controller for a device it finds, or one you name:
 
 - `sma:energy-meter` - SMA Energy Meter: reports the grid power and the grid energy.
 - `sma:sunny-tripower-smart-energy` - SMA Sunny Tripower Smart Energy: controls the battery along

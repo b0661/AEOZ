@@ -339,6 +339,8 @@ class TestWizardPage:
 
         monkeypatch.setattr(page_module, "apply_change", apply_change)
         monkeypatch.setattr(finish, "save_config", save_config)
+        # The Device control step lists the discovery methods of the AEOZ application.
+        monkeypatch.setattr(AeozClient, "discovery_methods", lambda self: [])
         return calls
 
     def test_first_step_is_default(self, eos):
@@ -476,6 +478,52 @@ class TestWizardPage:
         assert wizard_page is not None
         # The AEOZdash script adds the step of this attribute to every request from within.
         assert wizard_page["data-aeozdash-wizard-step"] == "location"
+
+    def test_find_devices_search_and_add(self, eos: dict[str, list]) -> None:
+        """The Device control step searches devices and adds a found one as a controller."""
+        aeoz = MagicMock(spec=AeozClient)
+        aeoz.discovery_methods.return_value = [
+            {
+                "method_id": "sma:speedwire",
+                "description": "Finds SMA devices.",
+                "hints_schema": {"properties": {"duration_s": {"type": "number"}}},
+                "default_hints": {"duration_s": 3.0},
+            }
+        ]
+        aeoz.discover.return_value = {
+            "devices": [
+                {
+                    "vendor": "SMA",
+                    "product": "Energy Meter 2.0",
+                    "proposals": [
+                        {"controller_type": "sma:energy-meter", "settings": {"serial": 7}}
+                    ],
+                }
+            ],
+            "notes": [],
+        }
+        step = {"wizard_step": "control"}
+
+        def render(**data: Any) -> BeautifulSoup:
+            page = Wizard(aeoz, {**step, **data}, view=VisitorView())
+            return BeautifulSoup(to_xml(page), "html.parser")
+
+        page = render()
+        search = page.select_one("#wizard-device-discovery form")
+        assert search is not None and search.select_one("input[name=hint_duration_s]")
+        found = render(
+            action="search_devices", discovery_method="sma:speedwire", hint_duration_s="2"
+        )
+        aeoz.discover.assert_called_once_with("sma:speedwire", {"duration_s": 2.0})
+        assert "Energy Meter 2.0" in found.text
+        add = [f for f in found.select("form") if f.select_one("input[name=settings]")][0]
+        posted = {str(i["name"]): str(i.get("value", "")) for i in add.select("input[name]")}
+        assert posted["action"] == "add_device" and posted["device_id"] == "meter1"
+        result = render(**posted)
+        key, change_group = aeoz.change_config.call_args.args
+        assert key == "adapter.control.controllers"
+        assert change_group({})["meter1"]["serial"] == 7
+        assert "meter1 was added" in result.text
 
     def test_homeassistant_location_preview_dismiss_and_apply(self, eos: dict[str, list]) -> None:
         """Only the confirmation of the pair shown changes the configuration."""

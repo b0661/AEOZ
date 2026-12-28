@@ -8,7 +8,7 @@ or ``mapcard.py`` to avoid circular dependencies.
 """
 
 import json
-from typing import Any, cast
+from typing import Any, Optional, cast
 
 from aeoz.applications.aeozdash.components.html import Div, Input, P
 from aeoz.core.pydantic import BaseModel, PydanticUndefined
@@ -88,6 +88,7 @@ def required_field_inputs(
     item_model: Any,
     required_missing: list[str],
     id_prefix: str,
+    name_prefix: Optional[str] = None,
 ) -> tuple[list[Div], list[str]]:
     """Build labelled inputs for a sub-model's required-but-undefaulted fields.
 
@@ -103,6 +104,8 @@ def required_field_inputs(
             ``item_model_defaults``.
         id_prefix: A CSS/DOM-safe prefix (e.g. derived from the config name)
             used to build unique element ids for each input.
+        name_prefix: If given, each input also gets the name ``<name_prefix><field>``, so that
+            a plain form posts it; without it the values are read by the JS expressions.
 
     Returns:
         A tuple of ``(inputs, js_pairs)`` where ``inputs`` is the list of
@@ -126,6 +129,7 @@ def required_field_inputs(
                     type="number" if is_numeric else "text",
                     required=True,
                     placeholder=field_name,
+                    **({"name": f"{name_prefix}{field_name}"} if name_prefix is not None else {}),
                 ),
             )
         )

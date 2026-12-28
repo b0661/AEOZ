@@ -50,6 +50,7 @@ from aeoz.applications.aeozdash.components.html import (
 )
 from aeoz.applications.aeozdash.components.widgets import Error, Info, Success
 from aeoz.applications.aeozdash.translation import tr
+from aeoz.utils.datetimeutil import to_datetime
 
 CONTROLLERS_KEY = "adapter.control.controllers"
 #: Prefix of the inputs of the hints and of the required settings in the posted form.
@@ -118,7 +119,11 @@ def _hint_input(name: str, prop: dict[str, Any], value: Any) -> Optional[FT]:
     elif kind in ("number", "integer"):
         limits = {
             key: prop[source]
-            for key, source in (("max", "maximum"), ("min", "minimum"))
+            for key, source in (
+                ("max", "maximum"),
+                ("min", "minimum"),
+                ("min", "exclusiveMinimum"),  # a number input cannot exclude it, AEOZ checks
+            )
             if source in prop
         }
         control = Input(
@@ -304,23 +309,74 @@ def _manual_form(taken: set[str], models: dict[str, Any], action_path: str) -> F
     )
 
 
+def _age(text: Any) -> str:
+    """How long ago a time of the AEOZ application was, e.g. "5 min ago"."""
+    try:
+        seconds = (to_datetime(in_timezone="UTC") - to_datetime(text)).total_seconds()
+    except (TypeError, ValueError):
+        return str(text)
+    if seconds < 90:
+        return tr("just now")
+    if seconds < 90 * 60:
+        return tr("{minutes} min ago", minutes=round(seconds / 60))
+    if seconds < 36 * 3600:
+        return tr("{hours} h ago", hours=round(seconds / 3600))
+    return tr("{days} days ago", days=round(seconds / 86400))
+
+
+def _report(
+    aeoz: AeozClient,
+    method_id: str,
+    suggested: set[str],
+    models: dict[str, Any],
+    action_path: str,
+) -> tuple[Optional[dict[str, Any]], list[Any]]:
+    """The report of a method and its parts for the card: age, clear button, notes, devices."""
+    try:
+        report = aeoz.discovery_report(method_id)
+    except AeozClientError as exc:
+        return None, [Error(tr("The results could not be read: {error}", error=exc))]
+    if report is None:
+        return None, []
+    parts: list[Any] = [
+        Div(
+            P(tr("Results of the searches, the last one {age}.", age=_age(report.get("time")))),
+            Form(
+                HiddenInput(name="discovery_method", value=method_id),
+                HiddenInput(name="action", value="clear_discovery"),
+                Button(tr("Clear results"), type="submit", cls=ButtonT.default),
+                enctype="application/x-www-form-urlencoded",
+                hx_swap="innerHTML",
+                **action_attrs(action_path),
+            ),
+            cls="flex flex-wrap items-center gap-2 border-t pt-3 mt-3",
+        )
+    ]
+    parts.extend(Info(note) for note in report.get("notes") or [])
+    for index, device in enumerate(report.get("devices") or []):
+        parts.append(_found_device(device, index, suggested, models, action_path))
+    return report, parts
+
+
 def DeviceDiscoveryCard(
     aeoz: AeozClient,
     action_path: str,
     taken: set[str],
-    found: Optional[dict[str, Any]] = None,
     status: Optional[FT] = None,
-    values: Optional[dict[str, Any]] = None,
+    posted: Optional[tuple[str, dict[str, Any]]] = None,
 ) -> Card:
-    """Card "Find devices": hints form, what the last search found, and adding by hand.
+    """Card "Find devices": hints form and results of each method, and adding by hand.
+
+    The results are the report the AEOZ application keeps per method: what its searches found so
+    far, until it is cleared.
 
     Args:
         aeoz: Client of the AEOZ application.
         action_path: Path the forms post their actions to, e.g. the wizard's.
         taken: Device ids of the configured controllers.
-        found: Answer of the last search, or None.
-        status: Message of the last search or add, or None.
-        values: Hints of the last search to show again; default: the method's defaults.
+        status: Message of the last search, add or clear, or None.
+        posted: Method id and hints of a search just posted, shown again in that method's form;
+            the other forms show the hints of their report, else their defaults.
 
     Returns:
         The card.
@@ -331,52 +387,65 @@ def DeviceDiscoveryCard(
     except AeozClientError as exc:
         methods = []
         status = status or Error(tr("Device discovery is unavailable: {error}", error=exc))
+    suggested = set(taken)  # device ids suggested so far, so that each form gets another one
     method_parts: list[Any] = []
     for method in methods:
-        shown = values if values else method.get("default_hints") or {}
-        method_parts.append(_search_form(method, shown, action_path))
-    results: list[Any] = []
-    if found is not None:
-        for note in found.get("notes") or []:
-            results.append(Info(note))
-        suggested = set(taken)
-        for index, device in enumerate(found.get("devices") or []):
-            results.append(_found_device(device, index, suggested, models, action_path))
+        method_id = str(method.get("method_id", ""))
+        report, report_parts = _report(aeoz, method_id, suggested, models, action_path)
+        if posted is not None and posted[0] == method_id:
+            shown = posted[1]
+        elif report is not None and report.get("hints"):
+            shown = {**(method.get("default_hints") or {}), **report["hints"]}
+        else:
+            shown = method.get("default_hints") or {}
+        method_parts.append(Div(_search_form(method, shown, action_path), *report_parts))
     return Card(
         P(
             tr(
                 "Search the network for devices and add them as device controllers. The search "
-                "only reads; nothing is written to a device."
+                "only reads; nothing is written to a device. The results are kept until you clear "
+                "them, and a new search adds to them."
             )
         ),
-        *method_parts,
         status,
-        *results,
-        _manual_form(taken, models, action_path),
+        *method_parts,
+        _manual_form(suggested, models, action_path),
         header=H3(tr("Find devices")),
         id="wizard-device-discovery",
     )
 
 
-def search_devices(aeoz: AeozClient, data: dict) -> tuple[Optional[dict[str, Any]], Optional[FT]]:
+def search_devices(aeoz: AeozClient, data: dict) -> Optional[FT]:
     """Run the discovery method the form names with the hints it posted.
 
+    The AEOZ application adds what it finds to the report of the method, which the card shows.
+
     Returns:
-        The answer of the search (found devices and notes) or None, and a message or None.
+        A message, or None if devices were found.
     """
     method_id = str(data.get("discovery_method", ""))
     try:
         methods = {m.get("method_id"): m for m in aeoz.discovery_methods()}
         method = methods.get(method_id)
         if method is None:
-            return None, Error(tr("Unknown discovery method '{method}'.", method=method_id))
+            return Error(tr("Unknown discovery method '{method}'.", method=method_id))
         hints = hints_from_form(method.get("hints_schema") or {}, data)
         found = aeoz.discover(method_id, hints)
     except AeozClientError as exc:
-        return None, Error(tr("The search failed: {error}", error=exc))
+        return Error(tr("The search failed: {error}", error=exc))
     if not found.get("devices"):
-        return found, P(tr("No devices found."))
-    return found, None
+        return P(tr("This search found no devices."))
+    return None
+
+
+def clear_discovery(aeoz: AeozClient, data: dict) -> FT:
+    """Clear the report of the method the form names."""
+    method_id = str(data.get("discovery_method", ""))
+    try:
+        aeoz.clear_discovery_report(method_id)
+    except AeozClientError as exc:
+        return Error(tr("The results could not be cleared: {error}", error=exc))
+    return Success(tr("Results cleared."))
 
 
 def _setting_value(model: Any, name: str, text: str) -> Any:

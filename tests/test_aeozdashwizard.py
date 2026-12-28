@@ -490,18 +490,14 @@ class TestWizardPage:
                 "default_hints": {"duration_s": 3.0},
             }
         ]
-        aeoz.discover.return_value = {
-            "devices": [
-                {
-                    "vendor": "SMA",
-                    "product": "Energy Meter 2.0",
-                    "proposals": [
-                        {"controller_type": "sma:energy-meter", "settings": {"serial": 7}}
-                    ],
-                }
-            ],
-            "notes": [],
+        meter: dict[str, Any] = {
+            "vendor": "SMA",
+            "product": "Energy Meter 2.0",
+            "last_seen": "2026-12-28T10:00:00+00:00",
+            "proposals": [{"controller_type": "sma:energy-meter", "settings": {"serial": 7}}],
         }
+        aeoz.discover.return_value = {"devices": [meter], "notes": []}
+        aeoz.discovery_report.return_value = None  # no search yet
         step = {"wizard_step": "control"}
 
         def render(**data: Any) -> BeautifulSoup:
@@ -511,6 +507,9 @@ class TestWizardPage:
         page = render()
         search = page.select_one("#wizard-device-discovery form")
         assert search is not None and search.select_one("input[name=hint_duration_s]")
+        # The AEOZ application keeps what the search found in the report of the method.
+        report = {"time": "2026-12-28T10:00:00+00:00", "hints": {}, "notes": [], "devices": [meter]}
+        aeoz.discovery_report.return_value = report
         found = render(
             action="search_devices", discovery_method="sma:speedwire", hint_duration_s="2"
         )
@@ -519,6 +518,7 @@ class TestWizardPage:
         add = [f for f in found.select("form") if f.select_one("input[name=settings]")][0]
         posted = {str(i["name"]): str(i.get("value", "")) for i in add.select("input[name]")}
         assert posted["action"] == "add_device" and posted["device_id"] == "meter1"
+        meter["proposals"][0]["configured_as"] = "meter1"  # as the AEOZ application then reports
         result = render(**posted)
         key, change_group = aeoz.change_config.call_args.args
         assert key == "adapter.control.controllers"

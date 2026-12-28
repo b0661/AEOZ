@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2026-12-28 20:41+0000\n"
-"PO-Revision-Date: 2026-12-28 20:41+0000\n"
+"POT-Creation-Date: 2026-12-28 21:17+0000\n"
+"PO-Revision-Date: 2026-12-28 21:17+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
@@ -422,6 +422,39 @@ msgid "Add device"
 msgstr ""
 
 #: aeoz/applications/aeozdash/components/devicediscovery.py
+msgid "just now"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+#, python-brace-format
+msgid "{minutes} min ago"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+#, python-brace-format
+msgid "{hours} h ago"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+#, python-brace-format
+msgid "{days} days ago"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+#, python-brace-format
+msgid "The results could not be read: {error}"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+#, python-brace-format
+msgid "Results of the searches, the last one {age}."
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+msgid "Clear results"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
 #, python-brace-format
 msgid "Device discovery is unavailable: {error}"
 msgstr ""
@@ -429,7 +462,8 @@ msgstr ""
 #: aeoz/applications/aeozdash/components/devicediscovery.py
 msgid ""
 "Search the network for devices and add them as device controllers. The search only reads; nothing"
-" is written to a device."
+" is written to a device. The results are kept until you clear them, and a new search adds to "
+"them."
 msgstr ""
 
 #: aeoz/applications/aeozdash/components/devicediscovery.py
@@ -447,7 +481,16 @@ msgid "The search failed: {error}"
 msgstr ""
 
 #: aeoz/applications/aeozdash/components/devicediscovery.py
-msgid "No devices found."
+msgid "This search found no devices."
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+#, python-brace-format
+msgid "The results could not be cleared: {error}"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+msgid "Results cleared."
 msgstr ""
 
 #: aeoz/applications/aeozdash/components/devicediscovery.py

@@ -11,14 +11,23 @@ For ``duration_s`` one loop serves two sockets:
   every address in ``hosts``. SMA devices answer it to the sender's port, with their address
   only.
 
-Every address that answered and is not a meter, and every address in ``hosts``, is then asked
-for its identity over Modbus TCP, read only and in parallel, within ``PROBE_BUDGET_S``: device
-class (30051), device type (30053) and serial number (30057). Through a bridge network of a
-container multicast does not arrive, but Modbus TCP to an address in ``hosts`` does.
+Every answering address and every address in ``hosts`` also gets the unicast discovery of the
+inverter protocol (``smaspeedwireinverter``) within the same time: its answer names the SUSy-ID
+and serial number, and a device query then the device class and type, without a login. Devices
+identified so need no Modbus TCP; a hybrid inverter is still checked for Modbus TCP, because its
+controller needs it.
+
+Every other address that answered and is not a meter, and every address in ``hosts``, is then
+asked for its identity over Modbus TCP, read only and in parallel, within ``PROBE_BUDGET_S``:
+device class (30051), device type (30053) and serial number (30057). Through a bridge network of
+a container multicast does not arrive, but unicast Speedwire and Modbus TCP to an address in
+``hosts`` do.
 
 The request and its answer follow the SMA Speedwire discovery as EOS-Energiezentrale
 (https://github.com/Akkudoktor-EOS/EOS-Energiezentrale, ``bridge/speedwire.py``, Apache-2.0)
-implements it. Nothing is written to a device.
+implements it. The inverter protocol facts, the meaning of error 0x0017 and the device type names
+beyond the STP SE come from RalfOGit/libspeedwire (https://github.com/RalfOGit/libspeedwire, MIT,
+Copyright (c) 2021 RalfOGit). Nothing is written to a device, and the discovery never logs in.
 
 Usage, without a running AEOZ application::
 
@@ -29,12 +38,13 @@ import argparse
 import ipaddress
 import json
 import os
+import random
 import selectors
 import sys
 import time
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import Future, ThreadPoolExecutor, wait
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, ClassVar, Optional
 
 from loguru import logger
@@ -65,6 +75,18 @@ from aeoz.adapter.controllers.sma.smaspeedwireemeter import (
     MeterTelegram,
     decode_datagram,
     is_energy_meter_datagram,
+)
+from aeoz.adapter.controllers.sma.smaspeedwireinverter import (
+    ANSWER_BIT,
+    APP_SUSY_ID,
+    COMMAND_DEVICE_QUERY,
+    COMMAND_DISCOVERY,
+    DeviceType,
+    SpeedwireAddress,
+    device_query,
+    discovery_request,
+    parse_device_type,
+    parse_inverter_packet,
 )
 from aeoz.core.pydantic import Field, ValidationError, field_validator
 
@@ -114,12 +136,23 @@ DEVICE_CLASSES: dict[int, str] = {
 }
 #: Device class of the devices an ``sma:sunny-tripower-smart-energy`` controller drives.
 HYBRID_INVERTER_CLASS = 8009
-#: Products of device types (register 30053, "Nameplate.Model"): parameter list of the STP SE.
+#: Products of device types (register 30053 "Nameplate.Model", the same over Speedwire): 19048-19051
+#: from the parameter list of the STP SE; the others from libspeedwire (no SMA document), for the
+#: product name only.
 DEVICE_TYPES: dict[int, str] = {
     19048: "Sunny Tripower 5.0 SE",
     19049: "Sunny Tripower 6.0 SE",
     19050: "Sunny Tripower 8.0 SE",
     19051: "Sunny Tripower 10.0 SE",
+    9307: "Energy Meter",
+    9327: "Energy Meter 2.0",
+    9343: "Sunny Home Manager 2.0",
+    9324: "Sunny Boy Storage 1.5",
+    9325: "Sunny Boy Storage 2.0",
+    9326: "Sunny Boy Storage 2.5",
+    9344: "Sunny Tripower 4.0",
+    9345: "Sunny Tripower 5.0",
+    9346: "Sunny Tripower 6.0",
 }
 
 #: Only the group's datagrams: a meter's unicast telegrams stay with its running controller.
@@ -127,6 +160,11 @@ DEVICE_TYPES: dict[int, str] = {
 METER_BIND_ADDRESS = "" if os.name == "nt" else MULTICAST_ADDRESS
 
 MODBUS_UNREACHABLE = "Modbus TCP not reachable: enable it in the inverter."
+#: For a hybrid inverter identified over Speedwire: its controller needs Modbus TCP.
+MODBUS_NEEDED = "Modbus TCP not reachable: enable it, the controller needs it."
+#: Error of a device query that needs a login (libspeedwire: "not authenticated"). A Sunny
+#: Tripower Smart Energy answers so; the discovery never logs in and asks Modbus TCP instead.
+QUERY_NEEDS_LOGIN = 0x0017
 
 
 def _ipv4(value: str) -> str:
@@ -171,6 +209,27 @@ class SmaSpeedwireHints(DiscoveryHints):
             if str(address) not in hosts:
                 hosts.append(str(address))
         return hosts
+
+
+@dataclass
+class _Heard:
+    """What the listening found.
+
+    Attributes:
+        telegrams: Meter telegrams by serial, the first of each.
+        meter_addresses: Meter serial by source address.
+        answers: Addresses that answered a discovery request, in order.
+        speedwire: Speedwire address (SUSy-ID, serial) by address, from unicast answers.
+        device_types: Device query answers by address.
+        query_errors: Error code of a refused device query by address, e.g. 0x0017.
+    """
+
+    telegrams: dict[int, MeterTelegram] = field(default_factory=dict)
+    meter_addresses: dict[str, int] = field(default_factory=dict)
+    answers: list[str] = field(default_factory=list)
+    speedwire: dict[str, SpeedwireAddress] = field(default_factory=dict)
+    device_types: dict[str, DeviceType] = field(default_factory=dict)
+    query_errors: dict[str, int] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -227,7 +286,8 @@ class SmaSpeedwireDiscovery(DiscoveryMethod):
     METHOD_ID: ClassVar[str] = METHOD_ID
     DESCRIPTION: ClassVar[str] = (
         "Finds SMA energy meters by their Speedwire telegrams and SMA inverters by the "
-        "Speedwire discovery request, then asks inverters for their type over Modbus TCP."
+        "Speedwire discovery request, and identifies inverters over Speedwire, else over "
+        "Modbus TCP."
     )
     Hints: ClassVar[type[DiscoveryHints]] = SmaSpeedwireHints
     CONTROLLER_TYPES: ClassVar[tuple[str, ...]] = (METER_TYPE, INVERTER_TYPE)
@@ -255,77 +315,156 @@ class SmaSpeedwireDiscovery(DiscoveryMethod):
         """Listen and ask for ``duration_s``, then probe the inverters within the probe budget."""
         if not isinstance(hints, SmaSpeedwireHints):
             raise TypeError(f"{METHOD_ID} needs SmaSpeedwireHints")
-        telegrams, meter_addresses, answers = self._listen(hints)
+        heard = self._listen(hints)
+        telegrams, meter_addresses, answers = heard.telegrams, heard.meter_addresses, heard.answers
         ordered = [
             address
             for address in dict.fromkeys([*answers, *hints.hosts])
             if address not in meter_addresses
         ]
+        # Identified over Speedwire: no Modbus probe, except the reachability check of a hybrid
+        # inverter, whose controller needs Modbus TCP.
+        spoken = {
+            address: InverterIdentity(kind.device_class, kind.device_type, sw_address.serial)
+            for address, kind in heard.device_types.items()
+            if kind.device_class is not None and (sw_address := heard.speedwire.get(address))
+        }
+        # Identity probes before the reachability checks of hybrids known over Speedwire.
+        to_probe = [address for address in ordered if address not in spoken] + [
+            address
+            for address in ordered
+            if address in spoken and spoken[address].device_class == HYBRID_INVERTER_CLASS
+        ]
         # The addresses the user named are always asked; answers fill the rest of the probes.
-        named = [address for address in ordered if address in hints.hosts]
-        unnamed = [address for address in ordered if address not in hints.hosts]
-        kept = set(named + unnamed[: max(MAX_PROBES - len(named), 0)])
-        candidates = [address for address in ordered if address in kept]
-        identities = self._probe(candidates)
+        named = [address for address in to_probe if address in hints.hosts]
+        unnamed = [address for address in to_probe if address not in hints.hosts]
+        probed = set(named + unnamed[: max(MAX_PROBES - len(named), 0)])
+        for address in to_probe:
+            if address not in spoken and address in probed:
+                logger.debug(
+                    "Device discovery {}: {} not identified over Speedwire, asking Modbus TCP",
+                    METHOD_ID,
+                    address,
+                )
+        modbus = self._probe([address for address in to_probe if address in probed])
 
         devices = [self._meter(telegram, hints, meter_addresses) for telegram in telegrams.values()]
         notes: list[str] = []
-        skipped = [address for address in ordered if address not in kept]
+        skipped = [
+            address for address in to_probe if address not in probed and address not in spoken
+        ]
         if skipped:
             devices_text = "device" if len(skipped) == 1 else "devices"
             notes.append(
                 f"{len(skipped)} further SMA {devices_text} answered but were not asked over "
                 f"Modbus TCP: {', '.join(skipped)}. Give their addresses in hosts."
             )
-        addresses_of: dict[int, list[str]] = {}  # one device per serial, e.g. LAN and WLAN
-        for address in candidates:
-            identity = identities.get(address)
+        unchecked: list[str] = []  # hybrids beyond the probe cap, reachable nowhere
+
+        def serial_of(address: str) -> Optional[int]:
+            identity = spoken.get(address) or modbus.get(address)
             if identity is not None and identity.serial is not None:
-                addresses_of.setdefault(identity.serial, []).append(address)
-        for address in candidates:
-            identity = identities.get(address)
-            if identity is not None:
-                others = (
-                    addresses_of.get(identity.serial, [address])
-                    if identity.serial is not None
-                    else []
-                )
-                if others and others[0] != address:
-                    continue  # reported with the first address of this serial
-                devices.append(self._inverter(address, identity, others[1:]))
-            elif address in answers:
+                return identity.serial
+            sw_address = heard.speedwire.get(address)
+            return None if sw_address is None else sw_address.serial
+
+        def speedwire_facts(addresses: Sequence[str]) -> dict[str, str]:
+            """SUSy-ID from the unicast answer, and why a device query gave nothing."""
+            facts: dict[str, str] = {}
+            for a in addresses:
+                if a in heard.speedwire and "susy_id" not in facts:
+                    facts["susy_id"] = str(heard.speedwire[a].susy_id)
+                error = heard.query_errors.get(a)
+                if error is not None and "speedwire_query" not in facts:
+                    reason = "needs a login" if error == QUERY_NEEDS_LOGIN else "error"
+                    facts["speedwire_query"] = f"refused, {reason} (0x{error:04x})"
+            return facts
+
+        # One device per serial (e.g. LAN and WLAN); an address without serial is its own group.
+        groups: dict[object, list[str]] = {}
+        for address in ordered:
+            if address in skipped:
+                continue
+            serial = serial_of(address)
+            groups.setdefault(address if serial is None else serial, []).append(address)
+        for addresses in groups.values():
+            identity = next(
+                (spoken[a] for a in addresses if a in spoken),
+                next((modbus[a] for a in addresses if a in modbus), None),
+            )
+            if identity is None:
+                heard_from = [a for a in addresses if a in answers or a in heard.speedwire]
+                if not heard_from:
+                    notes.extend(
+                        f"{a} answered neither the Speedwire request nor Modbus TCP."
+                        for a in addresses
+                    )
+                    continue
+                serial = serial_of(heard_from[0])
+                facts = {**speedwire_facts(heard_from), "modbus": MODBUS_UNREACHABLE}
+                if len(heard_from) > 1:
+                    facts["other_addresses"] = ", ".join(heard_from[1:])
                 devices.append(
                     FoundDevice(
                         METHOD_ID,
                         "SMA",
                         product="SMA device",
-                        address=address,
-                        facts={"modbus": MODBUS_UNREACHABLE},
+                        serial=None if serial is None else str(serial),
+                        address=heard_from[0],
+                        facts=facts,
                     )
                 )
+                continue
+            # A hybrid inverter is proposed with an address where Modbus TCP answers.
+            reachable = [a for a in addresses if a in modbus]
+            address = addresses[0]
+            if identity.device_class == HYBRID_INVERTER_CLASS and reachable:
+                address = reachable[0]
+            facts = {
+                **speedwire_facts(addresses),
+                "identified_by": "speedwire" if any(a in spoken for a in addresses) else "modbus",
+            }
+            asked = any(a in probed for a in addresses)  # beyond the probe cap: not asked
+            if identity.device_class == HYBRID_INVERTER_CLASS and not reachable:
+                if asked:
+                    facts["modbus"] = MODBUS_NEEDED
+                else:
+                    unchecked.append(address)
+            others = [a for a in addresses if a != address]
+            devices.append(self._inverter(address, identity, others, facts))
+        if unchecked:
+            if len(unchecked) == 1:
+                text = "1 SMA inverter was not checked for Modbus TCP, which its controller needs"
             else:
-                notes.append(f"{address} answered neither the Speedwire request nor Modbus TCP.")
+                text = (
+                    f"{len(unchecked)} SMA inverters were not checked for Modbus TCP, which their "
+                    "controller needs"
+                )
+            notes.append(f"{text}: {', '.join(unchecked)}. Give the addresses in hosts.")
         if not devices:
             notes.append(
                 "No SMA device answered. In a container with a bridge network Speedwire "
                 "multicast does not arrive: use the host network or give the device addresses "
                 "in hosts."
             )
-        elif not candidates:
+        elif not ordered:  # nothing but meters: no address to ask
             notes.append(
                 "No SMA inverter answered: inverters answer only with Speedwire enabled; give "
                 "their addresses in hosts."
             )
         return DiscoveryResult(devices=tuple(devices), notes=tuple(notes))
 
-    def _listen(
-        self, hints: SmaSpeedwireHints
-    ) -> tuple[dict[int, MeterTelegram], dict[str, int], list[str]]:
-        """Collect meter telegrams by serial, the meter serial by address and the answers."""
-        telegrams: dict[int, MeterTelegram] = {}
-        meter_addresses: dict[str, int] = {}
-        answers: list[str] = []
-        targets = [self.request_target, *((host, self.request_target[1]) for host in hints.hosts)]
+    def _listen(self, hints: SmaSpeedwireHints) -> _Heard:
+        """Listen and ask for ``duration_s``; identify answering devices over Speedwire."""
+        heard = _Heard()
+        port = self.request_target[1]
+        targets = [self.request_target, *((host, port) for host in hints.hosts)]
+        # Our address in the inverter protocol: a random serial, so that no other tool on the
+        # network gets our answers and we not theirs; answers must name it and a packet ID.
+        me = SpeedwireAddress(APP_SUSY_ID, random.randint(0x10000000, 0xFFFFFFFE))  # noqa: S311
+        pending: dict[int, tuple[str, int]] = {}
+        asked: set[str] = set()
+        packet_ids = iter(range(random.randint(1, 0x6FFF), 0x8000))  # noqa: S311
         with (
             SpeedwireSocket(
                 hints.interface_ip,
@@ -336,6 +475,18 @@ class SmaSpeedwireDiscovery(DiscoveryMethod):
             SpeedwireRequestSocket(hints.interface_ip) as request_socket,
             selectors.DefaultSelector() as selector,
         ):
+
+            def ask(address: str, command: int, device: Optional[SpeedwireAddress] = None) -> None:
+                packet_id = next(packet_ids, None)
+                if packet_id is None:
+                    return
+                pending[packet_id] = (address, command)
+                if device is None:
+                    request = discovery_request(me, packet_id)
+                else:
+                    request = device_query(me, device, packet_id)
+                _send(request_socket, request, (address, port))
+
             selector.register(listener, selectors.EVENT_READ)
             selector.register(request_socket, selectors.EVENT_READ)
             start = time.monotonic()
@@ -344,7 +495,12 @@ class SmaSpeedwireDiscovery(DiscoveryMethod):
             while (now := time.monotonic()) < deadline:
                 if sends and now >= sends[0]:
                     sends.pop(0)
-                    _send_request(request_socket, targets)
+                    for target in targets:
+                        _send(request_socket, DISCOVERY_REQUEST, target)
+                    for host in hints.hosts:
+                        if host not in asked:
+                            asked.add(host)
+                            ask(host, COMMAND_DISCOVERY)
                 timeout = min([deadline, *sends[:1]]) - now
                 for key, _events in selector.select(max(timeout, 0.0)):
                     datagram = (
@@ -356,17 +512,64 @@ class SmaSpeedwireDiscovery(DiscoveryMethod):
                         continue
                     packet, address = datagram
                     if packet.startswith(DISCOVERY_ANSWER_PREFIX):  # to the sender or to the group
-                        if address not in answers:
-                            answers.append(address)
+                        if address not in heard.answers:
+                            heard.answers.append(address)
+                        if address not in asked:
+                            asked.add(address)
+                            ask(address, COMMAND_DISCOVERY)
                     elif key.fileobj is listener and is_energy_meter_datagram(packet):
                         try:
                             telegram = decode_datagram(packet, source_ip=address)
                         except SpeedwireDecodeError as exc:
                             logger.debug("Device discovery {}: {}", METHOD_ID, exc)
                             continue
-                        telegrams.setdefault(telegram.serial_number, telegram)
-                        meter_addresses.setdefault(address, telegram.serial_number)
-        return telegrams, meter_addresses, answers
+                        heard.telegrams.setdefault(telegram.serial_number, telegram)
+                        heard.meter_addresses.setdefault(address, telegram.serial_number)
+                    elif key.fileobj is request_socket:
+                        self._answer(heard, me, pending, packet, address, ask)
+        return heard
+
+    @staticmethod
+    def _answer(
+        heard: _Heard,
+        me: SpeedwireAddress,
+        pending: dict[int, tuple[str, int]],
+        packet: bytes,
+        address: str,
+        ask: Callable[[str, int, Optional[SpeedwireAddress]], None],
+    ) -> None:
+        """Take an inverter protocol answer to one of our requests; ignore anything else."""
+        try:
+            reply = parse_inverter_packet(packet)
+        except SpeedwireDecodeError as exc:
+            logger.debug("Device discovery {}: {}: {}", METHOD_ID, address, exc)
+            return
+        if reply is None or reply.destination.serial != me.serial:
+            return
+        request = pending.get(reply.packet_id)
+        if request is None or request != (address, reply.command & ~ANSWER_BIT):
+            return
+        if not reply.command & ANSWER_BIT:
+            return
+        del pending[reply.packet_id]
+        if reply.error:
+            logger.debug(
+                "Device discovery {}: {} refused command 0x{:08x} with error 0x{:04x}",
+                METHOD_ID,
+                address,
+                request[1],
+                reply.error,
+            )
+            if request[1] == COMMAND_DEVICE_QUERY:  # e.g. 0x0017: needs a login, which we never do
+                heard.query_errors[address] = reply.error
+            return
+        if request[1] == COMMAND_DISCOVERY:
+            heard.speedwire.setdefault(address, reply.source)
+            if address not in heard.answers:
+                heard.answers.append(address)
+            ask(address, COMMAND_DEVICE_QUERY, reply.source)
+        else:
+            heard.device_types[address] = parse_device_type(reply.records)
 
     @staticmethod
     def _probe(addresses: Sequence[str]) -> dict[str, InverterIdentity]:
@@ -417,9 +620,12 @@ class SmaSpeedwireDiscovery(DiscoveryMethod):
 
     @staticmethod
     def _inverter(
-        address: str, identity: InverterIdentity, other_addresses: Sequence[str] = ()
+        address: str,
+        identity: InverterIdentity,
+        other_addresses: Sequence[str] = (),
+        known_facts: Optional[Mapping[str, str]] = None,
     ) -> FoundDevice:
-        facts: dict[str, str] = {}
+        facts: dict[str, str] = dict(known_facts or {})
         if other_addresses:
             facts["other_addresses"] = ", ".join(other_addresses)
         if identity.device_class is not None:
@@ -444,14 +650,11 @@ class SmaSpeedwireDiscovery(DiscoveryMethod):
         )
 
 
-def _send_request(
-    request_socket: SpeedwireRequestSocket, targets: Sequence[tuple[str, int]]
-) -> None:
-    for target in targets:
-        try:
-            request_socket.sendto(DISCOVERY_REQUEST, target)
-        except OSError as exc:  # e.g. no route for multicast: the other targets still count
-            logger.debug("Device discovery {}: request to {} failed: {}", METHOD_ID, target, exc)
+def _send(request_socket: SpeedwireRequestSocket, request: bytes, target: tuple[str, int]) -> None:
+    try:
+        request_socket.sendto(request, target)
+    except OSError as exc:  # e.g. no route for multicast: the other targets still count
+        logger.debug("Device discovery {}: request to {} failed: {}", METHOD_ID, target, exc)
 
 
 def result_json(result: DiscoveryResult) -> dict[str, Any]:

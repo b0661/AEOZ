@@ -13,10 +13,12 @@ import pytest
 from aeoz.adapter.control import discovery_methods
 from aeoz.adapter.controllers.controldiscovery import DiscoveryResult
 from aeoz.adapter.controllers.sma import smaspeedwirediscovery as sw
+from aeoz.adapter.controllers.sma import smaspeedwireinverter as inv
 from aeoz.adapter.controllers.sma.smaenergymeter import SmaEnergyMeterSettings
 from aeoz.adapter.controllers.sma.smaspeedwire import (
     DISCOVERY_ANSWER_PREFIX,
     DISCOVERY_REQUEST,
+    SpeedwireDecodeError,
 )
 from aeoz.adapter.controllers.sma.smaspeedwireemeter import (
     ENERGY_METER_PROTOCOL_ID,
@@ -38,6 +40,16 @@ def meter_telegram(serial: int = 1900123456, susy_id: int = 349) -> bytes:
     return b"SMA\x00" + tag0 + data_tag + struct.pack(">HH", 0, 0)
 
 
+INVERTER_ADDRESS = inv.SpeedwireAddress(378, 3012345678)
+
+
+def status_record(record_id: int, value: int) -> bytes:
+    """A status record whose selected value is ``value``."""
+    values = value.to_bytes(3, "little") + b"\x01" + bytes.fromhex("feffff00")
+    header = bytes((1,)) + record_id.to_bytes(2, "little") + b"\x08" + bytes(4)
+    return header + values.ljust(32, b"\x00")
+
+
 def free_udp_port() -> int:
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
         sock.bind(("127.0.0.1", 0))
@@ -52,6 +64,10 @@ class FakeNetwork:
         self.answer = True
         self.answer_to_meter_port = False
         self.meter = True
+        # Device class and type the inverter tells over Speedwire; None: it ignores unicast.
+        self.speedwire: Optional[tuple[int, int]] = None
+        # Error of the device query answer, e.g. 0x0017 (needs a login) as an STP SE answers.
+        self.query_error = 0
         self.inverter = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self.inverter.bind((INVERTER_IP, 0))
         self.inverter.settimeout(0.05)
@@ -73,11 +89,40 @@ class FakeNetwork:
             except OSError:
                 continue
             self.requests.append(data)
+            try:
+                request = inv.parse_inverter_packet(data)
+            except SpeedwireDecodeError:  # the multicast discovery request has no data tag
+                request = None
+            if request is not None:
+                if self.speedwire is not None:
+                    self.inverter.sendto(self._speedwire_answer(request), sender)
+                continue
             if self.answer:
                 to = ("127.0.0.1", self.meter_port) if self.answer_to_meter_port else sender
                 self.inverter.sendto(DISCOVERY_ANSWER_PREFIX + bytes(4), to)  # + end tag
             if self.meter:
                 self.meter_socket.sendto(meter_telegram(), ("127.0.0.1", self.meter_port))
+
+    def _speedwire_answer(self, request: inv.InverterPacket) -> bytes:
+        assert self.speedwire is not None
+        device_class, device_type = self.speedwire
+        records = bytes(40)  # the discovery answer's records carry nothing we read
+        if request.command == inv.COMMAND_DEVICE_QUERY:
+            records = status_record(inv.RECORD_DEVICE_CLASS, device_class) + status_record(
+                inv.RECORD_DEVICE_TYPE, device_type
+            )
+        if request.command == inv.COMMAND_DEVICE_QUERY and self.query_error:
+            records = b""
+        answer = inv.build_request(
+            INVERTER_ADDRESS,
+            request.source,
+            request.packet_id,
+            request.command | inv.ANSWER_BIT,
+            records=records,
+        )
+        if request.command == inv.COMMAND_DEVICE_QUERY and self.query_error:
+            answer = answer[:36] + self.query_error.to_bytes(2, "little") + answer[38:]
+        return answer
 
     def close(self) -> None:
         self._stop.set()
@@ -106,6 +151,7 @@ def probes(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
     results: dict[str, Any] = {}
 
     def probe(host: str, timeout: float) -> sw.InverterIdentity:
+        results.setdefault("probed", []).append(host)
         result = results.get(host, ConnectionRefusedError(f"{host}: refused"))
         if callable(result) and not isinstance(result, BaseException):
             result = result()
@@ -115,6 +161,18 @@ def probes(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
 
     monkeypatch.setattr(sw, "probe_inverter", probe)
     return results
+
+
+TWO_ADDRESS_A, TWO_ADDRESS_B = "192.0.2.10", "192.0.2.11"
+TWO_ADDRESS_SERIAL = 3012345678
+
+
+def discover_heard(
+    monkeypatch: pytest.MonkeyPatch, heard: sw._Heard, **hints: Any
+) -> DiscoveryResult:
+    """Discover with what ``_listen`` would have heard, without a network."""
+    monkeypatch.setattr(sw.SmaSpeedwireDiscovery, "_listen", lambda self, hints: heard)
+    return discover(**hints)
 
 
 def discover(**hints: Any) -> DiscoveryResult:
@@ -150,13 +208,14 @@ class TestDiscover:
         assert [(p.controller_type, dict(p.settings)) for p in inverter.proposals] == [
             ("sma:sunny-tripower-smart-energy", {"host": INVERTER_IP})
         ]
+        assert inverter.facts["identified_by"] == "modbus"  # silent to unicast Speedwire
         assert result.notes == ()
         assert network.requests[0] == DISCOVERY_REQUEST
 
     @pytest.mark.parametrize(
         ("probe", "product", "facts"),
         [
-            (sw.InverterIdentity(None, None, None), None, {}),  # no class: no proposal
+            (sw.InverterIdentity(None, None, None), None, {"identified_by": "modbus"}),
             (ConnectionRefusedError("refused"), "SMA device", {"modbus": sw.MODBUS_UNREACHABLE}),
         ],
     )
@@ -216,13 +275,68 @@ class TestDiscover:
             {"modbus": sw.MODBUS_UNREACHABLE},
         )
 
+    @pytest.mark.parametrize(
+        ("speedwire", "modbus", "expected"),
+        [
+            # A PV inverter identified over Speedwire: no Modbus probe at all.
+            ((8001, 9345), None, ("Sunny Tripower 5.0", [], {}, False)),
+            # A hybrid inverter: proposed, and checked for Modbus TCP, which its controller needs.
+            (
+                (8009, 19048),
+                None,
+                ("Sunny Tripower 5.0 SE", [INVERTER_IP], {"modbus": sw.MODBUS_NEEDED}, True),
+            ),
+            ((8009, 19048), HYBRID, ("Sunny Tripower 5.0 SE", [INVERTER_IP], {}, True)),
+        ],
+    )
+    def test_identified_over_speedwire(
+        self,
+        network: FakeNetwork,
+        probes: dict[str, Any],
+        speedwire: tuple[int, int],
+        modbus: Optional[sw.InverterIdentity],
+        expected: tuple[str, list[str], dict[str, str], bool],
+    ) -> None:
+        """SUSy-ID, serial, class and type over Speedwire alone; Modbus only for a hybrid."""
+        product, probed, modbus_fact, proposed = expected
+        network.meter = False
+        network.speedwire = speedwire
+        if modbus is not None:
+            probes[INVERTER_IP] = modbus
+
+        (device,) = discover().devices
+
+        assert (device.product, device.serial) == (product, str(INVERTER_ADDRESS.serial))
+        assert device.facts["identified_by"] == "speedwire"
+        assert {k: v for k, v in device.facts.items() if k == "modbus"} == modbus_fact
+        assert probes.get("probed", []) == probed
+        assert bool(device.proposals) == proposed
+
+    def test_query_needing_a_login_falls_back_to_modbus(
+        self, network: FakeNetwork, probes: dict[str, Any]
+    ) -> None:
+        """As a Sunny Tripower Smart Energy answers: serial over Speedwire, type by Modbus."""
+        network.meter = False
+        network.speedwire = (8009, 19048)
+        network.query_error = sw.QUERY_NEEDS_LOGIN
+        probes[INVERTER_IP] = HYBRID
+
+        (device,) = discover().devices
+
+        assert {k: device.facts[k] for k in ("identified_by", "susy_id", "speedwire_query")} == {
+            "identified_by": "modbus",
+            "susy_id": str(INVERTER_ADDRESS.susy_id),
+            "speedwire_query": "refused, needs a login (0x0017)",
+        }
+        assert [dict(p.settings) for p in device.proposals] == [{"host": INVERTER_IP}]
+
     def test_named_hosts_are_probed_beyond_the_cap(
         self, probes: dict[str, Any], monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """With more answers than probes, hosts are still asked and the rest is named in a note."""
         answers = [f"192.0.2.{i}" for i in range(1, sw.MAX_PROBES + 1)]
         monkeypatch.setattr(
-            sw.SmaSpeedwireDiscovery, "_listen", lambda self, hints: ({}, {}, answers)
+            sw.SmaSpeedwireDiscovery, "_listen", lambda self, hints: sw._Heard(answers=answers)
         )
         probes["198.51.100.7"] = HYBRID
 
@@ -254,6 +368,108 @@ class TestDiscover:
 
         assert (device.address, device.facts["other_addresses"]) == (INVERTER_IP, "192.0.2.7")
         assert len(device.proposals) == 1
+
+    def test_serial_from_the_unicast_answer_merges(
+        self, probes: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """A device known at A only by its unicast answer and at B by Modbus is one device."""
+        heard = sw._Heard(
+            answers=[TWO_ADDRESS_A, TWO_ADDRESS_B],
+            speedwire={TWO_ADDRESS_A: inv.SpeedwireAddress(378, TWO_ADDRESS_SERIAL)},
+        )
+        probes[TWO_ADDRESS_B] = sw.InverterIdentity(8009, 19048, TWO_ADDRESS_SERIAL)
+
+        (device,) = discover_heard(monkeypatch, heard).devices
+
+        assert (device.serial, device.facts["other_addresses"]) == (
+            str(TWO_ADDRESS_SERIAL),
+            TWO_ADDRESS_A,
+        )
+
+    def test_hybrid_is_proposed_where_modbus_answers(
+        self, probes: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        heard = sw._Heard(
+            answers=[TWO_ADDRESS_A, TWO_ADDRESS_B],
+            speedwire={TWO_ADDRESS_A: inv.SpeedwireAddress(378, TWO_ADDRESS_SERIAL)},
+            device_types={TWO_ADDRESS_A: inv.DeviceType(8009, 19048, None)},
+        )
+        probes[TWO_ADDRESS_B] = sw.InverterIdentity(8009, 19048, TWO_ADDRESS_SERIAL)
+
+        (device,) = discover_heard(monkeypatch, heard).devices
+
+        assert [dict(p.settings) for p in device.proposals] == [{"host": TWO_ADDRESS_B}]
+        assert "modbus" not in device.facts
+
+    def test_a_silent_named_host_gets_only_its_note(
+        self, probes: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """A meter and a silent host: no advice to name addresses that the user named."""
+        telegram = decode_datagram(meter_telegram(), source_ip="192.0.2.30")
+        heard = sw._Heard(telegrams={1900123456: telegram}, meter_addresses={"192.0.2.30": 1})
+
+        result = discover_heard(monkeypatch, heard, hosts=["192.0.2.50"])
+
+        assert result.notes == (
+            "192.0.2.50 answered neither the Speedwire request nor Modbus TCP.",
+        )
+
+    def test_identity_probes_come_before_reachability_checks(
+        self, probes: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """At the cap, an unidentified device is asked before hybrids known over Speedwire."""
+        hybrids = [f"192.0.2.{i}" for i in range(1, sw.MAX_PROBES + 1)]
+        unknown = "198.51.100.9"
+        heard = sw._Heard(
+            answers=[*hybrids, unknown],
+            speedwire={a: inv.SpeedwireAddress(378, 1000 + i) for i, a in enumerate(hybrids)},
+            device_types={a: inv.DeviceType(8009, 19048, None) for a in hybrids},
+        )
+
+        discover_heard(monkeypatch, heard)
+
+        # Probes run in parallel threads: check that it was asked, not when.
+        assert unknown in probes["probed"] and len(probes["probed"]) == sw.MAX_PROBES
+
+    def test_no_unchecked_note_for_a_hybrid_reachable_elsewhere(
+        self, probes: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Known over Speedwire at A beyond the cap, answering Modbus at B: proposed at B."""
+        others = [f"198.51.100.{i}" for i in range(1, sw.MAX_PROBES)]
+        heard = sw._Heard(
+            answers=[TWO_ADDRESS_A, TWO_ADDRESS_B, *others],
+            speedwire={TWO_ADDRESS_A: inv.SpeedwireAddress(378, TWO_ADDRESS_SERIAL)},
+            device_types={TWO_ADDRESS_A: inv.DeviceType(8009, 19048, None)},
+        )
+        probes[TWO_ADDRESS_B] = sw.InverterIdentity(8009, 19048, TWO_ADDRESS_SERIAL)
+
+        result = discover_heard(monkeypatch, heard)
+
+        (inverter,) = [d for d in result.devices if d.proposals]
+        assert [dict(p.settings) for p in inverter.proposals] == [{"host": TWO_ADDRESS_B}]
+        assert not any("not checked" in note for note in result.notes)
+
+    def test_speedwire_identified_devices_are_not_capped(
+        self, probes: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """The probe cap applies only to addresses that need a Modbus probe."""
+        answers = [f"192.0.2.{i}" for i in range(1, sw.MAX_PROBES + 3)]
+        heard = sw._Heard(
+            answers=answers,
+            speedwire={a: inv.SpeedwireAddress(378, 1000 + i) for i, a in enumerate(answers)},
+            # Hybrids all need the Modbus check; the last two lie beyond the probe cap.
+            device_types={a: inv.DeviceType(8009, 19048, None) for a in answers},
+        )
+        for i, address in enumerate(answers):
+            probes[address] = sw.InverterIdentity(8009, 19048, 1000 + i)
+
+        result = discover_heard(monkeypatch, heard)
+
+        assert len(result.devices) == len(answers)
+        assert len(probes["probed"]) == sw.MAX_PROBES
+        (note,) = result.notes
+        assert note.startswith("2 SMA inverters were not checked for Modbus TCP")
+        assert all("modbus" not in d.facts for d in result.devices)
 
 
 class TestMeterDevice:

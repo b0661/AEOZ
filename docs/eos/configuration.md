@@ -159,6 +159,15 @@ application keeps the running configuration. `PUT /v1/config` and `POST /v1/conf
 until the file is corrected. Restoring a backup with `PUT /v1/config/revert` still works; the AEOZ
 application then runs without the file, as if it could not be loaded at the start.
 
+If you edit the configuration file while the AEOZ application runs, it keeps your edit: it does not
+save the configuration automatically until the file is loaded, and logs a warning if a setting is
+not saved because of that. `POST /v1/config/reset` or a restart of the AEOZ application loads the
+file and drops the settings that are not saved. `PUT /v1/config` loads the file, too, but keeps all
+settings changed through the REST interface or AEOZdash since the last start or reset: they replace
+your edit of the same setting or group, e.g. of all batteries. To be sure that your edit is used,
+call `POST /v1/config/reset` first. `PUT /v1/config/file` replaces the file by the current
+configuration, and `PUT /v1/config/revert` uses the settings of the backup instead of your edit.
+
 Use the following endpoints to interact with the configuration file:
 
 - `PUT /v1/config/file`: Save the current configuration to the configuration file.

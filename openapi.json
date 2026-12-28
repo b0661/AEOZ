@@ -1607,6 +1607,101 @@
         }
       }
     },
+    "/v1/control/discovery/methods": {
+      "get": {
+        "tags": [
+          "control"
+        ],
+        "summary": "Get Discovery Methods",
+        "description": "Return the device discovery methods with the schema and the defaults of their hints.",
+        "operationId": "get_discovery_methods_v1_control_discovery_methods_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DiscoveryMethodView"
+                  },
+                  "type": "array",
+                  "title": "Response Get Discovery Methods V1 Control Discovery Methods Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/control/discovery/{method_id}": {
+      "post": {
+        "tags": [
+          "control"
+        ],
+        "summary": "Post Discovery",
+        "description": "Look for devices with one discovery method and propose settings for their controllers.\n\nBlocks for at most the ``duration_s`` of the hints. Nothing is written to a device or to the\nconfiguration; proposals of devices that are already configured name the controller in\n``configured_as``.\n\nRaises:\n    EOSProblem: 404 for an unknown method, 422 for invalid hints, 409 while a device discovery of\n        the same method runs, 503 if the method cannot run here (e.g. no socket).",
+        "operationId": "post_discovery_v1_control_discovery__method_id__post",
+        "parameters": [
+          {
+            "name": "method_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Id of the discovery method, e.g. 'sma:speedwire'.",
+              "title": "Method Id"
+            },
+            "description": "Id of the discovery method, e.g. 'sma:speedwire'."
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": true
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Hints of the method (see GET /v1/control/discovery/methods); missing hints take their default.",
+                "examples": [
+                  {
+                    "duration_s": 3.0
+                  }
+                ],
+                "title": "Hints"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscoveryResultView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/admin/cache/clear": {
       "post": {
         "tags": [
@@ -8664,6 +8759,73 @@
         "title": "DirectDistributionSettings",
         "description": "Heat enters the room immediately, retaining the two-node building model."
       },
+      "DiscoveryMethodView": {
+        "properties": {
+          "method_id": {
+            "type": "string",
+            "title": "Method Id",
+            "description": "Id of the discovery method, e.g. 'sma:speedwire'."
+          },
+          "description": {
+            "type": "string",
+            "title": "Description",
+            "description": "What the method looks for and how."
+          },
+          "controller_types": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Controller Types",
+            "description": "Controller types the method may propose settings for."
+          },
+          "hints_schema": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Hints Schema",
+            "description": "JSON schema of the hints of the method."
+          },
+          "default_hints": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Default Hints",
+            "description": "Hints a discovery starts from, e.g. to pre-fill a form."
+          }
+        },
+        "type": "object",
+        "required": [
+          "method_id",
+          "description",
+          "controller_types",
+          "hints_schema",
+          "default_hints"
+        ],
+        "title": "DiscoveryMethodView",
+        "description": "A device discovery method and the hints it takes."
+      },
+      "DiscoveryResultView": {
+        "properties": {
+          "devices": {
+            "items": {
+              "$ref": "#/components/schemas/FoundDeviceView"
+            },
+            "type": "array",
+            "title": "Devices",
+            "description": "The found devices."
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notes",
+            "description": "Hints, e.g. why nothing may have been found."
+          }
+        },
+        "type": "object",
+        "title": "DiscoveryResultView",
+        "description": "What a device discovery found."
+      },
       "DistributionTemperatureBounds": {
         "properties": {
           "min_temperature_c": {
@@ -10445,6 +10607,79 @@
           "pvpower"
         ],
         "title": "ForecastResponse"
+      },
+      "FoundDeviceView": {
+        "properties": {
+          "method_id": {
+            "type": "string",
+            "title": "Method Id",
+            "description": "Id of the discovery method that found it."
+          },
+          "vendor": {
+            "type": "string",
+            "title": "Vendor",
+            "description": "Vendor of the device."
+          },
+          "product": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product",
+            "description": "Product name, if known."
+          },
+          "serial": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Serial",
+            "description": "Serial number, if known."
+          },
+          "address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address",
+            "description": "Network address, if any."
+          },
+          "proposals": {
+            "items": {
+              "$ref": "#/components/schemas/SettingsProposalView"
+            },
+            "type": "array",
+            "title": "Proposals",
+            "description": "Settings proposals; empty: the device is listed for information only."
+          },
+          "facts": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Facts",
+            "description": "Further information about the device."
+          }
+        },
+        "type": "object",
+        "required": [
+          "method_id",
+          "vendor"
+        ],
+        "title": "FoundDeviceView",
+        "description": "A device the discovery found."
       },
       "GeneralSettings-Input": {
         "properties": {
@@ -24234,6 +24469,40 @@
         "type": "object",
         "title": "SettingsEOS",
         "description": "Settings for all the EOS.\n\nOnly used to update the configuration with specific settings."
+      },
+      "SettingsProposalView": {
+        "properties": {
+          "controller_type": {
+            "type": "string",
+            "title": "Controller Type",
+            "description": "Controller type, e.g. 'sma:energy-meter'."
+          },
+          "settings": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Settings",
+            "description": "Settings of that controller type the discovery filled in; partial."
+          },
+          "configured_as": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Configured As",
+            "description": "Device id of the configured controller that is this device, if any."
+          }
+        },
+        "type": "object",
+        "required": [
+          "controller_type",
+          "settings"
+        ],
+        "title": "SettingsProposalView",
+        "description": "Settings of one controller type proposed for a found device."
       },
       "SmaEnergyMeterSettings-Input": {
         "properties": {

@@ -335,6 +335,34 @@ setpoint, needs this meter registered in its own setup; a device controller that
 is a separate link to the same physical meter.
 _Avoid_: grid meter, home manager
 
+**Device discovery**:
+Finding the real devices a device controller could be set up for, on request, so that their
+configuration need not be typed in by hand. It only reports what it finds and changes nothing.
+_Avoid_: discovery (alone; Home Assistant MQTT discovery is AEOZ announcing itself), scan,
+auto-configuration
+
+**Discovery method**:
+One way of device discovery, tied to one protocol, e.g. SMA Speedwire. One run of a discovery
+method can find devices of several controller types, and of none.
+_Avoid_: discoverer, scanner
+
+**Found device**:
+One device a device discovery reported: who it is (vendor, product, serial, address, the discovery
+method that found it), what else it told, and a settings proposal for each controller type that
+can drive it. A found device without any proposal is shown for information only.
+_Avoid_: discovered controller, candidate
+
+**Settings proposal**:
+The settings values of one controller type that a found device tells, e.g. the serial number of
+an energy meter. It is the start of a new device controller, not a complete configuration: the
+user fills in the rest.
+_Avoid_: suggested config, template
+
+**Discovery hint**:
+What the user gives a device discovery to direct it, e.g. the address of a device to ask or the
+network interface to listen on.
+_Avoid_: discovery parameter, filter
+
 ## Batteries
 
 **Cell**:

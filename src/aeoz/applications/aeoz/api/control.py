@@ -10,21 +10,32 @@ AEOZdash::
     GET /v1/control/types                     registered controller types and their devices
     GET /v1/control/types/{controller_type}/image
                                               picture of the device, cached locally
+    GET /v1/control/discovery/methods         device discovery methods and their hints
+    POST /v1/control/discovery/{method_id}    look for devices, propose controller settings
 
 Every configured controller is listed, also one that failed to start (state
 ``start_failed`` with the start error) or is not running (state ``stopped``). The
 diagnostic series and events are only collected while the diagnostic log of the controller
 is enabled (``diagnostic_log_capacity`` > 0, see ``diagnostics_enabled``).
+
+Device discovery (ADR 0030) also works while the control adapter is disabled: it only reads the
+configured controllers, for the default hints and to mark devices that are already configured.
 """
 
+import asyncio
 import dataclasses
 from typing import Annotated, Any, Literal, Optional
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Body
 from fastapi import Path as FastapiPath
 from fastapi import Query, Response
 
-from aeoz.adapter.control import ControlAdapter, controller_types
+from aeoz.adapter.control import (
+    ControlAdapter,
+    controller_settings_classes,
+    controller_types,
+    discovery_methods,
+)
 from aeoz.adapter.controllers.controlabc import (
     ControlCommand,
     ControlDiagnosticLog,
@@ -32,6 +43,15 @@ from aeoz.adapter.controllers.controlabc import (
     ControlStatus,
 )
 from aeoz.adapter.controllers.controldiagnostics import DiagnosticView, json_safe
+from aeoz.adapter.controllers.controldiscovery import (
+    DiscoveryBusy,
+    DiscoveryResult,
+    DiscoveryUnavailable,
+    InvalidHints,
+    UnknownDiscoveryMethod,
+    hints_data,
+    run_discovery,
+)
 from aeoz.applications.aeoz.api.controlpicture import device_pictures
 from aeoz.applications.aeoz.api.error import EOSProblem
 from aeoz.core.pydantic import Field, PydanticBaseModel
@@ -41,6 +61,10 @@ router = APIRouter(prefix="/v1/control", tags=["control"])
 
 DeviceIdPath = Annotated[
     str, FastapiPath(description="Device id of the controller, e.g. 'inverter1'.")
+]
+
+DiscoveryMethodPath = Annotated[
+    str, FastapiPath(description="Id of the discovery method, e.g. 'sma:speedwire'.")
 ]
 
 ControllerTypePath = Annotated[
@@ -143,6 +167,59 @@ class ControllerTypeView(PydanticBaseModel):
     )
 
 
+class DiscoveryMethodView(PydanticBaseModel):
+    """A device discovery method and the hints it takes."""
+
+    method_id: str = Field(description="Id of the discovery method, e.g. 'sma:speedwire'.")
+    description: str = Field(description="What the method looks for and how.")
+    controller_types: list[str] = Field(
+        description="Controller types the method may propose settings for."
+    )
+    hints_schema: dict[str, Any] = Field(description="JSON schema of the hints of the method.")
+    default_hints: dict[str, Any] = Field(
+        description="Hints a discovery starts from, e.g. to pre-fill a form."
+    )
+
+
+class SettingsProposalView(PydanticBaseModel):
+    """Settings of one controller type proposed for a found device."""
+
+    controller_type: str = Field(description="Controller type, e.g. 'sma:energy-meter'.")
+    settings: dict[str, Any] = Field(
+        description="Settings of that controller type the discovery filled in; partial."
+    )
+    configured_as: Optional[str] = Field(
+        default=None,
+        description="Device id of the configured controller that is this device, if any.",
+    )
+
+
+class FoundDeviceView(PydanticBaseModel):
+    """A device the discovery found."""
+
+    method_id: str = Field(description="Id of the discovery method that found it.")
+    vendor: str = Field(description="Vendor of the device.")
+    product: Optional[str] = Field(default=None, description="Product name, if known.")
+    serial: Optional[str] = Field(default=None, description="Serial number, if known.")
+    address: Optional[str] = Field(default=None, description="Network address, if any.")
+    proposals: list[SettingsProposalView] = Field(
+        default_factory=list,
+        description="Settings proposals; empty: the device is listed for information only.",
+    )
+    facts: dict[str, str] = Field(
+        default_factory=dict, description="Further information about the device."
+    )
+
+
+class DiscoveryResultView(PydanticBaseModel):
+    """What a device discovery found."""
+
+    devices: list[FoundDeviceView] = Field(default_factory=list, description="The found devices.")
+    notes: list[str] = Field(
+        default_factory=list, description="Hints, e.g. why nothing may have been found."
+    )
+
+
 class DiagnosticEvent(PydanticBaseModel):
     """One raw event of the diagnostic log of a controller."""
 
@@ -166,6 +243,39 @@ def command_view(command: ControlCommand) -> ControlCommandView:
             for field in dataclasses.fields(command)
             if field.name not in _COMMAND_BASE_FIELDS
         },
+    )
+
+
+def _text(value: Any) -> Optional[str]:
+    """A text field of a found device: ``str()`` of what the method gave, e.g. an IP address."""
+    return None if value is None else str(value)
+
+
+def discovery_result_view(result: DiscoveryResult) -> DiscoveryResultView:
+    """View of a discovery result; text fields become strings, settings JSON compatible data."""
+    return DiscoveryResultView(
+        devices=[
+            FoundDeviceView(
+                method_id=str(device.method_id),
+                vendor=str(device.vendor),
+                product=_text(device.product),
+                serial=_text(device.serial),
+                address=_text(device.address),
+                proposals=[
+                    SettingsProposalView(
+                        controller_type=str(proposal.controller_type),
+                        settings={
+                            str(key): json_safe(value) for key, value in proposal.settings.items()
+                        },
+                        configured_as=proposal.configured_as,
+                    )
+                    for proposal in device.proposals
+                ],
+                facts={str(key): str(value) for key, value in device.facts.items()},
+            )
+            for device in result.devices
+        ],
+        notes=[str(note) for note in result.notes],
     )
 
 
@@ -397,3 +507,78 @@ def get_controller_type_image(controller_type: ControllerTypePath) -> Response:
         media_type=picture.media_type,
         headers={"Cache-Control": f"max-age={PICTURE_MAX_AGE_S}"},
     )
+
+
+@router.get("/discovery/methods", response_model=list[DiscoveryMethodView])
+async def get_discovery_methods() -> list[DiscoveryMethodView]:
+    """Return the device discovery methods with the schema and the defaults of their hints."""
+    configured = _configured(_adapter())
+    return [
+        DiscoveryMethodView(
+            method_id=method_id,
+            description=method.DESCRIPTION,
+            controller_types=list(method.CONTROLLER_TYPES),
+            hints_schema=method.Hints.model_json_schema(),
+            default_hints=hints_data(method.default_hints(configured)),
+        )
+        for method_id, method in discovery_methods().items()
+    ]
+
+
+@router.post("/discovery/{method_id}", response_model=DiscoveryResultView)
+async def post_discovery(
+    method_id: DiscoveryMethodPath,
+    hints: Annotated[
+        Optional[dict[str, Any]],
+        Body(
+            description=(
+                "Hints of the method (see GET /v1/control/discovery/methods); missing hints "
+                "take their default."
+            ),
+            examples=[{"duration_s": 3.0}],
+        ),
+    ] = None,
+) -> DiscoveryResultView:
+    """Look for devices with one discovery method and propose settings for their controllers.
+
+    Blocks for at most the ``duration_s`` of the hints. Nothing is written to a device or to the
+    configuration; proposals of devices that are already configured name the controller in
+    ``configured_as``.
+
+    Raises:
+        EOSProblem: 404 for an unknown method, 422 for invalid hints, 409 while a device discovery of
+            the same method runs, 503 if the method cannot run here (e.g. no socket).
+    """
+    try:
+        result = await asyncio.to_thread(
+            run_discovery,
+            method_id,
+            hints or {},
+            methods=discovery_methods(),
+            settings_classes=controller_settings_classes(),
+            configured=_configured(_adapter()),
+        )
+    except UnknownDiscoveryMethod as exc:
+        raise EOSProblem(
+            status=404,
+            title="Unknown discovery method",
+            detail=f"No discovery method '{method_id}' is registered.",
+        ) from exc
+    except InvalidHints as exc:
+        raise EOSProblem(
+            status=422,
+            title="Invalid discovery hints",
+            detail=f"The hints of discovery method '{method_id}' are invalid.",
+            extensions={"errors": exc.errors},
+        ) from exc
+    except DiscoveryBusy as exc:
+        raise EOSProblem(
+            status=409, title="Device discovery already running", detail=str(exc)
+        ) from exc
+    except DiscoveryUnavailable as exc:
+        raise EOSProblem(
+            status=503,
+            title="Device discovery not possible",
+            detail=f"Discovery method '{method_id}' cannot run here: {exc}",
+        ) from exc  # run_discovery logged it as a warning
+    return discovery_result_view(result)

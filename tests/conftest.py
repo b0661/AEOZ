@@ -39,6 +39,7 @@ from loguru import logger
 from xprocess import ProcessStarter, XProcess
 
 from aeoz.config.config import ConfigEOS
+from aeoz.core import coreabc
 from aeoz.core.coreabc import get_config, get_prediction, singletons_init
 from aeoz.core.version import _version_date_hash, version
 from aeoz.measurement.quality import MeasurementSample
@@ -713,6 +714,10 @@ def config_eos_factory(
     yield _create
 
     # teardown - final safety net
+    # A database that a test opened stays open for the next tests of the same worker otherwise
+    database = coreabc._database_eos
+    if database is not None and database.is_open:
+        database._db.close()
     ConfigEOS.reset_instance()
 
 

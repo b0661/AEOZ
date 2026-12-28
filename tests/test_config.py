@@ -1316,6 +1316,174 @@ class TestUnreadableConfigFile:
         assert saved["general"]["latitude"] == 48.1
         assert saved["general"]["longitude"] == 11.5
 
+    def test_syntax_error_after_start_keeps_running_configuration(
+        self, uncreated_config: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """A file that becomes unreadable later must not replace the settings in use."""
+        from aeoz.core.coreabc import get_config
+
+        valid = json.dumps(
+            {
+                "general": {"version": __version__, "latitude": 48.1},
+                "server": {"aeoz": {"port": 9999}},
+            }
+        ).encode()
+        uncreated_config.write_bytes(valid)
+        monkeypatch.setattr(ConfigEOS, "_config_autosave", "")
+
+        config = get_config(init=True)
+        assert config.general.latitude == 48.1
+        assert config.server.aeoz.port == 9999
+
+        uncreated_config.write_bytes(self.UNREADABLE)
+        with pytest.raises(ValueError, match="could not be loaded"):
+            config.merge_settings_from_dict({"general": {"longitude": 11.5}})
+        assert config.general.latitude == 48.1
+        assert config.server.aeoz.port == 9999
+        assert uncreated_config.read_bytes() == self.UNREADABLE
+
+        with pytest.raises(ValueError, match="could not be loaded"):
+            config.reset_settings()
+        assert config.general.latitude == 48.1
+        assert config.server.aeoz.port == 9999
+
+        # A repeat attempt must not fall back to the defaults either.
+        with pytest.raises(ValueError, match="could not be loaded"):
+            config.merge_settings_from_dict({"general": {"longitude": 11.5}})
+        assert config.general.latitude == 48.1
+
+        uncreated_config.write_bytes(valid)
+        config.reset_settings()
+        assert config.general.latitude == 48.1
+        assert config.server.aeoz.port == 9999
+
+    @pytest.fixture
+    def running_config(self, uncreated_config: Path, monkeypatch: pytest.MonkeyPatch) -> ConfigEOS:
+        """The AEOZ application runs with the settings of its configuration file."""
+        from aeoz.core.coreabc import get_config
+
+        general = {"version": __version__, "latitude": 48.1}
+        uncreated_config.write_text(json.dumps({"general": general}), encoding="utf-8")
+        monkeypatch.setattr(ConfigEOS, "_config_autosave", "")
+        config = get_config(init=True)
+        assert config.general.latitude == 48.1
+        return config
+
+    def test_backup_can_be_restored_while_the_file_is_unreadable(
+        self, running_config: ConfigEOS, uncreated_config: Path
+    ) -> None:
+        """Restoring a backup is a way out, so the unreadable file must not stop it."""
+        general = {"version": __version__, "latitude": 47.0}
+        uncreated_config.with_suffix(".good").write_text(
+            json.dumps({"general": general}), encoding="utf-8"
+        )
+        general["latitude"] = 95.0
+        uncreated_config.with_suffix(".invalid").write_text(
+            json.dumps({"general": general}), encoding="utf-8"
+        )
+        uncreated_config.write_bytes(self.UNREADABLE)
+
+        with pytest.raises(ValueError, match="latitude"):
+            running_config.revert_settings("invalid")
+        assert running_config.general.latitude == 48.1
+        with pytest.raises(ValueError, match="could not be loaded"):
+            running_config.reset_settings()  # The refused backup changed nothing
+
+        running_config.revert_settings("good")
+        assert running_config.general.latitude == 47.0
+        running_config.merge_settings_from_dict({"general": {"longitude": 11.5}})
+        assert running_config.general.latitude == 47.0
+        running_config.autosave()
+        assert uncreated_config.read_bytes() == self.UNREADABLE
+
+    def test_backup_refused_in_the_setup_keeps_the_file_in_use(
+        self,
+        running_config: ConfigEOS,
+        uncreated_config: Path,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        general = {"version": __version__, "latitude": 47.0}
+        uncreated_config.with_suffix(".good").write_text(
+            json.dumps({"general": general}), encoding="utf-8"
+        )
+        uncreated_config.write_bytes(self.UNREADABLE)
+        with monkeypatch.context() as patched:
+            patched.setenv("AEOZ_PREDICTION__HOURS", "-5")
+            with pytest.raises(ValidationError, match="prediction.hours"):
+                running_config.revert_settings("good")
+        assert running_config.general.latitude == 48.1
+
+        with pytest.raises(ValueError, match="could not be loaded"):
+            running_config.merge_settings_from_dict({"general": {"longitude": 11.5}})
+        assert running_config.general.latitude == 48.1
+
+    def test_a_saved_configuration_is_in_use(self, unreadable_config_file: Path) -> None:
+        """The AEOZ application started without the file, but an explicit save replaced it."""
+        from aeoz.core.coreabc import get_config
+
+        config = get_config(init=True)
+        config.merge_settings_from_dict({"general": {"latitude": 47.0}})
+        config.to_config_file()
+        unreadable_config_file.write_bytes(self.UNREADABLE)
+        with pytest.raises(ValueError, match="could not be loaded"):
+            config.reset_settings()
+        assert config.general.latitude == 47.0
+
+        # Not the latitude: the runtime value of the save beats the one of the file.
+        invalid = {"general": {"version": __version__}, "prediction": {"hours": -5}}
+        unreadable_config_file.write_text(json.dumps(invalid), encoding="utf-8")
+        with pytest.raises(ValidationError, match="prediction.hours"):
+            config.merge_settings_from_dict({"general": {"longitude": 11.5}})
+        assert config.general.latitude == 47.0
+
+    def test_invalid_value_after_a_syntax_error_keeps_running_configuration(
+        self, running_config: ConfigEOS, uncreated_config: Path
+    ) -> None:
+        """The syntax is corrected, but a value is still wrong."""
+        uncreated_config.write_bytes(self.UNREADABLE)
+        with pytest.raises(ValueError, match="could not be loaded"):
+            running_config.merge_settings_from_dict({"general": {"longitude": 11.5}})
+
+        general = {"version": __version__, "latitude": 95.0}
+        uncreated_config.write_text(json.dumps({"general": general}), encoding="utf-8")
+        with pytest.raises(ValidationError, match="general.latitude"):
+            running_config.merge_settings_from_dict({"general": {"longitude": 11.5}})
+        with pytest.raises(ValidationError, match="general.latitude"):
+            running_config.reset_settings()
+        assert running_config.general.latitude == 48.1
+
+    def test_failed_migration_after_start_keeps_the_running_configuration(
+        self, running_config: ConfigEOS, uncreated_config: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """The running configuration is valid, so the AEOZ application goes on with it."""
+        from aeoz.config import configmigrate
+
+        # Without a version, so the file is migrated
+        uncreated_config.write_text(json.dumps({"general": {"latitude": 47.0}}), encoding="utf-8")
+        monkeypatch.setattr(
+            configmigrate, "migrate_config_data", Mock(side_effect=RuntimeError("migration failed"))
+        )
+        with pytest.raises(ValueError, match="could not be read or migrated"):
+            running_config.merge_settings_from_dict({"general": {"longitude": 11.5}})
+        assert running_config.general.latitude == 48.1
+
+    def test_rest_answers_400_for_a_syntax_error_after_start(
+        self, running_config: ConfigEOS, uncreated_config: Path
+    ) -> None:
+        from fastapi.testclient import TestClient
+
+        from aeoz.applications.aeoz.main import app
+
+        client = TestClient(app)
+        uncreated_config.write_bytes(self.UNREADABLE)
+        for answer in (
+            client.put("/v1/config", json={"general": {"longitude": 11.5}}),
+            client.post("/v1/config/reset"),
+        ):
+            assert answer.status_code == 400
+            assert "could not be loaded" in answer.json()["detail"]
+            assert client.get("/v1/config").json()["general"]["latitude"] == 48.1
+
 
 class TestDeviceSettings:
     def test_device_map_supplies_stable_identity(self):

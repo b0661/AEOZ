@@ -146,6 +146,18 @@ Load these only when the user asks for them by name:
 | `ai/skills/engineering/triage/SKILL.md` | Triage issues and external PRs |
 | `ai/skills/engineering/wayfinder/SKILL.md` | Plan large work as decision tickets |
 
+### Productivity skills
+
+Productivity skills from the same repository (MIT, see
+`ai/skills/productivity/LICENSE`). `grill-with-docs`, `triage`, `wayfinder`
+and `improve-codebase-architecture` call `grilling`; `ask-matt` recommends it.
+The project rules above take precedence where they overlap. Load the other
+skills in `ai/skills/productivity/` only when the user asks for them by name.
+
+| Skill | Load when |
+|---|---|
+| `ai/skills/productivity/grilling/SKILL.md` | An engineering skill calls `grilling`, or the user wants a plan grilled |
+
 ## Task plan and self-review
 
 - Before writing code for a task beyond a small fix, agree on a plan with the

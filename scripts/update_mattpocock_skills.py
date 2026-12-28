@@ -1,8 +1,10 @@
-"""Update the vendored mattpocock engineering skills from GitHub.
+"""Update the vendored mattpocock skills from GitHub.
 
-The engineering skills in ``ai/skills/engineering`` are a copy of
-``skills/engineering`` from https://github.com/mattpocock/skills, plus the
-repository's ``LICENSE`` file.
+Each skill collection ``ai/skills/<collection>`` is a copy of
+``skills/<collection>`` from https://github.com/mattpocock/skills, plus the
+repository's ``LICENSE`` file. The collections are listed in
+``SKILL_COLLECTIONS``: the engineering skills, and the productivity skills that
+hold ``grilling``, which several engineering skills call.
 
 The local copy is compared with upstream by git blob hashes. A shallow,
 blobless clone fetches only the upstream commit and its trees, which hold
@@ -23,8 +25,8 @@ Usage:
         uv run python scripts/update_mattpocock_skills.py --ref v1.3.1
 
 Exit status:
-    0: The local copy is up to date, or it was updated.
-    1: ``--check`` was given and the local copy differs from upstream.
+    0: The local copies are up to date, or they were updated.
+    1: ``--check`` was given and a local copy differs from upstream.
     2: Upstream could not be cloned or does not contain the skills.
 """
 
@@ -42,11 +44,12 @@ from pathlib import Path, PurePosixPath
 import git
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_TARGET_DIR = PROJECT_ROOT / "ai" / "skills" / "engineering"
+DEFAULT_SKILLS_ROOT = PROJECT_ROOT / "ai" / "skills"
 UPSTREAM_REPOSITORY = "mattpocock/skills"
 UPSTREAM_URL = f"https://github.com/{UPSTREAM_REPOSITORY}.git"
 UPSTREAM_DEFAULT_REF = "main"
-UPSTREAM_SKILLS_DIR = "skills/engineering"
+# Upstream folders below ``skills/``, each vendored to ``ai/skills/<collection>``.
+SKILL_COLLECTIONS = ("engineering", "productivity")
 LICENSE_FILENAME = "LICENSE"
 
 UPDATE_COMMAND = "uv run python scripts/update_mattpocock_skills.py"
@@ -85,18 +88,31 @@ class SkillsDiff:
         return "\n".join(lines)
 
 
-def upstream_repo_path(relative_path: str) -> str:
-    """Return the upstream repository path of a file in the local skills directory.
+def upstream_skills_dir(collection: str) -> str:
+    """Return the upstream repository path of a skill collection.
+
+    Args:
+        collection: Name of the skill collection, e.g. ``engineering``.
+
+    Returns:
+        Path relative to the upstream repository root.
+    """
+    return f"skills/{collection}"
+
+
+def upstream_repo_path(relative_path: str, collection: str) -> str:
+    """Return the upstream repository path of a file in a local skills directory.
 
     Args:
         relative_path: Path relative to the local skills directory.
+        collection: Name of the skill collection the directory holds.
 
     Returns:
         Path relative to the upstream repository root.
     """
     if relative_path == LICENSE_FILENAME:
         return LICENSE_FILENAME
-    return f"{UPSTREAM_SKILLS_DIR}/{relative_path}"
+    return f"{upstream_skills_dir(collection)}/{relative_path}"
 
 
 @contextmanager
@@ -146,38 +162,40 @@ def upstream_clone(url: str = UPSTREAM_URL, ref: str = UPSTREAM_DEFAULT_REF) -> 
             repo.close()
 
 
-def upstream_hashes(repo: git.Repo) -> SkillHashes:
-    """Return the blob hashes of the vendored upstream files.
+def upstream_hashes(repo: git.Repo, collection: str) -> SkillHashes:
+    """Return the blob hashes of the vendored upstream files of a skill collection.
 
     Only the trees of the clone are read; no file contents are fetched.
 
     Args:
         repo: Clone of the upstream repository.
+        collection: Name of the skill collection, e.g. ``engineering``.
 
     Returns:
         Blob hashes keyed by the path relative to the local skills directory.
         The upstream license is stored under ``LICENSE``.
 
     Raises:
-        UpstreamSkillsError: If the license or the engineering skills are missing.
+        UpstreamSkillsError: If the license or the skill collection is missing.
     """
+    skills_dir = upstream_skills_dir(collection)
     tree = repo.head.commit.tree
     try:
         license_blob = tree / LICENSE_FILENAME
-        skills_tree = tree / UPSTREAM_SKILLS_DIR
+        skills_tree = tree / skills_dir
     except KeyError as exc:
         raise UpstreamSkillsError(f"Upstream repository contains no {exc}") from exc
 
     hashes: SkillHashes = {}
     for item in skills_tree.traverse():
         if isinstance(item, git.Blob):
-            relative_path = PurePosixPath(item.path).relative_to(UPSTREAM_SKILLS_DIR).as_posix()
+            relative_path = PurePosixPath(item.path).relative_to(skills_dir).as_posix()
             hashes[relative_path] = item.hexsha
     if not hashes:
-        raise UpstreamSkillsError(f"Upstream repository contains no files in {UPSTREAM_SKILLS_DIR}")
+        raise UpstreamSkillsError(f"Upstream repository contains no files in {skills_dir}")
     if LICENSE_FILENAME in hashes:
         raise UpstreamSkillsError(
-            f"Upstream {UPSTREAM_SKILLS_DIR}/{LICENSE_FILENAME} clashes with the repository license"
+            f"Upstream {skills_dir}/{LICENSE_FILENAME} clashes with the repository license"
         )
     hashes[LICENSE_FILENAME] = license_blob.hexsha
     return hashes
@@ -187,7 +205,7 @@ def local_hashes(target_dir: Path) -> SkillHashes:
     """Return the git blob hashes of the local skill files.
 
     Args:
-        target_dir: Local engineering skills directory.
+        target_dir: Local skills directory of one collection.
 
     Returns:
         Blob hashes keyed by the path relative to ``target_dir``. Empty if the
@@ -227,7 +245,7 @@ def diff_skills(local: Mapping[str, str], upstream: Mapping[str, str]) -> Skills
     )
 
 
-def update_skills(repo: git.Repo, target_dir: Path, diff: SkillsDiff) -> None:
+def update_skills(repo: git.Repo, target_dir: Path, diff: SkillsDiff, collection: str) -> None:
     """Make the local skills directory identical to upstream.
 
     Checks out the vendored upstream files, which fetches their contents,
@@ -236,14 +254,15 @@ def update_skills(repo: git.Repo, target_dir: Path, diff: SkillsDiff) -> None:
 
     Args:
         repo: Blobless clone of the upstream repository.
-        target_dir: Local engineering skills directory.
+        target_dir: Local skills directory of the collection.
         diff: Differences between the local and the upstream files.
+        collection: Name of the skill collection, e.g. ``engineering``.
 
     Raises:
         UpstreamSkillsError: If the upstream files cannot be checked out.
     """
     try:
-        repo.git.checkout("HEAD", "--", LICENSE_FILENAME, UPSTREAM_SKILLS_DIR)
+        repo.git.checkout("HEAD", "--", LICENSE_FILENAME, upstream_skills_dir(collection))
     except git.GitError as exc:
         raise UpstreamSkillsError(f"Cannot check out upstream files: {exc}") from exc
     if repo.working_tree_dir is None:
@@ -255,7 +274,7 @@ def update_skills(repo: git.Repo, target_dir: Path, diff: SkillsDiff) -> None:
     for relative_path in diff.added + diff.changed:
         destination = target_dir / relative_path
         destination.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy(clone_dir / upstream_repo_path(relative_path), destination)
+        shutil.copy(clone_dir / upstream_repo_path(relative_path, collection), destination)
     # Deepest directories first, so parents emptied by their children go too.
     for directory in sorted(target_dir.rglob("*"), key=lambda p: len(p.parts), reverse=True):
         if directory.is_dir() and not any(directory.iterdir()):
@@ -289,32 +308,47 @@ def main(argv: list[str] | None = None) -> int:
         help="upstream repository URL (default: %(default)s)",
     )
     parser.add_argument(
-        "--target",
+        "--skills-root",
         type=Path,
-        default=DEFAULT_TARGET_DIR,
-        help="local engineering skills directory (default: %(default)s)",
+        default=DEFAULT_SKILLS_ROOT,
+        help="local directory that holds one directory per skill collection (default: %(default)s)",
     )
     args = parser.parse_args(argv)
     upstream_name = f"{args.url}@{args.ref}"
 
     try:
         with upstream_clone(args.url, args.ref) as repo:
-            diff = diff_skills(local_hashes(args.target), upstream_hashes(repo))
-            if diff.is_empty():
-                print(f"{args.target} is up to date with {upstream_name}.")
+            diffs = {
+                collection: diff_skills(
+                    local_hashes(args.skills_root / collection),
+                    upstream_hashes(repo, collection),
+                )
+                for collection in SKILL_COLLECTIONS
+            }
+            outdated = {
+                collection: diff for collection, diff in diffs.items() if not diff.is_empty()
+            }
+            for collection in SKILL_COLLECTIONS:
+                target_dir = args.skills_root / collection
+                if collection in outdated:
+                    print(
+                        f"{target_dir} differs from {upstream_name}:\n{outdated[collection].summary()}"
+                    )
+                else:
+                    print(f"{target_dir} is up to date with {upstream_name}.")
+            if not outdated:
                 return 0
-
-            print(f"{args.target} differs from {upstream_name}:\n{diff.summary()}")
             if args.check:
                 print(f"Run '{UPDATE_COMMAND}' to update.")
                 return 1
 
-            update_skills(repo, args.target, diff)
+            for collection, diff in outdated.items():
+                update_skills(repo, args.skills_root / collection, diff, collection)
+                print(f"Updated {args.skills_root / collection}.")
     except UpstreamSkillsError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
 
-    print(f"Updated {args.target}.")
     return 0
 
 

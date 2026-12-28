@@ -36,11 +36,15 @@ class KeyValueCache(Protocol):
         ...
 
 
+# Upstream blob hashes of each vendored skill collection, keyed by collection name.
+UpstreamHashes = dict[str, skills_updater.SkillHashes]
+
+
 class TestMattpocockSkills:
-    """Vendored mattpocock engineering skills in ``ai/skills/engineering``."""
+    """Vendored mattpocock skill collections in ``ai/skills/<collection>``."""
 
     # Key and time to live of the upstream hashes in the pytest cache.
-    UPSTREAM_CACHE_KEY = "ai/mattpocock-skills/upstream-hashes"
+    UPSTREAM_CACHE_KEY = "ai/mattpocock-skills/upstream-hashes-by-collection"
     UPSTREAM_CACHE_TTL_SECONDS = 24 * 60 * 60
 
     # Files of the fake upstream repository, by repository path.
@@ -51,11 +55,17 @@ class TestMattpocockSkills:
         "skills/engineering/wizard/template.sh": b"#!/bin/sh\n",
         "skills/productivity/grilling/SKILL.md": b"grilling",
     }
-    # The vendored subset, by path in the local skills directory.
+    # The vendored subsets, by collection and path in the local skills directory.
     VENDORED_FILES = {
-        "LICENSE": b"MIT",
-        "tdd/SKILL.md": b"tdd",
-        "wizard/template.sh": b"#!/bin/sh\n",
+        "engineering": {
+            "LICENSE": b"MIT",
+            "tdd/SKILL.md": b"tdd",
+            "wizard/template.sh": b"#!/bin/sh\n",
+        },
+        "productivity": {
+            "LICENSE": b"MIT",
+            "grilling/SKILL.md": b"grilling",
+        },
     }
 
     @staticmethod
@@ -68,18 +78,21 @@ class TestMattpocockSkills:
         }
 
     @staticmethod
-    def fetch_upstream_hashes() -> skills_updater.SkillHashes:
-        """Fetch the upstream hashes from the default upstream repository."""
+    def fetch_upstream_hashes() -> UpstreamHashes:
+        """Fetch the upstream hashes of every collection from the default upstream repository."""
         with skills_updater.upstream_clone() as repo:
-            return skills_updater.upstream_hashes(repo)
+            return {
+                collection: skills_updater.upstream_hashes(repo, collection)
+                for collection in skills_updater.SKILL_COLLECTIONS
+            }
 
     @classmethod
     def cached_upstream_hashes(
         cls,
         cache: KeyValueCache,
-        fetch: Callable[[], skills_updater.SkillHashes],
+        fetch: Callable[[], UpstreamHashes],
         now: float,
-    ) -> skills_updater.SkillHashes:
+    ) -> UpstreamHashes:
         """Return the upstream hashes, fetched at most once per time to live.
 
         Args:
@@ -124,13 +137,13 @@ class TestMattpocockSkills:
         return MemoryCache()
 
     @pytest.fixture
-    def skills_dir(self, tmp_path: Path) -> Path:
-        """Return a not yet existing local skills directory.
+    def skills_root(self, tmp_path: Path) -> Path:
+        """Return a not yet existing local directory of the skill collections.
 
         A subdirectory keeps the files other fixtures put into ``tmp_path``
         (e.g. the EOS configuration) out of the skill files.
         """
-        return tmp_path / "engineering"
+        return tmp_path / "skills"
 
     @pytest.fixture
     def upstream_url(self, tmp_path: Path) -> str:
@@ -151,7 +164,7 @@ class TestMattpocockSkills:
         repo.close()
         return repo_dir.as_uri()
 
-    def test_engineering_skills_match_upstream(self, pytestconfig: pytest.Config) -> None:
+    def test_skills_match_upstream(self, pytestconfig: pytest.Config) -> None:
         """Warn if the vendored skills differ from the upstream repository.
 
         Compares git blob hashes from a blobless clone; no skill files are
@@ -167,34 +180,34 @@ class TestMattpocockSkills:
         except skills_updater.UpstreamSkillsError as exc:
             pytest.skip(f"Upstream skills not reachable: {exc}")
 
-        local = skills_updater.local_hashes(skills_updater.DEFAULT_TARGET_DIR)
-        diff = skills_updater.diff_skills(local, upstream)
-        if not diff.is_empty():
-            warnings.warn(
-                f"ai/skills/engineering differs from {skills_updater.UPSTREAM_REPOSITORY}"
-                f"@{skills_updater.UPSTREAM_DEFAULT_REF}:\n{diff.summary()}\n"
-                f"Run '{skills_updater.UPDATE_COMMAND}' to update.",
-                UserWarning,
-                stacklevel=1,
-            )
+        for collection in skills_updater.SKILL_COLLECTIONS:
+            local = skills_updater.local_hashes(skills_updater.DEFAULT_SKILLS_ROOT / collection)
+            diff = skills_updater.diff_skills(local, upstream.get(collection, {}))
+            if not diff.is_empty():
+                warnings.warn(
+                    f"ai/skills/{collection} differs from {skills_updater.UPSTREAM_REPOSITORY}"
+                    f"@{skills_updater.UPSTREAM_DEFAULT_REF}:\n{diff.summary()}\n"
+                    f"Run '{skills_updater.UPDATE_COMMAND}' to update.",
+                    UserWarning,
+                    stacklevel=1,
+                )
 
     def test_cached_upstream_hashes(self, memory_cache: KeyValueCache) -> None:
         """Upstream hashes are fetched once per time to live and reused in between."""
-        fetched: list[skills_updater.SkillHashes] = []
+        fetched: list[UpstreamHashes] = []
 
-        def fetch() -> skills_updater.SkillHashes:
-            fetched.append({"LICENSE": f"hash{len(fetched)}"})
+        def fetch() -> UpstreamHashes:
+            fetched.append({"engineering": {"LICENSE": f"hash{len(fetched)}"}})
             return fetched[-1]
 
         ttl = self.UPSTREAM_CACHE_TTL_SECONDS
-        assert self.cached_upstream_hashes(memory_cache, fetch, 1000.0) == {"LICENSE": "hash0"}
-        assert self.cached_upstream_hashes(memory_cache, fetch, 1000.0 + ttl - 1) == {
-            "LICENSE": "hash0"
-        }
+        first = {"engineering": {"LICENSE": "hash0"}}
+        assert self.cached_upstream_hashes(memory_cache, fetch, 1000.0) == first
+        assert self.cached_upstream_hashes(memory_cache, fetch, 1000.0 + ttl - 1) == first
         assert len(fetched) == 1
 
         assert self.cached_upstream_hashes(memory_cache, fetch, 1000.0 + ttl) == {
-            "LICENSE": "hash1"
+            "engineering": {"LICENSE": "hash1"}
         }
         assert len(fetched) == 2
 
@@ -213,12 +226,13 @@ class TestMattpocockSkills:
         """Entries of another upstream, with a bad timestamp or malformed are not used."""
         upstream = f"{skills_updater.UPSTREAM_URL}@{skills_updater.UPSTREAM_DEFAULT_REF}"
         if isinstance(entry, dict):
-            entry = {"upstream": upstream, "hashes": {"LICENSE": "stale"}, **entry}
+            entry = {"upstream": upstream, "hashes": {"engineering": {"LICENSE": "stale"}}, **entry}
         memory_cache.set(self.UPSTREAM_CACHE_KEY, entry)
+        fresh = {"engineering": {"LICENSE": "fresh"}}
 
-        hashes = self.cached_upstream_hashes(memory_cache, lambda: {"LICENSE": "fresh"}, 1000.0)
+        hashes = self.cached_upstream_hashes(memory_cache, lambda: fresh, 1000.0)
 
-        assert hashes == {"LICENSE": "fresh"}
+        assert hashes == fresh
         assert memory_cache.get(self.UPSTREAM_CACHE_KEY, None)["hashes"] == hashes
 
     def test_cached_upstream_hashes_does_not_cache_errors(
@@ -226,25 +240,28 @@ class TestMattpocockSkills:
     ) -> None:
         """A failed fetch is raised and leaves the cache empty, so the next run retries."""
 
-        def fail() -> skills_updater.SkillHashes:
+        def fail() -> UpstreamHashes:
             raise skills_updater.UpstreamSkillsError("offline")
 
         with pytest.raises(skills_updater.UpstreamSkillsError):
             self.cached_upstream_hashes(memory_cache, fail, 1000.0)
         assert memory_cache.get(self.UPSTREAM_CACHE_KEY, None) is None
 
-    def test_upstream_hashes_match_local_hashes(self, upstream_url: str, skills_dir: Path) -> None:
+    @pytest.mark.parametrize("collection", ["engineering", "productivity"])
+    def test_upstream_hashes_match_local_hashes(
+        self, upstream_url: str, skills_root: Path, collection: str
+    ) -> None:
         """Hashes from the upstream trees equal the hashes of the same local files."""
-        skills_dir.mkdir()
-        for relative_path, content in self.VENDORED_FILES.items():
+        skills_dir = skills_root / collection
+        for relative_path, content in self.VENDORED_FILES[collection].items():
             (skills_dir / relative_path).parent.mkdir(parents=True, exist_ok=True)
             (skills_dir / relative_path).write_bytes(content)
 
         with skills_updater.upstream_clone(upstream_url) as repo:
-            upstream = skills_updater.upstream_hashes(repo)
+            upstream = skills_updater.upstream_hashes(repo, collection)
 
         assert upstream == skills_updater.local_hashes(skills_dir)
-        assert set(upstream) == set(self.VENDORED_FILES)
+        assert set(upstream) == set(self.VENDORED_FILES[collection])
 
     def test_upstream_clone_turns_off_the_windows_defaults(self, upstream_url: str) -> None:
         """Git for Windows would not see fetched contents and would write CRLF line endings."""
@@ -259,9 +276,9 @@ class TestMattpocockSkills:
             with skills_updater.upstream_clone(upstream_url, "no-such-branch"):
                 pass
 
-    def test_local_hashes_missing_directory(self, skills_dir: Path) -> None:
+    def test_local_hashes_missing_directory(self, skills_root: Path) -> None:
         """A missing local directory has no files."""
-        assert skills_updater.local_hashes(skills_dir) == {}
+        assert skills_updater.local_hashes(skills_root / "engineering") == {}
 
     def test_diff_skills(self) -> None:
         """Added, removed and changed files are reported sorted by path."""
@@ -279,7 +296,7 @@ class TestMattpocockSkills:
     def test_main_check_reports_difference(
         self,
         upstream_url: str,
-        skills_dir: Path,
+        skills_root: Path,
         monkeypatch: pytest.MonkeyPatch,
         capsys: pytest.CaptureFixture[str],
     ) -> None:
@@ -291,33 +308,35 @@ class TestMattpocockSkills:
         monkeypatch.setattr(skills_updater, "update_skills", fail_update)
 
         status = skills_updater.main(
-            ["--check", "--url", upstream_url, "--target", str(skills_dir)]
+            ["--check", "--url", upstream_url, "--skills-root", str(skills_root)]
         )
 
         assert status == 1
-        assert not skills_dir.exists()
+        assert not skills_root.exists()
         assert skills_updater.UPDATE_COMMAND in capsys.readouterr().out
 
-    def test_main_updates(self, upstream_url: str, skills_dir: Path) -> None:
-        """An update makes the local directory identical to upstream."""
+    def test_main_updates(self, upstream_url: str, skills_root: Path) -> None:
+        """An update makes every local collection identical to upstream, also a missing one."""
+        skills_dir = skills_root / "engineering"
         (skills_dir / "stale").mkdir(parents=True)
         (skills_dir / "stale" / "SKILL.md").write_bytes(b"stale")
         (skills_dir / "LICENSE").write_bytes(b"old license")
-        args = ["--url", upstream_url, "--target", str(skills_dir)]
+        args = ["--url", upstream_url, "--skills-root", str(skills_root)]
 
         assert skills_updater.main(args) == 0
 
-        assert self.read_files(skills_dir) == self.VENDORED_FILES
+        for collection, files in self.VENDORED_FILES.items():
+            assert self.read_files(skills_root / collection) == files
         assert not (skills_dir / "stale").exists()
         if os.name != "nt":  # Windows has no executable bit.
             assert (skills_dir / "wizard" / "template.sh").stat().st_mode & stat.S_IXUSR
         assert skills_updater.main(["--check", *args]) == 0
 
-    def test_main_upstream_error(self, tmp_path: Path, skills_dir: Path) -> None:
+    def test_main_upstream_error(self, tmp_path: Path, skills_root: Path) -> None:
         """An unreachable upstream exits with 2."""
         missing_url = (tmp_path / "missing").as_uri()
 
-        assert skills_updater.main(["--url", missing_url, "--target", str(skills_dir)]) == 2
+        assert skills_updater.main(["--url", missing_url, "--skills-root", str(skills_root)]) == 2
 
 
 class TestLibrarySkills:

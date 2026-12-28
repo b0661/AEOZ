@@ -92,7 +92,7 @@ class TestOhmrakel42Settings:
     def test_the_defaults_are_those_of_the_snapshot(self) -> None:
         settings = Ohmrakel42Settings()
         assert (settings.interval_sec, settings.horizon_hours) == (3600, 24)
-        assert (settings.tail_horizon_hours, settings.measurement_max_age_seconds) == (48, 300)
+        assert (settings.tail_horizon_hours, settings.measurement_max_age_seconds) == (48, 900)
         assert settings.terminal_value_mode == TerminalValueMode.AUTO
         assert settings.terminal_value_euro_per_kwh == 0.0
         assert settings.terminal_value_window_hours == 24

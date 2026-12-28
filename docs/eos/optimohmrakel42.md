@@ -216,7 +216,7 @@ heating and can report a target and lower limit below protection.
 | `optimization.ohmrakel42.horizon_hours` | Control horizon, default 24 h |
 | `optimization.ohmrakel42.tail_horizon_hours` | Tail horizon after the control horizon, default 48 h, 0 disables it |
 | `optimization.ohmrakel42.terminal_value_mode` | `AUTO` (default) or `FIXED`, see above |
-| `optimization.ohmrakel42.measurement_max_age_seconds` | Maximum age of a measured state of charge, default 300 s |
+| `optimization.ohmrakel42.measurement_max_age_seconds` | Maximum age of a measured state of charge, default 900 s |
 | `optimization.ohmrakel42.penalties` | `ev_soc_miss`, `battery_full_charge_miss`, `ac_charge_break_even` |
 | `optimization.ohmrakel42.search.effort` | `LOW`, `NORMAL` (default) or `HIGH` |
 | `optimization.ohmrakel42.search.time_budget_seconds` | Stop new search moves after this time, default none |
@@ -241,7 +241,8 @@ OHMRAKEL42 reads carry the scope label `OHMRAKEL42`.
 
 All configured batteries, vehicles, inverters and household appliances take part. An inverter
 belongs to its battery by `battery_id`; an inverter without `battery_id` serves PV only. The state
-of charge comes from a fresh measurement (`measurement_max_age_seconds`); without one, a storage
+of charge comes from a fresh measurement (`measurement_max_age_seconds`, 900 s by default, so that
+a single energy management run without a reading still uses the last one); without one, a storage
 starts at **0 %** and the solution carries a warning (`battery_soc_missing`,
 `vehicle_soc_missing`).
 

@@ -359,9 +359,9 @@ class EnergyManagement(
                 parameters from configuration and predictions.
             overrides (Mapping, optional): Run-time overrides of the optimizer's settings,
                 e.g. ``{"generations": 10, "seed": 42}``.
-            force_enable (bool, optional): If True, bypasses any disabled state
-                to force the update process. This is mostly applicable to
-                prediction providers.
+            force_enable (bool, optional): If True, updates also the prediction providers that
+                are disabled. Adapters that are not selected never run: they change settings
+                and control devices.
             force_update (bool, optional): If True, forces data to be refreshed
                 even if a cached version is still valid.
 
@@ -487,7 +487,7 @@ class EnergyManagement(
 
         # --- Adapter update     ---
         try:
-            await self.adapter.update_data(force_enable)
+            await self.adapter.update_data()
         except Exception as e:
             report_run_failure(f"Adapter update failed - phase {EnergyManagement._stage}.", e)
 
@@ -615,7 +615,7 @@ class EnergyManagement(
 
         # Dispatch (sync → optionally offload)
         try:
-            await self.adapter.update_data(force_enable)
+            await self.adapter.update_data()
         except Exception as e:
             report_run_failure(f"Adapter update failed - phase {EnergyManagement._stage}.", e)
 

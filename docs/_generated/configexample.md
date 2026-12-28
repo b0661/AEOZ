@@ -363,7 +363,7 @@
                "fitness_cache_max_entries": null,
                "workers": null,
                "pin_workers": true,
-               "measurement_max_age_seconds": 300,
+               "measurement_max_age_seconds": 900,
                "tail_horizon_hours": 48,
                "terminal_value_mode": "AUTO",
                "terminal_value_euro_per_kwh": 0.0,
@@ -384,7 +384,7 @@
            "ohmrakel42": {
                "interval_sec": 900,
                "horizon_hours": 24,
-               "measurement_max_age_seconds": 300,
+               "measurement_max_age_seconds": 900,
                "tail_horizon_hours": 48,
                "terminal_value_mode": "AUTO",
                "terminal_value_euro_per_kwh": 0.0,
@@ -660,7 +660,7 @@
            "pattern_polish_seconds": 0.0,
            "plan_ttl_seconds": 1800,
            "absence_delay_seconds": 1800,
-           "measurement_max_age_seconds": 180,
+           "measurement_max_age_seconds": 600,
            "presence_max_age_seconds": 90
        },
        "utils": {},

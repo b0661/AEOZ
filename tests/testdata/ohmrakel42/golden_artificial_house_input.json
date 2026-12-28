@@ -12,7 +12,8 @@
    "interval_sec": 900,
    "horizon_hours": 24,
    "tail_horizon_hours": 24,
-   "terminal_value_mode": "AUTO"
+   "terminal_value_mode": "AUTO",
+   "measurement_max_age_seconds": 300
   },
   "pvforecast": {
    "provider": "PVForecastImport",
@@ -237,6 +238,7 @@
    }
   },
   "thermal": {
+   "measurement_max_age_seconds": 180,
    "zones": {
     "living": {
      "enabled": true,

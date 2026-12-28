@@ -19,7 +19,7 @@
 | occupancy_hold_seconds | `AEOZ_PRESENCE__OCCUPANCY_HOLD_SECONDS` | `int` | `rw` | `600` | A detection counts as presence for this long (a radar reports flashes of seconds); 0 holds it only until the next sample. |
 | provider | `AEOZ_PRESENCE__PROVIDER` | `Optional[Literal['PresenceHistory']]` | `rw` | `None` | None |
 | recency_half_life_days | `AEOZ_PRESENCE__RECENCY_HALF_LIFE_DAYS` | `float` | `rw` | `21` | None |
-| sample_max_age_seconds | `AEOZ_PRESENCE__SAMPLE_MAX_AGE_SECONDS` | `int` | `rw` | `90` | None |
+| sample_max_age_seconds | `AEOZ_PRESENCE__SAMPLE_MAX_AGE_SECONDS` | `int` | `rw` | `90` | Maximum age of a presence reading [s]. A reading also counts this long in the history, and a longer gap interrupts an absence. An adapter reads once per energy management run (ems.interval): with the default the AEOZ application then recognizes no absence. To lower the heating during an absence, set it and thermal.presence_max_age_seconds to more than the time between two readings, with a sensor that stays on for longer than that. |
 | zones | `AEOZ_PRESENCE__ZONES` | `dict[str, aeoz.prediction.presence.PresenceZoneSettings]` | `rw` | `required` | None |
 :::
 <!-- pyml enable line-length -->

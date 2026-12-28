@@ -1,6 +1,9 @@
 """Tests for the device discovery core (aeoz.adapter.controllers.controldiscovery)."""
 
+import json
 from collections.abc import Callable, Mapping
+from dataclasses import replace
+from pathlib import Path
 from typing import Any, ClassVar, Optional
 
 import pytest
@@ -11,17 +14,20 @@ from aeoz.adapter.controllers.controldiscovery import (
     DiscoveryBusy,
     DiscoveryHints,
     DiscoveryMethod,
+    DiscoveryReports,
     DiscoveryResult,
     DiscoveryUnavailable,
     FoundDevice,
     InvalidHints,
     SettingsProposal,
     UnknownDiscoveryMethod,
+    device_identity,
     discovery_registry,
     run_discovery,
 )
 from aeoz.adapter.controllers.sma.smaenergymeter import SmaEnergyMeterSettings
 from aeoz.core.pydantic import ConfigDict, Field, PydanticBaseModel, computed_field
+from aeoz.utils.datetimeutil import to_datetime
 
 METER = "sma:energy-meter"
 INVERTER = "sma:sunny-tripower-smart-energy"
@@ -257,3 +263,203 @@ class TestDiscoveryRegistry:
 
         with pytest.raises(ValueError, match="no DiscoveryHints"):
             discovery_registry([PlainMethod], [METER])
+
+
+def sw_reports(folder: Path) -> DiscoveryReports:
+    return DiscoveryReports(folder / "devicediscovery")
+
+
+def sw_identity(device: FoundDevice) -> str:
+    return device_identity(device)
+
+
+class TestDiscoveryReports:
+    T1 = to_datetime("2026-12-28 10:00:00+00:00")
+    T2 = to_datetime("2026-12-28 11:00:00+00:00")
+    T3 = to_datetime("2026-12-28 12:00:00+00:00")
+
+    @staticmethod
+    def found(serial: Optional[str], address: str, product: str = "P") -> FoundDevice:
+        return FoundDevice(
+            "fake:protocol",
+            "SMA",
+            product=product,
+            serial=serial,
+            address=address,
+            proposals=(meter(1),),
+            facts={"susy_id": "349"},
+        )
+
+    def test_a_partial_run_updates_the_report(self, tmp_path: Path) -> None:
+        """Found again: replaced; new: added; not found: kept with its last_seen."""
+        reports = sw_reports(tmp_path)
+        first = DiscoveryResult(
+            devices=(self.found("1", "192.0.2.1"), self.found(None, "192.0.2.2")), notes=("a",)
+        )
+        reports.merge("fake:protocol", {"duration_s": 5}, first, self.T1)
+        second = DiscoveryResult(
+            devices=(self.found("1", "192.0.2.9", "Q"), self.found("3", "192.0.2.3")), notes=()
+        )
+        reports.merge("fake:protocol", {"hosts": ["192.0.2.3"]}, second, self.T2)
+
+        report = reports.load("fake:protocol")
+
+        assert report is not None
+        assert [(d.serial, d.address, d.product) for d in report.devices] == [
+            ("1", "192.0.2.9", "Q"),
+            (None, "192.0.2.2", "P"),
+            ("3", "192.0.2.3", "P"),
+        ]
+        assert [report.last_seen[sw_identity(d)] for d in report.devices] == [
+            self.T2,
+            self.T1,
+            self.T2,
+        ]
+        assert (report.time, dict(report.hints), report.notes) == (
+            self.T2,
+            {"hosts": ["192.0.2.3"]},
+            (),
+        )
+        assert dict(report.devices[0].proposals[0].settings) == {"serial": 1}
+
+    def test_a_serial_found_later_or_lost_keeps_one_entry(self, tmp_path: Path) -> None:
+        """The same address without and with its serial is one device, in its place.
+
+        Heard again without its serial, the entry stays as it was (product, proposals) and only
+        counts as seen.
+        """
+        reports = sw_reports(tmp_path)
+        other = self.found("9", "192.0.2.9")
+        runs = [
+            ((self.found(None, "192.0.2.5", "SMA device"), other), self.T1),
+            ((self.found("1", "192.0.2.5", "STP"),), self.T2),
+            ((replace(self.found(None, "192.0.2.5", "SMA device"), proposals=()),), self.T3),
+        ]
+        for devices, time in runs:
+            reports.merge("fake:protocol", {}, DiscoveryResult(devices=devices), time)
+        report = reports.load("fake:protocol")
+
+        assert report is not None
+        assert [(d.serial, d.address, d.product) for d in report.devices] == [
+            ("1", "192.0.2.5", "STP"),
+            ("9", "192.0.2.9", "P"),
+        ]
+        assert len(report.devices[0].proposals) == 1
+        assert report.last_seen[sw_identity(report.devices[0])] == self.T3
+
+    def test_lan_and_wlan_heard_without_serial(self, tmp_path: Path) -> None:
+        """Both addresses of a known device, heard without serial: no phantom entry."""
+        reports = sw_reports(tmp_path)
+        known = replace(self.found("1", "10.0.0.2"), facts={"other_addresses": "10.0.0.3"})
+        reports.merge("fake:protocol", {}, DiscoveryResult(devices=(known,)), self.T1)
+        silent = tuple(self.found(None, a, "SMA device") for a in ("10.0.0.2", "10.0.0.3"))
+        reports.merge("fake:protocol", {}, DiscoveryResult(devices=silent), self.T2)
+        report = reports.load("fake:protocol")
+        assert report is not None and [d.serial for d in report.devices] == ["1"]
+        assert report.last_seen[sw_identity(report.devices[0])] == self.T2
+
+    @pytest.mark.parametrize(
+        "runs",
+        [
+            # LAN and WLAN both heard without serial, then identified on both
+            [
+                [(None, "10.0.0.2"), (None, "10.0.0.3")],
+                [("1", "10.0.0.2", "10.0.0.3")],
+            ],
+            # moved to a new address in a run that lost its answer, then found there
+            [[("1", "10.0.0.2")], [(None, "10.0.0.7")], [("1", "10.0.0.7")]],
+        ],
+    )
+    def test_entries_without_serial_go_into_the_identified_device(
+        self, tmp_path: Path, runs: list[list[tuple[Any, ...]]]
+    ) -> None:
+        reports = sw_reports(tmp_path)
+        for number, run in enumerate(runs):
+            devices = tuple(
+                replace(
+                    self.found(serial, address),
+                    facts={"other_addresses": other[0]} if other else {},
+                )
+                for serial, address, *other in run
+            )
+            time = to_datetime(f"2026-12-28 1{number}:00:00+00:00")
+            reports.merge("fake:protocol", {}, DiscoveryResult(devices=devices), time)
+        report = reports.load("fake:protocol")
+        assert report is not None and [d.serial for d in report.devices] == ["1"]
+
+    def test_addresses_swapped_by_the_router(self, tmp_path: Path) -> None:
+        """A device with serial at a new address is applied first, whatever the run's order."""
+        reports = sw_reports(tmp_path)
+        x, y = self.found("X", "10.0.0.2"), self.found("Y", "10.0.0.5")
+        reports.merge("fake:protocol", {}, DiscoveryResult(devices=(x, y)), self.T1)
+        swapped = (self.found(None, "10.0.0.2", "SMA device"), self.found("X", "10.0.0.5"))
+        reports.merge("fake:protocol", {}, DiscoveryResult(devices=swapped), self.T2)
+        report = reports.load("fake:protocol")
+        assert report is not None
+        assert [(d.serial, d.address) for d in report.devices] == [
+            ("X", "10.0.0.5"),
+            ("Y", "10.0.0.5"),  # not seen this run: kept as it was
+            (None, "10.0.0.2"),  # the device now at X's old address
+        ]
+
+    @pytest.mark.parametrize(
+        "change",
+        [
+            {"facts": []},
+            {"proposals": [{"controller_type": "x", "settings": {}, "match_keys": "serial"}]},
+            {"proposals": [{"controller_type": "x", "settings": []}]},
+            {"last_seen": None},  # would read as now
+            {"proposals": {}},
+            {"vendor": None},
+            {"serial": {"a": 1}},
+        ],
+    )
+    def test_a_hand_edited_file_counts_as_no_report(
+        self, tmp_path: Path, change: dict[str, Any]
+    ) -> None:
+        reports = sw_reports(tmp_path)
+        reports.merge(
+            "fake:protocol", {}, DiscoveryResult(devices=(self.found("1", "a"),)), self.T1
+        )
+        path = reports.path("fake:protocol")
+        data = json.loads(path.read_text(encoding="utf-8"))
+        data["devices"][0].update(change)
+        path.write_text(json.dumps(data), encoding="utf-8")
+        assert reports.load("fake:protocol") is None
+        reports.merge("fake:protocol", {}, DiscoveryResult(), self.T2)  # a search still works
+
+    def test_method_ids_never_share_a_file(self, tmp_path: Path) -> None:
+        reports = sw_reports(tmp_path)
+        ids = ["sma:speedwire", "sma-speedwire", ":0", "\u03a0"]
+        assert len({reports.path(i) for i in ids}) == len(ids)
+
+    def test_file_lies_where_the_os_puts_the_folder(
+        self, tmp_path: Path, symlink_or_skip: Callable[[Path, Path], None]
+    ) -> None:
+        """A linked folder is its target; a linked report file is the link, not its target."""
+        (tmp_path / "real").mkdir()
+        symlink_or_skip(tmp_path / "link", tmp_path / "real")
+        reports = DiscoveryReports(tmp_path / "link" / "data")
+        reports.merge("fake:protocol", {}, DiscoveryResult(), self.T1)
+        assert reports.load("fake:protocol") is not None
+        data = tmp_path / "real" / "data"
+        assert data.is_dir()
+        other = data / "other.json"
+        other.write_text("{}", encoding="utf-8")
+        reports.path("fake:protocol").unlink()
+        symlink_or_skip(data / "fake_3a_protocol.json", tmp_path / "outside.json")
+        assert reports.load("fake:protocol") is None
+        reports.clear("fake:protocol")
+        symlink_or_skip(data / "fake_3a_protocol.json", other)
+        reports.clear("fake:protocol")
+        assert other.exists()
+
+    def test_clear_and_unreadable(self, tmp_path: Path) -> None:
+        reports = sw_reports(tmp_path)
+        assert reports.load("fake:protocol") is None
+        reports.merge("fake:protocol", {}, DiscoveryResult(), self.T1)
+        reports.clear("fake:protocol")
+        reports.clear("fake:protocol")  # nothing to clear: no error
+        assert reports.load("fake:protocol") is None
+        reports.path("fake:protocol").write_text("{broken", encoding="utf-8")
+        assert reports.load("fake:protocol") is None

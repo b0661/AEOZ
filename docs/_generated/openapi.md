@@ -882,6 +882,68 @@ Raises:
 
 ---
 
+## DELETE /v1/control/discovery/{method_id}/report
+
+<!-- pyml disable line-length -->
+**Links**: [local](http://localhost:8603/docs#/default/delete_discovery_report_v1_control_discovery__method_id__report_delete), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/delete_discovery_report_v1_control_discovery__method_id__report_delete)
+<!-- pyml enable line-length -->
+
+Delete Discovery Report
+
+<!-- pyml disable line-length -->
+```python
+"""
+Clear the report of a discovery method; nothing happens if it has none.
+
+Raises:
+    EOSProblem: 404 for an unknown method.
+"""
+```
+<!-- pyml enable line-length -->
+
+**Parameters**:
+
+- `method_id` (path, required): Id of the discovery method, e.g. 'sma:speedwire'.
+
+**Responses**:
+
+- **204**: Successful Response
+
+- **422**: Validation Error
+
+---
+
+## GET /v1/control/discovery/{method_id}/report
+
+<!-- pyml disable line-length -->
+**Links**: [local](http://localhost:8603/docs#/default/get_discovery_report_v1_control_discovery__method_id__report_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/get_discovery_report_v1_control_discovery__method_id__report_get)
+<!-- pyml enable line-length -->
+
+Get Discovery Report
+
+<!-- pyml disable line-length -->
+```python
+"""
+Return what the runs of a discovery method found so far, kept until it is cleared.
+
+Raises:
+    EOSProblem: 404 for an unknown method or if the method has no report.
+"""
+```
+<!-- pyml enable line-length -->
+
+**Parameters**:
+
+- `method_id` (path, required): Id of the discovery method, e.g. 'sma:speedwire'.
+
+**Responses**:
+
+- **200**: Successful Response
+
+- **422**: Validation Error
+
+---
+
 ## GET /v1/control/types
 
 <!-- pyml disable line-length -->

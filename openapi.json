@@ -1702,6 +1702,87 @@
         }
       }
     },
+    "/v1/control/discovery/{method_id}/report": {
+      "get": {
+        "tags": [
+          "control"
+        ],
+        "summary": "Get Discovery Report",
+        "description": "Return what the runs of a discovery method found so far, kept until it is cleared.\n\nRaises:\n    EOSProblem: 404 for an unknown method or if the method has no report.",
+        "operationId": "get_discovery_report_v1_control_discovery__method_id__report_get",
+        "parameters": [
+          {
+            "name": "method_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Id of the discovery method, e.g. 'sma:speedwire'.",
+              "title": "Method Id"
+            },
+            "description": "Id of the discovery method, e.g. 'sma:speedwire'."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscoveryReportView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "control"
+        ],
+        "summary": "Delete Discovery Report",
+        "description": "Clear the report of a discovery method; nothing happens if it has none.\n\nRaises:\n    EOSProblem: 404 for an unknown method.",
+        "operationId": "delete_discovery_report_v1_control_discovery__method_id__report_delete",
+        "parameters": [
+          {
+            "name": "method_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Id of the discovery method, e.g. 'sma:speedwire'.",
+              "title": "Method Id"
+            },
+            "description": "Id of the discovery method, e.g. 'sma:speedwire'."
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/admin/cache/clear": {
       "post": {
         "tags": [
@@ -8802,6 +8883,50 @@
         ],
         "title": "DiscoveryMethodView",
         "description": "A device discovery method and the hints it takes."
+      },
+      "DiscoveryReportView": {
+        "properties": {
+          "method_id": {
+            "type": "string",
+            "title": "Method Id",
+            "description": "Id of the discovery method."
+          },
+          "time": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Time",
+            "description": "Time of the latest run."
+          },
+          "hints": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Hints",
+            "description": "Hints of the latest run."
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notes",
+            "description": "Notes of the latest run."
+          },
+          "devices": {
+            "items": {
+              "$ref": "#/components/schemas/ReportedDeviceView"
+            },
+            "type": "array",
+            "title": "Devices",
+            "description": "The devices found so far; `configured_as` reflects the configuration now."
+          }
+        },
+        "type": "object",
+        "required": [
+          "method_id",
+          "time"
+        ],
+        "title": "DiscoveryReportView",
+        "description": "What the runs of one discovery method found, kept until the report is cleared.\n\nA run replaces the entries of the devices it found again (same serial, else same address)\nand adds new ones; devices it did not find stay with their ``last_seen``."
       },
       "DiscoveryResultView": {
         "properties": {
@@ -23598,6 +23723,86 @@
         ],
         "title": "ReadinessItem",
         "description": "A sentence of the readiness check with its template and values, for translation."
+      },
+      "ReportedDeviceView": {
+        "properties": {
+          "method_id": {
+            "type": "string",
+            "title": "Method Id",
+            "description": "Id of the discovery method that found it."
+          },
+          "vendor": {
+            "type": "string",
+            "title": "Vendor",
+            "description": "Vendor of the device."
+          },
+          "product": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product",
+            "description": "Product name, if known."
+          },
+          "serial": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Serial",
+            "description": "Serial number, if known."
+          },
+          "address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address",
+            "description": "Network address, if any."
+          },
+          "proposals": {
+            "items": {
+              "$ref": "#/components/schemas/SettingsProposalView"
+            },
+            "type": "array",
+            "title": "Proposals",
+            "description": "Settings proposals; empty: the device is listed for information only."
+          },
+          "facts": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Facts",
+            "description": "Further information about the device."
+          },
+          "last_seen": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last Seen",
+            "description": "Time of the latest run that found the device."
+          }
+        },
+        "type": "object",
+        "required": [
+          "method_id",
+          "vendor",
+          "last_seen"
+        ],
+        "title": "ReportedDeviceView",
+        "description": "A device in a discovery report."
       },
       "RunEnvironment": {
         "properties": {

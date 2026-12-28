@@ -11,6 +11,7 @@ in the mixin is defined as ``async def`` here.
 """
 
 from typing import Any, AsyncIterator, Iterator, Optional, Type, cast
+from unittest.mock import AsyncMock
 
 import pytest
 import pytest_asyncio
@@ -22,7 +23,7 @@ from aeoz.core.databaseabc import (
     DatabaseRecordProtocolMixin,
     DatabaseTimestamp,
 )
-from aeoz.core.pydantic import BaseModel, Field, NDArray, Shape
+from aeoz.core.pydantic import BaseModel, Field, NDArray, Shape, ValidationError
 from aeoz.core.types import (
     BoundaryMode,
     FillMethod,
@@ -834,6 +835,26 @@ class TestCompactTierWorker:
         newest = base.add(minutes=6 * 60 - 1)
         recent = [r for r in seq.records if r.date_time and r.date_time >= newest.subtract(hours=2)]
         assert len(recent) == 2 * 60 + 1
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("interval_minutes", [1, 37])
+    async def test_invalid_record_keeps_originals(
+        self, monkeypatch: pytest.MonkeyPatch, interval_minutes: int
+    ) -> None:
+        """If a new record cannot be created, dense and sparse original records are not deleted."""
+        seq = SampleSequence()
+        base = to_datetime().in_timezone("UTC").start_of("hour").subtract(hours=9)
+        await _insert_records_every_n_minutes(
+            seq, base, count=6 * 60 // interval_minutes, interval_minutes=interval_minutes
+        )
+        cast(Any, seq.records[-1 - 150 // interval_minutes]).value = "invalid"
+        before = list(seq.records)
+        monkeypatch.setattr(seq, "key_to_array", AsyncMock(return_value=[1.0, "invalid"]))
+
+        with pytest.raises(ValidationError):
+            await seq._db_compact_tier(to_duration("2 hours"), to_duration("15 minutes"))
+
+        assert seq.records == before
 
     @pytest.mark.asyncio
     async def test_records_within_threshold_preserved(self):

@@ -383,6 +383,15 @@ class TestEnergyManagement:
         )
         assert states["sensor.eos_ev1"][0] in {"idle", "grid_support_import"}
 
+    @pytest.mark.asyncio
+    async def test_force_enable_does_not_run_adapters_that_are_not_selected(
+        self, ems_world: EnergyManagement, config_eos: ConfigEOS
+    ) -> None:
+        """It is about prediction providers: an adapter changes settings and controls devices."""
+        await ems_world.run(mode=EnergyManagementMode.PREDICTION, force_enable=True)
+        assert ems_world.prediction.update_data.await_args.kwargs["force_enable"] is True
+        ems_world.adapter.update_data.assert_awaited_once_with()
+
 
 class TestOhmrakel42Api:
     """Tests of ``Ohmrakel42Api``."""

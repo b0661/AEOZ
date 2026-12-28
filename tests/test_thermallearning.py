@@ -13,6 +13,7 @@ from conftest import learning_model as model
 from conftest import learning_observer as observer
 from conftest import learning_sample as sample
 
+from aeoz.core.emsettings import EnergyManagementCommonSettings
 from aeoz.thermal.thermallearning import (
     DEFAULT_MIN_MODEL_INPUT_W,
     annual_heat_loss_prior,
@@ -26,6 +27,7 @@ from aeoz.thermal.thermalmodels import (
     ThermalBuildingRC2Parameters,
     ThermalRC2Parameters,
 )
+from aeoz.thermal.thermalsettings import ThermalCommonSettings
 from aeoz.utils.datetimeutil import Duration
 
 
@@ -269,6 +271,18 @@ class TestEstimateThermalState:
             rows.append(sample(key, NOW + Duration(seconds=1), value))
         poisoned, _ = observer(room=room, outdoor=outside, power=power)
         assert poisoned == expected
+
+    def test_default_age_covers_readings_of_one_per_energy_management_run(self):
+        """An adapter reads once per run, which starts the interval after the end of the last one."""
+        spacing = EnergyManagementCommonSettings().interval + 60
+        room = [
+            sample("room", NOW - Duration(seconds=spacing * k), 20.0) for k in reversed(range(41))
+        ]
+        max_age = ThermalCommonSettings().measurement_max_age_seconds
+        _, quality = observer(room=room, max_age_seconds=max_age)
+        assert quality["room_history_coverage"] == 1.0
+        with pytest.raises(ValueError, match="thermal.measurement_max_age_seconds"):
+            observer(room=room, max_age_seconds=180)
 
     def test_a_defrost_is_accepted_down_to_the_plausible_minimum_and_not_below(self):
         room, _, _ = history()

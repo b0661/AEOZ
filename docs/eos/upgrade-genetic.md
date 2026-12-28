@@ -75,7 +75,7 @@ invalid or stale, the run assumes **0% initial SoC** for that battery or EV and 
 The fallback is logged as an assumption and is never written as a measurement or a
 configuration change. SoC updates are therefore optional for planning.
 
-The default measurement freshness limit is 300 seconds, controlled by
+The default measurement freshness limit is 900 seconds, controlled by
 `optimization.genetic.measurement_max_age_seconds`. This limit determines whether a
 measurement can be used; it does not require an update before every run.
 

@@ -339,7 +339,7 @@ def test_warmstart_timestamp_retains_explicit_zone_and_json_instant(
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     "age,value",
-    [(301, 0.45), (-1, 0.45), (1, None), (1, np.nan), (1, np.inf), (1, -0.1), (1, 1.1)],
+    [(901, 0.45), (-1, 0.45), (1, None), (1, np.nan), (1, np.inf), (1, -0.1), (1, 1.1)],
 )
 async def test_stale_future_or_invalid_soc_defaults_to_zero(configured_request, age, value):
     _, ems, measurement, data = configured_request
@@ -889,6 +889,7 @@ async def test_home_assistant_soc_read_mid_slot_is_fresh_for_resolver(
 
     config, _, _, data = configured_request
     data["soc"] = {}
+    monkeypatch.setattr(config.optimization.genetic, "measurement_max_age_seconds", 300)
     config.merge_settings_from_dict(
         {
             "adapter": {
@@ -961,10 +962,14 @@ async def test_meter_only_adapter_reading_does_not_mask_api_soc(
 
 
 @pytest.mark.asyncio
-async def test_home_assistant_meter_readings_stay_on_slot_start(
+async def test_home_assistant_meter_readings_carry_their_reading_time(
     configured_request, monkeypatch, isolated_measurement
 ):
-    """Meter readings keep the slot start: energy is aggregated per slot (#1447)."""
+    """A meter reading is a momentary value: energy is interpolated between readings.
+
+    Not the slot start, which stored the energy up to one slot too early
+    (Akkudoktor-EOS/EOS#1817).
+    """
     from aeoz.adapter.homeassistant import HomeAssistantAdapter
 
     config, _, _, _ = configured_request
@@ -991,7 +996,8 @@ async def test_home_assistant_meter_readings_stay_on_slot_start(
         end_datetime=run_time.add(hours=1),
     )
     assert values == [1234.5]
-    assert dates[0].timestamp() == ems.start_datetime.timestamp()
+    assert dates[0].timestamp() == ems.observation_datetime.timestamp()
+    assert dates[0].timestamp() != ems.start_datetime.timestamp()
 
 
 @pytest.mark.asyncio

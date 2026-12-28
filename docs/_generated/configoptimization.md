@@ -34,7 +34,7 @@
                "fitness_cache_max_entries": null,
                "workers": null,
                "pin_workers": true,
-               "measurement_max_age_seconds": 300,
+               "measurement_max_age_seconds": 900,
                "tail_horizon_hours": 48,
                "terminal_value_mode": "AUTO",
                "terminal_value_euro_per_kwh": 0.0,
@@ -55,7 +55,7 @@
            "ohmrakel42": {
                "interval_sec": 900,
                "horizon_hours": 24,
-               "measurement_max_age_seconds": 300,
+               "measurement_max_age_seconds": 900,
                "tail_horizon_hours": 48,
                "terminal_value_mode": "AUTO",
                "terminal_value_euro_per_kwh": 0.0,
@@ -94,7 +94,7 @@
                "fitness_cache_max_entries": null,
                "workers": null,
                "pin_workers": true,
-               "measurement_max_age_seconds": 300,
+               "measurement_max_age_seconds": 900,
                "tail_horizon_hours": 48,
                "terminal_value_mode": "AUTO",
                "terminal_value_euro_per_kwh": 0.0,
@@ -118,7 +118,7 @@
            "ohmrakel42": {
                "interval_sec": 900,
                "horizon_hours": 24,
-               "measurement_max_age_seconds": 300,
+               "measurement_max_age_seconds": 900,
                "tail_horizon_hours": 48,
                "terminal_value_mode": "AUTO",
                "terminal_value_euro_per_kwh": 0.0,
@@ -197,7 +197,7 @@
 | horizon | `int` | `ro` | `N/A` | Number of optimization steps. |
 | horizon_hours | `int` | `rw` | `24` | The control horizon: the time window the plan issues commands for [h]. Defaults to 24 hours. |
 | interval_sec | `Literal[900, 3600]` | `rw` | `3600` | The optimization interval [sec]. Defaults to 3600 seconds (1 hour) |
-| measurement_max_age_seconds | `int` | `rw` | `300` | Maximum age of SoC measurements used for configuration-based optimization [s]. Without an explicit SoC or usable measurement, the initial SoC defaults to 0%. |
+| measurement_max_age_seconds | `int` | `rw` | `900` | Maximum age of SoC measurements used for configuration-based optimization [s]. Set it to more than twice ems.interval, so that the last SoC still counts if a single run cannot read a new one. Without an explicit SoC or usable measurement, the initial SoC defaults to 0%. |
 | penalties | `dict[str, Union[float, int, str]]` | `rw` | `required` | Penalty parameters of the objective. |
 | search | `Ohmrakel42SearchSettings` | `rw` | `required` | Effort limits of the device by device search. |
 | tail_horizon_hours | `int` | `rw` | `48` | Forecast lookahead after the control horizon [h]. No tail commands are issued. Set 0 to disable. |
@@ -218,7 +218,7 @@
            "ohmrakel42": {
                "interval_sec": 3600,
                "horizon_hours": 24,
-               "measurement_max_age_seconds": 300,
+               "measurement_max_age_seconds": 900,
                "tail_horizon_hours": 48,
                "terminal_value_mode": "AUTO",
                "terminal_value_euro_per_kwh": 0.0,
@@ -247,7 +247,7 @@
            "ohmrakel42": {
                "interval_sec": 3600,
                "horizon_hours": 24,
-               "measurement_max_age_seconds": 300,
+               "measurement_max_age_seconds": 900,
                "tail_horizon_hours": 48,
                "terminal_value_mode": "AUTO",
                "terminal_value_euro_per_kwh": 0.0,
@@ -354,7 +354,7 @@
 | horizon_hours | `int` | `rw` | `24` | The general time window within which the energy optimization goal shall be achieved [h]. Defaults to 24 hours. |
 | individuals | `Optional[int]` | `rw` | `300` | Number of individuals (solutions) in the population [>= 10]. Defaults to 300. |
 | interval_sec | `Literal[900, 3600]` | `rw` | `3600` | The optimization interval [sec]. Defaults to 3600 seconds (1 hour) |
-| measurement_max_age_seconds | `int` | `rw` | `300` | Maximum age of SoC measurements used for configuration-based optimization [s]. Without an explicit SoC or usable measurement, the initial SoC defaults to 0%. |
+| measurement_max_age_seconds | `int` | `rw` | `900` | Maximum age of SoC measurements used for configuration-based optimization [s]. Set it to more than twice ems.interval, so that the last SoC still counts if a single run cannot read a new one. Without an explicit SoC or usable measurement, the initial SoC defaults to 0%. |
 | penalties | `dict[str, Union[float, int, str]]` | `rw` | `required` | Penalty parameters used in fitness evaluation. |
 | pin_workers | `bool` | `rw` | `True` | Pin the evaluation workers to the last 'workers' CPU cores. The server process stays unpinned and keeps a core that is not busy with the optimization, so it answers requests during a run, and the run never uses more than 'workers' cores. Needs at least one core more than workers; Linux only. |
 | seed | `Optional[int]` | `rw` | `None` | Random seed for reproducibility. None = random. |
@@ -383,7 +383,7 @@
                "fitness_cache_max_entries": null,
                "workers": null,
                "pin_workers": true,
-               "measurement_max_age_seconds": 300,
+               "measurement_max_age_seconds": 900,
                "tail_horizon_hours": 48,
                "terminal_value_mode": "AUTO",
                "terminal_value_euro_per_kwh": 0.0,
@@ -414,7 +414,7 @@
                "fitness_cache_max_entries": null,
                "workers": null,
                "pin_workers": true,
-               "measurement_max_age_seconds": 300,
+               "measurement_max_age_seconds": 900,
                "tail_horizon_hours": 48,
                "terminal_value_mode": "AUTO",
                "terminal_value_euro_per_kwh": 0.0,

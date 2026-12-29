@@ -5,7 +5,11 @@ ports, at most ``MAX_PARALLEL_CONNECTS`` at a time. It asks each host that accep
 connection, one request at a time, for the SunSpec marker on the unit ids of the hints and
 reads the identity of each SunSpec device it finds (``sunspecmodbus``). A device that answers on
 several unit ids is one found device, by its serial number. Hosts that answer Modbus but have no
-SunSpec device are named in a note. Nothing is written. A device that a controller type declares
+SunSpec device are named in a note. Nothing is written. A host that answers an absent unit with a
+gateway exception, or that the ``gateways`` hint names, is scanned for the units of
+``rtu_unit_ids`` within the shared budget ``rtu_budget_s``; a host with devices of different
+identities is a Modbus gateway, reported as information-only found device, and its devices carry
+the fact ``via``. A device that a controller type declares
 (``SUNSPEC_MATCHES``) gets that controller proposed; every device with ratings gets its inverter
 and battery device proposed.
 
@@ -27,7 +31,7 @@ import sys
 import time
 from collections.abc import Iterable, Mapping, Sequence
 from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, ClassVar, Optional
 
 from loguru import logger
@@ -73,6 +77,13 @@ REQUEST_TIMEOUT_S = 1.0
 GATEWAY_NO_ANSWER = (10, 11)
 #: Seconds the estimate keeps for asking the hosts that accept.
 IDENTIFY_RESERVE_S = 60.0
+#: Highest Modbus unit id of a device.
+MAX_UNIT_ID = 247
+#: Unit id asked to find out whether a host is a gateway: a gateway answers a unit without a
+#: device with exception 10 or 11.
+PROBE_UNIT_ID = MAX_UNIT_ID
+#: Most hosts the ``gateways`` hint may name.
+MAX_GATEWAYS = 16
 #: A documentation address (RFC 5737): a UDP socket "connected" to it names the local address of
 #: the default route; no packet is sent.
 ROUTE_PROBE_ADDRESS = "192.0.2.1"
@@ -81,6 +92,37 @@ ROUTE_PROBE_ADDRESS = "192.0.2.1"
 def _ipv4(value: str) -> str:
     """A single IPv4 address as text, or a ValueError."""
     return str(ipaddress.IPv4Address(value.strip()))
+
+
+def unit_range(text: str) -> list[int]:
+    """The unit ids of a range text such as "1-16,100,200-247", sorted; empty text: none.
+
+    Raises:
+        ValueError: If a part is no unit id or range of unit ids in 1 to ``MAX_UNIT_ID``.
+    """
+    units: set[int] = set()
+    for part in (part.strip() for part in text.split(",")):
+        if not part:
+            continue
+        first, _, last = part.partition("-")
+        try:
+            low, high = int(first), int(last or first)
+        except ValueError:
+            raise ValueError(f"{part!r} is no unit id or range like 1-247.") from None
+        if not 1 <= low <= high <= MAX_UNIT_ID:
+            raise ValueError(f"{part!r} is not in 1 to {MAX_UNIT_ID}.")
+        units.update(range(low, high + 1))
+    return sorted(units)
+
+
+def _gateway(value: str) -> str:
+    """An IPv4 address with an optional port, e.g. "192.168.1.20:502", or a ValueError."""
+    host, colon, port = value.strip().rpartition(":")
+    if not colon:
+        return _ipv4(value)
+    if not port.isdigit() or not 1 <= int(port) <= 65535:
+        raise ValueError(f"{value!r} has no port in 1 to 65535.")
+    return f"{_ipv4(host)}:{int(port)}"
 
 
 def _mark_unused_read_only(schema: dict[str, Any]) -> None:
@@ -145,6 +187,35 @@ class SunSpecModbusHints(DiscoveryHints):
         description="Seconds to wait for a TCP connection.",
         examples=[0.5],
     )
+    rtu_unit_ids: str = Field(
+        default=f"1-{MAX_UNIT_ID}",
+        description=(
+            "Unit ids to scan on a Modbus gateway, e.g. 1-16,100,200-247. "
+            "A host is scanned when it answers one of unit_ids, or else unit "
+            f"{PROBE_UNIT_ID}, with a gateway exception, or when it is named in gateways."
+        ),
+        examples=[f"1-{MAX_UNIT_ID}", "1-16,200-247"],
+    )
+    rtu_budget_s: float = Field(
+        default=300.0,
+        ge=0.0,
+        le=1800.0,
+        description=(
+            "Seconds all unit scans of a search may take together, each unit up to "
+            f"{REQUEST_TIMEOUT_S:g} s; the rest of the units is not asked, and a note names the "
+            "hosts. 0: no unit scan."
+        ),
+        examples=[300.0],
+    )
+    gateways: list[str] = Field(
+        default_factory=list,
+        max_length=MAX_GATEWAYS,
+        description=(
+            "Modbus gateways to scan for units even if they answer without a gateway exception, "
+            "as IPv4 address or address:port; also asked when outside the networks."
+        ),
+        examples=[["192.168.1.20", "192.168.1.21:502"]],
+    )
     configured_hosts: list[str] = Field(
         default_factory=list,
         description=(
@@ -199,11 +270,42 @@ class SunSpecModbusHints(DiscoveryHints):
     def _check_exclude(cls, value: list[str]) -> list[str]:
         return list(dict.fromkeys(_ipv4(host) for host in value))
 
+    @field_validator("rtu_unit_ids")
+    @classmethod
+    def _check_rtu_unit_ids(cls, value: str) -> str:
+        if not unit_range(value):
+            raise ValueError("Name at least one unit id; rtu_budget_s 0 turns the unit scan off.")
+        return value.strip()
+
+    @field_validator("gateways")
+    @classmethod
+    def _check_gateways(cls, value: list[str]) -> list[str]:
+        return list(dict.fromkeys(_gateway(gateway) for gateway in value))
+
     @model_validator(mode="after")
     def _refuse_configured_hosts(self) -> "SunSpecModbusHints":
         # Validation only sees the hints the user gave; default_hints builds its own.
         if "configured_hosts" in self.model_fields_set:
             raise ValueError("configured_hosts is set by the AEOZ application.")
+        return self
+
+    @model_validator(mode="after")
+    def _limit_addresses(self) -> "SunSpecModbusHints":
+        # Gateways outside the networks are asked too: together at most MAX_ADDRESSES (ADR 0031).
+        # Without networks the /24 of the interface and MAX_GATEWAYS stay below the limit.
+        if not self.networks:
+            return self
+        covered: set[int] = set()
+        for text in self.networks:
+            network = ipaddress.IPv4Network(text)
+            first = int(network.network_address)
+            covered.update(range(first, first + network.num_addresses))
+        hosts = {int(ipaddress.IPv4Address(g.partition(":")[0])) for g in self.gateways}
+        total = len(covered | hosts)
+        if total > MAX_ADDRESSES:
+            raise ValueError(
+                f"The networks and gateways have {total} addresses, at most {MAX_ADDRESSES}."
+            )
         return self
 
 
@@ -217,6 +319,27 @@ class _HostResult:
     out_of_time: bool = False
     silent: list[int] = field(default_factory=list)  # unit ids without an answer
     notes: list[str] = field(default_factory=list)
+    scan_incomplete: bool = False  # the unit scan stopped when its budget ran out
+    scanned: bool = False  # the unit scan ran, also in part
+    other_units: list[int] = field(default_factory=list)  # units without SunSpec
+    scan_silent: int = 0  # scanned units without an answer within the request timeout
+    scan_gateway_answers: int = 0  # scanned units the gateway answered for at once
+    gateway: Optional[FoundDevice] = None  # the host:port is a Modbus gateway
+
+
+@dataclass
+class _UnitScan:
+    """The unit scan of the gateways of one search; ``remaining_s`` is shared by all hosts."""
+
+    units: tuple[int, ...]
+    remaining_s: float
+    gateways: frozenset[str] = frozenset()
+    #: Hosts scanned on one port already: a gateway on two ports is scanned once.
+    scanned_hosts: set[str] = field(default_factory=set)
+
+    def named(self, host: str, port: int) -> bool:
+        """Whether the ``gateways`` hint names the host, or the host on this port."""
+        return host in self.gateways or f"{host}:{port}" in self.gateways
 
 
 def default_interface_ip() -> str:
@@ -251,6 +374,18 @@ def scan_addresses(hints: SunSpecModbusHints) -> list[str]:
     return list(addresses)
 
 
+def _scan_pairs(addresses: Sequence[str], hints: SunSpecModbusHints) -> list[tuple[str, int]]:
+    """The (host, port) pairs to connect to: the addresses on every port, then the gateways."""
+    pairs: dict[tuple[str, int], None] = {
+        (address, port): None for address in addresses for port in hints.ports
+    }
+    for gateway in hints.gateways:
+        host, _, port = gateway.partition(":")
+        for gateway_port in [int(port)] if port else hints.ports:
+            pairs[(host, gateway_port)] = None
+    return list(pairs)
+
+
 def _accepts(host: str, port: int, timeout_s: float) -> bool:
     """Whether the host accepts a TCP connection on the port."""
     try:
@@ -264,6 +399,10 @@ class _OutOfTime(Exception):
     """The time of the estimate is used up."""
 
 
+class _GatewayNoAnswer(OSError):
+    """A gateway answered for its unit: no device answered there (Modbus exception 10 or 11)."""
+
+
 class _Cancelled(Exception):
     """The run was cancelled."""
 
@@ -272,7 +411,8 @@ def _reader(client: ModbusTcpClient, unit: int, deadline: float, run: DiscoveryR
     """``read(address, count)`` of one unit, as ``sunspecmodbus`` expects it.
 
     A read after the run was cancelled raises ``_Cancelled``; one that could end past
-    ``deadline`` (``time.monotonic``) raises ``_OutOfTime``.
+    ``deadline`` (``time.monotonic``) raises ``_OutOfTime``; a gateway exception raises
+    ``_GatewayNoAnswer``.
     """
     kwargs: dict[str, Any] = {UNIT_KWARG: unit}
 
@@ -290,7 +430,9 @@ def _reader(client: ModbusTcpClient, unit: int, deadline: float, run: DiscoveryR
         if response.isError():
             code = int(getattr(response, "exception_code", 0) or 0)
             if code in GATEWAY_NO_ANSWER:  # the device behind a gateway did not answer
-                raise OSError(f"gateway: no answer from unit {unit} (Modbus exception {code})")
+                raise _GatewayNoAnswer(
+                    f"gateway: no answer from unit {unit} (Modbus exception {code})"
+                )
             raise ModbusExceptionAnswer(code)
         return list(response.registers)
 
@@ -336,6 +478,7 @@ class _Seen:
         units: Unit ids the device answered on, in the order asked.
         device: The device, as ``identify`` returned it on the first of them.
         ratings: Its ratings; empty if it tells none or they could not be read.
+        via: The gateway ``host:port`` the device answered behind; None: not behind a gateway.
     """
 
     host: str
@@ -343,6 +486,7 @@ class _Seen:
     units: tuple[int, ...]
     device: SunSpecDevice
     ratings: Ratings
+    via: Optional[str] = None
 
 
 def _controller_matches(
@@ -412,6 +556,8 @@ def _device(seen: _Seen, matches: Sequence[ControllerMatch]) -> FoundDevice:
         facts["rated_power_w"] = f"{ratings.power_w:g}"
     if ratings.capacity_wh is not None:
         facts["rated_capacity_wh"] = f"{ratings.capacity_wh:g}"
+    if seen.via is not None:
+        facts["via"] = seen.via
     return FoundDevice(
         METHOD_ID,
         common.manufacturer or "SunSpec",
@@ -423,6 +569,16 @@ def _device(seen: _Seen, matches: Sequence[ControllerMatch]) -> FoundDevice:
     )
 
 
+def _gateway_device(
+    host: str, port: int, bus_units: Sequence[int], other_units: Sequence[int]
+) -> FoundDevice:
+    """A Modbus gateway: information only, identified by its address."""
+    facts = {"bus_units": ", ".join(str(unit) for unit in bus_units)}
+    if other_units:
+        facts["units_without_sunspec"] = ", ".join(str(unit) for unit in other_units)
+    return FoundDevice(METHOD_ID, "Modbus gateway", address=f"{host}:{port}", facts=facts)
+
+
 class SunSpecModbusDiscovery(DiscoveryMethod):
     """Finds SunSpec devices by an address-range scan over Modbus TCP."""
 
@@ -431,8 +587,8 @@ class SunSpecModbusDiscovery(DiscoveryMethod):
         "Scans the local network for SunSpec devices over Modbus TCP (e.g. inverters, batteries "
         "and meters of many vendors), names them by their SunSpec common model and proposes "
         "inverter and battery devices by their ratings, and the controller where a controller type "
-        "drives the device. Takes a minute or more; the hosts of configured controllers are not "
-        "asked."
+        "drives the device. Scans the units of Modbus gateways. Takes a minute or more; the hosts "
+        "of configured controllers are not asked."
     )
     Hints: ClassVar[type[DiscoveryHints]] = SunSpecModbusHints
     CONTROLLER_TYPES: ClassVar[tuple[str, ...]] = ()
@@ -460,15 +616,16 @@ class SunSpecModbusDiscovery(DiscoveryMethod):
 
     @classmethod
     def estimate_s(cls, hints: DiscoveryHints) -> float:
-        """The connects, ``MAX_PARALLEL_CONNECTS`` at a time, and a reserve for asking hosts."""
+        """The connects, a reserve for asking the hosts and the budget of the unit scans."""
         if not isinstance(hints, SunSpecModbusHints):
             return IDENTIFY_RESERVE_S
         try:
-            count = len(scan_addresses(hints))
+            addresses = scan_addresses(hints)
         except OSError:  # no interface: the scan ends at once
-            count = 0
-        rounds = math.ceil(count * len(hints.ports) / MAX_PARALLEL_CONNECTS)
-        return rounds * hints.connect_timeout_s + IDENTIFY_RESERVE_S
+            addresses = []
+        count = len(_scan_pairs(addresses, hints))
+        rounds = math.ceil(count / MAX_PARALLEL_CONNECTS)
+        return rounds * hints.connect_timeout_s + IDENTIFY_RESERVE_S + hints.rtu_budget_s
 
     def discover(self, hints: DiscoveryHints, run: DiscoveryRun) -> DiscoveryResult:
         """Scan, ask the hosts that accept and report each SunSpec device when identified."""
@@ -480,29 +637,52 @@ class SunSpecModbusDiscovery(DiscoveryMethod):
         try:
             addresses = scan_addresses(hints)
         except OSError as exc:
-            return DiscoveryResult(notes=(str(exc),))
+            if not hints.gateways:
+                return DiscoveryResult(notes=(str(exc),))
+            notes.append(str(exc))
+            addresses = []
         skipped = self._skipped_hosts(hints, notes)
-        targets = [address for address in addresses if address not in skipped]
-        left_out = len(addresses) - len(targets)
+        pairs = _scan_pairs(addresses, hints)
+        targets = list(dict.fromkeys(host for host, _ in pairs if host not in skipped))
+        left_out = len({host for host, _ in pairs}) - len(targets)
         if left_out:
             were = "address was" if left_out == 1 else "addresses were"
             notes.append(
                 f"{left_out} {were} not asked: hosts of configured controllers and excluded ones."
             )
-        accepting = self._scan(targets, hints.ports, hints.connect_timeout_s, run)
+        accepting = self._scan(
+            [pair for pair in pairs if pair[0] not in skipped], hints.connect_timeout_s, run
+        )
         matches = _controller_matches(self.controllers)
+        scan = (
+            _UnitScan(
+                tuple(unit_range(hints.rtu_unit_ids)), hints.rtu_budget_s, frozenset(hints.gateways)
+            )
+            if hints.rtu_budget_s > 0
+            else None
+        )
+        not_scanned: list[str] = []  # host:port whose unit scan the budget cut short
         reported: set[str] = set()  # serials: a device on two ports is one device
+        gateway_of: dict[str, str] = {}  # host: the host:port of its listed gateway entry
         without_sunspec: list[str] = []  # host:port that answered every unit id, no SunSpec
         for index, (host, port) in enumerate(accepting):
             if run.cancelled:
                 break
             run.progress("identification", index, len(accepting))
-            result = self._ask_host(host, port, hints.unit_ids, run, deadline, matches)
+            result = self._ask_host(host, port, hints.unit_ids, run, deadline, matches, scan)
+            if result.scan_incomplete:
+                not_scanned.append(f"{host}:{port}")
+            if result.gateway is not None:  # one gateway entry per host, also on two ports
+                if host not in gateway_of:
+                    gateway_of[host] = f"{host}:{port}"
+                    run.found(result.gateway)
             for device in result.devices:
                 if device.serial is not None:
                     if device.serial in reported:
                         continue
                     reported.add(device.serial)
+                if "via" in device.facts and host in gateway_of:
+                    device = replace(device, facts={**device.facts, "via": gateway_of[host]})
                 run.found(device)
             notes.extend(result.notes)
             if result.out_of_time:
@@ -514,7 +694,25 @@ class SunSpecModbusDiscovery(DiscoveryMethod):
                 break
             if run.cancelled:  # the host was not asked completely
                 break
-            if not result.devices and not result.sunspec and result.silent:
+            if result.scanned and result.scan_silent and result.scan_gateway_answers:
+                # A gateway whose bus answers later than the request timeout: its late answers
+                # delay the next requests, so devices may be missed.
+                notes.append(
+                    f"{host}:{port}: {result.scan_silent} of the scanned units gave no answer "
+                    f"within {REQUEST_TIMEOUT_S:g} s, while the gateway answered for others: a "
+                    "bus that answers slower may hide devices."
+                )
+            if result.scanned:  # every unit id was asked: no advice to try another one
+                if not result.devices and not result.sunspec and result.other_units:
+                    units = ", ".join(str(u) for u in result.other_units)
+                    notes.append(f"{host}:{port}: units {units} answer Modbus TCP without SunSpec.")
+                elif not result.devices and not result.sunspec and not result.scan_incomplete:
+                    # Silent units or gateway exceptions only: nothing on the bus.
+                    notes.append(
+                        f"{host}:{port}: no device answered on the scanned unit ids "
+                        f"{hints.rtu_unit_ids}."
+                    )
+            elif not result.devices and not result.sunspec and result.silent:
                 # Maybe a slow SunSpec unit, or one on another unit id: not without SunSpec.
                 ids = "unit id" if len(result.silent) == 1 else "unit ids"
                 silent = f"{ids} {', '.join(str(u) for u in result.silent)}"
@@ -538,13 +736,20 @@ class SunSpecModbusDiscovery(DiscoveryMethod):
                 f"Modbus TCP without SunSpec on unit ids "
                 f"{', '.join(str(u) for u in hints.unit_ids)}: {', '.join(without_sunspec)}."
             )
+        if not_scanned:
+            notes.append(
+                f"The unit scan budget of {hints.rtu_budget_s:g} s ran out: "
+                f"{', '.join(not_scanned)} {'was' if len(not_scanned) == 1 else 'were'} not "
+                "scanned for all units. Raise rtu_budget_s or narrow rtu_unit_ids."
+            )
         if not run.cancelled:
             run.progress("identification", len(accepting), len(accepting))
         if targets and not accepting and not run.cancelled:
             notes.append(
                 f"No host of the {len(targets)} "
                 f"{'address' if len(targets) == 1 else 'addresses'} accepted Modbus TCP on port "
-                f"{', '.join(str(p) for p in hints.ports)}: enable Modbus TCP on the device, or "
+                f"{', '.join(str(p) for p in dict.fromkeys(p for _, p in pairs))}: enable Modbus "
+                "TCP on the device, or "
                 "give its network."
             )
         return DiscoveryResult(notes=tuple(notes))
@@ -569,12 +774,11 @@ class SunSpecModbusDiscovery(DiscoveryMethod):
 
     @staticmethod
     def _scan(
-        addresses: Sequence[str], ports: Sequence[int], timeout_s: float, run: DiscoveryRun
+        pairs: Sequence[tuple[str, int]], timeout_s: float, run: DiscoveryRun
     ) -> list[tuple[str, int]]:
-        """The (host, port) pairs that accept a TCP connection, in address order."""
+        """The (host, port) pairs that accept a TCP connection, in the given order."""
         if run.cancelled:
             return []
-        pairs = [(address, port) for address in addresses for port in ports]
         total = len(pairs)
         run.progress("address scan", 0, total)
         accepting: set[tuple[str, int]] = set()
@@ -611,12 +815,151 @@ class SunSpecModbusDiscovery(DiscoveryMethod):
         run: DiscoveryRun,
         deadline: float,
         matches: Sequence[ControllerMatch] = (),
+        scan: Optional[_UnitScan] = None,
     ) -> _HostResult:
-        """The SunSpec devices of one host, merged by serial number over the unit ids."""
+        """The SunSpec devices of one host, merged by serial number over the unit ids.
+
+        After the configured unit ids, a host that answers for an absent unit with a gateway
+        exception, or that the ``gateways`` hint names, is scanned for the units of ``scan``.
+        A host with devices of different identities, or a named host whose scan found a device
+        on a unit outside the configured unit ids, is a Modbus gateway.
+        """
         result = _HostResult()
         client = ModbusTcpClient(host, port=port, timeout=REQUEST_TIMEOUT_S, retries=0)
         by_identity: dict[tuple[str, ...], tuple[SunSpecDevice, list[int]]] = {}
         ratings: dict[tuple[str, ...], Ratings] = {}
+        asked: set[int] = set()
+        gateway_answers: set[int] = set()  # units a gateway answered for: no device there
+        other_units: list[int] = []  # units that answered without SunSpec
+
+        def ask(unit: int, configured: bool) -> bool:
+            """Identify the device on a unit; False: stop asking this host."""
+            asked.add(unit)
+            try:
+                device = identify(_reader(client, unit, deadline, run))
+            except _Cancelled:
+                return False
+            except _OutOfTime:
+                result.out_of_time = True
+                return False
+            except ModbusExceptionAnswer:
+                result.answered = True
+                other_units.append(unit)
+                return True
+            except SunSpecError as exc:
+                result.answered = result.sunspec = True
+                result.notes.append(f"{host}:{port}/{unit}: {exc}")
+                return True
+            except _GatewayNoAnswer as exc:
+                logger.debug("Device discovery {}: {}:{}/{}: {}", METHOD_ID, host, port, unit, exc)
+                gateway_answers.add(unit)
+                if configured:
+                    result.silent.append(unit)
+                else:
+                    result.answered = True
+                return True
+            except OSError as exc:  # no answer on this unit
+                logger.debug("Device discovery {}: {}:{}/{}: {}", METHOD_ID, host, port, unit, exc)
+                if configured:
+                    result.silent.append(unit)
+                return True
+            result.answered = True
+            if device is None:
+                other_units.append(unit)
+                return True
+            common = device.common
+            key = (
+                ("serial", common.serial)
+                if common.serial
+                else ("common", common.manufacturer, common.model, common.version)
+            )
+            if key in by_identity:
+                by_identity[key][1].append(unit)
+                return True
+            by_identity[key] = (device, [unit])
+            try:  # the ratings are optional: the device counts without them
+                ratings[key] = read_ratings(_reader(client, unit, deadline, run), device)
+            except _Cancelled:
+                return False
+            except _OutOfTime:
+                result.out_of_time = True
+                return False
+            except OSError as exc:
+                logger.debug(
+                    "Device discovery {}: {}:{}/{}: no ratings: {}",
+                    METHOD_ID,
+                    host,
+                    port,
+                    unit,
+                    exc,
+                )
+            return True
+
+        def present(unit: int) -> Optional[bool]:
+            """Whether a device answers on the unit during the scan; None: stop asking."""
+            try:
+                _reader(client, unit, deadline, run)(40000, 2)
+            except _Cancelled:
+                return None
+            except _OutOfTime:
+                result.out_of_time = True
+                return None
+            except _GatewayNoAnswer:
+                gateway_answers.add(unit)
+                result.answered = True
+                result.scan_gateway_answers += 1
+                return False
+            except ModbusExceptionAnswer:  # a device without SunSpec at 40000, maybe elsewhere
+                return True
+            except OSError:  # silent: no device there
+                result.scan_silent += 1
+                return False
+            return True
+
+        def scan_units(scan: _UnitScan) -> bool:
+            """The unit scan; False: stop asking this host."""
+            if host in scan.scanned_hosts and f"{host}:{port}" not in scan.gateways:
+                return True  # scanned on another port; a port named in the hint is scanned too
+            named = scan.named(host, port)
+            if not named and not gateway_answers and PROBE_UNIT_ID not in asked:
+                asked.add(PROBE_UNIT_ID)
+                if scan.remaining_s < REQUEST_TIMEOUT_S:  # no budget left to find out
+                    result.scan_incomplete = True
+                    return True
+                started = time.monotonic()
+                answer = present(PROBE_UNIT_ID)
+                scan.remaining_s -= time.monotonic() - started
+                if answer is None:
+                    return False
+                if answer:  # a device answers there: ask it like a configured unit
+                    if not ask(PROBE_UNIT_ID, configured=False):
+                        return False
+            if not named and not gateway_answers:
+                return True  # no gateway
+            try:
+                for unit in scan.units:
+                    if unit in asked:
+                        continue
+                    if scan.remaining_s < REQUEST_TIMEOUT_S:
+                        result.scan_incomplete = True
+                        return True
+                    started = time.monotonic()
+                    asked.add(unit)
+                    result.scanned = True
+                    answer = present(unit)
+                    going = answer is not None
+                    if answer:
+                        going = ask(unit, configured=False)
+                    scan.remaining_s -= time.monotonic() - started
+                    if not going:
+                        return False
+                return True
+            finally:
+                # The host's one scan: only on a port that answered. A named port that accepts
+                # TCP but stays silent leaves the scan to the host's other ports.
+                if result.answered or gateway_answers:
+                    scan.scanned_hosts.add(host)
+
         try:
             if time.monotonic() + REQUEST_TIMEOUT_S > deadline:
                 result.out_of_time = True
@@ -627,64 +970,33 @@ class SunSpecModbusDiscovery(DiscoveryMethod):
                     "connection."
                 )
                 return result
+            going = True
             for unit in unit_ids:
-                if run.cancelled:
+                if run.cancelled or not ask(unit, configured=True):
+                    going = False
                     break
-                try:
-                    device = identify(_reader(client, unit, deadline, run))
-                except _Cancelled:
-                    break
-                except _OutOfTime:
-                    result.out_of_time = True
-                    break
-                except ModbusExceptionAnswer:
-                    result.answered = True
-                    continue
-                except SunSpecError as exc:
-                    result.answered = result.sunspec = True
-                    result.notes.append(f"{host}:{port}/{unit}: {exc}")
-                    continue
-                except OSError as exc:  # no answer on this unit
-                    logger.debug(
-                        "Device discovery {}: {}:{}/{}: {}", METHOD_ID, host, port, unit, exc
-                    )
-                    result.silent.append(unit)
-                    continue
-                result.answered = True
-                if device is None:
-                    continue
-                common = device.common
-                key = (
-                    ("serial", common.serial)
-                    if common.serial
-                    else ("common", common.manufacturer, common.model, common.version)
-                )
-                if key in by_identity:
-                    by_identity[key][1].append(unit)
-                    continue
-                by_identity[key] = (device, [unit])
-                try:  # the ratings are optional: the device counts without them
-                    ratings[key] = read_ratings(_reader(client, unit, deadline, run), device)
-                except _Cancelled:
-                    break
-                except _OutOfTime:
-                    result.out_of_time = True
-                    break
-                except OSError as exc:
-                    logger.debug(
-                        "Device discovery {}: {}:{}/{}: no ratings: {}",
-                        METHOD_ID,
-                        host,
-                        port,
-                        unit,
-                        exc,
-                    )
+            if going and scan is not None and not run.cancelled:
+                scan_units(scan)
         finally:
             client.close()
+        result.other_units = sorted(other_units)
+        # A gateway: different identities, or a host named in the hint whose unit scan found a
+        # device on its bus. A device first found on a configured unit id may be the host itself,
+        # e.g. an inverter named for its empty RS485 bus. A named host is not probed: unit 247 is
+        # a bus unit there.
+        own_units = set(unit_ids)
+        bus_device = any(units[0] not in own_units for _, units in by_identity.values())
+        named_gateway = scan is not None and scan.named(host, port) and bus_device
+        via = f"{host}:{port}" if len(by_identity) > 1 or named_gateway else None
         result.devices = [
-            _device(_Seen(host, port, tuple(units), device, ratings.get(key, Ratings())), matches)
+            _device(
+                _Seen(host, port, tuple(units), device, ratings.get(key, Ratings()), via), matches
+            )
             for key, (device, units) in by_identity.items()
         ]
+        if via is not None:
+            bus_units = sorted(unit for _, units in by_identity.values() for unit in units)
+            result.gateway = _gateway_device(host, port, bus_units, sorted(other_units))
         return result
 
 
@@ -716,12 +1028,20 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--unit-id", action="append", type=int, default=[], help="unit id to ask")
     parser.add_argument("--exclude", action="append", default=[], help="address never to ask")
     parser.add_argument("--connect-timeout", type=float, default=0.5, help="seconds per connect")
+    parser.add_argument(
+        "--rtu-unit-ids", default=f"1-{MAX_UNIT_ID}", help="units to scan on a gateway, e.g. 1-16"
+    )
+    parser.add_argument("--rtu-budget", type=float, default=300.0, help="seconds of all unit scans")
+    parser.add_argument("--gateway", action="append", default=[], help="gateway to scan, ip[:port]")
     args = parser.parse_args(argv)
     values: dict[str, Any] = {
         "interface_ip": args.interface_ip,
         "networks": args.network,
         "exclude": args.exclude,
         "connect_timeout_s": args.connect_timeout,
+        "rtu_unit_ids": args.rtu_unit_ids,
+        "rtu_budget_s": args.rtu_budget,
+        "gateways": args.gateway,
     }
     if args.port:
         values["ports"] = args.port

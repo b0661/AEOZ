@@ -81,6 +81,26 @@ without SunSpec. It never asks the host of a configured controller, nor the addr
 type declares (e.g. the Sunny Tripower Smart Energy), and the inverter device by its rated power
 and the battery by its rated capacity, as the device tells them in its SunSpec models.
 
+Devices behind a Modbus gateway (e.g. a meter on the RS485 bus of an inverter) answer on their own
+unit ids. A host that answers one of `unit_ids`, or else unit 247, with a gateway exception (Modbus
+exception 10 or 11), or that you name under `gateways` (address or address:port, also outside the
+networks; together with the networks at most 1024 addresses), is scanned for the unit ids
+`rtu_unit_ids` (a range text, "1-247"), waiting up to 1 s per unit, over the same connection, once
+per host also when it answers on two ports (on the first port that answers) (a port named as
+address:port is scanned in any case). All unit scans of a search share the budget `rtu_budget_s`
+(300 s), part of the estimate; a note names the hosts not scanned completely; 0 turns the unit scan
+off. A host with devices of different identities, or a host named under `gateways` whose scan found
+a device on a unit beyond `unit_ids`, is listed as a Modbus gateway, without proposals; its devices
+show it under `via`. Put the own unit of a named host in `unit_ids` (e.g. 71 for an inverter that
+answers there): over Modbus a device on another unit cannot be told from the host itself. A host
+that answers absent units with an exception at once is scanned within seconds: an SMA Sunny
+Tripower Smart Energy, which answers every absent unit with exception 11, is scanned in about 5 s
+and is no gateway. A unit that stays silent costs 1 s, so a silent gateway takes up to
+`rtu_budget_s`; so does a named port that accepts TCP but never answers. Name the address:port of a
+gateway on a host with a silent port. A gateway that answers for its bus later than 1 s is not
+scanned reliably: its late answers delay the next requests, and a note says so; if it does not
+answer unit 247 within 1 s, it is only scanned when you name it under `gateways`.
+
 The same is available through the REST API: `GET /v1/control/discovery/methods`,
 `POST /v1/control/discovery/estimate`, the discovery job with `POST`, `GET` and `DELETE
 /v1/control/discovery/job`, and the results with `GET` and `DELETE

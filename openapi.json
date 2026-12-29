@@ -1639,7 +1639,7 @@
           "control"
         ],
         "summary": "Post Discovery",
-        "description": "Look for devices with one discovery method and propose settings for their controllers.\n\nBlocks for at most the ``duration_s`` of the hints. Nothing is written to a device or to the\nconfiguration; proposals of devices that are already configured name the controller in\n``configured_as``.\n\nRaises:\n    EOSProblem: 404 for an unknown method, 422 for invalid hints, 409 while a device discovery of\n        the same method runs, 503 if the method cannot run here (e.g. no socket).",
+        "description": "Look for devices with one discovery method and propose settings for their configuration.\n\nBlocks for at most the ``duration_s`` of the hints. Nothing is written to a device or to the\nconfiguration; proposals of devices that are already configured name the entry in\n``configured_as``.\n\nRaises:\n    EOSProblem: 404 for an unknown method, 422 for invalid hints, 409 while a device discovery of\n        the same method runs, 503 if the method cannot run here (e.g. no socket).",
         "operationId": "post_discovery_v1_control_discovery__method_id__post",
         "parameters": [
           {
@@ -5079,6 +5079,28 @@
             "description": "Last explicitly stored capacity estimate; does not override the effective nominal capacity.",
             "diagnostics": "omit"
           },
+          "discovered_as": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discovered As",
+            "description": "Identities of the device as device discovery methods found it: the method id, a slash and the device's identity, e.g. 'sma:speedwire/serial:3015000000'. Set when the device was added from 'Find devices' in AEOZdash, so that the discovery shows it as configured. Not used for planning.",
+            "examples": [
+              null,
+              [
+                "sma:speedwire/serial:3015000000"
+              ]
+            ],
+            "diagnostics": "omit"
+          },
           "battery_profile": {
             "type": "string",
             "minLength": 1,
@@ -5654,6 +5676,28 @@
               }
             ],
             "description": "Last explicitly stored capacity estimate; does not override the effective nominal capacity.",
+            "diagnostics": "omit"
+          },
+          "discovered_as": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discovered As",
+            "description": "Identities of the device as device discovery methods found it: the method id, a slash and the device's identity, e.g. 'sma:speedwire/serial:3015000000'. Set when the device was added from 'Find devices' in AEOZdash, so that the discovery shows it as configured. Not used for planning.",
+            "examples": [
+              null,
+              [
+                "sma:speedwire/serial:3015000000"
+              ]
+            ],
             "diagnostics": "omit"
           },
           "battery_profile": {
@@ -8860,6 +8904,14 @@
             "title": "Controller Types",
             "description": "Controller types the method may propose settings for."
           },
+          "device_sections": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Device Sections",
+            "description": "Device sections the method may propose settings for, e.g. 'devices.batteries'."
+          },
           "hints_schema": {
             "additionalProperties": true,
             "type": "object",
@@ -10780,6 +10832,12 @@
             ],
             "title": "Address",
             "description": "Network address, if any."
+          },
+          "identity": {
+            "type": "string",
+            "title": "Identity",
+            "description": "Identity of the device for its method, e.g. 'sma:speedwire/serial:3015000000', else by its address; a battery or inverter device added from it keeps it in 'discovered_as'.",
+            "default": ""
           },
           "proposals": {
             "items": {
@@ -17551,6 +17609,28 @@
               "OHMRAKEL42"
             ]
           },
+          "discovered_as": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discovered As",
+            "description": "Identities of the device as device discovery methods found it: the method id, a slash and the device's identity, e.g. 'sma:speedwire/serial:3015000000'. Set when the device was added from 'Find devices' in AEOZdash, so that the discovery shows it as configured. Not used for planning.",
+            "examples": [
+              null,
+              [
+                "sma:speedwire/serial:3015000000"
+              ]
+            ],
+            "diagnostics": "omit"
+          },
           "battery_id": {
             "anyOf": [
               {
@@ -17919,6 +17999,28 @@
               "GENETIC",
               "OHMRAKEL42"
             ]
+          },
+          "discovered_as": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discovered As",
+            "description": "Identities of the device as device discovery methods found it: the method id, a slash and the device's identity, e.g. 'sma:speedwire/serial:3015000000'. Set when the device was added from 'Find devices' in AEOZdash, so that the discovery shows it as configured. Not used for planning.",
+            "examples": [
+              null,
+              [
+                "sma:speedwire/serial:3015000000"
+              ]
+            ],
+            "diagnostics": "omit"
           },
           "battery_id": {
             "anyOf": [
@@ -23772,6 +23874,12 @@
             "title": "Address",
             "description": "Network address, if any."
           },
+          "identity": {
+            "type": "string",
+            "title": "Identity",
+            "description": "Identity of the device for its method, e.g. 'sma:speedwire/serial:3015000000', else by its address; a battery or inverter device added from it keeps it in 'discovered_as'.",
+            "default": ""
+          },
           "proposals": {
             "items": {
               "$ref": "#/components/schemas/SettingsProposalView"
@@ -24677,16 +24785,29 @@
       },
       "SettingsProposalView": {
         "properties": {
-          "controller_type": {
+          "config_key": {
             "type": "string",
+            "title": "Config Key",
+            "description": "Configuration list the proposal is for: 'adapter.control.controllers' or a device section, e.g. 'devices.batteries'.",
+            "default": "adapter.control.controllers"
+          },
+          "controller_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Controller Type",
-            "description": "Controller type, e.g. 'sma:energy-meter'."
+            "description": "Controller type, e.g. 'sma:energy-meter'; null for a device section."
           },
           "settings": {
             "additionalProperties": true,
             "type": "object",
             "title": "Settings",
-            "description": "Settings of that controller type the discovery filled in; partial."
+            "description": "Settings the discovery filled in; partial, also in nested settings."
           },
           "configured_as": {
             "anyOf": [
@@ -24698,16 +24819,15 @@
               }
             ],
             "title": "Configured As",
-            "description": "Device id of the configured controller that is this device, if any."
+            "description": "Device id of the configured entry that is this device, if any."
           }
         },
         "type": "object",
         "required": [
-          "controller_type",
           "settings"
         ],
         "title": "SettingsProposalView",
-        "description": "Settings of one controller type proposed for a found device."
+        "description": "Settings proposed for a found device, for one configuration list."
       },
       "SmaEnergyMeterSettings-Input": {
         "properties": {

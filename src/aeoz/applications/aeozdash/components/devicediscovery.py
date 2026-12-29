@@ -217,7 +217,12 @@ def _found_device(
     ]
     facts = [f"{key}: {value}" for key, value in (device.get("facts") or {}).items()]
     proposals = []
-    for number, proposal in enumerate(device.get("proposals") or []):
+    controller_proposals = [
+        proposal
+        for proposal in device.get("proposals") or []
+        if proposal.get("config_key", CONTROLLERS_KEY) == CONTROLLERS_KEY
+    ]
+    for number, proposal in enumerate(controller_proposals):
         controller_type = str(proposal.get("controller_type", ""))
         header = P(Span(controller_type, cls="font-medium"), " ", json.dumps(proposal["settings"]))
         if proposal.get("configured_as"):

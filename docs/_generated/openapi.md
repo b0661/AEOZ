@@ -836,10 +836,10 @@ Post Discovery
 <!-- pyml disable line-length -->
 ```python
 """
-Look for devices with one discovery method and propose settings for their controllers.
+Look for devices with one discovery method and propose settings for their configuration.
 
 Blocks for at most the ``duration_s`` of the hints. Nothing is written to a device or to the
-configuration; proposals of devices that are already configured name the controller in
+configuration; proposals of devices that are already configured name the entry in
 ``configured_as``.
 
 Raises:

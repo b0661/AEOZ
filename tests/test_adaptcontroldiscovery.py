@@ -26,7 +26,10 @@ from aeoz.adapter.controllers.controldiscovery import (
     run_discovery,
 )
 from aeoz.adapter.controllers.sma.smaenergymeter import SmaEnergyMeterSettings
+from aeoz.adapter.controllers.sma.smastpe import SmaStpeSettings
 from aeoz.core.pydantic import ConfigDict, Field, PydanticBaseModel, computed_field
+from aeoz.devices.settings.batterysettings import BatteriesCommonSettings
+from aeoz.devices.settings.invertersettings import InverterCommonSettings
 from aeoz.utils.datetimeutil import to_datetime
 
 METER = "sma:energy-meter"
@@ -239,6 +242,100 @@ class TestRunDiscovery:
         assert fake.seen_hints == []
 
 
+def battery(**settings: Any) -> SettingsProposal:
+    return SettingsProposal(None, settings, config_key="devices.batteries")
+
+
+class HybridMethod(FakeMethod):
+    """Proposes a controller, a battery and an inverter device for one hybrid inverter."""
+
+    CONTROLLER_TYPES: ClassVar[tuple[str, ...]] = (METER, INVERTER)
+    DEVICE_SECTIONS: ClassVar[tuple[str, ...]] = ("devices.batteries", "devices.inverters")
+
+
+class TestDeviceProposals:
+    HYBRID = FoundDevice(
+        "fake:protocol",
+        "SMA",
+        address="192.168.1.6",
+        proposals=(
+            SettingsProposal(INVERTER, {"host": "192.168.1.6"}, ("host",)),
+            battery(
+                profile_adjustment={"nominal_capacity_wh": "10000", "max_charge_power_w": 5000}
+            ),
+            SettingsProposal(
+                None, {"inverter_profile": "stp10.0-3se-40"}, config_key="devices.inverters"
+            ),
+            battery(profile_adjustment={"nominal_capacity_wh": 0}),  # violates gt=0
+            battery(profile_adjustment={"capacity": 1}),  # no nested setting
+            battery(device_id="battery9"),  # the identity is the user's
+            SettingsProposal(METER, {}, config_key="devices.batteries"),  # no controller type here
+            SettingsProposal(None, {}, config_key="devices.home_appliances"),  # not allowed
+        ),
+    )
+    STPE = SmaStpeSettings(
+        controller_type="sma:sunny-tripower-smart-energy",
+        host="192.168.1.6",
+        battery_id="battery1",
+        grid_power_key="meter1:grid_power_w",
+    )
+
+    def run(self, configured_devices: Optional[dict[str, dict[str, Any]]]) -> FoundDevice:
+        HybridMethod.found = (self.HYBRID,)
+        (device,) = run_discovery(
+            HybridMethod.METHOD_ID,
+            {},
+            methods={HybridMethod.METHOD_ID: HybridMethod},
+            settings_classes=controller_settings_classes(),
+            configured={"inverter1": self.STPE},
+            configured_devices=configured_devices,
+        ).devices
+        return device
+
+    def test_checked_and_configured_through_the_controller(self) -> None:
+        """Nested settings are checked key by key; battery and inverter match via battery_id."""
+        devices: dict[str, dict[str, Any]] = {
+            "devices.batteries": {"battery1": BatteriesCommonSettings(device_id="battery1")},
+            "devices.inverters": {
+                "inv0": InverterCommonSettings(device_id="inv0"),
+                "inv1": InverterCommonSettings(device_id="inv1", battery_id="battery1"),
+            },
+        }
+        device = self.run(devices)
+        assert [(p.config_key, p.configured_as) for p in device.proposals] == [
+            ("adapter.control.controllers", "inverter1"),
+            ("devices.batteries", "battery1"),
+            ("devices.inverters", "inv1"),
+        ]
+        assert device.proposals[1].settings == {
+            "profile_adjustment": {"nominal_capacity_wh": 10000, "max_charge_power_w": 5000}
+        }
+        # The controller's battery is not configured: neither is the device's battery.
+        assert [p.configured_as for p in self.run(None).proposals] == ["inverter1", None, None]
+
+    def test_configured_by_discovered_as_without_a_controller(self) -> None:
+        """A battery and inverter added from this found device match by their discovered_as."""
+        identity = ["other:method/serial:1", "fake:protocol/address:192.168.1.6"]
+        devices: dict[str, dict[str, Any]] = {
+            "devices.batteries": {
+                "bat": BatteriesCommonSettings(device_id="bat", discovered_as=identity)
+            },
+            "devices.inverters": {
+                "inv": InverterCommonSettings(device_id="inv", discovered_as=identity[1:])
+            },
+        }
+        HybridMethod.found = (self.HYBRID,)
+        (device,) = run_discovery(
+            HybridMethod.METHOD_ID,
+            {},
+            methods={HybridMethod.METHOD_ID: HybridMethod},
+            settings_classes=controller_settings_classes(),
+            configured={},
+            configured_devices=devices,
+        ).devices
+        assert [p.configured_as for p in device.proposals] == [None, "bat", "inv"]
+
+
 class TestDiscoveryRegistry:
     def test_checks_the_methods(self) -> None:
         """Ids are unique and proposed controller types are registered."""
@@ -248,6 +345,12 @@ class TestDiscoveryRegistry:
             discovery_registry([FakeMethod, FakeMethod], [METER])
         with pytest.raises(ValueError, match="unknown controller types"):
             discovery_registry([FakeMethod], [INVERTER])
+
+        class HeatMethod(FakeMethod):
+            DEVICE_SECTIONS: ClassVar[tuple[str, ...]] = ("devices.heat_sources",)
+
+        with pytest.raises(ValueError, match="unknown device sections"):
+            discovery_registry([HeatMethod], [METER])
 
         class NoDefault(FakeHints):
             host: str
@@ -408,6 +511,11 @@ class TestDiscoveryReports:
             {"facts": []},
             {"proposals": [{"controller_type": "x", "settings": {}, "match_keys": "serial"}]},
             {"proposals": [{"controller_type": "x", "settings": []}]},
+            {
+                "proposals": [
+                    {"config_key": "devices.batteries", "controller_type": "x", "settings": {}}
+                ]
+            },
             {"last_seen": None},  # would read as now
             {"proposals": {}},
             {"vendor": None},
@@ -427,6 +535,22 @@ class TestDiscoveryReports:
         path.write_text(json.dumps(data), encoding="utf-8")
         assert reports.load("fake:protocol") is None
         reports.merge("fake:protocol", {}, DiscoveryResult(), self.T2)  # a search still works
+
+    def test_device_proposals_and_files_written_before(self, tmp_path: Path) -> None:
+        """Device proposals keep their section; a proposal without one is a controller's."""
+        reports = sw_reports(tmp_path)
+        device = replace(self.found("1", "a"), proposals=(meter(1), battery(min_soc_percentage=5)))
+        reports.merge("fake:protocol", {}, DiscoveryResult(devices=(device,)), self.T1)
+        path = reports.path("fake:protocol")
+        data = json.loads(path.read_text(encoding="utf-8"))
+        del data["devices"][0]["proposals"][0]["config_key"]
+        path.write_text(json.dumps(data), encoding="utf-8")
+        report = reports.load("fake:protocol")
+        assert report is not None
+        assert [(p.config_key, p.controller_type) for p in report.devices[0].proposals] == [
+            ("adapter.control.controllers", METER),
+            ("devices.batteries", None),
+        ]
 
     def test_method_ids_never_share_a_file(self, tmp_path: Path) -> None:
         reports = sw_reports(tmp_path)

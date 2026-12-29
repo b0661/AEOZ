@@ -58,6 +58,7 @@ from aeoz.adapter.controllers.controldiscovery import (
     InvalidHints,
     UnknownDiscoveryMethod,
     device_identity,
+    discovery_identity,
     hints_data,
     mark_configured,
     run_discovery,
@@ -185,6 +186,10 @@ class DiscoveryMethodView(PydanticBaseModel):
     controller_types: list[str] = Field(
         description="Controller types the method may propose settings for."
     )
+    device_sections: list[str] = Field(
+        default_factory=list,
+        description="Device sections the method may propose settings for, e.g. 'devices.batteries'.",
+    )
     hints_schema: dict[str, Any] = Field(description="JSON schema of the hints of the method.")
     default_hints: dict[str, Any] = Field(
         description="Hints a discovery starts from, e.g. to pre-fill a form."
@@ -192,15 +197,25 @@ class DiscoveryMethodView(PydanticBaseModel):
 
 
 class SettingsProposalView(PydanticBaseModel):
-    """Settings of one controller type proposed for a found device."""
+    """Settings proposed for a found device, for one configuration list."""
 
-    controller_type: str = Field(description="Controller type, e.g. 'sma:energy-meter'.")
+    config_key: str = Field(
+        default="adapter.control.controllers",
+        description=(
+            "Configuration list the proposal is for: 'adapter.control.controllers' or a device "
+            "section, e.g. 'devices.batteries'."
+        ),
+    )
+    controller_type: Optional[str] = Field(
+        default=None,
+        description="Controller type, e.g. 'sma:energy-meter'; null for a device section.",
+    )
     settings: dict[str, Any] = Field(
-        description="Settings of that controller type the discovery filled in; partial."
+        description="Settings the discovery filled in; partial, also in nested settings."
     )
     configured_as: Optional[str] = Field(
         default=None,
-        description="Device id of the configured controller that is this device, if any.",
+        description="Device id of the configured entry that is this device, if any.",
     )
 
 
@@ -212,6 +227,14 @@ class FoundDeviceView(PydanticBaseModel):
     product: Optional[str] = Field(default=None, description="Product name, if known.")
     serial: Optional[str] = Field(default=None, description="Serial number, if known.")
     address: Optional[str] = Field(default=None, description="Network address, if any.")
+    identity: str = Field(
+        default="",
+        description=(
+            "Identity of the device for its method, e.g. 'sma:speedwire/serial:3015000000', "
+            "else by its address; a battery or inverter device added from it keeps it in "
+            "'discovered_as'."
+        ),
+    )
     proposals: list[SettingsProposalView] = Field(
         default_factory=list,
         description="Settings proposals; empty: the device is listed for information only.",
@@ -292,9 +315,11 @@ def _device_fields(device: FoundDevice) -> dict[str, Any]:
         "product": _text(device.product),
         "serial": _text(device.serial),
         "address": _text(device.address),
+        "identity": discovery_identity(device),
         "proposals": [
             SettingsProposalView(
-                controller_type=str(proposal.controller_type),
+                config_key=proposal.config_key,
+                controller_type=_text(proposal.controller_type),
                 settings={str(key): json_safe(value) for key, value in proposal.settings.items()},
                 configured_as=proposal.configured_as,
             )
@@ -313,7 +338,9 @@ def discovery_result_view(result: DiscoveryResult) -> DiscoveryResultView:
 
 
 def discovery_report_view(
-    report: DiscoveryReport, configured: dict[str, ControllerBaseSettings]
+    report: DiscoveryReport,
+    configured: dict[str, ControllerBaseSettings],
+    configured_devices: Optional[dict[str, dict[str, Any]]] = None,
 ) -> DiscoveryReportView:
     """View of a discovery report, with ``configured_as`` from the configuration now."""
     return DiscoveryReportView(
@@ -325,7 +352,7 @@ def discovery_report_view(
             ReportedDeviceView(
                 **_device_fields(device), last_seen=report.last_seen[device_identity(device)]
             )
-            for device in mark_configured(report.devices, configured)
+            for device in mark_configured(report.devices, configured, configured_devices)
         ],
     )
 
@@ -351,6 +378,15 @@ def _adapter() -> ControlAdapter:
 
 def _configured(adapter: ControlAdapter) -> dict[str, ControllerBaseSettings]:
     return dict(adapter.config.adapter.control.controllers)
+
+
+def _configured_devices(adapter: ControlAdapter) -> dict[str, dict[str, Any]]:
+    """Configured devices of the sections discovery proposes for, by section and device id."""
+    devices = adapter.config.devices
+    return {
+        "devices.batteries": dict(devices.batteries or {}),
+        "devices.inverters": dict(devices.inverters or {}),
+    }
 
 
 def _settings_of(adapter: ControlAdapter, device_id: str) -> ControllerBaseSettings:
@@ -584,6 +620,7 @@ async def get_discovery_methods() -> list[DiscoveryMethodView]:
             method_id=method_id,
             description=method.DESCRIPTION,
             controller_types=list(method.CONTROLLER_TYPES),
+            device_sections=list(method.DEVICE_SECTIONS),
             hints_schema=method.Hints.model_json_schema(),
             default_hints=hints_data(method.default_hints(configured)),
         )
@@ -605,10 +642,10 @@ async def post_discovery(
         ),
     ] = None,
 ) -> DiscoveryResultView:
-    """Look for devices with one discovery method and propose settings for their controllers.
+    """Look for devices with one discovery method and propose settings for their configuration.
 
     Blocks for at most the ``duration_s`` of the hints. Nothing is written to a device or to the
-    configuration; proposals of devices that are already configured name the controller in
+    configuration; proposals of devices that are already configured name the entry in
     ``configured_as``.
 
     Raises:
@@ -623,6 +660,7 @@ async def post_discovery(
             methods=discovery_methods(),
             settings_classes=controller_settings_classes(),
             configured=_configured(_adapter()),
+            configured_devices=_configured_devices(_adapter()),
         )
     except UnknownDiscoveryMethod as exc:
         raise EOSProblem(
@@ -670,7 +708,7 @@ async def get_discovery_report(method_id: DiscoveryMethodPath) -> DiscoveryRepor
             title="No device discovery report",
             detail=f"Discovery method '{method_id}' has no report yet.",
         )
-    return discovery_report_view(report, _configured(adapter))
+    return discovery_report_view(report, _configured(adapter), _configured_devices(adapter))
 
 
 @router.delete("/discovery/{method_id}/report", status_code=204)

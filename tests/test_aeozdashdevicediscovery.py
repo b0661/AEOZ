@@ -138,7 +138,13 @@ class TestHintsFromForm:
 
 class TestDeviceDiscoveryCard:
     def test_search_form_report_and_manual_add(self) -> None:
-        aeoz = client(discovery_report=REPORT)
+        aeoz = client(
+            discovery_report=REPORT,
+            controller_types=[
+                {"controller_type": "sma:energy-meter", "validated_with": "Energy Meter 2.0"},
+                {"controller_type": "sma:sunny-tripower-smart-energy", "validated_with": None},
+            ],
+        )
         page = render(
             dd.DeviceDiscoveryCard(aeoz, "/wizard", taken({"meter1", "inverter1"}, {"battery1"}))
         )
@@ -173,12 +179,19 @@ class TestDeviceDiscoveryCard:
         assert names == {"setting_0_grid_power_key"}  # battery_id: the device's own battery
         assert attribute(inverter, "input[name=discovered_as]") == "sma:speedwire/serial:3015000000"
         assert "AEOZ cannot add this device." in page.text
+        # Not validated on a real device: the STP SE controller, not the meter.
+        assert len(inverter.select(".aeozdash-not-validated")) == 1
+        assert found[0].select_one(".aeozdash-not-validated") is None
 
         manual = page.select("form")[-1]
         assert [o["value"] for o in manual.select("select[name=controller_type] option")] == [
             "sma:energy-meter",
             "sma:sunny-tripower-smart-energy",
             "byd:battery-box-premium",
+        ]
+        assert [o.text for o in manual.select("select[name=controller_type] option")][:2] == [
+            "sma:energy-meter",
+            "sma:sunny-tripower-smart-energy (not validated)",
         ]
         enabled = [f for f in manual.select("fieldset") if not f.has_attr("disabled")]
         assert [f["data-controller-type"] for f in enabled] == ["sma:energy-meter"]

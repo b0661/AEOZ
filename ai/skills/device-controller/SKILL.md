@@ -49,8 +49,9 @@ Each step is done when its result exists and the hard rules it touches hold.
    `Settings: ClassVar[type[<Settings>]]`, `DEVICE_DESCRIPTION`, `PROVIDED_DATA_KEYS`,
    `DIAGNOSTIC_SERIES` and, if the automatic graphs do not fit, `DIAGNOSTIC_GRAPHS`.
    `DEVICE_DESCRIPTION` names the vendor, the product, the vendor's product page and picture
-   URL (a PNG, JPEG, GIF or WebP on the vendor's site, ADR 0018) and the device page; AEOZdash
-   shows it through the AEOZ application API (`/v1/control/types`).
+   URL (a PNG, JPEG, GIF or WebP on the vendor's site, ADR 0018), the device page, and in
+   `validated_with` the real device (model, firmware) the controller was checked on, None while
+   it is not validated; AEOZdash shows it through the AEOZ application API (`/v1/control/types`).
    `_create_control_thread()` builds the thread with `self._thread_kwargs()`. A controlling
    controller overrides `_emplan_to_commands()` when the plan needs more than the base mapping.
 5. **Registration**: add the settings class to the `ControllerSettings` union in
@@ -63,7 +64,13 @@ Each step is done when its result exists and the hard rules it touches hold.
    the control method of every mode, fallbacks included, from one function, and test every row
    of the mode table with and without each detected device requirement. When `_connect()` reads
    a new register, the fake device serves it with the value of a normal device; otherwise every
-   other test silently runs the fallback. Follow the `testing` skill.
+   other test silently runs the fallback. Follow the `testing` skill. Then check the controller
+   on a real device: when the developer has none, a read-only collector script in
+   `.scratch/<branch>/` that the user runs, reading only the registers or packets in question and
+   printing no serial numbers. A controlling type is validated only when its writes were checked
+   on the device too, e.g. with its diagnostics tool. Set `validated_with` from the result.
+   Without a check it stays None: the device page warns, and AEOZdash marks the type "not
+   validated".
 7. **Discovery**: when the protocol can find the device, extend the discovery method of the
    protocol (e.g. `sma:speedwire` in `sma/smaspeedwirediscovery.py`) or add one: a
    `DiscoveryMethod` (`controllers/controldiscovery.py`, ADR 0030) next to the protocol code,

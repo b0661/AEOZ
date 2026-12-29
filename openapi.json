@@ -7857,6 +7857,18 @@
             ],
             "title": "Doc Url",
             "description": "Device page in the published documentation."
+          },
+          "validated_with": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Validated With",
+            "description": "The real device the controller was checked on (model, firmware); None: not validated on a real device."
           }
         },
         "type": "object",

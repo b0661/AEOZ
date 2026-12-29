@@ -395,6 +395,7 @@ class TestDevice:
         assert f'href="{base}/doc"' in html
         assert f'href="{base}/product"' in html
         assert "Device documentation" in html
+        assert f'hx-get="{base}/validation"' in html  # the "not validated" badge, loaded later
         # a missing picture shows its alt text instead, still linking the product page
         assert "this.nextElementSibling.hidden=false" in html
 
@@ -446,6 +447,11 @@ class TestDevice:
         response = client.get(f"{base}/product", follow_redirects=False)
         assert response.headers["location"] == "https://product.example/x"
         assert client.get(f"{base}/other", follow_redirects=False).status_code == 404
+        # The badge only for a type not validated on a real device.
+        monkeypatch.setattr(page, "unvalidated_controller_types", lambda aeoz: {"sma:energy-meter"})
+        assert "not validated" in client.get(f"{base}/validation").text
+        monkeypatch.setattr(page, "unvalidated_controller_types", lambda aeoz: set())
+        assert client.get(f"{base}/validation").text == "<span></span>"
 
         monkeypatch.setattr(page, "device_picture", lambda aeoz, t: None)
         monkeypatch.setattr(page, "device_link_url", lambda aeoz, t, link: None)

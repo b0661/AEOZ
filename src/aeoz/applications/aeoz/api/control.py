@@ -176,6 +176,13 @@ class ControllerTypeView(PydanticBaseModel):
     doc_url: Optional[str] = Field(
         default=None, description="Device page in the published documentation."
     )
+    validated_with: Optional[str] = Field(
+        default=None,
+        description=(
+            "The real device the controller was checked on (model, firmware); None: not "
+            "validated on a real device."
+        ),
+    )
 
 
 class DiscoveryMethodView(PydanticBaseModel):
@@ -558,6 +565,7 @@ async def get_controller_types() -> list[ControllerTypeView]:
                 product_url=device.product_url,
                 image_url=device.image_url,
                 doc_url=device.doc_url,
+                validated_with=device.validated_with,
             )
         )
     return views

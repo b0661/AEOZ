@@ -1705,6 +1705,7 @@ class SmaStpe(ControllerBase):
             "csm_SMA-Sunny-Tripower-Smart-Energy-Hero-2560_832a60c6cf.png"
         ),
         doc_page="eos/adapter/control/smastpe",
+        validated_with="Sunny Tripower 10.0 SE, firmware 4.08.39.R",
     )
     PROVIDED_DATA_KEYS: ClassVar[tuple[str, ...]] = INVERTER_KEYS
     # Event fields of the control thread that are collected as series for graphs.

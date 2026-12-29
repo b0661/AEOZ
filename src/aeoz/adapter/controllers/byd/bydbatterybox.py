@@ -1266,6 +1266,9 @@ class BydBatteryBox(ControllerBase):
         product_url="https://www.bydbatterybox.com/",
         image_url="https://www.bydbatterybox.com/wp-content/uploads/2020/01/HV_small_yellow.jpg.png",
         doc_page="eos/adapter/control/bydbatterybox",
+        validated_with=(
+            "Battery-Box Premium HVS, 2 towers of 4 modules, BMU firmware 3.26/3.27, BMS firmware 3.32"
+        ),
     )
     PROVIDED_DATA_KEYS: ClassVar[tuple[str, ...]] = PROVIDED_KEYS
     DIAGNOSTIC_SERIES: ClassVar[SeriesSpec] = BYD_DIAGNOSTIC_SERIES

@@ -228,6 +228,7 @@ class SmaEnergyMeter(ControllerBase):
             "csm_SMA-Energy-Meter-2-2560_ece9d0d632.png"
         ),
         doc_page="eos/adapter/control/smaenergymeter",
+        validated_with="SMA Energy Meter 2.0, firmware 2.2.5.R",
     )
     PROVIDED_DATA_KEYS: ClassVar[tuple[str, ...]] = GRID_KEYS
 

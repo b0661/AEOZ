@@ -157,6 +157,8 @@ def DeviceType(types_path: str, device_type: str, size: Literal["large", "small"
     AEOZdash serves them below ``types_path``: ``<types_path>/<type>/image`` relays the picture
     cached by the AEOZ application, ``<types_path>/<type>/product`` redirects to the vendor
     product page, which the picture links, and ``<types_path>/<type>/doc`` to the device page.
+    ``<types_path>/<type>/validation`` answers a "not validated" badge for a device type that was
+    not validated on a real device, else nothing; it is loaded after the page.
     The picture sits in a box of fixed size, so pictures of any shape take the same room. A
     picture that is not available is replaced by its alt text, still linking the product page.
 
@@ -191,7 +193,21 @@ def DeviceType(types_path: str, device_type: str, size: Literal["large", "small"
             cls="uk-link text-xs underline",
             **new_tab,
         ),
+        Div(hx_get=f"{base}/validation", hx_trigger="load", hx_swap="outerHTML"),
         cls=f"aeozdash-device aeozdash-device-{size}",
+    )
+
+
+def NotValidatedBadge(device_type: str) -> Div:
+    """Warning that a device type was not validated on a real device."""
+    return Div(
+        Badge("triangle-alert", tr("not validated"), "warn"),
+        title=tr(
+            "{device_type} was not validated on a real device: check its readings and what it "
+            "does on the device page.",
+            device_type=device_type,
+        ),
+        cls="aeozdash-not-validated",
     )
 
 

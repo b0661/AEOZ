@@ -57,7 +57,12 @@ from aeoz.applications.aeozdash.components.html import (
     Span,
     TextArea,
 )
-from aeoz.applications.aeozdash.components.widgets import Error, Info, Success
+from aeoz.applications.aeozdash.components.widgets import (
+    Error,
+    Info,
+    NotValidatedBadge,
+    Success,
+)
 from aeoz.applications.aeozdash.translation import tr
 from aeoz.utils.datetimeutil import to_datetime
 
@@ -197,6 +202,19 @@ def _search_form(method: dict[str, Any], values: dict[str, Any], action_path: st
     )
 
 
+def unvalidated_controller_types(aeoz: AeozClient) -> set[str]:
+    """The controller types not validated on a real device; none if the types are unavailable."""
+    try:
+        types = aeoz.controller_types()
+    except AeozClientError:
+        return set()
+    return {
+        str(view.get("controller_type"))
+        for view in types
+        if isinstance(view, dict) and not view.get("validated_with")
+    }
+
+
 def _kind(proposal: Mapping[str, Any]) -> str:
     """Controller type of a controller proposal, else its configuration list."""
     config_key = str(proposal.get("config_key") or CONTROLLERS_KEY)
@@ -216,8 +234,12 @@ def _found_device(
     taken: dict[str, set[str]],
     models: Mapping[str, Any],
     action_path: str,
+    unvalidated: frozenset[str] = frozenset(),
 ) -> FT:
-    """One found device with its proposals and "Add this device"; suggested ids go into ``taken``."""
+    """One found device with its proposals and "Add this device"; suggested ids go into ``taken``.
+
+    A proposal of a controller type in ``unvalidated`` carries a "not validated" badge.
+    """
     name = " ".join(str(part) for part in (device.get("vendor"), device.get("product")) if part)
     details = [
         f"{label}: {device[key]}"
@@ -239,6 +261,8 @@ def _found_device(
     for number, proposal in enumerate(proposals):
         kind = _kind(proposal)
         header = P(Span(kind, cls="font-medium"), " ", json.dumps(proposal.get("settings") or {}))
+        if kind in unvalidated:
+            header = Div(header, NotValidatedBadge(kind), cls="flex flex-wrap items-center gap-2")
         if proposal.get("configured_as"):
             parts.append(
                 Div(
@@ -311,8 +335,16 @@ def _found_device(
     )
 
 
-def _manual_form(taken: set[str], models: dict[str, Any], action_path: str) -> FT:
-    """Form that adds a device the discovery did not find, by controller type."""
+def _manual_form(
+    taken: set[str],
+    models: dict[str, Any],
+    action_path: str,
+    unvalidated: frozenset[str] = frozenset(),
+) -> FT:
+    """Form that adds a device the discovery did not find, by controller type.
+
+    A controller type in ``unvalidated`` is marked "not validated" in the selection.
+    """
     groups = []
     for index, (controller_type, model) in enumerate(models.items()):
         _defaults, required = item_model_defaults(model)
@@ -345,7 +377,13 @@ def _manual_form(taken: set[str], models: dict[str, Any], action_path: str) -> F
         P(tr("Add a device that was not found")),
         Select(
             *[
-                Option(controller_type, value=controller_type, selected=index == 0)
+                Option(
+                    tr("{type} (not validated)", type=controller_type)
+                    if controller_type in unvalidated
+                    else controller_type,
+                    value=controller_type,
+                    selected=index == 0,
+                )
                 for index, controller_type in enumerate(models)
             ],
             name="controller_type",
@@ -387,6 +425,7 @@ def _report(
     suggested: dict[str, set[str]],
     models: Mapping[str, Any],
     action_path: str,
+    unvalidated: frozenset[str] = frozenset(),
 ) -> tuple[Optional[dict[str, Any]], list[Any]]:
     """The report of a method and its parts for the card: age, clear button, notes, devices."""
     try:
@@ -411,7 +450,7 @@ def _report(
     ]
     parts.extend(Info(note) for note in report.get("notes") or [])
     for index, device in enumerate(report.get("devices") or []):
-        parts.append(_found_device(device, index, suggested, models, action_path))
+        parts.append(_found_device(device, index, suggested, models, action_path, unvalidated))
     return report, parts
 
 
@@ -441,6 +480,7 @@ def DeviceDiscoveryCard(
     """
     controllers = controller_models()
     models = {**controllers, **section_models()}
+    unvalidated = frozenset(unvalidated_controller_types(aeoz))
     try:
         methods = aeoz.discovery_methods()
     except AeozClientError as exc:
@@ -451,7 +491,7 @@ def DeviceDiscoveryCard(
     method_parts: list[Any] = []
     for method in methods:
         method_id = str(method.get("method_id", ""))
-        report, report_parts = _report(aeoz, method_id, suggested, models, action_path)
+        report, report_parts = _report(aeoz, method_id, suggested, models, action_path, unvalidated)
         if posted is not None and posted[0] == method_id:
             shown = posted[1]
         elif report is not None and report.get("hints"):
@@ -470,7 +510,7 @@ def DeviceDiscoveryCard(
         ),
         status,
         *method_parts,
-        _manual_form(suggested[CONTROLLERS_KEY], controllers, action_path),
+        _manual_form(suggested[CONTROLLERS_KEY], controllers, action_path, unvalidated),
         header=H3(tr("Find devices")),
         id="wizard-device-discovery",
     )

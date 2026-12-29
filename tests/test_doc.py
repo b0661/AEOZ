@@ -315,3 +315,26 @@ def test_config_md_current(config_eos, set_other_timezone):
                 f"Expected {tested_path} to equal {expected_path}.\n"
                 + f"If ok: `make gen-docs` or `cp {tested_path} {expected_path}`\n"
             )
+
+
+def test_documented_commands_name_runnable_modules():
+    """Every ``python -m aeoz...`` in the documentation names a module that can be run.
+
+    Removing a module's ``main()`` otherwise leaves the documented command dead.
+    """
+    pattern = re.compile(r"python -m (aeoz(?:\.\w+)+)(?![\w.<])")  # not a <placeholder>
+    pages = [DIR_PROJECT_ROOT / "README.md", *DIR_PROJECT_ROOT.glob("docs/**/*.md")]
+    pages += [*DIR_PROJECT_ROOT.glob("src/**/*.md"), *DIR_PROJECT_ROOT.glob("ai/skills/**/*.md")]
+    dead: set[str] = set()
+    for page in pages:
+        if "_generated" in page.parts:
+            continue
+        for module in pattern.findall(page.read_text(encoding="utf-8")):
+            path = DIR_PROJECT_ROOT / "src" / Path(*module.split("."))
+            if (path / "__main__.py").is_file():
+                continue
+            source = path.with_suffix(".py")
+            text = source.read_text(encoding="utf-8") if source.is_file() else ""
+            if not re.search(r"""^if __name__ == ["']__main__["']:""", text, re.MULTILINE):
+                dead.add(f"{page.relative_to(DIR_PROJECT_ROOT)}: {module}")
+    assert sorted(dead) == []

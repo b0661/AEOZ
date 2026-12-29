@@ -65,6 +65,7 @@
                    "device_id": "bat0",
                    "capacity_estimation": null,
                    "capacity_estimate": null,
+                   "discovered_as": null,
                    "battery_profile": "generic-lfp",
                    "profile_adjustment": {
                        "nominal_capacity_wh": 8000,
@@ -136,6 +137,7 @@
                    "device_id": "ev0",
                    "capacity_estimation": null,
                    "capacity_estimate": null,
+                   "discovered_as": null,
                    "battery_profile": "generic-ev",
                    "profile_adjustment": {
                        "nominal_capacity_wh": 60000,

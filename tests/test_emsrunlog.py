@@ -425,7 +425,7 @@ class TestRunEnvironment:
 _PRIVATE_LOOKING = re.compile(
     r"(^|_)(host|port|url|path|subpath|file|ip|serial|user|latitude|longitude|locale|timezone"
     r"|region|zone|site|entity|ids?|name|label|alias|source|userhorizon|absences|json|sha256"
-    r"|assumptions|address|mac)($|_|s$)"
+    r"|assumptions|address|mac|discovered)($|_|s$)"
 )
 
 # Settings with a private-looking name that the snapshot keeps, and why.
@@ -513,6 +513,12 @@ _PRIVATE_VALUES = {
             "grid_power_key": "meter1:grid_net_w",
         },
     },
+    "devices/batteries": {
+        "battery1": {"device_id": "battery1", "discovered_as": ["sma:speedwire/serial:3015000000"]}
+    },
+    "devices/inverters": {
+        "inv1": {"device_id": "inv1", "discovered_as": ["sma:speedwire/address:192.0.2.80"]}
+    },
     "elecprice/tibber/home_id": "home-private-4711",
     "elecprice/tibber/access_token": "token-private-0815",
     "pvforecast/solcast/site_id": "site-private-2468",
@@ -588,6 +594,9 @@ class TestConfigSnapshot:
         assert "serial" not in controllers["meter1"]
         assert "host" not in controllers["inverter1"]
         assert controllers["inverter1"]["battery_id"] == "battery1"
+        battery = snapshot["devices"]["batteries"]["battery1"]
+        assert "discovered_as" not in battery and battery["device_id"] == "battery1"
+        assert "discovered_as" not in snapshot["devices"]["inverters"]["inv1"]
         plane = snapshot["pvforecast"]["planes"][0]
         assert "name" not in plane and "userhorizon" not in plane
         assert "peakpower" in plane

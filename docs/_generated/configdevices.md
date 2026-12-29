@@ -39,6 +39,7 @@ config path from ``self.device_id`` without needing an external index.
                    "device_id": "bat0",
                    "capacity_estimation": null,
                    "capacity_estimate": null,
+                   "discovered_as": null,
                    "battery_profile": "generic-lfp",
                    "profile_adjustment": {
                        "nominal_capacity_wh": 8000,
@@ -110,6 +111,7 @@ config path from ``self.device_id`` without needing an external index.
                    "device_id": "ev0",
                    "capacity_estimation": null,
                    "capacity_estimate": null,
+                   "discovered_as": null,
                    "battery_profile": "generic-ev",
                    "profile_adjustment": {
                        "nominal_capacity_wh": 60000,
@@ -222,6 +224,7 @@ config path from ``self.device_id`` without needing an external index.
                    "device_id": "bat0",
                    "capacity_estimation": null,
                    "capacity_estimate": null,
+                   "discovered_as": null,
                    "battery_profile": "generic-lfp",
                    "profile_adjustment": {
                        "nominal_capacity_wh": 8000,
@@ -321,6 +324,7 @@ config path from ``self.device_id`` without needing an external index.
                    "device_id": "ev0",
                    "capacity_estimation": null,
                    "capacity_estimate": null,
+                   "discovered_as": null,
                    "battery_profile": "generic-ev",
                    "profile_adjustment": {
                        "nominal_capacity_wh": 60000,
@@ -553,6 +557,7 @@ port.
 | battery_min_soc_factor | `float` | `rw` | `0.0` | Minimum allowed state of charge as a fraction of battery_capacity_wh. Must be < battery_max_soc_factor. Default 0.0. |
 | dc_to_ac_efficiency_reference_load_fraction | `float` | `rw` | `0.06` | Load fraction of the effective maximum power (0–1) at which the DC→AC efficiency curve is evaluated to value stored battery energy without a specific conversion (remaining energy at the end of the horizon, AC charge break-even). Should represent the typical load served by the battery, e.g. the night-time base load. Default 0.06. |
 | device_id | `str` | `rw` | `required` | ID of device |
+| discovered_as | `Optional[list[str]]` | `rw` | `None` | Identities of the device as device discovery methods found it: the method id, a slash and the device's identity, e.g. 'sma:speedwire/serial:3015000000'. Set when the device was added from 'Find devices' in AEOZdash, so that the discovery shows it as configured. Not used for planning. |
 | effective_ac_to_dc_efficiency | `Optional[float]` | `ro` | `N/A` | AC→DC efficiency at the AC charge power limit. |
 | effective_dc_to_ac_efficiency | `Optional[float]` | `ro` | `N/A` | DC→AC efficiency at the reference load fraction. |
 | effective_max_ac_charge_power_w | `Optional[float]` | `ro` | `N/A` | AC charge power limit [W] at the reference temperature; 0 disables AC charging. |
@@ -594,6 +599,7 @@ port.
                        "ac_charge_limits_total_charge": null
                    },
                    "dc_to_ac_efficiency_reference_load_fraction": 0.06,
+                   "discovered_as": null,
                    "battery_id": null,
                    "off_state_power_consumption_w": 5.0,
                    "on_state_power_consumption_w": 10.0,
@@ -642,6 +648,7 @@ port.
                        "ac_charge_limits_total_charge": null
                    },
                    "dc_to_ac_efficiency_reference_load_fraction": 0.06,
+                   "discovered_as": null,
                    "battery_id": null,
                    "off_state_power_consumption_w": 5.0,
                    "on_state_power_consumption_w": 10.0,
@@ -1244,6 +1251,7 @@ Used for both stationary batteries and EV battery packs.
 | charge_start_datetime | `Optional[pydantic_extra_types.pendulum_dt.DateTime]` | `rw` | `None` | Earliest absolute moment from which the electric vehicle may charge (electric vehicles only; ignored for stationary batteries), e.g. the expected plug-in time of a vehicle that is not connected yet. A slot that begins before this moment is not used for charging; a moment already reached is no limit. 'min_soc_deadline_datetime' only sets when the target has to be reached. If the deadline is not after this moment, the target applies at the end of the optimization horizon, with a warning. A date time without timezone is read as local time of the configured location ('general.timezone'). None means the vehicle can charge from the start of the optimization. |
 | device_id | `str` | `rw` | `required` | ID of device |
 | discharge_rates | `Optional[list[float]]` | `rw` | `required` | Discharge ceilings the optimizer may choose per time step, as factor of the maximum discharge power ]0.00 ... 1.00]. The battery then covers at most this share of the maximum power of the load that is left, never more than the load. An empty list or [1.0] allows plain on/off discharging. None uses the default levels 0.1 ... 1.0. Stationary batteries only. |
+| discovered_as | `Optional[list[str]]` | `rw` | `None` | Identities of the device as device discovery methods found it: the method id, a slash and the device's identity, e.g. 'sma:speedwire/serial:3015000000'. Set when the device was added from 'Find devices' in AEOZdash, so that the discovery shows it as configured. Not used for planning. |
 | effective_charging_efficiency | `Optional[float]` | `ro` | `N/A` | Charging efficiency [0.01 ... 1.00] at the maximum charge power. |
 | effective_discharging_efficiency | `Optional[float]` | `ro` | `N/A` | Discharging efficiency [0.01 ... 1.00] at the maximum discharge power. |
 | effective_full_charge_detect_percentage | `int` | `ro` | `N/A` | Measured SoC from which the battery counts as fully charged [%]. |
@@ -1298,6 +1306,7 @@ Used for both stationary batteries and EV battery packs.
                    "device_id": "battery1",
                    "capacity_estimation": null,
                    "capacity_estimate": null,
+                   "discovered_as": null,
                    "battery_profile": "generic-lfp",
                    "profile_adjustment": {
                        "nominal_capacity_wh": 8000,
@@ -1375,6 +1384,7 @@ Used for both stationary batteries and EV battery packs.
                    "device_id": "battery1",
                    "capacity_estimation": null,
                    "capacity_estimate": null,
+                   "discovered_as": null,
                    "battery_profile": "generic-lfp",
                    "profile_adjustment": {
                        "nominal_capacity_wh": 8000,

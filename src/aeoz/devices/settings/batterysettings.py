@@ -298,6 +298,22 @@ class BatteriesCommonSettings(DevicesBaseSettings):
         json_schema_extra={"diagnostics": "omit"},
     )
 
+    discovered_as: Optional[list[str]] = Field(
+        default=None,
+        json_schema_extra={
+            "description": (
+                "Identities of the device as device discovery methods found it: the method "
+                "id, a slash and the device's identity, e.g. "
+                "'sma:speedwire/serial:3015000000'. Set when the device was added from 'Find "
+                "devices' in AEOZdash, so that the discovery shows it as configured. Not used "
+                "for planning."
+            ),
+            "examples": [None, ["sma:speedwire/serial:3015000000"]],
+            # Serial numbers and addresses identify the installation.
+            "diagnostics": "omit",
+        },
+    )
+
     battery_profile: str = Field(
         default=BATTERY_DEFAULT_PROFILE,
         min_length=1,

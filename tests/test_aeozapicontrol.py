@@ -292,6 +292,7 @@ class FakeDiscovery(DiscoveryMethod):
     METHOD_ID: ClassVar[str] = "fake:protocol"
     DESCRIPTION: ClassVar[str] = "Fake discovery."
     CONTROLLER_TYPES: ClassVar[tuple[str, ...]] = ("sma:energy-meter",)
+    DEVICE_SECTIONS: ClassVar[tuple[str, ...]] = ("devices.batteries",)
     error: ClassVar[Exception | None] = None
 
     def discover(self, hints: DiscoveryHints) -> DiscoveryResult:
@@ -301,6 +302,12 @@ class FakeDiscovery(DiscoveryMethod):
         proposals = tuple(
             SettingsProposal("sma:energy-meter", {"serial": serial}, ("serial",))
             for serial in (1900123456, 1900999999)
+        ) + (
+            SettingsProposal(
+                None,
+                {"profile_adjustment": {"nominal_capacity_wh": 10000}},
+                config_key="devices.batteries",
+            ),
         )
         device = FoundDevice(
             self.METHOD_ID,
@@ -323,6 +330,7 @@ class TestDiscovery:
         (method,) = client.get("/v1/control/discovery/methods").json()
         assert method["method_id"] == "fake:protocol"
         assert method["controller_types"] == ["sma:energy-meter"]
+        assert method["device_sections"] == ["devices.batteries"]
         assert "duration_s" in method["hints_schema"]["properties"]
         assert method["default_hints"] == {"duration_s": 3.0}
 
@@ -330,15 +338,25 @@ class TestDiscovery:
         response = client.post("/v1/control/discovery/fake:protocol", json={"duration_s": 1})
         assert response.status_code == 200
         (device,) = response.json()["devices"]
-        assert [(p["settings"], p["configured_as"]) for p in device["proposals"]] == [
-            ({"serial": 1900123456}, "meter1"),
-            ({"serial": 1900999999}, None),
+        assert [
+            (p["config_key"], p["controller_type"], p["settings"], p["configured_as"])
+            for p in device["proposals"]
+        ] == [
+            ("adapter.control.controllers", "sma:energy-meter", {"serial": 1900123456}, "meter1"),
+            ("adapter.control.controllers", "sma:energy-meter", {"serial": 1900999999}, None),
+            (
+                "devices.batteries",
+                None,
+                {"profile_adjustment": {"nominal_capacity_wh": 10000}},
+                None,
+            ),
         ]
         assert response.json()["notes"] == ["note"]
-        assert (device["serial"], device["address"], device["facts"]) == (
+        assert (device["serial"], device["address"], device["facts"], device["identity"]) == (
             "1900123456",
             "192.168.178.5",
             {"susy_id": "349"},
+            "fake:protocol/serial:1900123456",
         )
 
     @pytest.mark.parametrize(
@@ -382,10 +400,10 @@ class TestDiscovery:
         assert client.post("/v1/control/discovery/fake:protocol", json={}).status_code == 200
 
         report = client.get(url).json()
-        assert [len(d["proposals"]) for d in report["devices"]] == [2]
+        assert [len(d["proposals"]) for d in report["devices"]] == [3]
         assert report["devices"][0]["last_seen"] == report["time"]
         configured = [p["configured_as"] for p in report["devices"][0]["proposals"]]
-        assert configured == ["meter1", None]
+        assert configured == ["meter1", None, None]
         config_eos.merge_settings_from_dict(
             {
                 "adapter": {
@@ -398,7 +416,7 @@ class TestDiscovery:
             }
         )
         configured = [p["configured_as"] for p in client.get(url).json()["devices"][0]["proposals"]]
-        assert configured == ["meter1", "meter2"]
+        assert configured == ["meter1", "meter2", None]  # meters have no battery
 
         assert client.delete(url).status_code == 204
         assert client.get(url).status_code == 404

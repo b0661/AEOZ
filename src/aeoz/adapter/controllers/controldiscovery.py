@@ -1,17 +1,19 @@
-"""Device discovery: find devices on the network and propose settings for their controllers.
+"""Device discovery: find devices on the network and propose settings for their configuration.
 
 A discovery method speaks one protocol, e.g. ``sma:speedwire``. It looks for devices for a bounded
 time, guided by discovery hints, and reports every found device with zero or more settings
 proposals: a controller type and the settings of that controller it can fill in, e.g.
-``{"serial": 1900123456}`` for an ``sma:energy-meter``. A device without a proposal is listed for
-information only.
+``{"serial": 1900123456}`` for an ``sma:energy-meter``, or the settings of the device in a device
+section, e.g. the rated capacity of a battery for ``devices.batteries``. A device without a
+proposal is listed for information only.
 
 Discovery only proposes. It never writes to a device, never changes the configuration and never
 stops a running controller; the user adds a proposal through the configuration (ADR 0030).
 
 ``run_discovery`` runs one method: it completes the hints with the method's defaults, allows one
 run per method at a time, checks every proposal against the settings class of its controller type
-and marks the proposals that match an already configured controller.
+or device section and marks the proposals that match the configuration: a controller by its match
+keys, a battery and an inverter device through the controller of the same found device.
 """
 
 import json
@@ -37,10 +39,22 @@ from aeoz.core.pydantic import (
     TypeAdapter,
     ValidationError,
 )
+from aeoz.devices.settings.batterysettings import BatteriesCommonSettings
+from aeoz.devices.settings.invertersettings import InverterCommonSettings
 from aeoz.utils.datetimeutil import DateTime, to_datetime
 
 #: Longest time in seconds a discovery may run: the REST call waits for it.
 MAX_DURATION_S = 10.0
+
+#: Configuration key of the controllers, the target of a proposal with a controller type.
+CONTROLLERS_KEY = "adapter.control.controllers"
+#: Device sections a discovery method may propose settings for, with their settings classes.
+DEVICE_SECTIONS: Mapping[str, type[PydanticBaseModel]] = MappingProxyType(
+    {
+        "devices.batteries": BatteriesCommonSettings,
+        "devices.inverters": InverterCommonSettings,
+    }
+)
 
 
 class DiscoveryUnavailable(RuntimeError):
@@ -74,22 +88,29 @@ class InvalidHints(ValueError):
 
 @dataclass(frozen=True)
 class SettingsProposal:
-    """Settings of one controller type that a discovery method can fill in for a found device.
+    """Settings that a discovery method can fill in for a found device, for one configuration list.
 
     Attributes:
-        controller_type: Controller type, e.g. ``"sma:energy-meter"``.
-        settings: Settings of that controller type, without ``controller_type``. Partial: never
-            the keys that link controllers to each other, such as ``grid_power_key``.
+        controller_type: Controller type, e.g. ``"sma:energy-meter"``, for a proposal of a
+            controller; None for a device section.
+        settings: Settings of that controller type or device, without ``controller_type`` and
+            ``device_id``. Partial: never the keys that link entries to each other, such as
+            ``grid_power_key`` or ``battery_id``. Nested settings, e.g. ``profile_adjustment``,
+            are partial too.
         match_keys: Keys of ``settings`` that identify the device, e.g. ``("serial",)``. A
-            configured controller of the same type with equal values is the same device.
-        configured_as: Device id of the configured controller that matches; set by
-            ``run_discovery``, never by the method.
+            configured controller of the same type with equal values is the same device. Device
+            sections have none: they match through the controller (``mark_configured``).
+        configured_as: Device id of the configured entry that matches; set by ``run_discovery``,
+            never by the method.
+        config_key: Configuration list the proposal is for: ``CONTROLLERS_KEY`` or a key of
+            ``DEVICE_SECTIONS``.
     """
 
-    controller_type: str
+    controller_type: Optional[str]
     settings: Mapping[str, Any]
     match_keys: tuple[str, ...] = ()
     configured_as: Optional[str] = None
+    config_key: str = CONTROLLERS_KEY
 
 
 @dataclass(frozen=True)
@@ -163,8 +184,9 @@ class DiscoveryMethod(ABC):
 
     - Report each device once: merge the answers by the identifying value (e.g. the serial,
       else the address); the first answer wins, further addresses go into ``facts``.
-    - Propose no settings that link controllers to each other (e.g. ``grid_power_key``,
-      ``battery_id``); the settings check only knows the fields of the settings class.
+    - Propose no settings that link entries to each other (e.g. ``grid_power_key``,
+      ``battery_id``); the settings check only knows the fields of the settings class. AEOZdash
+      links the proposals of one found device when the user adds them together.
     - Return within ``duration_s`` plus a short margin (e.g. socket timeouts), and catch the
       timeouts of an empty search: ``OSError`` means the method cannot run here.
 
@@ -173,12 +195,14 @@ class DiscoveryMethod(ABC):
         DESCRIPTION: One sentence for the user: what the method looks for and how.
         Hints: Hints model of the method.
         CONTROLLER_TYPES: Controller types the method may propose.
+        DEVICE_SECTIONS: Device sections (keys of ``DEVICE_SECTIONS``) the method may propose.
     """
 
     METHOD_ID: ClassVar[str]
     DESCRIPTION: ClassVar[str]
     Hints: ClassVar[type[DiscoveryHints]] = DiscoveryHints
     CONTROLLER_TYPES: ClassVar[tuple[str, ...]] = ()
+    DEVICE_SECTIONS: ClassVar[tuple[str, ...]] = ()
 
     @classmethod
     def default_hints(cls, configured: Mapping[str, ControllerBaseSettings]) -> DiscoveryHints:
@@ -221,8 +245,8 @@ def discovery_registry(
         The methods keyed by ``METHOD_ID``.
 
     Raises:
-        ValueError: If two methods share an id, a method names an unknown controller type, its
-            ``Hints`` is no ``DiscoveryHints`` or a hint has no default.
+        ValueError: If two methods share an id, a method names an unknown controller type or
+            device section, its ``Hints`` is no ``DiscoveryHints`` or a hint has no default.
     """
     known_types = set(controller_types)
     registry: dict[str, type[DiscoveryMethod]] = {}
@@ -233,6 +257,11 @@ def discovery_registry(
         if unknown:
             raise ValueError(
                 f"Discovery method {method.METHOD_ID!r} names unknown controller types {unknown}."
+            )
+        unknown = sorted(set(method.DEVICE_SECTIONS) - set(DEVICE_SECTIONS))
+        if unknown:
+            raise ValueError(
+                f"Discovery method {method.METHOD_ID!r} names unknown device sections {unknown}."
             )
         if not (isinstance(method.Hints, type) and issubclass(method.Hints, DiscoveryHints)):
             raise ValueError(
@@ -257,22 +286,37 @@ def hints_data(hints: DiscoveryHints) -> dict[str, Any]:
     return hints.model_dump(mode="json", by_alias=True, include_computed_fields=False)
 
 
-def _checked_settings(
-    proposal: SettingsProposal, settings_class: type[ControllerBaseSettings]
+#: Keys a proposal never sets: the entry's identity, given by the configuration list and the user.
+_IDENTITY_KEYS = frozenset({"controller_type", "device_id"})
+
+
+def _nested_model(annotation: Any) -> Optional[type[PydanticBaseModel]]:
+    """The model of a field that holds nested settings (also when optional), else None."""
+    candidates = getattr(annotation, "__args__", None) or (annotation,)
+    models = [c for c in candidates if isinstance(c, type) and issubclass(c, PydanticBaseModel)]
+    others = [c for c in candidates if c is not type(None) and c not in models]
+    return models[0] if len(models) == 1 and not others else None
+
+
+def _checked_fields(
+    settings: Mapping[str, Any], model: type[PydanticBaseModel], path: str = ""
 ) -> dict[str, Any]:
-    """Return the settings of a proposal validated field by field.
+    """Settings validated field by field, nested settings key by key; partial at every level.
 
     Raises:
-        ValueError: If a key is no field of the settings class, a match key is missing or a value
-            does not fit its field (type and constraints; model validators are not run, a
-            proposal is partial).
+        ValueError: If a key is no field of the model or a value does not fit its field (type and
+            constraints; model validators are not run, a proposal is partial).
     """
-    fields = settings_class.model_fields
     checked: dict[str, Any] = {}
-    for key, value in proposal.settings.items():
-        field_info = fields.get(key)
-        if field_info is None or key == "controller_type":
-            raise ValueError(f"{key!r} is no setting of {proposal.controller_type!r}")
+    for key, value in settings.items():
+        name = f"{path}{key}"
+        field_info = model.model_fields.get(key)
+        if field_info is None or (not path and key in _IDENTITY_KEYS):
+            raise ValueError(f"{name!r} is no setting")
+        nested = _nested_model(field_info.annotation)
+        if nested is not None and isinstance(value, Mapping):
+            checked[key] = _checked_fields(value, nested, f"{name}.")
+            continue
         annotation: Any = field_info.annotation
         if field_info.metadata:  # constraints such as gt=0
             annotation = Annotated[(annotation, *field_info.metadata)]
@@ -280,7 +324,20 @@ def _checked_settings(
         try:
             checked[key] = adapter.validate_python(value)
         except ValidationError as exc:
-            raise ValueError(f"{key!r}: {exc.errors()[0]['msg']}") from exc
+            raise ValueError(f"{name!r}: {exc.errors()[0]['msg']}") from exc
+    return checked
+
+
+def _checked_settings(
+    proposal: SettingsProposal, settings_class: type[PydanticBaseModel]
+) -> dict[str, Any]:
+    """Return the settings of a proposal validated field by field.
+
+    Raises:
+        ValueError: If a key is no field of the settings class, a match key is missing or a value
+            does not fit its field.
+    """
+    checked = _checked_fields(proposal.settings, settings_class)
     missing = [key for key in proposal.match_keys if key not in checked]
     if missing:
         raise ValueError(f"match keys {missing} are not in the settings")
@@ -291,7 +348,7 @@ def _configured_as(
     proposal: SettingsProposal, configured: Mapping[str, ControllerBaseSettings]
 ) -> Optional[str]:
     """Device id of the first configured controller that is the proposed device, if any."""
-    if not proposal.match_keys:
+    if proposal.config_key != CONTROLLERS_KEY or not proposal.match_keys:
         return None
     for device_id in sorted(configured):
         settings = configured[device_id]
@@ -304,33 +361,107 @@ def _configured_as(
     return None
 
 
+def _marked(
+    device: FoundDevice,
+    configured: Mapping[str, ControllerBaseSettings],
+    configured_devices: Mapping[str, Mapping[str, Any]],
+) -> FoundDevice:
+    """The device with ``configured_as`` of each proposal set from the configuration.
+
+    A controller matches by its match keys. A battery or inverter device matches the configured
+    device of its section whose ``discovered_as`` holds the identity of the found device
+    (``discovery_identity``); else, through the controller: the battery is the configured battery
+    that the configured controller of the found device names in ``battery_id``, the inverter the
+    configured inverter device with that ``battery_id``.
+    """
+    identity = discovery_identity(device)
+    proposals = [
+        replace(proposal, configured_as=_configured_as(proposal, configured))
+        for proposal in device.proposals
+    ]
+    batteries = configured_devices.get("devices.batteries", {})
+    inverters = configured_devices.get("devices.inverters", {})
+
+    def discovered(section: Mapping[str, Any]) -> Optional[str]:
+        return next(
+            (
+                i
+                for i in sorted(section)
+                if identity in (getattr(section[i], "discovered_as", None) or ())
+            ),
+            None,
+        )
+
+    battery_id = discovered(batteries)
+    if battery_id is None:
+        for proposal in proposals:
+            linked = getattr(configured.get(proposal.configured_as or ""), "battery_id", None)
+            if isinstance(linked, str) and linked in batteries:
+                battery_id = linked
+                break
+    inverter_id = discovered(inverters)
+    if inverter_id is None and battery_id is not None:
+        inverter_id = next(
+            (
+                i
+                for i in sorted(inverters)
+                if getattr(inverters[i], "battery_id", None) == battery_id
+            ),
+            None,
+        )
+    linked_ids = {"devices.batteries": battery_id, "devices.inverters": inverter_id}
+    return replace(
+        device,
+        proposals=tuple(
+            replace(p, configured_as=linked_ids[p.config_key]) if p.config_key in linked_ids else p
+            for p in proposals
+        ),
+    )
+
+
+def _proposal_class(
+    proposal: SettingsProposal,
+    method: type[DiscoveryMethod],
+    settings_classes: Mapping[str, type[ControllerBaseSettings]],
+) -> type[PydanticBaseModel]:
+    """The settings class a proposal is checked against; ValueError if the method may not make it."""
+    if proposal.config_key == CONTROLLERS_KEY:
+        settings_class = settings_classes.get(proposal.controller_type or "")
+        if proposal.controller_type not in method.CONTROLLER_TYPES or settings_class is None:
+            raise ValueError(f"{method.METHOD_ID!r} may not propose this controller type")
+        return settings_class
+    if proposal.config_key not in method.DEVICE_SECTIONS or proposal.controller_type is not None:
+        raise ValueError(f"{method.METHOD_ID!r} may not propose for {proposal.config_key!r}")
+    return DEVICE_SECTIONS[proposal.config_key]
+
+
 def _checked_device(
     device: FoundDevice,
     method: type[DiscoveryMethod],
     settings_classes: Mapping[str, type[ControllerBaseSettings]],
     configured: Mapping[str, ControllerBaseSettings],
+    configured_devices: Mapping[str, Mapping[str, Any]],
 ) -> FoundDevice:
-    """The device with its valid proposals, each marked with the controller it is configured as."""
+    """The device with its valid proposals, each marked with the entry it is configured as."""
     proposals: list[SettingsProposal] = []
     for proposal in device.proposals:
-        settings_class = settings_classes.get(proposal.controller_type)
         try:
-            if proposal.controller_type not in method.CONTROLLER_TYPES or settings_class is None:
-                raise ValueError(f"{method.METHOD_ID!r} may not propose this controller type")
+            settings_class = _proposal_class(proposal, method, settings_classes)
             checked = replace(
                 proposal, settings=MappingProxyType(_checked_settings(proposal, settings_class))
             )
         except ValueError as exc:
             logger.warning(
-                "Device discovery {}: proposal of {} for {} dropped: {}",
+                "Device discovery {}: proposal for {} {} of {} dropped: {}",
                 method.METHOD_ID,
-                proposal.controller_type,
+                proposal.config_key,
+                proposal.controller_type or "",
                 device.address or device.serial or device.vendor,
                 exc,
             )
             continue
-        proposals.append(replace(checked, configured_as=_configured_as(checked, configured)))
-    return replace(device, proposals=tuple(proposals))
+        proposals.append(checked)
+    return _marked(replace(device, proposals=tuple(proposals)), configured, configured_devices)
 
 
 _run_locks: dict[str, threading.Lock] = {}
@@ -349,6 +480,7 @@ def run_discovery(
     methods: Mapping[str, type[DiscoveryMethod]],
     settings_classes: Mapping[str, type[ControllerBaseSettings]],
     configured: Mapping[str, ControllerBaseSettings],
+    configured_devices: Optional[Mapping[str, Mapping[str, Any]]] = None,
 ) -> DiscoveryResult:
     """Run one discovery method and check what it proposes; blocks while it runs.
 
@@ -358,10 +490,12 @@ def run_discovery(
         methods: Registered discovery methods by id.
         settings_classes: Settings class of each registered controller type.
         configured: Configured controller settings by device id.
+        configured_devices: Configured devices by device section and device id, e.g.
+            ``{"devices.batteries": {"battery1": ...}}``; None: no devices are configured.
 
     Returns:
         The found devices with their valid proposals, each marked with the configured
-        controller it matches (``configured_as``), and the notes of the method.
+        entry it matches (``configured_as``), and the notes of the method.
 
     Raises:
         UnknownDiscoveryMethod: If no method has this id.
@@ -416,7 +550,8 @@ def run_discovery(
         lock.release()
 
     devices = tuple(
-        _checked_device(device, method, settings_classes, configured) for device in result.devices
+        _checked_device(device, method, settings_classes, configured, configured_devices or {})
+        for device in result.devices
     )
     logger.info(
         "Device discovery {} with {}: {} devices in {:.1f} s",
@@ -449,20 +584,27 @@ def device_identity(device: FoundDevice) -> str:
     return f"address:{device.address or device.vendor}"  # str() of an address object
 
 
+def discovery_identity(device: FoundDevice) -> str:
+    """Identity of a found device across methods: ``<method_id>/<device_identity>``.
+
+    A battery or inverter device added from a found device keeps it in ``discovered_as``.
+    """
+    return f"{device.method_id}/{device_identity(device)}"
+
+
 def mark_configured(
-    devices: tuple[FoundDevice, ...], configured: Mapping[str, ControllerBaseSettings]
+    devices: tuple[FoundDevice, ...],
+    configured: Mapping[str, ControllerBaseSettings],
+    configured_devices: Optional[Mapping[str, Mapping[str, Any]]] = None,
 ) -> tuple[FoundDevice, ...]:
-    """The devices with ``configured_as`` of each proposal set from the configuration as it is now."""
-    return tuple(
-        replace(
-            device,
-            proposals=tuple(
-                replace(proposal, configured_as=_configured_as(proposal, configured))
-                for proposal in device.proposals
-            ),
-        )
-        for device in devices
-    )
+    """The devices with ``configured_as`` of each proposal set from the configuration as it is now.
+
+    Args:
+        devices: Found devices, e.g. of a report.
+        configured: Configured controller settings by device id.
+        configured_devices: Configured devices by device section and device id; None: none.
+    """
+    return tuple(_marked(device, configured, configured_devices or {}) for device in devices)
 
 
 @dataclass(frozen=True)
@@ -660,6 +802,7 @@ def _report_to_json(report: DiscoveryReport) -> dict[str, Any]:
                 "last_seen": report.last_seen[device_identity(device)].isoformat(),
                 "proposals": [
                     {
+                        "config_key": proposal.config_key,
                         "controller_type": proposal.controller_type,
                         "settings": json_safe(dict(proposal.settings)),
                         "match_keys": list(proposal.match_keys),
@@ -707,6 +850,20 @@ def _mapping(value: Any) -> dict[str, Any]:
     return value
 
 
+def _proposal_from_json(data: dict[str, Any]) -> SettingsProposal:
+    """A proposal of a report file; one without ``config_key`` (written before) is a controller's."""
+    config_key = _required_text(data.get("config_key", CONTROLLERS_KEY))
+    controller_type = _text(data.get("controller_type"))
+    if (config_key == CONTROLLERS_KEY) != (controller_type is not None):
+        raise ValueError(f"controller type {controller_type!r} does not fit {config_key!r}")
+    return SettingsProposal(
+        controller_type=controller_type,
+        settings=MappingProxyType(_mapping(data["settings"])),
+        match_keys=_strings(data.get("match_keys", [])),
+        config_key=config_key,
+    )
+
+
 def _report_from_json(data: Any) -> DiscoveryReport:
     """The report a file holds; TypeError, KeyError or ValueError if it is not one."""
     data = _mapping(data)
@@ -724,12 +881,7 @@ def _report_from_json(data: Any) -> DiscoveryReport:
             serial=_text(item.get("serial")),
             address=_text(item.get("address")),
             proposals=tuple(
-                SettingsProposal(
-                    controller_type=_required_text(p["controller_type"]),
-                    settings=MappingProxyType(_mapping(p["settings"])),
-                    match_keys=_strings(p.get("match_keys", [])),
-                )
-                for p in map(_mapping, item.get("proposals", []))
+                _proposal_from_json(p) for p in map(_mapping, item.get("proposals", []))
             ),
             facts=MappingProxyType(
                 {str(k): str(v) for k, v in _mapping(item.get("facts", {})).items()}

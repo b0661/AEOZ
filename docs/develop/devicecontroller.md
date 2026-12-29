@@ -36,7 +36,7 @@ readings, the SMA Sunny Tripower Smart Energy (`sma/smastpe.py`) controls a batt
      would leave it.
    - `src/aeoz/adapter/controllers/<vendor>/README.md` keeps the developer notes: the files, the
      protocol sources, and how the protocol was verified. Everything a user needs goes on the
-     device page (step 7), and the README links to it.
+     device page (step 8), and the README links to it.
    - `tests/test_adaptcontrol<vendor><device>.py` holds the tests, the diagnostics tool gets its
      own test module.
    - Protocol code that several controllers of one vendor share, e.g. the Speedwire parser
@@ -81,12 +81,23 @@ readings, the SMA Sunny Tripower Smart Energy (`sma/smastpe.py`) controls a batt
    each detected device requirement. When `_connect()` starts reading a new register, let the
    fake device serve it with the value of a normal device: otherwise every other test runs the
    fallback without anyone noticing.
-7. **Write the device page.** Every controller type has a page in `docs/eos/adapter/control/`,
+7. **Let discovery find the device.** "Find devices" in the AEOZdash setup wizard fills in the
+   values users find hardest, e.g. a serial number or an address. When the protocol can find the
+   device, extend the discovery method of the protocol, e.g. `sma:speedwire` in
+   `sma/smaspeedwirediscovery.py`, or add one: a `DiscoveryMethod`
+   (`controllers/controldiscovery.py`,
+   [ADR 0030](../adr/0030-device-discovery-proposes-settings-per-discovery-method.md)) next to
+   the protocol code, registered in `DISCOVERY_METHODS` of `src/aeoz/adapter/control.py`. It
+   proposes the settings of the new type that the device tells; a method that also proposes a
+   battery or inverter device lists these sections in `DEVICE_SECTIONS`. Test it with recorded
+   answers, and follow DC9. A device that no method can find is added by hand; its device page
+   says so under "Find the device".
+8. **Write the device page.** Every controller type has a page in `docs/eos/adapter/control/`,
    named after the controller module, e.g. `smastpe.md`, built from the template below. Its
    configuration section includes the generated settings table of the settings class, and of
    each nested settings class such as `pv_curtailment`, instead of copying it. Add the page to
    the table and the toctree in `docs/eos/adapter/adaptercontrol.md`.
-8. **Update the generated documentation and the changelog.** `make gen-docs` regenerates the
+9. **Update the generated documentation and the changelog.** `make gen-docs` regenerates the
    configuration reference and the OpenAPI description. Describe the new controller type in a
    changelog fragment, `changelog.d/<name>.adapter.md` (see `changelog.d/README.md`).
 
@@ -94,8 +105,28 @@ In the pull request, state for every hard rule how the new controller meets it, 
 not apply.
 
 When you change an existing controller, apply the hard rules to what you change, and keep its
-device page up to date: settings, shared data keys, modes, fallbacks and the "Prepare the device"
-section.
+device page up to date: settings, shared data keys, modes, fallbacks and the sections "Prepare
+the device" and "Find the device".
+
+## Reference implementations
+
+Other projects already talk to many devices. Read them for protocol facts before you write a
+controller or a discovery method:
+
+- [Akkudoktor-EOS/EOS-Energiezentrale](https://github.com/Akkudoktor-EOS/EOS-Energiezentrale)
+  (Apache-2.0) is the parent project's Home Assistant integration for direct device control and
+  discovery. Its vendor plugins are in `custom_components/eos_energiezentrale/energy/plugins/`
+  (SMA, Fronius, Huawei, Victron and more), its Speedwire discovery in
+  `custom_components/eos_energiezentrale/bridge/speedwire.py`.
+- [RalfOGit/libspeedwire](https://github.com/RalfOGit/libspeedwire) (MIT) implements Speedwire
+  packets, discovery and device queries; the Speedwire identification of AEOZ takes its facts
+  from there.
+
+Code from an Apache-2.0 or MIT source may be ported. Keep its attribution: copyright and license
+in the module docstring and the vendor `README.md`, and its `NOTICE` lines where it has one. Adapt
+it to the AEOZ architecture, the controller thread, the settings and the shared data keys; never
+take over the structure of a Home Assistant integration. From a source under the GPL take facts
+only, e.g. register numbers and packet layouts, but no code.
 
 ## Hard rules
 
@@ -173,6 +204,19 @@ the AEOZdash configuration ([ADR 0022](../adr/0022-aeozdash-has-its-own-configur
 controller settings stay in the AEOZ configuration.
 *Why:* they are the only applications of AEOZ, and one client keeps REST paths and error
 handling in one place.
+
+**DC9 Device discovery.** A discovery method (`DiscoveryMethod`,
+[ADR 0030](../adr/0030-device-discovery-proposes-settings-per-discovery-method.md)) sends only
+the requests its protocol needs to find and identify a device: no subnet scans, no logins, no
+writes to a device, no change of the configuration. It never stops or pauses a running controller
+and shares the sockets it may use with it (`SO_REUSEADDR`). It reports one found device per
+identifying value, the serial number, else the address. It proposes only values the device tells,
+never the keys that link entries (`grid_power_key`, `battery_id`; AEOZdash sets `battery_id`
+when it adds a found device, the user enters `grid_power_key`), and returns within `duration_s` plus a short margin.
+*Why:* users search while their installation runs; a search must not disturb a controller or a
+device, and must not need a password. *Example:* `sma:speedwire` sends the Speedwire discovery
+request twice to the multicast group, asks the answering devices over Speedwire without login,
+and reads only the class, type, serial and battery ratings over Modbus TCP.
 
 ## Device page template
 

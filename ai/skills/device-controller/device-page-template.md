@@ -40,6 +40,17 @@ makes pictures of any shape look alike.
 register the grid connection point meter, set a parameter mode. For each: what happens when it is
 missing, and how the controller reports it.>
 
+## Find the device
+
+<How "Find devices" in the AEOZdash setup wizard finds the device: the discovery method, what the
+device must allow for it, what it proposes (controller settings, battery and inverter device), and
+when it is not found, e.g. in a container with a bridge network.>
+
+<!--
+A device no discovery method finds: say so, and name the values to look up for "Add a device that
+was not found" (address, serial) and where to find them.
+-->
+
 ## Connection
 
 <Address, port, unit id, network routes, how many clients the device accepts at once.>

@@ -84,3 +84,24 @@ Added with step 1 of [#150](https://github.com/b0661/AEOZ/issues/150).
   scans" above no longer hold: methods run in one discovery job at a time, bounded by their
   estimate and the job limit, and `POST /v1/control/discovery/{method_id}` is replaced by the job
   API. Discovery still works while the control adapter is disabled.
+
+## Amendment: controller types declare what a method finds
+
+Added with step 3 of [#150](https://github.com/b0661/AEOZ/issues/150).
+
+- **A vendor-neutral protocol learns its controller types from the controllers.** `sunspec:modbus`
+  finds devices of many vendors; which controller type drives a device is known to the controller,
+  not to the method. A controller class declares the SunSpec devices it drives in
+  `SUNSPEC_MATCHES` (`SunSpecMatch`: manufacturer, model pattern, offset of `unit_id`), and the
+  method proposes the types that declare a match. "Controllers and their settings stay unchanged"
+  above no longer holds for such a protocol: a controller type it should propose adds its
+  declaration. The method still holds no vendor code.
+- **A method gets the registered controller classes.** `run_discovery` creates the method with
+  the controller classes by type (`DiscoveryMethod.controllers`), and the classmethod
+  `proposed_controller_types(controllers)` tells the types it may propose; by default
+  `CONTROLLER_TYPES`. The registry check, the proposal check and the REST method list use it, so
+  a method that names its types itself is unchanged.
+- **Considered:** registering a subclass of the method bound to the controller types, built at
+  run time; rejected. Under `python -m` the registered subclass came from a second copy of the
+  module, whose hints did not fit those of the command line, which then had to hand over to the
+  imported module.

@@ -149,6 +149,7 @@ from aeoz.adapter.controllers.controlabc import (
     ControllerBaseSettings,
     ControlSharedDataStore,
     DeviceDescription,
+    SunSpecMatch,
 )
 from aeoz.adapter.controllers.controldiagnostics import SeriesSpec
 from aeoz.adapter.controllers.controlmodbus import (
@@ -1706,6 +1707,10 @@ class SmaStpe(ControllerBase):
         ),
         doc_page="eos/adapter/control/smastpe",
         validated_with="Sunny Tripower 10.0 SE, firmware 4.08.39.R",
+    )
+    # SunSpec unit 126 is the SMA unit 3 + 123; "STP10.0-3SE-40" on the Sunny Tripower 10.0 SE.
+    SUNSPEC_MATCHES: ClassVar[tuple[SunSpecMatch, ...]] = (
+        SunSpecMatch("SMA", r"STP\d+(\.\d+)?-3SE-40", unit_id_offset=SMA_UNIT_ID - 126),
     )
     PROVIDED_DATA_KEYS: ClassVar[tuple[str, ...]] = INVERTER_KEYS
     # Event fields of the control thread that are collected as series for graphs.

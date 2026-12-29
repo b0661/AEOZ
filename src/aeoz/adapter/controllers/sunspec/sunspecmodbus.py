@@ -45,6 +45,18 @@ COMMON_MODEL_LENGTH = 65
 #: Most registers of one read (Modbus function 03).
 MAX_READ_COUNT = 125
 
+#: "Not implemented" of a uint16 point and of a scale factor (sunssf).
+NOT_IMPLEMENTED_UINT16 = 0xFFFF
+NOT_IMPLEMENTED_SF = 0x8000
+#: Where a rating sits, by preference: (model id, offset of the value, offset of its scale factor),
+#: offsets in the model body after id and length (SunSpec model definitions, sunspec/models).
+POWER_RATINGS = ((120, 1, 2), (702, 0, 43))  # nameplate WRtg, DER capacity WMaxRtg
+CAPACITY_RATINGS = (
+    (713, 0, 5),
+    (120, 17, 18),
+    (802, 1, 51),
+)  # WHRtg of storage, nameplate, battery
+
 #: Reads ``count`` holding registers from ``address`` of one unit.
 Read = Callable[[int, int], list[int]]
 
@@ -107,6 +119,19 @@ class SunSpecDevice:
     swapped: bool
     models: tuple[ModelHeader, ...]
     common: CommonModel
+
+
+@dataclass(frozen=True)
+class Ratings:
+    """Ratings of a SunSpec device; None where the device does not have them.
+
+    Attributes:
+        power_w: Rated power in W (``WRtg`` of model 120, else ``WMaxRtg`` of model 702).
+        capacity_wh: Rated storage capacity in Wh (``WHRtg`` of model 713, else 120, else 802).
+    """
+
+    power_w: Optional[float] = None
+    capacity_wh: Optional[float] = None
 
 
 def _swap_pairs(words: Sequence[int]) -> list[int]:
@@ -231,6 +256,62 @@ def read_common(read: Read, header: ModelHeader, swapped: bool) -> CommonModel:
         version=_string(words[40:48], swapped),
         serial=_string(words[48:64], swapped),
     )
+
+
+def _scaled(words: Sequence[int], value_at: int, sf_at: int) -> Optional[float]:
+    """A positive uint16 point with its scale factor; None if missing or not implemented."""
+    if max(value_at, sf_at) >= len(words):
+        return None
+    value, sf = words[value_at], words[sf_at]
+    if value == NOT_IMPLEMENTED_UINT16 or sf == NOT_IMPLEMENTED_SF:
+        return None
+    exponent = sf - 0x10000 if sf & 0x8000 else sf
+    if not -10 <= exponent <= 10:  # SunSpec scale factors are -10 to 10
+        return None
+    scaled = value * 10.0**exponent
+    return scaled if scaled > 0 else None
+
+
+def read_ratings(read: Read, device: SunSpecDevice) -> Ratings:
+    """Read the rated power and storage capacity of an identified device.
+
+    Only the first instance of each model that holds a rating is read, one read per model. A
+    model the unit refuses counts as missing.
+
+    Args:
+        read: Reads holding registers of the unit.
+        device: The device, as ``identify`` returned it.
+
+    Returns:
+        The rated power (WRtg of model 120, else WMaxRtg of 702) and storage capacity (WHRtg of
+        713, else 120, else 802); None where no model tells a valid value.
+
+    Raises:
+        OSError: If the unit does not answer.
+    """
+    bodies: dict[int, list[int]] = {}
+
+    def body(model_id: int) -> list[int]:
+        if model_id not in bodies:
+            header = next((m for m in device.models if m.model_id == model_id), None)
+            words: list[int] = []
+            if header is not None:
+                try:
+                    words = read(header.address + 2, min(header.length, MAX_READ_COUNT))
+                except ModbusExceptionAnswer:
+                    words = []
+            bodies[model_id] = _swap_pairs(words) if device.swapped else list(words)
+        return bodies[model_id]
+
+    def first(places: Sequence[tuple[int, int, int]]) -> Optional[float]:
+        for model_id, value_at, sf_at in places:
+            if any(m.model_id == model_id for m in device.models):
+                value = _scaled(body(model_id), value_at, sf_at)
+                if value is not None:
+                    return value
+        return None
+
+    return Ratings(power_w=first(POWER_RATINGS), capacity_wh=first(CAPACITY_RATINGS))
 
 
 def identify(read: Read) -> Optional[SunSpecDevice]:

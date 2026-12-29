@@ -77,8 +77,9 @@ most 1024 addresses), for hosts that accept a connection on the Modbus ports (`p
 `unit_ids` (1, 2, 3 and 126, the SunSpec unit of an SMA inverter). It names each device by its
 SunSpec common model (manufacturer, model, version, serial number); a note names the Modbus hosts
 without SunSpec. It never asks the host of a configured controller, nor the addresses under
-`exclude`. It takes a minute or more and proposes no settings yet: its devices are listed for
-information.
+`exclude`. It takes a minute or more. It proposes the controller of a device that a controller
+type declares (e.g. the Sunny Tripower Smart Energy), and the inverter device by its rated power
+and the battery by its rated capacity, as the device tells them in its SunSpec models.
 
 The same is available through the REST API: `GET /v1/control/discovery/methods`,
 `POST /v1/control/discovery/estimate`, the discovery job with `POST`, `GET` and `DELETE

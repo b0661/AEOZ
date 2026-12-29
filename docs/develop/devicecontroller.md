@@ -99,8 +99,11 @@ readings, the SMA Sunny Tripower Smart Energy (`sma/smastpe.py`) controls a batt
    the protocol code, registered in `DISCOVERY_METHODS` of `src/aeoz/adapter/control.py`. It
    proposes the settings of the new type that the device tells; a method that also proposes a
    battery or inverter device lists these sections in `DEVICE_SECTIONS`. Test it with recorded
-   answers, and follow DC9. A device that no method can find is added by hand; its device page
-   says so under "Find the device".
+   answers, and follow DC9. A device that speaks SunSpec needs no vendor code in a method:
+   declare `SUNSPEC_MATCHES` on the controller class (`SunSpecMatch` in `controlabc.py`:
+   manufacturer `Mn`, a regular expression on the model `Md`, the offset of `unit_id` from the
+   SunSpec unit), and `sunspec:modbus` proposes the type. A device that no method can find is
+   added by hand; its device page says so under "Find the device".
 8. **Write the device page.** Every controller type has a page in `docs/eos/adapter/control/`,
    named after the controller module, e.g. `smastpe.md`, built from the template below. Its
    configuration section includes the generated settings table of the settings class, and of

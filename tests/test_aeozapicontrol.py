@@ -3,6 +3,7 @@
 import ipaddress
 import math
 import threading
+from collections.abc import Mapping
 from types import MappingProxyType
 from typing import Any, ClassVar, Iterator
 
@@ -15,6 +16,7 @@ from aeoz.adapter.control import ControlAdapter
 from aeoz.adapter.controllers.controlabc import (
     ControlDiagnosticEntry,
     ControlDiagnosticLog,
+    ControllerBase,
     ControlStatus,
 )
 from aeoz.adapter.controllers.controldiagnostics import DiagnosticGraph
@@ -278,14 +280,22 @@ class TestUnknownDevice:
 
 
 class FakeDiscovery(DiscoveryMethod):
-    """Finds one meter; waits for ``gate`` first and raises ``error``, if set."""
+    """Finds one meter; waits for ``gate`` first and raises ``error``, if set.
+
+    It names its controller type from the registered controllers, as ``sunspec:modbus`` does.
+    """
 
     METHOD_ID: ClassVar[str] = "fake:protocol"
     DESCRIPTION: ClassVar[str] = "Fake discovery."
-    CONTROLLER_TYPES: ClassVar[tuple[str, ...]] = ("sma:energy-meter",)
     DEVICE_SECTIONS: ClassVar[tuple[str, ...]] = ("devices.batteries",)
     error: ClassVar[Exception | None] = None
     gate: ClassVar[threading.Event | None] = None
+
+    @classmethod
+    def proposed_controller_types(
+        cls, controllers: Mapping[str, type[ControllerBase]]
+    ) -> tuple[str, ...]:
+        return tuple(t for t in controllers if t == "sma:energy-meter")
 
     def discover(self, hints: DiscoveryHints, run: DiscoveryRun) -> DiscoveryResult:
         gate = type(self).gate

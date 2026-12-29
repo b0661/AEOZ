@@ -1,19 +1,27 @@
 """Device discovery ``sunspec:modbus``: hints, address range, scan and identification."""
 
+import json
 import socket
+import sys
 import threading
 from collections.abc import Iterator
 from typing import Any, Optional
 
 import pytest
-from test_adaptcontrolsunspecmodbus import Registers, device
+from test_adaptcontrolsunspecmodbus import STP_SE_BODIES, Registers, body, device, text
 
-from aeoz.adapter.control import discovery_methods
+from aeoz.adapter.control import (
+    controller_settings_classes,
+    controller_types,
+    discovery_methods,
+)
 from aeoz.adapter.controllers.controldiscovery import (
     DiscoveryRun,
     InvalidHints,
+    SettingsProposal,
     complete_hints,
     result_json,
+    run_discovery,
 )
 from aeoz.adapter.controllers.sma.smastpe import SmaStpeSettings
 from aeoz.adapter.controllers.sunspec import sunspecdiscovery as sd
@@ -77,7 +85,12 @@ def hints(**values: Any) -> sd.SunSpecModbusHints:
 class TestSunSpecModbusHints:
     def test_defaults_registry_and_estimate(self) -> None:
         """Registered; configured hosts come from default_hints, never from the user."""
-        assert discovery_methods()["sunspec:modbus"] is METHOD
+        registered = discovery_methods()["sunspec:modbus"]
+        assert registered is METHOD
+        # the types that declare SUNSPEC_MATCHES; the method itself names none
+        assert METHOD.proposed_controller_types(controller_types()) == (
+            "sma:sunny-tripower-smart-energy",
+        )
         complete = complete_hints(METHOD, {"networks": ["192.0.2.0/24"]}, {"inv": INVERTER})
         assert isinstance(complete, sd.SunSpecModbusHints)
         assert (complete.ports, complete.unit_ids) == ([502, 1502], [1, 2, 3, 126])
@@ -206,6 +219,57 @@ class TestSunSpecModbusDiscovery:
             "Modbus TCP without SunSpec on unit ids 1, 2, 3, 126: 192.0.2.7:1502.",
         )
         assert result_json(result)["notes"] == list(result.notes)
+
+    def test_proposals(self, network: dict) -> None:
+        """STP SE: controller, inverter and battery; another vendor: by its ratings only."""
+        # SunSpec unit 126 is the SMA unit 3, the default; run_discovery checks the proposals.
+        stp_se = device(bodies=STP_SE_BODIES)
+        network[("192.0.2.5", 502)] = {1: stp_se, 126: stp_se}  # unit 1 cannot be an SMA unit id
+        other = device(models=[(120, 26)], bodies={120: body(26, _1=50, _2=2)})
+        other.put(40004, text("Fronius", 16)).put(40052, text("27100001", 16))  # Mn, SN
+        network[("192.0.2.7", 1502)] = {1: other}
+
+        result = run_discovery(
+            "sunspec:modbus",
+            {"networks": ["192.0.2.0/28"], "unit_ids": [1, 126]},
+            methods=discovery_methods(),
+            settings_classes=controller_settings_classes(),
+            configured={},
+        )
+
+        stp, fronius = result.devices
+        assert stp.proposals == (
+            SettingsProposal("sma:sunny-tripower-smart-energy", {"host": "192.0.2.5"}, ("host",)),
+            SettingsProposal(
+                None,
+                {"profile_adjustment": {"nominal_power_w": 10000.0}},
+                (),
+                None,
+                "devices.inverters",
+            ),
+            SettingsProposal(
+                None,
+                {"profile_adjustment": {"nominal_capacity_wh": 20500}},
+                (),
+                None,
+                "devices.batteries",
+            ),
+        )
+        assert (stp.facts["rated_power_w"], stp.facts["rated_capacity_wh"]) == ("10000", "20500")
+        assert fronius.vendor == "Fronius"
+        assert [p.config_key for p in fronius.proposals] == [
+            "devices.inverters"
+        ]  # 5 kW, no battery
+
+    def test_command_line(
+        self, network: dict, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        """The command line proposes the controller types of the registered controllers."""
+        network[("192.0.2.5", 502)] = {126: device(bodies=STP_SE_BODIES)}
+        monkeypatch.setattr(sys, "argv", ["sd", "--network", "192.0.2.5", "--unit-id", "126"])
+        assert sd.main() == 0
+        (found,) = json.loads(capsys.readouterr().out)["devices"]
+        assert found["proposals"][0]["controller_type"] == "sma:sunny-tripower-smart-energy"
 
     def test_cancelled_out_of_time_and_nothing_found(
         self, network: dict, monkeypatch: pytest.MonkeyPatch

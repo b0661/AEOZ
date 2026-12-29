@@ -715,7 +715,7 @@ async def get_discovery_methods() -> list[DiscoveryMethodView]:
         DiscoveryMethodView(
             method_id=method_id,
             description=method.DESCRIPTION,
-            controller_types=list(method.CONTROLLER_TYPES),
+            controller_types=list(method.proposed_controller_types(controller_types())),
             device_sections=list(method.DEVICE_SECTIONS),
             hints_schema=method.Hints.model_json_schema(),
             default_hints=hints_data(method.default_hints(configured)),

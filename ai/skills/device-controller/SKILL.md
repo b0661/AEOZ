@@ -76,8 +76,11 @@ Each step is done when its result exists and the hard rules it touches hold.
    `DiscoveryMethod` (`controllers/controldiscovery.py`, ADR 0030) next to the protocol code,
    registered in `DISCOVERY_METHODS` of `src/aeoz/adapter/control.py`. It proposes the settings
    of the new type the device tells, and lists the device sections it proposes for in
-   `DEVICE_SECTIONS`. Test it with recorded answers (DC9). A device that no method can find is
-   added by hand, and its device page says so under "Find the device".
+   `DEVICE_SECTIONS`. Test it with recorded answers (DC9). A device that speaks SunSpec is found
+   by `sunspec:modbus` without vendor code: declare `SUNSPEC_MATCHES` on the controller class
+   (`SunSpecMatch`: manufacturer `Mn`, a pattern on the model `Md`, the offset of `unit_id`).
+   A device that no method can find is added by hand, and its device page says so under "Find
+   the device".
 8. **Device page** `docs/eos/adapter/control/<vendor><device>.md`, named after the controller
    module, from [device-page-template.md](device-page-template.md). Its configuration section
    includes the generated settings table of the settings class and of each nested settings

@@ -23,6 +23,7 @@ modules, they subclass ``ControlCommand``.
 """
 
 import asyncio
+import re
 import threading
 import time
 from abc import ABC, abstractmethod
@@ -370,6 +371,33 @@ class DeviceDescription:
     def doc_url(self) -> str:
         """URL of the device page in the published documentation."""
         return f"{DOCS_URL}{self.doc_page}.html"
+
+
+@dataclass(frozen=True)
+class SunSpecMatch:
+    r"""The SunSpec devices a controller type drives, by their common model (model 1).
+
+    Device discovery ``sunspec:modbus`` proposes the controller type for a found device that
+    matches (ADR 0030): ``host`` and, if they differ from the defaults, ``port`` and ``unit_id``.
+
+    Attributes:
+        manufacturer: Manufacturer ``Mn``, compared without case, e.g. "SMA".
+        model: Regular expression that the whole model ``Md`` must match, e.g.
+            ``r"STP\d+(\.\d+)?-3SE-40"``.
+        unit_id_offset: The controller's ``unit_id`` is the SunSpec unit id plus this offset,
+            e.g. -123 for SMA (SunSpec unit 126, SMA unit 3); None: the settings have no
+            ``unit_id``.
+    """
+
+    manufacturer: str
+    model: str
+    unit_id_offset: Optional[int] = None
+
+    def matches(self, manufacturer: str, model: str) -> bool:
+        """Whether a device with this ``Mn`` and ``Md`` is one of the controller type."""
+        return manufacturer.casefold() == self.manufacturer.casefold() and bool(
+            re.fullmatch(self.model, model)
+        )
 
 
 @dataclass(frozen=True)
@@ -897,6 +925,10 @@ class ControllerBase(ABC, ConfigMixin):
     #: The device this controller type drives, for the device page and AEOZdash. Declared by
     #: every concrete controller; a test checks that each registered type has one.
     DEVICE_DESCRIPTION: ClassVar[Optional[DeviceDescription]] = None
+
+    #: The SunSpec devices this controller type drives; device discovery ``sunspec:modbus``
+    #: proposes it for them. Empty: the type is not proposed by SunSpec.
+    SUNSPEC_MATCHES: ClassVar[tuple[SunSpecMatch, ...]] = ()
 
     #: Optional explicit graph layout for ``diagnostic_view()``. When ``None``, graphs are
     #: generated automatically by unit (profiles for vector series, never heatmaps). An empty

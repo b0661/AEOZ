@@ -5,8 +5,9 @@ ports, at most ``MAX_PARALLEL_CONNECTS`` at a time. It asks each host that accep
 connection, one request at a time, for the SunSpec marker on the unit ids of the hints and
 reads the identity of each SunSpec device it finds (``sunspecmodbus``). A device that answers on
 several unit ids is one found device, by its serial number. Hosts that answer Modbus but have no
-SunSpec device are named in a note. Nothing is written, and the method proposes no settings yet: the
-found devices are for information.
+SunSpec device are named in a note. Nothing is written. A device that a controller type declares
+(``SUNSPEC_MATCHES``) gets that controller proposed; every device with ratings gets its inverter
+and battery device proposed.
 
 The address range is ``networks`` or, without it, the /24 network of ``interface_ip`` (of the
 default interface for 0.0.0.0), at most ``MAX_ADDRESSES`` addresses. The hosts of configured
@@ -33,22 +34,29 @@ from loguru import logger
 from pymodbus.client import ModbusTcpClient
 from pymodbus.exceptions import ModbusException
 
-from aeoz.adapter.controllers.controlabc import ControllerBaseSettings
+from aeoz.adapter.controllers.controlabc import (
+    ControllerBase,
+    ControllerBaseSettings,
+    SunSpecMatch,
+)
 from aeoz.adapter.controllers.controldiscovery import (
     DiscoveryHints,
     DiscoveryMethod,
     DiscoveryResult,
     DiscoveryRun,
     FoundDevice,
+    SettingsProposal,
     result_json,
 )
 from aeoz.adapter.controllers.controlmodbus import UNIT_KWARG
 from aeoz.adapter.controllers.sunspec.sunspecmodbus import (
     ModbusExceptionAnswer,
+    Ratings,
     Read,
     SunSpecDevice,
     SunSpecError,
     identify,
+    read_ratings,
 )
 from aeoz.core.pydantic import ConfigDict, Field, field_validator, model_validator
 
@@ -289,10 +297,108 @@ def _reader(client: ModbusTcpClient, unit: int, deadline: float, run: DiscoveryR
     return read
 
 
-def _device(host: str, port: int, units: Sequence[int], device: SunSpecDevice) -> FoundDevice:
+@dataclass(frozen=True)
+class ControllerMatch:
+    """A controller type that drives the SunSpec devices of ``match``.
+
+    Attributes:
+        controller_type: The controller type, e.g. "sma:sunny-tripower-smart-energy".
+        match: The SunSpec devices it drives.
+        settings_class: Its settings, for the defaults of ``port`` and ``unit_id``.
+    """
+
+    controller_type: str
+    match: SunSpecMatch
+    settings_class: type[ControllerBaseSettings]
+
+    def settings(self, host: str, port: int, unit: int) -> Optional[dict[str, Any]]:
+        """The controller settings for a device at ``host:port/unit``; None if no unit fits."""
+        settings: dict[str, Any] = {"host": host}
+        fields = self.settings_class.model_fields
+        if "port" in fields and port != fields["port"].default:
+            settings["port"] = port
+        if self.match.unit_id_offset is not None:
+            unit_id = unit + self.match.unit_id_offset
+            if not 0 <= unit_id <= 255:
+                return None
+            if "unit_id" not in fields or unit_id != fields["unit_id"].default:
+                settings["unit_id"] = unit_id
+        return settings
+
+
+@dataclass(frozen=True)
+class _Seen:
+    """A SunSpec device as one host answered it.
+
+    Attributes:
+        host: Host name or IPv4 address.
+        port: Modbus TCP port.
+        units: Unit ids the device answered on, in the order asked.
+        device: The device, as ``identify`` returned it on the first of them.
+        ratings: Its ratings; empty if it tells none or they could not be read.
+    """
+
+    host: str
+    port: int
+    units: tuple[int, ...]
+    device: SunSpecDevice
+    ratings: Ratings
+
+
+def _controller_matches(
+    controllers: Mapping[str, type[ControllerBase]],
+) -> tuple[ControllerMatch, ...]:
+    """The SunSpec matches of the controller types, in the order they are tried."""
+    return tuple(
+        ControllerMatch(controller_type, match, controller_class.Settings)
+        for controller_type, controller_class in controllers.items()
+        for match in controller_class.SUNSPEC_MATCHES
+    )
+
+
+def _proposals(seen: _Seen, matches: Sequence[ControllerMatch]) -> tuple[SettingsProposal, ...]:
+    """The controller of the first matching type, and the inverter and battery by the ratings."""
+    proposals: list[SettingsProposal] = []
+    common = seen.device.common
+    ratings = seen.ratings
+    # The first matching type, on the first unit id its settings can take (SMA: SunSpec unit 126,
+    # not another unit id the device also answers on).
+    for controller in matches:
+        if not controller.match.matches(common.manufacturer, common.model):
+            continue
+        settings = next(
+            (
+                s
+                for unit in seen.units
+                if (s := controller.settings(seen.host, seen.port, unit)) is not None
+            ),
+            None,
+        )
+        if settings is not None:
+            proposals.append(SettingsProposal(controller.controller_type, settings, ("host",)))
+            break
+    if ratings.power_w is not None:
+        adjustment: dict[str, Any] = {"nominal_power_w": ratings.power_w}
+        proposals.append(
+            SettingsProposal(
+                None, {"profile_adjustment": adjustment}, config_key="devices.inverters"
+            )
+        )
+    if ratings.capacity_wh is not None:
+        adjustment = {"nominal_capacity_wh": round(ratings.capacity_wh)}
+        proposals.append(
+            SettingsProposal(
+                None, {"profile_adjustment": adjustment}, config_key="devices.batteries"
+            )
+        )
+    return tuple(proposals)
+
+
+def _device(seen: _Seen, matches: Sequence[ControllerMatch]) -> FoundDevice:
+    device, ratings = seen.device, seen.ratings
     common = device.common
     facts = {
-        "unit_ids": ", ".join(str(unit) for unit in units),
+        "unit_ids": ", ".join(str(unit) for unit in seen.units),
         "base_address": str(device.base_address),
         "models": ", ".join(str(model.model_id) for model in device.models),
     }
@@ -302,12 +408,17 @@ def _device(host: str, port: int, units: Sequence[int], device: SunSpecDevice) -
         facts["version"] = common.version
     if common.options:
         facts["options"] = common.options
+    if ratings.power_w is not None:
+        facts["rated_power_w"] = f"{ratings.power_w:g}"
+    if ratings.capacity_wh is not None:
+        facts["rated_capacity_wh"] = f"{ratings.capacity_wh:g}"
     return FoundDevice(
         METHOD_ID,
         common.manufacturer or "SunSpec",
         product=common.model or None,
         serial=common.serial or None,
-        address=f"{host}:{port}/{units[0]}",
+        address=f"{seen.host}:{seen.port}/{seen.units[0]}",
+        proposals=_proposals(seen, matches),
         facts=facts,
     )
 
@@ -318,12 +429,21 @@ class SunSpecModbusDiscovery(DiscoveryMethod):
     METHOD_ID: ClassVar[str] = METHOD_ID
     DESCRIPTION: ClassVar[str] = (
         "Scans the local network for SunSpec devices over Modbus TCP (e.g. inverters, batteries "
-        "and meters of many vendors) and names them by their SunSpec common model. Takes a minute "
-        "or more; the hosts of configured controllers are not asked."
+        "and meters of many vendors), names them by their SunSpec common model and proposes "
+        "inverter and battery devices by their ratings, and the controller where a controller type "
+        "drives the device. Takes a minute or more; the hosts of configured controllers are not "
+        "asked."
     )
     Hints: ClassVar[type[DiscoveryHints]] = SunSpecModbusHints
     CONTROLLER_TYPES: ClassVar[tuple[str, ...]] = ()
-    DEVICE_SECTIONS: ClassVar[tuple[str, ...]] = ()
+    DEVICE_SECTIONS: ClassVar[tuple[str, ...]] = ("devices.batteries", "devices.inverters")
+
+    @classmethod
+    def proposed_controller_types(
+        cls, controllers: Mapping[str, type[ControllerBase]]
+    ) -> tuple[str, ...]:
+        """The controller types that declare ``SUNSPEC_MATCHES``; the method knows no vendor."""
+        return tuple(dict.fromkeys(m.controller_type for m in _controller_matches(controllers)))
 
     @classmethod
     def default_hints(cls, configured: Mapping[str, ControllerBaseSettings]) -> DiscoveryHints:
@@ -370,13 +490,14 @@ class SunSpecModbusDiscovery(DiscoveryMethod):
                 f"{left_out} {were} not asked: hosts of configured controllers and excluded ones."
             )
         accepting = self._scan(targets, hints.ports, hints.connect_timeout_s, run)
+        matches = _controller_matches(self.controllers)
         reported: set[str] = set()  # serials: a device on two ports is one device
         without_sunspec: list[str] = []  # host:port that answered every unit id, no SunSpec
         for index, (host, port) in enumerate(accepting):
             if run.cancelled:
                 break
             run.progress("identification", index, len(accepting))
-            result = self._ask_host(host, port, hints.unit_ids, run, deadline)
+            result = self._ask_host(host, port, hints.unit_ids, run, deadline, matches)
             for device in result.devices:
                 if device.serial is not None:
                     if device.serial in reported:
@@ -484,12 +605,18 @@ class SunSpecModbusDiscovery(DiscoveryMethod):
 
     @staticmethod
     def _ask_host(
-        host: str, port: int, unit_ids: Sequence[int], run: DiscoveryRun, deadline: float
+        host: str,
+        port: int,
+        unit_ids: Sequence[int],
+        run: DiscoveryRun,
+        deadline: float,
+        matches: Sequence[ControllerMatch] = (),
     ) -> _HostResult:
         """The SunSpec devices of one host, merged by serial number over the unit ids."""
         result = _HostResult()
         client = ModbusTcpClient(host, port=port, timeout=REQUEST_TIMEOUT_S, retries=0)
         by_identity: dict[tuple[str, ...], tuple[SunSpecDevice, list[int]]] = {}
+        ratings: dict[tuple[str, ...], Ratings] = {}
         try:
             if time.monotonic() + REQUEST_TIMEOUT_S > deadline:
                 result.out_of_time = True
@@ -534,12 +661,29 @@ class SunSpecModbusDiscovery(DiscoveryMethod):
                 )
                 if key in by_identity:
                     by_identity[key][1].append(unit)
-                else:
-                    by_identity[key] = (device, [unit])
+                    continue
+                by_identity[key] = (device, [unit])
+                try:  # the ratings are optional: the device counts without them
+                    ratings[key] = read_ratings(_reader(client, unit, deadline, run), device)
+                except _Cancelled:
+                    break
+                except _OutOfTime:
+                    result.out_of_time = True
+                    break
+                except OSError as exc:
+                    logger.debug(
+                        "Device discovery {}: {}:{}/{}: no ratings: {}",
+                        METHOD_ID,
+                        host,
+                        port,
+                        unit,
+                        exc,
+                    )
         finally:
             client.close()
         result.devices = [
-            _device(host, port, units, device) for device, units in by_identity.values()
+            _device(_Seen(host, port, tuple(units), device, ratings.get(key, Ratings())), matches)
+            for key, (device, units) in by_identity.items()
         ]
         return result
 
@@ -588,8 +732,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     except ValueError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
+    # The registered controllers tell the types to propose; imported here, at run time, because
+    # the registry imports this module.
+    from aeoz.adapter.control import controller_types
+
     run = DiscoveryRun()
-    result = SunSpecModbusDiscovery().discover(hints, run)
+    result = SunSpecModbusDiscovery(controller_types()).discover(hints, run)
     print(json.dumps(result_json(DiscoveryResult(tuple(run.devices), result.notes)), indent=2))
     return 0
 

@@ -33,8 +33,10 @@ Place every new setting by who reads it (ADR 0022):
 
 The run log keeps a snapshot of the AEOZ configuration of every run, and users share run logs in
 public issues. A setting whose value can identify the user or their installation (location,
-path, host, port, URL, entity or site ID, free text naming people or places) carries
-`json_schema_extra={"diagnostics": "omit"}` on its field; the snapshot leaves it out. Secrets
-are masked anyway. `test_every_private_looking_setting_is_classified` in
-`tests/test_emsrunlog.py` fails for a new private-looking setting without the marker; a setting
-that only looks private goes into its `_PUBLIC_SETTINGS` with the reason.
+path, host, port, URL, entity or site ID, a device's serial number, address or identity, free
+text naming people or places) carries `json_schema_extra={"diagnostics": "omit"}` on its field;
+the snapshot leaves it out. Secrets are masked anyway.
+`test_every_private_looking_setting_is_classified` in `tests/test_emsrunlog.py` fails for a new
+setting without the marker whose name or description looks private (e.g. "serial number",
+"IP address"); a setting that only looks private goes into its `_PUBLIC_SETTINGS` with the
+reason.

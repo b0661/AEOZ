@@ -427,6 +427,12 @@ _PRIVATE_LOOKING = re.compile(
     r"|region|zone|site|entity|ids?|name|label|alias|source|userhorizon|absences|json|sha256"
     r"|assumptions|address|mac|discovered)($|_|s$)"
 )
+# A description that says the value identifies a device or a host, whatever the field's name.
+_PRIVATE_DESCRIBED = re.compile(
+    r"serial number|\bserials?\b|IP(v4)? address|\baddress(es)? of\b|host ?name|MAC address"
+    r"|identit(y|ies) of the device",
+    re.IGNORECASE,
+)
 
 # Settings with a private-looking name that the snapshot keeps, and why.
 _PUBLIC_SETTINGS = {
@@ -459,6 +465,8 @@ _PUBLIC_SETTINGS = {
     "HeatPumpDefrostSettings.frost_zone_end_c",
     "WaterDistributionSettings.source_mass_flow_kg_per_s",
     "ThermalTrackingSettings.source_max_age_seconds",
+    # A switch whose description names the address it announces.
+    "AEOZServerSettings.mdns_enabled",
 }
 
 
@@ -473,7 +481,10 @@ def _models_in(annotation: Any) -> typing.Iterator[type[BaseModel]]:
 
 
 def _unmarked_private_looking_settings() -> list[str]:
-    """The settings with a private-looking name that are neither marked nor known public."""
+    """The private-looking settings that are neither marked nor known public.
+
+    A setting looks private by its name, or by its description (a serial number, an address).
+    """
     found: list[str] = []
     seen: set[type[BaseModel]] = set()
     pending: list[type[BaseModel]] = [SettingsEOS]
@@ -488,7 +499,10 @@ def _unmarked_private_looking_settings() -> list[str]:
             nested = list(_models_in(field.annotation))
             pending.extend(nested)
             qualified = f"{model.__name__}.{name}"
-            if not nested and _PRIVATE_LOOKING.search(name) and qualified not in _PUBLIC_SETTINGS:
+            extra = field.json_schema_extra if isinstance(field.json_schema_extra, dict) else {}
+            description = str(field.description or extra.get("description") or "")
+            looks_private = _PRIVATE_LOOKING.search(name) or _PRIVATE_DESCRIBED.search(description)
+            if not nested and looks_private and qualified not in _PUBLIC_SETTINGS:
                 found.append(qualified)
     return sorted(set(found))
 
@@ -563,7 +577,7 @@ class TestConfigSnapshot:
     """The configuration a run log keeps: no private settings, no secrets."""
 
     def test_every_private_looking_setting_is_classified(self) -> None:
-        # A new setting with a private-looking name gets the marker
+        # A new setting with a private-looking name or description gets the marker
         # json_schema_extra={"diagnostics": "omit"}, or goes into _PUBLIC_SETTINGS with a reason.
         assert _unmarked_private_looking_settings() == []
 

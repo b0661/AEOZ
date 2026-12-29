@@ -1633,47 +1633,28 @@
         }
       }
     },
-    "/v1/control/discovery/{method_id}": {
+    "/v1/control/discovery/estimate": {
       "post": {
         "tags": [
           "control"
         ],
-        "summary": "Post Discovery",
-        "description": "Look for devices with one discovery method and propose settings for their configuration.\n\nBlocks for at most the ``duration_s`` of the hints. Nothing is written to a device or to the\nconfiguration; proposals of devices that are already configured name the entry in\n``configured_as``.\n\nRaises:\n    EOSProblem: 404 for an unknown method, 422 for invalid hints, 409 while a device discovery of\n        the same method runs, 503 if the method cannot run here (e.g. no socket).",
-        "operationId": "post_discovery_v1_control_discovery__method_id__post",
-        "parameters": [
-          {
-            "name": "method_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "description": "Id of the discovery method, e.g. 'sma:speedwire'.",
-              "title": "Method Id"
-            },
-            "description": "Id of the discovery method, e.g. 'sma:speedwire'."
-          }
-        ],
+        "summary": "Post Discovery Estimate",
+        "description": "Return how long a discovery job with these methods and hints would take; starts nothing.\n\nRaises:\n    EOSProblem: 404 for an unknown method, 422 for invalid hints.",
+        "operationId": "post_discovery_estimate_v1_control_discovery_estimate_post",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
                 "anyOf": [
                   {
-                    "type": "object",
-                    "additionalProperties": true
+                    "$ref": "#/components/schemas/DiscoveryJobRequest"
                   },
                   {
                     "type": "null"
                   }
                 ],
-                "description": "Hints of the method (see GET /v1/control/discovery/methods); missing hints take their default.",
-                "examples": [
-                  {
-                    "duration_s": 3.0
-                  }
-                ],
-                "title": "Hints"
+                "title": "Request",
+                "description": "Hints by discovery method; no body: all methods, default hints."
               }
             }
           }
@@ -1684,7 +1665,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DiscoveryResultView"
+                  "$ref": "#/components/schemas/DiscoveryEstimateView"
                 }
               }
             }
@@ -1695,6 +1676,96 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/control/discovery/job": {
+      "get": {
+        "tags": [
+          "control"
+        ],
+        "summary": "Get Discovery Job",
+        "description": "Return the running discovery job, else the last one since the application started.\n\nRaises:\n    EOSProblem: 404 if no discovery job ran since the application started.",
+        "operationId": "get_discovery_job_v1_control_discovery_job_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscoveryJobView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "control"
+        ],
+        "summary": "Post Discovery Job",
+        "description": "Start a discovery job: it runs the methods in the background, fastest first.\n\nOnly one discovery job runs at a time. Nothing is written to a device or to the\nconfiguration; the found devices go into the reports of their methods while the job runs.\n\nRaises:\n    EOSProblem: 404 for an unknown method, 422 for invalid hints, 409 while a discovery job\n        runs (with its state in ``job``).",
+        "operationId": "post_discovery_job_v1_control_discovery_job_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/DiscoveryJobRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Request",
+                "description": "Hints by discovery method; no body: all methods, default hints."
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscoveryJobView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "control"
+        ],
+        "summary": "Delete Discovery Job",
+        "description": "Cancel the running discovery job; it stops at its next request.\n\nWhat it found stays in the reports.\n\nRaises:\n    EOSProblem: 404 if no discovery job is running.",
+        "operationId": "delete_discovery_job_v1_control_discovery_job_delete",
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscoveryJobView"
                 }
               }
             }
@@ -8896,6 +8967,212 @@
         "title": "DirectDistributionSettings",
         "description": "Heat enters the room immediately, retaining the two-node building model."
       },
+      "DiscoveryEstimateView": {
+        "properties": {
+          "methods": {
+            "items": {
+              "$ref": "#/components/schemas/MethodEstimateView"
+            },
+            "type": "array",
+            "title": "Methods",
+            "description": "The methods, fastest first."
+          },
+          "estimate_s": {
+            "type": "number",
+            "title": "Estimate S",
+            "description": "Estimated seconds of the whole job."
+          }
+        },
+        "type": "object",
+        "required": [
+          "methods",
+          "estimate_s"
+        ],
+        "title": "DiscoveryEstimateView",
+        "description": "How long a discovery job would take, method by method in the order they would run."
+      },
+      "DiscoveryJobRequest": {
+        "properties": {
+          "methods": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "object",
+            "title": "Methods",
+            "description": "Hints by discovery method id (see GET /v1/control/discovery/methods); missing hints take their default. Empty: every method with its default hints.",
+            "examples": [
+              {
+                "sma:speedwire": {
+                  "duration_s": 3.0
+                }
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DiscoveryJobRequest",
+        "description": "The discovery methods a discovery job runs, with their hints."
+      },
+      "DiscoveryJobView": {
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "title": "Job Id",
+            "description": "Id of the job, new for every job."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "cancelling",
+              "finished",
+              "cancelled"
+            ],
+            "title": "Status",
+            "description": "'running', 'cancelling' (asked to stop), 'finished' or 'cancelled' (a method was cancelled, by the user or the time limit of 1 h). A cancel that stopped no method ends the job 'finished'."
+          },
+          "started": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started",
+            "description": "Time the job started."
+          },
+          "ended": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended",
+            "description": "Time it ended, if it did."
+          },
+          "estimate_s": {
+            "type": "number",
+            "title": "Estimate S",
+            "description": "Estimated seconds of the whole job."
+          },
+          "remaining_s": {
+            "type": "number",
+            "title": "Remaining S",
+            "description": "Estimated seconds until it ends; 0 when it ended."
+          },
+          "found": {
+            "type": "integer",
+            "title": "Found",
+            "description": "Devices all its methods reported so far."
+          },
+          "methods": {
+            "items": {
+              "$ref": "#/components/schemas/DiscoveryMethodStateView"
+            },
+            "type": "array",
+            "title": "Methods",
+            "description": "Its methods in the order they run."
+          }
+        },
+        "type": "object",
+        "required": [
+          "job_id",
+          "status",
+          "started",
+          "estimate_s",
+          "remaining_s",
+          "found",
+          "methods"
+        ],
+        "title": "DiscoveryJobView",
+        "description": "A discovery job: the methods it runs one after another, and how far it got.\n\nThe devices it finds go into the reports of their methods while it runs."
+      },
+      "DiscoveryMethodStateView": {
+        "properties": {
+          "method_id": {
+            "type": "string",
+            "title": "Method Id",
+            "description": "Id of the discovery method."
+          },
+          "estimate_s": {
+            "type": "number",
+            "title": "Estimate S",
+            "description": "Estimated seconds, from its hints."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "running",
+              "done",
+              "unavailable",
+              "failed",
+              "cancelled"
+            ],
+            "title": "Status",
+            "description": "'waiting', 'running', 'done', 'unavailable' (cannot run here, e.g. no socket), 'failed' (unexpected error) or 'cancelled' (by the user or the time limit of the job)."
+          },
+          "phase": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phase",
+            "description": "What it does now, if it tells."
+          },
+          "done": {
+            "type": "integer",
+            "title": "Done",
+            "description": "Steps of the phase done.",
+            "default": 0
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "Steps of the phase; 0 if it does not tell.",
+            "default": 0
+          },
+          "found": {
+            "type": "integer",
+            "title": "Found",
+            "description": "Devices it reported so far.",
+            "default": 0
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notes",
+            "description": "Notes of the method."
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error",
+            "description": "Why it is 'unavailable' or 'failed'."
+          }
+        },
+        "type": "object",
+        "required": [
+          "method_id",
+          "estimate_s",
+          "status"
+        ],
+        "title": "DiscoveryMethodStateView",
+        "description": "State of one discovery method in a discovery job."
+      },
       "DiscoveryMethodView": {
         "properties": {
           "method_id": {
@@ -8991,29 +9268,6 @@
         ],
         "title": "DiscoveryReportView",
         "description": "What the runs of one discovery method found, kept until the report is cleared.\n\nA run replaces the entries of the devices it found again (same serial, else same address)\nand adds new ones; devices it did not find stay with their ``last_seen``."
-      },
-      "DiscoveryResultView": {
-        "properties": {
-          "devices": {
-            "items": {
-              "$ref": "#/components/schemas/FoundDeviceView"
-            },
-            "type": "array",
-            "title": "Devices",
-            "description": "The found devices."
-          },
-          "notes": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Notes",
-            "description": "Hints, e.g. why nothing may have been found."
-          }
-        },
-        "type": "object",
-        "title": "DiscoveryResultView",
-        "description": "What a device discovery found."
       },
       "DistributionTemperatureBounds": {
         "properties": {
@@ -10796,85 +11050,6 @@
           "pvpower"
         ],
         "title": "ForecastResponse"
-      },
-      "FoundDeviceView": {
-        "properties": {
-          "method_id": {
-            "type": "string",
-            "title": "Method Id",
-            "description": "Id of the discovery method that found it."
-          },
-          "vendor": {
-            "type": "string",
-            "title": "Vendor",
-            "description": "Vendor of the device."
-          },
-          "product": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Product",
-            "description": "Product name, if known."
-          },
-          "serial": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Serial",
-            "description": "Serial number, if known."
-          },
-          "address": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Address",
-            "description": "Network address, if any."
-          },
-          "identity": {
-            "type": "string",
-            "title": "Identity",
-            "description": "Identity of the device for its method, e.g. 'sma:speedwire/serial:3015000000', else by its address; a battery or inverter device added from it keeps it in 'discovered_as'.",
-            "default": ""
-          },
-          "proposals": {
-            "items": {
-              "$ref": "#/components/schemas/SettingsProposalView"
-            },
-            "type": "array",
-            "title": "Proposals",
-            "description": "Settings proposals; empty: the device is listed for information only."
-          },
-          "facts": {
-            "additionalProperties": {
-              "type": "string"
-            },
-            "type": "object",
-            "title": "Facts",
-            "description": "Further information about the device."
-          }
-        },
-        "type": "object",
-        "required": [
-          "method_id",
-          "vendor"
-        ],
-        "title": "FoundDeviceView",
-        "description": "A device the discovery found."
       },
       "GeneralSettings-Input": {
         "properties": {
@@ -19506,6 +19681,27 @@
         ],
         "title": "MeasurementSample",
         "description": "Complete replacement of one key/timestamp, including its quality."
+      },
+      "MethodEstimateView": {
+        "properties": {
+          "method_id": {
+            "type": "string",
+            "title": "Method Id",
+            "description": "Id of the discovery method."
+          },
+          "estimate_s": {
+            "type": "number",
+            "title": "Estimate S",
+            "description": "Estimated seconds, from its hints."
+          }
+        },
+        "type": "object",
+        "required": [
+          "method_id",
+          "estimate_s"
+        ],
+        "title": "MethodEstimateView",
+        "description": "How long one discovery method of a job takes at most."
       },
       "NodeREDAdapterCommonSettings": {
         "properties": {

@@ -1,16 +1,20 @@
 """The Device control step of the setup wizard: the controllers of the control adapter."""
 
 import json
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import dataclass, replace
 from typing import Optional
 
 from aeoz.applications.aeozdash.components.action import status_of
+from aeoz.applications.aeozdash.components.configcard.card import read_config
 from aeoz.applications.aeozdash.components.devicediscovery import (
     ADD_ORDER,
-    HINT_PREFIX,
     DeviceDiscoveryCard,
     add_device,
+    cancel_discovery_job,
     clear_discovery,
+    discovery_job_status,
+    discovery_reports,
     search_devices,
 )
 from aeoz.applications.aeozdash.components.html import FT
@@ -41,31 +45,47 @@ class DiscoveryStep(WizardStep):
     """A step with the card "Find devices" below its configuration cards."""
 
     def actions(self, context: WizardContext) -> dict[str, StepAction]:
-        """Search devices, add one, or clear the results of a method."""
+        """Search devices, cancel the search, add a device, or clear the results of a method."""
         return {
-            "search_devices": lambda data: search_devices(context.aeoz, data),
+            "search_devices": lambda data: search_devices(context.aeoz, data, WIZARD_PATH),
+            "cancel_discovery_job": lambda data: cancel_discovery_job(context.aeoz, data),
             "add_device": lambda data: add_device(context.aeoz, data),
             "clear_discovery": lambda data: clear_discovery(context.aeoz, data),
         }
 
+    def partial_actions(self, context: WizardContext) -> dict[str, Callable[[dict], FT]]:
+        """The state of the discovery job, which polls itself while the job runs, and the results."""
+        return {
+            "discovery_job_status": lambda data: discovery_job_status(
+                context.aeoz, data, WIZARD_PATH
+            ),
+            # Partial actions come before the wizard reads the configuration: read it here.
+            "discovery_reports": lambda data: discovery_reports(
+                context.aeoz,
+                data,
+                WIZARD_PATH,
+                lambda: configured_device_ids(
+                    replace(context, config_details=read_config(context.aeoz))
+                ),
+            ),
+        }
+
     def content(self, context: WizardContext, status: Optional[FT]) -> list[FT]:
         """The card "Find devices", with the results the AEOZ application keeps."""
-        posted = None
-        if context.data.get("action") == "search_devices":
-            posted = (
-                str(context.data.get("discovery_method", "")),
-                {
-                    key[len(HINT_PREFIX) :]: value
-                    for key, value in context.data.items()
-                    if key.startswith(HINT_PREFIX)
-                },
-            )
+        posted = context.data if context.data.get("action") == "search_devices" else None
         return [
             DeviceDiscoveryCard(
                 context.aeoz,
                 WIZARD_PATH,
                 configured_device_ids(context),
-                status_of(context.data, status, "search_devices", "add_device", "clear_discovery"),
+                status_of(
+                    context.data,
+                    status,
+                    "search_devices",
+                    "cancel_discovery_job",
+                    "add_device",
+                    "clear_discovery",
+                ),
                 posted,
             )
         ]

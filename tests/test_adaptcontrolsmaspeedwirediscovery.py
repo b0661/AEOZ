@@ -11,7 +11,7 @@ from typing import Any, Optional
 import pytest
 
 from aeoz.adapter.control import discovery_methods
-from aeoz.adapter.controllers.controldiscovery import DiscoveryResult
+from aeoz.adapter.controllers.controldiscovery import DiscoveryResult, DiscoveryRun
 from aeoz.adapter.controllers.sma import smaspeedwirediscovery as sw
 from aeoz.adapter.controllers.sma import smaspeedwireinverter as inv
 from aeoz.adapter.controllers.sma.smaenergymeter import SmaEnergyMeterSettings
@@ -178,12 +178,14 @@ def discover_heard(
     monkeypatch: pytest.MonkeyPatch, heard: sw._Heard, **hints: Any
 ) -> DiscoveryResult:
     """Discover with what ``_listen`` would have heard, without a network."""
-    monkeypatch.setattr(sw.SmaSpeedwireDiscovery, "_listen", lambda self, hints: heard)
+    monkeypatch.setattr(sw.SmaSpeedwireDiscovery, "_listen", lambda self, hints, run: heard)
     return discover(**hints)
 
 
 def discover(**hints: Any) -> DiscoveryResult:
-    return sw.SmaSpeedwireDiscovery().discover(sw.SmaSpeedwireHints(duration_s=0.3, **hints))
+    return sw.SmaSpeedwireDiscovery().discover(
+        sw.SmaSpeedwireHints(duration_s=0.3, **hints), DiscoveryRun()
+    )
 
 
 class TestDiscover:
@@ -263,6 +265,29 @@ class TestDiscover:
 
         assert [d.address for d in result.devices] == ["192.0.2.5"]
         assert result.notes == ("192.0.2.6 answered neither the Speedwire request nor Modbus TCP.",)
+
+    def test_a_cancelled_run_reports_only_the_meters(
+        self, probes: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Cancelled: no probes, and no inverter half identified that would spoil the report."""
+        telegram = decode_datagram(meter_telegram(), source_ip="192.0.2.30")
+        heard = sw._Heard(
+            telegrams={1900123456: telegram},
+            meter_addresses={"192.0.2.30": 1},
+            answers=["192.0.2.5"],
+        )
+        monkeypatch.setattr(sw.SmaSpeedwireDiscovery, "_listen", lambda self, hints, run: heard)
+        probes["192.0.2.5"] = HYBRID
+        cancel = threading.Event()
+        cancel.set()
+
+        result = sw.SmaSpeedwireDiscovery().discover(
+            sw.SmaSpeedwireHints(duration_s=10, hosts=["192.0.2.5"]), DiscoveryRun(cancel)
+        )
+
+        assert "probed" not in probes
+        assert [d.address for d in result.devices] == ["192.0.2.30"]
+        assert result.notes == ("The search was cancelled before the inverters were identified.",)
 
     def test_nothing_found_explains_the_bridge_network(
         self, network: FakeNetwork, probes: dict[str, Any]
@@ -355,7 +380,9 @@ class TestDiscover:
         """With more answers than probes, hosts are still asked and the rest is named in a note."""
         answers = [f"192.0.2.{i}" for i in range(1, sw.MAX_PROBES + 1)]
         monkeypatch.setattr(
-            sw.SmaSpeedwireDiscovery, "_listen", lambda self, hints: sw._Heard(answers=answers)
+            sw.SmaSpeedwireDiscovery,
+            "_listen",
+            lambda self, hints, run: sw._Heard(answers=answers),
         )
         probes["198.51.100.7"] = HYBRID
 
@@ -613,7 +640,9 @@ class TestCommandLine:
     ) -> None:
         seen: list[sw.SmaSpeedwireHints] = []
 
-        def fake_discover(self: Any, hints: sw.SmaSpeedwireHints) -> DiscoveryResult:
+        def fake_discover(
+            self: Any, hints: sw.SmaSpeedwireHints, run: DiscoveryRun
+        ) -> DiscoveryResult:
             seen.append(hints)
             return DiscoveryResult(notes=("note",))
 

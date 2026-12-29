@@ -455,6 +455,8 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
     # On shutdown
     try:
+        # A discovery job stops at its next request; it is not resumed after a restart.
+        await asyncio.to_thread(ControlAdapter.discovery_jobs.shutdown)
         await save_eos_state()
         await device_control_clear()
     finally:

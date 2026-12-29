@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2026-12-29 08:36+0000\n"
-"PO-Revision-Date: 2026-12-29 08:36+0000\n"
+"POT-Creation-Date: 2026-12-29 12:32+0000\n"
+"PO-Revision-Date: 2026-12-29 12:32+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
 "Language-Team: de <LL@li.org>\n"
@@ -384,6 +384,10 @@ msgid "Unknown {discriminator} {entry_type}, expected one of {types}."
 msgstr "Unbekannter Wert {entry_type} für {discriminator}, erwartet wird einer von {types}."
 
 #: aeoz/applications/aeozdash/components/devicediscovery.py
+msgid "Hints"
+msgstr "Hinweise"
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
 #: aeoz/applications/aeozdash/pages/wizard/steps/location.py
 msgid "Search"
 msgstr "Suchen"
@@ -465,19 +469,107 @@ msgstr "Ergebnisse löschen"
 
 #: aeoz/applications/aeozdash/components/devicediscovery.py
 #, python-brace-format
+msgid "{seconds} s"
+msgstr "{seconds} s"
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+#, python-brace-format
+msgid "{minutes} min"
+msgstr "{minutes} min"
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+msgid "waiting"
+msgstr "wartet"
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+#: aeoz/applications/aeozdash/components/runlog.py aeoz/applications/aeozdash/pages/control.py
+msgid "running"
+msgstr "läuft"
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+msgid "done"
+msgstr "fertig"
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+msgid "not possible here"
+msgstr "hier nicht möglich"
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+#: aeoz/applications/aeozdash/components/runlog.py
+msgid "failed"
+msgstr "fehlgeschlagen"
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+msgid "cancelled"
+msgstr "abgebrochen"
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+#, python-brace-format
+msgid "The state of the search is unavailable: {error}"
+msgstr "Der Stand der Suche ist nicht verfügbar: {error}"
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+#, python-brace-format
+msgid "Search running, about {remaining} left: {n} device found so far."
+msgid_plural "Search running, about {remaining} left: {n} devices found so far."
+msgstr[0] "Suche läuft, noch etwa {remaining}: bisher {n} Gerät gefunden."
+msgstr[1] "Suche läuft, noch etwa {remaining}: bisher {n} Geräte gefunden."
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+msgid "The search stops after its current request."
+msgstr "Die Suche endet nach ihrer laufenden Anfrage."
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+#, python-brace-format
+msgid "The last search was cancelled {age}: {n} device found."
+msgid_plural "The last search was cancelled {age}: {n} devices found."
+msgstr[0] "Die letzte Suche wurde {age} abgebrochen: {n} Gerät gefunden."
+msgstr[1] "Die letzte Suche wurde {age} abgebrochen: {n} Geräte gefunden."
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+#, python-brace-format
+msgid "The last search ended {age}: {n} device found."
+msgid_plural "The last search ended {age}: {n} devices found."
+msgstr[0] "Die letzte Suche endete {age}: {n} Gerät gefunden."
+msgstr[1] "Die letzte Suche endete {age}: {n} Geräte gefunden."
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+msgid "Method"
+msgstr "Methode"
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+#: aeoz/applications/aeozdash/pages/admintranslations.py
+msgid "State"
+msgstr "Stand"
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+msgid "Progress"
+msgstr "Fortschritt"
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+msgid "Found"
+msgstr "Gefunden"
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+msgid "Cancel search"
+msgstr "Suche abbrechen"
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+#, python-brace-format
 msgid "Device discovery is unavailable: {error}"
 msgstr "Die Gerätesuche ist nicht verfügbar: {error}"
 
 #: aeoz/applications/aeozdash/components/devicediscovery.py
 msgid ""
 "Search the network for devices and add them to the configuration: as device controllers and, for "
-"batteries and inverters, as devices. The search only reads; nothing is written to a device. The "
-"results are kept until you clear them, and a new search adds to them."
+"batteries and inverters, as devices. The search only reads; nothing is written to a device. It "
+"runs in the background, the fast methods first, and its results are kept until you clear them; a "
+"new search adds to them."
 msgstr ""
 "Suche im Netzwerk nach Geräten und füge sie der Konfiguration hinzu: als Gerätecontroller und, "
 "bei Speichern und Wechselrichtern, als Geräte. Die Suche liest nur; in kein Gerät wird etwas "
-"geschrieben. Die Ergebnisse bleiben erhalten, bis du sie löschst, und eine neue Suche ergänzt "
-"sie."
+"geschrieben. Sie läuft im Hintergrund, die schnellen Methoden zuerst, und ihre Ergebnisse bleiben"
+" erhalten, bis du sie löschst; eine neue Suche ergänzt sie."
 
 #: aeoz/applications/aeozdash/components/devicediscovery.py
 msgid "Find devices"
@@ -485,8 +577,29 @@ msgstr "Geräte finden"
 
 #: aeoz/applications/aeozdash/components/devicediscovery.py
 #, python-brace-format
+msgid ""
+"This search takes about {duration}. It runs in the background; you can leave the page and cancel "
+"it."
+msgstr ""
+"Diese Suche dauert etwa {duration}. Sie läuft im Hintergrund; du kannst die Seite verlassen und "
+"sie abbrechen."
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+msgid "Start search"
+msgstr "Suche starten"
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+msgid "Choose at least one discovery method."
+msgstr "Wähle mindestens eine Suchmethode."
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+#, python-brace-format
 msgid "Unknown discovery method '{method}'."
 msgstr "Unbekannte Suchmethode '{method}'."
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+msgid "A search is running already; wait for it or cancel it."
+msgstr "Es läuft bereits eine Suche; warte sie ab oder brich sie ab."
 
 #: aeoz/applications/aeozdash/components/devicediscovery.py
 #, python-brace-format
@@ -494,8 +607,17 @@ msgid "The search failed: {error}"
 msgstr "Die Suche ist fehlgeschlagen: {error}"
 
 #: aeoz/applications/aeozdash/components/devicediscovery.py
-msgid "This search found no devices."
-msgstr "Diese Suche hat keine Geräte gefunden."
+#, python-brace-format
+msgid "The search could not be cancelled: {error}"
+msgstr "Die Suche konnte nicht abgebrochen werden: {error}"
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+msgid "No search is running."
+msgstr "Es läuft keine Suche."
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+msgid "The search stops after its current request; what it found stays."
+msgstr "Die Suche endet nach ihrer laufenden Anfrage; was sie gefunden hat, bleibt."
 
 #: aeoz/applications/aeozdash/components/devicediscovery.py
 #, python-brace-format
@@ -610,17 +732,9 @@ msgstr "In die Zwischenablage kopiert"
 msgid "Can not retrieve the run log from {url}: {error}"
 msgstr "Das Laufprotokoll kann nicht von {url} abgerufen werden: {error}"
 
-#: aeoz/applications/aeozdash/components/runlog.py aeoz/applications/aeozdash/pages/control.py
-msgid "running"
-msgstr "läuft"
-
 #: aeoz/applications/aeozdash/components/runlog.py
 msgid "completed"
 msgstr "abgeschlossen"
-
-#: aeoz/applications/aeozdash/components/runlog.py
-msgid "failed"
-msgstr "fehlgeschlagen"
 
 #: aeoz/applications/aeozdash/components/runlog.py
 msgid "aborted"
@@ -1385,10 +1499,6 @@ msgstr "Sprachen: {languages}"
 #: aeoz/applications/aeozdash/pages/admintranslations.py
 msgid "Translated"
 msgstr "Übersetzt"
-
-#: aeoz/applications/aeozdash/pages/admintranslations.py
-msgid "State"
-msgstr "Stand"
 
 #: aeoz/applications/aeozdash/pages/admintranslations.py
 msgid ""

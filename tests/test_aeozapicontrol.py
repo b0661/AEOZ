@@ -2,6 +2,7 @@
 
 import ipaddress
 import math
+import threading
 from types import MappingProxyType
 from typing import Any, ClassVar, Iterator
 
@@ -18,18 +19,17 @@ from aeoz.adapter.controllers.controlabc import (
 )
 from aeoz.adapter.controllers.controldiagnostics import DiagnosticGraph
 from aeoz.adapter.controllers.controldiscovery import (
-    DiscoveryBusy,
     DiscoveryHints,
     DiscoveryMethod,
     DiscoveryResult,
+    DiscoveryRun,
     FoundDevice,
     SettingsProposal,
 )
-from aeoz.adapter.controllers.sma.smaenergymeter import SmaEnergyMeterSettings
+from aeoz.adapter.controllers.controldiscoveryjob import DiscoveryJobRunner
 from aeoz.adapter.controllers.sma.smastpe import SmaCommand
 from aeoz.applications.aeoz.api import control as rest
 from aeoz.applications.aeoz.api.error import register_problem_handlers
-from aeoz.core.pydantic import ValidationError
 from aeoz.devices.devicesabc import BatteryOperationMode
 from aeoz.utils.datetimeutil import to_datetime
 
@@ -277,25 +277,20 @@ class TestUnknownDevice:
         assert response.json()["title"] == "Unknown device controller"
 
 
-def settings_error() -> ValidationError:
-    """A validation error as a method could raise while it reads a device."""
-    try:
-        SmaEnergyMeterSettings.model_validate({})
-    except ValidationError as exc:
-        return exc
-    raise AssertionError("settings without serial must be invalid")
-
-
 class FakeDiscovery(DiscoveryMethod):
-    """Finds one meter; ``error`` is raised by ``discover`` if set."""
+    """Finds one meter; waits for ``gate`` first and raises ``error``, if set."""
 
     METHOD_ID: ClassVar[str] = "fake:protocol"
     DESCRIPTION: ClassVar[str] = "Fake discovery."
     CONTROLLER_TYPES: ClassVar[tuple[str, ...]] = ("sma:energy-meter",)
     DEVICE_SECTIONS: ClassVar[tuple[str, ...]] = ("devices.batteries",)
     error: ClassVar[Exception | None] = None
+    gate: ClassVar[threading.Event | None] = None
 
-    def discover(self, hints: DiscoveryHints) -> DiscoveryResult:
+    def discover(self, hints: DiscoveryHints, run: DiscoveryRun) -> DiscoveryResult:
+        gate = type(self).gate
+        if gate is not None:
+            gate.wait(5)
         error = type(self).error
         if error is not None:
             raise error
@@ -325,6 +320,15 @@ class TestDiscovery:
     def registered(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr(control_module, "DISCOVERY_METHODS", (FakeDiscovery,))
         monkeypatch.setattr(FakeDiscovery, "error", None)
+        monkeypatch.setattr(FakeDiscovery, "gate", None)
+        monkeypatch.setattr(ControlAdapter, "discovery_jobs", DiscoveryJobRunner())
+
+    @staticmethod
+    def run_job(client: TestClient, body: Any = None) -> dict[str, Any]:
+        """Start a job, wait for it and return its state."""
+        assert client.post("/v1/control/discovery/job", json=body).status_code == 202
+        assert ControlAdapter.discovery_jobs.join(5)
+        return client.get("/v1/control/discovery/job").json()
 
     def test_methods_with_hints_schema_and_defaults(self, client: TestClient) -> None:
         (method,) = client.get("/v1/control/discovery/methods").json()
@@ -334,10 +338,30 @@ class TestDiscovery:
         assert "duration_s" in method["hints_schema"]["properties"]
         assert method["default_hints"] == {"duration_s": 3.0}
 
-    def test_found_devices_name_the_configured_controller(self, client: TestClient) -> None:
-        response = client.post("/v1/control/discovery/fake:protocol", json={"duration_s": 1})
-        assert response.status_code == 200
-        (device,) = response.json()["devices"]
+    def test_a_job_fills_the_report(self, client: TestClient) -> None:
+        """The estimate and the job; the devices are in the report, configured ones named."""
+        estimate = client.post(
+            "/v1/control/discovery/estimate", json={"methods": {"fake:protocol": {"duration_s": 1}}}
+        ).json()
+        assert estimate == {
+            "methods": [{"method_id": "fake:protocol", "estimate_s": 2.0}],
+            "estimate_s": 2.0,
+        }
+
+        job = self.run_job(client, {"methods": {"fake:protocol": {"duration_s": 1}}})
+
+        assert (job["status"], job["found"], job["estimate_s"], job["remaining_s"]) == (
+            "finished",
+            1,
+            2.0,
+            0.0,
+        )
+        assert [(m["method_id"], m["status"], m["notes"]) for m in job["methods"]] == [
+            ("fake:protocol", "done", ["note"])
+        ]
+        report = client.get("/v1/control/discovery/fake:protocol/report").json()
+        assert report["hints"] == {"duration_s": 1}
+        (device,) = report["devices"]
         assert [
             (p["config_key"], p["controller_type"], p["settings"], p["configured_as"])
             for p in device["proposals"]
@@ -351,7 +375,6 @@ class TestDiscovery:
                 None,
             ),
         ]
-        assert response.json()["notes"] == ["note"]
         assert (device["serial"], device["address"], device["facts"], device["identity"]) == (
             "1900123456",
             "192.168.178.5",
@@ -360,50 +383,64 @@ class TestDiscovery:
         )
 
     @pytest.mark.parametrize(
-        ("path", "body", "error", "status", "title"),
+        ("path", "body", "status", "title"),
         [
-            ("other:protocol", None, None, 404, "Unknown discovery method"),
-            ("fake:protocol", {"duration_s": 11}, None, 422, "Invalid discovery hints"),
+            ("job", {"methods": {"other:protocol": {}}}, 404, "Unknown discovery method"),
             (
-                "fake:protocol",
-                None,
-                DiscoveryBusy("running"),
-                409,
-                "Device discovery already running",
+                "job",
+                {"methods": {"fake:protocol": {"duration_s": 11}}},
+                422,
+                "Invalid discovery hints",
             ),
-            ("fake:protocol", None, OSError("no socket"), 503, "Device discovery not possible"),
+            ("estimate", {"methods": {"other:protocol": {}}}, 404, "Unknown discovery method"),
+            (
+                "estimate",
+                {"methods": {"fake:protocol": {"duration_s": 11}}},
+                422,
+                "Invalid discovery hints",
+            ),
         ],
     )
     def test_errors_are_problems(
-        self,
-        client: TestClient,
-        path: str,
-        body: Any,
-        error: Exception | None,
-        status: int,
-        title: str,
+        self, client: TestClient, path: str, body: Any, status: int, title: str
     ) -> None:
-        FakeDiscovery.error = error
         response = client.post(f"/v1/control/discovery/{path}", json=body)
         assert response.status_code == status
         assert response.headers["content-type"] == "application/problem+json"
         assert response.json()["title"] == title
         if status == 422:
             assert response.json()["errors"][0]["loc"] == ["duration_s"]
+            assert "'fake:protocol'" in response.json()["detail"]
+        assert ControlAdapter.discovery_jobs.job() is None  # nothing started
 
-    def test_report_is_kept_and_reflects_the_configuration(
-        self, client: TestClient, config_eos: Any
-    ) -> None:
-        """A search fills the report; configured_as follows the configuration; clear empties it."""
+    def test_one_job_at_a_time_and_cancel(self, client: TestClient) -> None:
+        """409 with the running job while one runs; DELETE cancels it, a second DELETE is 404."""
+        url = "/v1/control/discovery/job"
+        assert client.get(url).status_code == 404  # no job yet
+        FakeDiscovery.gate = threading.Event()
+        started = client.post(url).json()  # no body: every method with its defaults
+        assert [m["method_id"] for m in started["methods"]] == ["fake:protocol"]
+
+        busy = client.post(url, json={})
+        cancelling = client.delete(url)
+        FakeDiscovery.gate.set()
+
+        assert busy.status_code == 409
+        assert busy.json()["title"] == "Device discovery already running"
+        assert busy.json()["job"]["job_id"] == started["job_id"]
+        assert (cancelling.status_code, cancelling.json()["status"]) == (202, "cancelling")
+        assert ControlAdapter.discovery_jobs.join(5)
+        assert client.get(url).json()["status"] == "cancelled"
+        assert client.delete(url).status_code == 404
+
+    def test_report_reflects_the_configuration(self, client: TestClient, config_eos: Any) -> None:
+        """configured_as follows the configuration; clear empties the report."""
         url = "/v1/control/discovery/fake:protocol/report"
         assert client.get(url).status_code == 404
-        assert client.post("/v1/control/discovery/fake:protocol", json={}).status_code == 200
+        self.run_job(client)
 
         report = client.get(url).json()
         assert [len(d["proposals"]) for d in report["devices"]] == [3]
-        assert report["devices"][0]["last_seen"] == report["time"]
-        configured = [p["configured_as"] for p in report["devices"][0]["proposals"]]
-        assert configured == ["meter1", None, None]
         config_eos.merge_settings_from_dict(
             {
                 "adapter": {
@@ -423,9 +460,3 @@ class TestDiscovery:
         unknown = "/v1/control/discovery/fake-protocol/report"  # not a registered method
         assert [client.get(unknown).status_code, client.delete(unknown).status_code] == [404, 404]
         assert client.get(unknown).json()["title"] == "Unknown discovery method"
-
-    def test_validation_inside_the_method_is_no_hints_error(self, client: TestClient) -> None:
-        """It reaches the handler of unexpected errors (500), which the test client re-raises."""
-        FakeDiscovery.error = settings_error()
-        with pytest.raises(ValidationError):
-            client.post("/v1/control/discovery/fake:protocol")

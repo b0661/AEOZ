@@ -92,6 +92,7 @@ def client(**answers: Any) -> MagicMock:
     aeoz = MagicMock(spec=AeozClient)
     aeoz.discovery_methods.return_value = [METHOD]
     aeoz.discovery_report.return_value = None
+    aeoz.discovery_job.return_value = None
     for name, value in answers.items():
         setattr(
             getattr(aeoz, name),
@@ -121,19 +122,32 @@ def render(card: Any) -> BeautifulSoup:
     return BeautifulSoup(to_xml(card), "html.parser")
 
 
+#: Prefix of the hint inputs of the method in the search form.
+HINT = dd.hint_prefix("sma:speedwire")
+
+
+def hint(name: str) -> str:
+    """CSS selector of the input of a hint of the method."""
+    return f"[name='{HINT}{name}']"
+
+
 class TestHintsFromForm:
     @pytest.mark.parametrize(
         ("posted", "expected"),
         [
-            ({"hint_duration_s": "5"}, {"duration_s": 5.0}),
-            ({"hint_duration_s": "five"}, {"duration_s": "five"}),  # AEOZ names what is wrong
-            ({"hint_duration_s": " "}, {}),  # empty: the default applies
-            ({"hint_hosts": "192.0.2.6\n\n 192.0.2.7 "}, {"hosts": ["192.0.2.6", "192.0.2.7"]}),
-            ({"hint_interface_ip": "192.0.2.1", "other": "x"}, {"interface_ip": "192.0.2.1"}),
+            ({f"{HINT}duration_s": "5"}, {"duration_s": 5.0}),
+            ({f"{HINT}duration_s": "five"}, {"duration_s": "five"}),  # AEOZ names what is wrong
+            ({f"{HINT}duration_s": " "}, {}),  # empty: the default applies
+            ({f"{HINT}hosts": "192.0.2.6\n\n 192.0.2.7 "}, {"hosts": ["192.0.2.6", "192.0.2.7"]}),
+            # Another method's hint and other inputs are not this method's.
+            (
+                {f"{HINT}interface_ip": "1.2.3.4", "hint_x:y:hosts": "x"},
+                {"interface_ip": "1.2.3.4"},
+            ),
         ],
     )
     def test_converts_by_schema(self, posted: dict[str, str], expected: dict[str, Any]) -> None:
-        assert dd.hints_from_form(METHOD["hints_schema"], posted) == expected
+        assert dd.hints_from_form(METHOD["hints_schema"], posted, HINT) == expected
 
 
 class TestDeviceDiscoveryCard:
@@ -150,12 +164,19 @@ class TestDeviceDiscoveryCard:
         )
 
         aeoz.discovery_report.assert_called_once_with("sma:speedwire")
-        duration = page.select_one("input[name=hint_duration_s]")
+        # The job first: one that ends in between still polls, so the reports are reloaded.
+        calls = [name for name, _args, _kwargs in aeoz.mock_calls]
+        assert calls.index("discovery_job") < calls.index("discovery_report")
+        chosen = page.select_one("input[name=discovery_methods][value='sma:speedwire']")
+        assert chosen is not None and chosen.has_attr("checked")
+        duration = page.select_one(f"input{hint('duration_s')}")
         assert duration is not None and duration["type"] == "number" and duration["max"] == "10"
         assert duration["value"] == "3.0" and duration["min"] == "0"  # exclusiveMinimum
-        hosts = page.select_one("textarea[name=hint_hosts]")
+        hosts = page.select_one(f"textarea{hint('hosts')}")
         assert hosts is not None and hosts.text == "192.0.2.6"  # hints of the report
-        assert page.select_one("[name=hint_secret]") is None
+        assert page.select_one(hint("secret")) is None
+        job = page.select_one("#discovery-job")
+        assert job is not None and job.text.strip() == ""  # no job ran
         assert "A note." in page.text and "ago" in page.text
         clear = page.select_one("form:has(input[name=action][value=clear_discovery])")
         assert clear is not None
@@ -211,12 +232,14 @@ class TestDeviceDiscoveryCard:
         assert ids == ["meter2", "meter3"]
 
     def test_posted_hosts_are_shown_one_per_line(self) -> None:
-        posted = ("sma:speedwire", {"hosts": "192.0.2.6\n192.0.2.7"})  # as the form posts them
+        posted = {f"{HINT}hosts": "192.0.2.6\n192.0.2.7"}  # as the form posts them, unchecked
         page = render(
             dd.DeviceDiscoveryCard(client(discovery_report=REPORT), "/w", taken(), None, posted)
         )
-        textarea = page.select_one("textarea[name=hint_hosts]")
+        textarea = page.select_one(f"textarea{hint('hosts')}")
         assert textarea is not None and textarea.text == "192.0.2.6\n192.0.2.7"
+        chosen = page.select_one("input[name=discovery_methods]")
+        assert chosen is not None and not chosen.has_attr("checked")
 
     def test_methods_unavailable(self) -> None:
         page = render(
@@ -227,27 +250,49 @@ class TestDeviceDiscoveryCard:
 
 
 class TestSearchDevices:
+    CHOSEN = {"discovery_methods": "sma:speedwire", f"{HINT}duration_s": "1"}
+
     @pytest.mark.parametrize(
-        ("data", "discover", "message"),
+        ("data", "estimate_s", "start", "message"),
         [
-            ({"discovery_method": "sma:speedwire", "hint_duration_s": "1"}, FOUND, None),
-            (
-                {"discovery_method": "sma:speedwire"},
-                {"devices": [], "notes": []},
-                "This search found no devices.",
-            ),
-            ({"discovery_method": "other"}, FOUND, "Unknown discovery method 'other'."),
-            ({"discovery_method": "sma:speedwire"}, AeozClientError("409: busy"), "409: busy"),
+            (CHOSEN, 5.0, {}, None),  # short: started at once
+            ({f"{HINT}duration_s": "1"}, 5.0, {}, "Choose at least one discovery method."),
+            ({"discovery_methods": "other"}, 5.0, {}, "Unknown discovery method 'other'."),
+            (CHOSEN, 600.0, {}, "This search takes about 10 min."),  # long: confirm first
+            (CHOSEN | {"confirmed_estimate_s": "600.0"}, 600.0, {}, None),  # confirmed
+            (CHOSEN | {"confirmed_estimate_s": "60"}, 600.0, {}, "takes about 10 min"),
+            (CHOSEN, 5.0, AeozClientError("busy", status_code=409), "A search is running already"),
         ],
     )
-    def test_search(self, data: dict, discover: Any, message: Optional[str]) -> None:
-        aeoz = client(discover=discover)
-        status = dd.search_devices(aeoz, data)
+    def test_search(
+        self, data: dict, estimate_s: float, start: Any, message: Optional[str]
+    ) -> None:
+        aeoz = client(discovery_estimate={"estimate_s": estimate_s}, start_discovery_job=start)
+        status = dd.search_devices(aeoz, data, "/w")
         if message is None:
             assert status is None
-            aeoz.discover.assert_called_once_with("sma:speedwire", {"duration_s": 1.0})
-        else:
-            assert message in to_xml(status)
+            aeoz.start_discovery_job.assert_called_once_with({"sma:speedwire": {"duration_s": 1.0}})
+            return
+        assert message in BeautifulSoup(to_xml(status), "html.parser").text
+        if "takes about" in message:  # the confirmation posts the same search again
+            aeoz.start_discovery_job.assert_not_called()
+            form = render(status).select_one("form")
+            assert form is not None
+            assert attribute(form, "input[name=confirmed_estimate_s]") == "600.0"
+            assert attribute(form, f"input{hint('duration_s')}") == "1"
+            assert attribute(form, "input[name=discovery_methods]") == "sma:speedwire"
+
+    @pytest.mark.parametrize(
+        ("cancel", "message"),
+        [
+            ({"status": "cancelling"}, "The search stops"),
+            (None, "No search is running."),
+            (AeozClientError("x"), "could not be cancelled"),
+        ],
+    )
+    def test_cancel(self, cancel: Any, message: str) -> None:
+        aeoz = client(cancel_discovery_job=cancel)
+        assert message in to_xml(dd.cancel_discovery_job(aeoz, {}))
 
     @pytest.mark.parametrize(
         ("error", "message"),
@@ -257,6 +302,79 @@ class TestSearchDevices:
         aeoz = client(**({"clear_discovery_report": error} if error else {}))
         assert message in to_xml(dd.clear_discovery(aeoz, {"discovery_method": "sma:speedwire"}))
         aeoz.clear_discovery_report.assert_called_once_with("sma:speedwire")
+
+
+RUNNING_JOB: dict[str, Any] = {
+    "job_id": "j1",
+    "status": "running",
+    "found": 2,
+    "remaining_s": 130,
+    "ended": None,
+    "methods": [
+        {"method_id": "sma:speedwire", "status": "done", "found": 1, "notes": ["A note."]},
+        {
+            "method_id": "sunspec:modbus",
+            "status": "running",
+            "phase": "address scan",
+            "done": 17,
+            "total": 254,
+            "found": 1,
+        },
+    ],
+}
+FINISHED_JOB = RUNNING_JOB | {"status": "finished", "ended": "2026-12-28T10:00:00+00:00"}
+
+
+class TestDiscoveryJobBlock:
+    @pytest.mark.parametrize(
+        ("job", "seen", "polls", "reloads"),
+        [
+            (RUNNING_JOB, None, True, False),  # a new page
+            (RUNNING_JOB, {"job_id": "j1", "found": "2", "running": "1"}, True, False),
+            (RUNNING_JOB, {"job_id": "j1", "found": "1", "running": "1"}, True, True),  # found more
+            (RUNNING_JOB, {"job_id": "j0", "found": "2", "running": "1"}, True, True),  # new job
+            (FINISHED_JOB, {"job_id": "j1", "found": "2", "running": "1"}, False, True),  # ended
+            (FINISHED_JOB, None, False, False),
+        ],
+    )
+    def test_polls_while_running_and_reloads_on_news(
+        self, job: dict, seen: Optional[dict], polls: bool, reloads: bool
+    ) -> None:
+        block = render(dd.DiscoveryJobBlock(client(discovery_job=job), "/w", seen))
+        root = block.select_one("#discovery-job")
+        assert root is not None
+        assert (root.get("hx-trigger") == "every 5s") is polls
+        reload = block.select_one("[hx-trigger=load]")
+        assert (reload is not None) is reloads
+        if reload is not None:  # the results alone, the forms keep what was typed
+            assert reload["hx-target"] == "#discovery-reports"
+            assert json.loads(str(reload["hx-vals"])) == {"action": "discovery_reports"}
+        assert ("Cancel search" in block.text) is polls
+        assert "address scan 17/254" in block.text and "A note." in block.text
+        if polls:
+            assert json.loads(str(root["hx-vals"])) == {
+                "action": "discovery_job_status",
+                "job_id": "j1",
+                "found": "2",
+                "running": "1",
+            }
+            assert "about 2 min left" in block.text
+
+    def test_no_job_and_unavailable(self) -> None:
+        """No job: empty. Unavailable: an error; the poll of a running job keeps polling."""
+        assert render(dd.DiscoveryJobBlock(client(), "/w")).text.strip() == ""
+        down = client(discovery_job=AeozClientError("down"))
+        page = render(dd.DiscoveryJobBlock(down, "/w"))
+        assert "unavailable" in page.text
+        assert page.select_one("#discovery-job[hx-trigger]") is None
+        seen = {"job_id": "j1", "found": "2", "running": "1"}
+        polled = render(dd.DiscoveryJobBlock(down, "/w", seen)).select_one("#discovery-job")
+        assert polled is not None and polled.get("hx-trigger") == "every 5s"
+        assert json.loads(str(polled["hx-vals"])) == {"action": "discovery_job_status", **seen}
+        # Back after a restart, the job is gone: the results are reloaded once, nothing polls.
+        gone = render(dd.DiscoveryJobBlock(client(), "/w", seen))
+        assert gone.select_one("[hx-trigger=load]") is not None
+        assert gone.select_one("[hx-trigger^=every]") is None
 
 
 class TestAddDevice:

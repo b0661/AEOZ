@@ -11,7 +11,10 @@ AEOZdash::
     GET /v1/control/types/{controller_type}/image
                                               picture of the device, cached locally
     GET /v1/control/discovery/methods         device discovery methods and their hints
-    POST /v1/control/discovery/{method_id}    look for devices, propose controller settings
+    POST /v1/control/discovery/estimate       how long a discovery job would take
+    POST /v1/control/discovery/job            start a discovery job (one at a time)
+    GET /v1/control/discovery/job             the running or the last discovery job
+    DELETE /v1/control/discovery/job          cancel the running discovery job
     GET /v1/control/discovery/{method_id}/report     what its runs found so far (persistent)
     DELETE /v1/control/discovery/{method_id}/report  clear that report
 
@@ -21,7 +24,9 @@ diagnostic series and events are only collected while the diagnostic log of the 
 is enabled (``diagnostic_log_capacity`` > 0, see ``diagnostics_enabled``).
 
 Device discovery (ADR 0030) also works while the control adapter is disabled: it only reads the
-configured controllers, for the default hints and to mark devices that are already configured.
+configured controllers, for the default hints and to mark devices that are already configured. It
+runs as a discovery job in the background (ADR 0031): the found devices go into the reports while
+it runs.
 """
 
 import asyncio
@@ -32,7 +37,6 @@ from typing import Annotated, Any, Literal, Optional
 from fastapi import APIRouter, Body
 from fastapi import Path as FastapiPath
 from fastapi import Query, Response
-from loguru import logger
 
 from aeoz.adapter.control import (
     ControlAdapter,
@@ -52,8 +56,6 @@ from aeoz.adapter.controllers.controldiscovery import (
     DiscoveryBusy,
     DiscoveryReport,
     DiscoveryReports,
-    DiscoveryResult,
-    DiscoveryUnavailable,
     FoundDevice,
     InvalidHints,
     UnknownDiscoveryMethod,
@@ -61,12 +63,19 @@ from aeoz.adapter.controllers.controldiscovery import (
     discovery_identity,
     hints_data,
     mark_configured,
-    run_discovery,
+)
+from aeoz.adapter.controllers.controldiscoveryjob import (
+    DiscoveryContext,
+    DiscoveryJob,
+    JobStatus,
+    MethodStatus,
+    PlannedMethod,
+    plan_methods,
 )
 from aeoz.applications.aeoz.api.controlpicture import device_pictures
 from aeoz.applications.aeoz.api.error import EOSProblem
 from aeoz.core.pydantic import Field, PydanticBaseModel
-from aeoz.utils.datetimeutil import DateTime, to_datetime
+from aeoz.utils.datetimeutil import DateTime
 
 router = APIRouter(prefix="/v1/control", tags=["control"])
 
@@ -251,12 +260,72 @@ class FoundDeviceView(PydanticBaseModel):
     )
 
 
-class DiscoveryResultView(PydanticBaseModel):
-    """What a device discovery found."""
+class DiscoveryJobRequest(PydanticBaseModel):
+    """The discovery methods a discovery job runs, with their hints."""
 
-    devices: list[FoundDeviceView] = Field(default_factory=list, description="The found devices.")
-    notes: list[str] = Field(
-        default_factory=list, description="Hints, e.g. why nothing may have been found."
+    methods: dict[str, dict[str, Any]] = Field(
+        default_factory=dict,
+        description=(
+            "Hints by discovery method id (see GET /v1/control/discovery/methods); missing hints "
+            "take their default. Empty: every method with its default hints."
+        ),
+        examples=[{"sma:speedwire": {"duration_s": 3.0}}],
+    )
+
+
+class MethodEstimateView(PydanticBaseModel):
+    """How long one discovery method of a job takes at most."""
+
+    method_id: str = Field(description="Id of the discovery method.")
+    estimate_s: float = Field(description="Estimated seconds, from its hints.")
+
+
+class DiscoveryEstimateView(PydanticBaseModel):
+    """How long a discovery job would take, method by method in the order they would run."""
+
+    methods: list[MethodEstimateView] = Field(description="The methods, fastest first.")
+    estimate_s: float = Field(description="Estimated seconds of the whole job.")
+
+
+class DiscoveryMethodStateView(MethodEstimateView):
+    """State of one discovery method in a discovery job."""
+
+    status: MethodStatus = Field(
+        description=(
+            "'waiting', 'running', 'done', 'unavailable' (cannot run here, e.g. no socket), "
+            "'failed' (unexpected error) or 'cancelled' (by the user or the time limit of the "
+            "job)."
+        )
+    )
+    phase: Optional[str] = Field(default=None, description="What it does now, if it tells.")
+    done: int = Field(default=0, description="Steps of the phase done.")
+    total: int = Field(default=0, description="Steps of the phase; 0 if it does not tell.")
+    found: int = Field(default=0, description="Devices it reported so far.")
+    notes: list[str] = Field(default_factory=list, description="Notes of the method.")
+    error: Optional[str] = Field(default=None, description="Why it is 'unavailable' or 'failed'.")
+
+
+class DiscoveryJobView(PydanticBaseModel):
+    """A discovery job: the methods it runs one after another, and how far it got.
+
+    The devices it finds go into the reports of their methods while it runs.
+    """
+
+    job_id: str = Field(description="Id of the job, new for every job.")
+    status: JobStatus = Field(
+        description=(
+            "'running', 'cancelling' (asked to stop), 'finished' or 'cancelled' (a method was "
+            "cancelled, by the user or the time limit of 1 h). A cancel that stopped no method "
+            "ends the job 'finished'."
+        )
+    )
+    started: DateTime = Field(description="Time the job started.")
+    ended: Optional[DateTime] = Field(default=None, description="Time it ended, if it did.")
+    estimate_s: float = Field(description="Estimated seconds of the whole job.")
+    remaining_s: float = Field(description="Estimated seconds until it ends; 0 when it ended.")
+    found: int = Field(description="Devices all its methods reported so far.")
+    methods: list[DiscoveryMethodStateView] = Field(
+        description="Its methods in the order they run."
     )
 
 
@@ -336,11 +405,30 @@ def _device_fields(device: FoundDevice) -> dict[str, Any]:
     }
 
 
-def discovery_result_view(result: DiscoveryResult) -> DiscoveryResultView:
-    """View of a discovery result; text fields become strings, settings JSON compatible data."""
-    return DiscoveryResultView(
-        devices=[FoundDeviceView(**_device_fields(device)) for device in result.devices],
-        notes=[str(note) for note in result.notes],
+def discovery_job_view(job: DiscoveryJob) -> DiscoveryJobView:
+    """View of a discovery job."""
+    return DiscoveryJobView(
+        job_id=job.job_id,
+        status=job.status,
+        started=job.started,
+        ended=job.ended,
+        estimate_s=job.estimate_s,
+        remaining_s=job.remaining_s,
+        found=job.found,
+        methods=[
+            DiscoveryMethodStateView(
+                method_id=m.method_id,
+                estimate_s=m.estimate_s,
+                status=m.status,
+                phase=m.phase,
+                done=m.done,
+                total=m.total,
+                found=m.found,
+                notes=[str(note) for note in m.notes],
+                error=m.error,
+            )
+            for m in job.methods
+        ],
     )
 
 
@@ -636,68 +724,124 @@ async def get_discovery_methods() -> list[DiscoveryMethodView]:
     ]
 
 
-@router.post("/discovery/{method_id}", response_model=DiscoveryResultView)
-async def post_discovery(
-    method_id: DiscoveryMethodPath,
-    hints: Annotated[
-        Optional[dict[str, Any]],
-        Body(
-            description=(
-                "Hints of the method (see GET /v1/control/discovery/methods); missing hints "
-                "take their default."
-            ),
-            examples=[{"duration_s": 3.0}],
-        ),
-    ] = None,
-) -> DiscoveryResultView:
-    """Look for devices with one discovery method and propose settings for their configuration.
-
-    Blocks for at most the ``duration_s`` of the hints. Nothing is written to a device or to the
-    configuration; proposals of devices that are already configured name the entry in
-    ``configured_as``.
-
-    Raises:
-        EOSProblem: 404 for an unknown method, 422 for invalid hints, 409 while a device discovery of
-            the same method runs, 503 if the method cannot run here (e.g. no socket).
-    """
+def _planned(request: Optional[DiscoveryJobRequest]) -> list[PlannedMethod]:
+    """The methods of a job request with their hints, fastest first; 404 or 422 if invalid."""
+    requested = {} if request is None else request.methods
     try:
-        result = await asyncio.to_thread(
-            run_discovery,
-            method_id,
-            hints or {},
-            methods=discovery_methods(),
-            settings_classes=controller_settings_classes(),
-            configured=_configured(_adapter()),
-            configured_devices=_configured_devices(_adapter()),
+        return plan_methods(
+            requested, methods=discovery_methods(), configured=_configured(_adapter())
         )
     except UnknownDiscoveryMethod as exc:
         raise EOSProblem(
             status=404,
             title="Unknown discovery method",
-            detail=f"No discovery method '{method_id}' is registered.",
+            detail=f"No discovery method '{exc}' is registered.",
         ) from exc
     except InvalidHints as exc:
         raise EOSProblem(
             status=422,
             title="Invalid discovery hints",
-            detail=f"The hints of discovery method '{method_id}' are invalid.",
+            detail=f"The hints of discovery method '{exc.method_id}' are invalid.",
             extensions={"errors": exc.errors},
         ) from exc
-    except DiscoveryBusy as exc:
-        raise EOSProblem(
-            status=409, title="Device discovery already running", detail=str(exc)
-        ) from exc
-    except DiscoveryUnavailable as exc:
-        raise EOSProblem(
-            status=503,
-            title="Device discovery not possible",
-            detail=f"Discovery method '{method_id}' cannot run here: {exc}",
-        ) from exc  # run_discovery logged it as a warning
+
+
+_JOB_BODY = Body(description="Hints by discovery method; no body: all methods, default hints.")
+
+
+@router.post("/discovery/estimate", response_model=DiscoveryEstimateView)
+async def post_discovery_estimate(
+    request: Annotated[Optional[DiscoveryJobRequest], _JOB_BODY] = None,
+) -> DiscoveryEstimateView:
+    """Return how long a discovery job with these methods and hints would take; starts nothing.
+
+    Raises:
+        EOSProblem: 404 for an unknown method, 422 for invalid hints.
+    """
+    planned = _planned(request)
+    return DiscoveryEstimateView(
+        methods=[
+            MethodEstimateView(method_id=p.method.METHOD_ID, estimate_s=p.estimate_s)
+            for p in planned
+        ],
+        estimate_s=sum(p.estimate_s for p in planned),
+    )
+
+
+@router.post("/discovery/job", response_model=DiscoveryJobView, status_code=202)
+async def post_discovery_job(
+    request: Annotated[Optional[DiscoveryJobRequest], _JOB_BODY] = None,
+) -> DiscoveryJobView:
+    """Start a discovery job: it runs the methods in the background, fastest first.
+
+    Only one discovery job runs at a time. Nothing is written to a device or to the
+    configuration; the found devices go into the reports of their methods while the job runs.
+
+    Raises:
+        EOSProblem: 404 for an unknown method, 422 for invalid hints, 409 while a discovery job
+            runs (with its state in ``job``).
+    """
+    planned = _planned(request)
+    adapter = _adapter()
+    runner = adapter.discovery_jobs
     try:
-        _reports(_adapter()).merge(method_id, hints or {}, result, to_datetime(in_timezone="UTC"))
-    except OSError as exc:  # the search itself succeeded
-        logger.warning("Device discovery report of {} not saved: {}", method_id, exc)
-    return discovery_result_view(result)
+        job = runner.start(
+            planned,
+            DiscoveryContext(
+                methods=discovery_methods(),
+                settings_classes=controller_settings_classes(),
+                configured=_configured(adapter),
+                configured_devices=_configured_devices(adapter),
+                reports=_reports(adapter),
+            ),
+        )
+    except DiscoveryBusy as exc:
+        running = runner.job()
+        raise EOSProblem(
+            status=409,
+            title="Device discovery already running",
+            detail=str(exc),
+            extensions={}
+            if running is None
+            else {"job": discovery_job_view(running).model_dump(mode="json")},
+        ) from exc
+    return discovery_job_view(job)
+
+
+@router.get("/discovery/job", response_model=DiscoveryJobView)
+async def get_discovery_job() -> DiscoveryJobView:
+    """Return the running discovery job, else the last one since the application started.
+
+    Raises:
+        EOSProblem: 404 if no discovery job ran since the application started.
+    """
+    job = _adapter().discovery_jobs.job()
+    if job is None:
+        raise EOSProblem(
+            status=404,
+            title="No discovery job",
+            detail="No discovery job ran since the AEOZ application started.",
+        )
+    return discovery_job_view(job)
+
+
+@router.delete("/discovery/job", response_model=DiscoveryJobView, status_code=202)
+async def delete_discovery_job() -> DiscoveryJobView:
+    """Cancel the running discovery job; it stops at its next request.
+
+    What it found stays in the reports.
+
+    Raises:
+        EOSProblem: 404 if no discovery job is running.
+    """
+    job = _adapter().discovery_jobs.cancel()
+    if job is None:
+        raise EOSProblem(
+            status=404,
+            title="No discovery job running",
+            detail="There is no running discovery job to cancel.",
+        )
+    return discovery_job_view(job)
 
 
 @router.get("/discovery/{method_id}/report", response_model=DiscoveryReportView)

@@ -1,6 +1,7 @@
 """Tests for the device discovery core (aeoz.adapter.controllers.controldiscovery)."""
 
 import json
+import threading
 from collections.abc import Callable, Mapping
 from dataclasses import replace
 from pathlib import Path
@@ -16,6 +17,7 @@ from aeoz.adapter.controllers.controldiscovery import (
     DiscoveryMethod,
     DiscoveryReports,
     DiscoveryResult,
+    DiscoveryRun,
     DiscoveryUnavailable,
     FoundDevice,
     InvalidHints,
@@ -24,6 +26,12 @@ from aeoz.adapter.controllers.controldiscovery import (
     device_identity,
     discovery_registry,
     run_discovery,
+)
+from aeoz.adapter.controllers.controldiscoveryjob import (
+    DiscoveryContext,
+    DiscoveryJob,
+    DiscoveryJobRunner,
+    plan_methods,
 )
 from aeoz.adapter.controllers.sma.smaenergymeter import SmaEnergyMeterSettings
 from aeoz.adapter.controllers.sma.smastpe import SmaStpeSettings
@@ -65,7 +73,7 @@ class FakeMethod(DiscoveryMethod):
         meters = [s for s in configured.values() if isinstance(s, SmaEnergyMeterSettings)]
         return FakeHints(interface_ip=meters[0].interface_ip) if meters else FakeHints()
 
-    def discover(self, hints: DiscoveryHints) -> DiscoveryResult:
+    def discover(self, hints: DiscoveryHints, run: DiscoveryRun) -> DiscoveryResult:
         type(self).seen_hints.append(hints)
         action = type(self).action
         if action is not None:
@@ -190,14 +198,6 @@ class TestRunDiscovery:
             run_mixin({"duration_s": 100})
         run_mixin({"duration_s": 4})
         assert fake.seen_hints[0].duration_s == 4
-
-    def test_one_run_per_method(self, fake: type[FakeMethod]) -> None:
-        """A second run of the method while the first runs is refused; afterwards it runs."""
-        fake.action = lambda: run()
-        with pytest.raises(DiscoveryBusy):
-            run()
-        fake.action = None
-        assert run().notes == ("note",)
 
     def test_unknown_method_and_socket_error(
         self, fake: type[FakeMethod], caplog: pytest.LogCaptureFixture
@@ -424,6 +424,15 @@ class TestDiscoveryReports:
             (),
         )
         assert dict(report.devices[0].proposals[0].settings) == {"serial": 1}
+        # A device found while a run goes on: the time, hints and notes wait for its end.
+        during = DiscoveryResult(devices=(self.found("4", "192.0.2.4"),), notes=("b",))
+        report = reports.merge("fake:protocol", {}, during, self.T1, devices_only=True)
+        assert report.devices[-1].serial == "4"
+        assert (report.time, dict(report.hints), report.notes) == (
+            self.T2,
+            {"hosts": ["192.0.2.3"]},
+            (),
+        )
 
     def test_a_serial_found_later_or_lost_keeps_one_entry(self, tmp_path: Path) -> None:
         """The same address without and with its serial is one device, in its place.
@@ -587,3 +596,190 @@ class TestDiscoveryReports:
         assert reports.load("fake:protocol") is None
         reports.path("fake:protocol").write_text("{broken", encoding="utf-8")
         assert reports.load("fake:protocol") is None
+
+
+class JobMethod(FakeMethod):
+    """A method of a job test: ``behaviour`` of its id says what ``discover`` does with the run."""
+
+    ESTIMATE: ClassVar[float] = 1.0
+    behaviour: ClassVar[dict[str, Callable[[DiscoveryRun], DiscoveryResult]]] = {}
+
+    @classmethod
+    def estimate_s(cls, hints: DiscoveryHints) -> float:
+        return cls.ESTIMATE
+
+    def discover(self, hints: DiscoveryHints, run: DiscoveryRun) -> DiscoveryResult:
+        return JobMethod.behaviour[self.METHOD_ID](run)
+
+
+def job_methods(**estimates: float) -> dict[str, type[DiscoveryMethod]]:
+    """Job methods ``fake:<name>`` with their estimates."""
+    return {
+        f"fake:{name}": type(
+            f"JobMethod_{name}", (JobMethod,), {"METHOD_ID": f"fake:{name}", "ESTIMATE": estimate}
+        )
+        for name, estimate in estimates.items()
+    }
+
+
+class TestDiscoveryJobRunner:
+    @pytest.fixture
+    def reports(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> DiscoveryReports:
+        monkeypatch.setattr(JobMethod, "behaviour", {})
+        return DiscoveryReports(tmp_path)
+
+    @staticmethod
+    def start(
+        runner: DiscoveryJobRunner,
+        methods: dict[str, type[DiscoveryMethod]],
+        reports: DiscoveryReports,
+        requested: Optional[dict[str, dict[str, Any]]] = None,
+    ) -> DiscoveryJob:
+        return runner.start(
+            plan_methods(requested or {}, methods=methods, configured=CONFIGURED),
+            DiscoveryContext(methods, controller_settings_classes(), CONFIGURED, {}, reports),
+        )
+
+    def test_fastest_first_and_devices_reported_at_once(self, reports: DiscoveryReports) -> None:
+        """Methods run by their estimates; a device is in the report before its method ends."""
+        methods = job_methods(slow=30.0, fast=2.0)
+        order: list[str] = []
+        in_report_while_running: list[bool] = []
+
+        def slow(run: DiscoveryRun) -> DiscoveryResult:
+            order.append("slow")
+            run.progress("address scan", 3, 4)
+            run.found(FoundDevice("fake:slow", "SMA", serial="1", proposals=(meter("1900123456"),)))
+            in_report_while_running.append(reports.load("fake:slow") is not None)
+            return DiscoveryResult(notes=("slow note",))
+
+        def fast(run: DiscoveryRun) -> DiscoveryResult:
+            order.append("fast")
+            return DiscoveryResult(devices=(FoundDevice("fake:fast", "SMA", serial="2"),))
+
+        JobMethod.behaviour.update({"fake:slow": slow, "fake:fast": fast})
+        runner = DiscoveryJobRunner()
+
+        started = self.start(runner, methods, reports)
+
+        assert [m.method_id for m in started.methods] == ["fake:fast", "fake:slow"]
+        assert started.estimate_s == 32.0
+        assert runner.join(5)
+        job = runner.job()
+        assert job is not None
+        assert (order, in_report_while_running) == (["fast", "slow"], [True])
+        assert (job.status, job.remaining_s, job.found) == ("finished", 0.0, 2)
+        assert [(m.status, m.found, m.phase, m.notes) for m in job.methods] == [
+            ("done", 1, None, ()),
+            ("done", 1, None, ("slow note",)),
+        ]
+        report = reports.load("fake:slow")
+        assert report is not None
+        assert report.notes == ("slow note",)
+        assert report.devices[0].proposals[0].settings["serial"] == 1900123456  # checked
+        with pytest.raises(InvalidHints) as raised:
+            plan_methods({"fake:fast": {"duration_s": 0}}, methods=methods, configured=CONFIGURED)
+        assert raised.value.method_id == "fake:fast"
+
+    def test_one_job_at_a_time_and_cancel(self, reports: DiscoveryReports) -> None:
+        """A second start is refused; a cancelled job keeps what it found, later methods wait."""
+        methods = job_methods(first=1.0, second=5.0)
+        running, released = threading.Event(), threading.Event()
+        cancelled_seen: list[bool] = []
+
+        def first(run: DiscoveryRun) -> DiscoveryResult:
+            run.found(FoundDevice("fake:first", "SMA", serial="1"))
+            running.set()
+            released.wait(5)
+            cancelled_seen.append(run.cancelled)
+            return DiscoveryResult()
+
+        JobMethod.behaviour.update(
+            {"fake:first": first, "fake:second": lambda run: DiscoveryResult()}
+        )
+        runner = DiscoveryJobRunner()
+        assert runner.cancel() is None  # nothing to cancel
+
+        self.start(runner, methods, reports)
+        assert running.wait(5)
+        with pytest.raises(DiscoveryBusy):
+            self.start(runner, methods, reports)
+        cancelling = runner.cancel()
+        released.set()
+
+        assert cancelling is not None and cancelling.status == "cancelling"
+        assert runner.join(5)
+        job = runner.job()
+        assert job is not None
+        assert cancelled_seen == [True]
+        assert job.status == "cancelled"
+        assert [(m.status, m.found) for m in job.methods] == [("cancelled", 1), ("cancelled", 0)]
+        report = reports.load("fake:first")
+        assert report is not None and len(report.devices) == 1
+        assert runner.cancel() is None
+        self.start(runner, methods, reports)  # the next job may start
+        assert runner.join(5)
+
+    @pytest.mark.parametrize(
+        ("error", "status", "finds"),
+        [
+            (OSError("Address already in use"), "unavailable", False),
+            (ValueError("bug"), "failed", False),
+            (ValueError("bug"), "failed", True),  # after it reported a device
+        ],
+    )
+    def test_a_method_that_cannot_run_does_not_stop_the_job(
+        self, reports: DiscoveryReports, error: Exception, status: str, finds: bool
+    ) -> None:
+        def broken(run: DiscoveryRun) -> DiscoveryResult:
+            if finds:
+                run.found(FoundDevice("fake:broken", "SMA", serial="1"))
+            raise error
+
+        methods = job_methods(broken=1.0, fine=2.0)
+        JobMethod.behaviour.update(
+            {"fake:broken": broken, "fake:fine": lambda run: DiscoveryResult()}
+        )
+        runner = DiscoveryJobRunner()
+
+        self.start(runner, methods, reports)
+
+        assert runner.join(5)
+        job = runner.job()
+        assert job is not None
+        assert job.status == "finished"
+        assert [(m.status, m.error) for m in job.methods] == [
+            (status, str(error) if status == "unavailable" else f"ValueError: {error}"),
+            ("done", None),
+        ]
+        report = reports.load("fake:broken")
+        if not finds:
+            assert report is None  # no search ran: no report
+        else:  # the device stays, the report says why the search stopped
+            assert report is not None and len(report.devices) == 1
+            assert report.notes == ("The search stopped: ValueError: bug",)
+
+    def test_the_time_limit_cancels_the_job(self, reports: DiscoveryReports) -> None:
+        """After max_job_s the running method is told to stop; the job ends cancelled."""
+        clock = [0.0]
+
+        def long(run: DiscoveryRun) -> DiscoveryResult:
+            assert not run.cancelled
+            clock[0] = 100.0  # the method ran past the limit
+            assert run.cancelled
+            return DiscoveryResult()
+
+        methods = job_methods(long=1.0, later=2.0)
+        JobMethod.behaviour.update({"fake:long": long, "fake:later": lambda run: DiscoveryResult()})
+        runner = DiscoveryJobRunner(clock=lambda: clock[0], max_job_s=60.0)
+
+        self.start(runner, methods, reports)
+
+        assert runner.join(5)
+        job = runner.job()
+        assert job is not None
+        assert job.status == "cancelled"
+        assert [(m.status, m.notes) for m in job.methods] == [
+            ("cancelled", ("Time limit of the discovery job reached.",)),
+            ("cancelled", ()),
+        ]

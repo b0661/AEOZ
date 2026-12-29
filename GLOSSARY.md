@@ -365,6 +365,17 @@ What the user gives a device discovery to direct it, e.g. the address of a devic
 network interface to listen on.
 _Avoid_: discovery parameter, filter
 
+**Discovery job**:
+One device discovery the user started: the discovery methods it runs one after another, fastest
+first, in the background. Only one discovery job runs at a time.
+_Avoid_: scan, discovery run (for the whole), discovery task
+
+**Modbus gateway**:
+A host behind which different devices answer on different unit IDs, e.g. the devices on its
+serial bus (Modbus RTU) or the energy meter behind an inverter. A device that answers the same on
+every unit ID is no Modbus gateway.
+_Avoid_: bridge, serial server, converter
+
 ## Batteries
 
 **Cell**:

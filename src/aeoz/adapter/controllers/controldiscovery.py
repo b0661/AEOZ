@@ -10,10 +10,12 @@ proposal is listed for information only.
 Discovery only proposes. It never writes to a device, never changes the configuration and never
 stops a running controller; the user adds a proposal through the configuration (ADR 0030).
 
-``run_discovery`` runs one method: it completes the hints with the method's defaults, allows one
-run per method at a time, checks every proposal against the settings class of its controller type
-or device section and marks the proposals that match the configuration: a controller by its match
-keys, a battery and an inverter device through the controller of the same found device.
+``run_discovery`` runs one method: it completes the hints with the method's defaults, checks every
+proposal against the settings class of its controller type or device section, marks the proposals
+that match the configuration (a controller by its match keys, a battery and an inverter device
+through the controller of the same found device) and hands each checked device to the
+``DiscoveryRun``. Methods run in a discovery job, one job at a time (``controldiscoveryjob``,
+ADR 0031); the command line tools of the methods run them directly.
 """
 
 import json
@@ -22,7 +24,7 @@ import tempfile
 import threading
 import time
 from abc import ABC, abstractmethod
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from types import MappingProxyType
@@ -43,7 +45,7 @@ from aeoz.devices.settings.batterysettings import BatteriesCommonSettings
 from aeoz.devices.settings.invertersettings import InverterCommonSettings
 from aeoz.utils.datetimeutil import DateTime, to_datetime
 
-#: Longest time in seconds a discovery may run: the REST call waits for it.
+#: Longest listening time in seconds (``duration_s``); a run may take up to its ``estimate_s``.
 MAX_DURATION_S = 10.0
 
 #: Configuration key of the controllers, the target of a proposal with a controller type.
@@ -62,7 +64,7 @@ class DiscoveryUnavailable(RuntimeError):
 
 
 class DiscoveryBusy(RuntimeError):
-    """A device discovery of the same method is already running."""
+    """A discovery job is already running."""
 
 
 class UnknownDiscoveryMethod(LookupError):
@@ -75,11 +77,13 @@ class InvalidHints(ValueError):
     Attributes:
         errors: The validation errors with ``loc``, ``msg`` and ``type``, without the rejected
             input, which may be anything the user typed.
+        method_id: Id of the discovery method whose hints are invalid.
     """
 
-    def __init__(self, exc: ValidationError) -> None:
+    def __init__(self, exc: ValidationError, method_id: str) -> None:
         """Keep the errors of the validation of the hints."""
         super().__init__(str(exc))
+        self.method_id = method_id
         self.errors: list[dict[str, Any]] = [
             {key: error[key] for key in ("loc", "msg", "type") if key in error}
             for error in json.loads(exc.json(include_url=False))
@@ -149,6 +153,39 @@ class DiscoveryResult:
     notes: tuple[str, ...] = ()
 
 
+class DiscoveryRun:
+    """The running discovery of one method: where it reports to, and whether it is to stop.
+
+    The base collects the found devices in ``devices``, e.g. for a command line tool; a discovery
+    job reports them as they come. A method calls the methods of its run from the thread that
+    runs ``discover``.
+
+    Attributes:
+        devices: The devices passed to ``found``, in order.
+    """
+
+    def __init__(self, cancel: Optional[threading.Event] = None) -> None:
+        """Start a run that stops when ``cancel`` is set.
+
+        Args:
+            cancel: Event that asks the run to stop; None: a run that is never cancelled.
+        """
+        self._cancel = cancel if cancel is not None else threading.Event()
+        self.devices: list[FoundDevice] = []
+
+    @property
+    def cancelled(self) -> bool:
+        """Whether the method is to stop: it returns what it found so far, without error."""
+        return self._cancel.is_set()
+
+    def found(self, device: FoundDevice) -> None:
+        """Report one found device as soon as it is identified."""
+        self.devices.append(device)
+
+    def progress(self, phase: str, done: int = 0, total: int = 0) -> None:
+        """Tell what the method does, e.g. ``("address scan", 17, 254)``; the base ignores it."""
+
+
 class DiscoveryHints(PydanticBaseModel):
     """Hints that guide a discovery; each method extends them with its own.
 
@@ -182,13 +219,15 @@ class DiscoveryMethod(ABC):
 
     Duties of ``discover``, which ``run_discovery`` cannot check:
 
-    - Report each device once: merge the answers by the identifying value (e.g. the serial,
+    - Report each device once, either to ``run.found`` as soon as it is identified or in the
+      result at the end, not both: merge the answers by the identifying value (e.g. the serial,
       else the address); the first answer wins, further addresses go into ``facts``.
     - Propose no settings that link entries to each other (e.g. ``grid_power_key``,
       ``battery_id``); the settings check only knows the fields of the settings class. AEOZdash
       links the proposals of one found device when the user adds them together.
-    - Return within ``duration_s`` plus a short margin (e.g. socket timeouts), and catch the
-      timeouts of an empty search: ``OSError`` means the method cannot run here.
+    - Return within ``estimate_s`` (e.g. ``duration_s`` plus socket timeouts), and soon after
+      ``run.cancelled`` turns true, with what was found so far. Catch the timeouts of an empty
+      search: ``OSError`` means the method cannot run here.
 
     Attributes:
         METHOD_ID: Id of the method, ``<vendor>:<protocol>``, e.g. ``"sma:speedwire"``.
@@ -217,15 +256,31 @@ class DiscoveryMethod(ABC):
         """
         return cls.Hints()
 
+    @classmethod
+    def estimate_s(cls, hints: DiscoveryHints) -> float:
+        """Return how long a discovery with these hints takes at most, in seconds.
+
+        A discovery job runs its methods in the order of their estimates and shows the user how
+        long it takes.
+
+        Args:
+            hints: Complete hints of type ``Hints``.
+
+        Returns:
+            The estimate; the base implementation returns ``duration_s`` plus 1 s.
+        """
+        return float(hints.duration_s) + 1.0
+
     @abstractmethod
-    def discover(self, hints: DiscoveryHints) -> DiscoveryResult:
-        """Look for devices; blocks for at most ``hints.duration_s`` plus a short margin.
+    def discover(self, hints: DiscoveryHints, run: DiscoveryRun) -> DiscoveryResult:
+        """Look for devices; blocks for at most ``estimate_s(hints)``.
 
         Args:
             hints: Validated hints of type ``Hints``.
+            run: Where to report found devices and progress; tells when to stop.
 
         Returns:
-            The found devices and notes.
+            The notes, and the found devices not yet passed to ``run.found``.
 
         Raises:
             DiscoveryUnavailable: If the method cannot run, e.g. its socket cannot be opened.
@@ -464,51 +519,49 @@ def _checked_device(
     return _marked(replace(device, proposals=tuple(proposals)), configured, configured_devices)
 
 
-_run_locks: dict[str, threading.Lock] = {}
-_run_locks_guard = threading.Lock()
+class _CheckingRun(DiscoveryRun):
+    """Run of ``run_discovery``: checks each device before it passes it on to the given run."""
+
+    def __init__(self, outer: DiscoveryRun, check: Callable[[FoundDevice], FoundDevice]) -> None:
+        super().__init__()
+        self._outer = outer
+        self._check = check
+
+    @property
+    def cancelled(self) -> bool:
+        return self._outer.cancelled
+
+    def found(self, device: FoundDevice) -> None:
+        checked = self._check(device)
+        self.devices.append(checked)
+        self._outer.found(checked)
+
+    def progress(self, phase: str, done: int = 0, total: int = 0) -> None:
+        self._outer.progress(phase, done, total)
 
 
-def _run_lock(method_id: str) -> threading.Lock:
-    with _run_locks_guard:
-        return _run_locks.setdefault(method_id, threading.Lock())
-
-
-def run_discovery(
-    method_id: str,
+def complete_hints(
+    method: type[DiscoveryMethod],
     hints: Mapping[str, Any],
-    *,
-    methods: Mapping[str, type[DiscoveryMethod]],
-    settings_classes: Mapping[str, type[ControllerBaseSettings]],
     configured: Mapping[str, ControllerBaseSettings],
-    configured_devices: Optional[Mapping[str, Mapping[str, Any]]] = None,
-) -> DiscoveryResult:
-    """Run one discovery method and check what it proposes; blocks while it runs.
+) -> DiscoveryHints:
+    """Return the hints the user gave over the defaults of the method, validated.
 
     Args:
-        method_id: Id of the discovery method.
+        method: The discovery method.
         hints: Hints given by the user; missing hints are taken from the method's defaults.
-        methods: Registered discovery methods by id.
-        settings_classes: Settings class of each registered controller type.
-        configured: Configured controller settings by device id.
-        configured_devices: Configured devices by device section and device id, e.g.
-            ``{"devices.batteries": {"battery1": ...}}``; None: no devices are configured.
+        configured: Configured controller settings by device id, for the defaults.
 
     Returns:
-        The found devices with their valid proposals, each marked with the configured
-        entry it matches (``configured_as``), and the notes of the method.
+        The complete hints, of type ``method.Hints``.
 
     Raises:
-        UnknownDiscoveryMethod: If no method has this id.
         TypeError: If ``default_hints`` returns no instance of the method's ``Hints``.
         ValueError: If the resulting ``duration_s`` is no number in (0, ``MAX_DURATION_S``]; only
             a method that breaks the hints contract gets there (see ``DiscoveryHints``).
         InvalidHints: If the hints are invalid.
-        DiscoveryBusy: If a device discovery of this method is already running.
-        DiscoveryUnavailable: If the method cannot run.
     """
-    method = methods.get(method_id)
-    if method is None:
-        raise UnknownDiscoveryMethod(method_id)
+    method_id = method.METHOD_ID
     defaults = method.default_hints(configured)
     if not isinstance(defaults, method.Hints):
         raise TypeError(
@@ -520,49 +573,87 @@ def run_discovery(
             DiscoveryHints.model_validate({"duration_s": hints["duration_s"]})
         given = method.Hints.model_validate(dict(hints))
     except ValidationError as exc:
-        raise InvalidHints(exc) from exc
+        raise InvalidHints(exc, method_id) from exc
     # The hints the user set replace the defaults; the defaults are not validated again, so
     # their values (e.g. secrets) stay as default_hints made them.
     checked_hints = defaults.model_copy(
         update={name: getattr(given, name) for name in given.model_fields_set}
     )
-    # Also when default_hints built its hints without validation: the REST call waits.
+    # Also when default_hints built its hints without validation.
     duration_s = checked_hints.duration_s
     if not isinstance(duration_s, (int, float)) or not 0 < duration_s <= MAX_DURATION_S:
         raise ValueError(
             f"duration_s {duration_s} of {method_id!r} is not in (0, {MAX_DURATION_S}]."
         )
+    return checked_hints
 
-    lock = _run_lock(method_id)
-    if not lock.acquire(blocking=False):
-        raise DiscoveryBusy(f"A device discovery of {method_id!r} is already running.")
+
+def run_discovery(
+    method_id: str,
+    hints: Mapping[str, Any],
+    *,
+    methods: Mapping[str, type[DiscoveryMethod]],
+    settings_classes: Mapping[str, type[ControllerBaseSettings]],
+    configured: Mapping[str, ControllerBaseSettings],
+    configured_devices: Optional[Mapping[str, Mapping[str, Any]]] = None,
+    run: Optional[DiscoveryRun] = None,
+) -> DiscoveryResult:
+    """Run one discovery method and check what it proposes; blocks while it runs.
+
+    Args:
+        method_id: Id of the discovery method.
+        hints: Hints given by the user; missing hints are taken from the method's defaults.
+        methods: Registered discovery methods by id.
+        settings_classes: Settings class of each registered controller type.
+        configured: Configured controller settings by device id.
+        configured_devices: Configured devices by device section and device id, e.g.
+            ``{"devices.batteries": {"battery1": ...}}``; None: no devices are configured.
+        run: Run that gets every checked device as soon as the method reports it, and that may
+            cancel the method; None: a run that is never cancelled.
+
+    Returns:
+        All found devices with their valid proposals, each marked with the configured
+        entry it matches (``configured_as``), and the notes of the method.
+
+    Raises:
+        UnknownDiscoveryMethod: If no method has this id.
+        TypeError: If ``default_hints`` returns no instance of the method's ``Hints``.
+        ValueError: If the resulting ``duration_s`` is out of range (see ``complete_hints``).
+        InvalidHints: If the hints are invalid.
+        DiscoveryUnavailable: If the method cannot run.
+    """
+    method = methods.get(method_id)
+    if method is None:
+        raise UnknownDiscoveryMethod(method_id)
+    checked_hints = complete_hints(method, hints, configured)
+
+    def check(device: FoundDevice) -> FoundDevice:
+        return _checked_device(
+            device, method, settings_classes, configured, configured_devices or {}
+        )
+
+    checking = _CheckingRun(run if run is not None else DiscoveryRun(), check)
+    start = time.monotonic()
     try:
-        start = time.monotonic()
-        try:
-            result = method().discover(checked_hints)
-        except (OSError, DiscoveryUnavailable) as exc:
-            logger.warning("Device discovery {} not possible: {}", method_id, exc)
-            if isinstance(exc, DiscoveryUnavailable):
-                raise
-            raise DiscoveryUnavailable(str(exc)) from exc
-        elapsed_s = time.monotonic() - start
-    finally:
-        lock.release()
-
-    devices = tuple(
-        _checked_device(device, method, settings_classes, configured, configured_devices or {})
-        for device in result.devices
-    )
+        result = method().discover(checked_hints, checking)
+    except (OSError, DiscoveryUnavailable) as exc:
+        logger.warning("Device discovery {} not possible: {}", method_id, exc)
+        if isinstance(exc, DiscoveryUnavailable):
+            raise
+        raise DiscoveryUnavailable(str(exc)) from exc
+    for device in result.devices:  # reported at the end
+        checking.found(device)
+    elapsed_s = time.monotonic() - start
     logger.info(
         "Device discovery {} with {}: {} devices in {:.1f} s",
         method_id,
         checked_hints.model_dump(),
-        len(devices),
+        len(checking.devices),
         elapsed_s,
     )
-    for device in devices:
+    for device in checking.devices:
         logger.debug("Device discovery {}: {}", method_id, device)
-    return replace(result, devices=devices)
+    return replace(result, devices=tuple(checking.devices))
 
 
 #: Folder below ``general.data_folder_path`` that holds the discovery reports.
@@ -674,7 +765,13 @@ class DiscoveryReports:
             return None
 
     def merge(
-        self, method_id: str, hints: Mapping[str, Any], result: DiscoveryResult, now: DateTime
+        self,
+        method_id: str,
+        hints: Mapping[str, Any],
+        result: DiscoveryResult,
+        now: DateTime,
+        *,
+        devices_only: bool = False,
     ) -> DiscoveryReport:
         """Merge a run into the report of its method, save and return the report.
 
@@ -683,6 +780,8 @@ class DiscoveryReports:
             hints: Hints of the run.
             result: What the run found.
             now: Time of the run.
+            devices_only: Merge only the devices, e.g. one found while the run goes on: the
+                time, hints and notes of an existing report stay until the run ends.
 
         Raises:
             OSError: If the report cannot be written.
@@ -756,11 +855,12 @@ class DiscoveryReports:
                 **{k: v for k, v in devices.items() if k in known_before},
                 **{k: devices[k] for k in added},
             }
+            kept = old if devices_only else None  # the header of the run so far
             report = DiscoveryReport(
                 method_id=method_id,
-                time=now,
-                hints=MappingProxyType(dict(hints)),
-                notes=result.notes,
+                time=kept.time if kept else now,
+                hints=kept.hints if kept else MappingProxyType(dict(hints)),
+                notes=kept.notes if kept else result.notes,
                 devices=tuple(devices.values()),
                 last_seen=MappingProxyType(last_seen),
             )

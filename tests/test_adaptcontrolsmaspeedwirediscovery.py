@@ -29,7 +29,14 @@ from aeoz.core.pydantic import ValidationError
 
 INVERTER_IP = "127.0.0.2"
 METER_IP = "127.0.0.3"
-HYBRID = sw.InverterIdentity(sw.HYBRID_INVERTER_CLASS, 19048, 3012345678)
+HYBRID = sw.InverterIdentity(
+    sw.HYBRID_INVERTER_CLASS, 19048, 3012345678, sw.BatteryRatings(10000, 5000, None)
+)
+
+
+def controller_settings(device: Any) -> list[dict[str, Any]]:
+    """Settings of the controller proposals of a found device."""
+    return [dict(p.settings) for p in device.proposals if p.controller_type is not None]
 
 
 def meter_telegram(serial: int = 1900123456, susy_id: int = 349) -> bytes:
@@ -205,8 +212,20 @@ class TestDiscover:
             INVERTER_IP,
             "Sunny Tripower 5.0 SE",
         )
-        assert [(p.controller_type, dict(p.settings)) for p in inverter.proposals] == [
-            ("sma:sunny-tripower-smart-energy", {"host": INVERTER_IP})
+        assert [
+            (p.config_key, p.controller_type, dict(p.settings)) for p in inverter.proposals
+        ] == [
+            (
+                "adapter.control.controllers",
+                "sma:sunny-tripower-smart-energy",
+                {"host": INVERTER_IP},
+            ),
+            ("devices.inverters", None, {"inverter_profile": "stp5.0-3se-40"}),
+            (
+                "devices.batteries",
+                None,
+                {"profile_adjustment": {"nominal_capacity_wh": 10000, "max_charge_power_w": 5000}},
+            ),
         ]
         assert inverter.facts["identified_by"] == "modbus"  # silent to unicast Speedwire
         assert result.notes == ()
@@ -328,7 +347,7 @@ class TestDiscover:
             "susy_id": str(INVERTER_ADDRESS.susy_id),
             "speedwire_query": "refused, needs a login (0x0017)",
         }
-        assert [dict(p.settings) for p in device.proposals] == [{"host": INVERTER_IP}]
+        assert controller_settings(device) == [{"host": INVERTER_IP}]
 
     def test_named_hosts_are_probed_beyond_the_cap(
         self, probes: dict[str, Any], monkeypatch: pytest.MonkeyPatch
@@ -367,7 +386,7 @@ class TestDiscover:
         (device,) = discover(hosts=["192.0.2.7"]).devices
 
         assert (device.address, device.facts["other_addresses"]) == (INVERTER_IP, "192.0.2.7")
-        assert len(device.proposals) == 1
+        assert len(controller_settings(device)) == 1
 
     def test_serial_from_the_unicast_answer_merges(
         self, probes: dict[str, Any], monkeypatch: pytest.MonkeyPatch
@@ -398,7 +417,7 @@ class TestDiscover:
 
         (device,) = discover_heard(monkeypatch, heard).devices
 
-        assert [dict(p.settings) for p in device.proposals] == [{"host": TWO_ADDRESS_B}]
+        assert controller_settings(device) == [{"host": TWO_ADDRESS_B}]
         assert "modbus" not in device.facts
 
     def test_a_silent_named_host_gets_only_its_note(
@@ -446,7 +465,7 @@ class TestDiscover:
         result = discover_heard(monkeypatch, heard)
 
         (inverter,) = [d for d in result.devices if d.proposals]
-        assert [dict(p.settings) for p in inverter.proposals] == [{"host": TWO_ADDRESS_B}]
+        assert controller_settings(inverter) == [{"host": TWO_ADDRESS_B}]
         assert not any("not checked" in note for note in result.notes)
 
     def test_speedwire_identified_devices_are_not_capped(
@@ -520,6 +539,9 @@ class TestHints:
         assert defaults({"m1": meter}).model_dump()["interface_ip"] == "0.0.0.0"
 
 
+NAN = [0xFFFF, 0xFFFF]
+
+
 class FakeResponse:
     def __init__(self, registers: list[int], error: bool = False) -> None:
         self.registers = registers
@@ -534,6 +556,12 @@ class TestProbeInverter:
         ("connects", "registers", "expected"),
         [
             (True, {30051: [0, 8009], 30053: [0, 19048], 30057: [1, 2]}, (8009, 19048, 65538)),
+            (
+                True,
+                {30051: [0, 8007], 30053: [0, 1], 30057: [0, 2], 40187: [0, 9000, 0, 4000] + NAN},
+                (8007, 1, 2, sw.BatteryRatings(9000, 4000, None)),
+            ),
+            (True, {30051: [0, 8009], 30053: [0, 1], 30057: [0, 2], 40187: NAN * 3}, (8009, 1, 2)),
             (True, {30051: [0xFFFF, 0xFFFF], 30053: [0, 1], 30057: [0, 2]}, (None, 1, 2)),  # NaN
             (False, {}, None),
             (True, {30051: None}, None),  # error response
@@ -544,9 +572,9 @@ class TestProbeInverter:
         monkeypatch: pytest.MonkeyPatch,
         connects: bool,
         registers: dict[int, Optional[list[int]]],
-        expected: Optional[tuple[Optional[int], ...]],
+        expected: Optional[tuple[Any, ...]],
     ) -> None:
-        """Read only the three identity registers; NaN is None; failures are OSError."""
+        """Read the identity, the battery ratings of a battery inverter; NaN is None; OSError."""
         calls: list[tuple[str, Any]] = []
 
         class FakeClient:
@@ -561,6 +589,9 @@ class TestProbeInverter:
                 words = registers.get(address)
                 return FakeResponse(words or [], error=words is None)
 
+            def read_holding_registers(self, address: int, **kwargs: Any) -> FakeResponse:
+                return self.read_input_registers(address, **kwargs)
+
             def close(self) -> None:
                 calls.append(("close", None))
 
@@ -571,7 +602,9 @@ class TestProbeInverter:
         else:
             assert sw.probe_inverter("192.0.2.5", 1.0) == sw.InverterIdentity(*expected)
         assert calls[0] == ("init", 502) and calls[-1] == ("close", None)
-        assert all(address in (30051, 30053, 30057) for kind, address in calls if kind == "read")
+        assert all(
+            address in (30051, 30053, 30057, 40187) for kind, address in calls if kind == "read"
+        )
 
 
 class TestCommandLine:

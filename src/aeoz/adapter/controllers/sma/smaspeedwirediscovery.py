@@ -19,9 +19,14 @@ controller needs it.
 
 Every other address that answered and is not a meter, and every address in ``hosts``, is then
 asked for its identity over Modbus TCP, read only and in parallel, within ``PROBE_BUDGET_S``:
-device class (30051), device type (30053) and serial number (30057). Through a bridge network of
-a container multicast does not arrive, but unicast Speedwire and Modbus TCP to an address in
-``hosts`` do.
+device class (30051), device type (30053) and serial number (30057); a hybrid or battery inverter
+also for the ratings of its battery (40187 capacity, 40189 and 40191 maximum charge and discharge
+power), also when it was identified over Speedwire. Through a bridge network of a container
+multicast does not arrive, but unicast Speedwire and Modbus TCP to an address in ``hosts`` do.
+
+A hybrid inverter is proposed as an ``sma:sunny-tripower-smart-energy`` controller; a hybrid or
+battery inverter also as an inverter device with the inverter profile of its type
+(``INVERTER_PROFILES``) and, with a battery, as a battery device with its ratings.
 
 The request and its answer follow the SMA Speedwire discovery as EOS-Energiezentrale
 (https://github.com/Akkudoktor-EOS/EOS-Energiezentrale, ``bridge/speedwire.py``, Apache-2.0)
@@ -44,7 +49,7 @@ import sys
 import time
 from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import Future, ThreadPoolExecutor, wait
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, ClassVar, Optional
 
 from loguru import logger
@@ -98,9 +103,9 @@ INVERTER_TYPE = "sma:sunny-tripower-smart-energy"
 REPEAT_S = 0.5
 #: Time for the Modbus probes after the listening; the margin of the method contract.
 PROBE_BUDGET_S = 2.0
-#: A probe makes one connection and three reads, each with a quarter of the budget, so that its
-#: thread ends with the budget.
-PROBE_STEPS = 4
+#: A probe makes one connection and at most four reads (identity, battery ratings), each with a
+#: fifth of the budget, so that its thread ends with the budget.
+PROBE_STEPS = 5
 MAX_HOSTS = 16
 #: At most this many addresses are probed (as EOS-Energiezentrale caps its answers).
 MAX_PROBES = 32
@@ -110,6 +115,10 @@ MODBUS_UNIT_ID = 3
 REGISTER_DEVICE_CLASS = 30051
 REGISTER_DEVICE_TYPE = 30053
 REGISTER_SERIAL = 30057
+#: Battery ratings, holding registers U32: 40187 rated capacity (Wh, "Bat.CapacRtgWh"), 40189
+#: maximum charge power (W, "Inverter.WMaxCha"), 40191 maximum discharge power (W,
+#: "Inverter.WMaxDsch"); read as one block, as ``smastpe`` does.
+REGISTER_BATTERY_RATINGS = 40187
 #: A U32 register the device does not have ("NaN" of the SMA Modbus profile).
 U32_NAN = 0xFFFFFFFF
 
@@ -136,6 +145,8 @@ DEVICE_CLASSES: dict[int, str] = {
 }
 #: Device class of the devices an ``sma:sunny-tripower-smart-energy`` controller drives.
 HYBRID_INVERTER_CLASS = 8009
+#: Device classes with a battery: their battery ratings are read, they are proposed as devices.
+BATTERY_INVERTER_CLASSES = frozenset({8007, HYBRID_INVERTER_CLASS})
 #: Products of device types (register 30053 "Nameplate.Model", the same over Speedwire): 19048-19051
 #: from the parameter list of the STP SE; the others from libspeedwire (no SMA document), for the
 #: product name only.
@@ -153,6 +164,17 @@ DEVICE_TYPES: dict[int, str] = {
     9344: "Sunny Tripower 4.0",
     9345: "Sunny Tripower 5.0",
     9346: "Sunny Tripower 6.0",
+}
+
+#: Inverter profiles (``src/aeoz/data/profile/inverter``) of device types: the STP SE from the
+#: parameter list of the STP SE; the Sunny Boy Storage 2.5 from libspeedwire's type name (no SMA
+#: document), not checked on a device.
+INVERTER_PROFILES: dict[int, str] = {
+    19048: "stp5.0-3se-40",
+    19049: "stp6.0-3se-40",
+    19050: "stp8.0-3se-40",
+    19051: "stp10.0-3se-40",
+    9326: "sbs2.5-1vl-10",
 }
 
 #: Only the group's datagrams: a meter's unicast telegrams stay with its running controller.
@@ -233,6 +255,21 @@ class _Heard:
 
 
 @dataclass(frozen=True)
+class BatteryRatings:
+    """Ratings of the battery of an SMA inverter (registers 40187, 40189, 40191).
+
+    Attributes:
+        capacity_wh: Rated capacity in Wh.
+        max_charge_w: Maximum charge power in W, None if the device does not have it.
+        max_discharge_w: Maximum discharge power in W, None if the device does not have it.
+    """
+
+    capacity_wh: int
+    max_charge_w: Optional[int] = None
+    max_discharge_w: Optional[int] = None
+
+
+@dataclass(frozen=True)
 class InverterIdentity:
     """What an SMA device tells over Modbus TCP about itself.
 
@@ -240,15 +277,41 @@ class InverterIdentity:
         device_class: Device class (register 30051), None if the device does not have it.
         device_type: Device type (register 30053), None if the device does not have it.
         serial: Serial number (register 30057), None if the device does not have it.
+        battery: Ratings of the battery of a hybrid or battery inverter; None without a battery,
+            for other devices and if they could not be read.
     """
 
     device_class: Optional[int]
     device_type: Optional[int]
     serial: Optional[int]
+    battery: Optional[BatteryRatings] = None
+
+
+def _u32(registers: Sequence[int]) -> Optional[int]:
+    """A U32 of two registers, None for the "NaN" of the SMA Modbus profile."""
+    value = (registers[0] << 16) | registers[1]
+    return None if value == U32_NAN else value
+
+
+def _battery_ratings(client: ModbusTcpClient, unit: Mapping[str, Any]) -> Optional[BatteryRatings]:
+    """Battery ratings of a hybrid or battery inverter; None without battery or if not readable."""
+    try:
+        response = client.read_holding_registers(REGISTER_BATTERY_RATINGS, count=6, **unit)
+    except ModbusException as exc:
+        logger.debug("Device discovery {}: battery ratings not read: {}", METHOD_ID, exc)
+        return None
+    if response.isError() or len(response.registers) != 6:
+        return None
+    capacity, charge, discharge = (_u32(response.registers[i : i + 2]) for i in (0, 2, 4))
+    if not capacity:  # no battery: "NaN" (or 0)
+        return None
+    return BatteryRatings(capacity, charge or None, discharge or None)
 
 
 def probe_inverter(host: str, timeout: float) -> InverterIdentity:
     """Read device class, type and serial number of an SMA device over Modbus TCP; read only.
+
+    A hybrid or battery inverter is also asked for the ratings of its battery.
 
     Args:
         host: IPv4 address of the device.
@@ -273,9 +336,12 @@ def probe_inverter(host: str, timeout: float) -> InverterIdentity:
                 raise OSError(f"Modbus read {address} of {host} failed: {exc}") from exc
             if response.isError() or len(response.registers) != 2:
                 raise OSError(f"Modbus read {address} of {host} failed: {response}")
-            value = (response.registers[0] << 16) | response.registers[1]
-            values.append(None if value == U32_NAN else value)
-        return InverterIdentity(*values)
+            values.append(_u32(response.registers))
+        device_class, device_type, serial = values
+        battery = (
+            _battery_ratings(client, unit) if device_class in BATTERY_INVERTER_CLASSES else None
+        )
+        return InverterIdentity(device_class, device_type, serial, battery)
     finally:
         client.close()
 
@@ -291,6 +357,7 @@ class SmaSpeedwireDiscovery(DiscoveryMethod):
     )
     Hints: ClassVar[type[DiscoveryHints]] = SmaSpeedwireHints
     CONTROLLER_TYPES: ClassVar[tuple[str, ...]] = (METER_TYPE, INVERTER_TYPE)
+    DEVICE_SECTIONS: ClassVar[tuple[str, ...]] = ("devices.batteries", "devices.inverters")
 
     #: Where the request goes and where meter telegrams arrive; tests use local ports.
     request_target: ClassVar[tuple[str, int]] = (MULTICAST_ADDRESS, SPEEDWIRE_PORT)
@@ -322,18 +389,18 @@ class SmaSpeedwireDiscovery(DiscoveryMethod):
             for address in dict.fromkeys([*answers, *hints.hosts])
             if address not in meter_addresses
         ]
-        # Identified over Speedwire: no Modbus probe, except the reachability check of a hybrid
-        # inverter, whose controller needs Modbus TCP.
+        # Identified over Speedwire: no Modbus probe, except for a hybrid inverter, whose
+        # controller needs Modbus TCP, and a battery inverter: their battery ratings.
         spoken = {
             address: InverterIdentity(kind.device_class, kind.device_type, sw_address.serial)
             for address, kind in heard.device_types.items()
             if kind.device_class is not None and (sw_address := heard.speedwire.get(address))
         }
-        # Identity probes before the reachability checks of hybrids known over Speedwire.
+        # Identity probes before the probes of battery inverters known over Speedwire.
         to_probe = [address for address in ordered if address not in spoken] + [
             address
             for address in ordered
-            if address in spoken and spoken[address].device_class == HYBRID_INVERTER_CLASS
+            if address in spoken and spoken[address].device_class in BATTERY_INVERTER_CLASSES
         ]
         # The addresses the user named are always asked; answers fill the rest of the probes.
         named = [address for address in to_probe if address in hints.hosts]
@@ -431,6 +498,10 @@ class SmaSpeedwireDiscovery(DiscoveryMethod):
                 else:
                     unchecked.append(address)
             others = [a for a in addresses if a != address]
+            battery = next(
+                (modbus[a].battery for a in addresses if a in modbus and modbus[a].battery), None
+            )
+            identity = replace(identity, battery=battery)
             devices.append(self._inverter(address, identity, others, facts))
         if unchecked:
             if len(unchecked) == 1:
@@ -636,18 +707,46 @@ class SmaSpeedwireDiscovery(DiscoveryMethod):
         product = DEVICE_TYPES.get(identity.device_type or -1) or DEVICE_CLASSES.get(
             identity.device_class or -1
         )
-        proposals: tuple[SettingsProposal, ...] = ()
-        if identity.device_class == HYBRID_INVERTER_CLASS:
-            proposals = (SettingsProposal(INVERTER_TYPE, {"host": address}, ("host",)),)
         return FoundDevice(
             METHOD_ID,
             "SMA",
             product=product,
             serial=None if identity.serial is None else str(identity.serial),
             address=address,
-            proposals=proposals,
+            proposals=_inverter_proposals(address, identity),
             facts=facts,
         )
+
+
+def _inverter_proposals(address: str, identity: InverterIdentity) -> tuple[SettingsProposal, ...]:
+    """Controller of a hybrid; inverter device by its profile and battery device by its ratings."""
+    proposals: list[SettingsProposal] = []
+    if identity.device_class == HYBRID_INVERTER_CLASS:
+        proposals.append(SettingsProposal(INVERTER_TYPE, {"host": address}, ("host",)))
+    if identity.device_class not in BATTERY_INVERTER_CLASSES:
+        return tuple(proposals)
+    profile = INVERTER_PROFILES.get(identity.device_type or -1)
+    if profile is not None:
+        proposals.append(
+            SettingsProposal(None, {"inverter_profile": profile}, config_key="devices.inverters")
+        )
+    ratings = identity.battery
+    if ratings is not None:
+        adjustment = {
+            key: value
+            for key, value in (
+                ("nominal_capacity_wh", ratings.capacity_wh),
+                ("max_charge_power_w", ratings.max_charge_w),
+                ("max_discharge_power_w", ratings.max_discharge_w),
+            )
+            if value
+        }
+        proposals.append(
+            SettingsProposal(
+                None, {"profile_adjustment": adjustment}, config_key="devices.batteries"
+            )
+        )
+    return tuple(proposals)
 
 
 def _send(request_socket: SpeedwireRequestSocket, request: bytes, target: tuple[str, int]) -> None:
@@ -667,7 +766,11 @@ def result_json(result: DiscoveryResult) -> dict[str, Any]:
                 "serial": device.serial,
                 "address": device.address,
                 "proposals": [
-                    {"controller_type": p.controller_type, "settings": dict(p.settings)}
+                    {
+                        "config_key": p.config_key,
+                        "controller_type": p.controller_type,
+                        "settings": dict(p.settings),
+                    }
                     for p in device.proposals
                 ],
                 "facts": dict(device.facts),

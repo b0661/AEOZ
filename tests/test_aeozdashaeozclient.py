@@ -328,14 +328,32 @@ class TestAeozClientControl:
             "/v1/control/discovery/sma:speedwire/report",
         )
 
-    @pytest.mark.parametrize(
-        ("hints", "timeout"), [({"duration_s": 4}, 14.0), ({"duration_s": -20}, 10.0), ({}, 13.0)]
-    )
-    def test_discover_waits_for_the_duration(self, hints: dict, timeout: float) -> None:
-        """The client waits the duration plus a margin, at least the margin (AEOZ refuses <= 0)."""
-        aeoz, transport = client_answering(answer(200, {"devices": [], "notes": []}))
-        aeoz.discover("sma:speedwire", hints)
-        assert transport.request.call_args.kwargs["timeout"] == timeout
+    def test_discovery_job_requests(self) -> None:
+        """Estimate and start post the methods; no job (404) is None for state and cancel."""
+        aeoz, transport = client_answering(
+            answer(200, {"estimate_s": 4.0}),
+            answer(202, {"job_id": "j"}),
+            answer(404, {}),
+            answer(200, {"job_id": "j"}),
+            answer(404, {}),
+        )
+        methods = {"sma:speedwire": {"duration_s": 3}}
+        assert aeoz.discovery_estimate(methods) == {"estimate_s": 4.0}
+        assert aeoz.start_discovery_job(methods) == {"job_id": "j"}
+        assert aeoz.discovery_job() is None
+        assert aeoz.discovery_job() == {"job_id": "j"}
+        assert aeoz.cancel_discovery_job() is None
+        calls = [
+            (c.args[0], c.args[1].split("8603")[1], c.kwargs.get("json"))
+            for c in transport.request.call_args_list
+        ]
+        assert calls == [
+            ("POST", "/v1/control/discovery/estimate", {"methods": methods}),
+            ("POST", "/v1/control/discovery/job", {"methods": methods}),
+            ("GET", "/v1/control/discovery/job", None),
+            ("GET", "/v1/control/discovery/job", None),
+            ("DELETE", "/v1/control/discovery/job", None),
+        ]
 
     @pytest.mark.parametrize(
         ("status", "loc", "named"),
@@ -355,7 +373,7 @@ class TestAeozClientControl:
         }
         aeoz, _ = client_answering(answer(status, problem))
         with pytest.raises(AeozClientError) as excinfo:
-            aeoz.discover("sma:speedwire", {"duration_s": 11})
+            aeoz.start_discovery_job({"sma:speedwire": {"duration_s": 11}})
         assert str(excinfo.value) == f"{status}: Refused: The hints are invalid.{named}"
 
 

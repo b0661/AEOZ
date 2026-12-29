@@ -73,3 +73,14 @@ Added with steps 4 and 5 of [#138](https://github.com/b0661/AEOZ/issues/138).
   through `GET` and `DELETE /v1/control/discovery/{method_id}/report`; `configured_as` is set from
   the configuration when it is read. This is state, unlike the run itself, but it holds only what
   the user saw already and is cleared by the user; a run stays bounded and synchronous.
+
+## Amendment: discovery job
+
+Added with step 1 of [#150](https://github.com/b0661/AEOZ/issues/150).
+
+- **Background discovery and address-range scans are adopted** by
+  [ADR 0031](0031-device-discovery-runs-as-one-background-discovery-job.md). "Bounded and
+  synchronous" and the rejected options "Background discovery with a job and polling" and "Subnet
+  scans" above no longer hold: methods run in one discovery job at a time, bounded by their
+  estimate and the job limit, and `POST /v1/control/discovery/{method_id}` is replaced by the job
+  API. Discovery still works while the control adapter is disabled.

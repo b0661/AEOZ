@@ -28,7 +28,7 @@ from aeoz.applications.aeozdash.pages.wizard.step import (
     step_config_names,
     step_todo,
 )
-from aeoz.applications.aeozdash.pages.wizard.steps import finish, location, pv
+from aeoz.applications.aeozdash.pages.wizard.steps import control, finish, location, pv
 from aeoz.applications.aeozdash.pages.wizard.steps.pv import peakpower_from_modules
 from aeoz.applications.aeozdash.translation import using_display_language
 from aeoz.applications.aeozdash.viewstate import VisitorView
@@ -341,6 +341,7 @@ class TestWizardPage:
         monkeypatch.setattr(finish, "save_config", save_config)
         # The Device control step lists the discovery methods of the AEOZ application.
         monkeypatch.setattr(AeozClient, "discovery_methods", lambda self: [])
+        monkeypatch.setattr(AeozClient, "discovery_job", lambda self: None)
         monkeypatch.setattr(AeozClient, "controller_types", lambda self: [])
         return calls
 
@@ -480,8 +481,11 @@ class TestWizardPage:
         # The AEOZdash script adds the step of this attribute to every request from within.
         assert wizard_page["data-aeozdash-wizard-step"] == "location"
 
-    def test_find_devices_search_and_add(self, eos: dict[str, list]) -> None:
+    def test_find_devices_search_and_add(
+        self, eos: dict[str, list], monkeypatch: pytest.MonkeyPatch
+    ) -> None:
         """The Device control step searches devices and adds a found one; so does Devices."""
+        monkeypatch.setattr(control, "read_config", page_module.read_config)  # as the eos fixture
         aeoz = MagicMock(spec=AeozClient)
         aeoz.discovery_methods.return_value = [
             {
@@ -497,8 +501,10 @@ class TestWizardPage:
             "last_seen": "2026-12-28T10:00:00+00:00",
             "proposals": [{"controller_type": "sma:energy-meter", "settings": {"serial": 7}}],
         }
-        aeoz.discover.return_value = {"devices": [meter], "notes": []}
-        aeoz.discovery_report.return_value = None  # no search yet
+        aeoz.discovery_estimate.return_value = {"estimate_s": 4.0}
+        aeoz.start_discovery_job.return_value = {"job_id": "j1"}
+        aeoz.discovery_job.return_value = None  # no search yet
+        aeoz.discovery_report.return_value = None
         step = {"wizard_step": "control"}
 
         def render(**data: Any) -> BeautifulSoup:
@@ -507,15 +513,37 @@ class TestWizardPage:
 
         page = render()
         search = page.select_one("#wizard-device-discovery form")
-        assert search is not None and search.select_one("input[name=hint_duration_s]")
+        assert search is not None and search.select_one(
+            "input[name='hint_sma:speedwire:duration_s']"
+        )
         # The AEOZ application keeps what the search found in the report of the method.
         report = {"time": "2026-12-28T10:00:00+00:00", "hints": {}, "notes": [], "devices": [meter]}
         aeoz.discovery_report.return_value = report
         found = render(
-            action="search_devices", discovery_method="sma:speedwire", hint_duration_s="2"
+            **{
+                "action": "search_devices",
+                "discovery_methods": "sma:speedwire",
+                "hint_sma:speedwire:duration_s": "2",
+            }
         )
-        aeoz.discover.assert_called_once_with("sma:speedwire", {"duration_s": 2.0})
+        aeoz.start_discovery_job.assert_called_once_with({"sma:speedwire": {"duration_s": 2.0}})
         assert "Energy Meter 2.0" in found.text
+        # The state of the running job answers its poll alone, not the whole step.
+        aeoz.discovery_job.return_value = {"job_id": "j1", "status": "running", "methods": []}
+        state = render(action="discovery_job_status", job_id="j1", found="0", running="1")
+        assert state.select_one("#discovery-job[hx-trigger]") is not None
+        assert state.select_one("#wizard") is None
+        # The results it reloads answer alone too, with the devices found so far.
+        results = render(action="discovery_reports")
+        assert results.select_one("#discovery-reports") is not None
+        assert results.select_one("#wizard") is None and "Energy Meter 2.0" in results.text
+        # It reads the configuration itself (partial actions come first): with meter1 taken by
+        # hand meanwhile, the found meter gets another id.
+        taken = {"adapter.control.controllers": {"value": json.dumps({"meter1": {}})}}
+        with monkeypatch.context() as patched:
+            patched.setattr(control, "read_config", lambda aeoz: taken)
+            again = render(action="discovery_reports").select_one("input[name=device_id_0]")
+        assert again is not None and again["value"] == "meter2"
         add = found.select_one("form:has(input[name=proposals])")
         assert add is not None
         posted = {str(i["name"]): str(i.get("value", "")) for i in add.select("input[name]")}

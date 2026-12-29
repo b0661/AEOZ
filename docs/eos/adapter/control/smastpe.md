@@ -66,6 +66,9 @@ discovery never proposes links to other devices. Check the optional settings aft
 Not found: in a container with a bridge network the multicast request does not reach the inverter.
 Enter its address under `hosts` in the search form; it is then asked directly.
 
+A search cancelled while it listens asks no inverter: it reports only the energy meters it heard
+and leaves the inverter's entry of an earlier search as it is. Search again to find the inverter.
+
 ## Connection
 
 Modbus TCP on port 502, unit id 3. SMA expects all registers of one control method to be written

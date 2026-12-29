@@ -151,9 +151,11 @@ Home Assistant structure. From a GPL source take facts only (registers, packet l
   Display settings of the view (names, colors, what is shown) go into the AEOZdash configuration
   (ADR 0022); the controller settings stay in the AEOZ configuration.
 - **DC9 Device discovery.** A discovery method (`DiscoveryMethod`, ADR 0030) sends only the
-  requests its protocol needs to find and identify a device: no subnet scans, no logins, no
-  writes to a device, no change of the configuration. It never stops or pauses a running
-  controller and shares the sockets it may use (`SO_REUSEADDR`). It reports one found device per
-  identifying value (serial, else address), proposes only values the device tells, never the
-  keys that link entries (`grid_power_key`, `battery_id`), and returns within `duration_s` plus a
-  short margin.
+  requests its protocol needs to find and identify a device: no logins, no writes to a device, no
+  change of the configuration, and an address-range scan only within the limits of ADR 0031. It
+  never stops or pauses a running controller and shares the sockets it may use (`SO_REUSEADDR`).
+  It reports one found device per identifying value (serial, else address), proposes only values
+  the device tells, never the keys that link entries (`grid_power_key`, `battery_id`). It runs in
+  a discovery job (ADR 0031): it estimates its duration (`estimate_s`), returns within it and soon
+  after `run.cancelled` (a cancel or the job limit of 1 h), reports a device that takes long to
+  find at once (`run.found`), and, cancelled, no device it identified only in part.

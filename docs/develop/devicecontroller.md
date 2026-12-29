@@ -216,14 +216,19 @@ handling in one place.
 
 **DC9 Device discovery.** A discovery method (`DiscoveryMethod`,
 [ADR 0030](../adr/0030-device-discovery-proposes-settings-per-discovery-method.md)) sends only
-the requests its protocol needs to find and identify a device: no subnet scans, no logins, no
-writes to a device, no change of the configuration. It never stops or pauses a running controller
-and shares the sockets it may use with it (`SO_REUSEADDR`). It reports one found device per
-identifying value, the serial number, else the address. It proposes only values the device tells,
-never the keys that link entries (`grid_power_key`, `battery_id`; AEOZdash sets `battery_id`
-when it adds a found device, the user enters `grid_power_key`), and returns within `duration_s` plus a short margin.
+the requests its protocol needs to find and identify a device: no logins, no writes to a device,
+no change of the configuration, and an address-range scan only within the limits of
+[ADR 0031](../adr/0031-device-discovery-runs-as-one-background-discovery-job.md). It never stops
+or pauses a running controller and shares the sockets it may use with it (`SO_REUSEADDR`). It
+reports one found device per identifying value, the serial number, else the address. It proposes
+only values the device tells, never the keys that link entries (`grid_power_key`, `battery_id`;
+AEOZdash sets `battery_id` when it adds a found device, the user enters `grid_power_key`). It runs
+in a discovery job: it estimates its duration (`estimate_s`), returns within it and soon after
+`run.cancelled` turns true (a cancel or the job limit of 1 h), reports a device that takes long to
+find at once (`run.found`), and, cancelled, no device it identified only in part: its entry would
+replace a complete one in the discovery report.
 *Why:* users search while their installation runs; a search must not disturb a controller or a
-device, and must not need a password. *Example:* `sma:speedwire` sends the Speedwire discovery
+device, must not need a password, and can be stopped. *Example:* `sma:speedwire` sends the Speedwire discovery
 request twice to the multicast group, asks the answering devices over Speedwire without login,
 and reads only the class, type, serial and battery ratings over Modbus TCP.
 

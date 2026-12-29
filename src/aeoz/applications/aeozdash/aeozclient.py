@@ -11,7 +11,6 @@ The requests go through a transport, an object with the ``request`` method of
 REST routes of the AEOZ application, so they cover the client and the API together.
 """
 
-import math
 import threading
 from dataclasses import dataclass, replace
 from typing import Any, Callable, Optional, Protocol, TypeVar, Union
@@ -38,13 +37,9 @@ T = TypeVar("T")
 DEFAULT_TIMEOUT_S = 10.0
 #: Seconds to wait for the removal of old database records.
 VACUUM_TIMEOUT_S = 30.0
-#: Duration of a device discovery when its hints name none, and the margin a discovery may take
-#: beyond it (Modbus probes, network), in seconds.
-DISCOVERY_DEFAULT_DURATION_S = 3.0
-DISCOVERY_MARGIN_S = 10.0
 #: Problems of a device discovery that are shown with their title: unknown method, invalid
-#: hints, already running, unavailable.
-DISCOVERY_PROBLEMS = (404, 409, 422, 503)
+#: hints, a discovery job already running.
+DISCOVERY_PROBLEMS = (404, 409, 422)
 
 #: Kinds of the pvlib CEC databases of the AEOZ application.
 CEC_KINDS = ("modules", "inverters")
@@ -629,31 +624,9 @@ class AeozClient:
         """Device discovery methods with the JSON schema and the defaults of their hints."""
         return self._get("/v1/control/discovery/methods")
 
-    def discover(self, method_id: str, hints: dict[str, Any]) -> dict[str, Any]:
-        """Look for devices with one discovery method; nothing is written to a device.
-
-        Waits ``duration_s`` of the hints plus a margin for the Modbus probes and the network.
-
-        Args:
-            method_id: Id of the discovery method, e.g. ``sma:speedwire``.
-            hints: Hints of the method; missing hints take their default.
-
-        Returns:
-            The found devices and notes, as ``POST /v1/control/discovery/{method_id}`` answers.
-        """
-        try:
-            duration_s = float(hints.get("duration_s", DISCOVERY_DEFAULT_DURATION_S))
-        except (TypeError, ValueError):
-            duration_s = DISCOVERY_DEFAULT_DURATION_S
-        if not math.isfinite(duration_s) or duration_s <= 0:  # AEOZ refuses it; wait for that
-            duration_s = 0.0
-        response = self._send(
-            "POST",
-            f"/v1/control/discovery/{quote(method_id, safe=':')}",
-            ok=DISCOVERY_PROBLEMS,
-            json=hints,
-            timeout=duration_s + DISCOVERY_MARGIN_S,
-        )
+    def _discovery_send(self, method: str, path: str, **kwargs: Any) -> Any:
+        """Send a discovery request; its problems become an ``AeozClientError`` with their title."""
+        response = self._send(method, path, ok=DISCOVERY_PROBLEMS, **kwargs)
         if response.status_code in DISCOVERY_PROBLEMS:
             detail = _discovery_problem_detail(response)
             raise AeozClientError(
@@ -662,6 +635,43 @@ class AeozClient:
                 detail=detail,
             )
         return self._json(response)
+
+    def discovery_estimate(self, methods: dict[str, dict[str, Any]]) -> dict[str, Any]:
+        """How long a discovery job with these methods and hints would take; starts nothing.
+
+        Args:
+            methods: Hints by discovery method id; empty: every method with its default hints.
+
+        Returns:
+            ``methods`` (``method_id``, ``estimate_s``, fastest first) and ``estimate_s``.
+        """
+        return self._discovery_send(
+            "POST", "/v1/control/discovery/estimate", json={"methods": methods}
+        )
+
+    def start_discovery_job(self, methods: dict[str, dict[str, Any]]) -> dict[str, Any]:
+        """Start a discovery job in the AEOZ application; nothing is written to a device.
+
+        Args:
+            methods: Hints by discovery method id; empty: every method with its default hints.
+
+        Returns:
+            The state of the job, as ``GET /v1/control/discovery/job`` answers.
+
+        Raises:
+            AeozClientError: Also with status 409 while a discovery job runs.
+        """
+        return self._discovery_send("POST", "/v1/control/discovery/job", json={"methods": methods})
+
+    def discovery_job(self) -> Optional[dict[str, Any]]:
+        """The running discovery job, else the last one; None if none ran yet."""
+        response = self._send("GET", "/v1/control/discovery/job", ok=(404,))
+        return None if response.status_code == 404 else self._json(response)
+
+    def cancel_discovery_job(self) -> Optional[dict[str, Any]]:
+        """Cancel the running discovery job; None if none is running."""
+        response = self._send("DELETE", "/v1/control/discovery/job", ok=(404,))
+        return None if response.status_code == 404 else self._json(response)
 
     def discovery_report(self, method_id: str) -> Optional[dict[str, Any]]:
         """What the searches of a discovery method found so far, or None if it has no report."""

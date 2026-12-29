@@ -52,8 +52,11 @@ to the measurements, after it the controllers get the new plan.
 ## Find devices
 
 The card "Find devices" in the AEOZdash setup wizard, in the steps Devices and Device control,
-searches the network for devices and adds them to the configuration. Pick a discovery method,
-e.g. `sma:speedwire` for SMA devices, and search. Each found device shows what it told (product,
+searches the network for devices and adds them to the configuration. Choose the discovery
+methods, e.g. `sma:speedwire` for SMA devices (all are chosen at first), and search. The search runs
+in the background, one at a time, the fast methods first; the card shows each method's progress
+and the devices as they are found, and "Cancel search" stops it. A search that takes longer than a
+minute tells how long and starts when you confirm it. Each found device shows what it told (product,
 serial number, address) and the settings AEOZ can fill in: of a controller, and of the battery and
 inverter device of a hybrid inverter. "Add this device" adds them, linked, under ids you can
 change; parts that are configured already are shown as such and skipped. The results are kept
@@ -61,14 +64,16 @@ until "Clear results". A device that is not found is added under "Add a device t
 found". Each device page says how its device is found, under "Find the device".
 
 A search only asks: it sends the requests of its protocol (e.g. a multicast request, sent twice)
-and asks the addresses you name, reads but never writes to a device, never logs in, does not scan subnets,
-and changes nothing in the configuration until you add a device. Running controllers keep
-running. In a Docker container with a bridge network, multicast does not reach the devices: use
-the host network, or name the device addresses under `hosts` in the search form.
+and asks the addresses you name, reads but never writes to a device, never logs in, and changes
+nothing in the configuration until you add a device. Running controllers keep running. A
+restart of the AEOZ application ends a running search; what it found stays in the results. In a
+Docker container with a bridge network, multicast does not reach the devices: use the host
+network, or name the device addresses under `hosts` in the search form.
 
-The same is available through the REST API, `GET /v1/control/discovery/methods`,
-`POST /v1/control/discovery/{method_id}` and `GET` and `DELETE
-/v1/control/discovery/{method_id}/report`, and for SMA devices on the command line, without a
+The same is available through the REST API: `GET /v1/control/discovery/methods`,
+`POST /v1/control/discovery/estimate`, the discovery job with `POST`, `GET` and `DELETE
+/v1/control/discovery/job`, and the results with `GET` and `DELETE
+/v1/control/discovery/{method_id}/report`; and for SMA devices on the command line, without a
 running AEOZ application:
 
 ```bash

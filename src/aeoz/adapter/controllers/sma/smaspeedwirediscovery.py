@@ -61,6 +61,7 @@ from aeoz.adapter.controllers.controldiscovery import (
     DiscoveryHints,
     DiscoveryMethod,
     DiscoveryResult,
+    DiscoveryRun,
     FoundDevice,
     SettingsProposal,
 )
@@ -103,6 +104,8 @@ INVERTER_TYPE = "sma:sunny-tripower-smart-energy"
 REPEAT_S = 0.5
 #: Time for the Modbus probes after the listening; the margin of the method contract.
 PROBE_BUDGET_S = 2.0
+#: Longest wait for a datagram before the listening loop looks whether the run was cancelled.
+CANCEL_POLL_S = 0.2
 #: A probe makes one connection and at most four reads (identity, battery ratings), each with a
 #: fifth of the budget, so that its thread ends with the budget.
 PROBE_STEPS = 5
@@ -378,11 +381,21 @@ class SmaSpeedwireDiscovery(DiscoveryMethod):
                 pass
         return SmaSpeedwireHints()
 
-    def discover(self, hints: DiscoveryHints) -> DiscoveryResult:
-        """Listen and ask for ``duration_s``, then probe the inverters within the probe budget."""
+    @classmethod
+    def estimate_s(cls, hints: DiscoveryHints) -> float:
+        """Listening time, probe budget and a second for the sockets."""
+        return float(hints.duration_s) + PROBE_BUDGET_S + 1.0
+
+    def discover(self, hints: DiscoveryHints, run: DiscoveryRun) -> DiscoveryResult:
+        """Listen and ask for ``duration_s``, then probe the inverters within the probe budget.
+
+        A cancelled run stops listening, probes nothing and reports only the energy meters it
+        heard, which their telegrams identify in full. The devices are reported in the result, at
+        the end.
+        """
         if not isinstance(hints, SmaSpeedwireHints):
             raise TypeError(f"{METHOD_ID} needs SmaSpeedwireHints")
-        heard = self._listen(hints)
+        heard = self._listen(hints, run)
         telegrams, meter_addresses, answers = heard.telegrams, heard.meter_addresses, heard.answers
         ordered = [
             address
@@ -413,9 +426,15 @@ class SmaSpeedwireDiscovery(DiscoveryMethod):
                     METHOD_ID,
                     address,
                 )
-        modbus = self._probe([address for address in to_probe if address in probed])
-
         devices = [self._meter(telegram, hints, meter_addresses) for telegram in telegrams.values()]
+        if run.cancelled:
+            # The inverters are only known in full after their probes: an entry without them
+            # would replace a complete one of an earlier search in the report.
+            return DiscoveryResult(
+                devices=tuple(devices),
+                notes=("The search was cancelled before the inverters were identified.",),
+            )
+        modbus = self._probe([a for a in to_probe if a in probed])
         notes: list[str] = []
         skipped = [
             address for address in to_probe if address not in probed and address not in spoken
@@ -525,8 +544,8 @@ class SmaSpeedwireDiscovery(DiscoveryMethod):
             )
         return DiscoveryResult(devices=tuple(devices), notes=tuple(notes))
 
-    def _listen(self, hints: SmaSpeedwireHints) -> _Heard:
-        """Listen and ask for ``duration_s``; identify answering devices over Speedwire."""
+    def _listen(self, hints: SmaSpeedwireHints, run: DiscoveryRun) -> _Heard:
+        """Listen and ask for ``duration_s``, or until the run is cancelled; identify devices."""
         heard = _Heard()
         port = self.request_target[1]
         targets = [self.request_target, *((host, port) for host in hints.hosts)]
@@ -563,7 +582,7 @@ class SmaSpeedwireDiscovery(DiscoveryMethod):
             start = time.monotonic()
             deadline = start + hints.duration_s
             sends = [start, start + REPEAT_S]
-            while (now := time.monotonic()) < deadline:
+            while (now := time.monotonic()) < deadline and not run.cancelled:
                 if sends and now >= sends[0]:
                     sends.pop(0)
                     for target in targets:
@@ -572,7 +591,8 @@ class SmaSpeedwireDiscovery(DiscoveryMethod):
                         if host not in asked:
                             asked.add(host)
                             ask(host, COMMAND_DISCOVERY)
-                timeout = min([deadline, *sends[:1]]) - now
+                # At most CANCEL_POLL_S, so that a cancel is seen soon.
+                timeout = min([deadline, *sends[:1], now + CANCEL_POLL_S]) - now
                 for key, _events in selector.select(max(timeout, 0.0)):
                     datagram = (
                         listener.receive_datagram()
@@ -803,7 +823,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
     try:
-        result = SmaSpeedwireDiscovery().discover(hints)
+        result = SmaSpeedwireDiscovery().discover(hints, DiscoveryRun())
     except OSError as exc:
         print(f"ERROR: discovery not possible: {exc}", file=sys.stderr)
         return 1

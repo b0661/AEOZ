@@ -26,6 +26,7 @@ from aeoz.adapter.controllers.controldiscovery import (
     DiscoveryMethod,
     discovery_registry,
 )
+from aeoz.adapter.controllers.controldiscoveryjob import DiscoveryJobRunner
 from aeoz.adapter.controllers.sma.smaenergymeter import SmaEnergyMeterSettings
 from aeoz.adapter.controllers.sma.smaspeedwirediscovery import SmaSpeedwireDiscovery
 from aeoz.adapter.controllers.sma.smastpe import SmaStpeSettings
@@ -271,6 +272,8 @@ class ControlAdapter(AdapterProvider):
     # whose changes are tracked (see track_config_changes()).
     _reconcile_loop: ClassVar[Optional[asyncio.AbstractEventLoop]] = None
     _tracked_config_id: ClassVar[Optional[int]] = None
+    # Runs the discovery jobs, one at a time (ADR 0031); also while the adapter is disabled.
+    discovery_jobs: ClassVar[DiscoveryJobRunner] = DiscoveryJobRunner()
 
     def provider_id(self) -> str:
         """Return the unique identifier for the adapter provider."""

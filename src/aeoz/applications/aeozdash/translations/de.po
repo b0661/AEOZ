@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2026-12-28 21:17+0000\n"
-"PO-Revision-Date: 2026-12-28 21:17+0000\n"
+"POT-Creation-Date: 2026-12-29 05:42+0000\n"
+"PO-Revision-Date: 2026-12-29 05:42+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
 "Language-Team: de <LL@li.org>\n"
@@ -389,14 +389,6 @@ msgid "Search"
 msgstr "Suchen"
 
 #: aeoz/applications/aeozdash/components/devicediscovery.py
-msgid "Device id"
-msgstr "Geräte-ID"
-
-#: aeoz/applications/aeozdash/components/devicediscovery.py
-msgid "Add this device"
-msgstr "Dieses Gerät hinzufügen"
-
-#: aeoz/applications/aeozdash/components/devicediscovery.py
 msgid "serial"
 msgstr "Seriennummer"
 
@@ -410,12 +402,20 @@ msgid "Configured as {device_id}."
 msgstr "Eingerichtet als {device_id}."
 
 #: aeoz/applications/aeozdash/components/devicediscovery.py
-msgid "No controller type of AEOZ drives this device."
-msgstr "Kein Controllertyp von AEOZ steuert dieses Gerät."
+msgid "Device id"
+msgstr "Geräte-ID"
 
 #: aeoz/applications/aeozdash/components/devicediscovery.py
 msgid "Device"
 msgstr "Gerät"
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+msgid "AEOZ cannot add this device."
+msgstr "AEOZ kann dieses Gerät nicht hinzufügen."
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+msgid "Add this device"
+msgstr "Dieses Gerät hinzufügen"
 
 #: aeoz/applications/aeozdash/components/devicediscovery.py
 msgid "Add a device that was not found"
@@ -465,13 +465,13 @@ msgstr "Die Gerätesuche ist nicht verfügbar: {error}"
 
 #: aeoz/applications/aeozdash/components/devicediscovery.py
 msgid ""
-"Search the network for devices and add them as device controllers. The search only reads; nothing"
-" is written to a device. The results are kept until you clear them, and a new search adds to "
-"them."
+"Search the network for devices and add them to the configuration: as device controllers and, for "
+"batteries and inverters, as devices. The search only reads; nothing is written to a device. The "
+"results are kept until you clear them, and a new search adds to them."
 msgstr ""
-"Suche im Netzwerk nach Geräten und füge sie als Gerätecontroller hinzu. Die Suche liest nur; in "
-"kein Gerät wird etwas geschrieben. Die Ergebnisse bleiben erhalten, bis du sie löschst, und eine "
-"neue Suche ergänzt sie."
+"Suche im Netzwerk nach Geräten und füge sie der Konfiguration hinzu: als Gerätecontroller und, bei"
+" Speichern und Wechselrichtern, als Geräte. Die Suche liest nur; in kein Gerät wird etwas geschrieben."
+" Die Ergebnisse bleiben erhalten, bis du sie löschst, und eine neue Suche ergänzt sie."
 
 #: aeoz/applications/aeozdash/components/devicediscovery.py
 msgid "Find devices"
@@ -502,22 +502,36 @@ msgstr "Ergebnisse gelöscht."
 
 #: aeoz/applications/aeozdash/components/devicediscovery.py
 #, python-brace-format
-msgid "Unknown controller type '{type}'."
-msgstr "Unbekannter Controllertyp '{type}'."
+msgid "'{device_id}' is already configured. Choose another device id."
+msgstr "'{device_id}' ist bereits eingerichtet. Wähle eine andere Geräte-ID."
 
 #: aeoz/applications/aeozdash/components/devicediscovery.py
 msgid "The proposed settings are not valid."
 msgstr "Die vorgeschlagenen Einstellungen sind ungültig."
 
 #: aeoz/applications/aeozdash/components/devicediscovery.py
+msgid "Everything of this device is configured already."
+msgstr "Alles von diesem Gerät ist bereits eingerichtet."
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
 #, python-brace-format
-msgid "'{device_id}' is already configured. Choose another device id."
-msgstr "'{device_id}' ist bereits eingerichtet. Wähle eine andere Geräte-ID."
+msgid "Added: {added}. Check their settings below."
+msgstr "Hinzugefügt: {added}. Prüfe ihre Einstellungen unten."
 
 #: aeoz/applications/aeozdash/components/devicediscovery.py
 #, python-brace-format
 msgid "Nothing was added: {error}"
 msgstr "Nichts wurde hinzugefügt: {error}"
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+#, python-brace-format
+msgid "Added: {added}. Not added: {missing}: {error}"
+msgstr "Hinzugefügt: {added}. Nicht hinzugefügt: {missing}: {error}"
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+#, python-brace-format
+msgid "Unknown controller type '{type}'."
+msgstr "Unbekannter Controllertyp '{type}'."
 
 #: aeoz/applications/aeozdash/components/devicediscovery.py
 #, python-brace-format
@@ -2698,6 +2712,10 @@ msgid ""
 "\n"
 "Also important for a battery: `min_soc_percentage` and `max_soc_percentage` - the range of\n"
 "the state of charge EOS may use.\n"
+"\n"
+"**Find devices** below searches the network: it fills in what it can read from a device, e.g.\n"
+"the inverter profile and the capacity of the battery of an SMA hybrid inverter, and adds the\n"
+"battery, the inverter and its device controller together.\n"
 msgstr ""
 "\n"
 "Lege fest, welche Geräte das EOS einplant. Jede Geräteart hat eine eigene Karte; öffne sie, um "
@@ -2730,6 +2748,11 @@ msgstr ""
 "\n"
 "Für einen Speicher ebenfalls wichtig: `min_soc_percentage` und `max_soc_percentage`, der "
 "Ladezustandsbereich, den EOS nutzen darf.\n"
+"\n"
+"**Geräte finden** unten durchsucht das Netzwerk: es trägt ein, was es aus einem Gerät "
+"lesen kann, z. B. das Wechselrichterprofil und die Kapazität des Speichers eines SMA-"
+"Hybridwechselrichters, und fügt Speicher, Wechselrichter und dessen Gerätecontroller "
+"zusammen hinzu.\n"
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/devices.py
 #, python-brace-format

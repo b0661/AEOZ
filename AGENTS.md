@@ -166,7 +166,10 @@ skills in `ai/skills/productivity/` only when the user asks for them by name.
   up to date when the user changes the task.
 - Before the self-review of a code change, have an **independent reviewer** look
   for bugs: a sub-agent with a fresh context that gets the diff and the base
-  branch, not your reasoning. It proves each bug with a failing test or a run.
+  branch, not your reasoning, briefed as in "Reviewer brief" of
+  `docs/develop/ai.md`. It proves each bug with a failing test or a run. A bug
+  is a mistake a realistic caller, user or device would hit in the code under
+  review; deliberate misuse of an interface is documented, not hardened against.
   Fix the proven bugs of the change and start a new reviewer, until a round
   finds none. After three rounds with new bugs, stop and ask the user. If your
   tool has no sub-agents, review in a new session.
@@ -180,8 +183,9 @@ skills in `ai/skills/productivity/` only when the user asks for them by name.
 - The coding standards for the review are `CONTRIBUTING.md`, this file and the
   project skills in `ai/skills/` (not `ai/skills/engineering/`). Give both
   review sub-agents the check commands with their current result
-  (`uv run --frozen pre-commit run --files <changed files>`, the tests of the
-  changed modules), so they verify tool findings instead of guessing them.
+  (`uv run --frozen pre-commit run --files <changed files>`,
+  `uv run --frozen python scripts/check_test_budget.py --base main`, the tests
+  of the changed modules), so they verify tool findings instead of guessing them.
 - Fix every **hard violation** (breach of a documented project rule) yourself,
   rerun the tests of the changed modules and the self-review; run the full
   suite (`make test-ci`) once the self-review reports 0 hard violations.

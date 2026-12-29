@@ -194,6 +194,41 @@ is the spec.
 Before the self-review of a code change, a second agent looks for bugs. It has a fresh context and
 gets only the diff and the base branch. The first agent fixes the bugs that are proven and starts a
 new reviewer, until a round finds none. After three rounds with new bugs it stops and asks you.
+A bug is a mistake that a realistic caller, user or device would hit in the code under review.
+Deliberate misuse of an interface, e.g. a discovery method that ignores its documented duties, is
+documented instead of hardened against: otherwise the rounds harden a contract that no code uses
+yet.
+
+#### Reviewer brief
+
+The agent writes the brief of each reviewer from this template, so a reviewer works in the same
+environment and to the same scope:
+
+```text
+Independent bug reviewer for <repository> at /workspace. Review branch
+<branch> against <base> (`git diff <base>...HEAD`). Do not edit tracked files.
+
+What the change does: <summary from the task plan; decisions in
+.scratch/<branch>/plan.md>. Found and fixed in earlier rounds: <list, or
+"none">.
+
+Look for real bugs: a mistake a realistic caller, user or device would hit;
+also behaviour that worked on <base> and fails now. Not: deliberate misuse,
+style, rules (the self-review checks those).
+
+Prove each bug with a failing test or a run. Throwaway files go into the
+scratchpad; a test that needs tests/conftest.py may go into tests/ for the run
+and is removed afterwards. Run Python only with `uv run --frozen ...`
+(UV_PROJECT_ENVIRONMENT is set; never create another environment), ad-hoc
+scripts with AEOZ_CONFIG_DIR="$(mktemp -d -p /home/dev/.cache)". Do not run
+make test-ci.
+
+Current check results: <pre-commit, check_test_budget, tests of the changed
+modules>.
+
+Report proven bugs only, each with its reproduction and file:line, or "No bugs
+found". List bugs that also exist on <base> separately.
+```
 
 ### Self-review
 
@@ -204,7 +239,8 @@ against the base branch, usually `main`. The review has two separate parts:
 - **Spec**: does it do what the task plan or the issue asked for, and nothing else?
 
 The agent gives both review sub-agents the commands of the checks (the pre-commit hooks on the
-changed files, the tests of the changed modules) and their current result. The sub-agents then
+changed files, the test budget check `scripts/check_test_budget.py`, the tests of the changed
+modules) and their current result. The sub-agents then
 verify a tool finding, such as a line too long, instead of guessing it without the project
 environment.
 

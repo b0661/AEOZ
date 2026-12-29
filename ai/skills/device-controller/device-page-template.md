@@ -4,6 +4,17 @@
 # <Product name>
 
 <!--
+Only while the controller is not validated on a real device (`validated_with` is None): keep the
+warning below, and drop the "Validated with" line.
+
+:::{admonition} Not validated on a real device
+:class: warning
+This controller was written from <the protocol sources> and not yet checked on a real device.
+Check its readings, and before you let it control the device, what it writes (diagnostics tool).
+:::
+-->
+
+<!--
 Device page of the controller type `<vendor>:<device>`. Copy this template to
 docs/eos/adapter/control/<vendor><device>.md (the name of the controller module), replace every
 <placeholder>, and drop the hints in comments. Keep the sections and their order; leave out only
@@ -28,7 +39,9 @@ makes pictures of any shape look alike.
 -->
 
 - **Controller type:** `<vendor>:<device>`
-- **Models:** <supported models and firmware versions, tested ones marked>
+- **Models:** <supported models and firmware versions>
+- **Validated with:** <the real device the controller was checked on, model and firmware, as
+  `validated_with` of the device description>
 - **Role:** <controls the device along the energy management plan | reports readings only>
 - **Protocol:** <e.g. Modbus TCP, Speedwire UDP multicast>
 

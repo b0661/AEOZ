@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2026-12-29 05:42+0000\n"
-"PO-Revision-Date: 2026-12-29 05:42+0000\n"
+"POT-Creation-Date: 2026-12-29 08:36+0000\n"
+"PO-Revision-Date: 2026-12-29 08:36+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
 "Language-Team: de <LL@li.org>\n"
@@ -422,6 +422,11 @@ msgid "Add a device that was not found"
 msgstr "Ein Gerät hinzufügen, das nicht gefunden wurde"
 
 #: aeoz/applications/aeozdash/components/devicediscovery.py
+#, python-brace-format
+msgid "{type} (not validated)"
+msgstr "{type} (nicht validiert)"
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
 msgid "Add device"
 msgstr "Gerät hinzufügen"
 
@@ -469,9 +474,10 @@ msgid ""
 "batteries and inverters, as devices. The search only reads; nothing is written to a device. The "
 "results are kept until you clear them, and a new search adds to them."
 msgstr ""
-"Suche im Netzwerk nach Geräten und füge sie der Konfiguration hinzu: als Gerätecontroller und, bei"
-" Speichern und Wechselrichtern, als Geräte. Die Suche liest nur; in kein Gerät wird etwas geschrieben."
-" Die Ergebnisse bleiben erhalten, bis du sie löschst, und eine neue Suche ergänzt sie."
+"Suche im Netzwerk nach Geräten und füge sie der Konfiguration hinzu: als Gerätecontroller und, "
+"bei Speichern und Wechselrichtern, als Geräte. Die Suche liest nur; in kein Gerät wird etwas "
+"geschrieben. Die Ergebnisse bleiben erhalten, bis du sie löschst, und eine neue Suche ergänzt "
+"sie."
 
 #: aeoz/applications/aeozdash/components/devicediscovery.py
 msgid "Find devices"
@@ -831,6 +837,19 @@ msgstr "Produktseite von {device_type}"
 #: aeoz/applications/aeozdash/components/widgets.py
 msgid "Device documentation"
 msgstr "Gerätedokumentation"
+
+#: aeoz/applications/aeozdash/components/widgets.py
+msgid "not validated"
+msgstr "nicht validiert"
+
+#: aeoz/applications/aeozdash/components/widgets.py
+#, python-brace-format
+msgid ""
+"{device_type} was not validated on a real device: check its readings and what it does on the "
+"device page."
+msgstr ""
+"{device_type} wurde nicht an einem echten Gerät validiert: prüfe seine Messwerte und auf der "
+"Geräteseite, was es tut."
 
 #: aeoz/applications/aeozdash/main.py
 msgid "Plan"
@@ -2749,10 +2768,9 @@ msgstr ""
 "Für einen Speicher ebenfalls wichtig: `min_soc_percentage` und `max_soc_percentage`, der "
 "Ladezustandsbereich, den EOS nutzen darf.\n"
 "\n"
-"**Geräte finden** unten durchsucht das Netzwerk: es trägt ein, was es aus einem Gerät "
-"lesen kann, z. B. das Wechselrichterprofil und die Kapazität des Speichers eines SMA-"
-"Hybridwechselrichters, und fügt Speicher, Wechselrichter und dessen Gerätecontroller "
-"zusammen hinzu.\n"
+"**Geräte finden** unten durchsucht das Netzwerk: es trägt ein, was es aus einem Gerät lesen kann,"
+" z. B. das Wechselrichterprofil und die Kapazität des Speichers eines SMA-Hybridwechselrichters, "
+"und fügt Speicher, Wechselrichter und dessen Gerätecontroller zusammen hinzu.\n"
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/devices.py
 #, python-brace-format

@@ -16,8 +16,8 @@ Picture: BYD
 
 - **Controller type:** `byd:battery-box-premium`
 - **Models:** Battery-Box Premium HVS, HVM and HVL with the Ethernet battery management unit
-  (BMU), up to three towers. Tested with an HVS of two towers of four modules (BMU firmware
-  3.26/3.27, BMS firmware 3.32). LVS, LVL, HVS+, HVM+ and HVB are not supported.
+  (BMU), up to three towers. LVS, LVL, HVS+, HVM+ and HVB are not supported.
+- **Validated with:** Battery-Box Premium HVS, 2 towers of 4 modules, BMU firmware 3.26/3.27, BMS firmware 3.32
 - **Role:** reports readings only. The inverter controls the battery.
 - **Protocol:** Modbus RTU frames over TCP (not Modbus TCP).
 

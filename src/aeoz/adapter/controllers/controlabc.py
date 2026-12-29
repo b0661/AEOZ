@@ -354,6 +354,9 @@ class DeviceDescription:
         image_url: Vendor picture of the device (PNG, JPEG, GIF or WebP).
         doc_page: Device page below ``docs/``, without suffix, e.g.
             "eos/adapter/control/smastpe".
+        validated_with: The real device the controller was checked on, model and firmware,
+            e.g. "Sunny Tripower 10.0 SE, firmware 4.08.39.R"; None: not validated on a real
+            device. The device page and AEOZdash then warn.
     """
 
     vendor: str
@@ -361,6 +364,7 @@ class DeviceDescription:
     product_url: str
     image_url: str
     doc_page: str
+    validated_with: Optional[str] = None
 
     @property
     def doc_url(self) -> str:

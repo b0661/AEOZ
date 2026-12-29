@@ -66,8 +66,10 @@ readings, the SMA Sunny Tripower Smart Energy (`sma/smastpe.py`) controls a batt
    publishes in `PROVIDED_DATA_KEYS`, and the diagnostic event fields to graph in
    `DIAGNOSTIC_SERIES` (with `DIAGNOSTIC_GRAPHS` if the automatic graphs do not fit). The
    device description names the vendor, the product, the vendor's product page, the URL of the
-   vendor's picture of the device (PNG, JPEG, GIF or WebP) and the device page. AEOZdash shows
-   the picture and links the device page next to the controller; the AEOZ application fetches
+   vendor's picture of the device (PNG, JPEG, GIF or WebP), the device page, and in
+   `validated_with` the real device, model and firmware, the controller was checked on (None
+   while it is not validated). AEOZdash shows the picture and links the device page next to the
+   controller; the AEOZ application fetches
    the picture once and serves it from its local cache. `_create_control_thread()` creates the
    thread and passes `self._thread_kwargs()`. A controller that controls overrides
    `_emplan_to_commands()` when the plan needs more than the mapping of the base class.
@@ -80,7 +82,14 @@ readings, the SMA Sunny Tripower Smart Energy (`sma/smastpe.py`) controls a batt
    fallbacks included, from one function, and test every row of the mode table with and without
    each detected device requirement. When `_connect()` starts reading a new register, let the
    fake device serve it with the value of a normal device: otherwise every other test runs the
-   fallback without anyone noticing.
+   fallback without anyone noticing. Then check the controller on a real device. Without a
+   device of your own, write a read-only collector script that a user with the device runs: it
+   reads only the registers or packets in question and prints no serial numbers, so its output
+   can be shared. A controller that controls counts as validated only when what it writes was
+   checked on the device too, e.g. with its diagnostics tool. Set `validated_with` from the
+   result. Without such a check it stays None: the
+   device page then carries a warning, and AEOZdash marks the type "not validated" next to the
+   controller and in "Find devices".
 7. **Let discovery find the device.** "Find devices" in the AEOZdash setup wizard fills in the
    values users find hardest, e.g. a serial number or an address. When the protocol can find the
    device, extend the discovery method of the protocol, e.g. `sma:speedwire` in

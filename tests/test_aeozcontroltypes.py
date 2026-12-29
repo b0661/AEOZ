@@ -98,6 +98,11 @@ class TestControllerTypes:
             assert f"```{{figure}} {device.image_url}\n" in page, controller_type
             assert f":target: {device.product_url}\n" in page, controller_type
             assert f"`{controller_type}`" in page, controller_type
+            # A type not validated on a real device warns at the top of its page.
+            warned = "\n:::{admonition} Not validated on a real device" in page
+            assert warned == (device.validated_with is None), controller_type
+            if device.validated_with is not None:
+                assert f"- **Validated with:** {device.validated_with}" in page, controller_type
 
     def test_device_page_includes_the_generated_settings_table(self) -> None:
         for controller_type, controller_class in controller_types().items():
@@ -118,6 +123,7 @@ class TestControllerTypes:
         assert list(views) == sorted(controller_types())
         stpe = views["sma:sunny-tripower-smart-energy"]
         assert stpe["vendor"] == "SMA"
+        assert stpe["validated_with"].startswith("Sunny Tripower 10.0 SE")
         assert stpe["doc_url"] == (
             "https://aeoz.readthedocs.io/en/latest/eos/adapter/control/smastpe.html"
         )

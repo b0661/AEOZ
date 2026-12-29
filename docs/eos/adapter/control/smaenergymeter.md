@@ -17,6 +17,7 @@ Picture: SMA
 - **Controller type:** `sma:energy-meter`
 - **Models:** SMA Energy Meter (EMETER-20) and Sunny Home Manager, which send the same Speedwire
   telegrams.
+- **Validated with:** SMA Energy Meter 2.0, firmware 2.2.5.R
 - **Role:** reports readings only.
 - **Protocol:** SMA Speedwire, UDP multicast.
 

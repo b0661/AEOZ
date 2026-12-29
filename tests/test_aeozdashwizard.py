@@ -341,6 +341,7 @@ class TestWizardPage:
         monkeypatch.setattr(finish, "save_config", save_config)
         # The Device control step lists the discovery methods of the AEOZ application.
         monkeypatch.setattr(AeozClient, "discovery_methods", lambda self: [])
+        monkeypatch.setattr(AeozClient, "controller_types", lambda self: [])
         return calls
 
     def test_first_step_is_default(self, eos):

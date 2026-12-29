@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2026-12-29 05:42+0000\n"
-"PO-Revision-Date: 2026-12-29 05:42+0000\n"
+"POT-Creation-Date: 2026-12-29 08:36+0000\n"
+"PO-Revision-Date: 2026-12-29 08:36+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
@@ -418,6 +418,11 @@ msgid "Add a device that was not found"
 msgstr ""
 
 #: aeoz/applications/aeozdash/components/devicediscovery.py
+#, python-brace-format
+msgid "{type} (not validated)"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
 msgid "Add device"
 msgstr ""
 
@@ -815,6 +820,17 @@ msgstr ""
 
 #: aeoz/applications/aeozdash/components/widgets.py
 msgid "Device documentation"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/widgets.py
+msgid "not validated"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/widgets.py
+#, python-brace-format
+msgid ""
+"{device_type} was not validated on a real device: check its readings and what it does on the "
+"device page."
 msgstr ""
 
 #: aeoz/applications/aeozdash/main.py

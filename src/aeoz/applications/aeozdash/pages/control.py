@@ -26,6 +26,7 @@ import pandas as pd
 from loguru import logger
 from starlette.requests import Request
 from starlette.responses import (
+    HTMLResponse,
     JSONResponse,
     RedirectResponse,
     Response,
@@ -38,6 +39,9 @@ from aeoz.adapter.controllers.controldiagnostics import (
 )
 from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
 from aeoz.applications.aeozdash.components.action import client_error
+from aeoz.applications.aeozdash.components.devicediscovery import (
+    unvalidated_controller_types,
+)
 from aeoz.applications.aeozdash.components.html import (
     Button,
     ButtonT,
@@ -54,6 +58,7 @@ from aeoz.applications.aeozdash.components.html import (
     Th,
     Thead,
     Tr,
+    to_xml,
 )
 from aeoz.applications.aeozdash.components.plot import (
     ColorBar,
@@ -79,6 +84,7 @@ from aeoz.applications.aeozdash.components.widgets import (
     Error,
     Info,
     JsonView,
+    NotValidatedBadge,
 )
 from aeoz.applications.aeozdash.context import request_url_for
 from aeoz.applications.aeozdash.pageservices import PageServices
@@ -1071,14 +1077,21 @@ def register_routes(app: FastHTML, services: PageServices) -> None:
     ) -> Response:
         """Redirect to the device page (``doc``) or the vendor product page (``product``).
 
+        ``validation`` answers the "not validated" badge of a type not validated on a real
+        device, else an empty element.
+
         Args:
             request (Request): The incoming FastHTML request.
             controller_type (str): The controller type, e.g. ``sma:energy-meter``.
-            link (str): ``doc`` or ``product``.
+            link (str): ``doc``, ``product`` or ``validation``.
 
         Returns:
-            Response: A redirect to the page, or 404 if it is not known.
+            Response: A redirect to the page, the badge, or 404 if the page is not known.
         """
+        if link == "validation":
+            if controller_type in unvalidated_controller_types(services.aeoz):
+                return HTMLResponse(to_xml(NotValidatedBadge(controller_type)))
+            return HTMLResponse("<span></span>")
         if link not in ("doc", "product"):
             return JSONResponse({"error": "Not found"}, status_code=404)
         url = device_link_url(services.aeoz, controller_type, cast(DeviceLink, link))

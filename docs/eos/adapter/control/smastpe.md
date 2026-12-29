@@ -15,8 +15,9 @@ Picture: SMA
 ```
 
 - **Controller type:** `sma:sunny-tripower-smart-energy`
-- **Models:** Sunny Tripower Smart Energy (STP 5.0 to 10.0 SE) with a battery. Tested with an
-  STP SE and a BYD Battery-Box Premium HVS.
+- **Models:** Sunny Tripower Smart Energy (STP 5.0 to 10.0 SE) with a battery.
+- **Validated with:** Sunny Tripower 10.0 SE, firmware 4.08.39.R (with a BYD Battery-Box Premium
+  HVS)
 - **Role:** controls the battery along the energy management plan; optionally curtails the PV
   power.
 - **Protocol:** Modbus TCP, SMA Modbus register profile.

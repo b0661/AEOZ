@@ -5,6 +5,7 @@ import socket
 import sys
 import threading
 from collections.abc import Iterator
+from types import SimpleNamespace
 from typing import Any, Optional
 
 import pytest
@@ -45,13 +46,19 @@ class FakeResponse:
 
 
 class FakeClient:
-    """Modbus TCP client of recorded hosts: ``{(host, port): {unit: Registers or None}}``."""
+    """Modbus TCP client of recorded hosts: ``{(host, port): {unit: Registers or None}}``.
+
+    A unit a host lacks is silent, or answers the exception of ``absent`` (a gateway: 11).
+    """
 
     hosts: dict[tuple[str, int], Optional[dict[int, Optional[Registers]]]] = {}
+    absent: dict[tuple[str, int], int] = {}
     opened: list[tuple[str, int]] = []
+    asked: list[tuple[tuple[str, int], int, float]] = []  # host, unit, request timeout
 
-    def __init__(self, host: str, port: int, **kwargs: Any) -> None:
+    def __init__(self, host: str, port: int, timeout: float = 3.0, **kwargs: Any) -> None:
         self.key, self.connected = (host, port), False
+        self.comm_params = SimpleNamespace(timeout_connect=timeout)
 
     def connect(self) -> bool:
         FakeClient.opened.append(self.key)
@@ -62,13 +69,24 @@ class FakeClient:
         self.connected = False
 
     def read_holding_registers(self, address: int, count: int, **unit: int) -> FakeResponse:
-        registers = (FakeClient.hosts[self.key] or {}).get(next(iter(unit.values())))
+        unit_id = next(iter(unit.values()))
+        FakeClient.asked.append((self.key, unit_id, self.comm_params.timeout_connect))
+        registers = (FakeClient.hosts[self.key] or {}).get(unit_id)
+        if registers is None and self.key in FakeClient.absent:
+            return FakeResponse([], FakeClient.absent[self.key])
         if registers is None:  # a unit that does not answer
             raise sd.ModbusException("timeout")
         try:
             return FakeResponse(registers.read(address, count))
         except ModbusExceptionAnswer as exc:
             return FakeResponse([], exc.code)
+
+
+class Mute(Registers):
+    """A unit that never answers within the request timeout."""
+
+    def read(self, address: int, count: int) -> list[int]:
+        raise TimeoutError("no answer")
 
 
 class Gateway(Registers):
@@ -99,7 +117,12 @@ class TestSunSpecModbusHints:
             complete_hints(METHOD, {"configured_hosts": []}, {"inv": INVERTER})
         assert refused.value.method_id == "sunspec:modbus"
         # 254 addresses x 2 ports, 32 at a time, 0.5 s each, and the reserve
-        assert METHOD.estimate_s(complete) == 16 * 0.5 + sd.IDENTIFY_RESERVE_S
+        assert METHOD.estimate_s(complete) == 16 * 0.5 + sd.IDENTIFY_RESERVE_S + 300  # unit scans
+        assert sd.unit_range(" 200, 1-3,2 ") == [1, 2, 3, 200] and sd.unit_range("") == []
+        with pytest.raises(ValueError, match="at least one unit id"):
+            sd.SunSpecModbusHints(rtu_unit_ids=" ")
+        with pytest.raises(ValueError, match="networks and gateways have 1025 addresses"):
+            sd.SunSpecModbusHints(networks=["10.0.0.0/22"], gateways=["198.51.100.1:502"])
         schema = METHOD.Hints.model_json_schema()["properties"]
         assert schema["duration_s"]["readOnly"] and schema["configured_hosts"]["readOnly"]
         assert schema["duration_s"]["description"].startswith("Not used")
@@ -113,6 +136,8 @@ class TestSunSpecModbusHints:
             ({"ports": [0]}, "port"),
             ({"unit_ids": [248]}, "unit id"),
             ({"exclude": ["192.0.2"]}, "octets"),
+            ({"rtu_unit_ids": "1-16,248"}, "not in 1 to 247"),
+            ({"gateways": ["192.0.2.20:0"]}, "port"),
         ],
     )
     def test_invalid_hints(self, values: dict, error: str) -> None:
@@ -147,6 +172,8 @@ class TestSunSpecModbusDiscovery:
         """Recorded hosts instead of the network; every recorded host accepts."""
         monkeypatch.setattr(FakeClient, "hosts", {})
         monkeypatch.setattr(FakeClient, "opened", [])
+        monkeypatch.setattr(FakeClient, "absent", {})
+        monkeypatch.setattr(FakeClient, "asked", [])
         monkeypatch.setattr(sd, "ModbusTcpClient", FakeClient)
         monkeypatch.setattr(
             sd, "_accepts", lambda host, port, timeout: (host, port) in FakeClient.hosts
@@ -161,7 +188,7 @@ class TestSunSpecModbusDiscovery:
                 probe.bind(("127.0.0.1", 0))
                 closed = probe.getsockname()[1]
             run = DiscoveryRun()
-            accepting = METHOD._scan(["127.0.0.1"], [port, closed], 0.5, run)
+            accepting = METHOD._scan([("127.0.0.1", port), ("127.0.0.1", closed)], 0.5, run)
         assert accepting == [("127.0.0.1", port)]
 
     def test_devices_hosts_and_notes(self, network: dict) -> None:
@@ -212,8 +239,8 @@ class TestSunSpecModbusDiscovery:
             "models (Modbus exception 2).",
             "192.0.2.9:502 answers Modbus TCP without SunSpec, but unit ids 2, 126 gave no answer "
             "within 1 s. Is the device on another unit id?",
-            "192.0.2.10:502 accepts TCP, but gave no Modbus answer on unit ids 1, 2, 3, 126 within "
-            "1 s: no Modbus TCP, or the device is on another unit id.",  # a gateway: exception 11
+            # A gateway (exception 11) with nothing behind it: scanned, no advice.
+            "192.0.2.10:502: no device answered on the scanned unit ids 1-247.",
             "192.0.2.11:502 accepted TCP during the scan, but refused the Modbus connection.",
             # A note, not a found device: the next search replaces it.
             "Modbus TCP without SunSpec on unit ids 1, 2, 3, 126: 192.0.2.7:1502.",
@@ -270,6 +297,205 @@ class TestSunSpecModbusDiscovery:
         assert sd.main() == 0
         (found,) = json.loads(capsys.readouterr().out)["devices"]
         assert found["proposals"][0]["controller_type"] == "sma:sunny-tripower-smart-energy"
+
+    def test_modbus_gateways(self, network: dict, monkeypatch: pytest.MonkeyPatch) -> None:
+        """The unit scan: the STP SE is no gateway, a Fronius-like host is one, the hint, the budget."""
+        # The STP SE of the probe answers absent units with exception 11 in 20 ms: scanned, one
+        # identity, no gateway.
+        network[("192.0.2.5", 502)] = {126: device(bodies=STP_SE_BODIES)}
+        FakeClient.absent[("192.0.2.5", 502)] = 11
+        run = DiscoveryRun()
+        result = METHOD().discover(hints(ports=[502], unit_ids=[1, 2, 3, 126]), run)
+        (stp_se,) = run.devices
+        assert "via" not in stp_se.facts and result.notes == ()
+        scanned = [(unit, timeout) for _, unit, timeout in FakeClient.asked]
+        assert {unit for unit, _ in scanned} == set(range(1, 248))
+        assert (247, 1.0) in scanned and scanned.count(
+            (200, 1.0)
+        ) == 1  # one request per absent unit
+        # A Fronius-like inverter on unit 1 with its meter on unit 200: a gateway.
+        meter = device(models=[(203, 105)]).put(40052, text("27100002", 16))
+        network.clear()
+        network[("192.0.2.7", 502)] = {1: device(), 200: meter}
+        FakeClient.absent = {("192.0.2.7", 502): 11}
+        run = DiscoveryRun()
+        METHOD().discover(hints(ports=[502], unit_ids=[1]), run)
+        gateway, inverter, behind = run.devices
+        assert (gateway.vendor, gateway.address, gateway.proposals) == (
+            "Modbus gateway",
+            "192.0.2.7:502",
+            (),
+        )
+        assert gateway.facts == {"bus_units": "1, 200"}
+        assert inverter.facts["via"] == behind.facts["via"] == "192.0.2.7:502"
+        assert behind.address == "192.0.2.7:502/200"
+        # The same gateway on a second port: scanned and listed once.
+        network[("192.0.2.7", 1502)] = network[("192.0.2.7", 502)]
+        FakeClient.absent[("192.0.2.7", 1502)] = 11
+        FakeClient.asked.clear()
+        run = DiscoveryRun()
+        METHOD().discover(hints(unit_ids=[1]), run)
+        assert [d.address for d in run.devices] == [
+            "192.0.2.7:502",
+            "192.0.2.7:502/1",
+            "192.0.2.7:502/200",
+        ]
+        assert {u for k, u, _ in FakeClient.asked if k == ("192.0.2.7", 1502)} == {1}
+        # Both identities on the configured unit ids of both ports: still one gateway entry.
+        run = DiscoveryRun()
+        METHOD().discover(hints(unit_ids=[1, 200]), run)
+        assert [d.address for d in run.devices] == [
+            "192.0.2.7:502",
+            "192.0.2.7:502/1",
+            "192.0.2.7:502/200",
+        ]
+        del network[("192.0.2.7", 1502)]
+        # A port named in the hint is scanned, also after another port of the host was.
+        network[("192.0.2.12", 502)] = {126: device(bodies=STP_SE_BODIES)}
+        network[("192.0.2.12", 1502)] = {200: meter}
+        FakeClient.absent.update({("192.0.2.12", 502): 11, ("192.0.2.12", 1502): 11})
+        run = DiscoveryRun()
+        METHOD().discover(
+            hints(networks=["192.0.2.12"], unit_ids=[126], gateways=["192.0.2.12:1502"]), run
+        )
+        # Named, with one device behind it: a gateway too.
+        assert [d.address for d in run.devices] == [
+            "192.0.2.12:502/126",
+            "192.0.2.12:1502",
+            "192.0.2.12:1502/200",
+        ]
+        assert run.devices[2].facts["via"] == "192.0.2.12:1502"
+        # An inverter named for its bus, which is empty: no gateway of itself.
+        run = DiscoveryRun()
+        METHOD().discover(
+            hints(networks=["192.0.2.12"], ports=[502], unit_ids=[126], gateways=["192.0.2.12"]),
+            run,
+        )
+        assert [(d.address, d.facts.get("via")) for d in run.devices] == [
+            ("192.0.2.12:502/126", None)
+        ]
+        # A named converter with its one meter on unit 247: a bus unit, not the probe.
+        network[("192.0.2.12", 502)] = {247: meter}
+        run = DiscoveryRun()
+        METHOD().discover(
+            hints(
+                networks=["192.0.2.12"],
+                ports=[502],
+                rtu_unit_ids="240-247",
+                gateways=["192.0.2.12"],
+            ),
+            run,
+        )
+        assert [(d.address, d.facts.get("via")) for d in run.devices] == [
+            ("192.0.2.12:502", None),
+            ("192.0.2.12:502/247", "192.0.2.12:502"),
+        ]
+        # A named host whose first port accepts TCP but stays silent: scanned on the other port.
+        network[("192.0.2.13", 502)] = {}
+        network[("192.0.2.13", 1502)] = {1: device(), 200: meter}
+        FakeClient.absent[("192.0.2.13", 1502)] = 11
+        run = DiscoveryRun()
+        METHOD().discover(
+            hints(
+                networks=["192.0.2.13"],
+                unit_ids=[1],
+                rtu_unit_ids="1-5,200",
+                gateways=["192.0.2.13"],
+            ),
+            run,
+        )
+        assert [d.address for d in run.devices] == [
+            "192.0.2.13:1502",
+            "192.0.2.13:1502/1",
+            "192.0.2.13:1502/200",
+        ]
+        del network[("192.0.2.13", 502)], network[("192.0.2.13", 1502)]
+        del network[("192.0.2.12", 502)], network[("192.0.2.12", 1502)]
+        # A silent gateway outside the networks, named in the hint: scanned for rtu_unit_ids.
+        network[("198.51.100.9", 502)] = {1: device(), 7: meter}
+        run = DiscoveryRun()
+        METHOD().discover(
+            hints(
+                networks=["192.0.2.0/30"],
+                gateways=["198.51.100.9:502"],
+                rtu_unit_ids="1-8",
+            ),
+            run,
+        )
+        gateway_key = ("198.51.100.9", 502)
+        assert FakeClient.opened.count(gateway_key) == 1  # one connection for the unit scan too
+        assert [d.address for d in run.devices] == [
+            "198.51.100.9:502",
+            "198.51.100.9:502/1",
+            "198.51.100.9:502/7",
+        ]
+        # Gateways without SunSpec devices: the notes name what the scan found, no advice to try
+        # other unit ids; units that time out next to gateway answers are named.
+        network.clear()
+        network[("192.0.2.9", 502)] = {}  # answers every unit with exception 11
+        network[("192.0.2.10", 502)] = {5: Registers()}  # a device without SunSpec on unit 5
+        network[("192.0.2.11", 502)] = {u: Mute() for u in (4, 5)}  # its bus is too slow there
+        FakeClient.absent = {key: 11 for key in network}
+        result = METHOD().discover(hints(ports=[502], rtu_unit_ids="1-8"), DiscoveryRun())
+        assert result.notes == (
+            "192.0.2.9:502: no device answered on the scanned unit ids 1-8.",
+            "192.0.2.10:502: units 5 answer Modbus TCP without SunSpec.",
+            "192.0.2.11:502: 2 of the scanned units gave no answer within 1 s, while the gateway "
+            "answered for others: a bus that answers slower may hide devices.",
+            "192.0.2.11:502: no device answered on the scanned unit ids 1-8.",
+        )
+        # rtu_budget_s 0: no unit scan, no note.
+        network.clear()
+        network[("192.0.2.7", 502)] = {1: device(), 200: meter}
+        run = DiscoveryRun()
+        result = METHOD().discover(hints(ports=[502], unit_ids=[1], rtu_budget_s=0), run)
+        assert [d.address for d in run.devices] == ["192.0.2.7:502/1"] and result.notes == ()
+        # The budget runs out: each scanned unit takes 2 s of a 10 s budget; the second gateway is not
+        # even probed and is named too.
+        clock = [0.0]
+        monkeypatch.setattr(sd.time, "monotonic", lambda: clock[0])
+        network[("192.0.2.8", 502)] = {1: device().put(40052, text("3015590002", 16)), 200: meter}
+        network[("192.0.2.9", 502)] = {}  # no device; the budget is gone before its scan
+        FakeClient.absent = {key: 11 for key in network}
+        read = FakeClient.read_holding_registers
+
+        def slow(client: FakeClient, address: int, count: int, **unit: int) -> FakeResponse:
+            if next(iter(unit.values())) != 1:  # the scanned units, not the configured one
+                clock[0] += 2.0
+            return read(client, address, count, **unit)
+
+        monkeypatch.setattr(FakeClient, "read_holding_registers", slow)
+        run = DiscoveryRun()
+        result = METHOD().discover(hints(ports=[502], unit_ids=[1], rtu_budget_s=10), run)
+        assert [d.address for d in run.devices] == ["192.0.2.7:502/1", "192.0.2.8:502/1"]
+        assert result.notes == (  # 192.0.2.9 not "no device answered on the scanned unit ids"
+            "192.0.2.9:502 accepts TCP, but gave no Modbus answer on unit id 1 within 1 s: no "
+            "Modbus TCP, or the device is on another unit id.",
+            "The unit scan budget of 10 s ran out: 192.0.2.7:502, 192.0.2.8:502, 192.0.2.9:502 "
+            "were not scanned for all units. Raise rtu_budget_s or narrow rtu_unit_ids.",
+        )
+        # The overall deadline during a scan: the time-ran-out note, the scan stops.
+        clock[0] = 0.0
+        network.clear()
+        network[("192.0.2.7", 502)] = {1: device(), 200: meter}
+        FakeClient.asked.clear()
+
+        def late(client: FakeClient, address: int, count: int, **unit: int) -> FakeResponse:
+            if next(iter(unit.values())) == 1:  # identification: 100 s, outside the budget
+                clock[0] = max(clock[0], 100.0)
+            else:  # each scanned unit 2 s: the deadline (359.5 s) comes before the budget
+                clock[0] += 2.0
+            return read(client, address, count, **unit)
+
+        monkeypatch.setattr(FakeClient, "read_holding_registers", late)
+        run = DiscoveryRun()
+        result = METHOD().discover(hints(ports=[502], unit_ids=[1]), run)
+        assert [d.address for d in run.devices] == ["192.0.2.7:502/1"]  # 200 not reached
+        assert 100 < max(u for _, u, _ in FakeClient.asked if u != 247) < 200
+        assert result.notes == (
+            "The time ran out: 1 of 1 hosts and ports with Modbus TCP were not asked completely. "
+            "Give fewer networks, ports or unit ids.",
+        )
 
     def test_cancelled_out_of_time_and_nothing_found(
         self, network: dict, monkeypatch: pytest.MonkeyPatch

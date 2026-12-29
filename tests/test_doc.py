@@ -57,6 +57,21 @@ def test_openapi_version_comparison():
     ) != _comparable_openapi_spec(expected)
 
 
+def test_generation_keeps_the_development_stamp(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(DIR_PROJECT_ROOT))
+    from scripts.generate_openapi import keep_development_stamp
+
+    existing = tmp_path / "openapi.md"
+    existing.write_text("**Version**: `v0.4.1.dev111`\n", encoding="utf-8")
+    new = "**Version**: `v0.4.1.dev222`\nnew text\n"
+    assert keep_development_stamp(new, str(existing)) == "**Version**: `v0.4.1.dev111`\nnew text\n"
+    # Another release, or no file yet: the new stamp.
+    assert keep_development_stamp(new.replace("0.4.1", "0.4.2"), str(existing)).startswith(
+        "**Version**: `v0.4.2.dev222`"
+    )
+    assert keep_development_stamp(new, str(tmp_path / "missing.md")) == new
+
+
 def test_openapi_markdown_version_comparison():
     expected = "# EOS\n\n**Version**: `v0.3.0.dev123`\n\n## Endpoint A\n"
     actual = expected.replace("dev123", "dev456")

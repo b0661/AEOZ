@@ -45,3 +45,31 @@ these values, first for SMA Speedwire.
   a proposal that does not fit is dropped and logged, its device is still shown.
 - The configuration stays the only place where controllers are created, with its validation and
   conflict check.
+
+## Amendment: device sections and the kept report
+
+Added with steps 4 and 5 of [#138](https://github.com/b0661/AEOZ/issues/138).
+
+- **Proposals also for device sections.** A proposal names its configuration list in
+  `config_key`: `adapter.control.controllers` with a controller type, or a device section of
+  `DEVICE_SECTIONS` (`devices.batteries`, `devices.inverters`) without one, e.g. the inverter
+  profile of an SMA hybrid inverter's type and the rated capacity of its battery. A method lists
+  the sections it may propose for in `DEVICE_SECTIONS`; its proposals are checked against the
+  settings class of the section field by field, nested settings such as `profile_adjustment` key
+  by key. A battery or inverter device has no identifying settings of its own: AEOZdash writes the
+  identity of the found device (`<method_id>/serial:<serial>`, else by address) into its
+  `discovered_as` list when adding it, and the device is `configured_as` the entry that holds this
+  identity. Entries without it (made by hand) are found through the controller: the battery that
+  the configured controller of the same found device names in `battery_id`, and the inverter
+  device with that `battery_id`.
+- **AEOZdash links, methods don't.** A method still proposes no linking keys. AEOZdash adds the
+  proposals of one found device together, battery first, then inverter device, then controller,
+  each with its own ETag check, and sets `battery_id` of the inverter device and the controller to
+  the battery's id. If one change fails, the ones before stay: each entry is valid on its own, and
+  a new try skips what is configured now.
+- **The results are kept as a discovery report.** A run merges what it found into the report of
+  its method (`data_folder_path/devicediscovery/`): a device found again replaces its entry (same
+  serial, else same address), others stay with their `last_seen`. The report is read and cleared
+  through `GET` and `DELETE /v1/control/discovery/{method_id}/report`; `configured_as` is set from
+  the configuration when it is read. This is state, unlike the run itself, but it holds only what
+  the user saw already and is cleared by the user; a run stays bounded and synchronous.

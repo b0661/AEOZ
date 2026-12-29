@@ -1,9 +1,9 @@
 """The Devices step of the setup wizard."""
 
-from aeoz.applications.aeozdash.pages.wizard.step import WizardStep
+from aeoz.applications.aeozdash.pages.wizard.steps.control import DiscoveryStep
 from aeoz.applications.aeozdash.translation import N_
 
-STEP = WizardStep(
+STEP = DiscoveryStep(
     id="devices",
     title=N_("Devices"),
     intro=N_("""
@@ -34,6 +34,10 @@ packaged profiles are generic and know no size, so set it there:
 
 Also important for a battery: `min_soc_percentage` and `max_soc_percentage` - the range of
 the state of charge EOS may use.
+
+**Find devices** below searches the network: it fills in what it can read from a device, e.g.
+the inverter profile and the capacity of the battery of an SMA hybrid inverter, and adds the
+battery, the inverter and its device controller together.
 """),
     example=N_("""
 **Battery** - a 10 kWh battery that charges with up to 5 kW and shall never go below 10 %:

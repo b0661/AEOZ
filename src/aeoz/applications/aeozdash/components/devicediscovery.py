@@ -1,18 +1,26 @@
-"""Card "Find devices" of AEOZdash: device discovery and adding device controllers.
+"""Card "Find devices" of AEOZdash: device discovery and adding what it found to the configuration.
 
 The card asks the AEOZ application for its discovery methods (``GET /v1/control/discovery/methods``),
-shows a form of the hints of the chosen method, built from the JSON schema of the hints, and lists
-what a search finds (``POST /v1/control/discovery/{method_id}``). Each settings proposal of a found
-device can be added as a new device controller; a device the discovery cannot find is added by
-hand with the required settings of its controller type. Adding goes through ``change_config`` with
-the ``ETag`` check of the configuration, like "Add entry" of the configuration card, and never
-replaces a configured controller (ADR 0030).
+shows a form of the hints of the chosen method, built from the JSON schema of the hints, runs a
+search (``POST /v1/control/discovery/{method_id}``) and lists the report the AEOZ application keeps
+of the searches (``GET /v1/control/discovery/{method_id}/report``) until it is cleared.
+
+"Add this device" adds the proposals of one found device together: its battery
+(``devices.batteries``), its inverter device (``devices.inverters``) and its device controller
+(``adapter.control.controllers``), in this order, and links them: the inverter device and the
+controller get the battery's id as ``battery_id``. A proposal that is already configured is not
+added again; its configured id is used for the links. A device the discovery cannot find is added
+by hand as a device controller with the required settings of its controller type. Adding goes
+through ``change_config`` with the ``ETag`` check of the configuration, like "Add entry" of the
+configuration card, and never replaces a configured entry (ADR 0030).
 
 The actions run as step actions of the page that shows the card (``search_devices``,
-``add_device``), in the setup wizard like the place search of the Location step.
+``add_device``, ``clear_discovery``), in the setup wizard like the place search of the Location
+step.
 """
 
 import json
+from collections.abc import Mapping
 from typing import Any, Optional
 
 from aeoz.applications.aeozdash.aeozclient import (
@@ -29,6 +37,7 @@ from aeoz.applications.aeozdash.components.configcard.change import changed_grou
 from aeoz.applications.aeozdash.components.configcard.uihints import (
     UI_HINTS,
     discriminated_item_models,
+    resolve_item_model,
 )
 from aeoz.applications.aeozdash.components.html import (
     FT,
@@ -53,15 +62,28 @@ from aeoz.applications.aeozdash.translation import tr
 from aeoz.utils.datetimeutil import to_datetime
 
 CONTROLLERS_KEY = "adapter.control.controllers"
+BATTERIES_KEY = "devices.batteries"
+INVERTERS_KEY = "devices.inverters"
+#: Configuration lists a found device is added to, in the order of adding: the battery first, so
+#: that the inverter device and the controller can name it.
+ADD_ORDER = (BATTERIES_KEY, INVERTERS_KEY, CONTROLLERS_KEY)
 #: Prefix of the inputs of the hints and of the required settings in the posted form.
 HINT_PREFIX = "hint_"
 SETTING_PREFIX = "setting_"
-#: Device id suggestions by controller type; other types use the part after the colon.
+#: Device id suggestions by controller type or device section; other controller types use the
+#: part after the colon.
 DEVICE_ID_BASES = {
     "sma:energy-meter": "meter",
     "sma:sunny-tripower-smart-energy": "inverter",
     "byd:battery-box-premium": "battery",
+    BATTERIES_KEY: "battery",
+    INVERTERS_KEY: "inverter",
 }
+#: Key that links an entry to the battery of the same found device; set when adding.
+BATTERY_LINK = "battery_id"
+#: Key of a battery or inverter device that holds the identity of the found device it was added
+#: from, so that the discovery shows it as configured.
+DISCOVERED_AS = "discovered_as"
 
 
 def controller_models() -> dict[str, Any]:
@@ -69,9 +91,14 @@ def controller_models() -> dict[str, Any]:
     return dict(discriminated_item_models(UI_HINTS[CONTROLLERS_KEY]))
 
 
-def free_device_id(controller_type: str, taken: set[str]) -> str:
-    """First free device id for a controller type, e.g. ``meter1``, ``inverter2``."""
-    base = DEVICE_ID_BASES.get(controller_type, controller_type.split(":")[-1] or "device")
+def section_models() -> dict[str, Any]:
+    """Settings model of each device section discovery proposes for."""
+    return {key: resolve_item_model(UI_HINTS[key]) for key in (BATTERIES_KEY, INVERTERS_KEY)}
+
+
+def free_device_id(kind: str, taken: set[str]) -> str:
+    """First free device id for a controller type or device section, e.g. ``meter1``."""
+    base = DEVICE_ID_BASES.get(kind, kind.split(":")[-1] or "device")
     number = 1
     while f"{base}{number}" in taken:
         number += 1
@@ -170,45 +197,27 @@ def _search_form(method: dict[str, Any], values: dict[str, Any], action_path: st
     )
 
 
-def _add_form(
-    controller_type: str,
-    settings: dict[str, Any],
-    device_id: str,
-    models: dict[str, Any],
-    form_id: str,
-    action_path: str,
-) -> FT:
-    """Form that adds one proposal: device id, missing required settings, button."""
-    model = models.get(controller_type)
-    missing: list[str] = []
-    if model is not None:
-        _defaults, required = item_model_defaults(model)
-        missing = [name for name in required if name != "controller_type" and name not in settings]
-    inputs, _js = (
-        required_field_inputs(model, missing, form_id, SETTING_PREFIX) if missing else ([], [])
+def _kind(proposal: Mapping[str, Any]) -> str:
+    """Controller type of a controller proposal, else its configuration list."""
+    config_key = str(proposal.get("config_key") or CONTROLLERS_KEY)
+    return (
+        str(proposal.get("controller_type") or "") if config_key == CONTROLLERS_KEY else config_key
     )
-    return Form(
-        Div(
-            FormLabel(tr("Device id"), fr=f"{form_id}-device-id"),
-            Input(id=f"{form_id}-device-id", name="device_id", value=device_id, required=True),
-            cls="space-y-1",
-        ),
-        *inputs,
-        HiddenInput(name="controller_type", value=controller_type),
-        HiddenInput(name="settings", value=json.dumps(settings)),
-        HiddenInput(name="action", value="add_device"),
-        Button(tr("Add this device"), type="submit", cls=ButtonT.primary),
-        enctype="application/x-www-form-urlencoded",
-        hx_swap="innerHTML",
-        cls="space-y-2",
-        **action_attrs(action_path),
-    )
+
+
+def _proposal_model(proposal: Mapping[str, Any], models: Mapping[str, Any]) -> Any:
+    """Settings model of a proposal: of its controller type or device section; None if unknown."""
+    return models.get(_kind(proposal))
 
 
 def _found_device(
-    device: dict[str, Any], index: int, taken: set[str], models: dict[str, Any], action_path: str
+    device: dict[str, Any],
+    index: int,
+    taken: dict[str, set[str]],
+    models: Mapping[str, Any],
+    action_path: str,
 ) -> FT:
-    """One found device with its proposals; the device ids it suggests are added to ``taken``."""
+    """One found device with its proposals and "Add this device"; suggested ids go into ``taken``."""
     name = " ".join(str(part) for part in (device.get("vendor"), device.get("product")) if part)
     details = [
         f"{label}: {device[key]}"
@@ -216,45 +225,88 @@ def _found_device(
         if device.get(key)
     ]
     facts = [f"{key}: {value}" for key, value in (device.get("facts") or {}).items()]
-    proposals = []
-    controller_proposals = [
-        proposal
-        for proposal in device.get("proposals") or []
-        if proposal.get("config_key", CONTROLLERS_KEY) == CONTROLLERS_KEY
+    proposals = [
+        p
+        for p in device.get("proposals") or []
+        if isinstance(p, dict) and str(p.get("config_key") or CONTROLLERS_KEY) in ADD_ORDER
     ]
-    for number, proposal in enumerate(controller_proposals):
-        controller_type = str(proposal.get("controller_type", ""))
-        header = P(Span(controller_type, cls="font-medium"), " ", json.dumps(proposal["settings"]))
+    # A battery of the same device is linked when adding: its id is not asked for.
+    linked = (
+        {BATTERY_LINK} if any(p.get("config_key") == BATTERIES_KEY for p in proposals) else set()
+    )
+    form_id = f"discovery-found-{index}"
+    parts = []
+    for number, proposal in enumerate(proposals):
+        kind = _kind(proposal)
+        header = P(Span(kind, cls="font-medium"), " ", json.dumps(proposal.get("settings") or {}))
         if proposal.get("configured_as"):
-            proposals.append(
+            parts.append(
                 Div(
                     header,
                     Info(tr("Configured as {device_id}.", device_id=proposal["configured_as"])),
                 )
             )
             continue
-        device_id = free_device_id(controller_type, taken)
-        taken.add(device_id)  # the next proposal gets another id
-        form_id = f"discovery-found-{index}-{number}"
-        proposals.append(
+        config_key = str(proposal.get("config_key") or CONTROLLERS_KEY)
+        device_id = free_device_id(kind, taken.setdefault(config_key, set()))
+        taken[config_key].add(device_id)  # the next proposal gets another id
+        model = _proposal_model(proposal, models)
+        missing: list[str] = []
+        if model is not None:
+            _defaults, required = item_model_defaults(model)
+            missing = [
+                field
+                for field in required
+                if field not in ("controller_type", "device_id", *linked)
+                and field not in (proposal.get("settings") or {})
+            ]
+        part_id = f"{form_id}-{number}"
+        inputs, _js = (
+            required_field_inputs(model, missing, part_id, f"{SETTING_PREFIX}{number}_")
+            if missing
+            else ([], [])
+        )
+        parts.append(
             Div(
                 header,
-                _add_form(
-                    controller_type,
-                    dict(proposal["settings"]),
-                    device_id,
-                    models,
-                    form_id,
-                    action_path,
+                Div(
+                    FormLabel(tr("Device id"), fr=f"{part_id}-device-id"),
+                    Input(
+                        id=f"{part_id}-device-id",
+                        name=f"device_id_{number}",
+                        value=device_id,
+                        required=True,
+                    ),
+                    cls="space-y-1",
                 ),
+                *inputs,
+                cls="space-y-2",
             )
         )
-    if not proposals:
-        proposals.append(P(tr("No controller type of AEOZ drives this device.")))
-    return Div(
+    head = [
         P(Span(name or tr("Device"), cls="font-medium"), " ", " · ".join(details)),
         P(" · ".join(facts), cls="text-xs text-muted-foreground") if facts else None,
-        *proposals,
+    ]
+    if not proposals:
+        return Div(
+            *head,
+            P(tr("AEOZ cannot add this device.")),
+            cls="border-t pt-3 mt-3 space-y-2",
+        )
+    to_add = [p for p in proposals if not p.get("configured_as")]
+    return Div(
+        *head,
+        Form(
+            *parts,
+            HiddenInput(name="proposals", value=json.dumps(proposals)),
+            HiddenInput(name="discovered_as", value=str(device.get("identity") or "")),
+            HiddenInput(name="action", value="add_device"),
+            Button(tr("Add this device"), type="submit", cls=ButtonT.primary) if to_add else None,
+            enctype="application/x-www-form-urlencoded",
+            hx_swap="innerHTML",
+            cls="space-y-2",
+            **action_attrs(action_path),
+        ),
         cls="border-t pt-3 mt-3 space-y-2",
     )
 
@@ -332,8 +384,8 @@ def _age(text: Any) -> str:
 def _report(
     aeoz: AeozClient,
     method_id: str,
-    suggested: set[str],
-    models: dict[str, Any],
+    suggested: dict[str, set[str]],
+    models: Mapping[str, Any],
     action_path: str,
 ) -> tuple[Optional[dict[str, Any]], list[Any]]:
     """The report of a method and its parts for the card: age, clear button, notes, devices."""
@@ -366,7 +418,7 @@ def _report(
 def DeviceDiscoveryCard(
     aeoz: AeozClient,
     action_path: str,
-    taken: set[str],
+    taken: Mapping[str, set[str]],
     status: Optional[FT] = None,
     posted: Optional[tuple[str, dict[str, Any]]] = None,
 ) -> Card:
@@ -378,7 +430,8 @@ def DeviceDiscoveryCard(
     Args:
         aeoz: Client of the AEOZ application.
         action_path: Path the forms post their actions to, e.g. the wizard's.
-        taken: Device ids of the configured controllers.
+        taken: Configured device ids by configuration list, e.g. of ``adapter.control.controllers``
+            and ``devices.batteries``.
         status: Message of the last search, add or clear, or None.
         posted: Method id and hints of a search just posted, shown again in that method's form;
             the other forms show the hints of their report, else their defaults.
@@ -386,13 +439,15 @@ def DeviceDiscoveryCard(
     Returns:
         The card.
     """
-    models = controller_models()
+    controllers = controller_models()
+    models = {**controllers, **section_models()}
     try:
         methods = aeoz.discovery_methods()
     except AeozClientError as exc:
         methods = []
         status = status or Error(tr("Device discovery is unavailable: {error}", error=exc))
-    suggested = set(taken)  # device ids suggested so far, so that each form gets another one
+    # Device ids suggested so far, so that each input gets another one.
+    suggested = {key: set(taken.get(key, set())) for key in ADD_ORDER}
     method_parts: list[Any] = []
     for method in methods:
         method_id = str(method.get("method_id", ""))
@@ -407,14 +462,15 @@ def DeviceDiscoveryCard(
     return Card(
         P(
             tr(
-                "Search the network for devices and add them as device controllers. The search "
-                "only reads; nothing is written to a device. The results are kept until you clear "
-                "them, and a new search adds to them."
+                "Search the network for devices and add them to the configuration: as device "
+                "controllers and, for batteries and inverters, as devices. The search only reads; "
+                "nothing is written to a device. The results are kept until you clear them, and a "
+                "new search adds to them."
             )
         ),
         status,
         *method_parts,
-        _manual_form(suggested, models, action_path),
+        _manual_form(suggested[CONTROLLERS_KEY], controllers, action_path),
         header=H3(tr("Find devices")),
         id="wizard-device-discovery",
     )
@@ -465,12 +521,181 @@ def _setting_value(model: Any, name: str, text: str) -> Any:
     return text
 
 
-def add_device(aeoz: AeozClient, data: dict) -> FT:
-    """Add a device controller from a proposal or the form for a device not found.
+def _deep_merged(base: Mapping[str, Any], update: Mapping[str, Any]) -> dict[str, Any]:
+    """``base`` with ``update`` over it; nested settings are merged key by key."""
+    merged = dict(base)
+    for key, value in update.items():
+        if isinstance(value, Mapping) and isinstance(merged.get(key), Mapping):
+            merged[key] = _deep_merged(merged[key], value)
+        else:
+            merged[key] = value
+    return merged
 
-    The new entry gets the defaults of its settings model, then the proposed settings, then the
-    required settings typed in. It is added to the configured controllers as they are now, with
-    the ``ETag`` check; a configured device id is never replaced.
+
+def _add_entry(aeoz: AeozClient, config_key: str, device_id: str, entry: dict[str, Any]) -> None:
+    """Add one entry to a configuration list with the ``ETag`` check; never replaces one.
+
+    Raises:
+        ValueError: The device id is already configured.
+        AeozClientError: The AEOZ application refused the change or could not be reached.
+    """
+
+    def changed(group: Any) -> Any:
+        if device_id in (group or {}):
+            raise ValueError(
+                tr(
+                    "'{device_id}' is already configured. Choose another device id.",
+                    device_id=device_id,
+                )
+            )
+        return changed_group(group, False, "add_entry", device_id, entry)
+
+    aeoz.change_config(config_key, changed)
+
+
+def add_device(aeoz: AeozClient, data: dict) -> FT:
+    """Add a found device with all its proposals, or a device controller from the manual form.
+
+    Returns:
+        A message: added, or why not.
+    """
+    if "proposals" in data:
+        return _add_found_device(aeoz, data)
+    return _add_controller(aeoz, data)
+
+
+def _add_found_device(aeoz: AeozClient, data: dict) -> FT:
+    """Add the proposals of one found device: battery, inverter device, controller; linked.
+
+    Each entry gets the defaults of its settings model, the proposed settings merged into them,
+    the required settings typed in and its identity (``controller_type`` or ``device_id``); a
+    battery or inverter device also the identity of the found device in ``discovered_as``. The
+    inverter device and the controller get the battery's id as ``battery_id``: of the found
+    device's battery, else the one typed in for the controller or named by the configured
+    controller. Each entry is one change of the
+    configuration; if one fails, the message names what was added and what not, and a new try
+    skips what is configured now.
+
+    Returns:
+        A message: added, or what was added and why the rest was not.
+    """
+    try:
+        proposals = json.loads(str(data.get("proposals") or "[]"))
+        if not isinstance(proposals, list) or not all(isinstance(p, dict) for p in proposals):
+            raise ValueError("proposals")
+    except ValueError:
+        return Error(tr("The proposed settings are not valid."))
+    models = {**controller_models(), **section_models()}
+    order = sorted(
+        (
+            n
+            for n, p in enumerate(proposals)
+            if str(p.get("config_key") or CONTROLLERS_KEY) in ADD_ORDER
+        ),
+        key=lambda n: ADD_ORDER.index(str(proposals[n].get("config_key") or CONTROLLERS_KEY)),
+    )
+    discovered_as = str(data.get(DISCOVERED_AS) or "").strip()
+    battery_id: Optional[str] = None
+    if not any(str(proposals[n].get("config_key")) == BATTERIES_KEY for n in order):
+        battery_id = _controller_battery(aeoz, data, [proposals[n] | {"n": n} for n in order])
+    added: list[str] = []
+    for position, number in enumerate(order):
+        proposal = proposals[number]
+        config_key = str(proposal.get("config_key") or CONTROLLERS_KEY)
+        configured_as = proposal.get("configured_as")
+        if configured_as:
+            if config_key == BATTERIES_KEY:
+                battery_id = str(configured_as)
+            continue
+        device_id = str(data.get(f"device_id_{number}", "")).strip()
+        model = _proposal_model(proposal, models)
+        settings = proposal.get("settings")
+        if model is None or not device_id or not isinstance(settings, dict):
+            return _partly_added(
+                added, proposals, order[position:], tr("The proposed settings are not valid.")
+            )
+        prefix = f"{SETTING_PREFIX}{number}_"
+        typed = {
+            key[len(prefix) :]: _setting_value(model, key[len(prefix) :], str(value))
+            for key, value in data.items()
+            if key.startswith(prefix) and str(value).strip()
+        }
+        defaults, _required = item_model_defaults(model)
+        entry = {**_deep_merged(defaults, settings), **typed}
+        if config_key == CONTROLLERS_KEY:
+            entry["controller_type"] = _kind(proposal)
+        else:
+            entry["device_id"] = device_id
+            if discovered_as:
+                entry[DISCOVERED_AS] = [discovered_as]
+        if battery_id is not None and BATTERY_LINK in model.model_fields:
+            entry[BATTERY_LINK] = battery_id
+        try:
+            _add_entry(aeoz, config_key, device_id, entry)
+        except (AeozClientError, ValueError) as exc:
+            return _partly_added(added, proposals, order[position:], str(exc))
+        added.append(f"{device_id} ({config_key})")
+        if config_key == BATTERIES_KEY:
+            battery_id = device_id
+    if not added:
+        return Info(tr("Everything of this device is configured already."))
+    return Success(tr("Added: {added}. Check their settings below.", added=", ".join(added)))
+
+
+def _controller_battery(
+    aeoz: AeozClient, data: dict, proposals: list[dict[str, Any]]
+) -> Optional[str]:
+    """The battery of the found device's controller, when no battery was found with it.
+
+    The battery typed in for a new controller, else the ``battery_id`` of the configured
+    controller; None if neither names one.
+    """
+    for proposal in proposals:
+        if str(proposal.get("config_key") or CONTROLLERS_KEY) != CONTROLLERS_KEY:
+            continue
+        typed = str(data.get(f"{SETTING_PREFIX}{proposal['n']}_{BATTERY_LINK}") or "").strip()
+        if typed:
+            return typed
+        configured_as = proposal.get("configured_as")
+        if configured_as:
+            try:
+                controllers = aeoz.config_value(CONTROLLERS_KEY)
+            except AeozClientError:
+                return None
+            entry = controllers.get(configured_as) if isinstance(controllers, dict) else None
+            link = entry.get(BATTERY_LINK) if isinstance(entry, dict) else None
+            if isinstance(link, str) and link:
+                return link
+    return None
+
+
+def _partly_added(
+    added: list[str], proposals: list[dict[str, Any]], remaining: list[int], error: str
+) -> FT:
+    """Message of an add that stopped: what was added, what not, and why."""
+    missing = ", ".join(
+        str(proposals[n].get("config_key") or CONTROLLERS_KEY)
+        for n in remaining
+        if not proposals[n].get("configured_as")
+    )
+    if not added:
+        return Error(tr("Nothing was added: {error}", error=error))
+    return Error(
+        tr(
+            "Added: {added}. Not added: {missing}: {error}",
+            added=", ".join(added),
+            missing=missing,
+            error=error,
+        )
+    )
+
+
+def _add_controller(aeoz: AeozClient, data: dict) -> FT:
+    """Add a device controller from the form for a device not found.
+
+    The new entry gets the defaults of its settings model, then the required settings typed in.
+    It is added to the configured controllers as they are now, with the ``ETag`` check; a
+    configured device id is never replaced.
 
     Returns:
         A message: added, or why not.
@@ -493,19 +718,8 @@ def add_device(aeoz: AeozClient, data: dict) -> FT:
         if key.startswith(SETTING_PREFIX) and str(value).strip()
     }
     entry = {**defaults, **proposed, **typed, "controller_type": controller_type}
-
-    def changed(group: Any) -> Any:
-        if device_id in (group or {}):
-            raise ValueError(
-                tr(
-                    "'{device_id}' is already configured. Choose another device id.",
-                    device_id=device_id,
-                )
-            )
-        return changed_group(group, False, "add_entry", device_id, entry)
-
     try:
-        aeoz.change_config(CONTROLLERS_KEY, changed)
+        _add_entry(aeoz, CONTROLLERS_KEY, device_id, entry)
     except AeozConfigChanged as exc:
         return Error(tr("Nothing was added: {error}", error=exc))
     except AeozClientError as exc:

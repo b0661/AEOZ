@@ -50,12 +50,26 @@ FOUND: dict[str, Any] = {
             "product": "Sunny Tripower 10.0 SE",
             "serial": "3015000000",
             "address": "192.0.2.6",
+            "identity": "sma:speedwire/serial:3015000000",
             "proposals": [
                 {
+                    "config_key": "adapter.control.controllers",
                     "controller_type": "sma:sunny-tripower-smart-energy",
                     "settings": {"host": "192.0.2.6"},
                     "configured_as": None,
-                }
+                },
+                {
+                    "config_key": "devices.inverters",
+                    "controller_type": None,
+                    "settings": {"inverter_profile": "stp10.0-3se-40"},
+                    "configured_as": None,
+                },
+                {
+                    "config_key": "devices.batteries",
+                    "controller_type": None,
+                    "settings": {"profile_adjustment": {"nominal_capacity_wh": 10240}},
+                    "configured_as": None,
+                },
             ],
             "facts": {},
         },
@@ -94,6 +108,15 @@ def attribute(tag: Any, selector: str, name: str = "value") -> str:
     return str(found[name])
 
 
+def taken(controllers: Optional[set[str]] = None, batteries: Optional[set[str]] = None) -> dict:
+    """Configured device ids by configuration list."""
+    return {
+        "adapter.control.controllers": set(controllers or ()),
+        "devices.batteries": set(batteries or ()),
+        "devices.inverters": set(),
+    }
+
+
 def render(card: Any) -> BeautifulSoup:
     return BeautifulSoup(to_xml(card), "html.parser")
 
@@ -116,7 +139,9 @@ class TestHintsFromForm:
 class TestDeviceDiscoveryCard:
     def test_search_form_report_and_manual_add(self) -> None:
         aeoz = client(discovery_report=REPORT)
-        page = render(dd.DeviceDiscoveryCard(aeoz, "/wizard", {"meter1", "inverter1"}))
+        page = render(
+            dd.DeviceDiscoveryCard(aeoz, "/wizard", taken({"meter1", "inverter1"}, {"battery1"}))
+        )
 
         aeoz.discovery_report.assert_called_once_with("sma:speedwire")
         duration = page.select_one("input[name=hint_duration_s]")
@@ -129,16 +154,27 @@ class TestDeviceDiscoveryCard:
         clear = page.select_one("form:has(input[name=action][value=clear_discovery])")
         assert clear is not None
 
-        assert "Configured as meter1." in page.text
-        found_forms = [f for f in page.select("form") if f.select_one("input[name=settings]")]
-        inverter = found_forms[0]
-        assert attribute(inverter, "input[name=device_id]") == "inverter2"  # 1 taken
-        assert json.loads(attribute(inverter, "input[name=settings]")) == {"host": "192.0.2.6"}
+        assert "Configured as meter1." in page.text  # a proposal without config_key: a controller
+        found = page.select("form:has(input[name=proposals])")
+        assert len(found) == 2 and found[0].select_one("button") is None  # all configured
+        inverter = found[1]
+        assert [attribute(inverter, f"input[name=device_id_{n}]") for n in range(3)] == [
+            "inverter2",  # controllers: inverter1 taken
+            "inverter1",  # devices.inverters: none taken
+            "battery2",  # devices.batteries: battery1 taken
+        ]
+        proposals = json.loads(attribute(inverter, "input[name=proposals]"))
+        assert [p["config_key"] for p in proposals] == [
+            "adapter.control.controllers",
+            "devices.inverters",
+            "devices.batteries",
+        ]
         names = {i["name"] for i in inverter.select("input[name^=setting_]")}
-        assert names == {"setting_battery_id", "setting_grid_power_key"}  # not proposed
-        assert "No controller type of AEOZ drives this device." in page.text
+        assert names == {"setting_0_grid_power_key"}  # battery_id: the device's own battery
+        assert attribute(inverter, "input[name=discovered_as]") == "sma:speedwire/serial:3015000000"
+        assert "AEOZ cannot add this device." in page.text
 
-        manual = found_forms[-1]
+        manual = page.select("form")[-1]
         assert [o["value"] for o in manual.select("select[name=controller_type] option")] == [
             "sma:energy-meter",
             "sma:sunny-tripower-smart-energy",
@@ -155,23 +191,23 @@ class TestDeviceDiscoveryCard:
             "proposals": [{"controller_type": "sma:energy-meter", "settings": {"serial": 1}}]
         }
         report = REPORT | {"devices": [meter, meter], "notes": []}
-        page = render(dd.DeviceDiscoveryCard(client(discovery_report=report), "/w", {"meter1"}))
-        ids = [
-            i["value"] for i in page.select("form:has(input[name=settings]) input[name=device_id]")
-        ]
-        assert ids[:2] == ["meter2", "meter3"]
+        page = render(
+            dd.DeviceDiscoveryCard(client(discovery_report=report), "/w", taken({"meter1"}))
+        )
+        ids = [i["value"] for i in page.select("input[name=device_id_0]")]
+        assert ids == ["meter2", "meter3"]
 
     def test_posted_hosts_are_shown_one_per_line(self) -> None:
         posted = ("sma:speedwire", {"hosts": "192.0.2.6\n192.0.2.7"})  # as the form posts them
         page = render(
-            dd.DeviceDiscoveryCard(client(discovery_report=REPORT), "/w", set(), None, posted)
+            dd.DeviceDiscoveryCard(client(discovery_report=REPORT), "/w", taken(), None, posted)
         )
         textarea = page.select_one("textarea[name=hint_hosts]")
         assert textarea is not None and textarea.text == "192.0.2.6\n192.0.2.7"
 
     def test_methods_unavailable(self) -> None:
         page = render(
-            dd.DeviceDiscoveryCard(client(discovery_methods=AeozClientError("down")), "/w", set())
+            dd.DeviceDiscoveryCard(client(discovery_methods=AeozClientError("down")), "/w", taken())
         )
         assert "Device discovery is unavailable" in page.text
         assert page.select_one("select[name=controller_type]") is not None  # adding by hand
@@ -259,6 +295,105 @@ class TestAddDevice:
         dd.add_device(aeoz, self.DATA)
         with pytest.raises(ValueError, match="already configured"):
             self.added(aeoz, {"inverter2": {"controller_type": "sma:energy-meter"}})
+
+
+class TestAddFoundDevice:
+    PROPOSALS = FOUND["devices"][1]["proposals"]
+    DATA = {
+        "proposals": json.dumps(PROPOSALS),
+        "discovered_as": "sma:speedwire/serial:3015000000",
+        "device_id_0": "inverter2",
+        "setting_0_grid_power_key": "meter1:grid_net_w",
+        "device_id_1": "inverter1",
+        "device_id_2": "battery2",
+    }
+
+    @staticmethod
+    def changes(aeoz: MagicMock) -> list[tuple[str, dict]]:
+        """Configuration list and added entry of each change, applied to an empty list."""
+        result = []
+        for call in aeoz.change_config.call_args_list:
+            key, change = call.args
+            ((device_id, entry),) = change({}).items()
+            result.append((key, {"id": device_id, **entry}))
+        return result
+
+    def test_battery_inverter_and_controller_are_added_linked(self) -> None:
+        aeoz = client()
+        message = to_xml(dd.add_device(aeoz, self.DATA))
+        assert "Added: battery2 (devices.batteries), inverter1 (devices.inverters)" in message
+        (bat_key, battery), (inv_key, inverter), (ctl_key, controller) = self.changes(aeoz)
+        assert (bat_key, inv_key, ctl_key) == (
+            "devices.batteries",
+            "devices.inverters",
+            "adapter.control.controllers",
+        )
+        assert battery["device_id"] == battery["id"] == "battery2"
+        assert (
+            battery["discovered_as"]
+            == inverter["discovered_as"]
+            == ["sma:speedwire/serial:3015000000"]
+        )
+        assert "discovered_as" not in controller  # a controller matches by its settings
+        assert battery["profile_adjustment"] == {"nominal_capacity_wh": 10240}
+        assert battery["min_soc_percentage"] == 0  # the defaults of the model
+        assert (inverter["device_id"], inverter["inverter_profile"]) == (
+            "inverter1",
+            "stp10.0-3se-40",
+        )
+        assert inverter["battery_id"] == controller["battery_id"] == "battery2"
+        assert (controller["controller_type"], controller["grid_power_key"]) == (
+            "sma:sunny-tripower-smart-energy",
+            "meter1:grid_net_w",
+        )
+
+    def test_a_configured_battery_is_linked_not_added(self) -> None:
+        proposals = [
+            p | {"configured_as": "bat"} if p["config_key"] == "devices.batteries" else p
+            for p in self.PROPOSALS
+        ]
+        aeoz = client()
+        dd.add_device(aeoz, self.DATA | {"proposals": json.dumps(proposals)})
+        changes = self.changes(aeoz)
+        assert [key for key, _entry in changes] == [
+            "devices.inverters",
+            "adapter.control.controllers",
+        ]
+        assert {entry["battery_id"] for _key, entry in changes} == {"bat"}
+
+    def test_without_a_battery_the_typed_one_is_linked(self) -> None:
+        """No battery found: the battery_id typed for the controller goes to the inverter too."""
+        proposals = self.PROPOSALS[:2]
+        data = {key: value for key, value in self.DATA.items() if key != "device_id_2"} | {
+            "proposals": json.dumps(proposals),
+            "setting_0_battery_id": "battery1",
+        }
+        aeoz = client()
+        dd.add_device(aeoz, data)
+        changes = self.changes(aeoz)
+        assert [key for key, _entry in changes] == [
+            "devices.inverters",
+            "adapter.control.controllers",
+        ]
+        assert {entry["battery_id"] for _key, entry in changes} == {"battery1"}
+
+    def test_without_a_battery_the_configured_controllers_battery_is_linked(self) -> None:
+        proposals = [self.PROPOSALS[0] | {"configured_as": "inverter1"}, self.PROPOSALS[1]]
+        aeoz = client(config_value={"inverter1": {"battery_id": "bat1"}})
+        dd.add_device(aeoz, self.DATA | {"proposals": json.dumps(proposals)})
+        aeoz.config_value.assert_called_once_with("adapter.control.controllers")
+        ((key, inverter),) = self.changes(aeoz)
+        assert (key, inverter["battery_id"]) == ("devices.inverters", "bat1")
+
+    def test_a_failed_change_names_what_was_added(self) -> None:
+        aeoz = client()
+        aeoz.change_config.side_effect = [None, AeozClientError("412: changed")]
+        message = to_xml(dd.add_device(aeoz, self.DATA))
+        assert "Added: battery2 (devices.batteries)." in message
+        assert "Not added: devices.inverters, adapter.control.controllers: 412: changed" in message
+
+    def test_invalid_proposals(self) -> None:
+        assert "not valid" in to_xml(dd.add_device(client(), {"proposals": "{"}))
 
 
 class TestFreeDeviceId:

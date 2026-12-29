@@ -6,7 +6,7 @@ from typing import Optional
 
 from aeoz.applications.aeozdash.components.action import status_of
 from aeoz.applications.aeozdash.components.devicediscovery import (
-    CONTROLLERS_KEY,
+    ADD_ORDER,
     HINT_PREFIX,
     DeviceDiscoveryCard,
     add_device,
@@ -24,18 +24,21 @@ from aeoz.applications.aeozdash.pages.wizard.step import (
 from aeoz.applications.aeozdash.translation import N_
 
 
-def configured_device_ids(context: WizardContext) -> set[str]:
-    """Device ids of the configured controllers, from the configuration details."""
-    try:
-        value = json.loads(context.config_details[CONTROLLERS_KEY]["value"])
-    except (KeyError, TypeError, ValueError):
-        return set()
-    return set(value) if isinstance(value, dict) else set()
+def configured_device_ids(context: WizardContext) -> dict[str, set[str]]:
+    """Configured device ids of the lists discovery adds to, from the configuration details."""
+    ids: dict[str, set[str]] = {}
+    for key in ADD_ORDER:
+        try:
+            value = json.loads(context.config_details[key]["value"])
+        except (KeyError, TypeError, ValueError):
+            value = None
+        ids[key] = set(value) if isinstance(value, dict) else set()
+    return ids
 
 
 @dataclass(frozen=True)
-class ControlStep(WizardStep):
-    """The Device control step: the controllers' card and the card "Find devices"."""
+class DiscoveryStep(WizardStep):
+    """A step with the card "Find devices" below its configuration cards."""
 
     def actions(self, context: WizardContext) -> dict[str, StepAction]:
         """Search devices, add one, or clear the results of a method."""
@@ -68,7 +71,7 @@ class ControlStep(WizardStep):
         ]
 
 
-STEP = ControlStep(
+STEP = DiscoveryStep(
     id="control",
     title=N_("Device control"),
     intro=N_("""

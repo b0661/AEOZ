@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2026-12-28 21:17+0000\n"
-"PO-Revision-Date: 2026-12-28 21:17+0000\n"
+"POT-Creation-Date: 2026-12-29 05:42+0000\n"
+"PO-Revision-Date: 2026-12-29 05:42+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
@@ -385,14 +385,6 @@ msgid "Search"
 msgstr ""
 
 #: aeoz/applications/aeozdash/components/devicediscovery.py
-msgid "Device id"
-msgstr ""
-
-#: aeoz/applications/aeozdash/components/devicediscovery.py
-msgid "Add this device"
-msgstr ""
-
-#: aeoz/applications/aeozdash/components/devicediscovery.py
 msgid "serial"
 msgstr ""
 
@@ -406,11 +398,19 @@ msgid "Configured as {device_id}."
 msgstr ""
 
 #: aeoz/applications/aeozdash/components/devicediscovery.py
-msgid "No controller type of AEOZ drives this device."
+msgid "Device id"
 msgstr ""
 
 #: aeoz/applications/aeozdash/components/devicediscovery.py
 msgid "Device"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+msgid "AEOZ cannot add this device."
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+msgid "Add this device"
 msgstr ""
 
 #: aeoz/applications/aeozdash/components/devicediscovery.py
@@ -461,9 +461,9 @@ msgstr ""
 
 #: aeoz/applications/aeozdash/components/devicediscovery.py
 msgid ""
-"Search the network for devices and add them as device controllers. The search only reads; nothing"
-" is written to a device. The results are kept until you clear them, and a new search adds to "
-"them."
+"Search the network for devices and add them to the configuration: as device controllers and, for "
+"batteries and inverters, as devices. The search only reads; nothing is written to a device. The "
+"results are kept until you clear them, and a new search adds to them."
 msgstr ""
 
 #: aeoz/applications/aeozdash/components/devicediscovery.py
@@ -495,7 +495,7 @@ msgstr ""
 
 #: aeoz/applications/aeozdash/components/devicediscovery.py
 #, python-brace-format
-msgid "Unknown controller type '{type}'."
+msgid "'{device_id}' is already configured. Choose another device id."
 msgstr ""
 
 #: aeoz/applications/aeozdash/components/devicediscovery.py
@@ -503,13 +503,27 @@ msgid "The proposed settings are not valid."
 msgstr ""
 
 #: aeoz/applications/aeozdash/components/devicediscovery.py
+msgid "Everything of this device is configured already."
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
 #, python-brace-format
-msgid "'{device_id}' is already configured. Choose another device id."
+msgid "Added: {added}. Check their settings below."
 msgstr ""
 
 #: aeoz/applications/aeozdash/components/devicediscovery.py
 #, python-brace-format
 msgid "Nothing was added: {error}"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+#, python-brace-format
+msgid "Added: {added}. Not added: {missing}: {error}"
+msgstr ""
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+#, python-brace-format
+msgid "Unknown controller type '{type}'."
 msgstr ""
 
 #: aeoz/applications/aeozdash/components/devicediscovery.py
@@ -2547,6 +2561,10 @@ msgid ""
 "\n"
 "Also important for a battery: `min_soc_percentage` and `max_soc_percentage` - the range of\n"
 "the state of charge EOS may use.\n"
+"\n"
+"**Find devices** below searches the network: it fills in what it can read from a device, e.g.\n"
+"the inverter profile and the capacity of the battery of an SMA hybrid inverter, and adds the\n"
+"battery, the inverter and its device controller together.\n"
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/devices.py

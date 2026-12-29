@@ -480,7 +480,7 @@ class TestWizardPage:
         assert wizard_page["data-aeozdash-wizard-step"] == "location"
 
     def test_find_devices_search_and_add(self, eos: dict[str, list]) -> None:
-        """The Device control step searches devices and adds a found one as a controller."""
+        """The Device control step searches devices and adds a found one; so does Devices."""
         aeoz = MagicMock(spec=AeozClient)
         aeoz.discovery_methods.return_value = [
             {
@@ -515,15 +515,19 @@ class TestWizardPage:
         )
         aeoz.discover.assert_called_once_with("sma:speedwire", {"duration_s": 2.0})
         assert "Energy Meter 2.0" in found.text
-        add = [f for f in found.select("form") if f.select_one("input[name=settings]")][0]
+        add = found.select_one("form:has(input[name=proposals])")
+        assert add is not None
         posted = {str(i["name"]): str(i.get("value", "")) for i in add.select("input[name]")}
-        assert posted["action"] == "add_device" and posted["device_id"] == "meter1"
+        assert posted["action"] == "add_device" and posted["device_id_0"] == "meter1"
         meter["proposals"][0]["configured_as"] = "meter1"  # as the AEOZ application then reports
         result = render(**posted)
         key, change_group = aeoz.change_config.call_args.args
         assert key == "adapter.control.controllers"
         assert change_group({})["meter1"]["serial"] == 7
-        assert "meter1 was added" in result.text
+        assert "Added: meter1" in result.text
+        # The Devices step shows the same card.
+        devices = render(wizard_step="devices")
+        assert devices.select_one("#wizard-device-discovery form:has(input[name=proposals])")
 
     def test_homeassistant_location_preview_dismiss_and_apply(self, eos: dict[str, list]) -> None:
         """Only the confirmation of the pair shown changes the configuration."""

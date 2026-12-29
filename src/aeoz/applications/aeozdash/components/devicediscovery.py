@@ -154,8 +154,9 @@ def chosen_methods(data: Mapping[str, Any]) -> list[str]:
 def hints_from_form(schema: dict[str, Any], data: Mapping[str, Any], prefix: str) -> dict[str, Any]:
     """The hints of one method a form posted, converted by the JSON schema; empty inputs are left out.
 
-    Numbers become numbers, a list of strings comes one per line; a value that does not convert
-    is passed on as text, so that the AEOZ application names what is wrong.
+    Numbers become numbers, a list comes one item per line; a value that does not convert is
+    passed on as text, so that the AEOZ application names what is wrong. Read-only hints are not
+    the user's and are left out.
 
     Args:
         schema: JSON schema of the hints of the method.
@@ -164,6 +165,8 @@ def hints_from_form(schema: dict[str, Any], data: Mapping[str, Any], prefix: str
     """
     hints: dict[str, Any] = {}
     for name, prop in schema.get("properties", {}).items():
+        if prop.get("readOnly"):  # not the user's, e.g. set by the AEOZ application
+            continue
         raw = data.get(f"{prefix}{name}")
         if raw is None:
             continue
@@ -193,13 +196,15 @@ def _field_id(method_id: str, name: str) -> str:
 
 
 def _hint_input(method_id: str, name: str, prop: dict[str, Any], value: Any) -> Optional[FT]:
-    """Input of one hint of a method by its JSON schema; None for a type the form does not offer."""
+    """Input of one hint by its JSON schema; None if read-only or of a type not offered."""
     field_id = _field_id(method_id, name)
     field_name = f"{hint_prefix(method_id)}{name}"
     kind = prop.get("type")
     label = FormLabel(prop.get("title") or name, fr=field_id)
     description = P(prop.get("description", ""), cls="text-xs text-muted-foreground")
-    if kind == "array" and prop.get("items", {}).get("type") == "string":
+    if prop.get("readOnly"):
+        return None
+    if kind == "array" and prop.get("items", {}).get("type") in ("string", "integer"):
         # A redisplayed form passes the posted text back, the defaults a list.
         items = value.splitlines() if isinstance(value, str) else value or []
         text = "\n".join(str(item).strip() for item in items if str(item).strip())

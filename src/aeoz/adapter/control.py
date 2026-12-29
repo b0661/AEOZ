@@ -30,6 +30,7 @@ from aeoz.adapter.controllers.controldiscoveryjob import DiscoveryJobRunner
 from aeoz.adapter.controllers.sma.smaenergymeter import SmaEnergyMeterSettings
 from aeoz.adapter.controllers.sma.smaspeedwirediscovery import SmaSpeedwireDiscovery
 from aeoz.adapter.controllers.sma.smastpe import SmaStpeSettings
+from aeoz.adapter.controllers.sunspec.sunspecdiscovery import SunSpecModbusDiscovery
 from aeoz.config.configabc import SettingsBaseModel
 from aeoz.core.emsettings import EnergyManagementStage
 from aeoz.core.pydantic import Field, computed_field, field_validator
@@ -69,7 +70,10 @@ def controller_settings_classes() -> dict[str, type[ControllerBaseSettings]]:
 
 
 # Device discovery methods (ADR 0030), one per protocol.
-DISCOVERY_METHODS: tuple[type[DiscoveryMethod], ...] = (SmaSpeedwireDiscovery,)
+DISCOVERY_METHODS: tuple[type[DiscoveryMethod], ...] = (
+    SmaSpeedwireDiscovery,
+    SunSpecModbusDiscovery,
+)
 
 
 def discovery_methods() -> dict[str, type[DiscoveryMethod]]:

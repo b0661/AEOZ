@@ -997,3 +997,28 @@ def _report_from_json(data: Any) -> DiscoveryReport:
         devices=tuple(devices),
         last_seen=MappingProxyType(last_seen),
     )
+
+
+def result_json(result: DiscoveryResult) -> dict[str, Any]:
+    """JSON compatible view of a discovery result, for the command line tools of the methods."""
+    return {
+        "devices": [
+            {
+                "vendor": device.vendor,
+                "product": device.product,
+                "serial": device.serial,
+                "address": device.address,
+                "proposals": [
+                    {
+                        "config_key": p.config_key,
+                        "controller_type": p.controller_type,
+                        "settings": dict(p.settings),
+                    }
+                    for p in device.proposals
+                ],
+                "facts": dict(device.facts),
+            }
+            for device in result.devices
+        ],
+        "notes": list(result.notes),
+    }

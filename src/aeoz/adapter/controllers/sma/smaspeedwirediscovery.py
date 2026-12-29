@@ -64,6 +64,7 @@ from aeoz.adapter.controllers.controldiscovery import (
     DiscoveryRun,
     FoundDevice,
     SettingsProposal,
+    result_json,
 )
 from aeoz.adapter.controllers.controlmodbus import UNIT_KWARG
 from aeoz.adapter.controllers.sma.smaenergymeter import SmaEnergyMeterSettings
@@ -774,31 +775,6 @@ def _send(request_socket: SpeedwireRequestSocket, request: bytes, target: tuple[
         request_socket.sendto(request, target)
     except OSError as exc:  # e.g. no route for multicast: the other targets still count
         logger.debug("Device discovery {}: request to {} failed: {}", METHOD_ID, target, exc)
-
-
-def result_json(result: DiscoveryResult) -> dict[str, Any]:
-    """JSON compatible view of a discovery result, for the command line."""
-    return {
-        "devices": [
-            {
-                "vendor": device.vendor,
-                "product": device.product,
-                "serial": device.serial,
-                "address": device.address,
-                "proposals": [
-                    {
-                        "config_key": p.config_key,
-                        "controller_type": p.controller_type,
-                        "settings": dict(p.settings),
-                    }
-                    for p in device.proposals
-                ],
-                "facts": dict(device.facts),
-            }
-            for device in result.devices
-        ],
-        "notes": list(result.notes),
-    }
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:

@@ -25,6 +25,8 @@ METHOD: dict[str, Any] = {
             "interface_ip": {"type": "string", "description": "Local IPv4 address."},
             "hosts": {"type": "array", "items": {"type": "string"}},
             "secret": {"type": "object"},  # not offered by the form
+            "ports": {"type": "array", "items": {"type": "integer"}},
+            "configured": {"type": "array", "items": {"type": "string"}, "readOnly": True},
         }
     },
     "default_hints": {"duration_s": 3.0, "interface_ip": "0.0.0.0", "hosts": []},
@@ -139,6 +141,8 @@ class TestHintsFromForm:
             ({f"{HINT}duration_s": "five"}, {"duration_s": "five"}),  # AEOZ names what is wrong
             ({f"{HINT}duration_s": " "}, {}),  # empty: the default applies
             ({f"{HINT}hosts": "192.0.2.6\n\n 192.0.2.7 "}, {"hosts": ["192.0.2.6", "192.0.2.7"]}),
+            ({f"{HINT}ports": "502\n1502"}, {"ports": ["502", "1502"]}),  # AEOZ converts
+            ({f"{HINT}configured": "192.0.2.6"}, {}),  # read only: not the user's
             # Another method's hint and other inputs are not this method's.
             (
                 {f"{HINT}interface_ip": "1.2.3.4", "hint_x:y:hosts": "x"},
@@ -175,6 +179,8 @@ class TestDeviceDiscoveryCard:
         hosts = page.select_one(f"textarea{hint('hosts')}")
         assert hosts is not None and hosts.text == "192.0.2.6"  # hints of the report
         assert page.select_one(hint("secret")) is None
+        assert page.select_one(hint("ports")) is not None  # a list of numbers, one per line
+        assert page.select_one(hint("configured")) is None  # read only
         job = page.select_one("#discovery-job")
         assert job is not None and job.text.strip() == ""  # no job ran
         assert "A note." in page.text and "ago" in page.text

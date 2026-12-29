@@ -349,13 +349,15 @@ _Avoid_: discoverer, scanner
 **Found device**:
 One device a device discovery reported: who it is (vendor, product, serial, address, the discovery
 method that found it), what else it told, and a settings proposal for each controller type that
-can drive it. A found device without any proposal is shown for information only.
+can drive it and for the battery and inverter device it tells about. A found device without any
+proposal is shown for information only.
 _Avoid_: discovered controller, candidate
 
 **Settings proposal**:
-The settings values of one controller type that a found device tells, e.g. the serial number of
-an energy meter. It is the start of a new device controller, not a complete configuration: the
-user fills in the rest.
+The settings values of one configuration entry that a found device tells: of a controller type,
+e.g. the serial number of an energy meter, or of a battery or inverter device, e.g. the battery's
+capacity. It is the start of a new entry, not a complete configuration: the user fills in the
+rest.
 _Avoid_: suggested config, template
 
 **Discovery hint**:

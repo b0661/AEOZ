@@ -36,6 +36,12 @@ the BMU needs to answer with the details of a tower or its event log
   integration cannot connect. Remove the controller from `adapter.control.controllers` before
   you use BE Connect Plus.
 
+## Find the device
+
+"Find devices" does not find the BMU: no discovery method knows its protocol. Add it in the AEOZdash
+setup wizard under "Add a device that was not found" with the address 192.168.16.254 (or the
+address forwarded to it), or in the configuration.
+
 ## Connection
 
 TCP port 8080, unit id 1. A read takes about 75 ms, a tower request with its answer well under a

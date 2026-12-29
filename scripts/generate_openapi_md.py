@@ -307,6 +307,7 @@ def main():
             openapi_md = openapi_md.replace("127.0.0.1", "127.0.0.1")
         if args.output_file:
             # Write to file
+            openapi_md = generate_openapi.keep_development_stamp(openapi_md, args.output_file)
             with open(args.output_file, "w", encoding="utf-8", newline="\n") as f:
                 f.write(openapi_md)
         else:

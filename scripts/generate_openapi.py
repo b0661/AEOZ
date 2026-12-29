@@ -17,6 +17,7 @@ Example:
 import argparse
 import json
 import os
+import re
 import sys
 import tempfile
 from pathlib import Path
@@ -79,6 +80,34 @@ def generate_openapi() -> dict:
     return openapi_spec
 
 
+#: A development version stamp, e.g. ``v0.4.1.dev2612280930242081``; group 1 is the release.
+DEVELOPMENT_STAMP = re.compile(r"\b(v?\d+\.\d+\.\d+)\.dev\d+\b")
+
+
+def keep_development_stamp(text: str, output_file: str) -> str:
+    """Keep the version stamp of the existing output file when only its dev suffix differs.
+
+    The suffix changes with every commit; rewriting it would add a change to every generated
+    file that ``tests/test_doc.py`` ignores anyway.
+
+    Args:
+        text: The newly generated document.
+        output_file: The file it will be written to.
+
+    Returns:
+        The document, with the existing stamp if the release part is the same.
+    """
+    try:
+        existing = Path(output_file).read_text(encoding="utf-8")
+    except OSError:
+        return text
+    old = DEVELOPMENT_STAMP.search(existing)
+    new = DEVELOPMENT_STAMP.search(text)
+    if old is None or new is None or old.group(1) != new.group(1):
+        return text
+    return text.replace(new.group(0), old.group(0))
+
+
 def main():
     """Main function to run the generation of the OpenAPI specification."""
     parser = argparse.ArgumentParser(description="Generate OpenAPI Specification")
@@ -93,6 +122,7 @@ def main():
         openapi_spec_str = json.dumps(openapi_spec, indent=2)
         if args.output_file:
             # Write to file
+            openapi_spec_str = keep_development_stamp(openapi_spec_str, args.output_file)
             with open(args.output_file, "w", encoding="utf-8", newline="\n") as f:
                 f.write(openapi_spec_str)
         else:

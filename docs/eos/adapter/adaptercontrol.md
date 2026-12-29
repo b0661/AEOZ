@@ -49,6 +49,32 @@ yet and stops the controllers that were removed or whose settings changed; the c
 again with the new settings. Before the optimization the readings of the controllers are written
 to the measurements, after it the controllers get the new plan.
 
+## Find devices
+
+The card "Find devices" in the AEOZdash setup wizard, in the steps Devices and Device control,
+searches the network for devices and adds them to the configuration. Pick a discovery method,
+e.g. `sma:speedwire` for SMA devices, and search. Each found device shows what it told (product,
+serial number, address) and the settings AEOZ can fill in: of a controller, and of the battery and
+inverter device of a hybrid inverter. "Add this device" adds them, linked, under ids you can
+change; parts that are configured already are shown as such and skipped. The results are kept
+until "Clear results". A device that is not found is added under "Add a device that was not
+found". Each device page says how its device is found, under "Find the device".
+
+A search only asks: it sends the requests of its protocol (e.g. a multicast request, sent twice)
+and asks the addresses you name, reads but never writes to a device, never logs in, does not scan subnets,
+and changes nothing in the configuration until you add a device. Running controllers keep
+running. In a Docker container with a bridge network, multicast does not reach the devices: use
+the host network, or name the device addresses under `hosts` in the search form.
+
+The same is available through the REST API, `GET /v1/control/discovery/methods`,
+`POST /v1/control/discovery/{method_id}` and `GET` and `DELETE
+/v1/control/discovery/{method_id}/report`, and for SMA devices on the command line, without a
+running AEOZ application:
+
+```bash
+uv run python -m aeoz.adapter.controllers.sma.smaspeedwirediscovery --help
+```
+
 ## Controller types
 
 Each controller type has a device page: how to prepare the device, connect and configure it, the

@@ -29,6 +29,14 @@ publishes the grid power and grid energy. It sends nothing to the meter.
 Nothing to set on the meter: it sends its telegrams by default. Note its serial number (type
 label or Sunny Portal).
 
+## Find the device
+
+"Find devices" in the AEOZdash setup wizard (steps Devices and Device control, method
+`sma:speedwire`) lists every meter whose multicast telegrams reach the AEOZ application, with its
+serial number, and proposes a controller with this `serial`. A meter that sends by unicast instead
+of multicast is not found, whichever host it sends to: add it under "Add a device that was not
+found" with the serial from its type label. The command line tool under "Diagnostics tool" lists the same meters.
+
 ## Connection
 
 - UDP multicast group 239.12.255.254, port 9522. The AEOZ application must be in the same network segment as the

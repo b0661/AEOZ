@@ -42,7 +42,28 @@ control.
   missing plant control. The controller checks the parameter on connect and does not use the PV
   limit without it; it never changes the parameter itself.
 - **In EOS:** a battery device `devices/batteries/<battery_id>` and the inverter device with this
-  `battery_id`. They give the power limits of the battery (see "Control behaviour").
+  `battery_id`. They give the power limits of the battery (see "Control behaviour"). "Find
+  devices" adds both together with the controller.
+
+## Find the device
+
+"Find devices" in the AEOZdash setup wizard (steps Devices and Device control, method
+`sma:speedwire`) sends the Speedwire discovery request to the multicast group. It identifies each
+inverter that answers over Speedwire without a login, and where the inverter refuses that, over
+Modbus TCP (device class, type and serial, read only), so the Modbus TCP server must be on. For a
+Sunny Tripower Smart Energy it proposes:
+
+- the controller with the inverter's `host`;
+- the inverter device with the `inverter_profile` of its type, e.g. `stp10.0-3se-40`;
+- the battery with the capacity and the maximum charge and discharge power the inverter reports
+  (registers 40187, 40189, 40191) as `profile_adjustment`.
+
+"Add this device" adds the battery, the inverter device and the controller, linked by
+`battery_id`. Its form asks for `grid_power_key`, the meter whose grid power the controller reads:
+discovery never proposes links to other devices. Check the optional settings afterwards. The search never writes to the inverter.
+
+Not found: in a container with a bridge network the multicast request does not reach the inverter.
+Enter its address under `hosts` in the search form; it is then asked directly.
 
 ## Connection
 

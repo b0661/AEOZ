@@ -10,7 +10,7 @@ from typing import Any, ClassVar, Optional
 import pytest
 
 from aeoz.adapter.control import controller_settings_classes, discovery_methods
-from aeoz.adapter.controllers.controlabc import ControllerBaseSettings
+from aeoz.adapter.controllers.controlabc import ControllerBase, ControllerBaseSettings
 from aeoz.adapter.controllers.controldiscovery import (
     DiscoveryBusy,
     DiscoveryHints,
@@ -339,18 +339,20 @@ class TestDeviceProposals:
 class TestDiscoveryRegistry:
     def test_checks_the_methods(self) -> None:
         """Ids are unique and proposed controller types are registered."""
-        assert discovery_registry([FakeMethod], [METER]) == {"fake:protocol": FakeMethod}
+        assert discovery_registry([FakeMethod], {METER: ControllerBase}) == {
+            "fake:protocol": FakeMethod
+        }
         assert isinstance(discovery_methods(), dict)
         with pytest.raises(ValueError, match="twice"):
-            discovery_registry([FakeMethod, FakeMethod], [METER])
+            discovery_registry([FakeMethod, FakeMethod], {METER: ControllerBase})
         with pytest.raises(ValueError, match="unknown controller types"):
-            discovery_registry([FakeMethod], [INVERTER])
+            discovery_registry([FakeMethod], {INVERTER: ControllerBase})
 
         class HeatMethod(FakeMethod):
             DEVICE_SECTIONS: ClassVar[tuple[str, ...]] = ("devices.heat_sources",)
 
         with pytest.raises(ValueError, match="unknown device sections"):
-            discovery_registry([HeatMethod], [METER])
+            discovery_registry([HeatMethod], {METER: ControllerBase})
 
         class NoDefault(FakeHints):
             host: str
@@ -359,13 +361,13 @@ class TestDiscoveryRegistry:
             Hints: ClassVar[type[DiscoveryHints]] = NoDefault
 
         with pytest.raises(ValueError, match="without a default"):
-            discovery_registry([NoDefaultMethod], [METER])
+            discovery_registry([NoDefaultMethod], {METER: ControllerBase})
 
         class PlainMethod(FakeMethod):
             Hints = PydanticBaseModel  # type: ignore[assignment]
 
         with pytest.raises(ValueError, match="no DiscoveryHints"):
-            discovery_registry([PlainMethod], [METER])
+            discovery_registry([PlainMethod], {METER: ControllerBase})
 
 
 def sw_reports(folder: Path) -> DiscoveryReports:

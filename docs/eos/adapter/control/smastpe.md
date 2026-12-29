@@ -66,6 +66,13 @@ discovery never proposes links to other devices. Check the optional settings aft
 Not found: in a container with a bridge network the multicast request does not reach the inverter.
 Enter its address under `hosts` in the search form; it is then asked directly.
 
+The method `sunspec:modbus` finds the inverter too, by its SunSpec model `STP<power>-3SE-40` on
+SunSpec unit 126 (the SMA unit 3 + 123). It proposes the controller with the inverter's `host`,
+the inverter device with its rated power (`nominal_power_w`) and the battery with its rated
+capacity (`nominal_capacity_wh`) as `profile_adjustment`. Once one of the two methods has added
+the inverter, the results of the other show it as configured; a new `sunspec:modbus` search
+leaves it out, as it never asks the host of a configured controller.
+
 A search cancelled while it listens asks no inverter: it reports only the energy meters it heard
 and leaves the inverter's entry of an earlier search as it is. Search again to find the inverter.
 

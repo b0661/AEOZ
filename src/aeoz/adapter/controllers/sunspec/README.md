@@ -12,6 +12,12 @@ adapter page (`docs/eos/adapter/adaptercontrol.md`).
   Modbus TCP hosts, the SunSpec devices on their unit ids, merged by serial number.
   `python -m aeoz.adapter.controllers.sunspec.sunspecdiscovery` prints what it finds, without a
   running AEOZ application.
+- Proposals: a controller type declares the devices it drives with `SUNSPEC_MATCHES`
+  (`SunSpecMatch`, `controlabc.py`); the method gets the registered controller classes
+  (`DiscoveryMethod.controllers`) and proposes the types that declare matches
+  (`proposed_controller_types`), so it knows no vendor.
+  The ratings come from the SunSpec models 120, 702, 713 and 802 (definitions:
+  <https://github.com/sunspec/models>).
 - Tests: `tests/test_adaptcontrolsunspecmodbus.py`, `tests/test_adaptcontrolsunspecdiscovery.py`.
 
 ## Attribution

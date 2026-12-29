@@ -7,16 +7,18 @@ import pytest
 from aeoz.adapter.controllers.sunspec.sunspecmodbus import (
     MAX_MODELS,
     ModbusExceptionAnswer,
+    Ratings,
     SunSpecError,
     identify,
+    read_ratings,
 )
 
 # Model ids of an SMA Sunny Tripower 10.0 Smart Energy, read only on unit 126 (40001: exception 2).
 # Lengths of the vendor and storage models are standard lengths, not recorded.
 STP_SE_MODELS = [
-    (11, 13), (12, 98), (103, 50), (120, 26), (121, 30), (122, 44), (123, 24), (64870, 30),
-    (160, 48), (701, 153), (702, 50), (703, 17), (704, 65), (705, 54), (706, 37), (707, 135),
-    (708, 135), (709, 135), (710, 135), (711, 13), (713, 7), (714, 68),
+    (11, 13), (12, 98), (103, 50), (120, 26), (121, 30), (122, 44), (123, 24), (64870, 250),
+    (160, 48), (701, 153), (702, 50), (703, 17), (704, 65), (705, 65), (706, 55), (707, 141),
+    (708, 141), (709, 135), (710, 135), (711, 32), (713, 7), (714, 68),
 ]  # fmt: skip
 
 
@@ -86,15 +88,38 @@ class Quiet(Registers):
         return super().read(address, count)
 
 
-def device(base: int = 40000, swapped: bool = False, models=STP_SE_MODELS, end=True) -> Registers:
-    """A SunSpec device: marker, model 1, the models and the end marker."""
+def device(
+    base: int = 40000,
+    swapped: bool = False,
+    models: list[tuple[int, int]] = STP_SE_MODELS,
+    end: bool = True,
+    bodies: Optional[dict[int, list[int]]] = None,
+) -> Registers:
+    """A SunSpec device: marker, model 1, the models (``bodies``, else zeros) and the end marker."""
     flip = swap if swapped else list
     words = flip([0x5375, 0x6E53]) + flip(common())
     for model_id, length in models:
-        words += flip([model_id, length]) + [0] * length
+        body = (list((bodies or {}).get(model_id, [])) + [0] * length)[:length]
+        words += flip([model_id, length]) + flip(body)
     if end:
         words += flip([0xFFFF, 0])
     return Registers(refuse=(base + 1,)).put(base, words)
+
+
+# Model 120 (nameplate) and 713 (storage capacity) of the STP 10.0 SE, read from the real device:
+# WRtg 1000 × 10^1 W, WHRtg 205 × 10^2 Wh, MaxChaRte/MaxDisChaRte 1060 × 10^1 W; WHRtg 20500 Wh.
+STP_SE_120 = [82, 1000, 1, 1000, 1, 600, 600, 64936, 64936, 1, 435, 65535, 32768, 32768, 32768,
+              32768, 65532, 205, 2, 65535, 0, 1060, 1, 1060, 1, 32768]  # fmt: skip
+STP_SE_713 = [20500, 65535, 37, 96, 0, 0, 0]
+STP_SE_BODIES = {120: STP_SE_120, 713: STP_SE_713}
+
+
+def body(length: int, **values: int) -> list[int]:
+    """A model body of zeros with ``values`` at their offsets, e.g. ``body(50, _0=5000)``."""
+    words = [0] * length
+    for at, value in values.items():
+        words[int(at[1:])] = value
+    return words
 
 
 class TestIdentify:
@@ -107,6 +132,8 @@ class TestIdentify:
         assert found is not None
         assert (found.base_address, found.swapped) == (40000, False)
         assert [m.model_id for m in found.models] == [1] + [m for m, _ in STP_SE_MODELS]
+        address = {m.model_id: m.address for m in found.models}
+        assert (address[120] + 2, address[713] + 2) == (40239, 41684)  # bodies, as on the device
         assert found.common.manufacturer == "SMA"
         assert found.common.model == "STP10.0-3SE-40"
         assert (found.common.version, found.common.serial) == ("4.08.39.R", "3015596511")
@@ -162,3 +189,32 @@ class TestIdentify:
             registers = kind(device(models=[(103, 50)], end=False).put(end, tail).words)
             found = identify(registers.read)
             assert found is not None and [m.model_id for m in found.models] == [1, 103]
+
+    @pytest.mark.parametrize(
+        ("registers", "expected"),
+        [
+            (device(bodies=STP_SE_BODIES), Ratings(10000.0, 20500.0)),  # the STP SE
+            (device(swapped=True, bodies=STP_SE_BODIES), Ratings(10000.0, 20500.0)),
+            # 713 not implemented: WHRtg of the nameplate, 205 × 10^2
+            (device(bodies={120: STP_SE_120, 713: [0xFFFF]}), Ratings(10000.0, 20500.0)),
+            # WRtg not implemented: WMaxRtg of 702 (W_SF 0); a battery model 802 (WHRtg_SF 2)
+            (
+                device(
+                    models=[(120, 26), (702, 50), (802, 62)],
+                    bodies={
+                        120: body(26, _1=0xFFFF),
+                        702: body(50, _0=5000),
+                        802: body(62, _1=96, _51=2),
+                    },
+                ),
+                Ratings(5000.0, 9600.0),
+            ),
+            (device(models=[(103, 50)]), Ratings()),  # no rating model: a plain inverter
+            (device(models=[(120, 26)], bodies={120: body(26, _1=1000, _2=0x8000)}), Ratings()),
+        ],
+    )
+    def test_ratings(self, registers: Registers, expected: Ratings) -> None:
+        """WRtg (120, else 702) and WHRtg (713, else 120, else 802) with scale factors."""
+        found = identify(registers.read)
+        assert found is not None
+        assert read_ratings(registers.read, found) == expected

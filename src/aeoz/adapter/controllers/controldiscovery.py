@@ -32,7 +32,7 @@ from typing import Annotated, Any, ClassVar, Optional
 
 from loguru import logger
 
-from aeoz.adapter.controllers.controlabc import ControllerBaseSettings
+from aeoz.adapter.controllers.controlabc import ControllerBase, ControllerBaseSettings
 from aeoz.adapter.controllers.controldiagnostics import json_safe
 from aeoz.core.pydantic import (
     ConfigDict,
@@ -233,8 +233,11 @@ class DiscoveryMethod(ABC):
         METHOD_ID: Id of the method, ``<vendor>:<protocol>``, e.g. ``"sma:speedwire"``.
         DESCRIPTION: One sentence for the user: what the method looks for and how.
         Hints: Hints model of the method.
-        CONTROLLER_TYPES: Controller types the method may propose.
+        CONTROLLER_TYPES: Controller types the method may propose, if it names them itself (see
+            ``proposed_controller_types``).
         DEVICE_SECTIONS: Device sections (keys of ``DEVICE_SECTIONS``) the method may propose.
+        controllers: The registered controller classes by controller type, for a method that
+            takes the types it proposes from the controllers (e.g. ``SUNSPEC_MATCHES``).
     """
 
     METHOD_ID: ClassVar[str]
@@ -242,6 +245,30 @@ class DiscoveryMethod(ABC):
     Hints: ClassVar[type[DiscoveryHints]] = DiscoveryHints
     CONTROLLER_TYPES: ClassVar[tuple[str, ...]] = ()
     DEVICE_SECTIONS: ClassVar[tuple[str, ...]] = ()
+
+    def __init__(
+        self, controllers: Mapping[str, type[ControllerBase]] = MappingProxyType({})
+    ) -> None:
+        """Create the method for one discovery.
+
+        Args:
+            controllers: The registered controller classes by controller type.
+        """
+        self.controllers = controllers
+
+    @classmethod
+    def proposed_controller_types(
+        cls, controllers: Mapping[str, type[ControllerBase]]
+    ) -> tuple[str, ...]:
+        """Return the controller types the method may propose.
+
+        Args:
+            controllers: The registered controller classes by controller type.
+
+        Returns:
+            The types; the base implementation returns ``CONTROLLER_TYPES``.
+        """
+        return cls.CONTROLLER_TYPES
 
     @classmethod
     def default_hints(cls, configured: Mapping[str, ControllerBaseSettings]) -> DiscoveryHints:
@@ -288,13 +315,13 @@ class DiscoveryMethod(ABC):
 
 
 def discovery_registry(
-    methods: Iterable[type[DiscoveryMethod]], controller_types: Iterable[str]
+    methods: Iterable[type[DiscoveryMethod]], controllers: Mapping[str, type[ControllerBase]]
 ) -> dict[str, type[DiscoveryMethod]]:
     """Return the discovery methods by id, sorted by id, after checking them.
 
     Args:
         methods: The registered discovery methods.
-        controller_types: The registered controller types.
+        controllers: The registered controller classes by controller type.
 
     Returns:
         The methods keyed by ``METHOD_ID``.
@@ -303,12 +330,12 @@ def discovery_registry(
         ValueError: If two methods share an id, a method names an unknown controller type or
             device section, its ``Hints`` is no ``DiscoveryHints`` or a hint has no default.
     """
-    known_types = set(controller_types)
+    known_types = set(controllers)
     registry: dict[str, type[DiscoveryMethod]] = {}
     for method in methods:
         if method.METHOD_ID in registry:
             raise ValueError(f"Discovery method id {method.METHOD_ID!r} is registered twice.")
-        unknown = sorted(set(method.CONTROLLER_TYPES) - known_types)
+        unknown = sorted(set(method.proposed_controller_types(controllers)) - known_types)
         if unknown:
             raise ValueError(
                 f"Discovery method {method.METHOD_ID!r} names unknown controller types {unknown}."
@@ -478,11 +505,12 @@ def _proposal_class(
     proposal: SettingsProposal,
     method: type[DiscoveryMethod],
     settings_classes: Mapping[str, type[ControllerBaseSettings]],
+    controller_types: tuple[str, ...],
 ) -> type[PydanticBaseModel]:
     """The settings class a proposal is checked against; ValueError if the method may not make it."""
     if proposal.config_key == CONTROLLERS_KEY:
         settings_class = settings_classes.get(proposal.controller_type or "")
-        if proposal.controller_type not in method.CONTROLLER_TYPES or settings_class is None:
+        if proposal.controller_type not in controller_types or settings_class is None:
             raise ValueError(f"{method.METHOD_ID!r} may not propose this controller type")
         return settings_class
     if proposal.config_key not in method.DEVICE_SECTIONS or proposal.controller_type is not None:
@@ -496,12 +524,13 @@ def _checked_device(
     settings_classes: Mapping[str, type[ControllerBaseSettings]],
     configured: Mapping[str, ControllerBaseSettings],
     configured_devices: Mapping[str, Mapping[str, Any]],
+    controller_types: tuple[str, ...],
 ) -> FoundDevice:
     """The device with its valid proposals, each marked with the entry it is configured as."""
     proposals: list[SettingsProposal] = []
     for proposal in device.proposals:
         try:
-            settings_class = _proposal_class(proposal, method, settings_classes)
+            settings_class = _proposal_class(proposal, method, settings_classes, controller_types)
             checked = replace(
                 proposal, settings=MappingProxyType(_checked_settings(proposal, settings_class))
             )
@@ -626,16 +655,21 @@ def run_discovery(
     if method is None:
         raise UnknownDiscoveryMethod(method_id)
     checked_hints = complete_hints(method, hints, configured)
+    controllers = {
+        controller_type: settings_class.controller_class()
+        for controller_type, settings_class in settings_classes.items()
+    }
+    controller_types = method.proposed_controller_types(controllers)
 
     def check(device: FoundDevice) -> FoundDevice:
         return _checked_device(
-            device, method, settings_classes, configured, configured_devices or {}
+            device, method, settings_classes, configured, configured_devices or {}, controller_types
         )
 
     checking = _CheckingRun(run if run is not None else DiscoveryRun(), check)
     start = time.monotonic()
     try:
-        result = method().discover(checked_hints, checking)
+        result = method(controllers).discover(checked_hints, checking)
     except (OSError, DiscoveryUnavailable) as exc:
         logger.warning("Device discovery {} not possible: {}", method_id, exc)
         if isinstance(exc, DiscoveryUnavailable):

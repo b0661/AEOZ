@@ -64,12 +64,19 @@ Each step is done when its result exists and the hard rules it touches hold.
    of the mode table with and without each detected device requirement. When `_connect()` reads
    a new register, the fake device serves it with the value of a normal device; otherwise every
    other test silently runs the fallback. Follow the `testing` skill.
-7. **Device page** `docs/eos/adapter/control/<vendor><device>.md`, named after the controller
+7. **Discovery**: when the protocol can find the device, extend the discovery method of the
+   protocol (e.g. `sma:speedwire` in `sma/smaspeedwirediscovery.py`) or add one: a
+   `DiscoveryMethod` (`controllers/controldiscovery.py`, ADR 0030) next to the protocol code,
+   registered in `DISCOVERY_METHODS` of `src/aeoz/adapter/control.py`. It proposes the settings
+   of the new type the device tells, and lists the device sections it proposes for in
+   `DEVICE_SECTIONS`. Test it with recorded answers (DC9). A device that no method can find is
+   added by hand, and its device page says so under "Find the device".
+8. **Device page** `docs/eos/adapter/control/<vendor><device>.md`, named after the controller
    module, from [device-page-template.md](device-page-template.md). Its configuration section
    includes the generated settings table of the settings class and of each nested settings
    class (e.g. `pv_curtailment`). Add it to the table and the toctree in
    `docs/eos/adapter/adaptercontrol.md`.
-8. **Generated docs and changelog**: run `make gen-docs` (configuration reference, OpenAPI) and
+9. **Generated docs and changelog**: run `make gen-docs` (configuration reference, OpenAPI) and
    add a changelog fragment for the controller type (`changelog.d/<name>.adapter.md`).
 
 The work is done when every step has its result and every hard rule below holds for the new
@@ -78,7 +85,23 @@ type. List the rules in the PR body with how each is met, or why it does not app
 ## Changing an existing controller
 
 Apply the hard rules to what the change touches. Keep the device page in step: settings,
-shared data keys, modes, fallbacks, and the "Prepare the device" section.
+shared data keys, modes, fallbacks, and the sections "Prepare the device" and "Find the device".
+
+## Reference implementations
+
+Read these for protocol facts before writing a controller or a discovery method:
+
+- [Akkudoktor-EOS/EOS-Energiezentrale](https://github.com/Akkudoktor-EOS/EOS-Energiezentrale)
+  (Apache-2.0): the parent project's Home Assistant integration for direct device control and
+  discovery. Vendor plugins in `custom_components/eos_energiezentrale/energy/plugins/`, the
+  Speedwire discovery in `custom_components/eos_energiezentrale/bridge/speedwire.py`.
+- [RalfOGit/libspeedwire](https://github.com/RalfOGit/libspeedwire) (MIT): Speedwire packets,
+  discovery and device queries.
+
+Porting: code from an Apache-2.0 or MIT source keeps its attribution (copyright and license in the
+module docstring, the vendor `README.md`, and its `NOTICE` lines where it has one) and is adapted
+to the AEOZ architecture (controller thread, settings, shared data keys); never take over the
+Home Assistant structure. From a GPL source take facts only (registers, packet layouts), no code.
 
 ## Hard rules
 
@@ -120,3 +143,10 @@ shared data keys, modes, fallbacks, and the "Prepare the device" section.
   application client (`AeozClient`, ADR 0019), never through `requests` calls of its own.
   Display settings of the view (names, colors, what is shown) go into the AEOZdash configuration
   (ADR 0022); the controller settings stay in the AEOZ configuration.
+- **DC9 Device discovery.** A discovery method (`DiscoveryMethod`, ADR 0030) sends only the
+  requests its protocol needs to find and identify a device: no subnet scans, no logins, no
+  writes to a device, no change of the configuration. It never stops or pauses a running
+  controller and shares the sockets it may use (`SO_REUSEADDR`). It reports one found device per
+  identifying value (serial, else address), proposes only values the device tells, never the
+  keys that link entries (`grid_power_key`, `battery_id`), and returns within `duration_s` plus a
+  short margin.

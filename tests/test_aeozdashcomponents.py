@@ -24,6 +24,7 @@ from aeoz.applications.aeozdash.components.page import (
     DashboardPageLoader,
     DashboardTabs,
 )
+from aeoz.applications.aeozdash.components.tree import Tree, TreeLeaf, TreeNode
 from aeoz.applications.aeozdash.components.widgets import (
     STATUS_TONES,
     Error,
@@ -95,6 +96,32 @@ class TestConfigCard:
         field = page.select_one("#test-setting-update-form input[type='text']")
         assert field is not None
         assert field["value"] == rejected
+
+
+class TestTree:
+    def test_nodes_nest_open_and_carry_badges(self) -> None:
+        tree = Tree(
+            TreeNode(
+                "192.0.2.6",
+                TreeNode("Port 502", TreeLeaf("a device"), open=False),
+                TreeLeaf("a note"),
+                badges=[html.Span("configured", cls="badge")],
+                data_host="192.0.2.6",
+            ),
+            id="t",
+        )
+        page = BeautifulSoup(to_xml(tree), "html.parser")
+        host = page.select_one("#t.aeozdash-tree > details[data-host='192.0.2.6']")
+        assert host is not None and host.has_attr("open")
+        summary = host.select_one(":scope > summary")
+        assert summary is not None and summary.select_one(".aeozdash-tree-chevron") is not None
+        assert [b.text for b in summary.select(".badge")] == ["configured"]  # after the label
+        children = host.select(":scope > .aeozdash-tree-children > *")
+        assert [c.name for c in children] == ["details", "div"]
+        assert not children[0].has_attr("open")  # closed on request
+        assert [leaf.text for leaf in children[0].select(".aeozdash-tree-leaf")] == ["a device"]
+        assert children[1].text == "a note"
+        assert "<script" not in to_xml(tree)  # opens and closes without JavaScript
 
 
 class TestHtmlTags:

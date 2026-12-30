@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2026-12-30 06:16+0000\n"
-"PO-Revision-Date: 2026-12-30 06:16+0000\n"
+"POT-Creation-Date: 2026-12-30 08:15+0000\n"
+"PO-Revision-Date: 2026-12-30 08:15+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
 "Language-Team: de <LL@li.org>\n"
@@ -414,6 +414,11 @@ msgid "Device"
 msgstr "Gerät"
 
 #: aeoz/applications/aeozdash/components/devicediscovery.py
+#, python-brace-format
+msgid "Same device as {device}."
+msgstr "Dasselbe Gerät wie {device}."
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
 msgid "AEOZ cannot add this device."
 msgstr "AEOZ kann dieses Gerät nicht hinzufügen."
 
@@ -466,6 +471,33 @@ msgstr "Ergebnisse der Suchen, die letzte {age}."
 #: aeoz/applications/aeozdash/components/devicediscovery.py
 msgid "Clear results"
 msgstr "Ergebnisse löschen"
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+#, python-brace-format
+msgid "Unit {unit}"
+msgstr "Unit {unit}"
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+msgid "Bus behind the gateway"
+msgstr "Bus hinter dem Gateway"
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+#, python-brace-format
+msgid "Port {port}"
+msgstr "Port {port}"
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+#, python-brace-format
+msgid "Also seen here: {device}."
+msgstr "Auch hier gesehen: {device}."
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+msgid "configured"
+msgstr "konfiguriert"
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+msgid "No address"
+msgstr "Ohne Adresse"
 
 #: aeoz/applications/aeozdash/components/devicediscovery.py
 #, python-brace-format
@@ -553,6 +585,10 @@ msgstr "Gefunden"
 #: aeoz/applications/aeozdash/components/devicediscovery.py
 msgid "Cancel search"
 msgstr "Suche abbrechen"
+
+#: aeoz/applications/aeozdash/components/devicediscovery.py
+msgid "Found devices"
+msgstr "Gefundene Geräte"
 
 #: aeoz/applications/aeozdash/components/devicediscovery.py
 #, python-brace-format

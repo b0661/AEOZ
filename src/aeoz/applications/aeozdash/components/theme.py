@@ -240,6 +240,16 @@ AEOZDASH_STYLES = Style(
         .aeozdash-loading-spinner.uk-spinner > *,
         .aeozdash-loading-spinner.uk-spinner > * > * { animation-duration: 2.4s; }
     }
+    .aeozdash-tree details.aeozdash-tree-node { border: 0; border-radius: 0; }
+    .aeozdash-tree summary.aeozdash-tree-label {
+        list-style: none; padding: .25rem .25rem; border-radius: .375rem;
+    }
+    .aeozdash-tree summary.aeozdash-tree-label::-webkit-details-marker { display: none; }
+    .aeozdash-tree-chevron { transition: transform .15s ease; }
+    .aeozdash-tree details[open] > summary > .aeozdash-tree-chevron { transform: rotate(90deg); }
+    .aeozdash-tree-children {
+        margin-left: .75rem; padding-left: .875rem; border-left: 1px solid hsl(var(--border));
+    }
     .aeozdash-footer {
         width: 100%; max-width: 100rem; margin: 0 auto; padding: 0 1.25rem 1.25rem;
         color: hsl(var(--muted-foreground)); font-size: .8125rem;

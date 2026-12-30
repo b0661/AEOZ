@@ -25,7 +25,7 @@ search of the Location step; the state of the job and the results answer the par
 """
 
 import json
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Optional
 
@@ -72,7 +72,16 @@ from aeoz.applications.aeozdash.components.html import (
     Thead,
     Tr,
 )
+from aeoz.applications.aeozdash.components.networktree import (
+    HostNode,
+    TreeEntry,
+    UnitNode,
+    entry_names,
+    network_tree,
+)
+from aeoz.applications.aeozdash.components.tree import Tree, TreeLeaf, TreeNode
 from aeoz.applications.aeozdash.components.widgets import (
+    Badge,
     CollapsedSection,
     Error,
     Info,
@@ -315,16 +324,20 @@ def _proposal_model(proposal: Mapping[str, Any], models: Mapping[str, Any]) -> A
 
 
 def _found_device(
-    device: dict[str, Any],
+    device: Mapping[str, Any],
     index: int,
     taken: dict[str, set[str]],
     models: Mapping[str, Any],
     action_path: str,
     unvalidated: frozenset[str] = frozenset(),
+    method_id: str = "",
+    same_as: Sequence[str] = (),
 ) -> FT:
     """One found device with its proposals and "Add this device"; suggested ids go into ``taken``.
 
-    A proposal of a controller type in ``unvalidated`` carries a "not validated" badge.
+    A proposal of a controller type in ``unvalidated`` carries a "not validated" badge. The
+    device line names the method that found it, and ``same_as`` the other entries of the same
+    device.
     """
     name = " ".join(str(part) for part in (device.get("vendor"), device.get("product")) if part)
     details = [
@@ -394,15 +407,21 @@ def _found_device(
             )
         )
     head = [
-        P(Span(name or tr("Device"), cls="font-medium"), " ", " · ".join(details)),
+        P(
+            Span(name or tr("Device"), cls="font-medium"),
+            " ",
+            Code(method_id) if method_id else None,
+            " ",
+            " · ".join(details),
+        ),
         P(" · ".join(facts), cls="text-xs text-muted-foreground") if facts else None,
+        *[
+            P(tr("Same device as {device}.", device=other), cls="text-sm text-muted-foreground")
+            for other in same_as
+        ],
     ]
     if not proposals:
-        return Div(
-            *head,
-            P(tr("AEOZ cannot add this device.")),
-            cls="border-t pt-3 mt-3 space-y-2",
-        )
+        return Div(*head, P(tr("AEOZ cannot add this device.")), cls="space-y-2")
     to_add = [p for p in proposals if not p.get("configured_as")]
     return Div(
         *head,
@@ -417,7 +436,7 @@ def _found_device(
             cls="space-y-2",
             **action_attrs(action_path),
         ),
-        cls="border-t pt-3 mt-3 space-y-2",
+        cls="space-y-2",
     )
 
 
@@ -506,38 +525,115 @@ def _age(text: Any) -> str:
 
 
 def _report(
-    aeoz: AeozClient,
-    method_id: str,
-    suggested: dict[str, set[str]],
-    models: Mapping[str, Any],
-    action_path: str,
-    unvalidated: frozenset[str] = frozenset(),
+    aeoz: AeozClient, method_id: str, action_path: str
 ) -> tuple[Optional[dict[str, Any]], list[Any]]:
-    """The report of a method and its parts for the card: age, clear button, notes, devices."""
+    """The report of a method and its header for the card: method, age, clear button, notes.
+
+    The found devices of all reports are shown together, by address (``_tree``).
+    """
     try:
         report = aeoz.discovery_report(method_id)
     except AeozClientError as exc:
-        return None, [Error(tr("The results could not be read: {error}", error=exc))]
+        return None, [
+            Div(
+                Code(method_id),
+                Error(tr("The results could not be read: {error}", error=exc)),
+                cls="space-y-2",
+            )
+        ]
     if report is None:
         return None, []
     parts: list[Any] = [
         Div(
+            Code(method_id),
             P(tr("Results of the searches, the last one {age}.", age=_age(report.get("time")))),
             Form(
                 HiddenInput(name="discovery_method", value=method_id),
                 HiddenInput(name="action", value="clear_discovery"),
-                Button(tr("Clear results"), type="submit", cls=ButtonT.default),
+                Button(tr("Clear results"), type="submit", cls=(ButtonT.default, ButtonT.xs)),
                 enctype="application/x-www-form-urlencoded",
                 hx_swap="innerHTML",
                 **action_attrs(action_path),
             ),
-            cls="flex flex-wrap items-center gap-2 border-t pt-3 mt-3",
+            cls="flex flex-wrap items-center gap-2 text-sm",
         )
     ]
     parts.extend(Info(note) for note in report.get("notes") or [])
-    for index, device in enumerate(report.get("devices") or []):
-        parts.append(_found_device(device, index, suggested, models, action_path, unvalidated))
     return report, parts
+
+
+def _entry_label(entry: TreeEntry) -> str:
+    """An entry for a reference to it, e.g. "SMA Energy Meter 2.0 (sma:speedwire, 192.0.2.30)"."""
+    where = ", ".join(
+        part for part in (entry.method_id, str(entry.device.get("address") or "")) if part
+    )
+    return f"{entry.name or tr('Device')} ({where})"
+
+
+def _tree(
+    reports: Sequence[Mapping[str, Any]],
+    suggested: dict[str, set[str]],
+    models: Mapping[str, Any],
+    action_path: str,
+    unvalidated: frozenset[str],
+) -> Optional[FT]:
+    """The found devices of all reports as one tree by address; None if there are none.
+
+    The devices are shown, and their device ids suggested, in the order of the tree.
+    """
+    network = network_tree(reports)
+
+    def leaf(entry: TreeEntry) -> FT:
+        return TreeLeaf(
+            _found_device(
+                entry.device,
+                entry.index,
+                suggested,
+                models,
+                action_path,
+                unvalidated,
+                entry.method_id,
+                [_entry_label(other) for other in entry.same_as],
+            )
+        )
+
+    def unit_nodes(units: Sequence[UnitNode]) -> list[FT]:
+        return [
+            TreeNode(tr("Unit {unit}", unit=unit.unit), *[leaf(e) for e in unit.entries])
+            for unit in units
+        ]
+
+    def host_node(host: HostNode) -> FT:
+        children: list[Any] = [leaf(e) for e in host.entries]
+        for port in host.ports:
+            port_children: list[Any] = [leaf(e) for e in port.entries]
+            port_children.extend(unit_nodes(port.units))
+            if port.bus:
+                port_children.append(TreeNode(tr("Bus behind the gateway"), *unit_nodes(port.bus)))
+            children.append(TreeNode(tr("Port {port}", port=port.port), *port_children))
+        children.extend(
+            TreeLeaf(P(tr("Also seen here: {device}.", device=_entry_label(e)), cls="text-sm"))
+            for e in host.also
+        )
+        entries = host.all_entries()
+        names = entry_names(entries)
+        badges = (
+            [Badge("check", tr("configured"), "accent")]
+            if any(e.configured for e in entries)
+            else []
+        )
+        label = Span(
+            Span(host.host, cls="font-mono"),
+            Span(" · " + ", ".join(names), cls="font-normal text-muted-foreground")
+            if names
+            else None,
+        )
+        return TreeNode(label, *children, badges=badges, data_host=host.host)
+
+    nodes = [host_node(host) for host in network.hosts]
+    if network.unaddressed:
+        nodes.append(TreeNode(tr("No address"), *[leaf(e) for e in network.unaddressed]))
+    return Tree(*nodes) if nodes else None
 
 
 def _duration(seconds: Any) -> str:
@@ -712,21 +808,33 @@ def _reports(
     taken: Mapping[str, set[str]],
     action_path: str,
 ) -> _Reports:
-    """The results of each method, ``id="discovery-reports"``."""
+    """The results of all methods, ``id="discovery-reports"``: a header per method, then the tree.
+
+    The header of a method holds the time of its last search, its "Clear results" and its notes;
+    the tree shows the found devices of all methods by address (``network_tree``).
+    """
     models = {**controller_models(), **section_models()}
     unvalidated = frozenset(unvalidated_controller_types(aeoz))
     # Device ids suggested so far, so that each input gets another one.
     suggested = {key: set(taken.get(key, set())) for key in ADD_ORDER}
     hints: dict[str, dict[str, Any]] = {}
-    parts: list[Any] = []
+    headers: list[Any] = []
+    reports: list[dict[str, Any]] = []
     for method in methods:
         method_id = str(method.get("method_id", ""))
-        report, report_parts = _report(aeoz, method_id, suggested, models, action_path, unvalidated)
-        if report is not None and report.get("hints"):
-            hints[method_id] = dict(report["hints"])
-        if report_parts:
-            parts.append(Div(H4(method_id), *report_parts, cls="border-t pt-3 mt-3"))
-    return _Reports(Div(*parts, id=REPORTS_ID), hints, suggested)
+        report, header = _report(aeoz, method_id, action_path)
+        if report is not None:
+            reports.append({**report, "method_id": method_id})
+            if report.get("hints"):
+                hints[method_id] = dict(report["hints"])
+        headers.extend(header)
+    parts: list[Any] = []
+    if headers:
+        parts.append(Div(H4(tr("Found devices")), *headers, cls="space-y-2 border-t pt-3 mt-3"))
+    tree = _tree(reports, suggested, models, action_path, unvalidated)
+    if tree is not None:
+        parts.append(tree)
+    return _Reports(Div(*parts, id=REPORTS_ID, cls="space-y-3"), hints, suggested)
 
 
 def discovery_reports(

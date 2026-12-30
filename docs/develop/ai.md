@@ -411,9 +411,9 @@ the agent made before you run it on the host, open a pull request or update one.
 - A normal clone of the repository. Git worktree checkouts are not supported: their `.git` is a
   file that points outside the repository, so git does not work in the sandbox.
 - On Windows: a checkout with LF line endings. The repository's `.gitattributes` checks out all
-  text files with LF (only `*.bat` and `*.cmd` with CRLF), whatever `core.autocrlf` says, so the
-  shell scripts run in the container and git in the container sees the same changes as git on
-  the host. A clone made before this setting still has CRLF files; commit or stash your work and
+  text files with LF (only the Windows scripts `*.bat`, `*.cmd` and `*.ps1` with CRLF), whatever
+  `core.autocrlf` says, so the shell scripts run in the container and git in the container sees
+  the same changes as git on the host. A clone made before this setting still has CRLF files; commit or stash your work and
   check out all files again: `git rm -r -q --cached .` and then `git reset -q --hard`.
 - An account for at least one agent: an Anthropic subscription or API key for Claude Code, an
   account with any provider supported by OpenCode (including local models), or a Qwen account.

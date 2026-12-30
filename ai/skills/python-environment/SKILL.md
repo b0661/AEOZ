@@ -68,10 +68,9 @@ pytest or mypy go missing).
 - `addopts` in `pyproject.toml` sets `--dist loadgroup`: any `pytest -n ...`
   keeps the server tests (marker `eos_server`) on one worker. Another
   `--dist` mode on the command line lets them collide on their fixed ports.
-- Limit the pytest-xdist workers of the full test run to the machine (the
-  server tests run serially): one per CPU in the AI sandbox (4 CPUs, 10 GiB),
-  `make test-ci TEST_CI_MAX_WORKERS=4`; two on a small machine (about 4 GiB
-  of memory), `make test-ci TEST_CI_MAX_WORKERS=2`. Run mypy only after
+- `make test-ci` fits the pytest-xdist workers of the full test run to the
+  CPU and memory of the machine (`scripts/ci_workers.py`); give another number
+  with `make test-ci TEST_CI_MAX_WORKERS=<n>`. Run mypy only after
   pytest ended. Run side by side, the out-of-memory killer ends one of them:
   exit code 137 (SIGKILL) without output, not a finding.
 

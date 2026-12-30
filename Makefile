@@ -169,16 +169,17 @@ test-tmpdir:
 # splitting them into shards), the browser tests (test-browser) and the Sphinx build (test-checks)
 # and the Docker checks (docker-test). Every test runs once. The coverage report covers the first
 # two parts, like the test job.
-# The parallel part starts one pytest-xdist worker per core, but at most TEST_CI_MAX_WORKERS:
-# one worker per core runs out of memory or threads on machines with many cores.
-TEST_CI_MAX_WORKERS ?= 8
+# The parallel part starts TEST_CI_MAX_WORKERS pytest-xdist workers: by default as many as
+# scripts/ci_workers.py gives for the CPU and the memory of the machine (at least one per core,
+# 3/4 of the hardware threads if more, at most one per 2 GiB), else 8.
+TEST_CI_MAX_WORKERS ?= $(or $(shell $(UV) run --frozen python scripts/ci_workers.py 2>/dev/null),8)
 test-ci: export COVERAGE_CORE := sysmon
 test-ci: test-tmpdir
 	@if [ "$$TMPDIR" = "$(AI_TEST_TMPDIR)" ]; then rm -rf "$$TMPDIR" && mkdir -p "$$TMPDIR"; fi
 	@echo "Running tests as CI..."
 	$(PYTEST) --finalize --check-config-side-effect -m "eos_server and not docs and not docker" -vs --durations=25 --cov src --cov-report= \
 		|| { echo "test-ci: FAILED in the server tests"; exit 1; }
-	$(PYTEST) --finalize --check-config-side-effect -m "not eos_server and not docs and not docker" -n auto --maxprocesses=$(TEST_CI_MAX_WORKERS) -v --durations=25 --cov src --cov-append --cov-report term-missing \
+	$(PYTEST) --finalize --check-config-side-effect -m "not eos_server and not docs and not docker" -n $(TEST_CI_MAX_WORKERS) -v --durations=25 --cov src --cov-append --cov-report term-missing \
 		|| { echo "test-ci: FAILED in the main tests"; exit 1; }
 	$(MAKE) --no-print-directory test-browser \
 		|| { echo "test-ci: FAILED in the browser tests"; exit 1; }

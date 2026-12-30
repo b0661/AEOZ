@@ -1,5 +1,4 @@
 import os
-import re
 from contextlib import contextmanager
 from contextvars import ContextVar
 from pathlib import Path
@@ -10,6 +9,8 @@ from platformdirs import user_data_dir
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import Response
+
+from aeoz.server.pathprefix import valid_path_prefix
 
 # Home assistant token, if running under Home Assistant
 HASSIO_TOKEN = os.environ.get("HASSIO_TOKEN")
@@ -26,9 +27,6 @@ COLOR_MODE_COOKIE = "aeozdash_color_mode"
 
 # Whether the current request renders in dark mode. Every visitor has an own color mode.
 _dark_mode: ContextVar[bool] = ContextVar("dark_mode", default=False)
-
-# Ingress path accepted from the request header
-_INGRESS_PATH = re.compile(r"(?:/[A-Za-z0-9._~-]+)+/?")
 
 # AEOZdash path prefix
 AEOZDASH_ROOT = "aeozdash/"
@@ -47,6 +45,29 @@ export_import_directory = (
 # /data/aeozdash in the container and in Home Assistant, where /data persists. The AEOZ
 # application does not handle it.
 user_data_directory = export_import_directory / "aeozdash"
+
+
+def _path_below(prefix: str, path: str) -> str:
+    """Return the path of a request including the prefix, as ASGI expects it with a root path.
+
+    Most proxies strip the prefix, some keep it. With a prefix such as `/aeozdash`, the start of the
+    own routes, a stripped `/aeozdash/about` looks like a kept prefix. The prefix is only taken as
+    kept there if the rest is a path of AEOZdash, too.
+
+    Args:
+        prefix: The path prefix without a trailing slash.
+        path: The path the proxy requested.
+
+    Returns:
+        str: The path with the prefix.
+    """
+    own_root = f"/{AEOZDASH_ROOT}"
+    if path == prefix or path.startswith(f"{prefix}/"):
+        rest = path[len(prefix) :]
+        is_own_path = rest in ("", "/", "/favicon.ico") or rest.startswith(own_root)
+        if is_own_path or not path.startswith(own_root):
+            return path
+    return prefix + path
 
 
 class IngressMiddleware(BaseHTTPMiddleware):
@@ -100,18 +121,16 @@ class IngressMiddleware(BaseHTTPMiddleware):
             Home Assistant supplies the Ingress path in X-Forwarded-Prefix or,
             on older versions, X-Ingress-Path. Invalid paths are ignored.
         """
-        ingress_path = (
+        ingress_path = valid_path_prefix(
             request.headers.get("X-Forwarded-Prefix") or request.headers.get("X-Ingress-Path") or ""
         )
 
         # Otherwise, root_path remains empty (normal operation)
-        is_ingress = _INGRESS_PATH.fullmatch(ingress_path) is not None
-        if is_ingress:
-            ingress_path = ingress_path.rstrip("/")
+        if ingress_path:
             request.scope["root_path"] = ingress_path
+            request.scope["path"] = _path_below(ingress_path, request.scope["path"])
 
-        # The handler runs in a copy of this context
-        token = _request_root_path.set(ingress_path if is_ingress else ROOT_PATH)
+        token = _request_root_path.set(ingress_path or ROOT_PATH)
         try:
             return await call_next(request)
         finally:

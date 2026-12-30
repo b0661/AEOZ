@@ -383,6 +383,9 @@ settings, because AEOZdash runs on its own port:
    from the request. Without it, the AEOZ application only redirects to hosts it knows, such as
    `localhost` or its own IP address, and answers with an error page otherwise.
 
+If browsers use a different address for the API, set the
+[public API link](../eos/serverapi.md#public-api-link-in-aeozdash) in AEOZdash.
+
 ## NumPy X86_V2 startup error
 
 If the add-on or container repeatedly exits before the AEOZ application starts, look for this error in its log:

@@ -123,6 +123,49 @@ class AEOZdashPlanSettings(SettingsBaseModel):
     )
 
 
+def _public_url(value: Optional[str], setting: str) -> Optional[str]:
+    """Validate a browser-facing base URL and strip trailing slashes."""
+    if value is None:
+        return None
+    parsed = urlsplit(value)
+    if (
+        parsed.scheme not in ("http", "https")
+        or not parsed.hostname
+        or parsed.username is not None
+        or parsed.password is not None
+        or parsed.query
+        or parsed.fragment
+        or "?" in value
+        or "#" in value
+        or "\\" in value
+        or any(character.isspace() or ord(character) < 32 for character in value)
+    ):
+        raise ValueError(f"{setting} must be an absolute HTTP(S) base URL.")
+    # Accessing port also validates its numeric range.
+    if parsed.port == 0:
+        raise ValueError(f"{setting} port must be positive.")
+    return value.rstrip("/")
+
+
+class AEOZdashLinkSettings(SettingsBaseModel):
+    """Public addresses used by the browser."""
+
+    model_config = ConfigDict(extra="forbid")
+    aeoz_public_url: Optional[str] = Field(
+        default=None,
+        json_schema_extra={
+            "description": "Public base URL of the AEOZ application for the footer link.",
+            "diagnostics": "omit",
+        },
+    )
+
+    @field_validator("aeoz_public_url")
+    @classmethod
+    def validate_public_url(cls, value: Optional[str]) -> Optional[str]:
+        """Accept a base URL with an optional proxy prefix."""
+        return _public_url(value, "aeoz_public_url")
+
+
 class AEOZdashSettings(SettingsBaseModel):
     """The AEOZdash configuration: the settings only AEOZdash uses.
 
@@ -140,6 +183,7 @@ class AEOZdashSettings(SettingsBaseModel):
             "description": "AEOZ version that wrote the file. Set when AEOZdash writes it."
         },
     )
+    links: AEOZdashLinkSettings = Field(default_factory=AEOZdashLinkSettings)
     plan: AEOZdashPlanSettings = Field(
         default_factory=AEOZdashPlanSettings,
         json_schema_extra={"description": "Plan page settings."},
@@ -185,26 +229,7 @@ class AEOZdashServerSettings(SettingsBaseModel):
     @classmethod
     def validate_public_url(cls, value: Optional[str]) -> Optional[str]:
         """Require an absolute HTTP(S) base URL without credentials or query data."""
-        if value is None:
-            return None
-        parsed = urlsplit(value)
-        if (
-            parsed.scheme not in ("http", "https")
-            or not parsed.hostname
-            or parsed.username is not None
-            or parsed.password is not None
-            or parsed.query
-            or parsed.fragment
-            or "?" in value
-            or "#" in value
-            or "\\" in value
-            or any(character.isspace() or ord(character) < 32 for character in value)
-        ):
-            raise ValueError("AEOZdash public URL must be an absolute HTTP(S) base URL.")
-        # Accessing port also validates its numeric range.
-        if parsed.port == 0:
-            raise ValueError("AEOZdash public URL port must be positive.")
-        return value.rstrip("/")
+        return _public_url(value, "AEOZdash public URL")
 
     @field_validator("host", mode="before")
     def validate_host(cls, value: Optional[str]) -> Optional[str]:

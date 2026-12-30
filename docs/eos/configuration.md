@@ -187,7 +187,8 @@ Some of the `configuration keys` have default values by definition. For most of 
 
 ## AEOZdash Configuration
 
-AEOZdash keeps the settings only it uses itself, in its own configuration (ADR 0022): today the
+AEOZdash keeps the settings only it uses itself, in its own configuration (ADR 0022). These include the
+[public API link](serverapi.md#public-api-link-in-aeozdash) and the
 display settings of the Plan page (visibility, names, colors, chart types, line widths and dashes
 of the chart columns and commands, device names, units, table open on load). They are not part of
 the EOS configuration and not reachable through the REST API or environment variables.

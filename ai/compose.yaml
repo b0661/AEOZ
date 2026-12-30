@@ -104,6 +104,9 @@ services:
     # ------------------------------------------------------------------
     environment:
       - TERM=xterm-256color
+      # Marks the sandbox for the Makefile: its test targets write pytest's
+      # temporary files to the cache disk instead of the in-memory /tmp.
+      - AI_SANDBOX=1
       - CLAUDE_CONFIG_DIR=/home/dev/.claude
       - HOME=/home/dev
       # Keep the agent's virtual environment out of the host's .venv in every

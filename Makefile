@@ -1,5 +1,5 @@
 # Define the targets
-.PHONY: help install dist test test-system test-ci test-browser test-profile \
+.PHONY: help install dist test test-system test-ci test-browser test-profile test-tmpdir \
         docker-run docker-build docs read-docs clean format gitlint mypy \
         run run-dev run-dash run-dash-dev prepare-version test-version uv-update \
         check-pr-body translations
@@ -12,6 +12,16 @@ PYTEST := $(UV) run pytest
 MYPY := $(UV) run --locked --exact --extra dev python -m mypy --config-file pyproject.toml
 PRECOMMIT := $(UV) run --locked --extra dev pre-commit
 COMMITIZEN := $(UV) run cz
+
+# In the AI sandbox (ai/compose.yaml sets AI_SANDBOX=1) /tmp is a tmpfs in memory, which pytest's
+# temporary files of a full test run fill: there the tests write them to the cache disk unless
+# TMPDIR is given, and test-ci empties that folder first, so old runs do not pile up.
+AI_TEST_TMPDIR := $(HOME)/.cache/eos-pytest-tmp
+ifeq ($(AI_SANDBOX),1)
+ifeq ($(origin TMPDIR),undefined)
+export TMPDIR := $(AI_TEST_TMPDIR)
+endif
+endif
 
 # A comma inside the arguments of $(if ...).
 COMMA := ,
@@ -146,9 +156,13 @@ test-setup: install
 	@echo "Setup tests"
 
 # Target to run tests.
-test:
+test: test-tmpdir
 	@echo "Running tests..."
 	$(PYTEST) -vs --cov src --cov-report term-missing
+
+# The folder of pytest's temporary files, if the sandbox moved it to the cache disk.
+test-tmpdir:
+	@if [ "$$TMPDIR" = "$(AI_TEST_TMPDIR)" ]; then mkdir -p "$$TMPDIR"; fi
 
 # Target to run tests as done by CI on Github (.github/workflows/pytest.yml), one part after
 # the other: the server tests (test-server), the other tests in parallel (test-shard, without
@@ -159,7 +173,8 @@ test:
 # one worker per core runs out of memory or threads on machines with many cores.
 TEST_CI_MAX_WORKERS ?= 8
 test-ci: export COVERAGE_CORE := sysmon
-test-ci:
+test-ci: test-tmpdir
+	@if [ "$$TMPDIR" = "$(AI_TEST_TMPDIR)" ]; then rm -rf "$$TMPDIR" && mkdir -p "$$TMPDIR"; fi
 	@echo "Running tests as CI..."
 	$(PYTEST) --finalize --check-config-side-effect -m "eos_server and not docs and not docker" -vs --durations=25 --cov src --cov-report= \
 		|| { echo "test-ci: FAILED in the server tests"; exit 1; }
@@ -191,13 +206,13 @@ check-pr-body:
 # Target to run the AEOZdash browser tests in headless Chromium.
 # The browser is installed for the user (~/.cache/ms-playwright), not in the virtual environment.
 # --extra dev installs playwright even if the environment was synced without it.
-test-browser:
+test-browser: test-tmpdir
 	@echo "Running AEOZdash browser tests..."
 	$(UV) run --extra dev playwright install chromium
 	$(UV) run --extra dev pytest --browser-test -m browser -vs
 
 # Target to run tests including the system tests.
-test-system:
+test-system: test-tmpdir
 	@echo "Running tests incl. system tests..."
 	$(PYTEST) --system-test -vs --cov src --cov-report term-missing
 
@@ -207,7 +222,7 @@ test-finalize:
 	$(PYTEST) --finalize
 
 # Target to run tests of the optimization with profiling.
-test-profile:
+test-profile: test-tmpdir
 	@echo "Running tests of the optimization with profiling..."
 	$(PYTHON) -m cProfile -s tottime -m pytest -q tests/test_optimizationcompatibility.py
 

@@ -377,7 +377,7 @@ class DeviceDescription:
 class SunSpecMatch:
     r"""The SunSpec devices a controller type drives, by their common model (model 1).
 
-    Device discovery ``sunspec:modbus`` proposes the controller type for a found device that
+    Device discovery ``modbus:tcp`` proposes the controller type for a found device that
     matches (ADR 0030): ``host`` and, if they differ from the defaults, ``port`` and ``unit_id``.
 
     Attributes:
@@ -926,7 +926,7 @@ class ControllerBase(ABC, ConfigMixin):
     #: every concrete controller; a test checks that each registered type has one.
     DEVICE_DESCRIPTION: ClassVar[Optional[DeviceDescription]] = None
 
-    #: The SunSpec devices this controller type drives; device discovery ``sunspec:modbus``
+    #: The SunSpec devices this controller type drives; device discovery ``modbus:tcp``
     #: proposes it for them. Empty: the type is not proposed by SunSpec.
     SUNSPEC_MATCHES: ClassVar[tuple[SunSpecMatch, ...]] = ()
 

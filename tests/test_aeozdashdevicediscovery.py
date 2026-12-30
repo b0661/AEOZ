@@ -319,7 +319,7 @@ RUNNING_JOB: dict[str, Any] = {
     "methods": [
         {"method_id": "sma:speedwire", "status": "done", "found": 1, "notes": ["A note."]},
         {
-            "method_id": "sunspec:modbus",
+            "method_id": "modbus:tcp",
             "status": "running",
             "phase": "address scan",
             "done": 17,

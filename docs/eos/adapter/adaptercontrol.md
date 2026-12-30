@@ -70,7 +70,7 @@ restart of the AEOZ application ends a running search; what it found stays in th
 Docker container with a bridge network, multicast does not reach the devices: use the host
 network, or name the device addresses under `hosts` in the search form.
 
-`sunspec:modbus` finds devices of many vendors that speak SunSpec over Modbus TCP: inverters,
+`modbus:tcp` finds devices of many vendors that speak SunSpec over Modbus TCP: inverters,
 batteries and meters. It scans the /24 network of the interface, or the `networks` you give (at
 most 1024 addresses), for hosts that accept a connection on the Modbus ports (`ports`, 502 and
 1502), at most 32 at a time, and asks each such host for the SunSpec marker on the unit ids
@@ -109,7 +109,7 @@ running AEOZ application:
 
 ```bash
 uv run python -m aeoz.adapter.controllers.sma.smaspeedwirediscovery --help
-uv run python -m aeoz.adapter.controllers.sunspec.sunspecdiscovery --help
+uv run python -m aeoz.adapter.controllers.modbus.modbusdiscovery --help
 ```
 
 ## Controller types

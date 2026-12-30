@@ -102,7 +102,7 @@ readings, the SMA Sunny Tripower Smart Energy (`sma/smastpe.py`) controls a batt
    answers, and follow DC9. A device that speaks SunSpec needs no vendor code in a method:
    declare `SUNSPEC_MATCHES` on the controller class (`SunSpecMatch` in `controlabc.py`:
    manufacturer `Mn`, a regular expression on the model `Md`, the offset of `unit_id` from the
-   SunSpec unit), and `sunspec:modbus` proposes the type. A device that no method can find is
+   SunSpec unit), and `modbus:tcp` proposes the type. A device that no method can find is
    added by hand; its device page says so under "Find the device".
 8. **Write the device page.** Every controller type has a page in `docs/eos/adapter/control/`,
    named after the controller module, e.g. `smastpe.md`, built from the template below. Its

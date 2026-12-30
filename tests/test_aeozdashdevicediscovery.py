@@ -271,6 +271,8 @@ class TestDeviceDiscoveryCard:
         also = page.select_one("details[data-host='192.0.2.8']")
         assert also is not None and "Also seen here: SMA Sunny Tripower 10.0 SE" in also.text
         assert summary(page.select("#discovery-reports details")[-1]) == "No address"
+        ids = [i["id"] for i in page.select("[id^=discovery-found-]")]
+        assert len(ids) == len(set(ids))  # each device's inputs have ids of their own
 
     def test_posted_hosts_are_shown_one_per_line(self) -> None:
         posted = {f"{HINT}hosts": "192.0.2.6\n192.0.2.7"}  # as the form posts them, unchecked
@@ -296,15 +298,20 @@ INVERTER = {
     "product": "Sunny Tripower 10.0 SE",
     "serial": "3015000000",
     "facts": {"other_addresses": "192.0.2.8"},
-    "proposals": [],
+    "proposals": [{"controller_type": "sma:energy-meter", "settings": {"serial": 1}}],
 }
 NETWORK_REPORTS: list[dict[str, Any]] = [
     {
         "method_id": "modbus:tcp",
         "time": "2026-12-28T10:00:00+00:00",
         "devices": [
+            {
+                "vendor": "Ebyte",
+                "product": "NA111-A",
+                "address": "192.0.2.10:80",
+                "proposals": [{"controller_type": "ebyte:na111-a", "settings": {}}],
+            },
             {"vendor": "Modbus device", "proposals": []},  # without an address
-            {"vendor": "Ebyte", "product": "NA111-A", "address": "192.0.2.10:80"},
             {
                 "vendor": "SMA",
                 "product": "STP10.0-3SE-40",

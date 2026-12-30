@@ -44,12 +44,22 @@ HTMX_STATE_ELEMENTS = [
 HTMX_INCLUDE = ", ".join(HTMX_STATE_ELEMENTS)
 
 
+JSON_PLAIN_TEXT_MAX = 80
+
+
+def json_is_plain(data: object) -> bool:
+    """Return whether a JSON value can skip syntax highlighting."""
+    if isinstance(data, str):
+        return len(data) <= JSON_PLAIN_TEXT_MAX
+    return not isinstance(data, (dict, list, tuple)) or not data
+
+
 def JsonView(data: Any) -> Pre:
     """Render structured data as formatted JSON inside a styled <pre> block.
 
     The data is serialized to JSON using indentation for readability and
     UTF-8 characters are preserved. The JSON is wrapped in a <code> element
-    with a JSON language class to support syntax highlighting, and then
+    with syntax highlighting for structured values and long text, and then
     placed inside a <pre> container with MonsterUI-compatible styling.
 
     The JSON output is height-constrained and scrollable to safely display
@@ -64,7 +74,7 @@ def JsonView(data: Any) -> Pre:
     """
     code_str = json.dumps(data, indent=2, ensure_ascii=False)
     return Pre(
-        Code(code_str, cls="language-json"),
+        Code(code_str, cls="nohighlight" if json_is_plain(data) else "language-json"),
         cls="rounded-lg bg-muted p-3 max-h-[30vh] overflow-y-auto overflow-x-hidden whitespace-pre-wrap",
     )
 

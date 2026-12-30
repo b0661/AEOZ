@@ -478,6 +478,40 @@ class TestAEOZdashInBrowser:
         page.unroute_all(behavior="ignoreErrors")
         assert dash.errors == []
 
+    def test_wizard_copy_button_uses_the_selected_language(self, dash: DashPage) -> None:
+        """The wizard localizes copy buttons added after a step changes."""
+        page = dash.page
+        page.select_option(".aeozdash-language-form select", "de")
+        page.click(".aeozdash-language-form button")
+        page.wait_for_selector("html[lang=de]")
+        assert dash.open_page("/aeozdash/wizard") == 200
+        page.click("#wizard-step-homeassistant")
+        page.wait_for_selector("#wizard .hljs-copy-button:text-is('Kopieren')")
+        assert dash.errors == []
+
+    def test_config_highlights_a_value_when_its_section_opens(self, dash: DashPage) -> None:
+        """A closed section costs no highlighting. An open one highlights what it shows."""
+        assert dash.open_page("/aeozdash/configuration") == 200
+        # The section of the last change comes back open
+        closed = "#config-sections > details:not([open])"
+        assert dash.page.locator(f"{closed} code[data-highlighted]").count() == 0
+        # A device added by the wizard can put the first card inside more sections.
+        # Open its ancestors but leave the card itself closed, with its summary visible.
+        summary = dash.page.locator(
+            f"{closed} summary:has(code.language-json)"
+        ).first.element_handle()
+        summary.evaluate(
+            """summary => {
+                let section = summary.closest('details').parentElement.closest('details');
+                while (section) {
+                    section.open = true;
+                    section = section.parentElement.closest('details');
+                }
+            }"""
+        )
+        summary.wait_for_selector(".hljs-copy-button", state="attached")
+        assert dash.page.locator(f"{closed} code[data-highlighted]").count() == 0
+
     def test_config_search_keeps_the_focus(self, dash: DashPage) -> None:
         """A person types a search in parts. The focus stays, and **Back** brings a part back.
 

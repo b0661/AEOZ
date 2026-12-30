@@ -29,8 +29,34 @@ from aeoz.applications.aeozdash.components.widgets import (
     STATUS_TONES,
     Error,
     Info,
+    JsonView,
     Success,
 )
+
+
+class TestJsonView:
+    """Highlighting of values displayed as JSON."""
+
+    @pytest.mark.parametrize(
+        ("data", "highlighted"),
+        [
+            (None, False),
+            (0.5, False),
+            ("x" * 80, False),
+            ("x" * 81, True),
+            ([], False),
+            ([0], True),
+            ({"a": None}, True),
+        ],
+    )
+    def test_only_structured_data_and_long_text_is_highlighted(
+        self, data: object, highlighted: bool
+    ) -> None:
+        """Hundreds of simple values on the Config page must not cost highlighting time."""
+        code = BeautifulSoup(to_xml(JsonView(data)), "html.parser").select_one("pre code")
+        assert code is not None
+        assert code["class"] == (["language-json"] if highlighted else ["nohighlight"])
+        assert json.loads(code.text) == data
 
 
 class TestConfigUpdateValueForm:

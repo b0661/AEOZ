@@ -9,6 +9,7 @@ import psutil
 import uvicorn
 from loguru import logger
 from starlette.middleware import Middleware
+from starlette.middleware.gzip import GZipMiddleware
 from starlette.requests import Request
 from starlette.responses import (
     FileResponse,
@@ -27,7 +28,11 @@ from aeoz.applications.aeozdash.components.html import (
 from aeoz.applications.aeozdash.components.page import DashboardPageLoader, Page
 
 # helpers
-from aeoz.applications.aeozdash.components.plot import BokehJS
+from aeoz.applications.aeozdash.components.plot import (
+    BOKEHJS_FILENAME,
+    BOKEHJS_FILEPATH,
+    BokehJS,
+)
 from aeoz.applications.aeozdash.components.theme import aeozdash_headers
 from aeoz.applications.aeozdash.context import (
     ColorModeMiddleware,
@@ -237,7 +242,7 @@ if not favicon_filepath.exists():
 
 # Add Bokeh headers and the AEOZdash theme with the vendored, inlined frontend libraries
 hdrs = (
-    *BokehJS,
+    BokehJS(),
     *aeozdash_headers(),
     # Keep the scroll position when a control on the page replaces the page content.
     # Without this the content is shorter for a moment (plots not yet rendered,
@@ -285,6 +290,7 @@ app: FastHTML = FastHTML(
         Middleware(IngressMiddleware),
         Middleware(LanguageMiddleware),
         Middleware(ColorModeMiddleware),
+        Middleware(GZipMiddleware, minimum_size=1000, compresslevel=4),
     ],
     secret_key=os.getenv("AEOZ_SERVER__AEOZDASH_SESSKEY"),  # Signing key for sessions
 )
@@ -483,6 +489,12 @@ def get_aeozdash_assets(request: Request, filepath: str):  # type: ignore
         404: If the file does not exist.
         403: If the file path is forbidden (directory traversal attempt).
     """
+    if filepath == BOKEHJS_FILENAME:
+        return FileResponse(
+            path=BOKEHJS_FILEPATH,
+            media_type="text/javascript",
+            headers={"Cache-Control": "public, max-age=31536000, immutable"},
+        )
     try:
         asset_filepath = safe_asset_path(filepath)
     except ValueError:

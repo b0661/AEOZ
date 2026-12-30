@@ -522,7 +522,18 @@ AEOZDASH_HIGHLIGHT_SCRIPT = Script(
     new MutationObserver(updateHighlightStyle)
       .observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     updateHighlightStyle();
-    htmx.onLoad(hljs.highlightAll);
+    // A summary remains visible even when its own section is closed.
+    function highlightShown() {
+      for (const block of document.querySelectorAll('pre code:not(.nohighlight):not([data-highlighted])')) {
+        let section = block.closest('details:not([open])');
+        while (section && section.querySelector(':scope > summary')?.contains(block)) {
+          section = section.parentElement?.closest('details:not([open])');
+        }
+        if (!section) hljs.highlightElement(block);
+      }
+    }
+    htmx.onLoad(highlightShown);
+    document.addEventListener('toggle', highlightShown, true);
     """
     ),
     type="module",

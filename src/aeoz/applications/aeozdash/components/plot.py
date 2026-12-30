@@ -17,8 +17,10 @@ The Bokeh models the pages need are re-exported here; add one when a page needs 
 # Plot embedding taken from https://github.com/koaning/fh-altair
 # MIT license
 from enum import IntEnum
+from pathlib import Path
 from typing import Callable, Literal, Optional, Union, cast
 
+from bokeh import __version__ as bokeh_version
 from bokeh.core.properties import value as bokeh_value
 from bokeh.embed import components
 from bokeh.layouts import column
@@ -45,13 +47,15 @@ from bokeh.palettes import Viridis256
 
 # Bokeh's figure class, for annotations: ``Figure``; the typed constructor below keeps its usual name
 from bokeh.plotting import figure as Figure
-from bokeh.resources import INLINE
+from bokeh.settings import settings as bokeh_settings
 
-from aeoz.applications.aeozdash.components.html import FT, H4, Card, Div, NotStr
+from aeoz.applications.aeozdash.components.html import FT, H4, Card, Div, NotStr, Script
 from aeoz.applications.aeozdash.components.theme import AEOZDASH_PALETTE, hsl_to_hex
-from aeoz.applications.aeozdash.context import dark_mode
+from aeoz.applications.aeozdash.context import dark_mode, request_url_for
 
 __all__ = [
+    "BOKEHJS_FILENAME",
+    "BOKEHJS_FILEPATH",
     "BokehJS",
     "ChartColorRole",
     "ChartColors",
@@ -87,8 +91,17 @@ __all__ = [
 # constructor signature only lists model properties. Preserve the typed result.
 figure = cast(Callable[..., Figure], Figure)
 
-# Javascript for bokeh - to be included by the page
-BokehJS = [NotStr(INLINE.render_css()), NotStr(INLINE.render_js())]
+# The version in the URL invalidates the browser cache when Bokeh changes.
+BOKEHJS_FILENAME = f"bokeh-{bokeh_version}.min.js"
+BOKEHJS_FILEPATH = Path(bokeh_settings.bokehjs_path()) / "js" / "bokeh.min.js"
+
+
+class BokehJS:
+    """Load the local Bokeh core bundle under the current request's ingress path."""
+
+    def __ft__(self) -> FT:
+        """Render the script after the request prefix is known."""
+        return Script(src=request_url_for(f"assets/{BOKEHJS_FILENAME}"))
 
 
 class PlotColors:

@@ -456,6 +456,8 @@ class LanguageMiddleware(BaseHTTPMiddleware):
         )
         with using_display_language(language):
             response = await call_next(request)
+        if "immutable" in response.headers.get("cache-control", ""):
+            return response
         response.headers["Content-Language"] = language
         response.headers.add_vary_header("Accept-Language")
         response.headers.add_vary_header("Cookie")

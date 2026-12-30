@@ -141,6 +141,8 @@ class ColorModeMiddleware(BaseHTTPMiddleware):
         """
         with using_color_mode(request.cookies.get(COLOR_MODE_COOKIE) == "dark"):
             response = await call_next(request)
+        if "immutable" in response.headers.get("cache-control", ""):
+            return response
         response.headers.add_vary_header("Cookie")
         return response
 

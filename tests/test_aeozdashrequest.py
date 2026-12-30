@@ -51,6 +51,51 @@ def client(dash: Any) -> TestClient:
     return TestClient(dash.app)
 
 
+class TestCompression:
+    """Response compression and caching of the chart library."""
+
+    def test_only_large_answers_are_compressed(self, client: TestClient) -> None:
+        """Compression makes a small answer larger, so it is sent as it is."""
+        small = client.get("/aeozdash/health")
+        assert "content-encoding" not in small.headers
+        assert small.headers["content-length"] == str(len(small.content))
+        assert client.get("/aeozdash/about").headers["content-encoding"] == "gzip"
+
+    @pytest.mark.parametrize("ingress", ["", INGRESS])
+    def test_bokehjs_is_a_file_that_browsers_keep(self, client: TestClient, ingress: str) -> None:
+        """The page links BokehJS instead of containing it, also below the Ingress path."""
+        page = client.get("/", headers={"X-Ingress-Path": ingress} if ingress else {})
+        assert f'action="{ingress}/aeozdash/language"' in page.text
+        assert page.headers["content-encoding"] == "gzip"
+        scripts = BeautifulSoup(page.text, "html.parser").select('script[src*="bokeh"]')
+        assert len(scripts) == 1
+        url = str(scripts[0]["src"])
+        assert url.startswith(f"{ingress}/aeozdash/assets/")
+        response = client.get(url.removeprefix(ingress))
+        # AEOZdash inlines its other vendored libraries (about 1.4 MB).
+        assert len(page.content) < 1_600_000
+        assert response.content not in page.content
+        assert response.status_code == 200
+        assert "immutable" in response.headers["cache-control"]
+        assert client.get("/aeozdash/assets/bokeh-0.0.0.min.js").status_code == 404
+
+    def test_bokehjs_does_not_depend_on_the_cookies_or_the_language(
+        self, client: TestClient
+    ) -> None:
+        """A browser loads a kept file again when a request header in ``Vary`` changes.
+
+        Home Assistant sets a new cookie for each session, and the language is a cookie, too.
+        """
+        page = BeautifulSoup(client.get("/").text, "html.parser")
+        script = page.select_one('script[src*="bokeh"]')
+        assert script is not None
+        response = client.get(str(script["src"]))
+        assert response.status_code == 200
+        assert response.headers["vary"] == "Accept-Encoding"
+        assert "content-language" not in response.headers
+        assert "Cookie" in client.get("/aeozdash/health").headers["vary"]
+
+
 class TestIngress:
     def test_path_is_kept_per_request(
         self, dash: Any, client: TestClient, monkeypatch: pytest.MonkeyPatch

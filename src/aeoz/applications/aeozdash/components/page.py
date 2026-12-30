@@ -224,9 +224,7 @@ def LanguageSelect() -> Form:
         ),
         HiddenInput(name="page", value="", data_aeozdash_language_page=True),
         Button(tr("Apply"), type="submit", cls=ButtonT.default),
-        # Relative to the dashboard shell at the root, like the other links of the page, so it
-        # also resolves behind an ingress proxy.
-        action="aeozdash/language",
+        action=request_url_for("language"),
         method="post",
         cls="aeozdash-language-form",
     )

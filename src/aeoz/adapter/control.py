@@ -72,7 +72,7 @@ def controller_settings_classes() -> dict[str, type[ControllerBaseSettings]]:
 # Device discovery methods (ADR 0030), one per protocol.
 DISCOVERY_METHODS: tuple[type[DiscoveryMethod], ...] = (
     SmaSpeedwireDiscovery,
-    # Vendor-free: proposes the controller types that declare SUNSPEC_MATCHES.
+    # Vendor-free: proposes the controller types that declare SUNSPEC_MATCHES or MODBUS_PROBES.
     ModbusTcpDiscovery,
 )
 

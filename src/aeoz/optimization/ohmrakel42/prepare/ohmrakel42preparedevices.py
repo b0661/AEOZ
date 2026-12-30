@@ -1208,7 +1208,8 @@ class DeviceResolver(ConfigMixin, MeasurementMixin):
                 _report(
                     "ERROR",
                     f"devices.inverters.{device.device_id}",
-                    f"Battery {battery_id} has more than one inverter.",
+                    f"Battery {battery_id} has more than one inverter. "
+                    'See "Several inverters at one battery" in the documentation.',
                     parameter="battery_id",
                     consequence=f"{attached[battery_id]} keeps it, {device.device_id} runs "
                     "without battery.",

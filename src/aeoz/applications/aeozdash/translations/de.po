@@ -4109,8 +4109,8 @@ msgstr ""
 
 #: aeoz/config/readiness.py
 #, python-brace-format
-msgid "{battery_id} has more than one inverter ({inverters})."
-msgstr "{battery_id} ist mehreren Wechselrichtern zugeordnet ({inverters})."
+msgid "{battery_id} has more than one inverter ({inverters}). See \"Several inverters at one battery\" in the documentation."
+msgstr "{battery_id} ist mehreren Wechselrichtern zugeordnet ({inverters}). Siehe \"Several inverters at one battery\" in der Dokumentation."
 
 #: aeoz/config/readiness.py
 #, python-brace-format

@@ -261,6 +261,7 @@ class TestWizardStatus:
 
     def test_values_are_not_translated(self, config):
         devices = {**config["devices"], "batteries": {"Plan": {}}}
+        devices["inverters"] = {key: {"battery_id": "Plan"} for key in ("inv1", "inv2")}
         readiness = config_readiness(
             {**config, "devices": devices, "adapter": {**config["adapter"], "provider": []}},
             default_location=DEFAULT_LOCATION,
@@ -268,6 +269,10 @@ class TestWizardStatus:
         )
         with using_display_language("de"):
             (todo,) = step_todo(WIZARD_STEPS.step("measurements"), readiness)
+            assert (
+                "Plan ist mehreren Wechselrichtern zugeordnet (inv1, inv2). "
+                'Siehe "Several inverters at one battery" in der Dokumentation.'
+            ) in step_todo(WIZARD_STEPS.step("devices"), readiness)
         assert "Ladezustand von Plan bekannt" in todo
 
     def test_step_without_check_has_nothing_to_do(self):

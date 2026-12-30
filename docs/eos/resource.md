@@ -331,6 +331,8 @@ For symmetric (or unknown) power distribution:
 }
 ```
 
+(using-one-known-efficiency)=
+
 ## Using one known efficiency
 
 The packaged `generic-lfp`, `generic-ev` and `generic-hybrid` profiles set

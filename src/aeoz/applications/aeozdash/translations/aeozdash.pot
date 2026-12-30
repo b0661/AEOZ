@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2026-12-30 08:15+0000\n"
-"PO-Revision-Date: 2026-12-30 08:15+0000\n"
+"POT-Creation-Date: 2026-12-30 20:35+0000\n"
+"PO-Revision-Date: 2026-12-30 20:35+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
@@ -3526,7 +3526,9 @@ msgstr ""
 
 #: aeoz/config/readiness.py
 #, python-brace-format
-msgid "{battery_id} has more than one inverter ({inverters})."
+msgid ""
+"{battery_id} has more than one inverter ({inverters}). See \"Several inverters at one battery\" "
+"in the documentation."
 msgstr ""
 
 #: aeoz/config/readiness.py

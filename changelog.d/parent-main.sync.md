@@ -1,5 +1,6 @@
-Synced Akkudoktor-EOS/EOS `main` to `6744ad8887ce92e18e00606cefe2b74b4b610275` from `18ebeab136c0526bfbaade42d304845eae73eb80`
-([#132](https://github.com/b0661/AEOZ/issues/132), [#135](https://github.com/b0661/AEOZ/issues/135)).
+Synced Akkudoktor-EOS/EOS `main` to `d07c4cd01a5213ba1f53d3fa20d8dd3a00560365` from `18ebeab136c0526bfbaade42d304845eae73eb80`
+([#132](https://github.com/b0661/AEOZ/issues/132), [#135](https://github.com/b0661/AEOZ/issues/135),
+[#162](https://github.com/b0661/AEOZ/issues/162)).
 The changes of the parent's EOS server and EOSdash go to the AEOZ application and AEOZdash, those of
 the parent's planner to OHMRAKEL42. `validity_seconds()` of the forecast reading moves to
 `aeoz.prediction.predictionabc`.

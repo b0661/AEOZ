@@ -12,6 +12,9 @@
 #   - Requires every published port to bind to 127.0.0.1 (loopback on the host).
 #   - Optional rebuild (AI_SANDBOX_REBUILD=1); cached image otherwise.
 #   - Optional publishing of the compose ports (AI_SANDBOX_PORTS=1).
+#   - Gives the sandbox 3/4 of the CPUs and half of the memory of the docker
+#     engine (the VM of Docker Desktop), at least 2 CPUs and 4 GiB
+#     (AI_SANDBOX_CPUS, e.g. 4, and AI_SANDBOX_MEMORY, e.g. 10g, set them by hand).
 #   - Passes the git identity of the host to the sandbox: GIT_USER_NAME and
 #     GIT_USER_EMAIL if set, else git config user.name and user.email.
 #   - Windows: UID/GID bind-mount mapping does not apply, HOST_UID/HOST_GID
@@ -193,6 +196,46 @@ if ($env:AI_SANDBOX_SKILLS_RW -eq '1') {
 }
 
 # ---------------------------------------------------------------------------
+# 6a. CPUs and memory of the sandbox: 3/4 of the CPUs and half of the memory of
+#     the docker engine (the VM of Docker Desktop), at least 2 CPUs and 4 GiB
+#     but not more than the engine has, unless AI_SANDBOX_CPUS or
+#     AI_SANDBOX_MEMORY (a docker size, e.g. 10g) is given. compose.yaml uses
+#     them for cpus, mem_limit and memswap_limit.
+# ---------------------------------------------------------------------------
+$PrevSandboxCpus = $env:AI_SANDBOX_CPUS
+$PrevSandboxMemory = $env:AI_SANDBOX_MEMORY
+$engine = ''
+$PrevErrorAction = $ErrorActionPreference
+try {
+    $ErrorActionPreference = "Continue"
+    $engine = "$(& docker info --format '{{.NCPU}} {{.MemTotal}}' 2>$null)"
+} finally {
+    $ErrorActionPreference = $PrevErrorAction
+}
+$engineCpus = [long]0
+$engineBytes = [long]0
+if ($engine -match '^\s*(\d+)\s+(\d+)\s*$') {
+    $engineCpus = [long]$Matches[1]
+    $engineBytes = [long]$Matches[2]
+}
+if (-not $env:AI_SANDBOX_CPUS) {
+    $cpus = [long]4
+    if ($engineCpus -gt 0) {
+        $cpus = [math]::Min([math]::Max([long]2, [long][math]::Floor($engineCpus * 3 / 4)), $engineCpus)
+    }
+    $env:AI_SANDBOX_CPUS = "$cpus"
+}
+if (-not $env:AI_SANDBOX_MEMORY) {
+    $env:AI_SANDBOX_MEMORY = '10g'
+    if ($engineBytes -gt 0) {
+        $engineMib = [long][math]::Floor($engineBytes / 1MB)
+        $mib = [math]::Min([math]::Max([long]4096, [long][math]::Floor($engineMib / 2)), $engineMib)
+        $env:AI_SANDBOX_MEMORY = "${mib}m"
+    }
+}
+Write-Host "==> Sandbox: $($env:AI_SANDBOX_CPUS) CPUs, $($env:AI_SANDBOX_MEMORY) memory (set AI_SANDBOX_CPUS, AI_SANDBOX_MEMORY to change)"
+
+# ---------------------------------------------------------------------------
 # 6b. Git identity of the host for the commits in the sandbox: GIT_USER_NAME and
 #     GIT_USER_EMAIL if set, else `git config` of the repository on the host.
 #     compose.yaml passes them on, entrypoint.sh writes them to ~/.gitconfig.
@@ -239,6 +282,8 @@ try {
 } finally {
     $ErrorActionPreference = $PrevErrorAction
     $env:AI_SANDBOX_SKILLS_MODE = $PrevSkillsMode
+    $env:AI_SANDBOX_CPUS = $PrevSandboxCpus
+    $env:AI_SANDBOX_MEMORY = $PrevSandboxMemory
     $env:GIT_USER_NAME = $PrevGitUserName
     $env:GIT_USER_EMAIL = $PrevGitUserEmail
 }

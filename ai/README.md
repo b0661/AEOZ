@@ -39,6 +39,9 @@ Options (environment variables):
   Start the servers with `--host 0.0.0.0` inside the container to make them reachable.
 - `AI_SANDBOX_SKILLS_RW=1` – make `ai/skills` writable in the sandbox, so the agent can update the
   skills. The rest of `ai/` stays read-only.
+- `AI_SANDBOX_CPUS=<n>`, `AI_SANDBOX_MEMORY=<size>` (e.g. `4`, `10g`) – the CPUs and memory of the
+  sandbox. By default 3/4 of the CPUs and half of the memory of the docker engine (the host on Linux,
+  the VM of Docker Desktop on macOS and Windows), at least 2 CPUs and 4 GiB.
 
 A command after `--` runs instead of the shell, e.g. `./ai/run.sh -- claude`. In PowerShell the
 `--` is optional: `.\ai\run.ps1 claude`. On Windows prefer PowerShell 7; `run.bat` cannot pass

@@ -13,7 +13,10 @@ hooks would run, in order, and commits only when all of them pass:
 3. check the message with ``cz check``, that it carries an ``Assisted-by:`` trailer and that
    a body whose first word is ``Additional`` starts with one of the headings of the
    ``commit-messages`` skill, as written there;
-4. ``git -c core.hooksPath=/dev/null commit -F <message> [--amend]``.
+4. ``git -c core.hooksPath=/dev/null commit -F <message> [--amend]``;
+5. show what the changelog check of CI says about the branch since ``main``
+   (``check_changelog_fragment.py --git-base main``): a missing fragment, or one not named after
+   the branch. It only warns, like in CI; the commit stays.
 
 Before step 1 the script checks that the message file exists and that git knows the author and
 committer (``user.name`` and ``user.email``, or ``GIT_AUTHOR_*`` and ``GIT_COMMITTER_*``). The
@@ -43,6 +46,9 @@ BODY_HEADINGS = ("Additional changes", "Additional fixes", "Additional improveme
 
 # Commands whose output the script reads instead of showing.
 QUERIES = (["git", "diff"], ["git", "diff-tree"], ["git", "var"])
+
+# The base branch for the changelog check after the commit, like the pull requests.
+CHANGELOG_BASE = "main"
 
 
 def run_command(command: Sequence[str]) -> subprocess.CompletedProcess[str]:
@@ -144,6 +150,16 @@ def check_message(run: Runner, message_file: Path) -> list[str]:
     return problems
 
 
+def show_changelog_check(run: Runner) -> None:
+    """Show what the changelog check of CI says about the branch since ``CHANGELOG_BASE``.
+
+    Args:
+        run: Runs a command and returns its result.
+    """
+    check = Path(__file__).with_name("check_changelog_fragment.py")
+    run([sys.executable, str(check), "--git-base", CHANGELOG_BASE])
+
+
 def body_heading_problem(text: str) -> str | None:
     """Check the heading of a body that starts with ``Additional``.
 
@@ -201,7 +217,10 @@ def agent_commit(
     commit = ["git", "-c", "core.hooksPath=/dev/null", "commit", "-q", "-F", str(message_file)]
     if amend:
         commit.append("--amend")
-    return 0 if run(commit).returncode == 0 else 1
+    if run(commit).returncode != 0:
+        return 1
+    show_changelog_check(run)
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:

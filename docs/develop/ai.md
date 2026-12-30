@@ -558,7 +558,8 @@ interpreter, and pre-commit's stash of unstaged changes fails on the read-only `
 Agents commit with `scripts/agent_commit.py`, which stages only the given paths, runs the
 pre-commit hooks on the staged files (with `--amend` also on those of `HEAD`), checks the message
 with Commitizen and for the `Assisted-by:` trailer, and commits without the hooks only when all
-checks pass.
+checks pass. After the commit it shows what the changelog check of CI says about the branch: a
+missing changelog fragment, or one not named after the branch.
 
 (ai-sandbox-servers)=
 

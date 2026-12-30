@@ -25,8 +25,10 @@ class FakeRunner:
         hook_codes: Sequence[int] = (0,),
         cz_code: int = 0,
         ident_code: int = 0,
+        changelog_code: int = 0,
     ) -> None:
         self.ident_code = ident_code
+        self.changelog_code = changelog_code
         self.staged = list(staged)
         self.head_files = list(head_files)
         self.hook_codes = list(hook_codes)
@@ -44,6 +46,8 @@ class FakeRunner:
             stdout = "\n".join(self.head_files)
         elif command[:2] == ["git", "var"]:
             code = self.ident_code
+        elif command[1].endswith("check_changelog_fragment.py"):
+            code = self.changelog_code
         elif command[1:3] == ["-m", "pre_commit"]:
             code = self.hook_codes.pop(0)
         elif command[1:3] == ["-m", "commitizen"]:
@@ -92,7 +96,7 @@ class TestAgentCommit:
         assert run.ran(sys.executable, "-m", "pre_commit") == [
             [sys.executable, "-m", "pre_commit", "run", "--files", "a.py"]
         ]
-        assert run.commands[-1] == [
+        assert run.commands[-2] == [
             "git",
             "-c",
             "core.hooksPath=/dev/null",
@@ -145,6 +149,16 @@ class TestAgentCommit:
         assert run.committed != bool(problem)
         assert problem in capsys.readouterr().err
 
+    @pytest.mark.parametrize("changelog_code", [0, 1], ids=["check-runs", "check-fails"])
+    def test_changelog_check_after_the_commit(self, workdir: Path, changelog_code: int) -> None:
+        """The changelog check of CI runs after the commit; it only warns, the commit stays."""
+        run = FakeRunner(changelog_code=changelog_code)
+        assert agent_commit_script.agent_commit(message(workdir), ["a.py"], run=run) == 0
+        *_, commit, check = run.commands
+        assert commit[:4] == ["git", "-c", "core.hooksPath=/dev/null", "commit"]
+        assert check[1].endswith("check_changelog_fragment.py")
+        assert check[2:] == ["--git-base", "main"]
+
     @pytest.mark.parametrize(
         ("ident_code", "message_name", "problem"),
         [(128, "msg.txt", "git does not know the author"), (0, "gone.txt", "does not exist")],
@@ -177,7 +191,7 @@ class TestAgentCommit:
         assert run.ran(sys.executable, "-m", "pre_commit") == [
             [sys.executable, "-m", "pre_commit", "run", "--files", "b.py"]
         ]
-        assert run.commands[-1][-1] == "--amend"
+        assert run.commands[-2][-1] == "--amend"
 
     def test_main_parses_the_command_line(
         self, workdir: Path, monkeypatch: pytest.MonkeyPatch

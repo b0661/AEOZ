@@ -210,4 +210,5 @@ as shown above.)
 □ Commit with `uv run --frozen python scripts/agent_commit.py -F <message file> [--amend] <path> ...`:
   it stages only the given paths, runs the pre-commit hooks and `cz check`, checks the
   `Assisted-by:` trailer and that a body whose first word is `Additional` starts with one of the
-  headings above, exactly as written, and commits only when every check passes.
+  headings above, exactly as written, and commits only when every check passes. Then it shows
+  what the changelog check of CI says about a missing or misnamed fragment; it only warns.

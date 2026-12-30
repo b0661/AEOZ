@@ -79,7 +79,8 @@ Each step is done when its result exists and the hard rules it touches hold.
    `DEVICE_SECTIONS`. Test it with recorded answers (DC9). A device that speaks SunSpec is found
    by `modbus:tcp` without vendor code: declare `SUNSPEC_MATCHES` on the controller class
    (`SunSpecMatch`: manufacturer `Mn`, a pattern on the model `Md`, the offset of `unit_id`).
-   A Modbus device without SunSpec declares `MODBUS_PROBES` (`ModbusProbe`, ADR 0030).
+   A Modbus device without SunSpec declares `MODBUS_PROBES` (`ModbusProbe`), a device known by
+   the web interface of its host `HTTP_PROBES` (`HttpProbe`, ADR 0030).
    A device that no method can find is added by hand, and its device page says so under "Find
    the device".
 8. **Device page** `docs/eos/adapter/control/<vendor><device>.md`, named after the controller
@@ -163,7 +164,7 @@ Home Assistant structure. From a GPL source take facts only (registers, packet l
   a discovery job (ADR 0031): it estimates its duration (`estimate_s`), returns within it and soon
   after `run.cancelled` (a cancel or the job limit of 1 h), reports a device that takes long to
   find at once (`run.found`), and, cancelled, no device it identified only in part. A probe of a
-  controller type (`MODBUS_PROBES`) reads registers that identify the
+  controller type (`MODBUS_PROBES`, `HTTP_PROBES`) reads registers or a page that identify the
   device, not only measurements, is tested with answers recorded read-only from the real device,
   and keeps only the fields it returns (an allowlist): nothing else of an answer is stored or
   logged.

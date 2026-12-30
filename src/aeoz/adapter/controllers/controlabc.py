@@ -499,6 +499,70 @@ class ModbusProbe:
             raise ValueError(f"A Modbus probe makes 1 to {MAX_PROBE_READS} reads.")
 
 
+#: A web probe reads at most this many bytes of the answer.
+MAX_HTTP_PROBE_BYTES = 65536
+
+
+@dataclass(frozen=True)
+class HttpAnswer:
+    """The answer to the GET of a web probe, as its ``identify`` sees it.
+
+    Attributes:
+        status: HTTP status; a redirect is not followed.
+        headers: Response headers, names in lower case.
+        title: Text of the HTML ``<title>``, stripped; None if there is none.
+        text: The body, at most ``MAX_HTTP_PROBE_BYTES``, decoded leniently.
+    """
+
+    status: int
+    headers: Mapping[str, str]
+    title: Optional[str]
+    text: str
+
+
+@dataclass(frozen=True)
+class HttpProbe:
+    """How a controller type recognises its device by the web interface of a Modbus host.
+
+    Device discovery ``modbus:tcp`` sends one GET of ``path`` to ``port`` of every host that
+    accepted TCP on a Modbus port, once per host, and never scans for web servers (ADR 0031). It
+    sends no credentials, follows no redirect, reads at most ``MAX_HTTP_PROBE_BYTES`` and asks
+    once more after a dropped connection. Only the ``ProbeIdentity`` that ``identify`` returns is
+    kept: device pages may send secrets under opaque names, so nothing else of the answer is
+    stored or logged (DC9).
+
+    Attributes:
+        port: TCP port of the web interface, e.g. 80.
+        path: Path to GET, e.g. "/"; without host, query or "..".
+        identify: Gets the answer; returns the device, or None if it is not the device of this
+            type. A ``ValueError``, ``LookupError``, ``TypeError``, ``AttributeError`` or
+            ``ArithmeticError`` counts as None.
+        gateway: The device is a Modbus gateway: its bus is scanned for further devices.
+    """
+
+    port: int
+    path: str
+    identify: Callable[[HttpAnswer], Optional[ProbeIdentity]]
+    gateway: bool = False
+    unit_id_offset: ClassVar[Optional[int]] = None  # the controller of a host has no unit id
+
+    def __post_init__(self) -> None:
+        """Refuse a port or path a web probe may not use.
+
+        Raises:
+            ValueError: A port outside 1..65535, or a path that does not start with "/" or
+                names a host, a query or "..".
+        """
+        if not 1 <= self.port <= 65535:
+            raise ValueError(f"Port {self.port} is no TCP port.")
+        if (
+            not self.path.startswith("/")
+            or self.path.startswith("//")
+            or any(part in self.path for part in ("?", "#", "\\", ".."))
+        ):
+            raise ValueError(f"A web probe GETs a plain path, not {self.path!r}.")
+
+
 @dataclass(frozen=True)
 class ControlStatus:
     """Immutable snapshot published by the thread."""
@@ -1032,6 +1096,10 @@ class ControllerBase(ABC, ConfigMixin):
     #: How device discovery ``modbus:tcp`` recognises this type's device on a Modbus unit
     #: without SunSpec; it proposes the type for it. Empty: no Modbus probe.
     MODBUS_PROBES: ClassVar[tuple[ModbusProbe, ...]] = ()
+
+    #: How device discovery ``modbus:tcp`` recognises this type's device by the web interface of
+    #: a Modbus host; it proposes the type for it. Empty: no web probe.
+    HTTP_PROBES: ClassVar[tuple[HttpProbe, ...]] = ()
 
     #: Optional explicit graph layout for ``diagnostic_view()``. When ``None``, graphs are
     #: generated automatically by unit (profiles for vector series, never heatmaps). An empty

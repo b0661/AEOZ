@@ -122,12 +122,22 @@ the probes below.
   host and port the same unique value (e.g. a MAC), are one device. Without them each unit is a
   device of its own (two meters of one type behind a gateway), unless the host also answers the
   absent unit 247 the same way (asked within the unit scan budget only): then the device ignores
-  the unit id and is one device, no gateway. A probe stopped in between (cancel, time) claims
-  nothing.
+  the unit id and is one device, no gateway. A device recognised by its web page is listed at its
+  web port, apart from a gateway entry of its host.
+  A probe or web probe stopped in between (cancel, time) claims nothing.
+- **A controller type may recognise its device by the web interface of its host.**
+  `HTTP_PROBES` (`HttpProbe`): one GET of a declared path on a declared port of a host that
+  accepted TCP on a Modbus port, once per host, without credentials (also none from the
+  environment), without following redirects, the answer capped and asked once more after a
+  dropped connection. There is no scan for web servers: ADR 0031 limits the Modbus scan, and the
+  web probe adds one request per found host. Only the `ProbeIdentity` is kept, never the answer:
+  device pages may send secrets under opaque names (an allowlist, not a name-based redaction).
 - **A probe may identify a Modbus gateway.** Its host is then listed as a gateway, with the
   proposal of its controller, without the two-identity rule, and its bus is scanned like that of
   a gateway named in the hints.
 - **Time:** the estimate gets a probe reserve of 60 s; probes stop at the deadline.
 - **Considered:** a vendor-specific discovery method per device type; rejected, it would scan the
   network again. Declarative matching (fixed values or patterns only); rejected, an ASCII serial
-  or a register that echoes the unit id needs a function.
+  or a register that echoes the unit id needs a function. Redacting the answer by key names;
+  rejected, the Ebyte NA111-A sends its web password under a field named `pass` and its MQTT
+  values under numbered fields.

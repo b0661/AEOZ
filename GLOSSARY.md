@@ -381,6 +381,11 @@ How a controller type recognises its device on a Modbus unit without SunSpec: a 
 reads and a check of values that identify the device (`MODBUS_PROBES`).
 _Avoid_: fingerprint, detector
 
+**Web probe**:
+How a controller type recognises its device by one GET of a fixed path of the web interface of a
+Modbus host, without credentials (`HTTP_PROBES`).
+_Avoid_: HTTP scan, web scan
+
 ## Batteries
 
 **Cell**:

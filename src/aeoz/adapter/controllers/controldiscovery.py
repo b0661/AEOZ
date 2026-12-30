@@ -174,6 +174,11 @@ class DiscoveryRun:
         self.devices: list[FoundDevice] = []
 
     @property
+    def cancel_event(self) -> threading.Event:
+        """The event a cancel sets, e.g. to cut a pause short with ``wait``."""
+        return self._cancel
+
+    @property
     def cancelled(self) -> bool:
         """Whether the method is to stop: it returns what it found so far, without error."""
         return self._cancel.is_set()
@@ -552,7 +557,7 @@ class _CheckingRun(DiscoveryRun):
     """Run of ``run_discovery``: checks each device before it passes it on to the given run."""
 
     def __init__(self, outer: DiscoveryRun, check: Callable[[FoundDevice], FoundDevice]) -> None:
-        super().__init__()
+        super().__init__(outer.cancel_event)  # a pause on cancel_event ends at the outer cancel
         self._outer = outer
         self._check = check
 

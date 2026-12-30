@@ -61,9 +61,10 @@ pytest or mypy go missing).
   tests (pytest-xprocess) keep their processes in the cache; without it the
   run stops with a usage error. To skip the server tests, deselect them with
   `-m "not eos_server"`.
-- Pytest's temporary files go to `TMPDIR`. In the sandbox `/tmp` is a 512 MB
-  tmpfs that a full run fills: point `TMPDIR` to a directory on disk, e.g.
-  `TMPDIR="$HOME/.cache/eos-pytest-tmp"`.
+- Pytest's temporary files go to `TMPDIR`. In the sandbox `/tmp` is a tmpfs in
+  memory that a full run fills. The `make` test targets put them into
+  `$HOME/.cache/eos-pytest-tmp` there (`test-ci` empties it first); a direct
+  `pytest` run needs `TMPDIR="$HOME/.cache/eos-pytest-tmp"` itself.
 - `addopts` in `pyproject.toml` sets `--dist loadgroup`: any `pytest -n ...`
   keeps the server tests (marker `eos_server`) on one worker. Another
   `--dist` mode on the command line lets them collide on their fixed ports.

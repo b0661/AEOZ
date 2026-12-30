@@ -677,7 +677,10 @@ def check_devices(config: ConfigDict) -> list[str]:
         elif len(attached[battery_id]) > 1:
             todo.append(
                 ReadinessMessage(
-                    N_("{battery_id} has more than one inverter ({inverters})."),
+                    N_(
+                        "{battery_id} has more than one inverter ({inverters}). "
+                        'See "Several inverters at one battery" in the documentation.'
+                    ),
                     battery_id=battery_id,
                     inverters=", ".join(attached[battery_id]),
                 )

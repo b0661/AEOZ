@@ -117,7 +117,7 @@ def configuration_fallback(name: str) -> Any:
             "inv4": {"battery_id": "bat1", "profile_adjustment": {"nominal_power_w": 2000}},
         }
         expected = (("bat1", "bat2"), (*all_inverters, "inv4"), appliances)
-        return devices, SOC, expected, "more than one inverter"
+        return devices, SOC, expected, "more than one inverter. See"
     if name == "no_inverter":
         devices["batteries"] = {}
         devices["electric_vehicles"] = {}

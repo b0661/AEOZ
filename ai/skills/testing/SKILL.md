@@ -34,6 +34,9 @@ description: Use when adding or updating pytest tests, fixing bugs, or changing 
   `applications/aeozdash/components/theme.py`). A page with htmx from a CDN tests another htmx version: it
   passed where AEOZdash ignored a handler. The browser tests run in `make test-ci` and in the CI job
   `test-checks`; when they cannot run locally, say so and check that job.
+- Look at a changed AEOZdash component before the review: render it with
+  `uv run --frozen python scripts/aeozdash_screenshot.py <file.py>:<function> <out.png>` (a function
+  that returns the tags; `--dark` for the dark mode) and read the PNG.
 
 ## Size and runtime of the suite
 

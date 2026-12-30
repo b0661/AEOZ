@@ -14,6 +14,7 @@ from aeoz.applications.aeozdash.aeozclient import (
     AeozConfigChanged,
 )
 from aeoz.applications.aeozdash.components import devicediscovery as dd
+from aeoz.applications.aeozdash.components.networktree import NetworkTree, network_tree
 
 METHOD: dict[str, Any] = {
     "method_id": "sma:speedwire",
@@ -120,6 +121,11 @@ def taken(controllers: Optional[set[str]] = None, batteries: Optional[set[str]] 
     }
 
 
+def summary(node: Any) -> str:
+    """Text of the summary line of a tree node."""
+    return " ".join(node.select_one(":scope > summary").get_text(" ").split())
+
+
 def render(card: Any) -> BeautifulSoup:
     return BeautifulSoup(to_xml(card), "html.parser")
 
@@ -188,9 +194,14 @@ class TestDeviceDiscoveryCard:
         assert clear is not None
 
         assert "Configured as meter1." in page.text  # a proposal without config_key: a controller
+        # One tree of the found devices by host, numerically; the meter's host is configured.
+        nodes = page.select("#discovery-reports .aeozdash-tree > details")
+        assert [n["data-host"] for n in nodes] == ["192.0.2.6", "192.0.2.7", "192.0.2.30"]
+        assert [n.has_attr("open") for n in nodes] == [True, True, True]
+        assert ["configured" in summary(n) for n in nodes] == [False, False, True]
         found = page.select("form:has(input[name=proposals])")
-        assert len(found) == 2 and found[0].select_one("button") is None  # all configured
-        inverter = found[1]
+        assert len(found) == 2 and found[1].select_one("button") is None  # all configured
+        inverter = found[0]
         assert [attribute(inverter, f"input[name=device_id_{n}]") for n in range(3)] == [
             "inverter2",  # controllers: inverter1 taken
             "inverter1",  # devices.inverters: none taken
@@ -208,7 +219,7 @@ class TestDeviceDiscoveryCard:
         assert "AEOZ cannot add this device." in page.text
         # Not validated on a real device: the STP SE controller, not the meter.
         assert len(inverter.select(".aeozdash-not-validated")) == 1
-        assert found[0].select_one(".aeozdash-not-validated") is None
+        assert found[1].select_one(".aeozdash-not-validated") is None
 
         manual = page.select("form")[-1]
         assert [o["value"] for o in manual.select("select[name=controller_type] option")] == [
@@ -238,6 +249,29 @@ class TestDeviceDiscoveryCard:
         ids = [i["value"] for i in page.select("input[name=device_id_0]")]
         assert ids == ["meter2", "meter3"]
 
+    def test_tree_of_two_methods(self) -> None:
+        reports = {r["method_id"]: r for r in NETWORK_REPORTS}
+        aeoz = client(discovery_methods=[METHOD, METHOD | {"method_id": "modbus:tcp"}])
+        aeoz.discovery_report.side_effect = reports.get
+        page = render(dd.DeviceDiscoveryCard(aeoz, "/w", taken()))
+
+        # One header per method with its "Clear results", above one tree.
+        clear = page.select("#discovery-reports input[name=discovery_method]")
+        assert [c["value"] for c in clear] == ["sma:speedwire", "modbus:tcp"]
+        gateway = page.select_one("details[data-host='192.0.2.5']")
+        assert gateway is not None and "Modbus gateway, Eastron SDM72D-M" in summary(gateway)
+        bus = gateway.select_one("details:-soup-contains('Bus behind the gateway')")
+        assert bus is not None and bus.has_attr("open") and "Unit 3" in bus.text
+        assert "SDM72D-M" in bus.text
+        inverter = page.select_one("details[data-host='192.0.2.6']")
+        assert inverter is not None
+        assert (
+            "Same device as SMA STP10.0-3SE-40 (modbus:tcp, 192.0.2.6:1502/126)." in inverter.text
+        )
+        also = page.select_one("details[data-host='192.0.2.8']")
+        assert also is not None and "Also seen here: SMA Sunny Tripower 10.0 SE" in also.text
+        assert summary(page.select("#discovery-reports details")[-1]) == "No address"
+
     def test_posted_hosts_are_shown_one_per_line(self) -> None:
         posted = {f"{HINT}hosts": "192.0.2.6\n192.0.2.7"}  # as the form posts them, unchecked
         page = render(
@@ -254,6 +288,100 @@ class TestDeviceDiscoveryCard:
         )
         assert "Device discovery is unavailable" in page.text
         assert page.select_one("select[name=controller_type]") is not None  # adding by hand
+
+
+#: Reports of two methods: a gateway with its bus, a device by its web page, a device both found.
+INVERTER = {
+    "vendor": "SMA",
+    "product": "Sunny Tripower 10.0 SE",
+    "serial": "3015000000",
+    "facts": {"other_addresses": "192.0.2.8"},
+    "proposals": [],
+}
+NETWORK_REPORTS: list[dict[str, Any]] = [
+    {
+        "method_id": "modbus:tcp",
+        "time": "2026-12-28T10:00:00+00:00",
+        "devices": [
+            {"vendor": "Modbus device", "proposals": []},  # without an address
+            {"vendor": "Ebyte", "product": "NA111-A", "address": "192.0.2.10:80"},
+            {
+                "vendor": "SMA",
+                "product": "STP10.0-3SE-40",
+                "serial": "3015000000",
+                "address": "192.0.2.6:1502/126",
+            },
+            {"vendor": "SMA", "product": "Unit 3", "address": "192.0.2.6:502/3"},
+            {
+                "vendor": "Eastron",
+                "product": "SDM72D-M",
+                "address": "192.0.2.5:8887/3",
+                "facts": {"via": "192.0.2.5:8887"},
+            },
+            {"vendor": "Modbus gateway", "address": "192.0.2.5:8887", "facts": {"bus_units": "3"}},
+        ],
+    },
+    {
+        "method_id": "sma:speedwire",
+        "time": "2026-12-28T10:00:00+00:00",
+        "devices": [INVERTER | {"address": "192.0.2.6"}],
+    },
+]
+
+
+def places(tree: NetworkTree) -> list[tuple[str, ...]]:
+    """Every entry of the tree as (host, port, bus or unit, unit, name); "" where not given."""
+    found: list[tuple[str, ...]] = []
+    for host in tree.hosts:
+        found += [(host.host, "", "", "", e.name) for e in host.entries]
+        found += [(host.host, "", "", "also", e.name) for e in host.also]
+        for port in host.ports:
+            found += [(host.host, port.port, "", "", e.name) for e in port.entries]
+            for group, units in (("unit", port.units), ("bus", port.bus)):
+                found += [
+                    (host.host, port.port, group, u.unit, e.name) for u in units for e in u.entries
+                ]
+    return found + [("", "", "", "", e.name) for e in tree.unaddressed]
+
+
+class TestNetworkTree:
+    def test_groups_by_host_port_and_unit(self) -> None:
+        tree = network_tree(NETWORK_REPORTS)
+
+        # Hosts, ports and units in numeric order; the bus behind the gateway apart.
+        assert places(tree) == [
+            ("192.0.2.5", "8887", "", "", "Modbus gateway"),
+            ("192.0.2.5", "8887", "bus", "3", "Eastron SDM72D-M"),
+            ("192.0.2.6", "", "", "", "SMA Sunny Tripower 10.0 SE"),
+            ("192.0.2.6", "502", "unit", "3", "SMA Unit 3"),
+            ("192.0.2.6", "1502", "unit", "126", "SMA STP10.0-3SE-40"),
+            ("192.0.2.8", "", "", "also", "SMA Sunny Tripower 10.0 SE"),
+            ("192.0.2.10", "80", "", "", "Ebyte NA111-A"),
+            ("", "", "", "", "Modbus device"),
+        ]
+        # Not merged: each method's entry names the other one with the same serial number.
+        speedwire = tree.hosts[1].entries[0]
+        modbus = tree.hosts[1].ports[1].units[0].entries[0]
+        assert (speedwire.method_id, modbus.method_id) == ("sma:speedwire", "modbus:tcp")
+        assert speedwire.same_as == [modbus] and modbus.same_as == [speedwire]
+        assert tree.hosts[1].ports[0].units[0].entries[0].same_as == []
+
+    @pytest.mark.parametrize(
+        ("address", "expected"),
+        [
+            ("192.0.2.6", ("192.0.2.6", "", "", "")),
+            ("192.0.2.5:8887", ("192.0.2.5", "8887", "", "")),
+            ("192.0.2.5:8887/3", ("192.0.2.5", "8887", "unit", "3")),
+            ("[2001:db8::1]:502/1", ("2001:db8::1", "502", "unit", "1")),
+            ("2001:db8::1", ("2001:db8::1", "", "", "")),  # bare IPv6: no port
+            ("inverter.local:502/3", ("inverter.local", "502", "unit", "3")),
+            ("", ("", "", "", "")),
+            (None, ("", "", "", "")),
+        ],
+    )
+    def test_reads_the_address(self, address: Optional[str], expected: tuple[str, ...]) -> None:
+        report = {"method_id": "m", "devices": [{"vendor": "V", "address": address}]}
+        assert places(network_tree([report])) == [(*expected, "V")]
 
 
 class TestSearchDevices:

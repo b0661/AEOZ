@@ -59,9 +59,16 @@ and the devices as they are found, and "Cancel search" stops it. A search that t
 minute tells how long and starts when you confirm it. Each found device shows what it told (product,
 serial number, address) and the settings AEOZ can fill in: of a controller, and of the battery and
 inverter device of a hybrid inverter. "Add this device" adds them, linked, under ids you can
-change; parts that are configured already are shown as such and skipped. The results are kept
-until "Clear results". A device that is not found is added under "Add a device that was not
-found". Each device page says how its device is found, under "Find the device".
+change; parts that are configured already are shown as such and skipped. The results of all
+methods are shown as one tree by IP address: each host (its devices and a "configured" mark in its
+line), below it its ports, below a port its Modbus unit ids, and the units behind a Modbus gateway
+as its bus; devices without an address are under "No address". Each device names the method that
+found it. A device two methods found is listed by each, with a note "Same device as …" (same serial
+number); a device seen on further addresses (e.g. a Speedwire device on two interfaces) is named
+under those hosts as "Also seen here". The results are kept until "Clear results", which, like the
+time of the last search and the notes (e.g. the Modbus hosts without SunSpec), is shown per method
+above the tree. A device that is not found is added under "Add a device that was not found". Each
+device page says how its device is found, under "Find the device".
 
 A search only asks: it sends the requests of its protocol (e.g. a multicast request, sent twice)
 and asks the addresses you name, reads but never writes to a device, never logs in, and changes

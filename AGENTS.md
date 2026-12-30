@@ -73,12 +73,11 @@ parent project (see `GLOSSARY.md`).
 - Before changing code, find its callers and the features that share its state
   (configuration, stored data, REST API, adapters, AEOZdash). List the affected
   ones in the task plan, if there is one.
-- Check that they still work as on the base branch, also on error paths and
-  after a restart. If no test covers an affected behavior, run it on both
-  branches and compare. Add a test if a later change could break it unnoticed.
 - Name every intended change of existing behavior in the pull request under
   **Breaking:**. Anything else that worked before and fails now is a bug of the
   change: fix it before the pull request.
+- How to check the affected behavior against the base branch, and the
+  independent reviewer, are in the `bug-review` skill.
 
 ## Skills
 
@@ -88,6 +87,7 @@ Detailed rules live in `ai/skills/`. Load the relevant skill for the task:
 |---|---|
 | `ai/skills/application-configuration/SKILL.md` | Config, Pydantic models, defaults; AEOZ or AEOZdash configuration |
 | `ai/skills/backport-to-parent/SKILL.md` | Backport selected functionality and changes from AEOZ to its parent project (Akkudoktor-EOS) |
+| `ai/skills/bug-review/SKILL.md` | Before changing code, before self-review and before pushing later code changes |
 | `ai/skills/commit-messages/SKILL.md` | Creating/checking commit messages |
 | `ai/skills/cross-platform/SKILL.md` | Files, paths, file modes, symlinks, temporary directories, subprocesses: code and tests that also run on Windows and macOS |
 | `ai/skills/device-controller/SKILL.md` | Adding or changing a device controller: settings, device page, diagnostics tool, AEOZdash view |
@@ -166,7 +166,7 @@ skills in `ai/skills/productivity/` only when the user asks for them by name.
   user and write it to `.scratch/<branch>/plan.md` (the **task plan**, see
   `GLOSSARY.md`). `.scratch/` is ignored by git; never commit it. Keep the plan
   up to date when the user changes the task.
-- Before the self-review of a code change, have an **independent reviewer** look
+- Before self-review, use the `bug-review` skill and have an **independent reviewer** look
   for bugs: a sub-agent with a fresh context that gets the diff and the base
   branch, not your reasoning, briefed as in "Reviewer brief" of
   `docs/develop/ai.md`. It proves each bug with a failing test or a run. A bug
@@ -211,8 +211,9 @@ skills in `ai/skills/productivity/` only when the user asks for them by name.
   Base: <base branch or commit>
   Standards: <n> hard, <m> judgement
   Spec: <k> open (source: <#issue | .scratch/<branch>/plan.md | none>)
+  Bug review: <r> rounds, <f> fixed, <u> unproven
 
-  - <one line per open finding or judgement call, and why it was left>
+  - <one line per open finding, judgement call, unproven or pre-existing bug, and why it was left>
 
   Assisted-by: <tool> (<model id>)
   ```
@@ -221,10 +222,11 @@ skills in `ai/skills/productivity/` only when the user asks for them by name.
   `Generated with [Claude Code](https://claude.com/claude-code)`.
 
 - The self-review runs once at the end of the task, not before every commit.
-  Before every push (e.g. of fixes after review feedback), rerun the
-  self-review and rewrite the section in `.scratch/<branch>/pr.md`; never
-  just edit the SHA. The `Reviewed:` SHA must be the head of the pull
-  request. The pull request body is replaced right after the push.
+  Before every push (e.g. of fixes after review feedback), run a bug review
+  round for new commits that change code, rerun the self-review and rewrite
+  the section in `.scratch/<branch>/pr.md`; never just edit the SHA. The
+  `Reviewed:` SHA must be the head of the pull request. The pull request body
+  is replaced right after the push.
 
 ## Agent skills
 
@@ -253,6 +255,7 @@ Before considering a change complete:
 - [ ] A change that users, developers or agents notice has a changelog fragment
   in `changelog.d/`.
 - [ ] No unrelated changes or unnecessary exceptions introduced.
-- [ ] For code changes: the last round of the independent reviewer found no bugs.
+- [ ] For code changes: the last bug review round proved no bug of the change,
+      unproven findings are reported.
 - [ ] Self-review done, hard violations fixed, judgement calls reported.
 - [ ] `.scratch/<branch>/pr.md` holds an up-to-date `## Self-review` section.

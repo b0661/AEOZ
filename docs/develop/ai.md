@@ -50,6 +50,7 @@ Agents get their project knowledge from two places in the repository:
 | `python-environment` | How the agent runs `uv`, `make`, pytest, mypy and ruff without breaking your `.venv` |
 | `python-quality` | Ruff, mypy, typing and docstring rules |
 | `testing` | Where and how to add tests |
+| `bug-review` | Comparing affected behavior with the base branch, the independent reviewer |
 | `timezones` | Which time zone to use, rendering date-times, tests independent of the host's time zone |
 | `cross-platform` | Text encodings, paths, file modes, symlinks and replacing files on Windows and macOS |
 | `filename-conventions` | File name rules enforced by `scripts/lint_filenames.py` |
@@ -97,8 +98,9 @@ the skills, start the sandbox with `AI_SANDBOX_SKILLS_RW=1`.
    platform: `uv run --frozen cz check --rev-range main..HEAD`.
 7. **Push and open the pull request from the host.** Then the sandbox needs no GitHub
    credentials at all. See [](#ai-sandbox-github) if you want the agent to push. Use the body the
-   agent wrote. Before every further push, let the agent rerun the self-review and rewrite the
-   body, and replace the body right after the push, see [](#ai-self-review).
+   agent wrote. Before every further push, let the agent run a bug review round for new commits
+   that change code, rerun the self-review and rewrite the body, and replace the body right after
+   the push, see [](#ai-self-review).
 
 (ai-engineering-skills)=
 
@@ -191,6 +193,10 @@ is the spec.
 
 ### Independent reviewer
 
+The [bug-review skill](../../ai/skills/bug-review/SKILL.md) covers the comparison with the
+base branch, the review rounds and follow-up pushes. Record the totals for all rounds on the
+`Bug review:` line in the pull request. List unproven findings and pre-existing bugs separately.
+
 Before the self-review of a code change, a second agent looks for bugs. It has a fresh context and
 gets only the diff and the base branch. The first agent fixes the bugs that are proven and starts a
 new reviewer, until a round finds none. After three rounds with new bugs it stops and asks you.
@@ -208,9 +214,8 @@ environment and to the same scope:
 Independent bug reviewer for <repository> at /workspace. Review branch
 <branch> against <base> (`git diff <base>...HEAD`). Do not edit tracked files.
 
-What the change does: <summary from the task plan; decisions in
-.scratch/<branch>/plan.md>. Found and fixed in earlier rounds: <list, or
-"none">.
+Expected behavior: <features and intended changes>. Affected callers and
+shared state: <list>. Do not include reasoning or earlier findings.
 
 Look for real bugs: a mistake a realistic caller, user or device would hit;
 also behaviour that worked on <base> and fails now. Not: deliberate misuse,
@@ -229,8 +234,8 @@ make test-ci.
 Current check results: <pre-commit, check_test_budget, tests of the changed
 modules>.
 
-Report proven bugs only, each with its reproduction and file:line, or "No bugs
-found". List bugs that also exist on <base> separately.
+Report each proven bug with its reproduction and file:line. List
+unproven findings with reasons and bugs that also exist on <base> separately.
 ```
 
 ### Self-review
@@ -276,9 +281,11 @@ Reviewed: 3f2a9c1e5b7d4a6f8e0c2b4d6f8a0c2e4b6d8f0a
 Base: main
 Standards: 0 hard, 2 judgement
 Spec: 1 open (source: .scratch/feat/profile/plan.md)
+Bug review: 2 rounds, 1 fixed, 1 unproven
 
 - judgement: possible Feature Envy in `geneticparams.py`, left as is because ...
 - spec: ...
+- unproven: ...
 
 Assisted-by: Claude Code (claude-opus-5-5)
 ```
@@ -292,9 +299,9 @@ checks another branch without a checkout, e.g. while tests run in the work tree.
 without its own `.scratch/<branch>/pr.md` it checks the one of the main checkout; `PR_BODY=<file>`
 names any other file.
 
-Open the pull request from the host with that body. Before every further push, let the agent
-rerun the self-review and rewrite `pr.md`, not just edit the SHA; replace the body right after the
-push:
+Open the pull request from the host with that body. Before every further push, have the agent
+review new code for bugs, rerun the self-review and rewrite `pr.md`. Replace the body right
+after the push.
 
 ```bash
 gh pr create --repo b0661/AEOZ --body-file .scratch/<branch>/pr.md ...
@@ -347,10 +354,10 @@ summary, and in the comment if the pull request already has one. A passing check
 comment because of notes. Notes are given for:
 
 - a commit or the body carries an agent marker but the box is not ticked,
-- `Base:`, `Standards:` or `Spec:` is present but malformed: the counts must be numbers and
-  `Spec:` needs a source, as in the format above.
+- `Base:`, `Standards:`, `Spec:` or `Bug review:` is present but malformed: the counts must be
+  numbers and `Spec:` needs a source, as in the format above.
 
-Agents still write all four lines; the check requires only `Reviewed:`, because the SHA is what
+Agents still write all five lines; the check requires only `Reviewed:`, because the SHA is what
 binds the declaration to the code. A missing optional line is not reported.
 
 Open findings do not fail the check. Dependabot and release pull requests are skipped.

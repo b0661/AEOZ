@@ -55,7 +55,8 @@ from the configuration may be reloaded. To avoid these issues, use the **PUT** e
 data and rely on file/JSON imports only for initial setup.
 :::
 
-The prediction data must be provided in one of the following formats:
+Use the header `Content-Type: application/json` for **PUT** requests. The examples use
+PV forecasts. Replace the keys with those of your import provider.
 
 #### 1. DateTimeData
 
@@ -65,9 +66,8 @@ A dictionary with the following structure:
     {
         "start_datetime": "2024-01-01 00:00:00",
         "interval": "1 hour",
-        "<prediction key>": [value, value, ...],
-        "<prediction key>": [value, value, ...],
-        ...
+        "pvforecast_ac_power": [1, 2],
+        "pvforecast_dc_power": [10, 20]
     }
 ```
 
@@ -89,18 +89,38 @@ its interval. An import with a value of the wrong type is rejected and changes n
 
 #### 2. DateTimeDataFrame
 
-A JSON string created from a [pandas](https://pandas.pydata.org/docs/index.html) dataframe with a
-`DatetimeIndex`. Use
-[pandas.DataFrame.to_json(orient="index")](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.to_json.html#pandas.DataFrame.to_json).
-The column name of the data must be the same as the names of the `prediction key`s.
+Group forecast values by timestamp. Include the same keys at each timestamp.
 
-The values replace stored ones by the same rule as those of DateTimeData.
+```json
+{
+  "data": {
+    "2024-01-01T00:00:00+01:00": {
+      "pvforecast_ac_power": 1,
+      "pvforecast_dc_power": 10
+    },
+    "2024-01-01T01:00:00+01:00": {
+      "pvforecast_ac_power": 2,
+      "pvforecast_dc_power": 20
+    }
+  }
+}
+```
 
-#### 3. DateTimeSeries
+Use `null` to skip a missing value and keep the stored value for that key.
 
-A JSON string created from a [pandas](https://pandas.pydata.org/docs/index.html) series with a
-`DatetimeIndex`. Use
-[pandas.Series.to_json(orient="index")](https://pandas.pydata.org/docs/reference/api/pandas.Series.to_json.html#pandas.Series.to_json).
+For a pandas DataFrame, use the keys as column names and a `DatetimeIndex`. Include the UTC
+offset so the two occurrences of the same hour at the end of daylight saving time remain
+distinct. If your index represents UTC but has no time zone, run `df = df.tz_localize("UTC")`
+first. Without an offset, EOS uses the configured location's time zone.
+
+Use ISO timestamps in place of pandas' default millisecond timestamps.
+
+```python
+body = '{"data": ' + df.to_json(orient="index", date_format="iso") + "}"
+```
+
+The replacement rules for DateTimeData apply with a one-hour interval, even when timestamps
+are closer together.
 
 ## Adjusted Predictions
 

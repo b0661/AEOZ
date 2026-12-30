@@ -173,7 +173,8 @@ skills in `ai/skills/productivity/` only when the user asks for them by name.
   is a mistake a realistic caller, user or device would hit in the code under
   review; deliberate misuse of an interface is documented, not hardened against.
   Fix the proven bugs of the change and start a new reviewer, until a round
-  finds none. After three rounds with new bugs, stop and ask the user. If your
+  finds none. After three rounds with new bugs, stop and ask the user, and
+  propose to split the change if a part of it keeps the bugs coming. If your
   tool has no sub-agents, review in a new session.
 - Report bugs that also exist on the base branch to the user. Fix them in the
   same pull request only when the user asks: then as a `fix` commit of its own

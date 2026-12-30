@@ -64,7 +64,10 @@ Each step is done when its result exists and the hard rules it touches hold.
    the control method of every mode, fallbacks included, from one function, and test every row
    of the mode table with and without each detected device requirement. When `_connect()` reads
    a new register, the fake device serves it with the value of a normal device; otherwise every
-   other test silently runs the fallback. Follow the `testing` skill. Then check the controller
+   other test silently runs the fallback. To run the real pymodbus client on the wire, e.g. for
+   timeouts, exceptions or framing, serve the recorded units with `ModbusTcpTestServer` of
+   `tests/test_adaptcontrolmodbusdiscovery.py` on 127.0.0.1 instead of writing a server.
+   Follow the `testing` skill. Then check the controller
    on a real device: when the developer has none, a read-only collector script in
    `.scratch/<branch>/` that the user runs, reading only the registers or packets in question and
    printing no serial numbers. A controlling type is validated only when its writes were checked

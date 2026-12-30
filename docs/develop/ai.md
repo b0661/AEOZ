@@ -216,9 +216,12 @@ Look for real bugs: a mistake a realistic caller, user or device would hit;
 also behaviour that worked on <base> and fails now. Not: deliberate misuse,
 style, rules (the self-review checks those).
 
-Prove each bug with a failing test or a run. Throwaway files go into the
-scratchpad; a test that needs tests/conftest.py may go into tests/ for the run
-and is removed afterwards. Run Python only with `uv run --frozen ...`
+Prove each bug with a failing test or a run. For Modbus code run the real
+pymodbus client against `ModbusTcpTestServer` of
+tests/test_adaptcontrolmodbusdiscovery.py (recorded units on 127.0.0.1)
+instead of writing a server. Throwaway files go into the scratchpad; a test
+that needs tests/conftest.py may go into tests/ for the run and is removed
+afterwards. Run Python only with `uv run --frozen ...`
 (UV_PROJECT_ENVIRONMENT is set; never create another environment), ad-hoc
 scripts with AEOZ_CONFIG_DIR="$(mktemp -d -p /home/dev/.cache)". Do not run
 make test-ci.

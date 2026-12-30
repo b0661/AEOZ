@@ -97,6 +97,105 @@ class FakeClient:
             return FakeResponse([], exc.code)
 
 
+class ModbusTcpTestServer:
+    """A Modbus TCP server on 127.0.0.1 that answers like recorded units, for the real client.
+
+    It serves the units of ``FakeClient`` over real sockets, so a test or a reviewer can run the
+    real pymodbus client against them: ``{unit: Registers or None}``, the input registers of a
+    unit in its attribute ``inputs``. A ``ModbusExceptionAnswer`` of ``Registers.read`` is answered
+    as that Modbus exception, a ``TimeoutError`` (``Mute``, ``Quiet``) not at all. A unit the
+    server lacks is silent, or answers the exception ``absent`` (a gateway: 10 or 11). Read
+    functions 3 and 4 are served; others answer exception 1. Use it as a context manager::
+
+        with ModbusTcpTestServer({126: device()}, absent=11) as server:
+            client = ModbusTcpClient("127.0.0.1", port=server.port)
+
+    Attributes:
+        units: The units by unit id; may be changed while the server runs.
+        absent: Exception code for units it lacks; None: silent.
+        requests: ``(unit, function, address, count)`` of each request, in order.
+    """
+
+    def __init__(self, units: dict[int, Optional[Registers]], absent: Optional[int] = None) -> None:
+        self.units, self.absent = units, absent
+        self.requests: list[tuple[int, int, int, int]] = []
+        self._socket = socket.create_server(("127.0.0.1", 0))
+        self._socket.settimeout(0.1)
+        self._stop = threading.Event()
+        self._thread = threading.Thread(target=self._serve, daemon=True)
+
+    @property
+    def port(self) -> int:
+        """The port the server listens on."""
+        return int(self._socket.getsockname()[1])
+
+    def __enter__(self) -> "ModbusTcpTestServer":
+        self._thread.start()
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self._stop.set()
+        self._thread.join(timeout=2)
+        self._socket.close()
+
+    def _serve(self) -> None:
+        while not self._stop.is_set():
+            try:
+                connection, _ = self._socket.accept()
+            except TimeoutError:
+                continue
+            except OSError:
+                return
+            threading.Thread(target=self._answer, args=(connection,), daemon=True).start()
+
+    def _answer(self, connection: socket.socket) -> None:
+        connection.settimeout(0.1)
+        buffer = b""
+        with connection:
+            while not self._stop.is_set():
+                try:
+                    data = connection.recv(260)
+                except TimeoutError:
+                    continue
+                except OSError:
+                    return
+                if not data:
+                    return
+                buffer += data
+                while len(buffer) >= 6 and len(buffer) >= 6 + int.from_bytes(buffer[4:6], "big"):
+                    end = 6 + int.from_bytes(buffer[4:6], "big")
+                    frame, buffer = buffer[:end], buffer[end:]
+                    reply = self._reply(frame)
+                    if reply is not None:
+                        connection.sendall(reply)
+
+    def _reply(self, frame: bytes) -> Optional[bytes]:
+        """The answer to one request frame (MBAP header and PDU); None: no answer."""
+        transaction, unit, function = frame[:2], frame[6], frame[7]
+        address = int.from_bytes(frame[8:10], "big")
+        count = int.from_bytes(frame[10:12], "big")
+        self.requests.append((unit, function, address, count))
+
+        def answer(pdu: bytes) -> bytes:
+            return transaction + b"\0\0" + (len(pdu) + 1).to_bytes(2, "big") + bytes([unit]) + pdu
+
+        registers = self.units.get(unit)
+        if registers is None:
+            return None if self.absent is None else answer(bytes([function | 0x80, self.absent]))
+        if function == 4:
+            registers = getattr(registers, "inputs", None) or Registers()
+        elif function != 3:
+            return answer(bytes([function | 0x80, 1]))
+        try:
+            words = registers.read(address, count)
+        except ModbusExceptionAnswer as exc:
+            return answer(bytes([function | 0x80, exc.code]))
+        except TimeoutError:
+            return None
+        data = b"".join(word.to_bytes(2, "big") for word in words)
+        return answer(bytes([function, len(data)]) + data)
+
+
 class Mute(Registers):
     """A unit that never answers within the request timeout."""
 
@@ -210,6 +309,26 @@ class TestModbusTcpDiscovery:
             run = DiscoveryRun()
             accepting = METHOD._scan([("127.0.0.1", port), ("127.0.0.1", closed)], 0.5, run)
         assert accepting == [("127.0.0.1", port)]
+
+    def test_real_client_on_a_local_server(self) -> None:
+        """The real pymodbus client against a Modbus TCP server: SunSpec and exceptions."""
+        with ModbusTcpTestServer({126: device(), 3: Gateway()}) as server:
+            port, run = server.port, DiscoveryRun()
+            METHOD().discover(
+                md.ModbusTcpHints(
+                    networks=["127.0.0.1/32"],
+                    ports=[port],
+                    unit_ids=[3, 126],
+                    rtu_budget_s=0,
+                ),
+                run,
+            )
+        (found,) = run.devices
+        assert (found.address, found.serial) == (f"127.0.0.1:{port}/126", "3015596511")
+        assert {(unit, function) for unit, function, _a, _c in server.requests} >= {
+            (3, 3),
+            (126, 3),
+        }
 
     def test_devices_hosts_and_notes(self, network: dict) -> None:
         """Units, ports, no SunSpec, unreadable models; configured hosts are not asked."""

@@ -18,7 +18,8 @@ the unique identifier used to store and retrieve specific measurement data.
 Several endpoints of the EOS REST API allow for the management and retrieval of these
 measurements.
 
-The measurement data must be or is provided in one of the following formats:
+Send measurement data as JSON with the header `Content-Type: application/json`.
+Replace `load0_mr` and `load1_mr` with your configured keys.
 
 ### 1. DateTimeData
 
@@ -29,9 +30,8 @@ seconds, and divide an hour evenly, e.g. `15 minutes` or `20 seconds`, but not `
 {
     "start_datetime": "2024-01-01 00:00:00",
     "interval": "1 hour",
-    "<measurement key>": [value, value, ...],
-    "<measurement key>": [value, value, ...],
-    ...
+    "load0_mr": [1, 2],
+    "load1_mr": [10, 20]
 }
 ```
 
@@ -40,28 +40,62 @@ A `null` is skipped: the other values are stored and an already stored value sta
 
 ### 2. DateTimeDataFrame
 
-A JSON string created from a [pandas](https://pandas.pydata.org/docs/index.html) dataframe with a
-`DatetimeIndex`. Use [pandas.DataFrame.to_json(orient="index")](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.to_json.html#pandas.DataFrame.to_json).
-The column name of the data must be the same as the names of the `measurement key`s.
-
-### 3. DateTimeSeries
-
-A JSON string created from a [pandas](https://pandas.pydata.org/docs/index.html) series with a
-`DatetimeIndex`. Use [pandas.Series.to_json(orient="index")](https://pandas.pydata.org/docs/reference/api/pandas.Series.to_json.html#pandas.Series.to_json).
-
-Creates a dictionary like this:
+For `PUT /v1/measurement/dataframe`, group readings by timestamp. Include the same keys at each timestamp.
 
 ```json
 {
   "data": {
-     "2024-01-01T00:00:00+01:00": 1,
-     "2024-01-02T00:00:00+01:00": 2,
-     "2024-01-03T00:00:00+01:00": 3,
-     ...
+    "2024-01-01T00:00:00+01:00": {
+      "load0_mr": 1,
+      "load1_mr": 10
+    },
+    "2024-01-01T01:00:00+01:00": {
+      "load0_mr": 2,
+      "load1_mr": 20
+    }
+  }
+}
+```
+
+Use `null` to skip a missing value and keep the stored value for that key.
+
+For a pandas DataFrame, use the keys as column names and a `DatetimeIndex`. Include the UTC
+offset so the two occurrences of the same hour at the end of daylight saving time remain
+distinct. If your index represents UTC but has no time zone, run `df = df.tz_localize("UTC")`
+first. Without an offset, EOS uses the configured location's time zone.
+
+Use ISO timestamps in place of pandas' default millisecond timestamps.
+
+```python
+body = '{"data": ' + df.to_json(orient="index", date_format="iso") + "}"
+```
+
+### 3. DateTimeSeries
+
+Send a single series to `PUT /v1/measurement/series?key=load0_mr` with the following body.
+
+```json
+{
+  "data": {
+    "2024-01-01T00:00:00+01:00": 1,
+    "2024-01-02T00:00:00+01:00": 2,
+    "2024-01-03T00:00:00+01:00": 3
   },
   "dtype": "float64",
   "tz": "Europe/Berlin"
 }
+```
+
+`dtype` and `tz` are optional and do not change the stored values.
+
+Here, a `null` **removes** the stored value of that time. pandas writes missing values and infinities as
+`null`. To leave them out, replace infinities with `NaN` and use `dropna()`. To create it from a pandas
+series with a `DatetimeIndex`, add a missing time zone to `series` as above, then:
+
+```python
+series = series.replace([float("inf"), float("-inf")], float("nan")).dropna()
+data = series.to_json(orient="index", date_format="iso")
+body = '{"data": ' + data + "}"
 ```
 
 ### Text values

@@ -110,6 +110,8 @@ a controller for a device it finds, or one you name:
   the plan and can curtail the PV power.
 - `byd:battery-box-premium` - BYD Battery-Box Premium: reports the state of the battery, its
   towers and cells.
+- `ebyte:na111-a` - Ebyte NA111-A: watches the RS485 to Ethernet Modbus gateway, whether it is
+  reachable and which model and firmware it has.
 
 Device controllers write to real devices. Check the settings of every controller before you
 select the adapter; the page of each controller type in the EOS documentation (Control adapter)

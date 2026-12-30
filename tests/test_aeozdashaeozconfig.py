@@ -22,6 +22,7 @@ from starlette.testclient import TestClient
 import aeoz.applications.aeozdash.pages.configuration as configuration
 from aeoz.adapter.control import ControlAdapterCommonSettings
 from aeoz.adapter.controllers.byd.bydbatterybox import BydBatteryBoxSettings
+from aeoz.adapter.controllers.ebyte.ebytena111a import EbyteNa111aSettings
 from aeoz.adapter.controllers.sma.smaenergymeter import SmaEnergyMeterSettings
 from aeoz.adapter.controllers.sma.smastpe import SmaStpeSettings
 from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
@@ -223,6 +224,7 @@ class TestControllerConfigCard:
             "sma:energy-meter": SmaEnergyMeterSettings,
             "sma:sunny-tripower-smart-energy": SmaStpeSettings,
             "byd:battery-box-premium": BydBatteryBoxSettings,
+            "ebyte:na111-a": EbyteNa111aSettings,
         }
         assert resolve_entry_model(UI_HINTS[CONTROLLERS], METER_SETTINGS) is SmaEnergyMeterSettings
         assert resolve_entry_model(UI_HINTS[CONTROLLERS], {"controller_type": "x:y"}) is None

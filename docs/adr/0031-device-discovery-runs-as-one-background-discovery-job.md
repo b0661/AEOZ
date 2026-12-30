@@ -43,3 +43,11 @@ other: such a scan takes minutes, not the 10 s a synchronous REST call of
   (breaking for its only client, AEOZdash). The command line tools of the methods stay synchronous.
 - `duration_s` remains the listening time of methods that listen, at most 10 s.
 - Job state lives in memory only; the discovery reports stay the durable result.
+
+## Amendment: gateway monitors
+
+Added with step 5b of [#150](https://github.com/b0661/AEOZ/issues/150). The host of a configured
+controller that only watches a Modbus gateway (a controller type with a gateway probe, e.g.
+`ebyte:na111-a`) is asked like any other host: the controller holds no connection, and leaving
+the host out would hide the bus behind the gateway from every later search. The hosts of all
+other configured controllers stay unasked. A web probe GET stops at a cancel: no retry follows.

@@ -336,6 +336,83 @@ The Node-RED adapter sends to HTTP IN nodes.
 
 <!-- config-table aeoz.adapter.homeassistant.HomeAssistantAdapterCommonSettings end -->
 
+<!-- config-table aeoz.adapter.controllers.ebyte.ebytena111a.EbyteNa111aSettings begin -->
+
+### Settings of the Ebyte NA111-A monitor
+
+<!-- pyml disable line-length -->
+:::{table} adapter::control::controllers::{key}
+:widths: 10 10 5 5 30
+:align: left
+
+| Name | Type | Read-Only | Default | Description |
+| ---- | ---- | --------- | ------- | ----------- |
+| controller_type | `Literal['ebyte:na111-a']` | `rw` | `required` | Controller type: selects the device and the settings of the controller. |
+| diagnostic_log_capacity | `int` | `rw` | `0` | Maximum number of controller diagnostic events retained in memory. Zero disables diagnostic collection. |
+| host | `str` | `rw` | `required` | Host name or IPv4 address of the gateway. |
+| measurement_max_age_s | `float` | `rw` | `60.0` | Maximum age in seconds of a reading of this controller to be written to the measurement store (see `adapter.control.*_data_keys`). Older values are skipped. |
+| poll_interval | `float` | `rw` | `60.0` | Seconds between two checks of the gateway, at least 60. |
+| port | `int` | `rw` | `8887` | Modbus TCP port of the gateway, as set in its web interface. |
+| shared_data_keys | `tuple[str, ...]` | `ro` | `N/A` | Read-only: key suffixes (without the '<device_id>:' prefix) this controller provides in the device control shared data store. |
+| web_port | `int` | `rw` | `80` | TCP port of the web interface of the gateway. |
+:::
+<!-- pyml enable line-length -->
+
+<!-- pyml disable no-emphasis-as-heading -->
+**Example Input**
+<!-- pyml enable no-emphasis-as-heading -->
+
+<!-- pyml disable line-length -->
+```json
+   {
+       "adapter": {
+           "control": {
+               "controllers": {
+                   "{key}": {
+                       "measurement_max_age_s": 60.0,
+                       "diagnostic_log_capacity": 0,
+                       "controller_type": "ebyte:na111-a",
+                       "host": "192.168.1.5",
+                       "port": 8887,
+                       "web_port": 80,
+                       "poll_interval": 60.0
+                   }
+               }
+           }
+       }
+   }
+```
+<!-- pyml enable line-length -->
+
+<!-- pyml disable no-emphasis-as-heading -->
+**Example Output**
+<!-- pyml enable no-emphasis-as-heading -->
+
+<!-- pyml disable line-length -->
+```json
+   {
+       "adapter": {
+           "control": {
+               "controllers": {
+                   "{key}": {
+                       "measurement_max_age_s": 60.0,
+                       "diagnostic_log_capacity": 0,
+                       "controller_type": "ebyte:na111-a",
+                       "host": "192.168.1.5",
+                       "port": 8887,
+                       "web_port": 80,
+                       "poll_interval": 60.0,
+                       "shared_data_keys": []
+                   }
+               }
+           }
+       }
+   }
+```
+<!-- pyml enable line-length -->
+
+<!-- config-table aeoz.adapter.controllers.ebyte.ebytena111a.EbyteNa111aSettings end -->
+
 <!-- config-table aeoz.adapter.controllers.byd.bydbatterybox.BydBatteryBoxSettings begin -->
 
 ### Settings of the BYD Battery-Box Premium (HVS, HVM, HVL) monitor
@@ -712,7 +789,7 @@ The limit is a persistent parameter of the inverter, so the defaults write rarel
 
 | Name | Type | Read-Only | Default | Description |
 | ---- | ---- | --------- | ------- | ----------- |
-| controllers | `dict[str, Annotated[Union[aeoz.adapter.controllers.sma.smaenergymeter.SmaEnergyMeterSettings, aeoz.adapter.controllers.sma.smastpe.SmaStpeSettings, aeoz.adapter.controllers.byd.bydbatterybox.BydBatteryBoxSettings], FieldInfo(annotation=NoneType, required=True, discriminator='controller_type')]]` | `rw` | `required` | Device controller settings, keyed by device_id. |
+| controllers | `dict[str, Annotated[Union[aeoz.adapter.controllers.sma.smaenergymeter.SmaEnergyMeterSettings, aeoz.adapter.controllers.sma.smastpe.SmaStpeSettings, aeoz.adapter.controllers.byd.bydbatterybox.BydBatteryBoxSettings, aeoz.adapter.controllers.ebyte.ebytena111a.EbyteNa111aSettings], FieldInfo(annotation=NoneType, required=True, discriminator='controller_type')]]` | `rw` | `required` | Device controller settings, keyed by device_id. |
 | device_measurement_data_keys | `Optional[dict[str, str]]` | `rw` | `None` | Measurements of devices fed by the controllers: maps the measurement key of a device (see `devices.measurement_keys`, e.g. the SoC of a battery) to the shared data key `<device_id>:<key>` of the reading. |
 | grid_export_emr_data_keys | `Optional[list[str]]` | `rw` | `None` | Shared data keys `<device_id>:<key>` of the energy meter readings of energy export to grid [kWh] the controllers provide. Each is stored as measurement `<device_id>_<key>` and counts as a grid export energy meter reading. |
 | grid_import_emr_data_keys | `Optional[list[str]]` | `rw` | `None` | Shared data keys `<device_id>:<key>` of the energy meter readings of energy import from grid [kWh] the controllers provide. Each is stored as measurement `<device_id>_<key>` and counts as a grid import energy meter reading. |

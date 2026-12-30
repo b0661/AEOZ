@@ -120,9 +120,10 @@ class TestModbusTcpHints:
         """Registered; configured hosts come from default_hints, never from the user."""
         registered = discovery_methods()["modbus:tcp"]
         assert registered is METHOD
-        # the types that declare SUNSPEC_MATCHES; the method itself names none
+        # the types that declare SUNSPEC_MATCHES or probes; the method itself names none
         assert METHOD.proposed_controller_types(controller_types()) == (
             "sma:sunny-tripower-smart-energy",
+            "ebyte:na111-a",
         )
         complete = complete_hints(METHOD, {"networks": ["192.0.2.0/24"]}, {"inv": INVERTER})
         assert isinstance(complete, md.ModbusTcpHints)

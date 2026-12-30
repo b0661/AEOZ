@@ -687,13 +687,13 @@ class TestDiscoveryJobRunner:
         """A second start is refused; a cancelled job keeps what it found, later methods wait."""
         methods = job_methods(first=1.0, second=5.0)
         running, released = threading.Event(), threading.Event()
-        cancelled_seen: list[bool] = []
+        cancelled_seen: list[tuple[bool, bool]] = []
 
         def first(run: DiscoveryRun) -> DiscoveryResult:
             run.found(FoundDevice("fake:first", "SMA", serial="1"))
             running.set()
             released.wait(5)
-            cancelled_seen.append(run.cancelled)
+            cancelled_seen.append((run.cancelled, run.cancel_event.is_set()))  # also ends pauses
             return DiscoveryResult()
 
         JobMethod.behaviour.update(
@@ -713,7 +713,7 @@ class TestDiscoveryJobRunner:
         assert runner.join(5)
         job = runner.job()
         assert job is not None
-        assert cancelled_seen == [True]
+        assert cancelled_seen == [(True, True)]
         assert job.status == "cancelled"
         assert [(m.status, m.found) for m in job.methods] == [("cancelled", 1), ("cancelled", 0)]
         report = reports.load("fake:first")

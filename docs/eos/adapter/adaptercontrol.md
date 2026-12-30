@@ -82,9 +82,11 @@ type declares (e.g. the Sunny Tripower Smart Energy), and the inverter device by
 and the battery by its rated capacity, as the device tells them in its SunSpec models.
 
 Devices without SunSpec are recognised by the probes of the controller types: a unit that answers
-without SunSpec is asked a few registers that identify the device (a Modbus probe). A recognised
-device gets its controller proposed; a unit that two controller types claim is shown with both
-candidates and no proposal. A host that a probe recognises as a Modbus gateway is listed
+without SunSpec is asked a few registers that identify the device (a Modbus probe), and the web
+interface of every host that accepts a Modbus connection gets one GET of a fixed page without login
+(a web probe). A recognised device gets its controller proposed; a unit that two controller types
+claim is shown with both candidates and no proposal. A device recognised by its web page is listed
+at its web port, e.g. `192.0.2.10:80`. A host that a probe recognises as a Modbus gateway is listed
 as one and its bus is scanned as below. A device that tells no serial number is one device per
 unit id, unless it answers the absent unit id 247 too (it ignores the unit id); this is asked only
 within the unit scan budget. Only what identifies the device is kept of a probe's answer.

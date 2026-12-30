@@ -17,6 +17,8 @@ from aeoz.adapter.control import (
     discovery_methods,
 )
 from aeoz.adapter.controllers.controlabc import (
+    HttpAnswer,
+    HttpProbe,
     ModbusProbe,
     ModbusRead,
     ProbeIdentity,
@@ -540,6 +542,7 @@ class TestModbusTcpDiscovery:
                     "Settings": SmaStpeSettings,
                     "SUNSPEC_MATCHES": (),
                     "MODBUS_PROBES": probes,
+                    "HTTP_PROBES": (),
                 },
             )
 
@@ -630,6 +633,180 @@ class TestModbusTcpDiscovery:
         )
         assert paused == [1.0]
         del network[("192.0.2.8", 502)]
+
+        # A web probe identifies a gateway whose bus stays silent: listed with its proposal,
+        # scanned; one GET per host, also on two ports.
+        with pytest.raises(ValueError, match="plain path"):
+            HttpProbe(80, "//evil.example/", lambda answer: None)
+        gets: list[tuple[str, int, str]] = []
+
+        def fake_get(
+            host: str, port: int, path: str, *, stop: threading.Event
+        ) -> Optional[HttpAnswer]:
+            gets.append((host, port, path))
+            return HttpAnswer(200, {}, "EbyteNetConfig", "<html>")
+
+        monkeypatch.setattr(md, "http_get", fake_get)
+        controllers = {
+            "test:web": controller(),
+        }
+        controllers["test:web"].HTTP_PROBES = (
+            HttpProbe(
+                80,
+                "/",
+                lambda answer: (
+                    ProbeIdentity("Ebyte", "NA111", unique="02-00-00-00-00-01")
+                    if answer.title == "EbyteNetConfig"
+                    else None
+                ),
+                gateway=True,
+            ),
+        )
+        network[("192.0.2.9", 8887)] = {}
+        network[("192.0.2.9", 502)] = {}
+        run = DiscoveryRun()
+        result = METHOD(controllers).discover(
+            hints(ports=[502, 8887], unit_ids=[1], rtu_unit_ids="1-3"), run
+        )
+        (entry,) = run.devices
+        assert (entry.vendor, entry.address, "bus_units" in entry.facts) == (
+            "Ebyte",
+            "192.0.2.9:502",
+            False,  # an empty bus
+        )
+        assert entry.proposals == (SettingsProposal("test:web", {"host": "192.0.2.9"}, ("host",)),)
+        assert gets == [("192.0.2.9", 80, "/")]
+        assert {u for k, u, _ in FakeClient.asked if k == ("192.0.2.9", 502)} == {1, 2, 3}
+        assert result.notes == ()  # the gateway entry shows its empty bus
+        # A silent first port: the entry of the port where a bus device answers is kept.
+        network[("192.0.2.9", 8887)] = {2: device()}
+        run = DiscoveryRun()
+        METHOD(controllers).discover(
+            hints(ports=[502, 8887], unit_ids=[1], rtu_unit_ids="1-3"), run
+        )
+        assert [(d.vendor, d.address, d.facts.get("via")) for d in run.devices] == [
+            ("Ebyte", "192.0.2.9:8887", None),
+            ("SMA", "192.0.2.9:8887/2", "192.0.2.9:8887"),
+        ]
+        assert run.devices[0].facts["bus_units"] == "2"
+        # Also when its Modbus port refuses the connection after the scan.
+        network[("192.0.2.9", 502)] = None
+        del network[("192.0.2.9", 8887)]
+        run = DiscoveryRun()
+        METHOD(controllers).discover(hints(ports=[502], unit_ids=[1], rtu_unit_ids="1-3"), run)
+        assert [(d.vendor, d.address) for d in run.devices] == [("Ebyte", "192.0.2.9:502")]
+        del network[("192.0.2.9", 502)]
+
+        # A web probe that recognises the host itself, no gateway: it is no second identity of a
+        # SunSpec device there, and it is listed once, also with two Modbus ports.
+        controllers["test:web"].HTTP_PROBES = (
+            HttpProbe(80, "/", lambda answer: ProbeIdentity("Acme", "Inverter")),
+        )
+        network[("192.0.2.10", 502)] = network[("192.0.2.10", 1502)] = {1: device()}
+        run = DiscoveryRun()
+        METHOD(controllers).discover(hints(unit_ids=[1], rtu_budget_s=0), run)
+        assert [(d.vendor, d.address, "via" in d.facts) for d in run.devices] == [
+            ("SMA", "192.0.2.10:502/1", False),
+            ("Acme", "192.0.2.10:80", False),  # at its web port, apart from a gateway entry
+        ]
+        # With the serial of the SunSpec device, the SunSpec entry (unit id, facts) is kept.
+        serial = run.devices[0].serial
+        controllers["test:web"].HTTP_PROBES = (
+            HttpProbe(80, "/", lambda answer: ProbeIdentity("Acme", "Inverter", serial=serial)),
+        )
+        run = DiscoveryRun()
+        METHOD(controllers).discover(hints(unit_ids=[1], rtu_budget_s=0), run)
+        assert [(d.vendor, d.address) for d in run.devices] == [("SMA", "192.0.2.10:502/1")]
+        controllers["test:web"].HTTP_PROBES = (
+            HttpProbe(80, "/", lambda answer: ProbeIdentity("Acme", "Inverter")),
+        )
+        # Also when the first Modbus port refuses the connection after the scan.
+        network[("192.0.2.10", 502)] = None
+        run = DiscoveryRun()
+        METHOD(controllers).discover(hints(unit_ids=[1], rtu_budget_s=0), run)
+        assert [d.vendor for d in run.devices] == ["SMA", "Acme"]
+        # The SunSpec entry is kept also when it comes from the later port.
+        controllers["test:web"].HTTP_PROBES = (
+            HttpProbe(80, "/", lambda answer: ProbeIdentity("Acme", "Inverter", serial=serial)),
+        )
+        run = DiscoveryRun()
+        METHOD(controllers).discover(hints(unit_ids=[1], rtu_budget_s=0), run)
+        assert [(d.vendor, d.address) for d in run.devices] == [("SMA", "192.0.2.10:1502/1")]
+        # Cancelled during the web probes: no device identified in part, no Modbus connection.
+        cancel = threading.Event()
+        controllers["test:web2"] = controller()
+        controllers["test:web2"].HTTP_PROBES = (
+            HttpProbe(80, "/info", lambda answer: ProbeIdentity("Other", "Box")),
+        )
+
+        def cancelling_get(
+            host: str, port: int, path: str, *, stop: threading.Event
+        ) -> Optional[HttpAnswer]:
+            assert stop is cancel  # a cancel ends the GET's retry pause
+            if path == "/info":
+                cancel.set()
+            return HttpAnswer(200, {}, "Box", "<html>")
+
+        monkeypatch.setattr(md, "http_get", cancelling_get)
+        opened = len(FakeClient.opened)
+        run = DiscoveryRun(cancel)
+        METHOD(controllers).discover(hints(unit_ids=[1], rtu_budget_s=0), run)
+        assert run.devices == [] and len(FakeClient.opened) == opened
+        del controllers["test:web2"]
+        del network[("192.0.2.10", 502)], network[("192.0.2.10", 1502)]
+
+        # One type recognises the host by its web page and by a probe with the same unique value:
+        # one device. A web device of a host that is a gateway too: apart from the gateway entry.
+        mac = "02-00-00-00-00-02"
+        monkeypatch.setattr(md, "http_get", fake_get)
+        inverter = controller(
+            ModbusProbe(
+                (ModbusRead(3, 0, 1),),
+                lambda words: (
+                    ProbeIdentity("Acme", "Inverter", unique=mac) if words[0][0] == 7 else None
+                ),
+            )
+        )
+        inverter.HTTP_PROBES = (
+            HttpProbe(
+                80, "/", lambda answer: ProbeIdentity("Acme", "Inverter", serial="SN9", unique=mac)
+            ),
+        )
+        meter = controller(
+            ModbusProbe(
+                (ModbusRead(3, 0, 1),),
+                lambda words: (
+                    ProbeIdentity("Acme", "Meter", serial=f"S{words[0][0]}")
+                    if words[0][0] in (8, 9)
+                    else None
+                ),
+            )
+        )
+        controllers = {"test:inverter": inverter}
+        network[("192.0.2.13", 502)] = {1: Registers().put(0, [7])}
+        run = DiscoveryRun()
+        METHOD(controllers).discover(hints(ports=[502], unit_ids=[1], rtu_budget_s=0), run)
+        # The serial number its web page tells comes with the probe's entry.
+        assert [(d.address, d.serial) for d in run.devices] == [("192.0.2.13:502/1", "SN9")]
+        inverter.MODBUS_PROBES = ()
+        controllers["test:meter"] = meter
+        network[("192.0.2.13", 502)] = {1: Registers().put(0, [8]), 2: Registers().put(0, [9])}
+        run = DiscoveryRun()
+        METHOD(controllers).discover(hints(ports=[502], unit_ids=[1, 2], rtu_budget_s=0), run)
+        assert [(d.vendor, d.address) for d in run.devices] == [
+            ("Modbus gateway", "192.0.2.13:502"),
+            ("Acme", "192.0.2.13:502/1"),
+            ("Acme", "192.0.2.13:502/2"),
+            ("Acme", "192.0.2.13:80"),
+        ]
+        # A silent first port: the web device is proposed for the port that answers Modbus.
+        network[("192.0.2.13", 502)] = {}
+        network[("192.0.2.13", 1502)] = {1: Registers().put(0, [8])}
+        run = DiscoveryRun()
+        METHOD(controllers).discover(hints(ports=[502, 1502], unit_ids=[1], rtu_budget_s=0), run)
+        web = next(d for d in run.devices if d.address == "192.0.2.13:80")
+        assert web.proposals[0].settings["port"] == 1502
+        del network[("192.0.2.13", 502)], network[("192.0.2.13", 1502)]
 
         # A unit that answers fewer registers than a probe reads, or a probe that fails otherwise
         # on an answer it does not expect: not its device, the search goes on.
@@ -747,7 +924,8 @@ class TestModbusTcpDiscovery:
         )
         assert not any("192.0.2.8" in note for note in result.notes), result.notes
         controllers["test:meter"] = controller(meter_probe)
-        network[("192.0.2.8", 502)] = {1: Mute(), md.PROBE_UNIT_ID: box, 5: meter}
+        meter_registers = Registers().put(0xFC00, [0x1234, 0x5678, 0x0089])
+        network[("192.0.2.8", 502)] = {1: Mute(), md.PROBE_UNIT_ID: box, 5: meter_registers}
         run = DiscoveryRun()
         METHOD(controllers).discover(hints(ports=[502], unit_ids=[1], rtu_unit_ids="1-10"), run)
         assert [(d.vendor, d.address) for d in run.devices] == [

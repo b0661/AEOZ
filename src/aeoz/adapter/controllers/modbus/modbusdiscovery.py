@@ -10,8 +10,9 @@ gateway exception, or that the ``gateways`` hint names, is scanned for the units
 ``rtu_unit_ids`` within the shared budget ``rtu_budget_s``; a host with devices of different
 identities is a Modbus gateway, reported as information-only found device, and its devices carry
 the fact ``via``. Units that answer without SunSpec are asked by the Modbus probes of the
-controller types (``MODBUS_PROBES``); a probe may identify a gateway. A device that a controller
-type declares (``SUNSPEC_MATCHES`` or ``MODBUS_PROBES``) gets that controller proposed; every
+controller types (``MODBUS_PROBES``), and the web interface of each host by their web probes
+(``HTTP_PROBES``); a probe may identify a gateway. A device that a controller type declares
+(``SUNSPEC_MATCHES``, ``MODBUS_PROBES`` or ``HTTP_PROBES``) gets that controller proposed; every
 device with ratings gets its inverter and battery device proposed.
 
 The address range is ``networks`` or, without it, the /24 network of ``interface_ip`` (of the
@@ -33,7 +34,7 @@ import time
 from collections.abc import Iterable, Mapping, Sequence
 from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 from dataclasses import dataclass, field, replace
-from typing import Any, ClassVar, Optional
+from typing import Any, ClassVar, Optional, Union
 
 from loguru import logger
 from pymodbus.client import ModbusTcpClient
@@ -42,6 +43,8 @@ from pymodbus.exceptions import ModbusException
 from aeoz.adapter.controllers.controlabc import (
     ControllerBase,
     ControllerBaseSettings,
+    HttpAnswer,
+    HttpProbe,
     ModbusProbe,
     ProbeIdentity,
     SunSpecMatch,
@@ -54,6 +57,11 @@ from aeoz.adapter.controllers.controldiscovery import (
     FoundDevice,
     SettingsProposal,
     result_json,
+)
+from aeoz.adapter.controllers.controlhttp import (
+    HTTP_RETRY_AFTER_S,
+    HTTP_TIMEOUT_S,
+    http_get,
 )
 from aeoz.adapter.controllers.controlmodbus import UNIT_KWARG
 from aeoz.adapter.controllers.sunspec.sunspecmodbus import (
@@ -330,6 +338,7 @@ class _HostResult:
     scan_silent: int = 0  # scanned units without an answer within the request timeout
     scan_gateway_answers: int = 0  # scanned units the gateway answered for at once
     gateway: Optional[FoundDevice] = None  # the host:port is a Modbus gateway
+    gateway_answered: bool = False  # a unit of the gateway answered, or it answered for one
 
 
 @dataclass
@@ -520,10 +529,29 @@ class ProbeMatch:
 
 
 @dataclass(frozen=True)
-class _Claim:
-    """A probe that identified the device on a unit."""
+class HttpMatch:
+    """A controller type that recognises its device by the web interface of a host.
 
-    match: ProbeMatch
+    Attributes:
+        controller_type: The controller type, e.g. "ebyte:na111-a".
+        probe: How it recognises its device.
+        settings_class: Its settings, for the default of ``port``.
+    """
+
+    controller_type: str
+    probe: HttpProbe
+    settings_class: type[ControllerBaseSettings]
+
+    def settings(self, host: str, port: int, unit: int) -> Optional[dict[str, Any]]:
+        """The controller settings for its device at ``host:port``; the unit does not count."""
+        return _controller_settings(self.settings_class, None, host, port, unit)
+
+
+@dataclass(frozen=True)
+class _Claim:
+    """A probe that identified the device on a unit, or by the web interface of its host."""
+
+    match: Union[ProbeMatch, HttpMatch]
     identity: ProbeIdentity
 
 
@@ -572,10 +600,55 @@ def _probe_matches(controllers: Mapping[str, type[ControllerBase]]) -> tuple[Pro
     )
 
 
+def _http_matches(controllers: Mapping[str, type[ControllerBase]]) -> tuple[HttpMatch, ...]:
+    """The web probes of the controller types, in the order they are tried."""
+    return tuple(
+        HttpMatch(controller_type, probe, controller_class.Settings)
+        for controller_type, controller_class in controllers.items()
+        for probe in controller_class.HTTP_PROBES
+    )
+
+
+def _web_claims(
+    host: str, matches: Sequence[HttpMatch], deadline: float, run: DiscoveryRun
+) -> list[_Claim]:
+    """Ask the web interface of a host: one GET per port and path, in time and unless cancelled.
+
+    Stopped before all probes ran, nothing counts: another type might have claimed the host too.
+    """
+    claims: list[_Claim] = []
+    answers: dict[tuple[int, str], Optional[HttpAnswer]] = {}
+    for match in matches:
+        if run.cancelled:
+            return []
+        if time.monotonic() + 2 * HTTP_TIMEOUT_S + HTTP_RETRY_AFTER_S > deadline:
+            return []
+        key = (match.probe.port, match.probe.path)
+        if key not in answers:
+            answers[key] = http_get(host, *key, stop=run.cancel_event)
+        answer = answers[key]
+        if answer is None:
+            continue
+        try:
+            identity = match.probe.identify(answer)
+        except PROBE_ERRORS as exc:
+            logger.debug(
+                "Device discovery {}: {}: web probe of {}: {}",
+                METHOD_ID,
+                host,
+                match.controller_type,
+                type(exc).__name__,  # the type only: the message may hold page content (DC9)
+            )
+            identity = None
+        if identity is not None:
+            claims.append(_Claim(match, identity))
+    return [] if run.cancelled else claims  # cancelled during the last GET: in part only
+
+
 def _probed_devices(
     host: str,
     port: int,
-    claims: Mapping[int, Sequence[_Claim]],
+    claims: Mapping[Optional[int], Sequence[_Claim]],
     via: Optional[str],
 ) -> tuple[list[FoundDevice], Optional[FoundDevice]]:
     """The devices the probes identified, and the gateway among them.
@@ -585,8 +658,10 @@ def _probed_devices(
     unless the host also answers the absent unit ``PROBE_UNIT_ID`` the same way: then it ignores the
     unit id and its units are one device, also when probes of several types claim them. A unit that
     probes of several controller types claim is shown with the candidates and no controller
-    proposal. The unique value groups only here, on one host and port; ``serial`` of the found
-    device is the serial number alone.
+    proposal. The claims of web probes are under the unit None: the device is the host itself, at
+    ``host:<web port>``, a gateway at ``host:port``. The unique value groups only here, on one host
+    and port (``discover`` drops a web device a Modbus probe of the host found by the same value);
+    ``serial`` of the found device is the serial number alone.
     """
 
     def same(unit_claims: Sequence[_Claim]) -> tuple[str, ...]:
@@ -598,7 +673,7 @@ def _probed_devices(
         return (types[0], identity.vendor, identity.model, identity.version or "")
 
     absent = same(claims[PROBE_UNIT_ID]) if claims.get(PROBE_UNIT_ID) else None
-    devices: dict[tuple[str, ...], tuple[_Claim, list[int]]] = {}
+    devices: dict[tuple[str, ...], tuple[_Claim, list[Optional[int]]]] = {}
     gateway: Optional[FoundDevice] = None
     for unit, unit_claims in claims.items():
         claim = unit_claims[0]
@@ -620,7 +695,8 @@ def _probed_devices(
         unit_claims = claims[units[0]]
         identity = claim.identity
         facts: dict[str, str] = {}
-        facts["unit_ids"] = ", ".join(str(u) for u in units)
+        if units[0] is not None:
+            facts["unit_ids"] = ", ".join(str(u) for u in units)
         if identity.version:
             facts["version"] = identity.version
         if identity.unique:
@@ -634,7 +710,11 @@ def _probed_devices(
             )
         else:
             settings = next(
-                (s for unit in units if (s := claim.match.settings(host, port, unit)) is not None),
+                (
+                    s
+                    for unit in units
+                    if (s := claim.match.settings(host, port, unit or 0)) is not None
+                ),
                 None,
             )
             if settings is not None:
@@ -647,7 +727,15 @@ def _probed_devices(
             "Modbus device" if conflict else identity.vendor,
             product=None if conflict else identity.model,
             serial=None if conflict else (identity.serial or None),  # "": none
-            address=f"{host}:{port}" if is_gateway else f"{host}:{port}/{units[0]}",
+            # The host itself by its web interface: at the web port it was recognised on, apart
+            # from the gateway entry of the host at its Modbus port.
+            address=(
+                f"{host}:{port}"
+                if is_gateway
+                else f"{host}:{claim.match.probe.port}"
+                if isinstance(claim.match.probe, HttpProbe)
+                else f"{host}:{port}/{units[0]}"
+            ),
             proposals=proposals,
             facts=facts,
         )
@@ -757,11 +845,12 @@ class ModbusTcpDiscovery(DiscoveryMethod):
     def proposed_controller_types(
         cls, controllers: Mapping[str, type[ControllerBase]]
     ) -> tuple[str, ...]:
-        """The types that declare SunSpec matches or Modbus probes; no vendor is known."""
+        """The types that declare SunSpec matches, Modbus or web probes; no vendor is known."""
         return tuple(
             dict.fromkeys(
                 [m.controller_type for m in _controller_matches(controllers)]
                 + [p.controller_type for p in _probe_matches(controllers)]
+                + [h.controller_type for h in _http_matches(controllers)]
             )
         )
 
@@ -824,6 +913,15 @@ class ModbusTcpDiscovery(DiscoveryMethod):
         )
         matches = _controller_matches(self.controllers)
         probes = _probe_matches(self.controllers)
+        http_probes = _http_matches(self.controllers)
+        web_of: dict[str, list[_Claim]] = {}  # host: what its web interface told, asked once
+        # A host's devices and gateway by its web interface are reported after all hosts were
+        # asked: a SunSpec or probe entry with the same serial, from any port, keeps its unit id
+        # and facts, and a gateway entry from a port that answered Modbus wins.
+        port_of: dict[str, int] = {}  # host: the Modbus port its web devices are proposed for
+        answered_of: set[str] = set()  # hosts that answered Modbus on a port
+        silent_gateway: dict[str, FoundDevice] = {}  # host: its gateway entry from a silent port
+        unique_of: set[tuple[str, str]] = set()  # (host, unique value) a Modbus probe found
         scan = (
             _UnitScan(
                 tuple(unit_range(hints.rtu_unit_ids)), hints.rtu_budget_s, frozenset(hints.gateways)
@@ -839,15 +937,41 @@ class ModbusTcpDiscovery(DiscoveryMethod):
             if run.cancelled:
                 break
             run.progress("identification", index, len(accepting))
+            first_port = host not in web_of
+            if first_port:
+                web_of[host] = _web_claims(host, http_probes, deadline, run) if http_probes else []
+                if run.cancelled:  # no Modbus connection after a cancel during the web probes
+                    break
             result = self._ask_host(
-                host, port, hints.unit_ids, run, deadline, matches, scan, probes
+                host, port, hints.unit_ids, run, deadline, matches, scan, probes, web_of[host]
             )
             if result.scan_incomplete:
                 not_scanned.append(f"{host}:{port}")
+            if first_port:
+                port_of[host] = port  # the port of its web devices, unless one answers Modbus
+            if result.answered and host not in answered_of:
+                answered_of.add(host)
+                port_of[host] = port  # a proposal names the port that answered Modbus
             if result.gateway is not None and host not in gateway_of:  # once per host
-                gateway_of[host] = f"{host}:{port}"
-                run.found(result.gateway)
+                if result.gateway_answered:
+                    gateway_of[host] = f"{host}:{port}"
+                    run.found(result.gateway)
+                else:  # a silent port: a later port of the host that answers wins
+                    silent_gateway.setdefault(host, result.gateway)
+            for device in [result.gateway, *result.devices]:
+                if device is not None and "unique" in device.facts:  # its web device is the same
+                    unique_of.add((host, device.facts["unique"]))
+            # The serial number its web page tells, for a device a probe found by the same unique
+            # value without one: the web entry is not listed then (unique_of).
+            web_serial = {
+                c.identity.unique: c.identity.serial
+                for c in web_of[host]
+                if c.identity.unique and c.identity.serial
+            }
             for device in result.devices:
+                unique = device.facts.get("unique")
+                if device.serial is None and unique in web_serial:
+                    device = replace(device, serial=web_serial[unique])
                 if device.serial is not None:
                     if device.serial in reported:
                         continue
@@ -915,6 +1039,25 @@ class ModbusTcpDiscovery(DiscoveryMethod):
                 and not result.sunspec
             ):
                 without_sunspec.append(f"{host}:{port}")
+        for host, entry in silent_gateway.items():
+            if host not in gateway_of:
+                gateway_of[host] = str(entry.address)
+                run.found(entry)
+        for host, claims in web_of.items():
+            if not claims or host not in port_of:
+                continue
+            web_devices, web_gateway = _probed_devices(host, port_of[host], {None: claims}, None)
+            if web_gateway is not None and host not in gateway_of:  # no port took a connection
+                gateway_of[host] = str(web_gateway.address)
+                run.found(web_gateway)
+            for device in web_devices:
+                if (host, device.facts.get("unique")) in unique_of:  # found by a Modbus probe
+                    continue
+                if device.serial is not None:
+                    if device.serial in reported:
+                        continue
+                    reported.add(device.serial)
+                run.found(device)
         # A note, not found devices: a note is replaced by the next search, it cannot go stale
         # when a later search with other unit ids finds a SunSpec device there.
         if without_sunspec:
@@ -1003,6 +1146,7 @@ class ModbusTcpDiscovery(DiscoveryMethod):
         matches: Sequence[ControllerMatch] = (),
         scan: Optional[_UnitScan] = None,
         probes: Sequence[ProbeMatch] = (),
+        web: Sequence[_Claim] = (),
     ) -> _HostResult:
         """The SunSpec devices of one host, merged by serial number over the unit ids.
 
@@ -1010,8 +1154,9 @@ class ModbusTcpDiscovery(DiscoveryMethod):
         exception, or that the ``gateways`` hint names, is scanned for the units of ``scan``.
         A host with devices of different identities, or a named host whose scan found a device
         on a unit outside the configured unit ids, is a Modbus gateway. Units that answer without
-        SunSpec are asked by the ``probes`` of the controller types. A probe that identifies a
-        gateway makes the host a gateway too.
+        SunSpec are asked by the ``probes`` of the controller types; ``web`` holds what the web
+        probes identified on the host. A probe that identifies a gateway makes the host a gateway
+        too.
         """
         result = _HostResult()
         client = ModbusTcpClient(host, port=port, timeout=REQUEST_TIMEOUT_S, retries=0)
@@ -1020,9 +1165,14 @@ class ModbusTcpDiscovery(DiscoveryMethod):
         asked: set[int] = set()
         gateway_answers: set[int] = set()  # units a gateway answered for: no device there
         other_units: list[int] = []  # units that answered without SunSpec
-        claims: dict[int, list[_Claim]] = {}  # units the probes identified
+        claims: dict[Optional[int], list[_Claim]] = {}  # units the probes identified
+        if web:
+            claims[None] = list(web)
         probed: set[int] = set()
-        probe_gateway = False  # a probe identified the host as a gateway
+        # A probe identified the host as a gateway: a web probe of one controller type only.
+        probe_gateway = len({c.match.controller_type for c in web}) == 1 and any(
+            c.match.probe.gateway for c in web
+        )
 
         def probe_read(
             unit: int, function: int, address: int, count: int, retry: Optional[float]
@@ -1255,12 +1405,23 @@ class ModbusTcpDiscovery(DiscoveryMethod):
         # a bus unit there.
         own_units = set(unit_ids)
         probe_units = [
-            unit for unit, c in claims.items() if not (len(c) == 1 and c[0].match.probe.gateway)
+            unit
+            for unit, c in claims.items()
+            if unit is not None and not (len(c) == 1 and c[0].match.probe.gateway)
         ]
         bus_device = any(units[0] not in own_units for _, units in by_identity.values()) or any(
             unit not in own_units for unit in probe_units
         )
-        probed_devices, probed_gateway = _probed_devices(host, port, claims, None)
+        # The host itself, by its web interface: no device of its bus, it never counts as one.
+        web_claims: dict[Optional[int], list[_Claim]] = (
+            {None: claims[None]} if None in claims else {}
+        )
+        unit_claims: dict[Optional[int], list[_Claim]] = {
+            u: c for u, c in claims.items() if u is not None
+        }
+        _, web_gateway = _probed_devices(host, port, web_claims, None)  # devices: by discover
+        probed_devices, probed_gateway = _probed_devices(host, port, unit_claims, None)
+        probed_gateway = probed_gateway or web_gateway
         named_gateway = scan is not None and scan.named(host, port) and bus_device
         identities = len(by_identity) + len(probed_devices)
         via = (
@@ -1269,13 +1430,15 @@ class ModbusTcpDiscovery(DiscoveryMethod):
             else None
         )
         if via is not None:
-            probed_devices, probed_gateway = _probed_devices(host, port, claims, via)
+            probed_devices, unit_gateway = _probed_devices(host, port, unit_claims, via)
+            probed_gateway = unit_gateway or web_gateway
         result.devices = [
             _device(
                 _Seen(host, port, tuple(units), device, ratings.get(key, Ratings()), via), matches
             )
             for key, (device, units) in by_identity.items()
         ] + probed_devices
+        result.gateway_answered = result.answered or bool(gateway_answers) or bool(by_identity)
         if via is not None:
             bus_units = sorted(
                 [unit for _, units in by_identity.values() for unit in units] + probe_units

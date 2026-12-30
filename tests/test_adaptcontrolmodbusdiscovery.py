@@ -16,6 +16,11 @@ from aeoz.adapter.control import (
     controller_types,
     discovery_methods,
 )
+from aeoz.adapter.controllers.controlabc import (
+    ModbusProbe,
+    ModbusRead,
+    ProbeIdentity,
+)
 from aeoz.adapter.controllers.controldiscovery import (
     DiscoveryRun,
     InvalidHints,
@@ -81,6 +86,14 @@ class FakeClient:
         except ModbusExceptionAnswer as exc:
             return FakeResponse([], exc.code)
 
+    def read_input_registers(self, address: int, count: int, **unit: int) -> FakeResponse:
+        registers = (FakeClient.hosts[self.key] or {}).get(next(iter(unit.values())))
+        inputs = getattr(registers, "inputs", None) or Registers()
+        try:
+            return FakeResponse(inputs.read(address, count))
+        except ModbusExceptionAnswer as exc:
+            return FakeResponse([], exc.code)
+
 
 class Mute(Registers):
     """A unit that never answers within the request timeout."""
@@ -117,7 +130,11 @@ class TestModbusTcpHints:
             complete_hints(METHOD, {"configured_hosts": []}, {"inv": INVERTER})
         assert refused.value.method_id == "modbus:tcp"
         # 254 addresses x 2 ports, 32 at a time, 0.5 s each, and the reserve
-        assert METHOD.estimate_s(complete) == 16 * 0.5 + md.IDENTIFY_RESERVE_S + 300  # unit scans
+        # connects, identification, probes, unit scans
+        assert (
+            METHOD.estimate_s(complete)
+            == 16 * 0.5 + md.IDENTIFY_RESERVE_S + md.PROBE_RESERVE_S + 300
+        )
         assert md.unit_range(" 200, 1-3,2 ") == [1, 2, 3, 200] and md.unit_range("") == []
         with pytest.raises(ValueError, match="at least one unit id"):
             md.ModbusTcpHints(rtu_unit_ids=" ")
@@ -481,9 +498,9 @@ class TestModbusTcpDiscovery:
         FakeClient.asked.clear()
 
         def late(client: FakeClient, address: int, count: int, **unit: int) -> FakeResponse:
-            if next(iter(unit.values())) == 1:  # identification: 100 s, outside the budget
-                clock[0] = max(clock[0], 100.0)
-            else:  # each scanned unit 2 s: the deadline (359.5 s) comes before the budget
+            if next(iter(unit.values())) == 1:  # identification: 160 s, outside the budget
+                clock[0] = max(clock[0], 160.0)
+            else:  # each scanned unit 2 s: the deadline (419.5 s) comes before the budget
                 clock[0] += 2.0
             return read(client, address, count, **unit)
 
@@ -496,6 +513,247 @@ class TestModbusTcpDiscovery:
             "The time ran out: 1 of 1 hosts and ports with Modbus TCP were not asked completely. "
             "Give fewer networks, ports or unit ids.",
         )
+
+    def test_modbus_probes(self, network: dict, monkeypatch: pytest.MonkeyPatch) -> None:
+        """Probes of controller types identify units without SunSpec; a conflict gives candidates."""
+        with pytest.raises(ValueError, match="function 3 or 4"):
+            ModbusRead(6, 0, 1)
+        with pytest.raises(ValueError, match="1 to 64 registers"):
+            ModbusRead(3, 0, 65)
+        with pytest.raises(ValueError, match="1 to 2 reads"):
+            ModbusProbe((), lambda words: None)
+
+        def meter_identity(words: tuple[tuple[int, ...], ...]) -> Optional[ProbeIdentity]:
+            serial_high, serial_low, code = words[0]  # serial number, meter code 0x0089
+            if code != 0x0089:
+                return None
+            return ProbeIdentity("Eastron", "SDM72D-M", serial=str(serial_high << 16 | serial_low))
+
+        def broken(words: tuple[tuple[int, ...], ...]) -> Optional[ProbeIdentity]:
+            raise ValueError("not mine")
+
+        def controller(*probes: ModbusProbe) -> Any:
+            return type(
+                "Probed",
+                (),
+                {
+                    "Settings": SmaStpeSettings,
+                    "SUNSPEC_MATCHES": (),
+                    "MODBUS_PROBES": probes,
+                },
+            )
+
+        meter_probe = ModbusProbe((ModbusRead(3, 0xFC00, 3),), meter_identity)
+        controllers = {
+            "test:broken": controller(ModbusProbe((ModbusRead(3, 0xFC00, 3),), broken)),
+            "test:meter": controller(meter_probe),
+        }
+        assert METHOD.proposed_controller_types(controllers) == ("test:broken", "test:meter")
+        meter = Registers().put(0xFC00, [0x1234, 0x5678, 0x0089])  # no SunSpec at 40000
+        network[("192.0.2.7", 502)] = {1: meter}
+        run = DiscoveryRun()
+        METHOD(controllers).discover(hints(ports=[502], unit_ids=[1], rtu_budget_s=0), run)
+        (found,) = run.devices
+        assert (found.vendor, found.product, found.serial, found.address) == (
+            "Eastron",
+            "SDM72D-M",
+            str(0x12345678),
+            "192.0.2.7:502/1",
+        )
+        assert found.proposals == (  # SmaStpeSettings: unit_id 3 by default
+            SettingsProposal("test:meter", {"host": "192.0.2.7", "unit_id": 1}, ("host",)),
+        )
+        # Two types claim the unit: candidates, no proposal.
+        controllers["test:twin"] = controller(meter_probe)
+        run = DiscoveryRun()
+        METHOD(controllers).discover(hints(ports=[502], unit_ids=[1], rtu_budget_s=0), run)
+        (found,) = run.devices
+        assert (found.vendor, found.serial, found.proposals) == ("Modbus device", None, ())
+        assert found.facts["candidates"] == (
+            "test:meter (Eastron SDM72D-M), test:twin (Eastron SDM72D-M)"
+        )
+        del network[("192.0.2.7", 502)]
+
+        # Input registers, retried after the declared pause; a probe that identifies a gateway
+        # makes the host a gateway: its bus is scanned and its devices name it under via.
+        class Sleepy(Registers):
+            def read(self, address: int, count: int) -> list[int]:
+                if not self.reads:
+                    self.reads.append((address, count))
+                    raise TimeoutError("no answer")
+                return super().read(address, count)
+
+        inverter = Registers()
+        inverter.inputs = Sleepy().put(23, [0x4142, 0x3132])  # type: ignore[attr-defined]
+        gateway = Registers().put(100, [0xEB])
+        paused: list[float] = []
+        monkeypatch.setattr(md, "_sleep", paused.append)
+
+        def inverter_identity(words: tuple[tuple[int, ...], ...]) -> Optional[ProbeIdentity]:
+            serial = "".join(chr(w >> 8) + chr(w & 0xFF) for w in words[0])
+            return ProbeIdentity("Growatt", "MIN", serial=serial) if serial == "AB12" else None
+
+        controllers = {
+            "test:gateway": controller(
+                ModbusProbe(
+                    (ModbusRead(3, 100, 1),),
+                    lambda words: (
+                        ProbeIdentity("Ebyte", "NA111", unique="02-00-00-00-00-01")
+                        if words == ((0xEB,),)
+                        else None
+                    ),
+                    gateway=True,
+                )
+            ),
+            "test:inverter": controller(
+                ModbusProbe((ModbusRead(4, 23, 2, retry_after_s=1.0),), inverter_identity)
+            ),
+        }
+        network[("192.0.2.8", 502)] = {1: gateway, 200: inverter}
+        run = DiscoveryRun()
+        METHOD(controllers).discover(hints(ports=[502], unit_ids=[1], rtu_unit_ids="1-5,200"), run)
+        entry, bus = run.devices
+        assert (entry.vendor, entry.serial, entry.facts["unique"], entry.address) == (
+            "Ebyte",
+            None,  # the unique value is no serial number: it groups only on one host and port
+            "02-00-00-00-00-01",
+            "192.0.2.8:502",
+        )
+        assert entry.facts["bus_units"] == "200" and entry.proposals[0].controller_type == (
+            "test:gateway"
+        )
+        assert (bus.vendor, bus.serial, bus.address, bus.facts["via"]) == (
+            "Growatt",
+            "AB12",
+            "192.0.2.8:502/200",
+            "192.0.2.8:502",
+        )
+        assert paused == [1.0]
+        del network[("192.0.2.8", 502)]
+
+        # A unit that answers fewer registers than a probe reads, or a probe that fails otherwise
+        # on an answer it does not expect: not its device, the search goes on.
+        def strict(words: tuple[tuple[int, ...], ...]) -> Optional[ProbeIdentity]:
+            return ProbeIdentity("Strict", str(words[0][3]))  # IndexError on a short answer
+
+        controllers = {"test:strict": controller(ModbusProbe((ModbusRead(3, 0, 4),), strict))}
+        short = Registers().put(0, [1, 2])
+
+        class Short(Registers):
+            def read(self, address: int, count: int) -> list[int]:
+                return short.read(address, 2)
+
+        network[("192.0.2.11", 502)] = {1: Short()}
+        run = DiscoveryRun()
+        METHOD(controllers).discover(hints(ports=[502], unit_ids=[1], rtu_budget_s=0), run)
+        assert run.devices == []
+        # A device that answers on every unit id, its probe without serial: one device, no gateway.
+        controllers["test:any"] = controller(
+            ModbusProbe(
+                (ModbusRead(3, 0, 2),),
+                lambda words: ProbeIdentity("Acme", "Meter") if words[0][0] == 0x1234 else None,
+            )
+        )
+        anywhere = Registers().put(0, [0x1234, 1])
+        network[("192.0.2.12", 502)] = {unit: anywhere for unit in (1, 2, 3, md.PROBE_UNIT_ID)}
+        run = DiscoveryRun()
+        METHOD(controllers).discover(
+            hints(ports=[502], unit_ids=[1, 2, 3], rtu_unit_ids="1-3"), run
+        )
+        assert [(d.vendor, d.product) for d in run.devices] == [("Acme", "Meter")]
+        # Also when probes of two types claim it: one device with the candidates.
+        controllers["test:twin"] = controllers["test:any"]
+        run = DiscoveryRun()
+        METHOD(controllers).discover(
+            hints(ports=[502], unit_ids=[1, 2, 3], rtu_unit_ids="1-3"), run
+        )
+        assert [(d.vendor, "candidates" in d.facts) for d in run.devices] == [
+            ("Modbus device", True)
+        ]
+        del controllers["test:twin"]
+        # Two meters of one type without serial behind a gateway: two devices.
+        network[("192.0.2.12", 502)] = {1: anywhere, 2: anywhere}
+        run = DiscoveryRun()
+        METHOD(controllers).discover(hints(ports=[502], unit_ids=[1, 2], rtu_unit_ids="1-3"), run)
+        assert [(d.vendor, d.address) for d in run.devices] == [
+            ("Modbus gateway", "192.0.2.12:502"),
+            ("Acme", "192.0.2.12:502/1"),
+            ("Acme", "192.0.2.12:502/2"),
+        ]
+        # Cancelled between the probes of one unit: the claims of that unit do not count, the
+        # probes of another type might have claimed it too.
+        cancel = threading.Event()
+
+        class Cancelling(Registers):
+            def read(self, address: int, count: int) -> list[int]:
+                if address == 100:  # the read of the first probe
+                    cancel.set()
+                return [1] * count
+
+        any_type = controller(
+            ModbusProbe((ModbusRead(3, 100, 1),), lambda words: ProbeIdentity("Acme", "Box"))
+        )
+        controllers = {"test:a": any_type, "test:b": any_type}
+        network[("192.0.2.12", 502)] = {1: Cancelling()}
+        run = DiscoveryRun(cancel)
+        METHOD(controllers).discover(hints(ports=[502], unit_ids=[1], rtu_budget_s=0), run)
+        assert run.devices == []
+
+        # A blank serial is none: the meters on two hosts are two devices.
+        def blank(words: tuple[tuple[int, ...], ...]) -> Optional[ProbeIdentity]:
+            return ProbeIdentity("Acme", "Meter", serial="") if words[0][0] == 0x1234 else None
+
+        controllers = {"test:blank": controller(ModbusProbe((ModbusRead(3, 0, 1),), blank))}
+        del network[("192.0.2.12", 502)]
+        network[("192.0.2.7", 502)] = network[("192.0.2.8", 502)] = {1: anywhere}
+        run = DiscoveryRun()
+        METHOD(controllers).discover(hints(ports=[502], unit_ids=[1], rtu_budget_s=0), run)
+        assert [(d.address, d.serial) for d in run.devices] == [
+            ("192.0.2.7:502/1", None),
+            ("192.0.2.8:502/1", None),
+        ]
+        del network[("192.0.2.7", 502)]
+
+        # A gateway probe that claims several units: one gateway entry. With an empty bus it has
+        # no bus_units, and it is in no note of hosts without SunSpec.
+        box = Registers().put(100, [0xEB])
+        controllers = {
+            "test:gateway": controller(
+                ModbusProbe(
+                    (ModbusRead(3, 100, 1),),
+                    lambda words: ProbeIdentity("Ebyte", "NA111") if words[0][0] == 0xEB else None,
+                    gateway=True,
+                )
+            )
+        }
+        network[("192.0.2.8", 502)] = {unit: box for unit in (1, 2, 3)}
+        run = DiscoveryRun()
+        result = METHOD(controllers).discover(
+            hints(ports=[502], unit_ids=[1], rtu_unit_ids="1-3"), run
+        )
+        assert [(d.vendor, d.address) for d in run.devices] == [("Ebyte", "192.0.2.8:502")]
+        assert not any("192.0.2.8" in note for note in result.notes), result.notes
+        network[("192.0.2.8", 502)] = {1: box}
+        run = DiscoveryRun()
+        result = METHOD(controllers).discover(hints(ports=[502], unit_ids=[1], rtu_budget_s=0), run)
+        assert [("bus_units" in d.facts) for d in run.devices] == [False]
+        assert not any("192.0.2.8" in note for note in result.notes), result.notes
+        # Also with a silent configured unit; and a gateway that answers as itself only on unit
+        # 247, after the scan decided: its bus is scanned all the same.
+        network[("192.0.2.8", 502)] = {1: box, 2: Mute()}
+        run = DiscoveryRun()
+        result = METHOD(controllers).discover(
+            hints(ports=[502], unit_ids=[1, 2], rtu_budget_s=0), run
+        )
+        assert not any("192.0.2.8" in note for note in result.notes), result.notes
+        controllers["test:meter"] = controller(meter_probe)
+        network[("192.0.2.8", 502)] = {1: Mute(), md.PROBE_UNIT_ID: box, 5: meter}
+        run = DiscoveryRun()
+        METHOD(controllers).discover(hints(ports=[502], unit_ids=[1], rtu_unit_ids="1-10"), run)
+        assert [(d.vendor, d.address) for d in run.devices] == [
+            ("Ebyte", "192.0.2.8:502"),
+            ("Eastron", "192.0.2.8:502/5"),
+        ]
 
     def test_cancelled_out_of_time_and_nothing_found(
         self, network: dict, monkeypatch: pytest.MonkeyPatch

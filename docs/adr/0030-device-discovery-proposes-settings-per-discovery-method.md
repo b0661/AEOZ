@@ -105,3 +105,29 @@ Added with step 3 of [#150](https://github.com/b0661/AEOZ/issues/150).
   run time; rejected. Under `python -m` the registered subclass came from a second copy of the
   module, whose hints did not fit those of the command line, which then had to hand over to the
   imported module.
+
+## Amendment: probes of controller types
+
+Added with step 5a of [#150](https://github.com/b0661/AEOZ/issues/150). The method
+`sunspec:modbus` is renamed `modbus:tcp` (not released): it identifies devices by SunSpec and by
+the probes below.
+
+- **A controller type declares how its device is recognised without SunSpec.** `MODBUS_PROBES`
+  (`ModbusProbe`): at most 2 reads of at most 64 registers, function 3 or 4 only, an optional
+  retry after a declared pause, and `identify`, which returns the device (`ProbeIdentity`) or
+  None. `modbus:tcp` runs every probe on every unit that answered without SunSpec. A probe reads
+  registers that identify the device, not only measurements. Two types that claim one unit give
+  candidates and no controller proposal.
+- **One device per unit, unless it tells who it is.** Units with the same serial number, or on one
+  host and port the same unique value (e.g. a MAC), are one device. Without them each unit is a
+  device of its own (two meters of one type behind a gateway), unless the host also answers the
+  absent unit 247 the same way (asked within the unit scan budget only): then the device ignores
+  the unit id and is one device, no gateway. A probe stopped in between (cancel, time) claims
+  nothing.
+- **A probe may identify a Modbus gateway.** Its host is then listed as a gateway, with the
+  proposal of its controller, without the two-identity rule, and its bus is scanned like that of
+  a gateway named in the hints.
+- **Time:** the estimate gets a probe reserve of 60 s; probes stop at the deadline.
+- **Considered:** a vendor-specific discovery method per device type; rejected, it would scan the
+  network again. Declarative matching (fixed values or patterns only); rejected, an ASCII serial
+  or a register that echoes the unit id needs a function.

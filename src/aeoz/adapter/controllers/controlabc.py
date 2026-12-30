@@ -400,6 +400,105 @@ class SunSpecMatch:
         )
 
 
+#: At most this many reads per Modbus probe, and registers per read (ADR 0030, DC9).
+MAX_PROBE_READS = 2
+MAX_PROBE_REGISTERS = 64
+
+
+@dataclass(frozen=True)
+class ProbeIdentity:
+    """What a probe tells about the device it identified.
+
+    Attributes:
+        vendor: Vendor name, e.g. "Ebyte".
+        model: Model name, e.g. "NA111".
+        serial: Serial number as the vendor writes it, if the device tells a unique one.
+        version: Firmware version, if known.
+        unique: Another value unique to the device (e.g. its MAC), used to tell it apart when it
+            tells no serial number: units that tell the same value on one host and port are one
+            device. It is no serial number of the found device.
+
+    Without serial and unique value, each unit is a device of its own, unless the host also answers
+    the absent unit 247 the same way: then the device ignores the unit id and is one device.
+    """
+
+    vendor: str
+    model: str
+    serial: Optional[str] = None
+    version: Optional[str] = None
+    unique: Optional[str] = None
+
+
+@dataclass(frozen=True)
+class ModbusRead:
+    """One read of a Modbus probe.
+
+    Attributes:
+        function: Modbus function 3 (holding registers) or 4 (input registers).
+        address: First register.
+        count: Number of registers, 1 to ``MAX_PROBE_REGISTERS``.
+        retry_after_s: Read once more after this delay when the device gave no answer (e.g. 1.0
+            for a device that needs a pause between requests); None: no retry.
+    """
+
+    function: int
+    address: int
+    count: int
+    retry_after_s: Optional[float] = None
+
+    def __post_init__(self) -> None:
+        """Refuse reads a probe may not make.
+
+        Raises:
+            ValueError: Another function than 3 or 4, a register outside 0..65535, a count
+                outside 1..``MAX_PROBE_REGISTERS`` or a negative retry delay.
+        """
+        if self.function not in (3, 4):
+            raise ValueError(f"A Modbus probe reads with function 3 or 4, not {self.function}.")
+        if not 1 <= self.count <= MAX_PROBE_REGISTERS:
+            raise ValueError(f"A Modbus probe reads 1 to {MAX_PROBE_REGISTERS} registers.")
+        if not 0 <= self.address <= 0xFFFF - self.count + 1:
+            raise ValueError(f"Register {self.address} is no Modbus register.")
+        if self.retry_after_s is not None and self.retry_after_s < 0:
+            raise ValueError("retry_after_s must not be negative.")
+
+
+@dataclass(frozen=True)
+class ModbusProbe:
+    """How a controller type recognises its device on a Modbus unit without SunSpec.
+
+    Device discovery ``modbus:tcp`` runs the probes of all controller types on every unit that
+    answers without SunSpec (ADR 0030). A probe only reads, and it reads registers that identify
+    the device (a type code, a model, a serial number of a known format, or a combination such as
+    a register that echoes the unit id), not only measurements. It is tested with answers recorded
+    from the real device (DC9).
+
+    Attributes:
+        reads: The reads, 1 to ``MAX_PROBE_READS``, made in this order.
+        identify: Gets the registers of each read, in the order of ``reads``; returns the device,
+            or None if it is not the device of this type. A read that returns fewer registers
+            does not get here; a ``ValueError``, ``LookupError``, ``TypeError``,
+            ``AttributeError`` or ``ArithmeticError`` counts as None.
+        unit_id_offset: The controller's ``unit_id`` is the Modbus unit id plus this offset;
+            None: the settings have no ``unit_id``.
+        gateway: The device is a Modbus gateway: its bus is scanned for further devices.
+    """
+
+    reads: tuple[ModbusRead, ...]
+    identify: Callable[[tuple[tuple[int, ...], ...]], Optional[ProbeIdentity]]
+    unit_id_offset: Optional[int] = 0
+    gateway: bool = False
+
+    def __post_init__(self) -> None:
+        """Refuse a probe without reads or with too many.
+
+        Raises:
+            ValueError: No read, or more than ``MAX_PROBE_READS``.
+        """
+        if not 1 <= len(self.reads) <= MAX_PROBE_READS:
+            raise ValueError(f"A Modbus probe makes 1 to {MAX_PROBE_READS} reads.")
+
+
 @dataclass(frozen=True)
 class ControlStatus:
     """Immutable snapshot published by the thread."""
@@ -929,6 +1028,10 @@ class ControllerBase(ABC, ConfigMixin):
     #: The SunSpec devices this controller type drives; device discovery ``modbus:tcp``
     #: proposes it for them. Empty: the type is not proposed by SunSpec.
     SUNSPEC_MATCHES: ClassVar[tuple[SunSpecMatch, ...]] = ()
+
+    #: How device discovery ``modbus:tcp`` recognises this type's device on a Modbus unit
+    #: without SunSpec; it proposes the type for it. Empty: no Modbus probe.
+    MODBUS_PROBES: ClassVar[tuple[ModbusProbe, ...]] = ()
 
     #: Optional explicit graph layout for ``diagnostic_view()``. When ``None``, graphs are
     #: generated automatically by unit (profiles for vector series, never heatmaps). An empty

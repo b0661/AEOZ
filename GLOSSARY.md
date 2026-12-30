@@ -376,6 +376,11 @@ serial bus (Modbus RTU) or the energy meter behind an inverter. A device that an
 every unit ID is no Modbus gateway.
 _Avoid_: bridge, serial server, converter
 
+**Modbus probe**:
+How a controller type recognises its device on a Modbus unit without SunSpec: a few register
+reads and a check of values that identify the device (`MODBUS_PROBES`).
+_Avoid_: fingerprint, detector
+
 ## Batteries
 
 **Cell**:

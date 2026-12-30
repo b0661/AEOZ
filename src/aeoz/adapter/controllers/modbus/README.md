@@ -16,4 +16,7 @@ adapter page (`docs/eos/adapter/adaptercontrol.md`).
   (`proposed_controller_types`), so it knows no vendor.
   The ratings come from the SunSpec models 120, 702, 713 and 802 (definitions:
   <https://github.com/sunspec/models>).
+- Probes: units without SunSpec are asked by the `MODBUS_PROBES` of the controller types
+  (`controlabc.py`, ADR 0030 amendment "probes of controller types"); only the returned
+  `ProbeIdentity` is kept.
 - Tests: `tests/test_adaptcontrolmodbusdiscovery.py`.

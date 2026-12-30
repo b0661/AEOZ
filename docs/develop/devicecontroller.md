@@ -102,7 +102,10 @@ readings, the SMA Sunny Tripower Smart Energy (`sma/smastpe.py`) controls a batt
    answers, and follow DC9. A device that speaks SunSpec needs no vendor code in a method:
    declare `SUNSPEC_MATCHES` on the controller class (`SunSpecMatch` in `controlabc.py`:
    manufacturer `Mn`, a regular expression on the model `Md`, the offset of `unit_id` from the
-   SunSpec unit), and `modbus:tcp` proposes the type. A device that no method can find is
+   SunSpec unit), and `modbus:tcp` proposes the type. A Modbus device without SunSpec declares
+   `MODBUS_PROBES` (`ModbusProbe`: up to two reads of up to 64 registers, function 3 or 4, and
+   `identify`; only the returned `ProbeIdentity` is kept). Test a probe
+   with answers recorded read-only from the real device. A device that no method can find is
    added by hand; its device page says so under "Find the device".
 8. **Write the device page.** Every controller type has a page in `docs/eos/adapter/control/`,
    named after the controller module, e.g. `smastpe.md`, built from the template below. Its
@@ -229,7 +232,10 @@ AEOZdash sets `battery_id` when it adds a found device, the user enters `grid_po
 in a discovery job: it estimates its duration (`estimate_s`), returns within it and soon after
 `run.cancelled` turns true (a cancel or the job limit of 1 h), reports a device that takes long to
 find at once (`run.found`), and, cancelled, no device it identified only in part: its entry would
-replace a complete one in the discovery report.
+replace a complete one in the discovery report. A probe of a controller type (`MODBUS_PROBES`)
+reads registers that identify the device, not only measurements, is tested with answers recorded
+read-only from the real device, and keeps only the fields it returns (an allowlist): nothing else
+of an answer is stored or logged.
 *Why:* users search while their installation runs; a search must not disturb a controller or a
 device, must not need a password, and can be stopped. *Example:* `sma:speedwire` sends the Speedwire discovery
 request twice to the multicast group, asks the answering devices over Speedwire without login,

@@ -136,6 +136,7 @@ from aeoz.prediction.pvforecastpvlib import _cec_inverters, _cec_modules
 from aeoz.server.cli import cli_parse_args
 from aeoz.server.containerhealthcheck import publish_port
 from aeoz.server.mdns import MdnsAnnouncement
+from aeoz.server.pathprefix import PathPrefixMiddleware
 from aeoz.server.retentionmanager import RetentionManager
 from aeoz.server.server import (
     fix_data_directories_permissions,
@@ -489,6 +490,7 @@ The genetic optimization API fields were renamed from German to English. For bac
     },
     lifespan=lifespan,
 )
+app.add_middleware(PathPrefixMiddleware)
 
 
 # ----------------------
@@ -2829,8 +2831,14 @@ async def fastapi_pvforecast() -> ForecastResponse:
 
 
 @app.get("/site-map", include_in_schema=False)
-def site_map() -> RedirectResponse:
-    return RedirectResponse(url="/docs")
+def site_map(request: Request) -> RedirectResponse:
+    """Redirect to the API documentation under the current proxy prefix."""
+    return RedirectResponse(url=_docs_url(request))
+
+
+def _docs_url(request: Request) -> str:
+    """Path of the API documentation, including the path prefix of a reverse proxy."""
+    return f"{request.scope.get('root_path', '')}/docs"
 
 
 # Keep the redirect last to handle all requests that are not taken by the Rest API.
@@ -2957,6 +2965,7 @@ def _aeozdash_unknown_page(request: Request, status_code: int) -> HTMLResponse:
             "address of AEOZdash."
         ),
         error_details="Untrusted request host",
+        docs_url=_docs_url(request),
     )
     return HTMLResponse(content=error_page, status_code=status_code)
 
@@ -2975,6 +2984,7 @@ def redirect(request: Request, path: str) -> Union[HTMLResponse, RedirectRespons
             error_details="Unknown URL",
             link_url=f"{base_url}/",
             link_label="Open AEOZdash",
+            docs_url=_docs_url(request),
         )
         return HTMLResponse(content=error_page, status_code=404)
 
@@ -2989,7 +2999,7 @@ def redirect(request: Request, path: str) -> Union[HTMLResponse, RedirectRespons
         return RedirectResponse(url=url, status_code=303)
 
     # Redirect the root URL to the site map
-    return RedirectResponse(url="/docs", status_code=303)
+    return RedirectResponse(url=_docs_url(request), status_code=303)
 
 
 def setup_eos_config(config_eos: ConfigEOS) -> None:

@@ -1,9 +1,10 @@
 from typing import Any, Optional
-from urllib.parse import urlunsplit
+from urllib.parse import urlsplit, urlunsplit
 
 from loguru import logger
 
 from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
+from aeoz.applications.aeozdash.aeozdashconfig import AEOZDASH_CONFIG
 from aeoz.applications.aeozdash.components.html import A, DivFullySpaced, P, Span
 from aeoz.applications.aeozdash.translation import tr
 from aeoz.core.version import __version__
@@ -60,13 +61,21 @@ def Footer(aeoz: AeozClient, request_host: str, *, api_link: bool = True) -> Div
     # A bind address is useful inside the container, but cannot be opened by a browser.
     public_host = request_host if aeoz.host in ("0.0.0.0", "::") else aeoz.host  # noqa: S104
     url_host = f"[{public_host}]" if public_host and ":" in public_host else public_host
-    docs_url = urlunsplit(("http", f"{url_host}:{aeoz.port}", "/docs", "", ""))
+    public_url = AEOZDASH_CONFIG.current().links.aeoz_public_url
+    if public_url:
+        api_link = True
+        parsed = urlsplit(public_url)
+        address = parsed.netloc + parsed.path
+        docs_url = f"{public_url}/docs"
+    else:
+        address = f"{url_host}:{aeoz.port}"
+        docs_url = urlunsplit(("http", address, "/docs", "", ""))
     is_alive = False
     versions = None
     alive, health = get_health(aeoz)
     if alive == "alive":
         is_alive = True
-        alive = f"EOS {url_host}:{aeoz.port}"
+        alive = f"EOS {address}"
         versions = running_versions(health)
     return DivFullySpaced(
         P(

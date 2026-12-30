@@ -584,6 +584,9 @@ class TestConfigSnapshot:
     def test_private_and_secret_values_never_appear(
         self, config_eos: ConfigEOS, tmp_path: Path
     ) -> None:
+        from aeoz.applications.aeozdash.aeozdashconfig import AEOZDASH_CONFIG
+
+        AEOZDASH_CONFIG.set_value("links/aeoz_public_url", "https://private-api.example.com")
         for path, value in _PRIVATE_VALUES.items():
             config_eos.set_nested_value(path, value)
         import_file = tmp_path / "prices-private.json"
@@ -592,6 +595,7 @@ class TestConfigSnapshot:
         snapshot = config_snapshot(config_eos)
         assert snapshot is not None
         text = json.dumps(snapshot)
+        assert "private-api.example.com" not in text
         assert [leak for leak in (*_PRIVATE_TEXTS, "prices-private") if leak in text] == []
 
     def test_marked_settings_are_left_out(self, config_eos: ConfigEOS) -> None:

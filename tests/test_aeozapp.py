@@ -259,6 +259,27 @@ class TestAeozdashRedirect:
         with pytest.raises(ValueError):
             config_eos.server.aeozdash.public_url = value
 
+    @pytest.mark.parametrize(
+        ("header", "prefix"),
+        [(None, ""), ("/api/", "/api"), ("/v1", "/v1"), ("//evil.example", "")],
+    )
+    def test_api_docs_use_path_prefix_of_proxy(
+        self, client: Any, header: Optional[str], prefix: str
+    ) -> None:
+        """The API documentation, its server and the links to it keep a valid path prefix."""
+        headers = {"Host": "localhost:8603"}
+        if header:
+            headers["X-Forwarded-Prefix"] = header
+        assert f"url: '{prefix}/openapi.json'" in client.get("/docs", headers=headers).text
+        servers = client.get("/openapi.json", headers=headers).json().get("servers")
+        assert servers == ([{"url": prefix}] if prefix else None)
+        response = client.get("/site-map", headers=headers)
+        assert response.headers["location"] == f"{prefix}/docs"
+        assert client.get("/v1/health", headers=headers).status_code == HTTPStatus.OK
+        missing = client.get("/missing", headers=headers).text
+        assert f'href="{prefix}/docs"' in missing
+        assert f"http://localhost:8603{prefix}/missing" in missing
+
 
 class TestAeozServer:
     """The AEOZ application starts AEOZdash and redirects to it (separate server processes)."""

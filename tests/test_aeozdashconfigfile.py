@@ -186,6 +186,8 @@ class TestParse:
         settings = AEOZdashSettings.model_validate(
             {"version": "0.4.0", "plan": {"color": {"load": "#ABCDEF"}}}
         )
+        assert settings.links.aeoz_public_url is None
+        settings.links.aeoz_public_url = "https://api.example.com/prefix"
         assert parse_config(config_text(settings)).model_dump() == settings.model_dump()
 
     @pytest.mark.parametrize(

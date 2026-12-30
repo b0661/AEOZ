@@ -30,9 +30,40 @@ URL. Without an explicit public URL, scheme handling follows the ASGI server's
 trusted-proxy configuration; The AEOZ application cannot infer an external dashboard route from
 forwarding headers.
 
+### Public API link in AEOZdash
+
+If browsers reach the AEOZ application through HTTPS, another hostname or a mapped port,
+set `links.aeoz_public_url` in the AEOZdash configuration on the Admin page. Keep existing
+settings and add the following section to the JSON object.
+
+```json
+{
+  "links": {"aeoz_public_url": "https://energy.example.com/api"}
+}
+```
+
+The footer links to `https://energy.example.com/api/docs`, including under Home Assistant
+Ingress. The health check keeps using the internal address. Without this setting, the
+footer uses the configured host and port for direct access and omits the link under Ingress.
+
+### API documentation under a prefix
+
+Strip the API prefix at the proxy and pass it in `X-Forwarded-Prefix`. For example, nginx
+can forward `/api/docs` to `/docs` with this location block.
+
+```nginx
+location /api/ {
+    proxy_pass http://127.0.0.1:8603/;
+    proxy_set_header X-Forwarded-Prefix /api;
+}
+```
+
+The API documentation loads `/api/openapi.json` and sends interactive requests under `/api`.
+The AEOZ application accepts the same prefix syntax as AEOZdash.
+
 ### Path prefix of requests to AEOZdash
 
-If your reverse proxy strips a path prefix before forwarding requests to AEOZdash,
+Whether the proxy keeps or strips the dashboard path prefix,
 pass the original prefix in `X-Forwarded-Prefix`. AEOZdash uses it to build links,
 form actions and redirects. Traefik sets this header with its
 [StripPrefix middleware](https://doc.traefik.io/traefik/reference/routing-configuration/http/middlewares/stripprefix/).

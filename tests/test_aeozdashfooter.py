@@ -7,12 +7,32 @@ from bs4 import BeautifulSoup
 from fasthtml.common import to_xml
 
 from aeoz.applications.aeozdash.aeozclient import AeozClient
+from aeoz.applications.aeozdash.aeozdashconfig import (
+    AEOZDASH_CONFIG,
+    AEOZdashConfigError,
+)
 from aeoz.applications.aeozdash.components import footer as footer_module
 from aeoz.applications.aeozdash.components.footer import Footer, running_versions
 
 
 class TestFooter:
     """The footer links the API docs and shows whether the AEOZ application answers."""
+
+    @pytest.mark.parametrize("api_link", [True, False])
+    def test_public_url_only_changes_the_browser_link(self, api_link: bool) -> None:
+        """A public URL works behind ingress without redirecting health checks."""
+        with pytest.raises(AEOZdashConfigError, match="aeoz_public_url"):
+            AEOZDASH_CONFIG.set_value("links/aeoz_public_url", "api.example.com")
+        AEOZDASH_CONFIG.set_value("links/aeoz_public_url", "https://api.example.com/api/")
+        aeoz = AeozClient("127.0.0.1", 8603)
+        with patch.object(footer_module, "get_health", return_value=("alive", {})) as health:
+            footer = BeautifulSoup(
+                to_xml(Footer(aeoz, "localhost", api_link=api_link)), "html.parser"
+            )
+        link = footer.find("a", href="https://api.example.com/api/docs")
+        assert link is not None
+        assert link.get_text(strip=True) == "EOS api.example.com/api"
+        health.assert_called_once_with(aeoz)
 
     @pytest.mark.parametrize(
         "bind_host,request_host,expected_host",

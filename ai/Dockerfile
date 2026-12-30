@@ -16,9 +16,10 @@ ARG USERNAME=dev
 
 # Pinned tool versions (UV_VERSION is above). Bump them and rebuild
 # (AI_SANDBOX_REBUILD=1) to update.
-ARG CLAUDE_CODE_VERSION=2.1.337
-ARG OPENCODE_VERSION=1.19.6
-ARG QWEN_CODE_VERSION=0.29.5
+ARG CLAUDE_CODE_VERSION=2.1.358
+ARG OPENCODE_VERSION=2.7.0
+ARG QWEN_CODE_VERSION=0.35.0
+ARG CODEX_VERSION=0.180.0
 
 ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONUNBUFFERED=1 \
@@ -57,6 +58,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libx11-6 libxcb1 libxcomposite1 libxdamage1 libxext6 libxfixes3 \
     libxkbcommon0 libxrandr2 libxrender1 \
     libfontconfig1 fonts-liberation \
+    bubblewrap \
     && rm -rf /var/lib/apt/lists/*
 
 # Install Node.js 22.x (needed for the AI CLIs).
@@ -69,6 +71,7 @@ RUN npm install -g \
     "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" \
     "opencode-ai@${OPENCODE_VERSION}" \
     "@qwen-code/qwen-code@${QWEN_CODE_VERSION}" \
+    "@openai/codex@${CODEX_VERSION}" \
     && npm cache clean --force
 
 # Create a non-root user matching the host UID/GID.

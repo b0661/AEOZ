@@ -232,7 +232,8 @@ class ModbusTcpHints(DiscoveryHints):
     configured_hosts: list[str] = Field(
         default_factory=list,
         description=(
-            "Hosts of the configured controllers, never asked; set by the AEOZ application."
+            "Hosts of the configured controllers, never asked; not those of gateway monitors. "
+            "Set by the AEOZ application."
         ),
     )
 
@@ -609,6 +610,15 @@ def _http_matches(controllers: Mapping[str, type[ControllerBase]]) -> tuple[Http
     )
 
 
+def _watches_gateway(controller_class: Optional[type[ControllerBase]]) -> bool:
+    """Whether the controller type watches a Modbus gateway: it declares a gateway probe."""
+    if controller_class is None:
+        return False
+    return any(probe.gateway for probe in controller_class.MODBUS_PROBES) or any(
+        probe.gateway for probe in controller_class.HTTP_PROBES
+    )
+
+
 def _web_claims(
     host: str, matches: Sequence[HttpMatch], deadline: float, run: DiscoveryRun
 ) -> list[_Claim]:
@@ -856,12 +866,17 @@ class ModbusTcpDiscovery(DiscoveryMethod):
 
     @classmethod
     def default_hints(cls, configured: Mapping[str, ControllerBaseSettings]) -> DiscoveryHints:
-        """The model defaults, and the hosts of the configured controllers to leave alone."""
+        """The model defaults, and the hosts of the configured controllers to leave alone.
+
+        A controller of a gateway (a type with a gateway probe) leaves its host to the search:
+        else a configured gateway monitor would hide the bus behind the gateway.
+        """
         hosts = sorted(
             {
                 str(host).strip()
                 for settings in configured.values()
                 if (host := getattr(settings, "host", None))
+                and not _watches_gateway(type(settings).__controller_class__)
             }
         )
         # Built without validation: the validator refuses configured_hosts the user gives.

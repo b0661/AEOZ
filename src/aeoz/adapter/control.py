@@ -27,6 +27,7 @@ from aeoz.adapter.controllers.controldiscovery import (
     discovery_registry,
 )
 from aeoz.adapter.controllers.controldiscoveryjob import DiscoveryJobRunner
+from aeoz.adapter.controllers.ebyte.ebytena111a import EbyteNa111aSettings
 from aeoz.adapter.controllers.modbus.modbusdiscovery import ModbusTcpDiscovery
 from aeoz.adapter.controllers.sma.smaenergymeter import SmaEnergyMeterSettings
 from aeoz.adapter.controllers.sma.smaspeedwirediscovery import SmaSpeedwireDiscovery
@@ -38,7 +39,7 @@ from aeoz.measurement.measurement import EMR_ROLES, EmrRole
 
 # Pydantic picks the settings class by the `controller_type` literal of each settings class.
 ControllerSettings = Annotated[
-    Union[SmaEnergyMeterSettings, SmaStpeSettings, BydBatteryBoxSettings],
+    Union[SmaEnergyMeterSettings, SmaStpeSettings, BydBatteryBoxSettings, EbyteNa111aSettings],
     Field(discriminator="controller_type"),
 ]
 
@@ -72,7 +73,8 @@ def controller_settings_classes() -> dict[str, type[ControllerBaseSettings]]:
 # Device discovery methods (ADR 0030), one per protocol.
 DISCOVERY_METHODS: tuple[type[DiscoveryMethod], ...] = (
     SmaSpeedwireDiscovery,
-    # Vendor-free: proposes the controller types that declare SUNSPEC_MATCHES or MODBUS_PROBES.
+    # Vendor-free: proposes the controller types that declare SUNSPEC_MATCHES, MODBUS_PROBES or
+    # HTTP_PROBES.
     ModbusTcpDiscovery,
 )
 

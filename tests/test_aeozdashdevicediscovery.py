@@ -215,6 +215,7 @@ class TestDeviceDiscoveryCard:
             "sma:energy-meter",
             "sma:sunny-tripower-smart-energy",
             "byd:battery-box-premium",
+            "ebyte:na111-a",
         ]
         assert [o.text for o in manual.select("select[name=controller_type] option")][:2] == [
             "sma:energy-meter",

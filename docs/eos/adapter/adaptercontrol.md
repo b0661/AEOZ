@@ -76,7 +76,8 @@ most 1024 addresses), for hosts that accept a connection on the Modbus ports (`p
 1502), at most 32 at a time, and asks each such host for the SunSpec marker on the unit ids
 `unit_ids` (1, 2, 3 and 126, the SunSpec unit of an SMA inverter). It names each device by its
 SunSpec common model (manufacturer, model, version, serial number); a note names the Modbus hosts
-without SunSpec. It never asks the host of a configured controller, nor the addresses under
+without SunSpec. It never asks the host of a configured controller, except a gateway monitor
+(e.g. `ebyte:na111-a`, so the bus behind the gateway is still searched), nor the addresses under
 `exclude`. It takes a minute or more. It proposes the controller of a device that a controller
 type declares (e.g. the Sunny Tripower Smart Energy), and the inverter device by its rated power
 and the battery by its rated capacity, as the device tells them in its SunSpec models.
@@ -133,6 +134,7 @@ readings it provides and, for a controller that controls, how it executes the pl
 | [SMA Energy Meter](control/smaenergymeter.md) | `sma:energy-meter` | Reports grid power and grid energy. |
 | [SMA Sunny Tripower Smart Energy](control/smastpe.md) | `sma:sunny-tripower-smart-energy` | Controls the battery along the plan, optionally curtails the PV power. |
 | [BYD Battery-Box Premium](control/bydbatterybox.md) | `byd:battery-box-premium` | Reports the state of the battery, its towers and cells. |
+| [Ebyte NA111-A](control/ebytena111a.md) | `ebyte:na111-a` | Watches the RS485 to Ethernet Modbus gateway. |
 <!-- pyml enable line-length -->
 
 ```{toctree}
@@ -141,6 +143,7 @@ readings it provides and, for a controller that controls, how it executes the pl
 control/smaenergymeter.md
 control/smastpe.md
 control/bydbatterybox.md
+control/ebytena111a.md
 ```
 
 ## Typical setups

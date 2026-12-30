@@ -7367,12 +7367,16 @@
                 },
                 {
                   "$ref": "#/components/schemas/BydBatteryBoxSettings-Input"
+                },
+                {
+                  "$ref": "#/components/schemas/EbyteNa111aSettings-Input"
                 }
               ],
               "discriminator": {
                 "propertyName": "controller_type",
                 "mapping": {
                   "byd:battery-box-premium": "#/components/schemas/BydBatteryBoxSettings-Input",
+                  "ebyte:na111-a": "#/components/schemas/EbyteNa111aSettings-Input",
                   "sma:energy-meter": "#/components/schemas/SmaEnergyMeterSettings-Input",
                   "sma:sunny-tripower-smart-energy": "#/components/schemas/SmaStpeSettings-Input"
                 }
@@ -7508,12 +7512,16 @@
                 },
                 {
                   "$ref": "#/components/schemas/BydBatteryBoxSettings-Output"
+                },
+                {
+                  "$ref": "#/components/schemas/EbyteNa111aSettings-Output"
                 }
               ],
               "discriminator": {
                 "propertyName": "controller_type",
                 "mapping": {
                   "byd:battery-box-premium": "#/components/schemas/BydBatteryBoxSettings-Output",
+                  "ebyte:na111-a": "#/components/schemas/EbyteNa111aSettings-Output",
                   "sma:energy-meter": "#/components/schemas/SmaEnergyMeterSettings-Output",
                   "sma:sunny-tripower-smart-energy": "#/components/schemas/SmaStpeSettings-Output"
                 }
@@ -9288,6 +9296,184 @@
         ],
         "title": "DistributionTemperatureBounds",
         "description": "Explicit finite domain of an additional modeled temperature node."
+      },
+      "EbyteNa111aSettings-Input": {
+        "properties": {
+          "measurement_max_age_s": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Measurement Max Age S",
+            "description": "Maximum age in seconds of a reading of this controller to be written to the measurement store (see `adapter.control.*_data_keys`). Older values are skipped.",
+            "default": 60.0,
+            "examples": [
+              60.0
+            ]
+          },
+          "diagnostic_log_capacity": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Diagnostic Log Capacity",
+            "description": "Maximum number of controller diagnostic events retained in memory. Zero disables diagnostic collection.",
+            "default": 0,
+            "examples": [
+              0,
+              500
+            ]
+          },
+          "controller_type": {
+            "type": "string",
+            "const": "ebyte:na111-a",
+            "title": "Controller Type",
+            "description": "Controller type: selects the device and the settings of the controller.",
+            "examples": [
+              "ebyte:na111-a"
+            ]
+          },
+          "host": {
+            "type": "string",
+            "title": "Host",
+            "description": "Host name or IPv4 address of the gateway.",
+            "examples": [
+              "192.168.1.5"
+            ],
+            "diagnostics": "omit"
+          },
+          "port": {
+            "type": "integer",
+            "maximum": 65535.0,
+            "minimum": 1.0,
+            "title": "Port",
+            "description": "Modbus TCP port of the gateway, as set in its web interface.",
+            "default": 8887,
+            "examples": [
+              8887
+            ],
+            "diagnostics": "omit"
+          },
+          "web_port": {
+            "type": "integer",
+            "maximum": 65535.0,
+            "minimum": 1.0,
+            "title": "Web Port",
+            "description": "TCP port of the web interface of the gateway.",
+            "default": 80,
+            "examples": [
+              80
+            ],
+            "diagnostics": "omit"
+          },
+          "poll_interval": {
+            "type": "number",
+            "minimum": 60.0,
+            "title": "Poll Interval",
+            "description": "Seconds between two checks of the gateway, at least 60.",
+            "default": 60.0,
+            "examples": [
+              60.0
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "controller_type",
+          "host"
+        ],
+        "title": "EbyteNa111aSettings",
+        "description": "Settings of the Ebyte NA111-A monitor."
+      },
+      "EbyteNa111aSettings-Output": {
+        "properties": {
+          "measurement_max_age_s": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Measurement Max Age S",
+            "description": "Maximum age in seconds of a reading of this controller to be written to the measurement store (see `adapter.control.*_data_keys`). Older values are skipped.",
+            "default": 60.0,
+            "examples": [
+              60.0
+            ]
+          },
+          "diagnostic_log_capacity": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Diagnostic Log Capacity",
+            "description": "Maximum number of controller diagnostic events retained in memory. Zero disables diagnostic collection.",
+            "default": 0,
+            "examples": [
+              0,
+              500
+            ]
+          },
+          "controller_type": {
+            "type": "string",
+            "const": "ebyte:na111-a",
+            "title": "Controller Type",
+            "description": "Controller type: selects the device and the settings of the controller.",
+            "examples": [
+              "ebyte:na111-a"
+            ]
+          },
+          "host": {
+            "type": "string",
+            "title": "Host",
+            "description": "Host name or IPv4 address of the gateway.",
+            "examples": [
+              "192.168.1.5"
+            ],
+            "diagnostics": "omit"
+          },
+          "port": {
+            "type": "integer",
+            "maximum": 65535.0,
+            "minimum": 1.0,
+            "title": "Port",
+            "description": "Modbus TCP port of the gateway, as set in its web interface.",
+            "default": 8887,
+            "examples": [
+              8887
+            ],
+            "diagnostics": "omit"
+          },
+          "web_port": {
+            "type": "integer",
+            "maximum": 65535.0,
+            "minimum": 1.0,
+            "title": "Web Port",
+            "description": "TCP port of the web interface of the gateway.",
+            "default": 80,
+            "examples": [
+              80
+            ],
+            "diagnostics": "omit"
+          },
+          "poll_interval": {
+            "type": "number",
+            "minimum": 60.0,
+            "title": "Poll Interval",
+            "description": "Seconds between two checks of the gateway, at least 60.",
+            "default": 60.0,
+            "examples": [
+              60.0
+            ]
+          },
+          "shared_data_keys": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Shared Data Keys",
+            "description": "Read-only: key suffixes (without the '<device_id>:' prefix) this controller provides in the device control shared data store.",
+            "readOnly": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "controller_type",
+          "host",
+          "shared_data_keys"
+        ],
+        "title": "EbyteNa111aSettings",
+        "description": "Settings of the Ebyte NA111-A monitor."
       },
       "ElecFeeCommonSettings-Input": {
         "properties": {

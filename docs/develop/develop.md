@@ -696,11 +696,13 @@ the server tests, the other tests with pytest-xdist (not split into shards), the
 (`make test-browser`, which also installs Chromium), the Sphinx build and the Docker checks. It
 prints the coverage report of the first two parts and stops at the first part that fails.
 
-The parallel part of `make test-ci` starts one worker per core, but at most eight. Without the
-limit a machine with many cores can run out of memory or threads: a machine with 32 cores and
-16 GB of memory did, and passed with eight workers. Change the limit with
-`make test-ci TEST_CI_MAX_WORKERS=<n>`. CI is not affected: its jobs call pytest themselves, on
-runners with four cores.
+The parallel part of `make test-ci` starts as many workers as `scripts/ci_workers.py` gives for
+the machine: one per CPU core at least, three quarters of the hardware threads if that is more
+(8 cores with 16 threads: 12), but at most one per 2 GiB of memory. In a container its CPU and
+memory limits count (the AI sandbox: `cpus` and `mem_limit` of `ai/compose.yaml`). One worker per
+core ran out of memory on a machine with 32 cores and 16 GB; 8 workers passed there and in a
+sandbox of 10 GiB. Change the number with `make test-ci TEST_CI_MAX_WORKERS=<n>`. CI is not
+affected: its jobs call pytest themselves, on runners with four cores.
 
 The coverage report of the `test` job is combined from the parts. It differs from the report of
 one plain run in a few lines, and not in exactly the same ones in every run: lines that are only
@@ -732,8 +734,8 @@ test that binds the ports without the fixture the marker itself (`@pytest.mark.e
 
 `-n auto` starts one worker per core. On a machine with many cores, limit the workers with
 `--maxprocesses=<n>`, or set the environment variable `PYTEST_XDIST_AUTO_NUM_WORKERS=<n>`, which
-replaces the number of cores that `-n auto` detects. `--maxprocesses` also limits a number set by
-the variable, so in `make test-ci` the variable can only lower the number of workers.
+replaces the number of cores that `-n auto` detects. `make test-ci` gives the number itself
+(`-n <n>`, see above), so the variable does not change it.
 
 ### Follow Coding Standards
 

@@ -16,6 +16,9 @@ setlocal EnableExtensions EnableDelayedExpansion
 ::   - Optional write access to ai/skills (AI_SANDBOX_SKILLS_RW=1).
 ::   - Requires every published port to bind to 127.0.0.1 (loopback on the host).
 ::   - Optional rebuild (AI_SANDBOX_REBUILD=1); cached image otherwise.
+::   - Gives the sandbox 3/4 of the CPUs and half of the memory of the docker
+::     engine (the VM of Docker Desktop), at least 2 CPUs and 4 GiB
+::     (AI_SANDBOX_CPUS, e.g. 4, and AI_SANDBOX_MEMORY, e.g. 10g, set them by hand).
 ::   - Passes the git identity of the host to the sandbox: GIT_USER_NAME and
 ::     GIT_USER_EMAIL if set, else git config user.name and user.email. A `!`
 ::     in them is lost (delayed expansion); use run.ps1 for such a name.
@@ -231,6 +234,44 @@ if "%AI_SANDBOX_SKILLS_RW%"=="1" (
 ) else (
     set "AI_SANDBOX_SKILLS_MODE=ro"
 )
+
+:: ==========================================================================
+:: 6a. CPUs and memory of the sandbox: 3/4 of the CPUs and half of the memory
+::     of the docker engine (the VM of Docker Desktop), at least 2 CPUs and
+::     4 GiB but not more than the engine has, unless AI_SANDBOX_CPUS or
+::     AI_SANDBOX_MEMORY (a docker size, e.g. 10g) is given. compose.yaml uses
+::     them for cpus, mem_limit and memswap_limit. set /a counts in 32 bits:
+::     the memory is taken in MB (the bytes without their last 6 digits) and
+::     turned into MiB (* 125 / 131). setlocal keeps them out of the session.
+:: ==========================================================================
+set "ENGINE_CPUS=0"
+set "ENGINE_BYTES="
+for /f "tokens=1,2" %%A in ('docker info --format "{{.NCPU}} {{.MemTotal}}" 2^>nul') do (
+    set /a "ENGINE_CPUS=%%A" 2>nul
+    set "ENGINE_BYTES=%%B"
+)
+if not defined AI_SANDBOX_CPUS (
+    set "AI_SANDBOX_CPUS=4"
+    if !ENGINE_CPUS! GTR 0 (
+        set /a "AI_SANDBOX_CPUS=ENGINE_CPUS * 3 / 4"
+        if !AI_SANDBOX_CPUS! LSS 2 set "AI_SANDBOX_CPUS=2"
+        if !AI_SANDBOX_CPUS! GTR !ENGINE_CPUS! set "AI_SANDBOX_CPUS=!ENGINE_CPUS!"
+    )
+)
+if not defined AI_SANDBOX_MEMORY (
+    set "AI_SANDBOX_MEMORY=10g"
+    set "ENGINE_MIB=0"
+    if defined ENGINE_BYTES if not "!ENGINE_BYTES:~6!"=="" (
+        set /a "ENGINE_MIB=!ENGINE_BYTES:~0,-6! * 125 / 131" 2>nul
+    )
+    if !ENGINE_MIB! GTR 0 (
+        set /a "SANDBOX_MIB=ENGINE_MIB / 2"
+        if !SANDBOX_MIB! LSS 4096 set "SANDBOX_MIB=4096"
+        if !SANDBOX_MIB! GTR !ENGINE_MIB! set "SANDBOX_MIB=!ENGINE_MIB!"
+        set "AI_SANDBOX_MEMORY=!SANDBOX_MIB!m"
+    )
+)
+echo ==^> Sandbox: !AI_SANDBOX_CPUS! CPUs, !AI_SANDBOX_MEMORY! memory ^(set AI_SANDBOX_CPUS, AI_SANDBOX_MEMORY to change^)
 
 :: ==========================================================================
 :: 6b. Git identity of the host for the commits in the sandbox: GIT_USER_NAME

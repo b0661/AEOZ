@@ -666,7 +666,10 @@ The container
   no `sudo`, so the agent cannot gain privileges,
 - has a read-only root file system. `/tmp`, `/run` and `/var/tmp` are in-memory and do not allow
   running programs,
-- is limited to 4 CPUs, 10 GiB of memory without swap and 768 processes,
+- is limited to three quarters of the CPUs (at least 2) and half of the memory (at least 4 GiB,
+  without swap) of the docker engine (the host on Linux, the VM of Docker Desktop on macOS and
+  Windows), and to 768 processes; `AI_SANDBOX_CPUS` (e.g. `4`) and `AI_SANDBOX_MEMORY` (e.g.
+  `10g`) set the limits by hand,
 - has network access to the internet, which the agents and `uv` need,
 - publishes no ports, unless started with `AI_SANDBOX_PORTS=1`, and then only on the host's
   loopback interface.

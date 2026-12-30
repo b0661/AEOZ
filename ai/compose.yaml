@@ -87,13 +87,14 @@ services:
 
     # ------------------------------------------------------------------
     # Resource limits (defense in depth against runaway agents)
-    # Also stated in docs/develop/ai.md (security model) and the test
-    # workers of ai/skills/python-environment/SKILL.md: change them together.
+    # Also stated in docs/develop/ai.md (security model): change them together.
+    # CPUs and memory follow the docker engine: the launchers (run.sh,
+    # run.ps1, run.bat) set AI_SANDBOX_CPUS and AI_SANDBOX_MEMORY.
     # ------------------------------------------------------------------
-    mem_limit: 10g
-    memswap_limit: 10g         # == mem_limit: disables swap for this cgroup
+    mem_limit: ${AI_SANDBOX_MEMORY:-10g}
+    memswap_limit: ${AI_SANDBOX_MEMORY:-10g}  # == mem_limit: disables swap for this cgroup
     pids_limit: 768            # fork-bomb protection
-    cpus: 4.0
+    cpus: ${AI_SANDBOX_CPUS:-4.0}
     ulimits:
       nofile:
         soft: 4096

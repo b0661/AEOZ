@@ -12,6 +12,10 @@
 #   - Optional rebuild (AI_SANDBOX_REBUILD=1); cached image otherwise.
 #   - Optional publishing of the compose ports (AI_SANDBOX_PORTS=1).
 #   - Optional write access to ai/skills (AI_SANDBOX_SKILLS_RW=1).
+#   - Gives the sandbox 3/4 of the CPUs and half of the memory of the docker
+#     engine (the host on Linux, the VM of Docker Desktop on macOS), at least
+#     2 CPUs and 4 GiB (AI_SANDBOX_CPUS, e.g. 4, and AI_SANDBOX_MEMORY, e.g.
+#     10g, set them by hand).
 #   - Passes the git identity of the host to the sandbox: GIT_USER_NAME and
 #     GIT_USER_EMAIL if set, else git config user.name and user.email.
 #   - Regenerates ai/.env atomically with HOST_UID/HOST_GID and mode 0600.
@@ -200,6 +204,45 @@ if [[ "${AI_SANDBOX_SKILLS_RW:-0}" == "1" ]]; then
 else
     export AI_SANDBOX_SKILLS_MODE=ro
 fi
+
+# ---------------------------------------------------------------------------
+# 6a. CPUs and memory of the sandbox: 3/4 of the CPUs and half of the memory of
+#     the docker engine (the host on Linux, the VM of Docker Desktop on macOS),
+#     at least 2 CPUs and 4 GiB but not more than the engine has, unless
+#     AI_SANDBOX_CPUS or AI_SANDBOX_MEMORY (a docker size, e.g. 10g) is given.
+#     compose.yaml uses them for cpus, mem_limit and memswap_limit.
+# ---------------------------------------------------------------------------
+engine="$(docker info --format '{{.NCPU}} {{.MemTotal}}' 2>/dev/null || true)"
+engine_cpus="${engine%% *}"
+engine_bytes="${engine##* }"
+if [[ -z "${AI_SANDBOX_CPUS:-}" ]]; then
+    AI_SANDBOX_CPUS=4
+    if [[ "$engine_cpus" =~ ^[0-9]+$ ]] && (( engine_cpus > 0 )); then
+        AI_SANDBOX_CPUS=$((engine_cpus * 3 / 4))
+        if (( AI_SANDBOX_CPUS < 2 )); then
+            AI_SANDBOX_CPUS=2
+        fi
+        if (( AI_SANDBOX_CPUS > engine_cpus )); then
+            AI_SANDBOX_CPUS=$engine_cpus
+        fi
+    fi
+fi
+if [[ -z "${AI_SANDBOX_MEMORY:-}" ]]; then
+    AI_SANDBOX_MEMORY=10g
+    if [[ "$engine_bytes" =~ ^[0-9]+$ ]] && (( engine_bytes > 0 )); then
+        engine_mib=$((engine_bytes / 1048576))
+        sandbox_mib=$((engine_mib / 2))
+        if (( sandbox_mib < 4096 )); then
+            sandbox_mib=4096
+        fi
+        if (( sandbox_mib > engine_mib )); then
+            sandbox_mib=$engine_mib
+        fi
+        AI_SANDBOX_MEMORY="${sandbox_mib}m"
+    fi
+fi
+export AI_SANDBOX_CPUS AI_SANDBOX_MEMORY
+echo "==> Sandbox: $AI_SANDBOX_CPUS CPUs, $AI_SANDBOX_MEMORY memory (set AI_SANDBOX_CPUS, AI_SANDBOX_MEMORY to change)"
 
 # ---------------------------------------------------------------------------
 # 6b. Git identity of the host for the commits in the sandbox: GIT_USER_NAME and

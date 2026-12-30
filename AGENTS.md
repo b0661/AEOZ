@@ -175,8 +175,9 @@ skills in `ai/skills/productivity/` only when the user asks for them by name.
   Fix the proven bugs of the change and start a new reviewer, until a round
   finds none. After three rounds with new bugs, stop and ask the user. If your
   tool has no sub-agents, review in a new session.
-- Report bugs that also exist on the base branch to the user. Do not fix them in
-  the same pull request.
+- Report bugs that also exist on the base branch to the user. Fix them in the
+  same pull request only when the user asks: then as a `fix` commit of its own
+  with a `fix` changelog fragment.
 - When the task is done, run the **self-review**: for a release pull request
   `scripts/check_release_pr.py` and reading the release entries (see
   `docs/develop/release.md`), otherwise the `code-review` skill

@@ -282,7 +282,7 @@ class TestUnknownDevice:
 class FakeDiscovery(DiscoveryMethod):
     """Finds one meter; waits for ``gate`` first and raises ``error``, if set.
 
-    It names its controller type from the registered controllers, as ``sunspec:modbus`` does.
+    It names its controller type from the registered controllers, as ``modbus:tcp`` does.
     """
 
     METHOD_ID: ClassVar[str] = "fake:protocol"

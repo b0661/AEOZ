@@ -27,10 +27,10 @@ from aeoz.adapter.controllers.controldiscovery import (
     discovery_registry,
 )
 from aeoz.adapter.controllers.controldiscoveryjob import DiscoveryJobRunner
+from aeoz.adapter.controllers.modbus.modbusdiscovery import ModbusTcpDiscovery
 from aeoz.adapter.controllers.sma.smaenergymeter import SmaEnergyMeterSettings
 from aeoz.adapter.controllers.sma.smaspeedwirediscovery import SmaSpeedwireDiscovery
 from aeoz.adapter.controllers.sma.smastpe import SmaStpeSettings
-from aeoz.adapter.controllers.sunspec.sunspecdiscovery import SunSpecModbusDiscovery
 from aeoz.config.configabc import SettingsBaseModel
 from aeoz.core.emsettings import EnergyManagementStage
 from aeoz.core.pydantic import Field, computed_field, field_validator
@@ -73,7 +73,7 @@ def controller_settings_classes() -> dict[str, type[ControllerBaseSettings]]:
 DISCOVERY_METHODS: tuple[type[DiscoveryMethod], ...] = (
     SmaSpeedwireDiscovery,
     # Vendor-free: proposes the controller types that declare SUNSPEC_MATCHES.
-    SunSpecModbusDiscovery,
+    ModbusTcpDiscovery,
 )
 
 

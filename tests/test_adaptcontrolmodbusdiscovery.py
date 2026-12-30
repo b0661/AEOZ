@@ -1,4 +1,4 @@
-"""Device discovery ``sunspec:modbus``: hints, address range, scan and identification."""
+"""Device discovery ``modbus:tcp``: hints, address range, scan and identification."""
 
 import json
 import socket
@@ -24,11 +24,11 @@ from aeoz.adapter.controllers.controldiscovery import (
     result_json,
     run_discovery,
 )
+from aeoz.adapter.controllers.modbus import modbusdiscovery as md
 from aeoz.adapter.controllers.sma.smastpe import SmaStpeSettings
-from aeoz.adapter.controllers.sunspec import sunspecdiscovery as sd
 from aeoz.adapter.controllers.sunspec.sunspecmodbus import ModbusExceptionAnswer
 
-METHOD = sd.SunSpecModbusDiscovery
+METHOD = md.ModbusTcpDiscovery
 INVERTER = SmaStpeSettings(
     controller_type="sma:sunny-tripower-smart-energy",
     host="192.0.2.6",
@@ -75,7 +75,7 @@ class FakeClient:
         if registers is None and self.key in FakeClient.absent:
             return FakeResponse([], FakeClient.absent[self.key])
         if registers is None:  # a unit that does not answer
-            raise sd.ModbusException("timeout")
+            raise md.ModbusException("timeout")
         try:
             return FakeResponse(registers.read(address, count))
         except ModbusExceptionAnswer as exc:
@@ -96,33 +96,33 @@ class Gateway(Registers):
         raise ModbusExceptionAnswer(11)
 
 
-def hints(**values: Any) -> sd.SunSpecModbusHints:
-    return sd.SunSpecModbusHints(**{"networks": ["192.0.2.0/28"], **values})
+def hints(**values: Any) -> md.ModbusTcpHints:
+    return md.ModbusTcpHints(**{"networks": ["192.0.2.0/28"], **values})
 
 
-class TestSunSpecModbusHints:
+class TestModbusTcpHints:
     def test_defaults_registry_and_estimate(self) -> None:
         """Registered; configured hosts come from default_hints, never from the user."""
-        registered = discovery_methods()["sunspec:modbus"]
+        registered = discovery_methods()["modbus:tcp"]
         assert registered is METHOD
         # the types that declare SUNSPEC_MATCHES; the method itself names none
         assert METHOD.proposed_controller_types(controller_types()) == (
             "sma:sunny-tripower-smart-energy",
         )
         complete = complete_hints(METHOD, {"networks": ["192.0.2.0/24"]}, {"inv": INVERTER})
-        assert isinstance(complete, sd.SunSpecModbusHints)
+        assert isinstance(complete, md.ModbusTcpHints)
         assert (complete.ports, complete.unit_ids) == ([502, 1502], [1, 2, 3, 126])
         assert complete.configured_hosts == ["192.0.2.6"]
         with pytest.raises(InvalidHints) as refused:
             complete_hints(METHOD, {"configured_hosts": []}, {"inv": INVERTER})
-        assert refused.value.method_id == "sunspec:modbus"
+        assert refused.value.method_id == "modbus:tcp"
         # 254 addresses x 2 ports, 32 at a time, 0.5 s each, and the reserve
-        assert METHOD.estimate_s(complete) == 16 * 0.5 + sd.IDENTIFY_RESERVE_S + 300  # unit scans
-        assert sd.unit_range(" 200, 1-3,2 ") == [1, 2, 3, 200] and sd.unit_range("") == []
+        assert METHOD.estimate_s(complete) == 16 * 0.5 + md.IDENTIFY_RESERVE_S + 300  # unit scans
+        assert md.unit_range(" 200, 1-3,2 ") == [1, 2, 3, 200] and md.unit_range("") == []
         with pytest.raises(ValueError, match="at least one unit id"):
-            sd.SunSpecModbusHints(rtu_unit_ids=" ")
+            md.ModbusTcpHints(rtu_unit_ids=" ")
         with pytest.raises(ValueError, match="networks and gateways have 1025 addresses"):
-            sd.SunSpecModbusHints(networks=["10.0.0.0/22"], gateways=["198.51.100.1:502"])
+            md.ModbusTcpHints(networks=["10.0.0.0/22"], gateways=["198.51.100.1:502"])
         schema = METHOD.Hints.model_json_schema()["properties"]
         assert schema["duration_s"]["readOnly"] and schema["configured_hosts"]["readOnly"]
         assert schema["duration_s"]["description"].startswith("Not used")
@@ -142,31 +142,31 @@ class TestSunSpecModbusHints:
     )
     def test_invalid_hints(self, values: dict, error: str) -> None:
         with pytest.raises(ValueError, match=error):
-            sd.SunSpecModbusHints(**values)
+            md.ModbusTcpHints(**values)
 
     def test_address_range(self, monkeypatch: pytest.MonkeyPatch) -> None:
         """Networks without network and broadcast address; else the /24 of the interface."""
-        assert sd.SunSpecModbusHints(networks=["192.0.2.0/22"]).networks  # 1024: the limit
+        assert md.ModbusTcpHints(networks=["192.0.2.0/22"]).networks  # 1024: the limit
         # Overlaps count once: 1024 addresses
-        assert sd.SunSpecModbusHints(networks=["192.0.2.0/22", "192.0.2.7", "192.0.2.0/22"])
-        assert sd.scan_addresses(hints(networks=["192.0.2.0/30", "192.0.2.9/32"])) == [
+        assert md.ModbusTcpHints(networks=["192.0.2.0/22", "192.0.2.7", "192.0.2.0/22"])
+        assert md.scan_addresses(hints(networks=["192.0.2.0/30", "192.0.2.9/32"])) == [
             "192.0.2.1",
             "192.0.2.2",
             "192.0.2.9",
         ]
-        monkeypatch.setattr(sd, "default_interface_ip", lambda: "198.51.100.77")
-        addresses = sd.scan_addresses(sd.SunSpecModbusHints())
+        monkeypatch.setattr(md, "default_interface_ip", lambda: "198.51.100.77")
+        addresses = md.scan_addresses(md.ModbusTcpHints())
         assert (addresses[0], addresses[-1], len(addresses)) == (
             "198.51.100.1",
             "198.51.100.254",
             254,
         )
-        monkeypatch.setattr(sd, "default_interface_ip", lambda: sd.ANY_INTERFACE_IP)
-        result = METHOD().discover(sd.SunSpecModbusHints(), DiscoveryRun())
+        monkeypatch.setattr(md, "default_interface_ip", lambda: md.ANY_INTERFACE_IP)
+        result = METHOD().discover(md.ModbusTcpHints(), DiscoveryRun())
         assert result.notes == ("No default route to an IPv4 network; give networks.",)
 
 
-class TestSunSpecModbusDiscovery:
+class TestModbusTcpDiscovery:
     @pytest.fixture
     def network(self, monkeypatch: pytest.MonkeyPatch) -> Iterator[dict]:
         """Recorded hosts instead of the network; every recorded host accepts."""
@@ -174,9 +174,9 @@ class TestSunSpecModbusDiscovery:
         monkeypatch.setattr(FakeClient, "opened", [])
         monkeypatch.setattr(FakeClient, "absent", {})
         monkeypatch.setattr(FakeClient, "asked", [])
-        monkeypatch.setattr(sd, "ModbusTcpClient", FakeClient)
+        monkeypatch.setattr(md, "ModbusTcpClient", FakeClient)
         monkeypatch.setattr(
-            sd, "_accepts", lambda host, port, timeout: (host, port) in FakeClient.hosts
+            md, "_accepts", lambda host, port, timeout: (host, port) in FakeClient.hosts
         )
         yield FakeClient.hosts
 
@@ -257,7 +257,7 @@ class TestSunSpecModbusDiscovery:
         network[("192.0.2.7", 1502)] = {1: other}
 
         result = run_discovery(
-            "sunspec:modbus",
+            "modbus:tcp",
             {"networks": ["192.0.2.0/28"], "unit_ids": [1, 126]},
             methods=discovery_methods(),
             settings_classes=controller_settings_classes(),
@@ -293,8 +293,8 @@ class TestSunSpecModbusDiscovery:
     ) -> None:
         """The command line proposes the controller types of the registered controllers."""
         network[("192.0.2.5", 502)] = {126: device(bodies=STP_SE_BODIES)}
-        monkeypatch.setattr(sys, "argv", ["sd", "--network", "192.0.2.5", "--unit-id", "126"])
-        assert sd.main() == 0
+        monkeypatch.setattr(sys, "argv", ["md", "--network", "192.0.2.5", "--unit-id", "126"])
+        assert md.main() == 0
         (found,) = json.loads(capsys.readouterr().out)["devices"]
         assert found["proposals"][0]["controller_type"] == "sma:sunny-tripower-smart-energy"
 
@@ -453,7 +453,7 @@ class TestSunSpecModbusDiscovery:
         # The budget runs out: each scanned unit takes 2 s of a 10 s budget; the second gateway is not
         # even probed and is named too.
         clock = [0.0]
-        monkeypatch.setattr(sd.time, "monotonic", lambda: clock[0])
+        monkeypatch.setattr(md.time, "monotonic", lambda: clock[0])
         network[("192.0.2.8", 502)] = {1: device().put(40052, text("3015590002", 16)), 200: meter}
         network[("192.0.2.9", 502)] = {}  # no device; the budget is gone before its scan
         FakeClient.absent = {key: 11 for key in network}
@@ -526,7 +526,7 @@ class TestSunSpecModbusDiscovery:
         refusing.refuse = (*refusing.refuse, 40004)
         network[("192.0.2.5", 502)] = {1: refusing, 126: device()}
         clock = [0.0]
-        monkeypatch.setattr(sd.time, "monotonic", lambda: clock[0])
+        monkeypatch.setattr(md.time, "monotonic", lambda: clock[0])
         read = refusing.read
 
         def slow_read(address: int, count: int) -> list[int]:

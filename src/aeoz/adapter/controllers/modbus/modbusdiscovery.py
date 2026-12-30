@@ -1,4 +1,4 @@
-"""Device discovery ``sunspec:modbus``: SunSpec devices over Modbus TCP (ADR 0030, ADR 0031).
+"""Device discovery ``modbus:tcp``: SunSpec devices over Modbus TCP (ADR 0030, ADR 0031).
 
 The method scans an IPv4 address range for hosts that accept a TCP connection on the Modbus
 ports, at most ``MAX_PARALLEL_CONNECTS`` at a time. It asks each host that accepts on one Modbus
@@ -19,7 +19,7 @@ controllers are never asked: they may allow only one Modbus connection, the cont
 
 Usage, without a running AEOZ application::
 
-    python -m aeoz.adapter.controllers.sunspec.sunspecdiscovery --network 192.168.1.0/24
+    python -m aeoz.adapter.controllers.modbus.modbusdiscovery --network 192.168.1.0/24
 """
 
 import argparse
@@ -64,7 +64,7 @@ from aeoz.adapter.controllers.sunspec.sunspecmodbus import (
 )
 from aeoz.core.pydantic import ConfigDict, Field, field_validator, model_validator
 
-METHOD_ID = "sunspec:modbus"
+METHOD_ID = "modbus:tcp"
 ANY_INTERFACE_IP = "0.0.0.0"  # noqa: S104 - a hint value meaning "the default interface", no bind
 #: Most addresses a scan may cover.
 MAX_ADDRESSES = 1024
@@ -136,7 +136,7 @@ def _mark_unused_read_only(schema: dict[str, Any]) -> None:
         duration["description"] = "Not used by this method: it does not listen."
 
 
-class SunSpecModbusHints(DiscoveryHints):
+class ModbusTcpHints(DiscoveryHints):
     """Hints of the SunSpec discovery over Modbus TCP."""
 
     model_config = ConfigDict(extra="forbid", json_schema_extra=_mark_unused_read_only)
@@ -283,14 +283,14 @@ class SunSpecModbusHints(DiscoveryHints):
         return list(dict.fromkeys(_gateway(gateway) for gateway in value))
 
     @model_validator(mode="after")
-    def _refuse_configured_hosts(self) -> "SunSpecModbusHints":
+    def _refuse_configured_hosts(self) -> "ModbusTcpHints":
         # Validation only sees the hints the user gave; default_hints builds its own.
         if "configured_hosts" in self.model_fields_set:
             raise ValueError("configured_hosts is set by the AEOZ application.")
         return self
 
     @model_validator(mode="after")
-    def _limit_addresses(self) -> "SunSpecModbusHints":
+    def _limit_addresses(self) -> "ModbusTcpHints":
         # Gateways outside the networks are asked too: together at most MAX_ADDRESSES (ADR 0031).
         # Without networks the /24 of the interface and MAX_GATEWAYS stay below the limit.
         if not self.networks:
@@ -352,7 +352,7 @@ def default_interface_ip() -> str:
             return ANY_INTERFACE_IP
 
 
-def scan_addresses(hints: SunSpecModbusHints) -> list[str]:
+def scan_addresses(hints: ModbusTcpHints) -> list[str]:
     """The addresses the hints cover, in order; without network and broadcast below /31.
 
     Raises:
@@ -374,7 +374,7 @@ def scan_addresses(hints: SunSpecModbusHints) -> list[str]:
     return list(addresses)
 
 
-def _scan_pairs(addresses: Sequence[str], hints: SunSpecModbusHints) -> list[tuple[str, int]]:
+def _scan_pairs(addresses: Sequence[str], hints: ModbusTcpHints) -> list[tuple[str, int]]:
     """The (host, port) pairs to connect to: the addresses on every port, then the gateways."""
     pairs: dict[tuple[str, int], None] = {
         (address, port): None for address in addresses for port in hints.ports
@@ -579,7 +579,7 @@ def _gateway_device(
     return FoundDevice(METHOD_ID, "Modbus gateway", address=f"{host}:{port}", facts=facts)
 
 
-class SunSpecModbusDiscovery(DiscoveryMethod):
+class ModbusTcpDiscovery(DiscoveryMethod):
     """Finds SunSpec devices by an address-range scan over Modbus TCP."""
 
     METHOD_ID: ClassVar[str] = METHOD_ID
@@ -590,7 +590,7 @@ class SunSpecModbusDiscovery(DiscoveryMethod):
         "drives the device. Scans the units of Modbus gateways. Takes a minute or more; the hosts "
         "of configured controllers are not asked."
     )
-    Hints: ClassVar[type[DiscoveryHints]] = SunSpecModbusHints
+    Hints: ClassVar[type[DiscoveryHints]] = ModbusTcpHints
     CONTROLLER_TYPES: ClassVar[tuple[str, ...]] = ()
     DEVICE_SECTIONS: ClassVar[tuple[str, ...]] = ("devices.batteries", "devices.inverters")
 
@@ -612,12 +612,12 @@ class SunSpecModbusDiscovery(DiscoveryMethod):
             }
         )
         # Built without validation: the validator refuses configured_hosts the user gives.
-        return SunSpecModbusHints.model_construct(configured_hosts=hosts)
+        return ModbusTcpHints.model_construct(configured_hosts=hosts)
 
     @classmethod
     def estimate_s(cls, hints: DiscoveryHints) -> float:
         """The connects, a reserve for asking the hosts and the budget of the unit scans."""
-        if not isinstance(hints, SunSpecModbusHints):
+        if not isinstance(hints, ModbusTcpHints):
             return IDENTIFY_RESERVE_S
         try:
             addresses = scan_addresses(hints)
@@ -629,8 +629,8 @@ class SunSpecModbusDiscovery(DiscoveryMethod):
 
     def discover(self, hints: DiscoveryHints, run: DiscoveryRun) -> DiscoveryResult:
         """Scan, ask the hosts that accept and report each SunSpec device when identified."""
-        if not isinstance(hints, SunSpecModbusHints):
-            raise TypeError(f"{METHOD_ID} needs SunSpecModbusHints, not {type(hints).__name__}.")
+        if not isinstance(hints, ModbusTcpHints):
+            raise TypeError(f"{METHOD_ID} needs ModbusTcpHints, not {type(hints).__name__}.")
         # Identification stops in time to return within the estimate.
         deadline = time.monotonic() + self.estimate_s(hints) - 1.0
         notes: list[str] = []
@@ -755,7 +755,7 @@ class SunSpecModbusDiscovery(DiscoveryMethod):
         return DiscoveryResult(notes=tuple(notes))
 
     @staticmethod
-    def _skipped_hosts(hints: SunSpecModbusHints, notes: list[str]) -> set[str]:
+    def _skipped_hosts(hints: ModbusTcpHints, notes: list[str]) -> set[str]:
         """Addresses never to ask: excluded ones and those of configured controllers."""
         skipped = set(hints.exclude)
         for host in hints.configured_hosts:
@@ -1048,7 +1048,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if args.unit_id:
         values["unit_ids"] = args.unit_id
     try:
-        hints = SunSpecModbusHints(**values)
+        hints = ModbusTcpHints(**values)
     except ValueError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
@@ -1057,7 +1057,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     from aeoz.adapter.control import controller_types
 
     run = DiscoveryRun()
-    result = SunSpecModbusDiscovery(controller_types()).discover(hints, run)
+    result = ModbusTcpDiscovery(controller_types()).discover(hints, run)
     print(json.dumps(result_json(DiscoveryResult(tuple(run.devices), result.notes)), indent=2))
     return 0
 

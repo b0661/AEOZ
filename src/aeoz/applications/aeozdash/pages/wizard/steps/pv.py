@@ -219,6 +219,11 @@ The most important settings of a plane:
 - `surface_tilt` - tilt from the horizontal in degrees: 0 is flat, 90 is vertical.
 - `inverter_paco` - AC power rating of the inverter in W.
 
+To read `surface_azimuth` on a map, turn the aerial view so north is at the top. Follow the
+slope from the ridge to the gutter. Right is east (90°), down is south (180°), and halfway
+between them is southeast (135°). On a flat roof, use the direction the modules face.
+An estimate within about 10° is usually enough.
+
 If you have no PV system, EOS needs a forecast of zeros: select `PVForecastImport` and set
 `pvforecast.pvforecastimport.import_json` to `{"pvforecast_ac_power": [0, 0, 0]}`, with a zero
 for every hour of `prediction.hours`. EOS also needs an inverter in the step **Devices** to plan

@@ -80,6 +80,12 @@ A time without a UTC offset, in the data as well as in the query parameters, is 
 configured location (`general.latitude`, `general.longitude`). The time zone of the computer or the
 container that runs the AEOZ application does not matter. Add the offset to be independent of the location.
 
+### Unknown keys
+
+For `PUT /v1/measurement/data` and `PUT /v1/measurement/dataframe`, the AEOZ application stores
+values for configured keys and warns once per unknown key until restart. The warning lists
+the allowed keys. A request containing only unknown keys returns HTTP 400.
+
 ## Load Measurement
 
 The `EOS` measurement store provides for storing energy meter readings of loads.

@@ -185,9 +185,14 @@ class TestAgentCommit:
         assert not run.committed
 
     def test_amend_checks_the_files_of_head(self, workdir: Path) -> None:
-        """An amend without new changes still runs the hooks on the files of the commit."""
+        """An amend without new changes still runs the hooks on the files of the commit.
+
+        Also of a root commit (``--root``) and of a merge, against its first parent.
+        """
         run = FakeRunner(staged=(), head_files=("b.py", "gone.py"))
         assert agent_commit_script.agent_commit(message(workdir), [], amend=True, run=run) == 0
+        (diff_tree,) = run.ran("git", "diff-tree")
+        assert {"--root", "--diff-merges=first-parent"} <= set(diff_tree)
         assert run.ran(sys.executable, "-m", "pre_commit") == [
             [sys.executable, "-m", "pre_commit", "run", "--files", "b.py"]
         ]

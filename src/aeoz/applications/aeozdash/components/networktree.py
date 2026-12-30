@@ -24,13 +24,11 @@ class TreeEntry:
     Attributes:
         method_id: The method that found it.
         device: The device as the report holds it.
-        index: Position of the device in its report.
         same_as: Entries of the same device (same serial number) in other places or reports.
     """
 
     method_id: str
     device: Mapping[str, Any]
-    index: int = 0
     same_as: list["TreeEntry"] = field(default_factory=list)
 
     @property
@@ -189,10 +187,10 @@ def network_tree(reports: Iterable[Mapping[str, Any]]) -> NetworkTree:
 
     for report in reports:
         method_id = str(report.get("method_id") or "")
-        for index, device in enumerate(report.get("devices") or []):
+        for device in report.get("devices") or []:
             if not isinstance(device, Mapping):
                 continue
-            entry = TreeEntry(str(device.get("method_id") or method_id), device, index)
+            entry = TreeEntry(str(device.get("method_id") or method_id), device)
             entries.append(entry)
             place = _place(device.get("address"))
             if place is None:

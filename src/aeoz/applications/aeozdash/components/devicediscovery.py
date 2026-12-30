@@ -24,6 +24,7 @@ search of the Location step; the state of the job and the results answer the par
 ``discovery_job_status`` and ``discovery_reports``.
 """
 
+import itertools
 import json
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
@@ -582,12 +583,13 @@ def _tree(
     The devices are shown, and their device ids suggested, in the order of the tree.
     """
     network = network_tree(reports)
+    form_ids = itertools.count()  # form ids of their own for each device of the card
 
     def leaf(entry: TreeEntry) -> FT:
         return TreeLeaf(
             _found_device(
                 entry.device,
-                entry.index,
+                next(form_ids),
                 suggested,
                 models,
                 action_path,

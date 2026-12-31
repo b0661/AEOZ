@@ -2021,6 +2021,26 @@ def thermal_heat_pump(**changes: Any) -> dict[str, Any]:
 class TestNestedSettings:
     """Check edits against the surrounding configuration."""
 
+    @pytest.mark.parametrize("by_path", [False, True])
+    def test_partial_household(self, config_eos: ConfigEOS, by_path: bool) -> None:
+        inputs = [
+            {"key": key, "branch": key, "role": role}
+            for key, role in {"g": "grid", "p": "pv", "p2": "pv"}.items()
+        ]
+        keys = {"grid_import_emr_keys": ["g"], "pv_production_emr_keys": ["p", "p2"]}
+        config_eos.merge_settings_from_dict({"measurement": keys})
+        path = "measurement/household"
+        config_eos.set_nested_value(path, {"topology": "separate_ac", "inputs": inputs[:2]})
+        if by_path:
+            config_eos.set_nested_value(f"{path}/inputs", inputs)
+        else:
+            config_eos.merge_settings_from_dict({"measurement": {"household": {"inputs": inputs}}})
+        config_eos.merge_settings_from_dict({"prediction": {"hours": 42}})
+        household = config_eos.measurement.household
+        assert household is not None
+        assert household.topology == "separate_ac"
+        assert [item.key for item in household.inputs] == ["g", "p", "p2"]
+
     def test_negative_list_index(self, config_eos: ConfigEOS) -> None:
         path = "devices/batteries/dev/charge_rates"
         config_eos.set_nested_value(path, [0.0, 0.5, 1.0])

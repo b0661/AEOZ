@@ -16,6 +16,7 @@ from aeoz.core.pydantic import (
     ValidationError,
     computed_field,
     merge_models,
+    model_validator,
 )
 from aeoz.utils.datetimeutil import DateTime, compare_datetimes, to_datetime
 
@@ -109,6 +110,19 @@ class SampleModel(PydanticBaseModel):
     count: int
     config: SampleNestedModel
     optional: str | None = None
+
+
+class ValidatedRates(PydanticBaseModel):
+    """Rates limited to one, with the same whole-list validation as device settings."""
+
+    rates: list[float]
+
+    @model_validator(mode="after")
+    def validate_rates(self) -> "ValidatedRates":
+        """Reject values above one."""
+        if max(self.rates) > 1:
+            raise ValueError("rate exceeds one")
+        return self
 
 
 class TestMergeModels:
@@ -358,6 +372,25 @@ class TestPydanticModelNestedValueMixin:
             user_instance.set_nested_value(
                 "addresses/0/city", 1234
             )  # city should be a string, not an integer
+
+    def test_set_list_item_runs_whole_field_validation(self) -> None:
+        """List validators run for an item update, and integer JSON values become floats."""
+        model = ValidatedRates(rates=[0.0, 0.5])
+
+        model.set_nested_value("rates/1", 1)
+
+        assert model.rates == [0.0, 1.0]
+
+    @pytest.mark.parametrize("path, value", [("rates/0", 2.0), ("rates/2", 2.0)])
+    def test_refused_list_item_changes_nothing(self, path: str, value: float) -> None:
+        """A refused item leaves the list unchanged, whether or not it extends the list."""
+        model = ValidatedRates(rates=[0.0, 0.5])
+        before = model.model_dump()
+
+        with pytest.raises(ValueError, match="rate exceeds one"):
+            model.set_nested_value(path, value)
+
+        assert model.model_dump() == before
 
     def test_a_member_of_a_dictionary_is_accepted_like_the_whole_dictionary(self) -> None:
         """The first type of a union does not limit what is accepted. A model is set by its fields."""

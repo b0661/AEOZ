@@ -1137,6 +1137,35 @@ class TestConfigGetKey:
         assert response.json() == 52.52
 
 
+class TestConfigSetListItem:
+    """A list item update validates the containing AEOZ setting."""
+
+    def test_sets_a_battery_charge_rate_by_index(
+        self, client: TestClient, config_eos: ConfigEOS
+    ) -> None:
+        config_eos.merge_settings_from_dict(
+            {
+                "devices": {
+                    "batteries": {
+                        "battery1": {
+                            "device_id": "battery1",
+                            "charge_rates": [0.0, 0.5, 1.0],
+                        }
+                    }
+                }
+            }
+        )
+
+        response = client.put("/v1/config/devices/batteries/battery1/charge_rates/1", json=1)
+
+        assert response.status_code == 200, response.text
+        batteries = config_eos.devices.batteries
+        assert batteries is not None
+        charge_rates = batteries["battery1"].charge_rates
+        assert charge_rates is not None
+        assert list(charge_rates) == [0.0, 1.0, 1.0]
+
+
 class TestClientErrorsWithoutTraceback:
     """A client error leaves no traceback in the log. A failure of EOS keeps its traceback."""
 

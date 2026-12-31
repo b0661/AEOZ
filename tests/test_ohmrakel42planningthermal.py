@@ -141,6 +141,28 @@ def heat_history(running_minutes: int) -> list[tuple[DateTime, float]]:
     return rows
 
 
+def channels_in_kilowatts(series: dict[str, Any]) -> dict[str, Any]:
+    """Set heat-source channel units to kW and convert their stored values from W."""
+    channels = {
+        "away": {"quantity": "presence", "unit": "1"},
+        "hp-power": {
+            "quantity": "power",
+            "unit": "kW",
+            "integration_method": "linear",
+            "max_gap_seconds": 600,
+        },
+        "hp-heat": {
+            "quantity": "power",
+            "unit": "kW",
+            "integration_method": "linear",
+            "max_gap_seconds": 600,
+        },
+    }
+    for key in ("hp-power", "hp-heat"):
+        series[key] = [(stamp, value / 1000) for stamp, value in series[key]]
+    return {**THERMAL, "measurement": {"channels": channels}}
+
+
 THERMAL: dict[str, Any] = {
     "thermal": {
         "measurement_max_age_seconds": 300,
@@ -347,6 +369,28 @@ class TestSimulate:
         assert task.objective.thermal.comfort_eur_per_kh == 100.0
         assert task.objective.thermal.protection_eur_per_kh == 1000.0
         assert simulate(task.problem, Plan.idle(task.problem)).thermal is not None
+
+    @pytest.mark.asyncio
+    async def test_a_running_heat_pump_is_recognized_with_power_channels_in_kilowatts(
+        self, config_eos: ConfigEOS, thermal_world: dict[str, Any]
+    ) -> None:
+        """The kW readings are converted before the run state and thermal input are calculated."""
+        extra = channels_in_kilowatts(thermal_world["series"])
+        task = await resolve_task(config_eos, DEVICES, {"bat1": 50}, extra=extra)
+        assert len(task.thermal) == 1
+        assert task.thermal[0].params.initial_running is True
+
+    @pytest.mark.asyncio
+    async def test_watts_stored_under_a_kilowatt_heat_channel_are_rejected(
+        self, config_eos: ConfigEOS, thermal_world: dict[str, Any]
+    ) -> None:
+        """An implausible delivered heat value leaves the heat source out of the plan."""
+        series = thermal_world["series"]
+        heat_in_watts = list(series["hp-heat"])
+        extra = channels_in_kilowatts(series)
+        series["hp-heat"] = heat_in_watts
+        task = await resolve_task(config_eos, DEVICES, {"bat1": 50}, extra=extra)
+        assert_not_planned(task, "'hp-heat'.*unit of its measurement channel")
 
 
 class TestPresenceComfortWeights:

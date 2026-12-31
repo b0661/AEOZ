@@ -192,7 +192,9 @@ The configuration key is the `/`-separated path of the setting. Devices are addr
 `device_id`, e.g. `devices/batteries/battery1/profile_adjustment/nominal_capacity_wh`. Only
 existing settings are updated: a path that names no setting, e.g. a device that is not configured,
 is reported as an error in the log of the AEOZ application. An entity that is unavailable or unknown leaves the
-configured value unchanged.
+configured value unchanged. Settings in W or Wh are converted from the entity's unit, for example
+from kW or kWh. A unit that cannot be converted leaves the configured value in the entity's value
+and reports a warning.
 
 ### 3.2 Device measurement entity IDs
 

@@ -43,6 +43,7 @@ _T = TypeVar("_T")
 _UNIT_FACTORS: dict[str, dict[str, float]] = {
     "W": {"W": 1.0, "kW": 1000.0, "MW": 1_000_000.0},
     "Wh": {"Wh": 1.0, "kWh": 1000.0, "MWh": 1_000_000.0},
+    "kW": {"W": 0.001, "kW": 1.0, "MW": 1000.0, "Wp": 0.001, "kWp": 1.0, "MWp": 1000.0},
     "kWh": {"Wh": 0.001, "kWh": 1.0, "MWh": 1000.0},
     "factor": {"%": 0.01, "factor": 1.0},
 }
@@ -60,7 +61,8 @@ def convert_to_expected_unit(value: float, unit: Optional[str], expected_unit: s
         value: The reading.
         unit: The ``unit_of_measurement`` of the entity. ``None`` or empty: the reading is
             taken to be in ``expected_unit`` already.
-        expected_unit: One of ``"W"``, ``"Wh"``, ``"kWh"``, ``"degC"`` or ``"factor"``.
+        expected_unit: One of ``"W"``, ``"Wh"``, ``"kW"``, ``"kWh"``, ``"degC"`` or
+            ``"factor"``.
 
     Returns:
         The reading in ``expected_unit``.
@@ -80,11 +82,20 @@ def convert_to_expected_unit(value: float, unit: Optional[str], expected_unit: s
 
 _reported_config_units: set[tuple[str, str, str]] = set()
 
+# These names store kW or kWh but do not have the ``_w`` or ``_wh`` suffix.
+_KILO_SETTINGS: dict[str, str] = {
+    "peakpower": "kW",
+    "nominal_total_peakpower_kw": "kW",
+    "calibration_prior_kwh": "kWh",
+    "frost_energy_per_defrost_kwh": "kWh",
+    "loadakkudoktor_year_energy_kwh": "kWh",
+}
+
 
 def _convert_config_value(
     config_key: str, entity_id: str, value: Union[bool, float, str], unit: Optional[str]
 ) -> Union[bool, float, str]:
-    """Convert a Home Assistant setting value to the setting's power or energy unit.
+    """Convert a Home Assistant setting value to its W, Wh, kW, or kWh unit.
 
     Args:
         config_key: Slash-separated path of the setting.
@@ -103,11 +114,14 @@ def _convert_config_value(
     elif setting.endswith("_wh"):
         expected_unit = "Wh"
     else:
-        return value
-    if not unit or unit == expected_unit or isinstance(value, (bool, str)):
+        expected_unit = _KILO_SETTINGS.get(setting.rpartition("/")[2], "")
+    if not expected_unit or not unit or unit == expected_unit or isinstance(value, (bool, str)):
         return value
 
-    digits = 3 if setting.endswith("_w") else 0
+    if expected_unit in ("kW", "kWh"):
+        digits = 6
+    else:
+        digits = 3 if setting.endswith("_w") else 0
     try:
         return round(convert_to_expected_unit(value, unit, expected_unit), digits)
     except ValueError:

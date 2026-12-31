@@ -715,7 +715,12 @@ class TestHomeAssistantConfigEntityIds:
                             "min_soc_percentage": 10,
                         }
                     }
-                }
+                },
+                "pvforecast": {
+                    "planes": [{"surface_tilt": 30, "surface_azimuth": 180, "peakpower": 5.0}],
+                    "adaptive": {"nominal_total_peakpower_kw": 10.0},
+                },
+                "load": {"loadakkudoktor": {"loadakkudoktor_year_energy_kwh": 5000}},
             }
         )
         return config_eos
@@ -797,6 +802,26 @@ class TestHomeAssistantConfigEntityIds:
         mock_logger.warning.assert_called_once()
         assert key in mock_logger.warning.call_args.args[0]
         assert "sensor.setting" in mock_logger.warning.call_args.args[0]
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "key, state, unit, stored",
+        [
+            ("pvforecast/planes/0/peakpower", "5100.3", "W", 5.1003),
+            ("pvforecast/planes/0/peakpower", "0.0055", "MWp", 5.5),
+            ("pvforecast/adaptive/nominal_total_peakpower_kw", "9900", "Wp", 9.9),
+            (
+                "load/loadakkudoktor/loadakkudoktor_year_energy_kwh",
+                "5500",
+                "Wh",
+                5.5,
+            ),
+        ],
+    )
+    async def test_converts_config_entity_units_to_kilo(self, config, key, state, unit, stored):
+        await self._sync(config, {key: "sensor.setting"}, {"sensor.setting": state}, unit)
+
+        assert config.get_nested_value(key) == stored
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize("state", ["unavailable", "unknown"])

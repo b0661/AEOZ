@@ -80,6 +80,9 @@ ARM_ANSWER = """() => {
 }"""
 ANSWERED = "() => window.aeozdashAnswered === true"
 CLIPBOARD = "() => navigator.clipboard.readText()"
+HIGHLIGHTED = """() => document.readyState === 'complete'
+    && [...document.querySelectorAll('pre code:not(.nohighlight):not([data-highlighted])')]
+        .every(block => !block.checkVisibility())"""
 
 
 class TestChromiumStartFailure:
@@ -530,6 +533,7 @@ class TestAEOZdashInBrowser:
             if (document.readyState === 'interactive') document.dispatchEvent(new Event('toggle'))
         })""")
         dash.page.reload(wait_until="networkidle")
+        dash.page.wait_for_function(HIGHLIGHTED)
         highlighted = dash.page.locator("#config-sections pre:has(code[data-highlighted])")
         assert highlighted.count() > 0
         assert highlighted.locator(".hljs-copy-button").count() == highlighted.count()

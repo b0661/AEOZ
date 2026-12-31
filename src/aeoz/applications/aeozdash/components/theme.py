@@ -542,7 +542,7 @@ AEOZDASH_HIGHLIGHT_SCRIPT = Script(
     htmx.onLoad(highlightShown);
     document.addEventListener('toggle', highlightShown, true);
     // htmx restores cached pages without their event handlers. Recreate copy buttons after Back.
-    document.addEventListener('htmx:historyRestore', event => {
+    document.addEventListener('htmx-history-restore', event => {
       if (event.detail.cacheMiss) return;
       document.querySelectorAll('pre code[data-highlighted]').forEach(block => {
         block.parentElement.querySelectorAll('.hljs-copy-container, .hljs-copy-alert')

@@ -30,6 +30,16 @@ URL. Without an explicit public URL, scheme handling follows the ASGI server's
 trusted-proxy configuration; The AEOZ application cannot infer an external dashboard route from
 forwarding headers.
 
+## Browser write request protection
+
+The AEOZ application and AEOZdash reject browser write requests whose `Origin` or
+`Sec-Fetch-Site` headers show that they came from another address. Requests from integrations
+without browser origin headers continue to work. A reverse proxy should preserve the public host
+in `Host` or `X-Forwarded-Host`. If it rewrites the host, configure
+`server.aeoz.public_url` and `server.aeozdash.public_url` with the respective public base URLs.
+This protection blocks cross address browser writes; it does not restrict who can access either
+application.
+
 ### Public API link in AEOZdash
 
 If browsers reach the AEOZ application through HTTPS, another hostname or a mapped port,

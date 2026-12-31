@@ -51,6 +51,16 @@ class AEOZServerSettings(SettingsBaseModel):
             ],
         },
     )
+    public_url: Optional[str] = Field(
+        default=None,
+        json_schema_extra={
+            "description": (
+                "Public base URL of the AEOZ application for browser-origin checks behind a "
+                "reverse proxy. Set this when the proxy rewrites the host."
+            ),
+            "examples": ["https://energy.example.com/api"],
+        },
+    )
     verbose: Optional[bool] = Field(
         default=False, json_schema_extra={"description": "Enable debug output"}
     )

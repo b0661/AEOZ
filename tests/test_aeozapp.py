@@ -59,6 +59,29 @@ class TestAeozHealth:
         assert response.json()["status"] == "alive"
 
 
+class TestRequestAddress:
+    """Browser write requests must use the address that served the page."""
+
+    def test_api_rejects_write_from_other_address(self, aeoz_client):
+        response = aeoz_client.put(
+            "/v1/config",
+            json={},
+            headers={"Origin": "https://other.example", "Host": "home.example"},
+        )
+        assert response.status_code == HTTPStatus.FORBIDDEN
+
+    def test_aeozdash_rejects_write_from_other_address(self, config_eos):
+        from fastapi.testclient import TestClient
+
+        from aeoz.applications.aeozdash.main import app
+
+        response = TestClient(app).post(
+            "/",
+            headers={"Origin": "https://other.example", "Host": "home.example"},
+        )
+        assert response.status_code == HTTPStatus.FORBIDDEN
+
+
 class TestAeozApplicationsConfig:
     """The ``applications`` configuration section through the AEOZ application REST API."""
 

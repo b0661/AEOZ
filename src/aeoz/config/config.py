@@ -306,7 +306,9 @@ def _merge_settings(settings: Any, update: Any) -> Any:
                 deep_merge(changed, merge_models(settings, update))
             )
         except ValidationError as e:
-            if not _is_another_kind(e):
+            # A settings model may contain a model with multiple kinds. Keep the whole setting
+            # intact when a nested partial update tries to replace that kind.
+            if isinstance(settings, SettingsBaseModel) or not _is_another_kind(e):
                 raise
             # Other models can have several kinds, e.g. the heat distribution. An update of another
             # kind replaces the former one. If the update is not valid, the setup refuses it.

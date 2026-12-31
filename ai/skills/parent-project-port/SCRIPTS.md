@@ -12,21 +12,21 @@ Primary 3-way patch mapper and formatter for parent commits.
 - **Notes:** Handles path mapping, package import renames, and formatting before conflict triage. Still requires manual semantic adaptation for moved/split modules (`components.py`, `configuration.py`, GENETIC refactor) and ADR deviations. Exit code `1` flags `conflict (n)`, `exists`, `no-home`, `deleted`, `binary`, or `unformatted` files needing attention.
 
 ### `scripts/audit_port_diff.py`
-Fast AST/token/regex gate covering the Deviation checklist and commit trailers.
+Heuristic checks for selected deviations and trailer order. Review the full checklist manually.
 
 - **Commands:**
   - `uv run python scripts/audit_port_diff.py diff HEAD` — working-tree/index audit during Step 6 and before committing.
-  - `uv run python scripts/audit_port_diff.py diff <base>..HEAD` — cumulative branch/commit-range audit in Step 8.
+  - `uv run python scripts/audit_port_diff.py diff main..HEAD` — cumulative branch/commit-range audit in Step 8.
   - `uv run python scripts/audit_port_diff.py trailers HEAD` — checks trailer presence and ordering in Step 8.
   - `uv run python scripts/audit_port_diff.py symbols <Name>...` — maps top-level functions/classes in `src/aeoz/applications/aeozdash` during Step 3 drift measurement.
-  - `uv run python scripts/audit_port_diff.py baseline --branch <branch> --pinned-head <sha> [--pr <n>]` — resolves the sync baseline from sync records or `Ported-from:` trailers on `origin/main` and verifies ancestry against `<pinned-head>`.
+  - `uv run python scripts/audit_port_diff.py baseline --branch <branch> --pinned-head <sha> [--pr <n>]` — resolves the sync baseline from local sync records (run in a clean checkout of the fetched `origin/main`) or `Ported-from:` trailers on `origin/main` and verifies ancestry against `<pinned-head>`.
   - `uv run python scripts/audit_port_diff.py reconcile [--base-ref origin/main]` — lists branch commits, their `Ported-from:` trailers, and any duplicate parent SHAs for resuming a sync.
 - **Expected false positives (triage, do not blindly rewrite):**
   - `LAYOUT-ORG`: legitimate attribution, license text, or cross-repo references (`Akkudoktor-EOS/EOS#<n>`).
   - `REST-5XX-CAUSE`: `cause=exc` on actual 5xx responses (only 4xx/client errors must drop it).
   - `ADR-0016-PORTS`: non-port numbers matching `8503`–`8506`.
 - **Limitations:**
-  - Operates on diff lines (`--unified=0`), so untracked files are not scanned until added or checked by `pytest tests/test_aeozlayout.py`.
+  - Working-tree audits include untracked files unless `--no-include-untracked` is set. Commit ranges exclude them by default.
   - Path prefixes for dash/optimizer rules assume `src/aeoz/...`; update `RULES` if those roots move.
 
 ### `scripts/check_test_mocks.py`
@@ -43,7 +43,7 @@ Golden JSON comparison and controlled default-key insertion for Step 7.
   - Check first: `uv run python scripts/diff_goldens.py --base-ref main --allow-key <key> ... <files>`
   - Apply only after exit `0`: `uv run python scripts/diff_goldens.py --base-ref main --allow-key <key> --set-default <key>=<json> --apply <files>`
 - **Limitations:**
-  - Assumes JSON object documents for `--apply`; keep JSONL/replay files in check-only mode and inspect diffs manually.
+  - Only new keys are allowed. A bare key matches at any depth during comparison. Defaults target explicit object paths, require matching `--allow-key` flags and are written only after the whole batch passes. Use non-replay JSON objects for `--apply`; keep JSONL/replay files in check-only mode and inspect diffs manually.
   - Does not replace `--finalize` runs for GENETIC goldens or user confirmation for changed recorded inputs.
 
 ### `scripts/cz_check_branch.py`
@@ -66,4 +66,4 @@ Generated-file regeneration target (referenced in Step 6).
 
 ## Layout-test reminder
 
-If any script in `scripts/` contains parent-layout literals (`akkudoktoreos`, `EOS_`, etc.) and triggers `tests/test_aeozlayout.py`, add the script path to `OLD_NAMES_ALLOWED` in `tests/test_aeozlayout.py` in the same commit. Because this file names those literals in the reminder above, add `ai/skills/parent-project-port/SCRIPTS.md` to `OLD_NAMES_ALLOWED` as well (or remove the literals from this section).
+Review layout failures individually. Keep exceptions narrow and document why a legacy name must remain.

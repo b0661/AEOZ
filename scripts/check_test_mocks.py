@@ -10,12 +10,6 @@ from pathlib import Path
 
 FLAGGED_TARGETS = {
     "requests",
-    "requests.get",
-    "requests.post",
-    "requests.put",
-    "requests.delete",
-    "requests.patch",
-    "requests.Session",
     "eos_host",
     "eos_port",
     "eosstatus",
@@ -40,6 +34,7 @@ def _dotted_name(node: ast.AST) -> str | None:
 
 
 def audit_test_file(path: Path) -> list[str]:
+    """Report legacy mock targets or syntax errors in one test file."""
     source = path.read_text(encoding="utf-8", errors="replace")
     try:
         tree = ast.parse(source, filename=str(path))
@@ -48,41 +43,39 @@ def audit_test_file(path: Path) -> list[str]:
 
     findings: list[str] = []
     for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            for decorator in node.decorator_list:
+                if _dotted_name(decorator) == "responses.activate":
+                    findings.append(f"{path}:{decorator.lineno} [MOCK-LIB]: @responses.activate")
         if isinstance(node, ast.Call):
             callee = _dotted_name(node.func) or ""
-            # monkeypatch.setattr(target, "attr", ...) or monkeypatch.setattr("mod.attr", ...)
-            if callee.endswith(".setattr") and node.args:
-                first = _dotted_name(node.args[0]) or ""
-                second = _dotted_name(node.args[1]) if len(node.args) > 1 else None
-                combined = (
-                    f"{first}.{second}" if second and not first.endswith(f".{second}") else first
-                )
-                if any(
-                    t == first or t == combined or first.startswith(f"{t}.")
-                    for t in FLAGGED_TARGETS
-                ):
-                    findings.append(
-                        f"{path}:{node.lineno} [MOCK-PATCH]: setattr on {combined} "
-                        "# Prefer aeoz_client_for / aeoz_offline / snapshot fixtures"
-                    )
-            # unittest.mock.patch("...") / mocker.patch("...")
-            elif callee.endswith(".patch") or callee == "patch":
-                if node.args:
-                    target = _dotted_name(node.args[0]) or ""
-                    if any(t in target for t in ("requests", "eosstatus", "eos_host", "eos_port")):
-                        findings.append(
-                            f"{path}:{node.lineno} [MOCK-PATCH]: patch({target!r}) "
-                            "# Prefer aeoz_client_for / aeoz_offline / snapshot fixtures"
-                        )
-            elif any(callee == name or callee.endswith(f".{name}") for name in FLAGGED_CALL_NAMES):
+            if callee.split(".")[0] in FLAGGED_CALL_NAMES:
                 findings.append(
                     f"{path}:{node.lineno} [MOCK-LIB]: {callee}() "
                     "# Adapt to AEOZ client/offline fixtures"
                 )
+            elif node.args and (
+                callee == "patch" or callee.endswith((".setattr", ".patch", "patch.object"))
+            ):
+                target = _dotted_name(node.args[0]) or ""
+                if (
+                    callee.endswith((".setattr", "patch.object"))
+                    and len(node.args) > 1
+                    and not isinstance(node.args[0], ast.Constant)
+                ):
+                    attr = _dotted_name(node.args[1])
+                    if attr:
+                        target = f"{target}.{attr}"
+                if FLAGGED_TARGETS.intersection(target.split(".")):
+                    findings.append(
+                        f"{path}:{node.lineno} [MOCK-PATCH]: {callee}({target!r}) "
+                        "# Prefer aeoz_client_for / aeoz_offline / snapshot fixtures"
+                    )
     return findings
 
 
 def main() -> int:
+    """Run the requested checks and return a command exit status."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("paths", nargs="+", type=Path, help="Test files or directories to audit")
     args = parser.parse_args()
@@ -93,6 +86,8 @@ def main() -> int:
             files.extend(sorted(p.rglob("test_*.py")))
         elif p.is_file():
             files.append(p)
+        else:
+            parser.error(f"Missing test path: {p}")
 
     findings: list[str] = []
     for f in files:

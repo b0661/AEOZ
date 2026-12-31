@@ -1,1 +1,0 @@
-Porting helper scripts (`scripts/audit_port_diff.py`, `scripts/check_test_mocks.py`, `scripts/diff_goldens.py`) and tightened `parent-project-port` skill docs (`SKILL.md`, `BRANCH-SYNC.md`, `SCRIPTS.md`) for Akkudoktor-EOS/EOS ports and branch syncs, including `baseline` and `reconcile` subcommands and progressive disclosure of `BRANCH-SYNC.md`.

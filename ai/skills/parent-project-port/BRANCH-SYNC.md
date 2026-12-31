@@ -6,10 +6,10 @@ Ports commits of a parent branch since an earlier port: one local commit per par
 
 In the task plan, record the **baseline** (parent commit from the prior sync/port), parent branch head, stacked PR heads, and the **pinned HEAD** (last head). Range: `git log <baseline>..<pinned HEAD>`.
 
-Fetch `origin` and `eos` first (a stale `origin/main` misclassifies commits). Find the baseline in order and note its source:
+Fetch `origin` and `eos` first. The baseline helper reads sync records from disk. Run it in a clean checkout of the fetched `origin/main` (use a separate worktree when resuming a topic branch). Record the baseline and its source:
 
-1. Run `uv run python scripts/audit_port_diff.py baseline --branch <branch> --pinned-head <sha> [--pr <n>]` (checks sync records first, then `Ported-from:` trailers on `origin/main`, and verifies ancestry).
-2. Confirm trailer-derived baselines with the user (split/folded commits can precede full ports). If exit code is `1` or the branch was rewritten/squashed, stop and agree on the range with the user.
+1. Run `uv run --frozen python scripts/audit_port_diff.py baseline --branch <branch> --pinned-head <sha> [--pr <n>]` (checks sync records first, then `Ported-from:` trailers on `origin/main`, and verifies ancestry).
+2. Confirm trailer-derived baselines with the user (split/folded commits can precede full ports). If the command fails (including missing or incomparable records) or the branch was rewritten/squashed, stop and agree on the range with the user.
 
 ## Sync issue
 
@@ -29,7 +29,7 @@ One row per commit in parent order: `#`, parent SHA, title, class, notes.
 | `Done` | Change already present; notes say where |
 | `Excl` | Excluded with reason + user decision (version-only release commits need one confirmation per sync) |
 
-Done when every row is classified and every `Excl`/excluded part is user-confirmed. Update rows after each commit and keep a progress log below. On resume, run `uv run python scripts/audit_port_diff.py reconcile` and reconcile the task plan. Before self-review, no `Port`/`Part` row may lack a local commit.
+Done when every row is classified and every `Excl`/excluded part is user-confirmed. Update rows after each commit and keep a progress log below. On resume, run `uv run --frozen python scripts/audit_port_diff.py reconcile` and reconcile the task plan. Verify duplicate parent SHAs against documented splits. Before self-review, no `Port`/`Part` row may lack a local commit.
 
 ## Upfront round
 
@@ -54,7 +54,7 @@ Run `make test-ci` **once**, at the end:
 - **Per commit:** `tests/test_aeozlayout.py` and `tests/test_architecture.py` (~15 s).
 - **Per test batch:** Group consecutive rows with disjoint modules in the task plan; after the last commit of a batch, run all touched-module tests + parent tests in one `pytest` call. Trace failures to their row and fix in that row's commit (below). Run intentional result-changing rows' goldens in their own batch.
 - **Triage:** A failure is pre-existing only if it fails identically before the port. Server restart tests can flake under `-n 2` (port contention)—rerun alone first.
-- **Before self-review:** `make test-ci`, `mypy`, and `make gen-docs` with no diff. Post-review fixes rerun only touched-module tests unless touching `core/`, `config/`, or `utils/`.
+- **Before self-review** run mypy and verify `make gen-docs` leaves no diff. Run `make test-ci` after self-review clears hard violations.
 
 ## Sync record
 
@@ -67,6 +67,7 @@ Not ported:
 - `<short SHA>` <parent title>: <reason>.
 Ported in part:
 - `<short SHA>` <parent title>: without <excluded parts>.
+```
 
 `Not ported` counts `Present` rows and lists every `Excl`/`Done` row (`already in AEOZ`). `Ported in part` lists excluded parts of `Part`/`Port` rows (including skipped test/doc hunks) and `test only` rows.
 

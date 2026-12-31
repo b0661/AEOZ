@@ -118,7 +118,7 @@ def device(
     defaults.update(kwargs)
     return build_thermal_device(
         sc.HEAT_BUILDING,
-        DirectDistributionSettings() if direct else sc.HEAT_AIR,
+        DirectDistributionSettings(kind="direct") if direct else sc.HEAT_AIR,
         profile,
         **defaults,
     )
@@ -255,7 +255,9 @@ class TestBuildThermalDevice:
         plan.thermal_heat_w[0] = random_heat(unit, seed)
         result = simulate(problem, plan)
         assert result.thermal is not None
-        distribution = DirectDistributionSettings() if kind == "direct" else sc.HEAT_AIR
+        distribution = (
+            DirectDistributionSettings(kind="direct") if kind == "direct" else sc.HEAT_AIR
+        )
         temperature = np.array(unit.initial_temperature_c)
         worst = 0.0
         for slot in range(SLOTS):
@@ -318,7 +320,7 @@ class TestBuildThermalDevice:
                     performance, heat if running else 0.0, 900.0, running, was_running, ELECTRICAL
                 )
                 fan, _ = distribution_electric_power_w(
-                    DirectDistributionSettings() if kind == "direct" else sc.HEAT_AIR
+                    DirectDistributionSettings(kind="direct") if kind == "direct" else sc.HEAT_AIR
                 )
                 expected = breakdown.total_energy_wh + (fan or 0.0) * 0.25
                 if (
@@ -450,6 +452,7 @@ class TestBuildThermalDevice:
     def test_water_distribution_is_rejected_with_a_clear_message(self) -> None:
         """Water and buffer distributions (4-5 states) are not available yet."""
         water = WaterDistributionSettings(
+            kind="water",
             emitter_type="radiator",
             water_capacity_j_per_k=1e5,
             emitter_capacity_j_per_k=1e6,

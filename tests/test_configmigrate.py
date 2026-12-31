@@ -1393,3 +1393,38 @@ def test_write_without_temporary_directory(tmp_path: Path, monkeypatch: pytest.M
 
     assert config_file.read_text(encoding="utf-8") == "new"
     assert not list(tmp_path.glob("*.tmp"))
+
+
+class TestAddDistributionKinds:
+    """Tests for inferring distribution kinds omitted by older configuration files."""
+
+    @pytest.mark.parametrize("kind", ["direct", "air", "water"])
+    def test_migration_adds_missing_kind(self, kind: str) -> None:
+        """Older saved distributions remain readable after their kind becomes required."""
+        bounds = {"min_temperature_c": 5.0, "max_temperature_c": 60.0}
+        distribution: dict[str, Any] = {
+            "direct": {},
+            "air": {
+                "air_capacity_j_per_k": 100000.0,
+                "air_temperature_bounds": bounds,
+                "fan_levels": [{"level_id": "low", "conductance_w_per_k": 100.0}],
+                "default_fan_level_id": "low",
+            },
+            "water": {
+                "emitter_type": "radiator",
+                "water_capacity_j_per_k": 100000.0,
+                "emitter_capacity_j_per_k": 100000.0,
+                "water_to_emitter_conductance_w_per_k": 100.0,
+                "emitter_to_room_conductance_w_per_k": 100.0,
+                "water_temperature_bounds": bounds,
+                "emitter_temperature_bounds": bounds,
+            },
+        }[kind]
+        data = {"thermal": {"zones": {"living": {"distribution": distribution}}}}
+        before = copy.deepcopy(data)
+
+        migrated = migrate_config_data(data).thermal.zones["living"].distribution
+
+        assert migrated is not None
+        assert migrated.kind == kind
+        assert data == before

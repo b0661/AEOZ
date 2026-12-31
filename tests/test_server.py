@@ -67,7 +67,10 @@ def test_temp_directory_alias_is_contained(
 def test_is_other_address(
     method: str, headers: dict[str, str], public_url: Optional[str], expected: bool
 ) -> None:
-    """Browser write requests from another address are rejected."""
+    """Browser write requests from another address are rejected.
+
+    Variants: Cover Origin, Fetch-Site, and configured public-URL combinations with both decisions.
+    """
     from starlette.datastructures import Headers
 
     request_headers = Headers({"Host": "home.example", **headers})

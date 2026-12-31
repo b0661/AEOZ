@@ -22,6 +22,7 @@ from aeoz.core.logging import (
     uvicorn_log_config,
 )
 from aeoz.server.cli import cli_parse_args
+from aeoz.server.serversettings import ServerCommonSettings
 from aeoz.utils.datetimeutil import to_datetime
 
 # -----------------------------
@@ -340,6 +341,7 @@ class TestLoggingGetLogEndpoint:
         config = SimpleNamespace(
             logging=SimpleNamespace(file_path=file_path),
             general=SimpleNamespace(timezone="Europe/Berlin"),
+            server=ServerCommonSettings(),
         )
         monkeypatch.setattr(cls.application, "get_config", lambda: config)
         return TestClient(cls.application.app)

@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2026-12-30 20:41+0000\n"
-"PO-Revision-Date: 2026-12-30 20:41+0000\n"
+"POT-Creation-Date: 2026-12-31 07:10+0000\n"
+"PO-Revision-Date: 2026-12-31 07:10+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
@@ -979,6 +979,18 @@ msgstr ""
 msgid ""
 "{device_type} was not validated on a real device: check its readings and what it does on the "
 "device page."
+msgstr ""
+
+#: aeoz/applications/aeozdash/main.py
+msgid ""
+"AEOZdash refused this request because the browser sent it from another address. Behind a reverse "
+"proxy, pass on the Host header or set 'server.aeozdash.public_url'."
+msgstr ""
+
+#: aeoz/applications/aeozdash/main.py
+msgid ""
+"AEOZdash does not know this host name. Add it to 'server.trusted_hosts', or open AEOZdash by its "
+"IP address."
 msgstr ""
 
 #: aeoz/applications/aeozdash/main.py

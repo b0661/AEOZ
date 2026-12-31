@@ -514,7 +514,10 @@ _PRIVATE_VALUES = {
     "general/timezone_override": "Pacific/Chatham",
     "ems/notify_url": "http://notify-private.example/hook",
     "server/aeoz/host": "192.0.2.77",
+    "server/aeoz/public_url": "https://api-private.example/api",
     "server/aeozdash/public_url": "https://dash-private.example",
+    "server/trusted_hosts": ["host-private.example"],
+    "server/frame_ancestors": ["https://frame-private.example"],
     "adapter/nodered/host": "192.0.2.79",
     "adapter/homeassistant/config_entity_ids": {"x": "sensor.private_config"},
     "adapter/homeassistant/load_emr_entity_ids": ["sensor.private_load"],
@@ -555,7 +558,10 @@ _PRIVATE_TEXTS = (
     "Pacific/Chatham",
     "notify-private",
     "192.0.2.77",
+    "api-private",
     "dash-private",
+    "host-private",
+    "frame-private",
     "192.0.2.79",
     "sensor.private_config",
     "sensor.private_load",
@@ -605,6 +611,8 @@ class TestConfigSnapshot:
         assert snapshot is not None
         assert "latitude" not in snapshot["general"]
         assert "host" not in snapshot["server"]["aeoz"]
+        assert "trusted_hosts" not in snapshot["server"]
+        assert "frame_ancestors" not in snapshot["server"]
         assert "absences" not in snapshot["presence"]
         assert "home_id" not in snapshot["elecprice"]["tibber"]
         # Inside dicts and lists of models: the rest of the item stays.

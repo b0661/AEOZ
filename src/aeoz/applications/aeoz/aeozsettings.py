@@ -54,6 +54,7 @@ class AEOZServerSettings(SettingsBaseModel):
     public_url: Optional[str] = Field(
         default=None,
         json_schema_extra={
+            "diagnostics": "omit",
             "description": (
                 "Public base URL of the AEOZ application for browser-origin checks behind a "
                 "reverse proxy. Set this when the proxy rewrites the host."

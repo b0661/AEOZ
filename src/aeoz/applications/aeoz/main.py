@@ -147,6 +147,7 @@ from aeoz.server.server import (
     switch_user,
     wait_for_port_free,
 )
+from aeoz.server.trustedhosts import FrameAncestorsMiddleware, TrustedHostMiddleware
 from aeoz.utils.datetimeutil import (
     DateTime,
     Duration,
@@ -492,9 +493,6 @@ The genetic optimization API fields were renamed from German to English. For bac
     },
     lifespan=lifespan,
 )
-app.add_middleware(PathPrefixMiddleware)
-
-
 # ----------------------
 # Application generic exception handling
 # ----------------------
@@ -548,11 +546,32 @@ async def _refuse_other_address(request: Request) -> Response:
     )
 
 
+async def _refuse_unknown_host(request: Request) -> Response:
+    """Return a problem response for a request to an untrusted host name."""
+    return await eos_problem_handler(
+        request,
+        EOSProblem(
+            status=403,
+            title="Unknown host name refused",
+            detail=(
+                "The AEOZ application does not know this host name. Add it to "
+                "'server.trusted_hosts', or use the IP address."
+            ),
+        ),
+    )
+
+
+# The last middleware added receives the request first.
 app.add_middleware(
     RequestAddressMiddleware,
     public_url=lambda: get_config().server.aeoz.public_url,
     refuse=_refuse_other_address,
 )
+app.add_middleware(
+    TrustedHostMiddleware, settings=lambda: get_config().server, refuse=_refuse_unknown_host
+)
+app.add_middleware(PathPrefixMiddleware)
+app.add_middleware(FrameAncestorsMiddleware, settings=lambda: get_config().server)
 
 
 # ----------------------

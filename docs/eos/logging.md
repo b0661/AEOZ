@@ -115,9 +115,9 @@ application log. It holds
 - the configuration the run started with.
 
 The configuration leaves out every private setting: the location, paths, hosts, ports, URLs,
-entity and site IDs, and free texts that name people or places. Secret values are masked as
-`***`, also in messages (passwords of URLs, tokens and API keys in `key=value` form, bearer
-tokens). Messages are kept otherwise, cut to 500 characters.
+trusted host names, frame origins, entity and site IDs, and free texts that name people or places.
+Secret values are masked as `***`, also in messages (passwords of URLs, tokens and API keys in
+`key=value` form, bearer tokens). Messages are kept otherwise, cut to 500 characters.
 
 Where to find it:
 

@@ -4693,6 +4693,22 @@
             ],
             "diagnostics": "omit"
           },
+          "public_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Public Url",
+            "description": "Public base URL of the AEOZ application for browser-origin checks behind a reverse proxy. Set this when the proxy rewrites the host.",
+            "examples": [
+              "https://energy.example.com/api"
+            ],
+            "diagnostics": "omit"
+          },
           "verbose": {
             "anyOf": [
               {
@@ -17435,7 +17451,7 @@
               }
             ],
             "title": "Config Entity Ids",
-            "description": "Mapping of EOS config keys to Home Assistant entity IDs.\nThe config key has to be given by a \u2018/\u2019-separated path\ne.g. devices/batteries/battery1/profile_adjustment/nominal_capacity_wh\nDevices are addressed by their device_id. The setting must exist.",
+            "description": "Mapping of EOS config keys to Home Assistant entity IDs.\nThe config key has to be given by a \u2018/\u2019-separated path\ne.g. devices/batteries/battery1/profile_adjustment/nominal_capacity_wh\nDevices are addressed by their device_id. The setting must exist. Settings in W or Wh are converted from the entity's unit, e.g. kW or kWh.",
             "examples": [
               {
                 "devices/batteries/battery1/profile_adjustment/nominal_capacity_wh": "sensor.battery1_capacity"
@@ -17650,7 +17666,7 @@
               }
             ],
             "title": "Config Entity Ids",
-            "description": "Mapping of EOS config keys to Home Assistant entity IDs.\nThe config key has to be given by a \u2018/\u2019-separated path\ne.g. devices/batteries/battery1/profile_adjustment/nominal_capacity_wh\nDevices are addressed by their device_id. The setting must exist.",
+            "description": "Mapping of EOS config keys to Home Assistant entity IDs.\nThe config key has to be given by a \u2018/\u2019-separated path\ne.g. devices/batteries/battery1/profile_adjustment/nominal_capacity_wh\nDevices are addressed by their device_id. The setting must exist. Settings in W or Wh are converted from the entity's unit, e.g. kW or kWh.",
             "examples": [
               {
                 "devices/batteries/battery1/profile_adjustment/nominal_capacity_wh": "sensor.battery1_capacity"
@@ -24925,6 +24941,51 @@
       },
       "ServerCommonSettings": {
         "properties": {
+          "trusted_hosts": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trusted Hosts",
+            "description": "Host names that the AEOZ application and AEOZdash may be reached by, as protection against DNS rebinding. Defaults to None: no check. With a list, requests to any other host name are refused. IP addresses, localhost, the computer or container name, the configured server hosts and public URL hosts are always allowed. List other names in use, such as a Home Assistant Ingress host or Docker service name.",
+            "examples": [
+              null,
+              [
+                "homeassistant.local",
+                "aeoz"
+              ]
+            ],
+            "diagnostics": "omit"
+          },
+          "frame_ancestors": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frame Ancestors",
+            "description": "Origins of pages that may show the AEOZ application or AEOZdash in a frame, as protection against clickjacking. Defaults to None: every page. With a list, browsers allow the same origin and the listed origins.",
+            "examples": [
+              null,
+              [
+                "http://homeassistant.local:8123"
+              ]
+            ],
+            "diagnostics": "omit"
+          },
           "aeoz": {
             "$ref": "#/components/schemas/AEOZServerSettings",
             "description": "Settings of the AEOZ application server."
@@ -24936,7 +24997,7 @@
         },
         "type": "object",
         "title": "ServerCommonSettings",
-        "description": "Server Configuration."
+        "description": "Server configuration shared by the AEOZ application and AEOZdash."
       },
       "SettingsEOS": {
         "properties": {

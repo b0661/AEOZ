@@ -1936,6 +1936,21 @@ class TestThermalReferences:
             **sections,
         }
 
+    def test_zone_edits_reject_unknown_zones(self, config_eos: ConfigEOS) -> None:
+        """A rejected list or entry edit leaves the heat source connected to its zone."""
+        from fastapi.testclient import TestClient
+
+        from aeoz.applications.aeoz.main import app
+
+        config_eos.merge_settings_from_dict(self.settings())
+        client = TestClient(app)
+        path = "/v1/config/devices/heat_sources/hp/zone_ids"
+        for suffix, value in (("", ["missing"]), ("/0", "missing")):
+            response = client.put(path + suffix, json=value)
+            assert response.status_code == 400
+            assert "unknown thermal zones" in response.json()["detail"]
+            assert config_eos.devices.heat_sources["hp"].zone_ids == ["living"]
+
     def test_consistent_references_are_accepted(self, config_eos):
         config_eos.merge_settings_from_dict(self.settings())
         assert config_eos.devices.heat_sources["hp"].zone_ids == ["living"]

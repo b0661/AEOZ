@@ -164,9 +164,6 @@ class TestHtmlTags:
                 franken.Input(type="hidden", name="n"),
                 '<input type="hidden" name="n">',
             ),
-            # MonsterUI's Script and Style escape the code.
-            (html.Script("a => a && b"), franken.Script("a => a && b"), "a => a && b"),
-            (html.Style("a > b {}"), franken.Style("a > b {}"), "a > b {}"),
         ],
     )
     def test_tag_renders_what_monsterui_does_not(

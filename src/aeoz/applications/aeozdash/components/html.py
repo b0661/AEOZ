@@ -10,8 +10,7 @@ that is not enough, it provides a tag of its own, or one of FastHTML's:
   htmx triggers of AEOZdash do not work with.
 - ``HiddenInput``: a hidden field without ``uk-input``, which would show it as an empty box.
 - ``ButtonLink``: a link that looks like MonsterUI's ``Button``, e.g. for a download.
-- ``Script``, ``Style`` and ``Meta``: FastHTML's. MonsterUI has no styled ones, and its plain
-  ``Script`` and ``Style`` escape the code they hold.
+- ``Script``, ``Style`` and ``Meta``: FastHTML's. MonsterUI has no styled versions of these tags.
 """
 
 from typing import Any

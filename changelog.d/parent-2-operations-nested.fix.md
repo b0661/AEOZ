@@ -1,1 +1,0 @@
-Changing one setting now checks the surrounding device, zone or household settings. An invalid change leaves the previous value in place. New devices and zones inherit their ID from the configuration key.

@@ -23,6 +23,7 @@ from aeoz.applications.aeozdash.components.footer import Footer
 from aeoz.applications.aeozdash.components.html import (
     Base,
     FastHTML,
+    Meta,
     Script,
 )
 from aeoz.applications.aeozdash.components.page import DashboardPageLoader, Page
@@ -74,6 +75,7 @@ from aeoz.core.logging import (
     uvicorn_log_config,
 )
 from aeoz.core.version import __version__
+from aeoz.server.requestaddress import RequestAddressMiddleware
 from aeoz.server.server import (
     get_default_host,
     switch_user,
@@ -234,6 +236,21 @@ else:
 # Prepare FastHTML app
 # ---------------------
 
+
+async def _refuse_other_address(request: Request) -> Response:
+    """Return a translated error response for a browser write from another address."""
+    del request
+    return Response(
+        tr(
+            "AEOZdash refused this request because the browser sent it from another address. "
+            "Behind a reverse proxy, pass on the Host header or set "
+            "'server.aeozdash.public_url'."
+        ),
+        status_code=403,
+        media_type="text/plain",
+    )
+
+
 # The favicon for AEOZdash
 favicon_filepath = Path(__file__).parent.joinpath("assets/favicon/favicon.ico")
 if not favicon_filepath.exists():
@@ -277,6 +294,12 @@ hdrs = (
         });
     })();
     """),
+    Meta(name="referrer", content="same-origin"),
+    Script("""
+    document.addEventListener("htmx-response-error", (event) => {
+        if (event.detail.ctx.response.status === 403) alert(event.detail.ctx.text);
+    });
+    """),
 )
 
 # The AEOZdash application
@@ -289,6 +312,11 @@ app: FastHTML = FastHTML(
     middleware=[
         Middleware(IngressMiddleware),
         Middleware(LanguageMiddleware),
+        Middleware(
+            RequestAddressMiddleware,
+            public_url=lambda: config_eos.server.aeozdash.public_url,
+            refuse=_refuse_other_address,
+        ),
         Middleware(ColorModeMiddleware),
         Middleware(GZipMiddleware, minimum_size=1000, compresslevel=4),
     ],

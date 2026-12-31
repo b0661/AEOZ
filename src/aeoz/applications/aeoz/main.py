@@ -49,6 +49,7 @@ from aeoz.applications.aeoz.api.control import router as control_router
 from aeoz.applications.aeoz.api.error import (
     EOSProblem,
     create_error_page,
+    eos_problem_handler,
     register_problem_handlers,
     validation_detail,
 )
@@ -137,6 +138,7 @@ from aeoz.server.cli import cli_parse_args
 from aeoz.server.containerhealthcheck import publish_port
 from aeoz.server.mdns import MdnsAnnouncement
 from aeoz.server.pathprefix import PathPrefixMiddleware
+from aeoz.server.requestaddress import RequestAddressMiddleware
 from aeoz.server.retentionmanager import RetentionManager
 from aeoz.server.server import (
     fix_data_directories_permissions,
@@ -529,6 +531,28 @@ for _name in optimizer_names():
         app.dependency_overrides[_api.run] = functools.partial(_optimizer_run_trigger, _name)
 
 register_problem_handlers(app)
+
+
+async def _refuse_other_address(request: Request) -> Response:
+    """Return a problem response for a browser write from another address."""
+    return await eos_problem_handler(
+        request,
+        EOSProblem(
+            status=403,
+            title="Request from another address refused",
+            detail=(
+                "The browser sent this request from another address than the AEOZ application. "
+                "Behind a reverse proxy, pass on the host or set 'server.aeoz.public_url'."
+            ),
+        ),
+    )
+
+
+app.add_middleware(
+    RequestAddressMiddleware,
+    public_url=lambda: get_config().server.aeoz.public_url,
+    refuse=_refuse_other_address,
+)
 
 
 # ----------------------

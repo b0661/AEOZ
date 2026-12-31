@@ -10,6 +10,7 @@ from aeoz.applications.aeoz.aeozsettings import AEOZServerSettings
 from aeoz.config.config import ConfigEOS
 from aeoz.core.pydantic import ValidationError
 from aeoz.server import server as server_module
+from aeoz.server.requestaddress import is_other_address
 from aeoz.server.server import (
     fix_data_directories_permissions,
     get_default_port,
@@ -31,6 +32,41 @@ def test_temp_directory_alias_is_contained(
     assert is_in_test_dir(alias / "config.json", str(target))
     assert is_in_test_dir(target / "config.json", str(alias))
     assert not is_in_test_dir(tmp_path / "server-other" / "config.json", str(target))
+
+
+@pytest.mark.parametrize(
+    ("method", "headers", "public_url", "expected"),
+    [
+        ("GET", {"Origin": "https://other.example"}, None, False),
+        ("POST", {}, None, False),
+        ("POST", {"Sec-Fetch-Site": "same-origin"}, None, False),
+        ("POST", {"Sec-Fetch-Site": "cross-site"}, None, True),
+        ("POST", {"Origin": "https://home.example"}, None, False),
+        (
+            "POST",
+            {"Origin": "http://proxy.example:8123", "X-Forwarded-Host": "proxy.example:8123"},
+            None,
+            False,
+        ),
+        ("POST", {"Origin": "https://home.example"}, "https://home.example/api", False),
+        ("POST", {"Origin": "https://other.example"}, "https://home.example/api", True),
+        ("POST", {"Origin": "not a URL"}, None, True),
+        ("POST", {"Origin": "null"}, None, True),
+        ("POST", {"Sec-Fetch-Site": "same-site"}, None, True),
+        (
+            "POST",
+            {"Origin": "https://home.example", "Sec-Fetch-Site": "cross-site"},
+            None,
+            True,
+        ),
+    ],
+)
+def test_is_other_address(method, headers, public_url, expected):
+    """Browser write requests from another address are rejected."""
+    from starlette.datastructures import Headers
+
+    request_headers = Headers({"Host": "home.example", **headers})
+    assert is_other_address(method, request_headers, lambda: public_url) is expected
 
 
 class TestServerSettingsValidation:

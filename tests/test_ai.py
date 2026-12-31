@@ -21,6 +21,7 @@ if str(DIR_PROJECT_ROOT) not in sys.path:
 
 from scripts import audit_port_diff  # noqa: E402
 from scripts import check_test_mocks  # noqa: E402
+from scripts import diff_goldens  # noqa: E402
 from scripts import check_pr_self_review as self_review_check  # noqa: E402
 from scripts import update_library_skills as library_skills  # noqa: E402
 from scripts import update_mattpocock_skills as skills_updater  # noqa: E402
@@ -928,7 +929,8 @@ class TestAuditPortDiff:
         repo.index.add([str(tracked.relative_to(tmp_path))])
 
         untracked = tmp_path / "new_mod.py"
-        untracked.write_text("val = 'EOS_LEGACY'\n", encoding="utf-8")
+        legacy_prefix = "EOS_"
+        untracked.write_text(f"val = '{legacy_prefix}LEGACY'\n", encoding="utf-8")
 
         roots = audit_port_diff.LayoutRoots()
         hits = audit_port_diff.audit_diff(tmp_path, "HEAD", roots)
@@ -1025,6 +1027,13 @@ class TestAuditPortDiff:
         bad = audit_port_diff.find_baseline(tmp_path, "feat/sync", head_commit.hexsha)
         assert bad["baseline"] == unrelated_sha
         assert bad["is_ancestor"] is False
+        (tmp_path / "CHANGELOG.md").write_text(
+            f"Synced Akkudoktor-EOS/EOS `feat/sync` to `{base_sha}`", encoding="utf-8"
+        )
+        assert (
+            audit_port_diff.find_baseline(tmp_path, "feat/sync", head_commit.hexsha)["baseline"]
+            is None
+        )
         other.close()
         repo.close()
 
@@ -1059,22 +1068,67 @@ class TestCheckTestMocks:
     """Checks for ``scripts/check_test_mocks.py``."""
 
     def test_flags_legacy_mocks(self, tmp_path: Path) -> None:
+        """Detect qualified, object and string patch targets."""
         test_file = tmp_path / "test_sample.py"
         test_file.write_text(
+            "@responses.activate\n"
             "def test_old(monkeypatch):\n"
             "    monkeypatch.setattr('requests.get', lambda *a, **k: None)\n"
+            "    monkeypatch.setattr('page.requests.get', lambda: {})\n"
+            "    mocker.patch.object(page, 'eos_plan')\n"
             "    monkeypatch.setattr(eosstatus, 'load', lambda: {})\n",
             encoding="utf-8",
         )
         findings = check_test_mocks.audit_test_file(test_file)
 
-        assert len(findings) == 2
-        assert all("[MOCK-PATCH]" in f for f in findings)
+        assert sum("[MOCK-PATCH]" in f for f in findings) == 4
+        assert any("[MOCK-LIB]" in f for f in findings)
 
     def test_clean_test_file_passes(self, tmp_path: Path) -> None:
+        """Allow tests using the AEOZ client fixture."""
         test_file = tmp_path / "test_clean.py"
         test_file.write_text(
             "def test_new(aeoz_client_for):\n    assert aeoz_client_for is not None\n",
             encoding="utf-8",
         )
         assert check_test_mocks.audit_test_file(test_file) == []
+
+
+class TestDiffGoldens:
+    """Check default insertion across a batch of recorded results."""
+
+    def test_apply_checks_entire_batch(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """An allowed addition never hides a change to an existing value."""
+        first = tmp_path / "first.json"
+        second = tmp_path / "second.json"
+        first.write_text('{"settings": {}}', encoding="utf-8")
+        second.write_text('{"settings": {"flag": true}}', encoding="utf-8")
+        with git.Repo.init(tmp_path) as repo:
+            repo.index.add([first.name, second.name])
+            actor = git.Actor("Test", "test@example.invalid")
+            repo.index.commit("init", author=actor, committer=actor)
+            args = [
+                "diff_goldens",
+                "--repo",
+                str(tmp_path),
+                "--allow-key",
+                "settings.flag",
+                "--set-default",
+                "settings.flag=false",
+                "--apply",
+                first.name,
+                second.name,
+            ]
+            monkeypatch.setattr(sys, "argv", args)
+            second.write_text('{"settings": {"flag": 1}}', encoding="utf-8")
+            assert diff_goldens.main() == 1
+            second.write_text('{"settings": {}, "settings": {"flag": true}}', encoding="utf-8")
+            with pytest.raises(SystemExit, match="2"):
+                diff_goldens.main()
+            assert first.read_text(encoding="utf-8") == '{"settings": {}}'
+            second.write_text('{"settings": {"flag": true}}', encoding="utf-8")
+            assert diff_goldens.main() == 0
+            assert json.loads(first.read_text(encoding="utf-8")) == {"settings": {"flag": False}}
+            assert diff_goldens.main() == 0

@@ -15,8 +15,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 BRANCH_RE = re.compile(r"^[A-Za-z0-9._/-]+$")
-PORTED_FROM_RE = re.compile(r"([0-9a-f]{7,40})")
-EOSDASH_ID = re.compile(r"(?i)eos_?dash")
+PORTED_FROM_RE = re.compile(r"\b([0-9a-f]{7,40})\b")
+LEGACY_DASH_ID = re.compile(r"(?i)eos_?dash")
 TRAILER_LINE_RE = re.compile(r"^([A-Za-z][A-Za-z0-9-]*):\s*(\S.*)$")
 
 TRAILER_ORDER: tuple[str, ...] = (
@@ -30,30 +30,37 @@ TRAILER_RANK = {name.lower().rstrip(":"): i for i, name in enumerate(TRAILER_ORD
 
 @dataclass(frozen=True)
 class LayoutRoots:
+    """Repository-relative roots for path-specific audit rules."""
+
     pkg_root: str = "src/aeoz"
     dash_root: str = "src/aeoz/applications/aeozdash"
     opt_root: str = "src/aeoz/optimization"
 
     @property
     def dash_prefix(self) -> str:
+        """Return the dashboard directory prefix."""
         return self.dash_root.rstrip("/") + "/"
 
     @property
     def opt_prefix(self) -> str:
+        """Return the optimizer directory prefix."""
         return self.opt_root.rstrip("/") + "/"
 
     @property
     def dash_html_exclude(self) -> str:
+        """Return the permitted HTML import module."""
         return f"{self.dash_prefix}components/html.py"
 
     @property
     def dash_plot_exclude(self) -> str:
+        """Return the permitted plotting import module."""
         return f"{self.dash_prefix}components/plot.py"
 
     @classmethod
     def load(
         cls, repo: Path, pkg_root: str | None, dash_root: str | None, opt_root: str | None
     ) -> LayoutRoots:
+        """Apply explicit overrides to repository settings and defaults."""
         defaults = cls()
         cfg_path = repo / ".aeoz-port-roots.json"
         if cfg_path.exists():
@@ -72,6 +79,8 @@ class LayoutRoots:
 
 @dataclass(frozen=True)
 class Rule:
+    """A pattern and its applicable paths and remediation advice."""
+
     code: str
     pattern: re.Pattern[str]
     scope: str | None = None  # "dash" | "opt" | None
@@ -162,6 +171,7 @@ def _git(repo: Path, *args: str) -> str:
     return subprocess.check_output(
         ["git", "-C", str(repo), *args],
         text=True,
+        encoding="utf-8",
         errors="replace",
     ).strip()
 
@@ -199,7 +209,7 @@ def _audit_line(path: str, body: str, roots: LayoutRoots, hits: list[str]) -> No
     if path.endswith(".py") and "dash" in body.lower():
         try:
             for tok in tokenize.generate_tokens(io.StringIO(body).readline):
-                if tok.type == tokenize.NAME and EOSDASH_ID.search(tok.string):
+                if tok.type == tokenize.NAME and LEGACY_DASH_ID.search(tok.string):
                     hits.append(f"{path} [ADR-0017-ID]: {tok.string}  # Use AEOZdash identifier")
         except tokenize.TokenError:
             pass
@@ -207,19 +217,31 @@ def _audit_line(path: str, body: str, roots: LayoutRoots, hits: list[str]) -> No
 
 def _git_diff_output(repo: Path, diff_spec: str) -> str:
     return subprocess.check_output(
-        ["git", "-C", str(repo), "diff", "--unified=0", diff_spec],
+        [
+            "git",
+            "-C",
+            str(repo),
+            "diff",
+            "--unified=0",
+            "--no-color",
+            "--dst-prefix=b/",
+            diff_spec,
+            "--",
+        ],
         text=True,
+        encoding="utf-8",
         errors="replace",
     )
 
 
 def _untracked_files(repo: Path) -> list[str]:
     out = subprocess.check_output(
-        ["git", "-C", str(repo), "ls-files", "--others", "--exclude-standard"],
+        ["git", "-C", str(repo), "ls-files", "--others", "--exclude-standard", "-z"],
         text=True,
+        encoding="utf-8",
         errors="replace",
     )
-    return [line.strip() for line in out.splitlines() if line.strip()]
+    return [path for path in out.split("\0") if path]
 
 
 def audit_diff(
@@ -228,6 +250,7 @@ def audit_diff(
     roots: LayoutRoots,
     include_untracked: bool | None = None,
 ) -> list[str]:
+    """Report checklist hits in added lines and optionally untracked files."""
     diff = _git_diff_output(repo, diff_spec)
     hits: list[str] = []
     cur_file = ""
@@ -243,8 +266,11 @@ def audit_diff(
     if check_untracked:
         for rel in _untracked_files(repo):
             fpath = repo / rel
-            if not fpath.is_file():
+            if fpath.is_symlink() or not fpath.is_file():
                 continue
+            with fpath.open("rb") as stream:
+                if b"\0" in stream.read(8000):
+                    continue
             for line in fpath.read_text(encoding="utf-8", errors="replace").splitlines():
                 _audit_line(rel, line, roots, hits)
     return hits
@@ -257,6 +283,7 @@ def _parse_end_trailers(repo: Path, msg: str) -> list[tuple[str, str]]:
         input=msg,
         text=True,
         capture_output=True,
+        encoding="utf-8",
     )
     raw = proc.stdout if proc.returncode == 0 else ""
     pairs: list[tuple[str, str]] = []
@@ -279,9 +306,11 @@ def _parse_end_trailers(repo: Path, msg: str) -> list[tuple[str, str]]:
 
 
 def check_commit_trailers(repo: Path, rev: str) -> list[str]:
+    """Report missing port attribution or incorrect trailer order."""
     msg = subprocess.check_output(
         ["git", "-C", str(repo), "log", "-1", "--format=%B", rev],
         text=True,
+        encoding="utf-8",
         errors="replace",
     )
     trailers = _parse_end_trailers(repo, msg)
@@ -302,6 +331,7 @@ def check_commit_trailers(repo: Path, rev: str) -> list[str]:
 
 
 def check_trailers(repo: Path, rev_or_range: str) -> list[str]:
+    """Check one commit or every commit in a revision range."""
     if ".." in rev_or_range:
         revs_out = _git(repo, "rev-list", "--reverse", rev_or_range)
         revs = [r for r in revs_out.splitlines() if r.strip()]
@@ -315,6 +345,7 @@ def check_trailers(repo: Path, rev_or_range: str) -> list[str]:
 
 
 def symbol_index(repo: Path, root: str) -> dict[str, list[str]]:
+    """Index top-level definitions by name under the given root."""
     index: dict[str, list[str]] = {}
     base = repo / root
     if not base.exists():
@@ -332,6 +363,7 @@ def symbol_index(repo: Path, root: str) -> dict[str, list[str]]:
 
 
 def find_baseline(repo: Path, branch: str, pinned_head: str, pr_number: int | None = None) -> dict:
+    """Find the newest recorded parent commit and verify its ancestry."""
     if not BRANCH_RE.match(branch):
         raise ValueError(f"Unsafe branch name: {branch!r}")
 
@@ -355,8 +387,12 @@ def find_baseline(repo: Path, branch: str, pinned_head: str, pr_number: int | No
     if candidates:
         shas = [sha for sha, _ in candidates]
         baseline = next(
-            (sha for sha in shas if all(_is_ancestor(repo, other, sha) for other in shas)),
-            shas[-1],
+            (
+                sha
+                for sha in shas
+                if all(other == sha or _is_ancestor(repo, other, sha) for other in shas)
+            ),
+            None,
         )
         source = "sync-record"
     elif pr_number is not None:
@@ -364,17 +400,20 @@ def find_baseline(repo: Path, branch: str, pinned_head: str, pr_number: int | No
             repo,
             "log",
             "origin/main",
-            f"--grep=Ported-from: Akkudoktor-EOS/EOS#{pr_number}",
+            f"--grep=Ported-from: Akkudoktor-EOS/EOS#{pr_number} ",
             "--format=%(trailers:key=Ported-from,valueonly)",
         )
         trailers = [
-            m.group(1) for line in out.splitlines() for m in [PORTED_FROM_RE.search(line)] if m
+            m.group(1)
+            for line in out.splitlines()
+            if line.startswith(f"Akkudoktor-EOS/EOS#{pr_number} ")
+            for m in PORTED_FROM_RE.finditer(line)
         ]
         if trailers:
             topo = _git(repo, "rev-list", "--topo-order", pinned_head).splitlines()
             trailer_set = set(trailers)
             ranked = [sha for sha in topo if sha in trailer_set]
-            baseline = ranked[0] if ranked else trailers[0]
+            baseline = ranked[0] if ranked else None
             source = "ported-from-trailer"
 
     is_ancestor = bool(baseline and _is_ancestor(repo, baseline, pinned_head))
@@ -389,6 +428,7 @@ def find_baseline(repo: Path, branch: str, pinned_head: str, pr_number: int | No
 
 
 def reconcile_sync(repo: Path, base_ref: str = "origin/main") -> dict:
+    """List local commits and repeated parent attributions."""
     raw = _git(
         repo,
         "log",
@@ -427,6 +467,7 @@ def _add_root_flags(parser: argparse.ArgumentParser) -> None:
 
 
 def main() -> int:
+    """Run the requested checks and return a command exit status."""
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="cmd", required=True)
 

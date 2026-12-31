@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import difflib
 import json
 import subprocess
 import sys
@@ -11,47 +12,58 @@ from pathlib import Path
 from typing import Any
 
 
-def _strip_allowed_keys(value: Any, allowed_paths: set[str], prefix: str = "") -> Any:
-    if isinstance(value, dict):
-        out: dict[str, Any] = {}
+def _without_additions(value: Any, base: Any, allowed: set[str], prefix: str = "") -> Any:
+    """Ignore only new keys, preserving all values already recorded."""
+    if isinstance(value, dict) and isinstance(base, dict):
+        result = {}
         for key, item in value.items():
-            full_key = f"{prefix}.{key}" if prefix else str(key)
-            if key in allowed_paths or full_key in allowed_paths:
+            path = f"{prefix}.{key}" if prefix else key
+            if key not in base and (key in allowed or path in allowed):
                 continue
-            out[key] = _strip_allowed_keys(item, allowed_paths, full_key)
-        return out
-    if isinstance(value, list):
-        return [_strip_allowed_keys(item, allowed_paths, f"{prefix}[]") for item in value]
+            result[key] = _without_additions(item, base.get(key), allowed, path)
+        return result
+    if isinstance(value, list) and isinstance(base, list) and len(value) == len(base):
+        return [
+            _without_additions(item, old, allowed, f"{prefix}[]")
+            for item, old in zip(value, base, strict=True)
+        ]
     return value
 
 
-def _insert_defaults(
-    target: Any,
-    defaults: dict[str, Any],
-    *,
-    overwrite: bool = False,
-) -> tuple[Any, int]:
-    """Insert top-level or dotted-path defaults into dicts without touching unrelated keys."""
-    if not isinstance(target, dict):
-        return target, 0
+def _unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"Duplicate JSON key: {key}")
+        result[key] = value
+    return result
 
+
+def _parse_document(raw: str, path: Path) -> Any:
+    if path.suffix.lower() == ".jsonl":
+        return [
+            json.loads(line, object_pairs_hook=_unique_object)
+            for line in raw.splitlines()
+            if line.strip()
+        ]
+    return json.loads(raw, object_pairs_hook=_unique_object)
+
+
+def _insert_defaults(target: dict[str, Any], defaults: dict[str, Any]) -> int:
+    """Insert absent leaves under existing object paths."""
     inserted = 0
-    out = dict(target)
-    for dotted_key, default_val in defaults.items():
-        parts = dotted_key.split(".")
-        cursor = out
-        for part in parts[:-1]:
-            if part not in cursor or not isinstance(cursor[part], dict):
-                cursor = {}
-                break
-            cursor = cursor[part]
-        leaf = parts[-1]
-        if cursor is out and len(parts) > 1:
-            continue
-        if leaf not in cursor or (overwrite and cursor[leaf] != default_val):
-            cursor[leaf] = default_val
+    for dotted_key, default in defaults.items():
+        *parents, leaf = dotted_key.split(".")
+        cursor = target
+        for part in parents:
+            child = cursor.get(part)
+            if not isinstance(child, dict):
+                raise ValueError(f"Missing object for {dotted_key}")
+            cursor = child
+        if leaf not in cursor:
+            cursor[leaf] = default
             inserted += 1
-    return out, inserted
+    return inserted
 
 
 def _load_git_blob(repo: Path, ref: str, rel_path: str) -> Any:
@@ -60,10 +72,11 @@ def _load_git_blob(repo: Path, ref: str, rel_path: str) -> Any:
         text=True,
         encoding="utf-8",
     )
-    return json.loads(raw)
+    return _parse_document(raw, Path(rel_path))
 
 
 def main() -> int:
+    """Check all documents before applying any requested defaults."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("files", nargs="+", type=Path, help="Golden JSON/replay files to check")
     parser.add_argument("--repo", type=Path, default=Path("."), help="Repository root")
@@ -76,7 +89,7 @@ def main() -> int:
         "--allow-key",
         action="append",
         default=[],
-        help="Key name or dotted path to ignore during comparison (repeatable)",
+        help="Key name or dotted path allowed only as an addition (repeatable)",
     )
     parser.add_argument(
         "--set-default",
@@ -98,13 +111,30 @@ def main() -> int:
         if "=" not in spec:
             parser.error(f"Invalid --set-default (expected KEY=JSON): {spec}")
         key, raw_val = spec.split("=", 1)
-        defaults[key] = json.loads(raw_val)
+        if key not in allowed or not all(key.split(".")):
+            parser.error(f"Default needs an explicit --allow-key: {key}")
+        try:
+            defaults[key] = json.loads(raw_val, object_pairs_hook=_unique_object)
+        except ValueError as exc:
+            parser.error(str(exc))
 
+    if bool(defaults) != args.apply:
+        parser.error("Use --apply and --set-default together")
+    pending: dict[Path, tuple[str, int]] = {}
     mismatches = 0
     for path in args.files:
-        rel = path.as_posix().lstrip("./")
-        full = args.repo / rel
-        current = json.loads(full.read_text(encoding="utf-8"))
+        full = args.repo / path
+        if (
+            ".." in path.parts
+            or not full.resolve().is_relative_to(args.repo.resolve())
+            or full.is_symlink()
+        ):
+            parser.error(f"Expected a file inside the repository: {path}")
+        rel = full.absolute().relative_to(args.repo.absolute()).as_posix()
+        try:
+            current = _parse_document(full.read_text(encoding="utf-8"), path)
+        except (OSError, ValueError) as exc:
+            parser.error(f"{rel}: {exc}")
 
         try:
             baseline = _load_git_blob(args.repo, args.base_ref, rel)
@@ -113,28 +143,39 @@ def main() -> int:
             mismatches += 1
             continue
 
-        norm_base = _strip_allowed_keys(baseline, allowed)
-        norm_curr = _strip_allowed_keys(current, allowed)
+        except ValueError as exc:
+            parser.error(f"{args.base_ref}:{rel}: {exc}")
 
-        if norm_base != norm_curr:
+        filtered = _without_additions(current, baseline, allowed)
+        base_txt = json.dumps(baseline, indent=2, sort_keys=True).splitlines()
+        curr_txt = json.dumps(filtered, indent=2, sort_keys=True).splitlines()
+        if base_txt != curr_txt:
             mismatches += 1
-            base_txt = json.dumps(norm_base, indent=2, sort_keys=True).splitlines()
-            curr_txt = json.dumps(norm_curr, indent=2, sort_keys=True).splitlines()
-            import difflib
-
-            print(f"--- {args.base_ref}:{rel} (filtered)")
+            print(f"--- {args.base_ref}:{rel}")
             print(f"+++ working:{rel} (filtered)")
             for line in difflib.unified_diff(base_txt, curr_txt, lineterm=""):
                 print(line)
         else:
             print(f"{rel}: OK (no unexpected changes)")
 
-        if args.apply and defaults:
-            updated, count = _insert_defaults(current, defaults)
+        if args.apply:
+            if (
+                path.suffix.lower() != ".json"
+                or "replay" in rel.lower()
+                or not isinstance(current, dict)
+            ):
+                parser.error(f"{rel}: only non-replay JSON objects support --apply")
+            try:
+                count = _insert_defaults(current, defaults)
+            except ValueError as exc:
+                parser.error(f"{rel}: {exc}")
             if count:
-                full.write_text(json.dumps(updated, indent=2) + "\n", encoding="utf-8")
-                print(f"{rel}: inserted {count} default key(s)")
+                pending[full] = (json.dumps(current, indent=2) + "\n", count)
 
+    if not mismatches:
+        for full, (content, count) in pending.items():
+            full.write_text(content, encoding="utf-8")
+            print(f"{full}: inserted {count} default key(s)")
     return 1 if mismatches else 0
 
 

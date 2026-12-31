@@ -304,7 +304,8 @@ class TestAEOZdashInBrowser:
         assert "aeozdash_color_mode=light" in dash.page.evaluate("document.cookie")
         # Another tab writes its mode; this tab claims its own when the visitor turns to it again
         claimed = dash.page.evaluate(
-            "() => { document.cookie = 'aeozdash_color_mode=dark; path=/';"
+            "() => { const path = location.pathname.replace(/[^/]*$/, '');"
+            " document.cookie = 'aeozdash_color_mode=dark; path=' + path;"
             " Object.defineProperty(document, 'hidden', { configurable: true, value: false });"
             " document.dispatchEvent(new Event('visibilitychange')); return document.cookie; }"
         )

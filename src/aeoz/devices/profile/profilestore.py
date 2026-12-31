@@ -62,7 +62,6 @@ from aeoz.core.coreabc import SingletonMixin, get_config
 from aeoz.core.pydantic import BaseModel, ConfigDict, Field
 
 CompiledT = TypeVar("CompiledT")
-ResultT = TypeVar("ResultT")
 
 PROFILE_SUFFIX: str = ".json"
 
@@ -295,7 +294,7 @@ def _profile_names(directory: Path) -> set[str]:
     }
 
 
-def _retry_sharing_violation(operation: Callable[[], ResultT]) -> ResultT:
+def _retry_sharing_violation[ResultT](operation: Callable[[], ResultT]) -> ResultT:
     """Run a file operation, retrying it while Windows reports a sharing violation.
 
     Args:

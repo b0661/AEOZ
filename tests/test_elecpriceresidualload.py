@@ -283,6 +283,19 @@ class TestElecPriceCalibrationTimes:
 class TestResidualLoadEngine:
     """Background work of the engine."""
 
+    @pytest.mark.parametrize("suffix", ["", "_sklearn_1.9.1"])
+    def test_incompatible_monthly_fit_is_left_for_older_installations(
+        self, tmp_path: Path, suffix: str
+    ) -> None:
+        """Ignore cached fits trained by a different scikit-learn version."""
+        month = Date(2026, 11, 1)
+        old_fit = tmp_path / f"stage_a_{month:%Y-%m}{suffix}.joblib"
+        old_fit.write_bytes(b"old fit")
+        engine = ResidualLoadEngine(tmp_path)
+
+        assert not engine._load_models(month)
+        assert old_fit.is_file()
+
     def test_the_weather_refresh_takes_the_utc_date(self, tmp_path) -> None:
         # 00:30 in Berlin is still the day before in UTC, the zone of the weather request.
         local_now = pd.Timestamp("2026-01-10T00:30:00", tz="Europe/Berlin")
@@ -710,7 +723,8 @@ class TestPriceBasisMigration:
         """Rebuild errors once from the new model while retaining unmodified Stage A weights."""
         local_day = to_datetime("2026-11-25", in_timezone="Europe/Berlin").date()
         month = core.month_start(local_day)
-        month_file = tmp_path / f"stage_a_{month:%Y-%m}.joblib"
+        engine = ResidualLoadEngine(tmp_path)
+        month_file = engine._models_path(month)
         saved_model = {(month, core.WEATHER_LEADS[0], core.STAGE_A_TARGETS[0]): "known fit"}
         joblib.dump(saved_model, month_file)
         compatible_fit = month_file.read_bytes()
@@ -741,7 +755,6 @@ class TestPriceBasisMigration:
             lambda inputs, curve, fc: {"day": fc.day.isoformat(), "n": {}},
         )
         with patch.object(core.StageA, "train_month", side_effect=AssertionError("retrained")):
-            engine = ResidualLoadEngine(tmp_path)
             engine.run_once(local_day)
             assert engine.stage_a.export_month(month) == saved_model
             assert engine.records == {

@@ -193,8 +193,10 @@ The configuration key is the `/`-separated path of the setting. Devices are addr
 existing settings are updated: a path that names no setting, e.g. a device that is not configured,
 is reported as an error in the log of the AEOZ application. An entity that is unavailable or unknown leaves the
 configured value unchanged. Settings in W or Wh are converted from the entity's unit, for example
-from kW or kWh. A unit that cannot be converted leaves the configured value in the entity's value
-and reports a warning.
+from kW or kWh. A unit that cannot be converted applies the raw entity value and reports a warning.
+The AEOZ application also converts `peakpower`, `nominal_total_peakpower_kw`, and other settings
+stored in kW or kWh from compatible units such as W, Wp, Wh, or MWh. Settings that describe a
+price per kWh are not converted.
 
 ### 3.2 Device measurement entity IDs
 

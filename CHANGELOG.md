@@ -6,6 +6,699 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## Unreleased
 
+## 0.5.0 (2026-12-31)
+
+### Breaking changes
+
+- The command line `python -m aeoz.adapter.controllers.sma.smaspeedwire`, which printed the decoded
+  energy meter telegrams, is removed. `python -m aeoz.adapter.controllers.sma.smaspeedwirediscovery`
+  lists the meters whose telegrams reach the host; the values are in the diagnostic log of the
+  `sma:energy-meter` controller.
+- The Docker tag `latest` now follows stable releases. Use `main` to keep receiving development builds.
+- **Python 3.13.5 or later is required.** Upgrade the interpreter before installing or updating AEOZ.
+  The Docker images use Python 3.13.18.
+
+### Forecasts and measurements
+
+- **Meter readings of the Home Assistant adapter are stored with their reading time.** Before, all
+  readings of an optimization slot were stored at the start of the slot, so the energy appeared up
+  to one slot too early and `LoadAkkudoktorAdjusted` learned the consumption for the wrong hour.
+  Stored readings are not changed; the load adjustment uses the last seven days.
+- The guide of the Home Assistant adapter now shows how the AEOZ application lowers the heating while nobody is at
+  home, with a presence sensor read once per run: it needs higher values of
+  `presence.sample_max_age_seconds` and `thermal.presence_max_age_seconds`, and a sensor that stays on
+  for longer than the time between two runs. The defaults stay as they are.
+- When a measurement import contains both configured and unknown keys, the AEOZ application
+  stores the configured values and logs each unknown key once. The warning lists the allowed
+  keys ([Akkudoktor-EOS/EOS#1939](https://github.com/Akkudoktor-EOS/EOS/issues/1939)).
+- Planning warnings now explain whether a state of charge is missing, outdated or outside the range from 0 to 1. For stale readings the warning includes the age and configured limit.
+- Residual load forecast models are now cached by scikit-learn version. After an upgrade that changes
+  scikit-learn, AEOZ retrains the monthly model instead of loading an incompatible saved estimator.
+
+### Adapters
+
+- **An adapter that fails no longer stops the others.** With Node-RED unreachable the MQTT adapter
+  published nothing, and the Home Assistant adapter had already left its entities to MQTT, so no
+  new instruction arrived anywhere.
+- `POST /v1/prediction/update?force_enable=true` no longer runs adapters that are not selected.
+- The MQTT adapter no longer blocks the REST API and AEOZdash while it asks the Supervisor for the
+  broker or closes the connection.
+- The Home Assistant adapter writes `sensor.eos_date_time`, and `unknown` for a solution value that
+  does not exist in the current interval, for example a PV charge limit that no longer applies.
+  Before, both failed and Home Assistant kept the last value. A warning names an entity whose value no
+  solution contained since the start of the AEOZ application, for example because of a typing error.
+  The MQTT adapter sends `None` once for a value that the solution no longer contains. A value that
+  disappears while the AEOZ application restarts keeps its last state on the broker.
+- The device discovery finds SMA devices (method `sma:speedwire`): energy meters and Sunny Home
+  Managers by their Speedwire telegrams, inverters by the Speedwire discovery request and a read-only
+  Modbus TCP query of their type; a Sunny Tripower Smart Energy gets a settings proposal with its
+  address. Addresses given in `hosts` are asked directly, e.g. from a container with a bridge
+  network. `python -m aeoz.adapter.controllers.sma.smaspeedwirediscovery` runs it without the AEOZ
+  application.
+- The SMA energy meter controller no longer warns about Speedwire traffic that is no energy meter
+  telegram, such as a device discovery; a malformed meter telegram still gives a warning.
+- The SMA device discovery identifies SMA inverters over Speedwire without a login: the unicast
+  discovery gives their SUSy-ID and serial number, and a device query their class and type, also when
+  Modbus TCP is switched off. A device that refuses the device query without a login, such as the
+  Sunny Tripower Smart Energy, is identified over Modbus TCP as before, and the found device names the
+  reason. A Sunny Tripower Smart Energy is still checked for Modbus TCP, because its controller needs
+  it.
+- The SMA Speedwire device discovery (`sma:speedwire`) also proposes the inverter device and the
+  battery of an SMA hybrid inverter (Sunny Tripower Smart Energy) or battery inverter: the inverter
+  profile from its device type, and the rated capacity and maximum charge and discharge power of its
+  battery, read over Modbus TCP (registers 40187, 40189 and 40191). Nothing is written to the device.
+- The Control adapter page explains "Find devices", and each device page says how its device is
+  found and what is proposed for it.
+- Each controller type names the real device it was validated with, on its device page and as
+  `validated_with` in `GET /v1/control/types`; AEOZdash marks a type that was not validated on a
+  real device next to the controller and in "Find devices".
+- **Home Assistant device measurements in the wrong unit are reported.** The AEOZ application now logs one warning if
+  a reading of `adapter.homeassistant.device_measurement_entity_ids` is not stored in the unit in which
+  EOS reads its measurement key, such as kW on a channel in W, or a key that ends in `-w` with a channel
+  in kW. The stored values do not change
+  ([#1958](https://github.com/Akkudoktor-EOS/EOS/issues/1958))..
+- **Find devices also finds SunSpec devices over Modbus TCP.** The discovery method
+  `modbus:tcp` scans the local network for hosts that speak Modbus TCP and names the SunSpec
+  devices on them (inverters, batteries and meters of many vendors) by manufacturer, model, version
+  and serial number; a note names the Modbus hosts without SunSpec. It never asks the host of a
+  configured controller. On the command line:
+  `python -m aeoz.adapter.controllers.modbus.modbusdiscovery`
+  ([#150](https://github.com/b0661/AEOZ/issues/150)).
+- **Find devices adds SunSpec devices.** The discovery method `modbus:tcp` proposes the
+  Sunny Tripower Smart Energy controller for an SMA inverter it finds over SunSpec, and for every
+  SunSpec device the inverter device by its rated power and the battery by its rated capacity
+  ([#150](https://github.com/b0661/AEOZ/issues/150)).
+- **Find devices scans Modbus gateways.** `modbus:tcp` asks every host that answers an absent
+  unit with a gateway exception, or that the new hint `gateways` names, for the units of
+  `rtu_unit_ids` ("1-247"), within the budget `rtu_budget_s`. The budget is part of the search
+  estimate, which grows by 300 s. A host with devices of different identities, or a named host whose
+  scan found a device on its bus, is listed as a Modbus gateway, and its devices name it under `via`
+  ([#150](https://github.com/b0661/AEOZ/issues/150)).
+- **Find devices recognises devices without SunSpec.** The discovery method `modbus:tcp` (named
+  `sunspec:modbus` before) asks units that answer without SunSpec by the Modbus probes of the
+  controller types and proposes the controller of a recognised device. Its estimate grows by a probe
+  reserve of 60 s ([#150](https://github.com/b0661/AEOZ/issues/150)).
+- **The control adapter watches an Ebyte NA111-A Modbus gateway.** The controller type
+  `ebyte:na111-a` checks once a minute that the gateway's Modbus TCP port answers and shows its
+  model, firmware and MAC address from its web interface; **Find devices** recognises the gateway
+  and scans its RS485 bus ([#150](https://github.com/b0661/AEOZ/issues/150)).
+- **Find devices recognises devices by their web page.** The discovery method `modbus:tcp` sends one
+  GET of a fixed page, without login, to the web interface of each host that accepts a Modbus
+  connection, and proposes the controller of a device the web probe of a controller type recognises
+  ([#150](https://github.com/b0661/AEOZ/issues/150)).
+
+### Configuration
+
+- Batteries (`devices.batteries`, also `devices.electric_vehicles`) and inverters
+  (`devices.inverters`) have the optional setting `discovered_as`: the identities of the device as
+  device discovery found it, e.g. `sma:speedwire/serial:3015000000`. AEOZdash sets it when it adds a
+  found device, so that the discovery shows the device as configured. It is not used for planning;
+  existing configurations need no change.
+- Updating one field of a group such as household measurement settings keeps the other fields, including after a later configuration update.
+- Supply settings at startup through files in `AEOZ_SECRETS_DIR` or the Home Assistant add-on’s `env` option. These values stay out of the EOS configuration file.
+
+### REST API and AEOZdash
+
+- **Pause the database for a backup.** `POST /v1/admin/database/pause` stops the writes to the database,
+  so that you can copy its files while the AEOZ application runs, and `POST /v1/admin/database/resume`
+  allows them again. Meanwhile `POST /v1/admin/database/save` and `POST /v1/admin/database/vacuum`
+  answer with 409.
+- AEOZdash shows buttons, tables, headings, form fields and selects in the same Franken UI style on
+  every page; before, the look of the same element differed from page to page. In dark mode, the
+  selects of the Admin and Profiles pages are readable again, and the upload buttons of the Admin
+  page are no longer pushed below their file field.
+- An action an AEOZdash page does not know, e.g. from a page of an older version still open in the
+  browser, now shows an error instead of being ignored. The errors of saving or deleting a device
+  profile on the Profile page are translated now ([#118](https://github.com/b0661/AEOZ/issues/118)).
+- AEOZdash plots follow the color mode on a full page load too, and every plot takes its colors from
+  the theme in both modes: legends, color bars and minor ticks included, and the tooltips of the
+  Control and Profile pages are dark in dark mode like those of the Plan page. The About page shows
+  the logo of the color mode like the page header ([#118](https://github.com/b0661/AEOZ/issues/118)).
+- AEOZdash plots take the colors of their data from the theme, adjusted for light and dark mode and
+  kept apart for color-blind readers, and a color means the same on every page: PV yellow, storage
+  green, grid consumption rose, feed-in cyan, prices blue. The default colors of the Plan columns and
+  operation modes change accordingly; colors you chose for a Plan column stay. Labels on the Plan
+  timeline and on Control state bars stay readable on every color
+  ([#118](https://github.com/b0661/AEOZ/issues/118)).
+- An action of the AEOZdash setup wizard sent from a step other than its own, e.g. saving the
+  configuration from a step other than Finish, now shows an unknown action instead of running
+  ([#118](https://github.com/b0661/AEOZ/issues/118)).
+- The AEOZdash setup wizard has a step **Device control** for the device controllers of the control
+  adapter, and `GET /v1/config/readiness` reports the area `control`: a missing controller and keys
+  that name no controller are left to do, a state of charge no controller feeds is a hint
+  ([#118](https://github.com/b0661/AEOZ/issues/118)).
+- The REST API can look for devices on the network and propose settings for their device
+  controllers: `GET /v1/control/discovery/methods` lists the discovery methods with the schema and
+  defaults of their hints. `POST /v1/control/discovery/job` starts a search in the background with
+  the methods and hints of its body, fastest first, and answers at once; only one search runs at a
+  time. `GET /v1/control/discovery/job` tells its progress, `DELETE` cancels it, and
+  `POST /v1/control/discovery/estimate` tells how long a search would take
+  ([ADR 0031](docs/adr/0031-device-discovery-runs-as-one-background-discovery-job.md)). No discovery
+  method is registered yet; the first, SMA Speedwire, follows.
+- The setup wizard of AEOZdash has a card **Find devices** in its step Device control: it searches the
+  network in the background with the device discovery methods you choose, fastest first, shows the
+  progress of each method and the devices as they are found, and adds a found device as a device
+  controller with one click, or a device that was not found by its controller type and required
+  settings. "Cancel search" stops a search; one that takes longer than a minute says how long first.
+  The results stay shown until they are cleared, also after a device was added. A configured device
+  id is never replaced ([#150](https://github.com/b0661/AEOZ/issues/150)).
+- The AEOZ application keeps what the searches of a device discovery method found as its report,
+  until it is cleared: `GET /v1/control/discovery/{method_id}/report` returns it with
+  `configured_as` from the configuration as it is now, `DELETE` clears it. A search adds to the
+  report: devices it found again replace their entries, new ones are added, devices it did not find
+  stay with the time they were seen last.
+- Device discovery also proposes settings for batteries and inverters: `SettingsProposalView` has
+  `config_key` (`adapter.control.controllers`, `devices.batteries` or `devices.inverters`), and its
+  `controller_type` is null for a device section. A battery or inverter proposal is
+  `configured_as` the configured device whose `discovered_as` holds the found device's `identity`
+  (new in `FoundDeviceView`), else the battery and inverter device of the configured controller of
+  the same device. Discovery methods list their `device_sections`.
+- **Find devices** in the setup wizard is also in the step Devices. **Add this device** adds all
+  that the search proposes for a found device together: its battery, its inverter device and its
+  device controller, linked by `battery_id`. Parts that are already configured are not added again;
+  if adding stops, the card says what was added and what not.
+- **List of saved run logs.** `GET /v1/energy-management/run-logs` answers with
+  `Cache-Control: no-store`, so no client shows an outdated list. A saved run log that can not be read
+  is named in a warning in the log
+  ([Akkudoktor-EOS/EOS#1883](https://github.com/Akkudoktor-EOS/EOS/issues/1883)).
+- Set `links.aeoz_public_url` in the AEOZdash configuration to link the footer to a public API address.
+- The AEOZ application uses `X-Forwarded-Prefix` for the API documentation, its schema and interactive requests.
+- The PV step in the AEOZdash setup wizard explains how to estimate roof orientation from an aerial map.
+- **Back up and restore the configuration as a file.** AEOZdash downloads a shareable configuration with secrets masked and restores a full configuration from an uploaded file. Full backups with readable secrets are disabled by default and can be encrypted with a password.
+- **German AEOZdash configuration translations.** The configuration backup and restore controls and reports now have complete German translations.
+- **Faster answers with long time series.** Reading the stored values of a key takes less time, e.g. in
+  `GET /v1/measurement/series` and `PUT /v1/measurement/value`. Keys that only few records have gain most
+  ([Akkudoktor-EOS/EOS#1833](https://github.com/Akkudoktor-EOS/EOS/issues/1833)).
+- **Find devices shows what it found as a network tree.** The results of all discovery methods are
+  one tree by IP address: host, port and Modbus unit id, the units behind a Modbus gateway as its bus,
+  and devices without an address apart. Each device names the method that found it; a device two
+  methods found is listed by each, with a note "same device as". The time of the last search,
+  "Clear results" and the notes stay per method above the tree
+  ([#150](https://github.com/b0661/AEOZ/issues/150)).
+
+### Docker
+
+- Rebuilding an older Docker release updates its series tag only if it is the newest stable patch in that series. Only the highest stable release updates `latest`.
+- Development images use the next patch or release candidate number and the date of the commit being built.
+
+### Security
+
+- Optional framing protection lets `server.frame_ancestors` limit which origins can embed the AEOZ
+  application and AEOZdash. The default does not restrict framing.
+  ([#164](https://github.com/b0661/AEOZ/issues/164))
+- Browser write requests to the AEOZ application and AEOZdash are refused when their origin
+  headers identify another address. Reverse proxies can preserve the public host or use the
+  `server.aeoz.public_url` and `server.aeozdash.public_url` settings. ([#164](https://github.com/b0661/AEOZ/issues/164))
+- Optional DNS rebinding protection lets `server.trusted_hosts` restrict requests to configured host
+  names and the local or configured server addresses. The default does not check host names.
+  ([#164](https://github.com/b0661/AEOZ/issues/164))
+- Security vulnerabilities should be reported privately through GitHub's AEOZ security advisory form,
+  not in a public issue. See [SECURITY.md](SECURITY.md). ([#164](https://github.com/b0661/AEOZ/issues/164))
+
+### Fixes
+
+- **Adaptive PV forecast at startup.** AEOZ now fills missing power values from the elapsed part of
+  the current optimization slot, so an hourly plan starts with the production forecast for that hour.
+- **Home Assistant backup with a database.** The backup of the add-on could contain a damaged LMDB or
+  SQLite database, because the AEOZ application wrote to it while it was copied. The AEOZ application
+  now keeps its changes in memory during the backup and saves them afterwards; it continues planning.
+  Create a new backup if you use a database: existing ones do not change.
+- **Copy configuration values after Back.** AEOZdash now restores working copy buttons when the
+  browser returns to a cached configuration page, including its visible JSON values.
+- **Tooltip of the plan timeline in AEOZdash.** The tooltip of a device action was shown twice, at
+  different positions, when the mouse was on the text of the bar. It is now shown once.
+- **The AEOZ application below a directory `applications/aeozdash`.** The AEOZ application took its
+  own `--host` and `--port` for those of AEOZdash if a directory above its installation had this
+  path. Only the directories of the started module now decide
+  ([Akkudoktor-EOS/EOS#1927](https://github.com/Akkudoktor-EOS/EOS/pull/1927)).
+- **Configuration file edited while the AEOZ application runs.** The automatic save no longer
+  replaces a file that was changed since the AEOZ application last read or saved it. It logs a
+  warning and keeps the file until it is loaded, e.g. with `POST /v1/config/reset` or a restart, or
+  replaced with `PUT /v1/config/file`
+  ([Akkudoktor-EOS/EOS#1909](https://github.com/Akkudoktor-EOS/EOS/issues/1909)).
+- **Grid charging for a planned heat pump with OHMRAKEL42.** Without a forecast tail
+  (`tail_horizon_hours: 0` or `terminal_value_mode: FIXED`), the break-even check of grid charging did
+  not count the planned heat pump, so the battery was not charged at low prices for its consumption.
+  The heat pump now counts there with the power it is expected to draw
+  ([Akkudoktor-EOS/EOS#1877](https://github.com/Akkudoktor-EOS/EOS/issues/1877)).
+- **Calibration of the local PV forecast with gaps in the weather data.** Past intervals for which
+  Open-Meteo lacks an irradiance value no longer take part in the calibration and the snow feedback
+  of `PVForecastAkkudoktor`. Before, the calibrated forecast could become up to 1.5 times too high
+  ([Akkudoktor-EOS/EOS#1873](https://github.com/Akkudoktor-EOS/EOS/issues/1873)). The filter for
+  outage days also finds days of which only a few hours are known.
+- **Calibrated PV forecast for days with incomplete weather data.** If Open-Meteo has irradiance for
+  only a part of a day, the calibration of `PVForecastAkkudoktor` no longer applies the factor of the
+  whole day to the known hours. Before, they were too high or too low if the plant performs
+  differently in the morning and in the afternoon
+  ([Akkudoktor-EOS/EOS#1895](https://github.com/Akkudoktor-EOS/EOS/issues/1895)).
+- **Snow model of the local PV forecast with gaps in the weather data.** For hours without irradiance
+  data `PVForecastAkkudoktor` assumes the usual sunshine at that time of day. Before, it calculated
+  them as night, so that snow stayed on the modules for too long.
+- **Forecast values that are still ahead.** With a database, compaction no longer changes them. It
+  moved values that are not on quarter hours and filled gaps in imported forecasts, because it
+  measured the age from the end of the forecast. It now counts from the current time at the latest
+  ([Akkudoktor-EOS/EOS#1908](https://github.com/Akkudoktor-EOS/EOS/issues/1908)).
+- **Numbers in the text fields of the weather.** Compaction of the database no longer deletes weather
+  values if `weather_frost_chance` or `weather_precip_type` contains only numbers, e.g. from an import.
+  Resampled values of these two fields stay text, also in the answers of the REST API
+  ([Akkudoktor-EOS/EOS#1918](https://github.com/Akkudoktor-EOS/EOS/issues/1918)).
+- **Text in dataframes of the REST API.** `GET /v1/prediction/dataframe` no longer answers 500 for keys
+  with text, e.g. `weather_precip_type`. The answer, with the dtype `str`, can be imported again.
+- **Home Assistant converts units for config entities that target the last item in a list.** A path
+  ending in a signed index such as `load_profile_power_w/-1` now uses the unit of its parent setting.
+  ([Akkudoktor-EOS/EOS#2011](https://github.com/Akkudoktor-EOS/EOS/pull/2011)).
+- **Reset and revert of the configuration.** `POST /v1/config/reset` answers with 400 and names the
+  setting while the configuration file still holds an invalid value, also if the AEOZ application was
+  started with this file or if the file of an older version cannot be migrated because of the value.
+  `PUT /v1/config/revert` does the same for an invalid value in the backup. The AEOZ application
+  returned 200 before and left the value out. It keeps the running configuration in both cases, and a
+  file that is not in use stays as it is. Settings that are only valid together, such as
+  `measurement.household`, are no longer lost on a revert
+  ([Akkudoktor-EOS/EOS#1878](https://github.com/Akkudoktor-EOS/EOS/issues/1878)).
+- **Search on the Config page in AEOZdash.** After each search the focus left the search box. A
+  change on the page ended the search. The search box now keeps the focus. A person can type on
+  without a click. Each search swaps only the cards, so keys typed while the cards load stay in
+  the box. A change on the page keeps the search text and the filtered cards. **Back** and a
+  reload after a search show the whole dashboard with the search; before, they showed the cards
+  alone, without the navigation. The navigation, the footer and the page loader no longer write an
+  error about the missing search box to the browser console (after Akkudoktor-EOS/EOS#1870).
+- **Syntax error in the configuration file.** If the file gets a JSON syntax error while the AEOZ
+  application is running, `PUT /v1/config` and `POST /v1/config/reset` now answer 400 and keep the
+  running configuration, like for an invalid value, instead of answering 200 with the default
+  configuration. Correcting the file and resetting loads it again
+  ([Akkudoktor-EOS/EOS#1872](https://github.com/Akkudoktor-EOS/EOS/issues/1872)).
+- **Keep thermal zone settings on a distribution kind change.** A partial configuration update that changes a zone's heat distribution kind now fails validation instead of dropping the zone's other settings.
+- **Stored values of the repeated hour** when the clocks go back are no longer lost or moved by one
+  hour after a restart, and they can be deleted. This also applies to values stored before the update.
+- **Forecast import as a dataframe on a new time grid.** An hourly forecast imported after a
+  quarter-hour one no longer keeps the old quarter-hour values between the new ones. The dataframe
+  import now removes the older values that its values cover, and a rejected import changes nothing
+  ([Akkudoktor-EOS/EOS#1874](https://github.com/Akkudoktor-EOS/EOS/issues/1874)).
+- **Forecast import on another time grid.** One to three hourly values imported as a dictionary over
+  quarter-hour values no longer leave gaps in the forecast. Hourly values imported as a dataframe over
+  hourly ones that start at a quarter past, for example, no longer have gaps between them. The import
+  now removes only the older values that its values cover, or all within its intervals if that does
+  not make the gaps longer. A rejected import changes nothing
+  ([Akkudoktor-EOS/EOS#1903](https://github.com/Akkudoktor-EOS/EOS/issues/1903)).
+- **PV forecast of seven inverters with `PVForecastPVLib`.** The AC power was up to 2.7 times the DC
+  power for `Sungrow__SH25T`, `Sungrow__SH20T`, `Sungrow__SH15T`, `Sungrow__SH10RT`, `Sungrow__SH6RT`
+  and `Sungrow__SH10RS`, and about 30 % too low for `Fox_ESS__KH_KA10`. Their parameters now match the
+  datasheets. This also applies if `inverter_model` is a power near 10500, 11000, 16500, 22000 or
+  27500 W: the AEOZ application used one of these inverters for it and now picks another one with a
+  similar power. If you changed the losses or the number of modules to make up for the wrong forecast,
+  undo that ([Akkudoktor-EOS/EOS#1900](https://github.com/Akkudoktor-EOS/EOS/issues/1900)).
+- **PV forecast of six modules with `PVForecastPVLib`.** The forecast was 29 to 52 % too low at full
+  sun for `Jinko_Solar_JKM475N_60HL4_V`, `Hanwha_Q_CELLS_Q_PEAK_L_G5_300W`, `Risen_RSM40_8_390M`,
+  `AIKO_A475_MAH54Mw`, `Jolywood_JW_HD108N_420W` and `Huasun_HS_182_B108_DSN440`. Their parameters now
+  match the datasheets. If you raised the number of modules or changed the losses to make up for the
+  low forecast, undo that ([Akkudoktor-EOS/EOS#1892](https://github.com/Akkudoktor-EOS/EOS/issues/1892)).
+- **Outage of Energy-Charts or SMARD.** Once the source answers again, the electricity price and
+  feed-in tariff providers of the AEOZ application also fetch the days it missed, instead of keeping
+  the predicted values for them
+  ([Akkudoktor-EOS/EOS#1875](https://github.com/Akkudoktor-EOS/EOS/issues/1875)).
+- **Missing copy buttons in EOSdash.** On the Config page, the copy button of a JSON value could be
+  missing in a section that was open while the page loaded, e.g. the section of the last change.
+- **Saved heat distributions can be read after an upgrade.** Older configuration files did not contain the
+  `kind` of `thermal.zones.<id>.distribution`. AEOZ now saves the `kind` and infers it when it reads a file
+  from an earlier version ([Akkudoktor-EOS/EOS#2000](https://github.com/Akkudoktor-EOS/EOS/issues/2000)).
+- **Heat source power sensors in kW.** With a `measurement.channels` entry in `kW` for the power or the
+  delivered heat of a heat source, AEOZ read the values as W. A running heat pump counted as off in the
+  optimization, and the measured power was shown 1000 times too small. AEOZ now converts them.
+  If the stored values are in W although the channel is in `kW`, set the channel to `W`. This is also
+  the case for Home Assistant readings under a key that ends in `-w`: AEOZ stores them in W.
+- **Battery profile of an electric vehicle.** A vehicle that selects `generic-lfp` keeps it. The
+  configuration file lost this selection, because it is the default profile of a home battery: the
+  vehicle used `generic-ev` after a restart, a restore or an upgrade of the AEOZ application. If you selected
+  `generic-lfp` for a vehicle before, check the setting and select it again. Saving no longer adds
+  `battery_profile: generic-ev` to a vehicle that names no profile.
+- **Former setting names for an electric vehicle.** A client that uses the names of 0.4.0rc3 can now
+  change `max_charge_power_w` of a vehicle on its default profile `generic-ev`, or replace such a
+  vehicle. The AEOZ application refused this and asked for the new fields. It still does if the charge and the discharge
+  limit of the vehicle differ, also if only one of them is set, and it now does for a vehicle that
+  selects `generic-lfp`.
+- **New electric vehicle.** A vehicle without `battery_profile` that is added in AEOZdash or by setting
+  one of its values uses `generic-ev` at once. It used the profile of a home battery until a restart.
+- **Prevent LMDB write contention from freezing the AEOZ application.** Opening a namespace and saving metadata now wait for a running write transaction before accessing LMDB's write lock.
+- **Reserve threshold with a load margin.** The import threshold of a battery with a reserve window
+  no longer contains the load margin of another battery with `reserve_mode: load_margin`. Before, the
+  battery did not cover that much of the unplanned consumption
+  ([Akkudoktor-EOS/EOS#1881](https://github.com/Akkudoktor-EOS/EOS/issues/1881)).
+- **Import with an interval that does not fit into an hour.** `PUT /v1/measurement/data` answers 400 with
+  the reason instead of 500, e.g. for `50 minutes`. An interval of 0 is answered the same way, also by
+  `PUT /v1/prediction/import/{provider_id}`
+  ([Akkudoktor-EOS/EOS#1932](https://github.com/Akkudoktor-EOS/EOS/issues/1932)).
+- **Import with a negative interval or fractions of a second.** `PUT /v1/measurement/data` and
+  `PUT /v1/prediction/import/{provider_id}` answer 400, and `import_json` or an import file is reported as an
+  error. The values were stored at wrong times: backwards with a negative interval, and too early with
+  fractions, e.g. in steps of 22 instead of 22.5 seconds
+  ([Akkudoktor-EOS/EOS#1938](https://github.com/Akkudoktor-EOS/EOS/issues/1938)).
+- **Measurements with only `null` for one key.** `PUT /v1/measurement/data` now stores the values of the
+  other keys instead of rejecting the whole request
+  ([Akkudoktor-EOS/EOS#1928](https://github.com/Akkudoktor-EOS/EOS/issues/1928)).
+- **Measurements sent as text.** `PUT /v1/measurement/series`, `/dataframe` and `/data` now convert numbers
+  as text, e.g. `"10"`. They skip other text such as `"unavailable"` with a warning and store the other
+  values. Before, the text was stored and gave no load, or `/series` rejected all values. A request
+  with text and no usable value at all is answered with 400
+  ([Akkudoktor-EOS/EOS#1922](https://github.com/Akkudoktor-EOS/EOS/issues/1922)).
+- **Measurements with a `dtype`.** `PUT /v1/measurement/series` and `/dataframe` now store the numbers as
+  sent, also with a supported `dtype` such as `bool`. Before, `bool` stored every reading as `true`, and
+  `int64` could reject a whole series.
+- AEOZdash compresses large responses and lets the browser cache the chart library.
+  The Config page now highlights structured values and long text when they become visible.
+- The setup check and OHMRAKEL42 run log now point to
+  [Several inverters at one battery](docs/eos/optimohmrakel42.md#several-inverters-at-one-battery)
+  when two inverters share a battery. The first keeps the battery and the others run without it
+  ([Akkudoktor-EOS/EOS#1942](https://github.com/Akkudoktor-EOS/EOS/issues/1942)).
+- AEOZdash handles a reverse proxy that strips the `/aeozdash` prefix before forwarding requests.
+- The Home Assistant adapter applies on and off states to boolean settings only. Other settings keep their previous values and the log names the entity and setting.
+- Home Assistant configuration entities now convert the AEOZ settings stored in kW or kWh from
+  compatible units, including Wp for PV power. Price-per-kWh settings are left unchanged.
+  ([#164](https://github.com/b0661/AEOZ/issues/164))
+- Home Assistant configuration entities now convert power and energy settings from the entity's
+  unit, such as kW to W or kWh to Wh. Unsupported units keep their value and produce a warning.
+  ([#164](https://github.com/b0661/AEOZ/issues/164))
+- Empty trusted host, frame ancestor and MQTT filter lists now survive saving and reloading the configuration.
+- Configuration updates reject infinite numbers and NaN while keeping previous settings in use. Home Assistant logs the setting and entity that supplied the invalid value.
+- **AEOZdash copy controls after cached navigation.** Copy buttons are restored after htmx 4 returns a cached configuration page.
+- Time windows and nested settings that are missing required fields are rejected when updated by a
+  single field. Negative time-window durations are refused, and saved calendar month and year
+   durations retain their meaning after reload.
+- A setting updated through a negative list index now survives subsequent configuration changes.
+- The measurement API rejects an infinite single reading and skips infinite entries in bulk imports, keeping other readings usable.
+- Configuration updates that target one item of a list now run the setting's full validation and
+  leave the list unchanged when validation fails. ([#164](https://github.com/b0661/AEOZ/issues/164))
+- Changing one setting now checks the surrounding device, zone or household settings. An invalid change leaves the previous value in place. New devices and zones inherit their ID from the configuration key.
+- The configuration log now identifies batteries and vehicles whose generic profile would allow more power than the 5000 W default. It names the setting for specifying the installation limit.
+- Reading measurement samples after a series update cleared one value now skips that cleared value
+  and returns the remaining samples. ([#164](https://github.com/b0661/AEOZ/issues/164))
+- Energy and battery capacity calculations now skip readings cleared with null in a series. Explicit null samples with quality metadata are retained.
+- AEOZdash keeps the active tab in the browser address. Reloading a tab or opening a bookmark brings back the navigation and footer. Leaving Config cancels a pending search.
+- The planner reports appliance cycle windows without a cycle index. If none has an index, the solution warns that no new run is planned. A run in progress continues.
+- Updating a heat source's zone list or one of its entries through the configuration API now
+  rejects newly introduced unknown zone IDs before the change can be saved. This also applies to
+  configuration updates from Home Assistant.
+- **Unsupported CPU instructions at startup.** When NumPy reports a CPU baseline mismatch, AEOZ now
+  prints guidance to check the virtual CPU model and links to the AEOZ installation guide. This gives
+  users a useful message when the application exits before logging is initialized
+  ([Akkudoktor-EOS/EOS#1982](https://github.com/Akkudoktor-EOS/EOS/issues/1982)).
+- **Faster answers with long time series.** Endpoints that return a time series, such as
+  `GET /v1/measurement/series` and `PUT /v1/measurement/value`, converted every timestamp several
+  times to read the values and to build the answer. These repeated conversions are gone. The answer
+  stays the same ([Akkudoktor-EOS/EOS#1833](https://github.com/Akkudoktor-EOS/EOS/issues/1833)).
+- **Faster date and time conversion.** Every conversion built a log text about the time zone, even
+  with trace logging off. This text is now only built when it is logged
+  ([Akkudoktor-EOS/EOS#1833](https://github.com/Akkudoktor-EOS/EOS/issues/1833)).
+- **Time series before standard time.** ISO date-times with seconds in the offset, such as
+  `1880-01-01T00:53:28+00:53:28` in Berlin, were rejected. They can now be read
+  ([Akkudoktor-EOS/EOS#1833](https://github.com/Akkudoktor-EOS/EOS/issues/1833)).
+- **Find devices** gives the inputs of each found device ids of their own: when two discovery
+  methods had results, their first devices shared ids, so a click on a "Device id" label could
+  put the cursor into another device's input.
+- `scripts/agent_commit.py --amend` runs the pre-commit hooks on the files of a root commit and of a
+  merge commit too, instead of none of them.
+- **Value of stored energy with several batteries in OHMRAKEL42.** It depended on the order of the
+  batteries if their inverters differ in standby power or reference load fraction, because only the
+  values of the first inverter were used. All inverters now count, so plans can change
+  ([Akkudoktor-EOS/EOS#1880](https://github.com/Akkudoktor-EOS/EOS/issues/1880)).
+- **Tibber: change from quarter-hourly to hourly prices.** If Tibber only answers with hourly prices
+  for today and tomorrow, the AEOZ application no longer keeps older quarter-hour prices between them.
+  The planning used the mean of old and new prices before
+  ([Akkudoktor-EOS/EOS#1876](https://github.com/Akkudoktor-EOS/EOS/issues/1876)).
+
+### Upgrading
+
+- **A single missed state of charge no longer means an empty battery.** The default of
+  `optimization.ohmrakel42.measurement_max_age_seconds` and
+  `optimization.genetic.measurement_max_age_seconds` is now 900 (before: 300, less than the time
+  between two energy management runs), so the last reading still counts if one run cannot read the
+  state of charge. A longer gap is planned with 0 % and a warning as before. To restore the former
+  limit, set the setting of your optimizer to 300
+  ([Akkudoktor-EOS/EOS#1817](https://github.com/Akkudoktor-EOS/EOS/pull/1817)).
+- **Heat pumps with sensors read once per run.** The default of
+  `thermal.measurement_max_age_seconds` is now 600 (before: 180). With readings of the Home
+  Assistant adapter the room history never reached the required coverage, and the heat pump was
+  left out of every plan. The error now names the setting
+  ([Akkudoktor-EOS/EOS#1817](https://github.com/Akkudoktor-EOS/EOS/pull/1817)).
+- **Forecast and measurement import from Python without a time zone.** `import_from_dataframe` reads
+  an index without a time zone as local time of the location, no longer as UTC, and
+  `import_from_dict` does the same with a `start_datetime` given as a datetime object. Scripts that
+  pass times in UTC have to say so, e.g. with `df.tz_localize("UTC")`. The REST API is not affected
+  ([Akkudoktor-EOS/EOS#1902](https://github.com/Akkudoktor-EOS/EOS/pull/1902)).
+
+### Development
+
+- AEOZdash keeps its pages in `aeoz.applications.aeozdash.pages` and the building blocks they reuse
+  in `aeoz.applications.aeozdash.components`, the configuration edit card in
+  `components/configcard/`; `components.py` is split into `widgets`, `page` and
+  `configcard/forms` ([ADR 0024](docs/adr/0024-aeozdash-layout-in-components-and-pages.md),
+  [#118](https://github.com/b0661/AEOZ/issues/118)). `scripts/port_parent_patch.py` maps the modules
+  of parent EOSdash to this layout.
+- Large changes go as numbered steps under an umbrella issue, as the new `multi-step-change` skill
+  describes ([#118](https://github.com/b0661/AEOZ/issues/118)).
+- `scripts/agent_commit.py` rejects a commit body whose first word is `Additional` but whose first
+  line is not one of the headings of the `commit-messages` skill
+  ([#118](https://github.com/b0661/AEOZ/issues/118)).
+- Agents run ad-hoc Python scripts with their own `AEOZ_CONFIG_DIR`, so the scripts leave the user's
+  configuration directory alone (`python-environment` skill,
+  [#118](https://github.com/b0661/AEOZ/issues/118)).
+- Agents search the issues and pull requests of Akkudoktor-EOS before they draft an AEOZ issue
+  (`docs/agents/issue-tracker.md`, [#118](https://github.com/b0661/AEOZ/issues/118)).
+- `scripts/aeozdash_snapshot.py` takes and compares snapshots of the rendered AEOZdash pages and the
+  route table, to show that a change keeps them as they are
+  ([#118](https://github.com/b0661/AEOZ/issues/118)).
+- `make test-ci` ends with one line, `test-ci: passed` or `test-ci: FAILED in the <part>`, and stops
+  at its start with the command that removes a configuration file left in the user's configuration
+  directory ([#118](https://github.com/b0661/AEOZ/issues/118)).
+- The translation documentation says how a script writes a catalogue without rewrapping it
+  ([#118](https://github.com/b0661/AEOZ/issues/118)).
+- AEOZdash imports FastHTML and MonsterUI only in `aeoz.applications.aeozdash.components.html`;
+  pages and components take their HTML tags from there. The architecture test checks it (rule
+  `aeozdash-html-import`, [ADR 0025](docs/adr/0025-aeozdash-takes-its-html-tags-from-one-module.md),
+  [#118](https://github.com/b0661/AEOZ/issues/118)).
+- The MonsterUI library skill (`ai/skills/libraries/monsterui/SKILL.md`) lists the gotchas of
+  MonsterUI's styled tags, checked against the installed version, and points to MonsterUI's
+  `llms.txt` for lookups.
+- Ports of parent-project changes to the EOSdash `configuration.py` go to the configuration edit
+  card of AEOZdash in `components/configcard/` (setting introspection in `details.py`, the change
+  flow in `change.py`, the card builder in `card.py`); the Config page keeps only its layout, search
+  and read-only toggle. The setup wizard, the Admin page and the Config page use only the interface of
+  the card ([#118](https://github.com/b0661/AEOZ/issues/118)).
+- AEOZdash pages run their actions from a table with `dispatch()`, and their controls take the
+  htmx attributes from `action_attrs()` and `action_vals()` in `components/action.py`, with every
+  static value as JSON; a failed call of the AEOZ application shows with `client_error()`
+  ([#118](https://github.com/b0661/AEOZ/issues/118)).
+- AEOZdash builds its plots with `figure()` and embeds them with `Plot()` from `components/plot.py`,
+  the only module that imports Bokeh (architecture rule `aeozdash-bokeh-import`); `Plot()` applies the
+  theme. The color mode reaches the rendering code through `context.dark_mode()` instead of `dark`
+  values and arguments ([ADR 0026](docs/adr/0026-aeozdash-plots-follow-a-request-scoped-color-mode.md),
+  [#118](https://github.com/b0661/AEOZ/issues/118)).
+- AEOZdash pages take the colors of their data from `plot.chart_colors()` by index (`chart-1` to
+  `chart-8` of the theme palette) and label colored glyphs with `plot.label_color()`, instead of
+  Bokeh palettes, color names and hex values
+  ([ADR 0027](docs/adr/0027-aeozdash-chart-colors-come-from-the-theme.md),
+  [#118](https://github.com/b0661/AEOZ/issues/118)).
+- Each step of the AEOZdash setup wizard is a module in `pages/wizard/steps/` with its own page
+  actions and content; the wizard page registers the steps in a `StepRegistry` with a number that
+  orders them (ADR 0028, [#118](https://github.com/b0661/AEOZ/issues/118)).
+- Each AEOZdash page adds its own routes in `register_routes(app, services)` of its module, with
+  the client of the AEOZ application from `PageServices` (`pageservices.py`); `main.py` keeps only
+  the routes of the shell, checked by the architecture rule `aeozdash-page-routes` (ADR 0029,
+  [#118](https://github.com/b0661/AEOZ/issues/118)).
+- `scripts/agent_commit.py` checks the message file and the git identity before it stages anything,
+  and names what is missing instead of failing with a traceback or at the final `git commit`.
+- `AGENTS.md` asks agents to protect existing behavior: list the callers and the features that share
+  the state of the changed code, check them against the base branch and name each intended change
+  under **Breaking:**. Before the self-review of a code change, an independent reviewer with a fresh
+  context looks for bugs and proves each with a failing test or a run
+  ([Akkudoktor-EOS/EOS#1945](https://github.com/Akkudoktor-EOS/EOS/pull/1945)).
+- **The AI development sandbox runs the AEOZdash browser tests.** Its image brings the system
+  libraries and fonts of headless Chromium, so `make test-ci` also runs `make test-browser` there;
+  rebuild the image once with `AI_SANDBOX_REBUILD=1 ai/run.sh`.
+- The pull request of the dev version after a release also sets the version of the OpenAPI
+  description (`openapi.json`, `docs/_generated/openapi.md`), so `tests/test_doc.py` no longer fails
+  on main after it is merged.
+- `make prepare-version` on a development version leaves `.env`, `config.yaml` and `VERSION_DATE` at
+  the released version and only regenerates the documentation: they name the published Docker image,
+  the Home Assistant add-on version and the release date.
+- The `Bump Version` workflow runs `tests/test_doc.py` and `tests/test_version.py` on the development
+  version before it opens its pull request, which starts no tests of its own; if they fail, it opens
+  no pull request.
+- The device-controller skill and the guideline for developers have the hard rule DC9 for device
+  discovery, a step to make a new device findable, and reference implementations to read before
+  writing a controller; the device page template has a section "Find the device".
+- A test checks that every `python -m aeoz...` command in the documentation and the skills names a
+  module that can be run.
+- The check for private settings also flags a setting whose description names a serial number, an
+  address or a device identity, whatever its name; the application-configuration skill names these
+  values as private.
+- Independent bug reviewers get their brief from a template in `docs/develop/ai.md`, count only
+  bugs a realistic caller, user or device would hit, and both reviewers get the result of the test
+  budget check `scripts/check_test_budget.py`.
+- `make gen-docs` keeps the version stamp of `openapi.json` and `docs/_generated/openapi.md` when
+  only its development suffix would change.
+- The AI development sandbox has a 4 GB `/tmp` (was 1 GB), so `make test-ci` no longer runs out of
+  temporary space.
+- The device-controller skill asks for a check on a real device, by a read-only collector script
+  the user runs when the developer has no device, and for `validated_with` from its result; the
+  device page template has the warning for a controller that is not validated.
+- The `grilling` skill, which `grill-with-docs`, `triage`, `wayfinder` and
+  `improve-codebase-architecture` call and `ask-matt` recommends, is vendored in `ai/skills/productivity/`, a copy of the
+  productivity skills of mattpocock/skills. `scripts/update_mattpocock_skills.py` updates both
+  collections; its option `--target` is replaced by `--skills-root`.
+- The vendored engineering skills in `ai/skills/engineering/` follow the current upstream
+  mattpocock/skills: `implement` calls `tdd` before it changes behaviour, and the HTML report of
+  `improve-codebase-architecture` renders Mermaid diagrams with the strict default security level.
+- The bug-review skill describes the independent review and how to record rounds, fixes and unproven findings in pull requests.
+- The self-review workflow reads the current pull request title and body when the check runs, including on retries.
+- The development environment now uses docutils 0.23.2 for documentation builds.
+- Update FastAPI to 0.168.5 and python-fasthtml to 0.15.14.
+- The copied FastAPI skill and the MonsterUI version noted in its project skill now match the pinned dependencies.
+- **Branch sync skill.** The `parent-project-port` skill asks every question of a branch sync in one
+  round after assessing all parent commits, so the sync runs without interruption afterwards. It
+  tests batches of commits that share no module together and runs `make test-ci` once at the end.
+- The Cross-platform check now runs macOS wheel smoke tests and unit and server tests in one job, with
+  per-step time limits. Linux and Windows keep their separate install and smoke checks.
+- The root `.gitignore` now excludes the `.kdev4/` KDevelop workspace directory and `*.kdev4`
+  project files, keeping local IDE settings out of repository status.
+- The `install`, `dist` and `gen-docs` Make targets no longer create the obsolete `version.txt` file.
+  They continue to detect the project version through `scripts/get_version.py` and
+  `src/aeoz/core/version.py`.
+- The parent-project port workflow now includes helpers for auditing diffs, checking test mocks, comparing goldens, identifying sync baselines and reconciling port commits.
+- Parent port diff audits now check added source lines that contain trailer-like text.
+- Parent sync baseline resolution now prefers a record matching the pinned parent head when older sync records conflict.
+- The CI job `changelog / release` checks release pull requests with `scripts/check_release_pr.py`:
+  only version files, the generated documentation and `CHANGELOG.md` change, all fragments are
+  collected, the release heading matches `VERSION_BASE` and `VERSION_DATE`, the version is higher
+  than the one of the base, and a release with breaking changes raises the minor version (0.x) or
+  the major version (from 1.0 on). This check and reading the release entries are the self-review of
+  an AI-assisted release pull request.
+- The CI job `changelog / fragment` warns, without failing, about a pull request that changes more
+  than tests and has no changelog fragment (`scripts/check_changelog_fragment.py`).
+- `scripts/changelog_collect.py --release` collects the fragments and adds the heading of the
+  release, `## <version> (<date>)`, from `VERSION_BASE` and `VERSION_DATE`; the release guide uses it
+  instead of a heading written by hand.
+- `scripts/changelog_collect.py` replaces `CHANGELOG.md` in one step and deletes the fragments only
+  after that. A fragment that cannot be deleted is named, since a second run would add its entry
+  again.
+- `make prepare-version` only lists lightweight tags instead of asking to convert them, so it runs
+  without a terminal.
+- The release guide states how breaking changes choose the version: the minor version while the
+  major version is 0, the major version from 1.0 on.
+- ruff checks and formats `scripts/` with the rules of the source code; the scripts may run the
+  tools of the development environment as subprocesses. `convert_lightweight_tags.py` runs git
+  without a shell.
+  `.git-blame-ignore-revs` lists the formatting commit, so `git blame` can skip it.
+- The CI job `changelog / fragment` also warns about a new changelog fragment whose name does not
+  start with the branch name without its type prefix (`scripts/check_changelog_fragment.py`).
+- `make check-pr-body PR_HEAD=<branch>` checks the pull request body of another branch than the
+  checked out one, without a checkout (`check_pr_self_review.py --git-head`).
+- **Browser tests in `make test-ci`.** `make test-ci` also runs the AEOZdash browser tests, like the
+  `test-checks` job of CI, so a green local run means a green CI run. When Chromium lacks system
+  libraries, a browser test says how to install them, and that the image of the AI sandbox
+  (`ai/Dockerfile`) must provide them.
+- **Cross-platform check by label.** The `Cross-platform check` workflow also runs on pull requests
+  with the label `cross-platform`, again on every push to them, so its result belongs to the head of
+  the pull request. The `cross-platform` skill asks for the label on changes that touch files, paths,
+  temporary directories or subprocesses, instead of a manual run of the workflow.
+- **Library skills follow the libraries.** `ai/skills/libraries/fastapi` is updated to the skill
+  FastAPI 0.168.3 ships. `scripts/update_library_skills.py` copies it from the installed package, and
+  `tests/test_ai.py` fails when the copy differs from the installed FastAPI, or the MonsterUI
+  version named in the `monsterui` skill from the pin in `pyproject.toml`.
+- **Skills for ports and AEOZdash.** The `parent-project-port` skill asks every deviation that states
+  run-time behaviour to name the test that ran it, or to say "unverified". The `monsterui` skill
+  explains htmx 4's history in AEOZdash: **Back** reloads the pushed URL, which must be the dashboard
+  URL.
+- The launchers of the AI sandbox (`ai/run.sh`, `ai/run.ps1`, `ai/run.bat`) give the commits in the
+  sandbox the git identity of the host: they read `git config user.name` and `user.email` at every
+  start unless `GIT_USER_NAME` and `GIT_USER_EMAIL` are set.
+- **Discovery methods run in a discovery job.** `DiscoveryMethod.discover(hints, run)` takes a
+  `DiscoveryRun`: it reports found devices at once (`run.found`), its progress (`run.progress`) and
+  stops when `run.cancelled`; `estimate_s(hints)` tells how long it takes. Rule DC9 of the
+  device-controller skill follows ADR 0031, which also allows a bounded address-range scan.
+- **Controller types declare the SunSpec devices they drive.** `SUNSPEC_MATCHES` on a controller
+  class (`SunSpecMatch`: manufacturer, model pattern, offset of `unit_id`) lets `modbus:tcp`
+  propose the type without vendor code; the device-controller skill and guide describe it. A
+  discovery method now gets the registered controller classes (`DiscoveryMethod.controllers`) and
+  may name the controller types it proposes from them (`proposed_controller_types`); ADR 0030 is
+  amended ([#150](https://github.com/b0661/AEOZ/issues/150)).
+- **Controller types declare probes.** `MODBUS_PROBES` (`ModbusProbe`, `ModbusRead`) on the
+  controller class lets `modbus:tcp` recognise a device without
+  SunSpec and propose the type; `identify` returns a `ProbeIdentity`, the only part of an answer that
+  is kept. DC9 and ADR 0030 describe the rules ([#150](https://github.com/b0661/AEOZ/issues/150)).
+- **Controller types declare web probes.** `HTTP_PROBES` (`HttpProbe`, `HttpAnswer`) on the controller
+  class let `modbus:tcp` recognise a device by one GET of its web interface; `identify` returns a
+  `ProbeIdentity`, the only part of the answer that is kept. DC9 and ADR 0030 describe the rules
+  ([#150](https://github.com/b0661/AEOZ/issues/150)).
+- AGENTS.md names `scripts/agent_commit.py` as the way agents commit: it stages only the paths it is
+  given and runs the hook checks, so a broad `git add` no longer stages untracked files of the
+  developer.
+- AGENTS.md lets a bug that also exists on the base branch be fixed in the same pull request when
+  the user asks for it: as a `fix` commit of its own with a `fix` changelog fragment.
+- Windows scripts (`*.bat`, `*.cmd` and `*.ps1`) are checked out with CRLF line endings; check out
+  `ai/run.ps1` and `docker-compose.ps1` again (delete them, then `git checkout -- <file>`) to get them.
+- `scripts/agent_commit.py` shows after the commit what the changelog check of CI says about the
+  branch: a missing changelog fragment, or one not named after the branch.
+- `ModbusTcpTestServer` in `tests/test_adaptcontrolmodbusdiscovery.py` serves recorded Modbus units
+  on 127.0.0.1 for the real pymodbus client, with exceptions and silent units; the reviewer brief and
+  the device-controller skill point to it, so reviewers no longer write a server for each round.
+- After three review rounds with new bugs, AGENTS.md asks to propose splitting the change.
+- The python-quality skill says that ruff runs as a pre-commit hook, not in the virtual environment,
+  and how to run the hooks on given files.
+- The AI sandbox gets three quarters of the CPUs (at least 2) and half of the memory (at least 4 GiB)
+  of the docker engine instead of 4 CPUs and 10 GiB, with all launchers (`ai/run.sh`, `ai/run.ps1`,
+  `ai/run.bat`); `AI_SANDBOX_CPUS` and `AI_SANDBOX_MEMORY` set them by hand.
+- `scripts/aeozdash_screenshot.py` renders an AEOZdash component in headless Chromium with the head
+  and theme of AEOZdash and saves a screenshot; the testing skill tells agents to look at a changed
+  component this way.
+- In the AI sandbox the `make` test targets write pytest's temporary files to
+  `~/.cache/eos-pytest-tmp` instead of the in-memory `/tmp`, unless `TMPDIR` is given, and
+  `make test-ci` empties that folder first: a full run no longer fills the memory of the sandbox.
+- `make test-ci` fits its number of pytest-xdist workers to the machine instead of at most 8: one per
+  CPU core at least, three quarters of the hardware threads if that is more, at most one per 2 GiB
+  of memory; in a container its CPU and memory limits count (`scripts/ci_workers.py`).
+  `TEST_CI_MAX_WORKERS` still sets it by hand.
+- The vendored engineering skills in `ai/skills/engineering/` follow the current upstream
+  mattpocock/skills: `domain-modeling` qualifies generic nouns, `tdd` warns about mock drift,
+  `implement-spec` delegates all hands-on work to subagents, the `code-review` briefs drop their
+  word limit, and the `wizard` template asks again for a saved value it cannot decode.
+
+### Parent project sync
+
+- Synced Akkudoktor-EOS/EOS `main` to `d07c4cd01a5213ba1f53d3fa20d8dd3a00560365` from `18ebeab136c0526bfbaade42d304845eae73eb80`
+  ([#132](https://github.com/b0661/AEOZ/issues/132), [#135](https://github.com/b0661/AEOZ/issues/135),
+  [#162](https://github.com/b0661/AEOZ/issues/162)).
+  The changes of the parent's EOS server and EOSdash go to the AEOZ application and AEOZdash, those of
+  the parent's planner to OHMRAKEL42. `validity_seconds()` of the forecast reading moves to
+  `aeoz.prediction.predictionabc`.
+  Not ported:
+  - `4dba671a` build(deps): bump the python group with 4 updates: AEOZ takes its own Dependabot
+    updates.
+  - `284921d9` build(deps): combine December 27 Dependabot updates: AEOZ takes its own Dependabot
+    updates.
+  Ported in part:
+  - `0422fd39` feat(ems): list diagnostic reports in the API and EOSdash: only the warning for an
+    unreadable saved run log and `Cache-Control: no-store` on the list of saved run logs; AEOZ lists,
+    shows and downloads its run logs already, so the parent's report list, its endpoint, its EOSdash
+    card and its documentation are not ported.
+  - `0f8b6324` fix(eosdash): keep the focus and the search on the Config page: without the handler
+    that kept the search box in step with the history snapshot of htmx 2; AEOZdash runs htmx 4,
+    which loads the page again on Back.
+  - `250dd582` fix(config): reject invalid values on reset and revert: without the change to the
+    conversion of the parent's former device settings (`max_grid_import_power_w`) and its tests, and
+    without the parts of the planning block; AEOZ has neither.
+  - `60df86b5` fix(eosdash): keep a failed search out of the text for Back: test only; AEOZdash has
+    no handler that writes the search into the page for the history.
+  - `811df19d` fix(adapter): deliver instructions and readings when a source fails: without the
+    German translations of the setting descriptions, which AEOZdash does not translate, and without
+    the test changes of the parent's GENETIC0 migration and former search settings and the changed
+    GENETIC0 passage of its OHMRAKEL42 upgrade guide, which AEOZ does not have. The default SoC
+    measurement age of 900 s applies to OHMRAKEL42 and GENETIC.
+  - `d28ba438` fix(config): keep the running configuration if the file gets a syntax error: without
+    the parts of the planning block, which AEOZ does not have.
+  - `adfd1aad` fix(config): keep a configuration file edited since it was read: without the parts of
+    the planning block and without EOSdash creating the minimum configuration file; AEOZdash keeps
+    its own configuration.
+
 ## 0.4.1 (2026-12-25)
 
 ### Read before upgrading

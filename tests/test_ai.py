@@ -1098,9 +1098,9 @@ class TestDiffGoldens:
     """Check default insertion across a batch of recorded results."""
 
     def test_apply_checks_entire_batch(
-        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
     ) -> None:
-        """An allowed addition never hides a change to an existing value."""
+        """An allowed addition never hides a change and clean output stays concise."""
         first = tmp_path / "first.json"
         second = tmp_path / "second.json"
         first.write_text('{"settings": {}}', encoding="utf-8")
@@ -1130,5 +1130,26 @@ class TestDiffGoldens:
             assert first.read_text(encoding="utf-8") == '{"settings": {}}'
             second.write_text('{"settings": {"flag": true}}', encoding="utf-8")
             assert diff_goldens.main() == 0
+            output = capsys.readouterr().out
+            assert "Checked 2 file(s): 0 unexpected change(s)." in output
+            assert "first.json: OK" not in output
             assert json.loads(first.read_text(encoding="utf-8")) == {"settings": {"flag": False}}
-            assert diff_goldens.main() == 0
+            second.write_text('{"settings": {"flag": 1}}', encoding="utf-8")
+            monkeypatch.setattr(
+                sys,
+                "argv",
+                [
+                    "diff_goldens",
+                    "--verbose",
+                    "--repo",
+                    str(tmp_path),
+                    "--allow-key",
+                    "settings.flag",
+                    first.name,
+                    second.name,
+                ],
+            )
+            assert diff_goldens.main() == 1
+            output = capsys.readouterr().out
+            assert "--- HEAD:second.json" in output
+            assert "unexpected change (use --verbose" not in output

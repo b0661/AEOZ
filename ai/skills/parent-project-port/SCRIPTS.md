@@ -8,7 +8,7 @@ Companion reference for the helper scripts used by `parent-project-port`. Keep `
 Primary 3-way patch mapper and formatter for parent commits.
 
 - **When to run:** Start of Step 6 for each parent commit (`uv run python scripts/port_parent_patch.py <commit> [paths ...]`).
-- **Options:** `--output <file>` writes the mapped, formatted patch instead of merging into the working tree.
+- **Options:** `--output <file>` writes the mapped, formatted patch instead of merging into the working tree. `--verbose` shows every file result. By default, the command prints a count summary and lists only files that need attention.
 - **Notes:** Handles path mapping, package import renames, and formatting before conflict triage. Still requires manual semantic adaptation for moved/split modules (`components.py`, `configuration.py`, GENETIC refactor) and ADR deviations. Exit code `1` flags `conflict (n)`, `exists`, `no-home`, `deleted`, `binary`, or `unformatted` files needing attention.
 
 ### `scripts/audit_port_diff.py`
@@ -42,6 +42,7 @@ Golden JSON comparison and controlled default-key insertion for Step 7.
 - **Commands:**
   - Check first: `uv run python scripts/diff_goldens.py --base-ref main --allow-key <key> ... <files>`
   - Apply only after exit `0`: `uv run python scripts/diff_goldens.py --base-ref main --allow-key <key> --set-default <key>=<json> --apply <files>`
+- **Options:** `--verbose` prints per-file passes and full diffs. The default prints one summary and concise findings.
 - **Limitations:**
   - Only new keys are allowed. A bare key matches at any depth during comparison. Defaults target explicit object paths, require matching `--allow-key` flags and are written only after the whole batch passes. Use non-replay JSON objects for `--apply`; keep JSONL/replay files in check-only mode and inspect diffs manually.
   - Does not replace `--finalize` runs for GENETIC goldens or user confirmation for changed recorded inputs.

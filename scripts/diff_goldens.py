@@ -79,6 +79,9 @@ def main() -> int:
     """Check all documents before applying any requested defaults."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("files", nargs="+", type=Path, help="Golden JSON/replay files to check")
+    parser.add_argument(
+        "--verbose", action="store_true", help="show per-file success and full diffs"
+    )
     parser.add_argument("--repo", type=Path, default=Path("."), help="Repository root")
     parser.add_argument(
         "--base-ref",
@@ -122,6 +125,7 @@ def main() -> int:
         parser.error("Use --apply and --set-default together")
     pending: dict[Path, tuple[str, int]] = {}
     mismatches = 0
+    checked = 0
     for path in args.files:
         full = args.repo / path
         if (
@@ -146,16 +150,20 @@ def main() -> int:
         except ValueError as exc:
             parser.error(f"{args.base_ref}:{rel}: {exc}")
 
+        checked += 1
         filtered = _without_additions(current, baseline, allowed)
         base_txt = json.dumps(baseline, indent=2, sort_keys=True).splitlines()
         curr_txt = json.dumps(filtered, indent=2, sort_keys=True).splitlines()
         if base_txt != curr_txt:
             mismatches += 1
-            print(f"--- {args.base_ref}:{rel}")
-            print(f"+++ working:{rel} (filtered)")
-            for line in difflib.unified_diff(base_txt, curr_txt, lineterm=""):
-                print(line)
-        else:
+            if args.verbose:
+                print(f"--- {args.base_ref}:{rel}")
+                print(f"+++ working:{rel} (filtered)")
+                for line in difflib.unified_diff(base_txt, curr_txt, lineterm=""):
+                    print(line)
+            else:
+                print(f"{rel}: unexpected change (use --verbose for the diff)")
+        elif args.verbose:
             print(f"{rel}: OK (no unexpected changes)")
 
         if args.apply:
@@ -175,7 +183,11 @@ def main() -> int:
     if not mismatches:
         for full, (content, count) in pending.items():
             full.write_text(content, encoding="utf-8")
-            print(f"{full}: inserted {count} default key(s)")
+            if args.verbose:
+                print(f"{full}: inserted {count} default key(s)")
+    print(f"Checked {checked} file(s): {mismatches} unexpected change(s).")
+    if pending and not mismatches:
+        print(f"Inserted defaults in {len(pending)} file(s).")
     return 1 if mismatches else 0
 
 

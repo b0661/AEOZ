@@ -186,9 +186,12 @@ class TestPortParentPatch:
         assert not (repo / "src/aeoz/core/oldname.py").exists()
         added = (repo / "src/aeoz/core/new.py").read_text(encoding="utf-8")
         assert added == "from aeoz.core import y\n"
-        assert "no-home        src/aeoz/applications/aeozdash/old.py" in (
-            port_parent_patch.report(results)
-        )
+        compact = port_parent_patch.report(results)
+        assert "Ported 10 file(s)" in compact
+        assert "no-home        src/aeoz/applications/aeozdash/old.py" in compact
+        assert "merged         src/aeoz/core/limits.py" not in compact
+        detailed = port_parent_patch.report(results, verbose=True)
+        assert "merged         src/aeoz/core/limits.py" in detailed
 
     def test_output_writes_the_patch_only(
         self, repo: Path, tmp_path_factory: pytest.TempPathFactory

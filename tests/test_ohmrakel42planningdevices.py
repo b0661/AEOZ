@@ -570,6 +570,7 @@ class TestRunPlanning:
         assert task.problem.batteries[1].initial_soc_pct == 0.0
         # Each fallback is reported, a supplied or measured state of charge is not.
         assert [(w.code, w.devices) for w in task.warnings] == [("battery_soc_missing", ("bat2",))]
+        assert "3000 s old" in task.warnings[0].message
         assert "0 %" in task.warnings[0].message
         solution = ohmrakel42_views(run_planning(task)).solution
         assert [(w.code, w.message, tuple(w.devices)) for w in solution.warnings] == [
@@ -577,6 +578,23 @@ class TestRunPlanning:
         ]
         fake_measurement.histories["bat2-soc-factor"] = [(now.subtract(seconds=60), 0.5)]
         assert (await resolve_task(config_eos, devices, {"bat1": 33})).warnings == ()
+
+        # Just above the limit, the age is rounded up: it never reads as "900 s old, limit 900 s".
+        fake_measurement.histories["bat2-soc-factor"] = [
+            (now.subtract(microseconds=900400000), 0.61)
+        ]
+        task = await resolve_task(config_eos, devices, {"bat1": 33})
+        assert "901 s old" in task.warnings[0].message
+        # Exactly at the limit the value still counts, and so do an empty and a full battery.
+        for factor in (0.0, 1.0):
+            fake_measurement.histories["bat2-soc-factor"] = [(now.subtract(seconds=900), factor)]
+            task = await resolve_task(config_eos, devices, {"bat1": 33})
+            assert task.problem.batteries[1].initial_soc_pct == 100 * factor
+            assert task.warnings == ()
+        # A percentage instead of a factor is named as such, not as an old value.
+        fake_measurement.histories["bat2-soc-factor"] = [(now.subtract(seconds=60), 83.0)]
+        task = await resolve_task(config_eos, devices, {"bat1": 33})
+        assert "83.0 is not a factor from 0 to 1" in task.warnings[0].message
 
     @pytest.mark.asyncio
     async def test_a_single_run_without_soc_uses_the_soc_of_the_run_before(

@@ -491,7 +491,7 @@ def _port_file(
     return FileResult(parent_path, aeoz_path, "conflict" if conflicts else "merged", conflicts)
 
 
-def report(results: Sequence[FileResult]) -> str:
+def report(results: Sequence[FileResult], *, verbose: bool = False) -> str:
     """Describe the results, one line per file.
 
     Args:
@@ -500,8 +500,27 @@ def report(results: Sequence[FileResult]) -> str:
     Returns:
         Lines of result, AEOZ path, the parent path where it differs, and the note.
     """
-    lines = []
+    if not results:
+        return "No parent files changed."
+    attention = [
+        result
+        for result in results
+        if result.status in ATTENTION or result.note.startswith(UNFORMATTED_NOTE)
+    ]
+    counts: dict[str, int] = {}
     for result in results:
+        key = "unformatted" if result.note.startswith(UNFORMATTED_NOTE) else result.status
+        counts[key] = counts.get(key, 0) + 1
+    summary = f"Ported {len(results)} file(s): " + ", ".join(
+        f"{count} {status}" for status, count in sorted(counts.items())
+    )
+    selected = results if verbose else attention
+    lines = [summary]
+    if not selected:
+        return "\n".join(lines)
+    if not verbose:
+        lines.append("Needs attention (use --verbose for every file):")
+    for result in selected:
         status = f"conflict ({result.conflicts})" if result.status == "conflict" else result.status
         line = f"{status:14} {result.aeoz_path or '-'}"
         if result.aeoz_path != result.parent_path:
@@ -539,13 +558,14 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("paths", nargs="*", help="only files under these parent paths")
     parser.add_argument("--output", type=Path, help="write the patch here instead of merging")
     parser.add_argument("--no-format", action="store_true", help="skip ruff on both sides")
+    parser.add_argument("--verbose", action="store_true", help="show the result for every file")
     args = parser.parse_args(argv)
     formatter = None if args.no_format else ruff_formatter()
     results = port_commit(args.commit, args.paths, formatter=formatter, output=args.output)
     if args.output is not None:
         print(f"Patch written to {args.output}")
     if results:
-        print(report(results))
+        print(report(results, verbose=args.verbose))
     return exit_code(results)
 
 

@@ -573,7 +573,7 @@ class TestAEOZdashInBrowser:
         values = [copy_value(number) for number in range(2)]
         assert all(copied == value != "" for copied, value in values)
         page.evaluate(
-            """() => document.dispatchEvent(new CustomEvent('htmx-history-restore', {
+            """() => document.dispatchEvent(new CustomEvent('htmx-before-history-restore', {
                 detail: { cacheMiss: false },
             }))"""
         )

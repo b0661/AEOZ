@@ -3,8 +3,7 @@
 
 Behavior:
 - Read VERSION_BASE from version.py
-- Strip ANY existing ".dev" suffix
-- Append exactly one ".dev"
+- Advance to the next patch or release candidate and append ".dev" once
 - Write back the updated file
 - Write the new version into the generated OpenAPI description (openapi.json and
   docs/_generated/openapi.md) as ``v<version>``, e.g. ``v0.2.0.dev``. The pull request of the dev
@@ -23,9 +22,9 @@ Usage::
     python scripts/bump_dev_version.py version.py [openapi.json openapi.md ...]
 
 This ensures:
-    0.2.0        --> 0.2.0.dev
+    0.2.0        --> 0.2.1.dev
     0.2.0.dev    --> 0.2.0.dev
-    0.2.0.dev.dev -> 0.2.0.dev
+    0.2.0rc1     --> 0.2.0rc2.dev
 """
 
 import re
@@ -44,6 +43,28 @@ OPENAPI_VERSION_PATTERNS = {
 }
 
 
+def next_dev_version(version: str) -> str:
+    """Return the development version that follows a version.
+
+    Args:
+        version: Release ``x.y.z``, release candidate ``x.y.zrcN`` or development version.
+
+    Returns:
+        The next patch version or release candidate with the suffix ``.dev``. A development
+        version is returned unchanged.
+
+    Raises:
+        ValueError: If the version has none of these forms.
+    """
+    m = re.fullmatch(r"(\d+\.\d+\.(?:\d+rc)?)(\d+)(\.dev)?", version)
+    if not m:
+        raise ValueError(f"Invalid version: {version}")
+    prefix, number, dev = m.groups()
+    if dev:
+        return version
+    return f"{prefix}{int(number) + 1}.dev"
+
+
 def bump_dev_version_file(file: Path) -> str:
     text = file.read_text(encoding="utf-8")
 
@@ -52,13 +73,7 @@ def bump_dev_version_file(file: Path) -> str:
     if not m:
         raise ValueError("VERSION_BASE not found")
 
-    base_version = m.group(1)
-
-    # Remove trailing .dev if present → ensure idempotency
-    cleaned = re.sub(r"(\.dev)+$", "", base_version)
-
-    # Append +dev
-    new_version = f"{cleaned}.dev"
+    new_version = next_dev_version(m.group(1))
 
     # Replace inside file content
     new_text = re.sub(

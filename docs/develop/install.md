@@ -210,8 +210,9 @@ This method is recommended for easy deployment and containerized environments.
 docker pull b0661/aeoz:latest
 ```
 
-`latest` follows the `main` branch, so it is the current development state. For a release,
-pull its version tag. Release tags have no leading `v`, e.g. `0.4.0`:
+`latest` follows stable releases. Use `main` for development builds. Until the first stable release
+after 0.4.1, `latest` still points to an older development build. For a new installation, use
+`0.4.1` during this transition. To pin any release, omit the leading `v` from its tag.
 
 ```bash
 docker pull b0661/aeoz:<version>

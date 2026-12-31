@@ -200,7 +200,7 @@ The CI does not create the GitHub Release; a maintainer publishes it in step 7.
 ### 5️⃣ CI: Open Pull Request for Development Version Marker
 
 After tagging the release, the CI automatically opens a Pull Request to set
-the development version marker `.dev` on the released version (e.g. `0.3.1` becomes `0.3.1.dev`).
+the next patch or release candidate with `.dev` appended (e.g. `0.3.1` becomes `0.3.2.dev`).
 See `.github/workflows/bump-version.yml` for details.
 
 Before it opens the pull request, the workflow runs `tests/test_doc.py` and `tests/test_version.py`

@@ -534,9 +534,18 @@ class TestUpdateVersionMain:
 
 
 # --- 3️⃣ Test bump_dev_version.py ---
-def test_bump_dev_version_appends_dev(tmp_path):
+@pytest.mark.parametrize(
+    "released, expected",
+    [
+        ("0.2.0", "0.2.1.dev"),
+        ("0.4.9", "0.4.10.dev"),
+        ("0.4.0rc7", "0.4.0rc8.dev"),
+        ("0.2.1.dev", "0.2.1.dev"),
+    ],
+)
+def test_bump_dev_version(tmp_path: Path, released: str, expected: str) -> None:
     """The generated OpenAPI description gets the dev version too, as tests/test_doc.py expects."""
-    version_file = write_file(tmp_path / "version.py", 'VERSION_BASE = "0.2.0"\n')
+    version_file = write_file(tmp_path / "version.py", f'VERSION_BASE = "{released}"\n')
     openapi_json = write_file(
         tmp_path / "openapi.json",
         '{\n  "info": {\n    "version": "v0.2.0"\n  },\n  "x": {"version": {"type": "string"}}\n}\n',
@@ -557,14 +566,14 @@ def test_bump_dev_version_appends_dev(tmp_path):
         check=True,
     )
     new_version = result.stdout.strip()
-    assert new_version == "0.2.0.dev"
+    assert new_version == expected
 
     content = version_file.read_text(encoding="utf-8")
     assert f'VERSION_BASE = "{new_version}"' in content
     assert openapi_json.read_text(encoding="utf-8") == (
-        '{\n  "info": {\n    "version": "v0.2.0.dev"\n  },\n  "x": {"version": {"type": "string"}}\n}\n'
-    )
-    assert openapi_md.read_text(encoding="utf-8") == "# AEOZ\n\n**Version**: `v0.2.0.dev`\n"
+        '{\n  "info": {\n    "version": "vEXPECTED"\n  },\n  "x": {"version": {"type": "string"}}\n}\n'
+    ).replace("EXPECTED", expected)
+    assert openapi_md.read_text(encoding="utf-8") == f"# AEOZ\n\n**Version**: `v{expected}`\n"
 
 
 # --- 4️⃣ Full workflow simulation with git ---
@@ -585,6 +594,7 @@ def test_workflow_git(tmp_path):
     new_version = "0.2.0"
 
     # --- Step 2: Update files ---
+    write_file(version_file, f'VERSION_BASE = "{new_version}"\n')
     subprocess.run(
         [
             sys.executable,
@@ -628,7 +638,6 @@ def test_workflow_git(tmp_path):
         check=True,
     )
     dev_version = result.stdout.strip()
-    assert dev_version.endswith(".dev")
-    assert dev_version.count(".dev") == 1
+    assert dev_version == "0.2.1.dev"
     content = version_file.read_text()
     assert f'VERSION_BASE = "{dev_version}"' in content

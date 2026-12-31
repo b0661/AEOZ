@@ -62,6 +62,8 @@ For a complete reference of all available configuration options, see the
 
 ## Quick Start Example
 
+Use `0.4.1` for a new installation until the next stable release updates `latest`.
+
 ```bash
 # Pull the latest docker image
 docker pull b0661/aeoz:latest

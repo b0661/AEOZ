@@ -1028,12 +1028,11 @@ class TestAuditPortDiff:
         assert bad["baseline"] == unrelated_sha
         assert bad["is_ancestor"] is False
         (tmp_path / "CHANGELOG.md").write_text(
-            f"Synced Akkudoktor-EOS/EOS `feat/sync` to `{base_sha}`", encoding="utf-8"
+            f"Synced Akkudoktor-EOS/EOS `feat/sync` to `{head_commit.hexsha}`", encoding="utf-8"
         )
-        assert (
-            audit_port_diff.find_baseline(tmp_path, "feat/sync", head_commit.hexsha)["baseline"]
-            is None
-        )
+        stale_record = audit_port_diff.find_baseline(tmp_path, "feat/sync", head_commit.hexsha)
+        assert stale_record["baseline"] == head_commit.hexsha
+        assert stale_record["is_ancestor"] is True
         other.close()
         repo.close()
 

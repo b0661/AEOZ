@@ -377,7 +377,7 @@ class TestLibrarySkills:
     def test_monsterui_skill_names_the_pinned_version(self) -> None:
         """MonsterUI ships no skill; the project's own names the version its facts are checked against."""
         pin = re.search(
-            r'"MonsterUI==([^"]+)"', (DIR_PROJECT_ROOT / "pyproject.toml").read_text("utf-8")
+            r'"monsterui==([^"]+)"', (DIR_PROJECT_ROOT / "pyproject.toml").read_text("utf-8")
         )
         assert pin is not None
         skill = (DIR_PROJECT_ROOT / "ai/skills/libraries/monsterui/SKILL.md").read_text("utf-8")

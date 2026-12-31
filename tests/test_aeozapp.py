@@ -90,16 +90,22 @@ class TestTrustedHostMiddleware:
     """Both applications enforce the configured host and frame policies."""
 
     def test_refuses_unknown_host(
-        self, application: str, path: str, config_eos: ConfigEOS, aeoz_client: Any
+        self,
+        application: str,
+        path: str,
+        config_eos: ConfigEOS,
+        aeoz_client: Any,
+        monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         from fastapi.testclient import TestClient
 
-        config_eos.server.trusted_hosts = ["trusted.example"]
         client = aeoz_client
         if application == "aeozdash":
-            from aeoz.applications.aeozdash.main import app
+            from aeoz.applications.aeozdash import main as aeozdash
 
-            client = TestClient(app)
+            monkeypatch.setattr(aeozdash, "config_eos", config_eos)
+            client = TestClient(aeozdash.app)
+        config_eos.server.trusted_hosts = ["trusted.example"]
         assert client.get(path, headers={"Host": "unknown.example"}).status_code == (
             HTTPStatus.FORBIDDEN
         )
@@ -110,12 +116,12 @@ class TestTrustedHostMiddleware:
     ) -> None:
         from fastapi.testclient import TestClient
 
-        config_eos.server.frame_ancestors = ["https://portal.example:8443"]
         client = aeoz_client
         if application == "aeozdash":
             from aeoz.applications.aeozdash.main import app
 
             client = TestClient(app)
+        config_eos.server.frame_ancestors = ["https://portal.example:8443"]
         response = client.get(path)
         assert response.headers["content-security-policy"] == (
             "frame-ancestors 'self' https://portal.example:8443"
@@ -858,7 +864,11 @@ class TestSaveAeozState:
         monkeypatch.setattr(
             eos,
             "get_database",
-            lambda: SimpleNamespace(is_open=database_open, flush=lambda: record("flush")),
+            lambda: SimpleNamespace(
+                is_open=database_open,
+                resume_writes=lambda: False,
+                flush=lambda: record("flush"),
+            ),
         )
         monkeypatch.setattr(eos, "cache_save", lambda: calls.append("cache"))
 
@@ -1039,7 +1049,11 @@ class TestAeozShutdownTask:
         monkeypatch.setattr(
             eos, "get_measurement", lambda: SimpleNamespace(save=lambda: record("measurement"))
         )
-        monkeypatch.setattr(eos, "get_database", lambda: SimpleNamespace(is_open=True, flush=flush))
+        monkeypatch.setattr(
+            eos,
+            "get_database",
+            lambda: SimpleNamespace(is_open=True, resume_writes=lambda: False, flush=flush),
+        )
         monkeypatch.setattr(eos, "cache_save", save_cache)
         monkeypatch.setattr(eos, "stop_aeozdash", lambda: record("stop aeozdash"))
         monkeypatch.setattr(eos, "terminate_eos", lambda: calls.append("terminate"))

@@ -304,7 +304,11 @@ def emr_keys(config: "ConfigEOS", role: EmrRole) -> list[str]:
     return keys
 
 
-def _text_to_number(text: str) -> Optional[float]:
+def _is_infinite(value: Any) -> bool:
+    return isinstance(value, (float, np.floating)) and math.isinf(value)
+
+
+def _text_to_number(text: str | float) -> Optional[float]:
     try:
         number = float(text)
     except ValueError:
@@ -499,13 +503,14 @@ class Measurement(SingletonMixin, DataImportMixin, DataSequence[MeasurementDataR
         ignored: dict[str, str] = {}
         for key, values in values_by_key.items():
             converted[key] = values
-            texts = {value for value in values if isinstance(value, str)}
+            texts = {value for value in values if isinstance(value, str) or _is_infinite(value)}
             if texts:
                 numbers = {text: _text_to_number(text) for text in texts}
                 converted[key] = [
-                    numbers[value] if isinstance(value, str) else value for value in values
+                    numbers[value] if isinstance(value, str) or _is_infinite(value) else value
+                    for value in values
                 ]
-                invalid = sorted(text for text, number in numbers.items() if number is None)
+                invalid = sorted(str(text) for text, number in numbers.items() if number is None)
                 if invalid:
                     ignored[key] = invalid[0][:50]
 
@@ -518,6 +523,20 @@ class Measurement(SingletonMixin, DataImportMixin, DataSequence[MeasurementDataR
             else:
                 self._clear_warning(topic)
         return converted
+
+    async def _update_value(self, date: DateTime, *args: Any, **kwargs: Any) -> None:
+        """Update values, see `DataSequence._update_value`. An infinite number is refused."""
+        values: dict[str, Any] = {}
+        if len(args) == 1 and isinstance(args[0], dict):
+            values |= args[0]
+        elif len(args) == 2:
+            values[args[0]] = args[1]
+        # A keyword argument replaces the same key of the other arguments, also when stored.
+        values |= kwargs
+        for key, value in values.items():
+            if _is_infinite(value):
+                raise ValueError(f"Measurement '{key}': {value} is not a finite number.")
+        await super()._update_value(date, *args, **kwargs)
 
     async def _key_from_series(self, key: str, series: pd.Series) -> None:
         """Store a series, see `DataSequence._key_from_series`. Text is no value."""

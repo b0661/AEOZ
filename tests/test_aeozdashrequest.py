@@ -193,6 +193,10 @@ class TestDisplayLanguage:
         assert 'hx-trigger="load"' in plan
         assert 'hx-get="/aeozdash/plan"' in plan
         assert "About page" not in plan
+        direct = client.get("/aeozdash/plan", headers={"Accept": "text/html"})
+        assert 'hx-replace-url="true"' in direct.text
+        assert 'hx-trigger="load"' in direct.text
+        assert "Footer" in direct.text
         # The search of a Config page that Back or a reload opens again goes to its loader.
         config = page(client, page="/aeozdash/configuration", search="general lat")
         assert 'hx-get="/aeozdash/configuration?search=general+lat"' in config

@@ -3,6 +3,7 @@ import os
 import sys
 import traceback
 from pathlib import Path
+from typing import Any
 from urllib.parse import urlencode
 
 import psutil
@@ -316,8 +317,23 @@ hdrs = (
     """),
 )
 
+
+def _open_dashboard_tab(request: Request) -> Any:
+    """Open bookmarked tab paths in the dashboard while htmx requests only the content."""
+    path = request.scope["path"]
+    if (
+        request.method == "GET"
+        and path in DASHBOARD_ITEMS.values()
+        and "text/html" in request.headers.get("accept", "")
+        and request.headers.get("hx-request") != "true"
+    ):
+        return get_aeozdash(request, page=path)
+    return None
+
+
 # The AEOZdash application
 app: FastHTML = FastHTML(
+    before=_open_dashboard_tab,
     title="AEOZdash",  # Default page title
     hdrs=hdrs,  # Additional FT elements to add to <HEAD>
     htmx=False,  # htmx 4 and fasthtml-js are inlined from the vendored assets by aeozdash_headers()

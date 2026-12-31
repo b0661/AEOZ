@@ -531,6 +531,10 @@ class TestAEOZdashInBrowser:
         """
         page = dash.page
         assert dash.open_page("/aeozdash/configuration") == 200
+        assert page.url.endswith("/aeozdash/configuration")
+        page.reload()
+        page.wait_for_selector(SEARCH_BOX)
+        assert page.locator(NAV_LINK_SELECTOR).count() > 0
         all_cards = page.locator(CONFIG_SUMMARIES).count()
         page.click(SEARCH_BOX)
         dash.swap(lambda: page.keyboard.type("general"))

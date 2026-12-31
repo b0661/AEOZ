@@ -125,6 +125,8 @@ def DashboardTabs(dashboard_items: dict[str, str], active: Optional[str] = None)
                 hx_target="#page-content",
                 hx_swap="innerHTML",
                 hx_indicator="#aeozdash-page-loading",
+                hx_replace_url="true",
+                hx_sync="body:replace",
                 data_page_title=menu,
                 data_page_path=path,
                 cls="uk-active" if menu == active else None,

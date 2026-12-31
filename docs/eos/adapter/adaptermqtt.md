@@ -29,7 +29,7 @@ at the next energy management run.
 By default all keys of the optimization solution (except `date_time`, the start of the interval)
 and the instructions of all devices are published. Restrict them with
 `adapter/mqtt/solution_keys`, e.g. `["costs_amt"]`, and `adapter/mqtt/device_ids`, e.g.
-`["battery1", "ev11"]`.
+`["battery1", "ev11"]`. An empty list publishes none of the corresponding keys or devices.
 
 ### Several instances on one broker
 

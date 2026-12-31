@@ -158,6 +158,20 @@ class TestConfigSecretResponses:
         assert config.prediction.hours == 31
         assert response.json()["backup_id"]
 
+    def test_non_finite_update_keeps_previous_value(
+        self, settings: tuple[TestClient, ConfigEOS]
+    ) -> None:
+        """Reject a non-finite value on writes to a field, group or backup."""
+        http, config = settings
+        power = "pvforecast/planes/0/peakpower"
+        config.merge_settings_from_dict({"pvforecast": {"planes": [{"peakpower": 9.9}]}})
+        invalid = {"pvforecast": {"planes": [{"peakpower": "inf"}]}}
+        for path, data in ((f"/{power}", "inf"), ("", invalid), ("/restore", invalid)):
+            response = http.put(f"{CONFIG}{path}", json=data)
+            assert response.status_code == 400, response.text
+            assert config.get_nested_value(power) == 9.9
+            assert http.get(CONFIG).status_code == 200
+
     def test_restore_rejects_unrelated_json(self, settings: tuple[TestClient, ConfigEOS]) -> None:
         http, config = settings
         document: object

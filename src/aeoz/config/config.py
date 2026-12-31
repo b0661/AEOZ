@@ -11,6 +11,7 @@ Key features:
 
 import functools
 import json
+import math
 import os
 import shutil
 import sys
@@ -23,6 +24,7 @@ from typing import (
     Any,
     Callable,
     ClassVar,
+    Iterable,
     Iterator,
     NamedTuple,
     Optional,
@@ -211,6 +213,39 @@ def _file_data(content: Optional[bytes]) -> Any:
 
 # Path of a setting, e.g. ("devices", "batteries")
 SettingPath = tuple[str, ...]
+
+
+def _non_finite_paths(value: Any, path: SettingPath = ()) -> Iterator[SettingPath]:
+    """Yield the paths of all infinite numbers and NaN in a setting or a group of settings."""
+    if isinstance(value, float) and not math.isfinite(value):
+        yield path
+    if isinstance(value, BaseModel):
+        value = value.__dict__
+    elif isinstance(value, (list, tuple)):
+        value = {str(index): item for index, item in enumerate(value)}
+    if isinstance(value, dict):
+        for key, item in value.items():
+            yield from _non_finite_paths(item, (*path, str(key)))
+
+
+def _refuse_non_finite(settings: dict[str, Any], previous: dict[str, Any]) -> None:
+    """Refuse infinite numbers and NaN.
+
+    JSON has no such numbers: the configuration could not be sent any more, and the
+    configuration file would lose the setting. A setting that was not finite before, e.g. from the
+    environment, does not block another change.
+
+    Args:
+        settings (dict[str, Any]): The changed sections.
+        previous (dict[str, Any]): These sections before the change.
+
+    Raises:
+        ValueError: If a setting is not finite any more.
+    """
+    paths = set(_non_finite_paths(settings)) - set(_non_finite_paths(previous))
+    if paths:
+        names = ", ".join(sorted("/".join(path) for path in paths))
+        raise ValueError(f"Not a finite number: {names}")
 
 
 def _without_defaults(settings: dict[str, Any], defaults: dict[str, Any]) -> dict[str, Any]:
@@ -1480,12 +1515,19 @@ class ConfigEOS(SingletonMixin, SettingsEOSDefaults):
         self._setup(*args, **kwargs)
 
     @_one_at_a_time
-    def _setup(self, *args: Any, require_valid_file: bool = False, **kwargs: Any) -> None:
+    def _setup(
+        self,
+        *args: Any,
+        require_valid_file: bool = False,
+        changed_sections: Iterable[str] = (),
+        **kwargs: Any,
+    ) -> None:
         """Re-initialize global settings.
 
         Args:
             *args (Any): Passed to the settings.
             require_valid_file (bool): See `_build_settings`.
+            changed_sections: Sections to check for newly introduced non-finite numbers.
             **kwargs (Any): Passed to the settings.
         """
         logger.debug("Config setup with parameters {} {}", args, kwargs)
@@ -1509,9 +1551,13 @@ class ConfigEOS(SingletonMixin, SettingsEOSDefaults):
             if hasattr(self, "_initialized")
         }
         load_error = ConfigEOS._config_file_load_error
+        previous = {section: self.__dict__.get(section) for section in changed_sections}
         ConfigEOS._source_settings = dict(source_settings)
         try:
             self._build_settings(*args, require_valid_file=require_valid_file, **kwargs)
+            _refuse_non_finite(
+                {section: self.__dict__.get(section) for section in previous}, previous
+            )
         except Exception:
             # The previous settings stay in use, and so does what saving them depends on: a file
             # that is not in use stays unsaved.
@@ -1703,7 +1749,7 @@ class ConfigEOS(SingletonMixin, SettingsEOSDefaults):
         previous_groups = ConfigEOS._runtime_groups
         ConfigEOS._runtime_settings = deep_merge(previous_settings, deepcopy(data))
         try:
-            self._setup()
+            self._setup(changed_sections=data)
         except Exception:
             # Keep the runtime settings in sync with the actual configuration
             ConfigEOS._runtime_settings = previous_settings
@@ -1780,6 +1826,11 @@ class ConfigEOS(SingletonMixin, SettingsEOSDefaults):
                 break
         try:
             super().set_nested_value(path, value)
+            try:
+                _refuse_non_finite({section: self.__dict__.get(section)}, {section: previous})
+            except ValueError:
+                self.__dict__[section] = previous
+                raise
             if check_household:
                 # A nested change does not run the validators of the whole configuration.
                 try:
@@ -1944,7 +1995,7 @@ class ConfigEOS(SingletonMixin, SettingsEOSDefaults):
         ConfigEOS._runtime_settings = settings
         ConfigEOS._runtime_groups = groups or set()
         try:
-            self._setup(require_valid_file=require_valid_file)
+            self._setup(require_valid_file=require_valid_file, changed_sections=settings)
         except Exception:
             ConfigEOS._runtime_settings = previous_settings
             ConfigEOS._runtime_groups = previous_groups

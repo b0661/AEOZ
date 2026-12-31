@@ -4,6 +4,7 @@ import asyncio
 import functools
 import hashlib
 import hmac
+import importlib
 import json
 import math
 import os
@@ -28,6 +29,27 @@ from typing import (
 )
 from urllib.parse import quote, urlsplit
 from uuid import UUID
+
+# NumPy can fail before AEOZ logging is configured, including via pandas below.
+try:
+    importlib.import_module("numpy")
+except RuntimeError as exc:
+    if "NumPy was built with baseline optimizations" in str(exc):
+        try:
+            print(
+                "AEOZ cannot start: NumPy requires CPU instructions that are not available. "
+                "If running in a virtual machine, shut it down and configure a compatible CPU "
+                "model (for example x86-64-v2 in Proxmox or CPU passthrough in QNAP "
+                "Virtualization Station), if supported by the host. Then restart the VM. "
+                "If the physical CPU lacks the required instructions, use a compatible host. "
+                "See the error below for the missing instructions and the installation guide: "
+                "https://aeoz.readthedocs.io/en/latest/develop/install.html"
+                "#numpy-x86-v2-startup-error",
+                file=sys.stderr,
+            )
+        except (OSError, ValueError):
+            pass  # Preserve the original NumPy error if stderr is unavailable.
+    raise
 
 import pandas as pd
 import psutil

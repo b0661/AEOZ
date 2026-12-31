@@ -10,6 +10,7 @@ import json
 import os
 import subprocess
 import sys
+import textwrap
 from pathlib import Path
 
 import pytest
@@ -123,3 +124,89 @@ def test_timezone_override_semantics():
 def test_timezone_override_rejects_unknown_names():
     with pytest.raises(ValueError):
         GeneralSettings(timezone_override="Mars/Olympus_Mons")
+
+
+class TestNumpyStartup:
+    """Check diagnostics for NumPy failures during AEOZ application startup."""
+
+    @staticmethod
+    def _environment(tmp_path: Path) -> dict[str, str]:
+        """Build an isolated child environment with a fake NumPy module."""
+        src = Path(__file__).resolve().parents[1] / "src"
+        env = {
+            "AEOZ_DIR": str(tmp_path),
+            "AEOZ_CONFIG_DIR": str(tmp_path),
+            "PYTHONPATH": os.pathsep.join((str(tmp_path), str(src))),
+            "PYTHONIOENCODING": "utf-8",
+            "PYTHONUTF8": "1",
+        }
+        for key in ("PATH", "SYSTEMROOT", "WINDIR"):
+            if value := os.environ.get(key):
+                env[key] = value
+        return env
+
+    @pytest.mark.parametrize("baseline_error", [True, False])
+    def test_numpy_import_failure_is_reported(self, tmp_path: Path, baseline_error: bool) -> None:
+        """Only a NumPy baseline failure gets CPU guidance; both errors remain visible."""
+        error = (
+            "NumPy was built with baseline optimizations: (X86_V2) "
+            "but your machine doesn't support: (X86_V2)"
+            if baseline_error
+            else "unrelated NumPy failure"
+        )
+        (tmp_path / "numpy.py").write_text(f"raise RuntimeError({error!r})\n", encoding="utf-8")
+        result = subprocess.run(
+            [sys.executable, "-m", "aeoz.applications.aeoz.main"],
+            cwd=tmp_path,
+            env=self._environment(tmp_path),
+            capture_output=True,
+            encoding="utf-8",
+            timeout=30,
+            check=False,
+        )
+        assert result.returncode != 0
+        assert error in result.stderr
+        assert (
+            "AEOZ cannot start: NumPy requires CPU instructions" in result.stderr
+        ) is baseline_error
+        if baseline_error:
+            assert "x86-64-v2 in Proxmox" in result.stderr
+            assert "CPU passthrough in QNAP" in result.stderr
+            assert (
+                "https://aeoz.readthedocs.io/en/latest/develop/install.html"
+                "#numpy-x86-v2-startup-error"
+            ) in result.stderr
+
+    @pytest.mark.parametrize("stream_error", ["OSError", "ValueError"])
+    def test_numpy_error_survives_unavailable_stderr(
+        self, tmp_path: Path, stream_error: str
+    ) -> None:
+        """A broken diagnostic stream must not replace the NumPy failure."""
+        (tmp_path / "numpy.py").write_text(
+            "raise RuntimeError('NumPy was built with baseline optimizations: (X86_V2)')\n",
+            encoding="utf-8",
+        )
+        script = f"""
+    import sys
+    class BrokenStderr:
+        def write(self, text):
+            raise {stream_error}('stderr unavailable')
+        def flush(self):
+            pass
+    sys.stderr = BrokenStderr()
+    try:
+        import aeoz.applications.aeoz.main
+    except Exception as exc:
+        print(type(exc).__name__, str(exc))
+    """
+        result = subprocess.run(
+            [sys.executable, "-c", textwrap.dedent(script)],
+            cwd=tmp_path,
+            env=self._environment(tmp_path),
+            capture_output=True,
+            encoding="utf-8",
+            timeout=30,
+            check=False,
+        )
+        assert result.returncode == 0
+        assert "RuntimeError NumPy was built with baseline optimizations" in result.stdout

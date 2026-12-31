@@ -548,8 +548,9 @@ out or adjusted:
   temperature; it is planned with 0 W, its battery without discharging, grid charging and export.
 - `appliance_not_planned`: no run of the listed home appliance fits its windows, deadline,
   minimum gap and the horizon; the appliance is left out, or kept without a run if it is daily.
+  This warning also applies if no cycle window has an index.
 - `appliance_cycles_reduced`: only some cycles of the listed home appliance fit; the message says
-  how many are planned.
+  how many are planned. If all cycle indices are missing, only a run in progress continues.
 - `appliance_count_invalid`: the reported count of completed cycles is invalid; the last valid
   count of the day is used, else only a run in progress is planned.
 - `appliance_rule_strict`: the listed home appliance has more than 8 cycles per day or there are

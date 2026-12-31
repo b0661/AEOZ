@@ -686,7 +686,7 @@ class _ConfigEntityHarness:
     _register_meter_keys = HomeAssistantAdapter._register_meter_keys
     _convert_entity_state = HomeAssistantAdapter._convert_entity_state
 
-    def __init__(self, config, states: dict[str, str]) -> None:
+    def __init__(self, config, states: dict[str, str], unit: Optional[str]) -> None:
         self.config = config
         self.ems = SimpleNamespace(
             stage=lambda: EnergyManagementStage.DATA_ACQUISITION,
@@ -694,8 +694,7 @@ class _ConfigEntityHarness:
         )
         self.ems_start_datetime = object()
         self.measurement = SimpleNamespace(update_value=AsyncMock())
-        self.get_entity_state = lambda entity_id: states[entity_id]
-        self.get_entity_state_and_unit = lambda entity_id: (states[entity_id], None)
+        self.get_entity_state_and_unit = lambda entity_id: (states[entity_id], unit)
 
 
 class TestHomeAssistantConfigEntityIds:
@@ -721,9 +720,15 @@ class TestHomeAssistantConfigEntityIds:
         )
         return config_eos
 
-    async def _sync(self, config, entity_ids: dict[str, str], states: dict[str, str]) -> None:
+    async def _sync(
+        self,
+        config,
+        entity_ids: dict[str, str],
+        states: dict[str, str],
+        unit: Optional[str] = None,
+    ) -> None:
         config.adapter.homeassistant.config_entity_ids = entity_ids
-        adapter = _ConfigEntityHarness(config, states)
+        adapter = _ConfigEntityHarness(config, states, unit)
         await HomeAssistantAdapter._update_data(cast(HomeAssistantAdapter, adapter))
 
     @pytest.mark.asyncio
@@ -746,6 +751,52 @@ class TestHomeAssistantConfigEntityIds:
             {"sensor.min_soc": "0"},
         )
         assert config.devices.batteries["battery1"].min_soc_percentage == 0
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "key, state, unit, stored",
+        [
+            (
+                "devices/batteries/battery1/profile_adjustment/nominal_capacity_wh",
+                "2.0104",
+                "kWh",
+                2010,
+            ),
+            (
+                "devices/batteries/battery1/profile_adjustment/max_charge_power_w",
+                "4.0205",
+                "kW",
+                4020.5,
+            ),
+            (
+                "devices/batteries/battery1/profile_adjustment/max_charge_power_w",
+                "0.0046",
+                "MW",
+                4600,
+            ),
+            ("devices/batteries/battery1/min_soc_percentage", "10", "%", 10),
+        ],
+    )
+    async def test_converts_config_entity_units(self, config, key, state, unit, stored) -> None:
+        await self._sync(config, {key: "sensor.setting"}, {"sensor.setting": state}, unit)
+
+        assert config.get_nested_value(key) == stored
+
+    @pytest.mark.asyncio
+    async def test_keeps_value_and_warns_about_unsupported_config_entity_unit(
+        self, config, monkeypatch
+    ) -> None:
+        mock_logger = Mock()
+        monkeypatch.setattr(homeassistant_module, "logger", mock_logger)
+        monkeypatch.setattr(homeassistant_module, "_reported_config_units", set())
+        key = "devices/batteries/battery1/profile_adjustment/max_charge_power_w"
+
+        await self._sync(config, {key: "sensor.setting"}, {"sensor.setting": "4600"}, "VA")
+
+        assert config.get_nested_value(key) == 4600
+        mock_logger.warning.assert_called_once()
+        assert key in mock_logger.warning.call_args.args[0]
+        assert "sensor.setting" in mock_logger.warning.call_args.args[0]
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize("state", ["unavailable", "unknown"])

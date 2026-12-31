@@ -1925,6 +1925,23 @@ def thermal_heat_pump(**changes: Any) -> dict[str, Any]:
     }
 
 
+class TestNestedSettings:
+    """Check edits against the surrounding configuration."""
+
+    def test_device_settings(self, config_eos: ConfigEOS) -> None:
+        path = "devices/batteries/new"
+        config_eos.set_nested_value(f"{path}/min_soc_percentage", 30)
+        assert config_eos.get_nested_value(f"{path}/device_id") == "new"
+        windows = f"{path}/reserve_soc_time_windows/windows"
+        window = {"start_time": "00:00", "duration": "6 hours", "value": 40.0}
+        config_eos.set_nested_value(windows, [window])
+        with pytest.raises(ValueError):
+            config_eos.set_nested_value(f"{windows}/0/value", 5.0)
+        assert config_eos.get_nested_value(f"{windows}/0/value") == 40
+        config_eos.merge_settings_from_dict({"prediction": {"hours": 40}})
+        assert config_eos.get_nested_value(f"{path}/min_soc_percentage") == 30
+
+
 class TestThermalReferences:
     """Heat sources, thermal zones and presence areas must reference each other consistently."""
 

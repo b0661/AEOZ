@@ -87,7 +87,7 @@ from aeoz.core.pydantic import (
     to_jsonable_python,
 )
 from aeoz.core.version import __version__
-from aeoz.devices.devices import DevicesCommonSettings
+from aeoz.devices.devices import DEVICE_MAP_GROUPS, DevicesCommonSettings
 from aeoz.measurement.measurement import EMR_ROLES, MeasurementCommonSettings
 from aeoz.optimization.optimization import OptimizationCommonSettings
 from aeoz.prediction.elecfee import ElecFeeCommonSettings
@@ -213,6 +213,13 @@ def _file_data(content: Optional[bytes]) -> Any:
 
 # Path of a setting, e.g. ("devices", "batteries")
 SettingPath = tuple[str, ...]
+
+
+# Groups with the field of their members that has to match the key of the member
+_ID_FIELDS: dict[SettingPath, str] = {
+    **{("devices", group): "device_id" for group in DEVICE_MAP_GROUPS},
+    ("thermal", "zones"): "zone_id",
+}
 
 
 def _non_finite_paths(value: Any, path: SettingPath = ()) -> Iterator[SettingPath]:
@@ -1785,6 +1792,57 @@ class ConfigEOS(SingletonMixin, SettingsEOSDefaults):
         self._apply_nested_value(path, [*current, *missing])
         return True
 
+    def _identify_new_member(self, path: str) -> None:
+        """Give a device or thermal zone that was added by setting one of its values its ID.
+
+        Args:
+            path (str): A '/'-separated path to the value that was set.
+
+        Raises:
+            ValueError: If the member is not valid.
+        """
+        keys = path.strip("/").split("/")
+        id_field = _ID_FIELDS.get(tuple(keys[:2]))
+        if id_field is None or len(keys) < 4:
+            return
+        member = super().get_nested_value("/".join(keys[:3]))
+        if id_field not in member.model_fields_set:
+            setattr(member, id_field, keys[2])
+
+    def _check_parents(self, path: str) -> None:
+        """Check the settings above a value that was set, e.g. the battery of a time window.
+
+        Setting a value only checks the settings that directly hold it. The checks run on copies.
+        References between sections are not checked, as the settings they need may follow.
+
+        Args:
+            path (str): A '/'-separated path to the value.
+
+        Raises:
+            ValueError: If settings are not valid with the value.
+        """
+        parents: list[tuple[BaseModel, str]] = []
+        node: Any = self
+        for key in path.strip("/").split("/")[:-1]:
+            if isinstance(node, BaseModel):
+                parents.append((node, key))
+                node = getattr(node, key)
+            else:
+                node = node[int(key) if isinstance(node, list) else key]
+        if not isinstance(node, BaseModel):
+            parents = parents[:-1]  # The value is in a list or dictionary of the last one
+        for parent, field in reversed(parents[1:]):
+            try:
+                # The validators of the value run again, too, and can change it.
+                parent.__pydantic_validator__.validate_assignment(
+                    parent.model_copy(), field, deepcopy(getattr(parent, field))
+                )
+            except ValidationError as e:
+                raise ValueError(f"Error updating model: {e}") from e
+            except AttributeError as e:
+                # A new item of a list without its other required values, e.g. a household input
+                raise ValueError("The settings are incomplete, set the whole list or group.") from e
+
     def _apply_nested_value(self, path: str, value: Any) -> tuple[str, Any]:
         """Set a nested value in the model and count it as a settings change.
 
@@ -1827,6 +1885,8 @@ class ConfigEOS(SingletonMixin, SettingsEOSDefaults):
         try:
             super().set_nested_value(path, value)
             try:
+                self._identify_new_member(path)
+                self._check_parents(path)
                 _refuse_non_finite({section: self.__dict__.get(section)}, {section: previous})
                 if keys_in_path[:2] == ["devices", "heat_sources"] and keys_in_path[3:4] == [
                     "zone_ids"
@@ -1846,7 +1906,7 @@ class ConfigEOS(SingletonMixin, SettingsEOSDefaults):
                             f"Heat source {source_id!r} references unknown thermal zones: "
                             f"{sorted(unknown)}"
                         )
-            except ValueError:
+            except Exception:
                 self.__dict__[section] = previous
                 raise
             if check_household:

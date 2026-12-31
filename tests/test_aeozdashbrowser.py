@@ -79,6 +79,7 @@ ARM_ANSWER = """() => {
         'htmx-finally-request', () => { window.aeozdashAnswered = true }, { once: true })
 }"""
 ANSWERED = "() => window.aeozdashAnswered === true"
+CLIPBOARD = "() => navigator.clipboard.readText()"
 
 
 class TestChromiumStartFailure:
@@ -532,6 +533,51 @@ class TestAEOZdashInBrowser:
         highlighted = dash.page.locator("#config-sections pre:has(code[data-highlighted])")
         assert highlighted.count() > 0
         assert highlighted.locator(".hljs-copy-button").count() == highlighted.count()
+        assert dash.errors == []
+
+    def test_config_copy_buttons_reinitialize_on_history_restore(self, dash: DashPage) -> None:
+        """A cached config page's copy buttons work after htmx history restore."""
+        page = dash.page
+        page.context.grant_permissions(["clipboard-read", "clipboard-write"], origin=dash.base_url)
+        buttons = page.locator("#config-sections .hljs-copy-button")
+
+        def copy_value(number: int) -> tuple[str, str]:
+            """Copy a visible JSON value."""
+            button = buttons.nth(number)
+            button.wait_for(state="attached", timeout=3000)
+            page.evaluate("() => navigator.clipboard.writeText('before')")
+            button.evaluate("button => button.click()")
+            page.locator("#config-sections .hljs-copy-button[data-copied=true]").nth(
+                number
+            ).wait_for(state="attached")
+            copied = page.evaluate(CLIPBOARD).replace("\r\n", "\n")
+            value = button.evaluate(
+                "button => button.closest('pre')?.querySelector('code')?.textContent || ''"
+            )
+            return copied, value
+
+        response = page.goto(f"{dash.base_url}/aeozdash/configuration", wait_until="networkidle")
+        assert response is not None and response.status == 200
+        page.evaluate("""() => fetch('/aeozdash/configuration', { method: 'PUT',
+            body: new URLSearchParams(
+                { action: 'update', key: 'pvforecast.provider', value: 'null' }) })""")
+        page.add_init_script("""document.addEventListener('readystatechange', () => {
+            if (document.readyState === 'interactive') document.dispatchEvent(new Event('toggle'))
+        })""")
+        page.reload(wait_until="networkidle")
+        page.wait_for_selector(SEARCH_BOX)
+        values = [copy_value(number) for number in range(2)]
+        assert all(copied == value != "" for copied, value in values)
+        page.evaluate(
+            """() => document.dispatchEvent(new CustomEvent('htmx:historyRestore', {
+                detail: { cacheMiss: false },
+            }))"""
+        )
+        assert page.locator(".hljs-copy-alert").count() == 0
+        highlighted = page.locator("#config-sections pre:has(code[data-highlighted])")
+        assert highlighted.count() > 0
+        assert buttons.count() == highlighted.count()
+        assert [copy_value(number) for number in range(2)] == values
         assert dash.errors == []
 
     def test_config_search_keeps_the_focus(self, dash: DashPage) -> None:

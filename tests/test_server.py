@@ -7,6 +7,7 @@ from typing import Optional
 import pytest
 
 from aeoz.applications.aeoz.aeozsettings import AEOZServerSettings
+from aeoz.applications.aeozdash.aeozdashsettings import AEOZdashServerSettings
 from aeoz.config.config import ConfigEOS
 from aeoz.core.pydantic import ValidationError
 from aeoz.server import server as server_module
@@ -16,6 +17,8 @@ from aeoz.server.server import (
     get_default_port,
     switch_user,
 )
+from aeoz.server.serversettings import ServerCommonSettings
+from aeoz.server.trustedhosts import is_trusted_host
 
 
 def test_temp_directory_alias_is_contained(
@@ -61,7 +64,9 @@ def test_temp_directory_alias_is_contained(
         ),
     ],
 )
-def test_is_other_address(method, headers, public_url, expected):
+def test_is_other_address(
+    method: str, headers: dict[str, str], public_url: Optional[str], expected: bool
+) -> None:
     """Browser write requests from another address are rejected."""
     from starlette.datastructures import Headers
 
@@ -142,6 +147,71 @@ class TestServerSettingsValidation:
         config_eos.set_nested_value("server/aeoz/mdns_host", "198.51.100.10")
         assert config_eos.server.aeoz.mdns_enabled is True
         assert config_eos.server.aeoz.mdns_host == "198.51.100.10"
+
+
+class TestTrustedServerSettings:
+    """The optional host and frame allow lists accept only their documented forms."""
+
+    @pytest.mark.parametrize("host", ["ha.local", "Docker_eos", "aeoz.local.:8603"])
+    def test_valid_trusted_host(self, host: str) -> None:
+        assert ServerCommonSettings(trusted_hosts=[host]).trusted_hosts == [host]
+
+    @pytest.mark.parametrize(
+        "host", ["", "http://ha.local", "ha.local/path", "*.local", "ha local"]
+    )
+    def test_invalid_trusted_host(self, host: str) -> None:
+        with pytest.raises(ValidationError, match="Not a host name"):
+            ServerCommonSettings(trusted_hosts=[host])
+
+    @pytest.mark.parametrize(
+        "origin", ["http://ha.local:8123", "https://dash.example", "http://ha.local."]
+    )
+    def test_valid_frame_ancestor(self, origin: str) -> None:
+        assert ServerCommonSettings(frame_ancestors=[origin]).frame_ancestors == [origin]
+
+    @pytest.mark.parametrize(
+        "origin",
+        [
+            "",
+            "ha.local",
+            "ftp://ha.local",
+            "http://ha.local/path",
+            "http://*.local",
+            "http://[fd00::1]:8123",
+            "http://ha.local:0",
+            "http://ha.local:65536",
+        ],
+    )
+    def test_invalid_frame_ancestor(self, origin: str) -> None:
+        with pytest.raises(ValidationError, match="Not an origin"):
+            ServerCommonSettings(frame_ancestors=[origin])
+
+    def test_trusted_host_matches_local_and_configured_addresses(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr("socket.gethostname", lambda: "aeoz-container")
+        settings = ServerCommonSettings(
+            trusted_hosts=["homeassistant.local", "docker_eos"],
+            aeoz=AEOZServerSettings(host="aeoz-host", public_url="https://api.example.com/api"),
+            aeozdash=AEOZdashServerSettings(
+                host="dash-host", public_url="https://dash.example.com"
+            ),
+        )
+        for host in (
+            "192.0.2.1:8603",
+            "[fd00::1]:8604",
+            "LOCALHOST:8123",
+            "aeoz-container:8603",
+            "AEoz-host:8603",
+            "api.example.com",
+            "dash-host",
+            "dash.example.com:9443",
+            "HOMEASSISTANT.LOCAL.",
+            "docker_eos:8603",
+        ):
+            assert is_trusted_host(host, settings), host
+        assert not is_trusted_host("attacker.example", settings)
+        assert not is_trusted_host("", settings)
 
 
 @pytest.mark.skipif(os.name == "nt", reason="Needs POSIX users")

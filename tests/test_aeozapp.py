@@ -82,6 +82,46 @@ class TestRequestAddress:
         assert response.status_code == HTTPStatus.FORBIDDEN
 
 
+@pytest.mark.parametrize(
+    ("application", "path"),
+    [("aeoz", "/v1/health"), ("aeozdash", "/aeozdash/health")],
+)
+class TestTrustedHostMiddleware:
+    """Both applications enforce the configured host and frame policies."""
+
+    def test_refuses_unknown_host(
+        self, application: str, path: str, config_eos: ConfigEOS, aeoz_client: Any
+    ) -> None:
+        from fastapi.testclient import TestClient
+
+        config_eos.server.trusted_hosts = ["trusted.example"]
+        client = aeoz_client
+        if application == "aeozdash":
+            from aeoz.applications.aeozdash.main import app
+
+            client = TestClient(app)
+        assert client.get(path, headers={"Host": "unknown.example"}).status_code == (
+            HTTPStatus.FORBIDDEN
+        )
+        assert client.get(path, headers={"Host": "trusted.example"}).status_code == HTTPStatus.OK
+
+    def test_adds_frame_policy(
+        self, application: str, path: str, config_eos: ConfigEOS, aeoz_client: Any
+    ) -> None:
+        from fastapi.testclient import TestClient
+
+        config_eos.server.frame_ancestors = ["https://portal.example:8443"]
+        client = aeoz_client
+        if application == "aeozdash":
+            from aeoz.applications.aeozdash.main import app
+
+            client = TestClient(app)
+        response = client.get(path)
+        assert response.headers["content-security-policy"] == (
+            "frame-ancestors 'self' https://portal.example:8443"
+        )
+
+
 class TestAeozApplicationsConfig:
     """The ``applications`` configuration section through the AEOZ application REST API."""
 

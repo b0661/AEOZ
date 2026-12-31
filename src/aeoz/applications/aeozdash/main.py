@@ -81,6 +81,7 @@ from aeoz.server.server import (
     switch_user,
     wait_for_port_free,
 )
+from aeoz.server.trustedhosts import FrameAncestorsMiddleware, TrustedHostMiddleware
 from aeoz.utils.stringutil import str2bool
 
 # Config is the EOS configuration
@@ -251,6 +252,19 @@ async def _refuse_other_address(request: Request) -> Response:
     )
 
 
+async def _refuse_unknown_host(request: Request) -> Response:
+    """Return a translated error response for a request to an untrusted host name."""
+    del request
+    return Response(
+        tr(
+            "AEOZdash does not know this host name. Add it to 'server.trusted_hosts', "
+            "or open AEOZdash by its IP address."
+        ),
+        status_code=403,
+        media_type="text/plain",
+    )
+
+
 # The favicon for AEOZdash
 favicon_filepath = Path(__file__).parent.joinpath("assets/favicon/favicon.ico")
 if not favicon_filepath.exists():
@@ -310,8 +324,14 @@ app: FastHTML = FastHTML(
     htmx4=True,
     surreal=False,  # surreal.js and css-scope-inline are not used and would load from a CDN
     middleware=[
+        Middleware(FrameAncestorsMiddleware, settings=lambda: config_eos.server),
         Middleware(IngressMiddleware),
         Middleware(LanguageMiddleware),
+        Middleware(
+            TrustedHostMiddleware,
+            settings=lambda: config_eos.server,
+            refuse=_refuse_unknown_host,
+        ),
         Middleware(
             RequestAddressMiddleware,
             public_url=lambda: config_eos.server.aeozdash.public_url,

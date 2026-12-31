@@ -617,9 +617,12 @@
            "max_planes": 1
        },
        "server": {
+           "trusted_hosts": null,
+           "frame_ancestors": null,
            "aeoz": {
                "host": "127.0.0.1",
                "port": 8603,
+               "public_url": null,
                "verbose": false,
                "startup_aeozdash": true,
                "aeozdash_supervise_interval_sec": 10,

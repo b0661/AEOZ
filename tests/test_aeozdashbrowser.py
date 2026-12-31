@@ -21,6 +21,7 @@ import pytest
 import requests
 from conftest import chromium_start_failure
 from fasthtml.common import to_xml
+from starlette.testclient import TestClient
 
 from aeoz.applications.aeozdash.components import action
 from aeoz.applications.aeozdash.components.configcard import forms
@@ -28,6 +29,7 @@ from aeoz.applications.aeozdash.components.theme import (
     AEOZDASH_HTMX_CONFIG,
     inline_script,
 )
+from aeoz.config.config import ConfigEOS
 
 if TYPE_CHECKING:
     from playwright.sync_api import Browser, ConsoleMessage, Page, Request, Route
@@ -753,5 +755,50 @@ class TestConfigMapFormInBrowser:
             with page.expect_request(lambda request: request.method == "PUT"):
                 button.click()
             assert sent == ['{"K":"V"}']
+        finally:
+            context.close()
+
+
+class TestFrameAncestorsInBrowser:
+    """The browser applies the configured frame-ancestors policy."""
+
+    def test_only_own_and_listed_pages_show_a_frame(
+        self, chromium: Browser, config_eos: ConfigEOS, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Home Assistant Ingress is same-origin; a standalone dashboard has its own origin."""
+        monkeypatch.setattr("sys.argv", ["aeozdash"])
+        from aeoz.applications.aeozdash.main import app
+
+        monkeypatch.setattr("aeoz.applications.aeozdash.main.config_eos", config_eos)
+        config_eos.server.trusted_hosts = ["ha.test", "aeozdash.test"]
+        config_eos.server.frame_ancestors = ["http://ha.test:8123"]
+        client = TestClient(app)
+
+        def answer(route: Route) -> None:
+            url = urlsplit(route.request.url)
+            if url.path == "/":
+                route.fulfill(body=f"<iframe src='{url.query}'></iframe>", content_type="text/html")
+                return
+            response = client.get(url.path, headers={"Host": url.netloc})
+            route.fulfill(
+                status=response.status_code,
+                headers=dict(response.headers),
+                body=response.content,
+            )
+
+        context = chromium.new_context()
+        try:
+            page = context.new_page()
+            page.route("**", answer)
+            standalone = "http://aeozdash.test:8604/aeozdash/health"
+            cases = (
+                ("http://ha.test:8123", "http://ha.test:8123/aeozdash/health", True),
+                ("http://ha.test:8123", standalone, True),
+                ("http://evil.test", standalone, False),
+            )
+            for outer, frame, shown in cases:
+                page.goto(f"{outer}/?{frame}")
+                assert (page.frames[1].url == frame) is shown, (outer, page.frames[1].url)
+                assert ("alive" in page.frames[1].content()) is shown
         finally:
             context.close()

@@ -145,6 +145,9 @@ def collect_testable_routes(app):
         # skip API-style or binary endpoints:
         if path.startswith("/api"):
             continue
+        # A full config backup is intentionally disabled unless the operator opts in.
+        if path == "/aeozdash/admin/config/export/secrets":
+            continue
         if path.endswith(".js") or path.endswith(".css"):
             continue
         # Routes with path parameters (e.g. the assets) are not pages to request as they are.

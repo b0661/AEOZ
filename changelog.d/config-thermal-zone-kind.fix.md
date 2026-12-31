@@ -1,0 +1,1 @@
+**Keep thermal zone settings on a distribution kind change.** A partial configuration update that changes a zone's heat distribution kind now fails validation instead of dropping the zone's other settings.

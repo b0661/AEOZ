@@ -2086,6 +2086,24 @@ class TestThermalReferences:
             **sections,
         }
 
+    def test_changing_distribution_kind_in_a_zone_keeps_the_zone(
+        self, config_eos: ConfigEOS
+    ) -> None:
+        """A partial kind change cannot replace the rest of a configured thermal zone."""
+        zone = {
+            "zone_id": "living",
+            "state_history_hours": 72,
+            "distribution": {"kind": "direct"},
+        }
+        config_eos.set_nested_value("thermal/zones", {"living": zone})
+        before = config_eos.get_nested_value("thermal/zones/living").model_dump()
+        with pytest.raises(ValueError, match="Field required"):
+            config_eos.merge_settings_from_dict(
+                {"thermal": {"zones": {"living": {"distribution": {"kind": "air"}}}}}
+            )
+        config_eos.merge_settings_from_dict({"prediction": {"hours": 42}})
+        assert config_eos.get_nested_value("thermal/zones/living").model_dump() == before
+
     def test_zone_edits_reject_unknown_zones(self, config_eos: ConfigEOS) -> None:
         """A rejected list or entry edit leaves the heat source connected to its zone."""
         from fastapi.testclient import TestClient

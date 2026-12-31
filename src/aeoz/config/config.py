@@ -1947,9 +1947,11 @@ class ConfigEOS(SingletonMixin, SettingsEOSDefaults):
 
         # Remember as runtime setting to survive re-evaluation of the configuration sources.
         # List indices can not be expressed by the settings dictionary - remember the whole list.
-        keys = []
+        keys: list[str] = []
         for key in path.strip("/").split("/"):
-            if key.isdigit():
+            if key.isdigit() or (
+                keys and isinstance(super().get_nested_value("/".join(keys)), list)
+            ):
                 break
             keys.append(key)
         setting = self.get_nested_value("/".join(keys))

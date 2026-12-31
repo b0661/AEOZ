@@ -1928,6 +1928,13 @@ def thermal_heat_pump(**changes: Any) -> dict[str, Any]:
 class TestNestedSettings:
     """Check edits against the surrounding configuration."""
 
+    def test_negative_list_index(self, config_eos: ConfigEOS) -> None:
+        path = "devices/batteries/dev/charge_rates"
+        config_eos.set_nested_value(path, [0.0, 0.5, 1.0])
+        config_eos.set_nested_value(f"{path}/-1", 0.7)
+        config_eos.merge_settings_from_dict({"prediction": {"hours": 40}})
+        assert config_eos.get_nested_value(path) == [0.0, 0.5, 0.7]
+
     def test_device_settings(self, config_eos: ConfigEOS) -> None:
         path = "devices/batteries/new"
         config_eos.set_nested_value(f"{path}/min_soc_percentage", 30)

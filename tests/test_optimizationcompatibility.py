@@ -55,7 +55,10 @@ async def test_algorithm_result_endpoint_keeps_solution_types_separate(monkeypat
     monkeypatch.setattr(
         aeoz_main,
         "get_config",
-        lambda: SimpleNamespace(optimization=SimpleNamespace(algorithms=["GENETIC", "GENETIC0"])),
+        lambda: SimpleNamespace(
+            optimization=SimpleNamespace(algorithms=["GENETIC", "GENETIC0"]),
+            server=SimpleNamespace(frame_ancestors=None, trusted_hosts=None),
+        ),
     )
     async with AsyncClient(
         transport=ASGITransport(app=aeoz_main.app, raise_app_exceptions=False),

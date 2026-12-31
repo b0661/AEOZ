@@ -440,12 +440,17 @@ class TestHouseholdKeysOfTheConfiguration:
         assert config_eos.adapter.control.load_emr_data_keys == ["meter2:load_kwh"]
 
     def test_unknown_key_in_a_new_input_is_rejected(self, config_eos):
+        from aeoz.measurement.household import HouseholdInput
+
         config_eos.set_nested_value("devices/batteries", {"battery1": {"device_id": "battery1"}})
         key = config_eos.devices.measurement_keys[0]
         config_eos.set_nested_value("measurement/household", self._household(key))
-        # A new list item: its path does not exist before the change.
+        # A complete new list item: its path does not exist before the change.
         with pytest.raises(ValueError, match="Unknown household measurement key"):
-            config_eos.set_nested_value("measurement/household/inputs/1/key", "unknown")
+            config_eos.set_nested_value(
+                "measurement/household/inputs/1",
+                HouseholdInput(key="unknown", branch="device", role="device"),
+            )
         assert [item.key for item in config_eos.measurement.household.inputs] == [key]
 
     def test_whole_configuration_is_checked_at_load(self):

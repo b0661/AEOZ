@@ -58,11 +58,15 @@ SEARCH_BOX = "input[name='search']"
 CONFIG_SUMMARIES = "#page-content summary"
 # The name of the element that has the focus.
 FOCUSED_NAME = "() => document.activeElement?.getAttribute('name')"
-# htmx 4 triggers ``htmx-after-settle`` on the target of a swap when it processed the new content.
+# htmx 4 triggers ``htmx-after-swap`` when it inserted content, then ``htmx-after-settle`` when
+# it processed the new content.
 ARM_SETTLE = """() => {
     window.aeozdashSettled = false
-    document.addEventListener(
-        'htmx-after-settle', () => { window.aeozdashSettled = true }, { once: true })
+    const content = document.querySelector('#page-content')
+    content.addEventListener('htmx-after-swap', () => {
+        content.addEventListener(
+            'htmx-after-settle', () => { window.aeozdashSettled = true }, { once: true })
+    }, { once: true })
 }"""
 SETTLED = "() => window.aeozdashSettled === true"
 # htmx 4 triggers ``htmx-finally-request`` when it processed the answer of a request, also an
@@ -186,6 +190,9 @@ class DashPage:
 
         htmx attaches its behavior to the new content some time after the swap. An input or a
         submit that comes before that reaches the browser and not htmx.
+
+        A previous swap may still be settling when this method arms its listener. Only a settle
+        after the next ``htmx-after-swap`` counts.
 
         Args:
             action: The action, for example typing into the search box.
@@ -337,7 +344,7 @@ class TestAEOZdashInBrowser:
         not merge the ``hx-vals`` of the wizard with those of the card).
         """
         assert dash.open_page("/aeozdash/wizard") == 200
-        dash.page.click("#wizard-next")
+        dash.swap(lambda: dash.page.click("#wizard-next"))
         dash.page.wait_for_selector("#wizard-back")
 
         dash.page.click("#wizard summary:has-text('general.latitude')")

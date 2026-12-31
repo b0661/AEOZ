@@ -1262,46 +1262,43 @@ msgstr ""
 "System erneut ein."
 
 #: aeoz/applications/aeozdash/pages/admin.py
-#, fuzzy
 msgid "The configuration file must contain a JSON object"
-msgstr "Die AEOZdash-Konfiguration muss ein JSON-Objekt sein."
+msgstr "Die Konfigurationsdatei muss ein JSON-Objekt enthalten."
 
 #: aeoz/applications/aeozdash/pages/admin.py
-#, fuzzy
 msgid "Can not restore configuration on the AEOZ application"
-msgstr "Die aktuelle Konfiguration kann nicht in eine Datei der AEOZ-Anwendung gespeichert werden"
+msgstr "Die Konfiguration kann nicht in der AEOZ-Anwendung wiederhergestellt werden."
 
 #: aeoz/applications/aeozdash/pages/admin.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "Can not restore configuration: {error}"
-msgstr "Die Konfiguration kann nicht von {url} abgerufen werden: {error}"
+msgstr "Die Konfiguration kann nicht wiederhergestellt werden: {error}"
 
 #: aeoz/applications/aeozdash/pages/admin.py
 msgid "Secrets to enter again"
-msgstr ""
+msgstr "Erneut einzugebende Geheimnisse"
 
 #: aeoz/applications/aeozdash/pages/admin.py
 msgid "Unknown settings left out"
-msgstr ""
+msgstr "Nicht bekannte Einstellungen ausgelassen"
 
 #: aeoz/applications/aeozdash/pages/admin.py
 msgid "Settings not usable on this system"
-msgstr ""
+msgstr "Auf diesem System nicht verwendbare Einstellungen"
 
 #: aeoz/applications/aeozdash/pages/admin.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "Previous configuration backup: {backup_id}"
-msgstr "Konfiguration der AEOZ-Anwendung auf die Sicherung `{backup_id}` zurückgesetzt"
+msgstr "Vorherige Konfigurationssicherung: {backup_id}"
 
 #: aeoz/applications/aeozdash/pages/admin.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "Save the restored configuration to keep it after restart."
-msgstr "Konfiguration in '{path}' auf '{host}' gespeichert."
+msgstr "Speichere die wiederhergestellte Konfiguration, damit sie nach einem Neustart erhalten bleibt."
 
 #: aeoz/applications/aeozdash/pages/admin.py
-#, fuzzy
 msgid "Configuration restored"
-msgstr "Konfiguration"
+msgstr "Konfiguration wiederhergestellt"
 
 #: aeoz/applications/aeozdash/pages/admin.py
 msgid "Can not remove old data records from database on the AEOZ application"
@@ -1372,7 +1369,7 @@ msgstr "Aktuelle Konfiguration nach '{name}' auf '{host}' exportieren."
 
 #: aeoz/applications/aeozdash/pages/admin.py
 msgid "Merge settings from file"
-msgstr ""
+msgstr "Einstellungen aus Datei übernehmen"
 
 #: aeoz/applications/aeozdash/pages/admin.py
 msgid "Select file"
@@ -1381,55 +1378,53 @@ msgstr "Datei auswählen"
 #: aeoz/applications/aeozdash/pages/admin.py
 #, python-brace-format
 msgid "Merge settings from a config file on '{host}'. Settings that are not in the file stay as they are."
-msgstr ""
+msgstr "Einstellungen aus einer Konfigurationsdatei auf '{host}' übernehmen. Einstellungen, die nicht in der Datei stehen, bleiben unverändert."
 
 #: aeoz/applications/aeozdash/pages/admin.py
-#, fuzzy
 msgid "Download shareable configuration"
-msgstr "Konfiguration speichern"
+msgstr "Teilbare Konfiguration herunterladen"
 
 #: aeoz/applications/aeozdash/pages/admin.py
 msgid "Download full backup"
-msgstr ""
+msgstr "Vollständige Sicherung herunterladen"
 
 #: aeoz/applications/aeozdash/pages/admin.py
 msgid "Backup password"
-msgstr ""
+msgstr "Sicherungspasswort"
 
 #: aeoz/applications/aeozdash/pages/admin.py
 msgid "Download encrypted backup"
-msgstr ""
+msgstr "Verschlüsselte Sicherung herunterladen"
 
 #: aeoz/applications/aeozdash/pages/admin.py
 msgid ""
 "The shareable file masks secrets and sensitive URL parts. Full backups are available only when "
 "enabled in the AEOZ application environment."
-msgstr ""
+msgstr "Die teilbare Datei macht Geheimnisse und vertrauliche URL-Teile unkenntlich. Vollständige Sicherungen sind nur verfügbar, wenn sie in der Umgebung der AEOZ-Anwendung aktiviert wurden."
 
 #: aeoz/applications/aeozdash/pages/admin.py
-#, fuzzy
 msgid "Select configuration file"
-msgstr "AEOZdash-Konfigurationsdatei"
+msgstr "Konfigurationsdatei auswählen"
 
 #: aeoz/applications/aeozdash/pages/admin.py
 msgid "Password, if encrypted"
-msgstr ""
+msgstr "Passwort, falls verschlüsselt"
 
 #: aeoz/applications/aeozdash/pages/admin.py
 msgid "Restore from upload"
-msgstr ""
+msgstr "Aus hochgeladener Datei wiederherstellen"
 
 #: aeoz/applications/aeozdash/pages/admin.py
 msgid ""
 "Replace the whole configuration by the uploaded file? Settings and devices not in the file will "
 "be removed."
-msgstr ""
+msgstr "Die gesamte Konfiguration durch die hochgeladene Datei ersetzen? Einstellungen und Geräte, die nicht in der Datei enthalten sind, werden entfernt."
 
 #: aeoz/applications/aeozdash/pages/admin.py
 msgid ""
 "Replace the configuration from a shareable file, full backup or AEOZ configuration file. Check "
 "the restore report for secrets to enter again."
-msgstr ""
+msgstr "Die Konfiguration aus einer teilbaren Datei, einer vollständigen Sicherung oder einer AEOZ-Konfigurationsdatei ersetzen. Im Wiederherstellungsbericht findest du Geheimnisse, die erneut eingegeben werden müssen."
 
 #: aeoz/applications/aeozdash/pages/admin.py
 msgid "Vacuum"
@@ -1450,7 +1445,7 @@ msgstr "Die Konfiguration kann nicht von {url} abgerufen werden"
 
 #: aeoz/applications/aeozdash/pages/admin.py
 msgid "Backup password is too short"
-msgstr ""
+msgstr "Das Sicherungspasswort ist zu kurz"
 
 #: aeoz/applications/aeozdash/pages/adminaeozdashconfig.py
 #, python-brace-format

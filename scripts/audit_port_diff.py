@@ -198,8 +198,6 @@ def _rule_matches_path(rule: Rule, path: str, roots: LayoutRoots) -> bool:
 
 
 def _audit_line(path: str, body: str, roots: LayoutRoots, hits: list[str]) -> None:
-    if "Ported-from:" in body or "Refs:" in body:
-        return
     for rule in RULES:
         if not _rule_matches_path(rule, path, roots):
             continue

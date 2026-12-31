@@ -930,13 +930,15 @@ class TestAuditPortDiff:
 
         untracked = tmp_path / "new_mod.py"
         legacy_prefix = "EOS_"
-        untracked.write_text(f"val = '{legacy_prefix}LEGACY'\n", encoding="utf-8")
+        trailer_prefix = "Refs: "
+        untracked.write_text(f"val = '{trailer_prefix}{legacy_prefix}LEGACY'\n", encoding="utf-8")
 
         roots = audit_port_diff.LayoutRoots()
         hits = audit_port_diff.audit_diff(tmp_path, "HEAD", roots)
 
         assert any("[ADR-0019-CLIENT]" in h for h in hits)
         assert any("[LAYOUT-ENV]" in h and "new_mod.py" in h for h in hits)
+        assert any("[LAYOUT-ENV]" in h and "Refs:" in h for h in hits)
 
         tracked_only = audit_port_diff.audit_diff(tmp_path, "HEAD", roots, include_untracked=False)
         assert any("[ADR-0019-CLIENT]" in h for h in tracked_only)

@@ -156,6 +156,10 @@ def _add_control(
     groups: list[Fieldset] = []
     for index, (entry_type, entry_model) in enumerate(entry_models.items()):
         defaults, required_missing = item_model_defaults(entry_model)
+        if config_name == "devices.electric_vehicles":
+            # Vehicle defaults are applied by the configuration model; an explicit profile is
+            # supplied only when the user chooses one.
+            defaults.pop("battery_profile", None)
         # The type select sets the discriminator (it has no default, see ControllerBaseSettings).
         required_missing = [name for name in required_missing if name != discriminator]
         id_prefix = f"{config_id}-new-entry" + (f"-{index}" if discriminator else "")

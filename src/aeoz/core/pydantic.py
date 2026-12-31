@@ -52,6 +52,8 @@ from pydantic import (
     PrivateAttr,
     RootModel,
     SecretStr,
+    SerializationInfo,
+    SerializerFunctionWrapHandler,
     StrictBool,
     StringConstraints,
     TypeAdapter,
@@ -61,6 +63,7 @@ from pydantic import (
     computed_field,
     field_serializer,
     field_validator,
+    model_serializer,
     model_validator,
 )
 from pydantic.fields import ComputedFieldInfo, FieldInfo
@@ -102,6 +105,8 @@ __all__ = [
     "NDArray",
     "PrivateAttr",
     "PydanticBaseSettingsSource",
+    "SerializationInfo",
+    "SerializerFunctionWrapHandler",
     "PydanticSerializationError",
     "PydanticUndefined",
     "RootModel",
@@ -117,6 +122,7 @@ __all__ = [
     "computed_field",
     "field_serializer",
     "field_validator",
+    "model_serializer",
     "model_validator",
     "to_jsonable_python",
     # Defined here.

@@ -2,6 +2,7 @@ import asyncio
 import json
 from pathlib import Path
 from threading import Event, get_ident
+from typing import Any
 from unittest.mock import AsyncMock, Mock, patch
 
 import numpy as np
@@ -372,6 +373,32 @@ class TestMeasurement:
             response = await client.get("/v1/measurement/series", params={"key": "load0_mr"})
 
         assert response.status_code == 500
+
+    @pytest.mark.parametrize(
+        "args, kwargs, stored",
+        [
+            (({"load0_mr": 2.0},), {"load0_mr": float("inf")}, None),
+            (("load0_mr", 2.0), {"load0_mr": float("-inf")}, None),
+            (("load0_mr", np.float32("inf")), {}, None),
+            (({"load0_mr": float("inf")},), {"load0_mr": 2.0}, 2.0),
+        ],
+    )
+    async def test_update_value_checks_the_value_it_stores(
+        self,
+        measurement_eos: Measurement,
+        args: tuple[Any, ...],
+        kwargs: dict[str, float],
+        stored: float | None,
+    ) -> None:
+        """An infinite value is refused in every form, but only if it would be stored."""
+        when = to_datetime("2030-01-01T00:00:00Z")
+        if stored is None:
+            with pytest.raises(ValueError, match="not a finite number"):
+                await measurement_eos._update_value(when, *args, **kwargs)
+        else:
+            await measurement_eos._update_value(when, *args, **kwargs)
+        record = await measurement_eos.get_by_datetime(when)
+        assert (record and record["load0_mr"]) == stored
 
     async def test_interval_count(self, measurement_eos):
         """Test interval count calculation."""

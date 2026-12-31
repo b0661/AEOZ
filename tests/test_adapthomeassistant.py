@@ -721,7 +721,14 @@ class TestHomeAssistantConfigEntityIds:
                             "profile_adjustment": {"nominal_capacity_wh": 8000},
                             "min_soc_percentage": 10,
                         }
-                    }
+                    },
+                    "home_appliances": {
+                        "washer": {
+                            "device_id": "washer",
+                            "load_profile_power_w": [1000.0, 2000.0],
+                            "load_profile_interval_seconds": 900,
+                        }
+                    },
                 },
                 "pvforecast": {
                     "planes": [{"surface_tilt": 30, "surface_azimuth": 180, "peakpower": 5.0}],
@@ -799,6 +806,7 @@ class TestHomeAssistantConfigEntityIds:
                 "MW",
                 4600,
             ),
+            ("devices/home_appliances/washer/load_profile_power_w/-1", "0.0046", "MW", 4600),
             ("devices/batteries/battery1/min_soc_percentage", "10", "%", 10),
         ],
     )

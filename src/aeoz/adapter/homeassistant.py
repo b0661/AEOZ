@@ -109,8 +109,8 @@ def _convert_config_value(
         The converted value for settings in W or Wh, or the unchanged value for other settings
         and unsupported units.
     """
-    # A list item is stored in the unit of its parent setting.
-    setting = config_key.rstrip("/0123456789")
+    # A list item is stored in the unit of its parent setting. Signed indices are valid too.
+    setting = config_key.rstrip("/+-0123456789")
     if setting.endswith(("_w", "/inverter_paco")):
         expected_unit = "W"
     elif setting.endswith("_wh"):

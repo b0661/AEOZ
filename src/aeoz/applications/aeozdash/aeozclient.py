@@ -433,6 +433,17 @@ class AeozClient:
         """
         return self._settings(self._send("PUT", "/v1/config", json=config))
 
+    def restore_config(self, config: dict[str, Any]) -> dict[str, Any]:
+        """Replace the configuration from an uploaded backup and return restore details."""
+        return self._json(self._send("PUT", "/v1/config/restore", json=config))
+
+    def config_export(self, *, secrets: bool = False, password: Optional[str] = None) -> Any:
+        """Download a shareable or full configuration backup from the AEOZ application."""
+        path = "/v1/config/export/secrets" if secrets else "/v1/config/export"
+        if password is None:
+            return self._send("GET", path)
+        return self._send("POST", path, json={"password": password})
+
     def save_config_file(self) -> str:
         """Save the configuration to the configuration file of the AEOZ application.
 

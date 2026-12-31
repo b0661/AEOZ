@@ -1,5 +1,6 @@
 """Configuration response redaction and safe write-back through the in-process API."""
 
+import json
 from pathlib import Path
 
 import pytest
@@ -7,6 +8,7 @@ from fastapi.testclient import TestClient
 
 from aeoz.applications.aeoz.main import app
 from aeoz.config.config import ConfigEOS
+from aeoz.config.configencrypt import decrypt_config, encrypt_config, is_encrypted
 from aeoz.config.configsecrets import (
     MASK,
     is_masked,
@@ -45,6 +47,24 @@ class TestSecretMasking:
         assert source["forecast"]["token"] == HA_TOKEN
         assert mask_value("token", None) is None
         assert mask_value("api_key", "") == ""
+
+    def test_shared_export_masks_urls_and_keeps_restore_safe(self) -> None:
+        value = {
+            "notify_url": "https://notify.example/path?token=private",
+            "base_url": "https://u:p@host/path?key=private",
+        }
+        masked = redact(value, shared=True)
+        assert masked["notify_url"] == "https://***"
+        assert masked["base_url"] == "https://***@host/path?***"
+        assert strip_masked(masked) == {}
+
+    def test_encrypted_backup_round_trips_and_rejects_wrong_password(self) -> None:
+        encrypted = encrypt_config('{"general": {"version": "1"}}', "correct horse")
+        document = json.loads(encrypted)
+        assert is_encrypted(document)
+        assert decrypt_config(document, "correct horse") == {"general": {"version": "1"}}
+        with pytest.raises(ValueError, match="wrong"):
+            decrypt_config(document, "incorrect horse")
 
 
 class TestConfigSecretResponses:
@@ -95,6 +115,73 @@ class TestConfigSecretResponses:
         saved = config.general.config_file_path.read_text(encoding="utf-8")
         assert HA_TOKEN in saved
         assert TIBBER_TOKEN not in saved
+
+    def test_export_and_restore_configuration(self, settings: tuple[TestClient, ConfigEOS]) -> None:
+        http, config = settings
+        config.set_nested_value("general/latitude", 48.2)
+        export = http.get(f"{CONFIG}/export")
+        assert export.status_code == 200
+        assert 'attachment; filename="aeoz_config_' in export.headers["content-disposition"]
+        assert TIBBER_TOKEN not in export.text
+        document = export.json()
+        document["general"]["latitude"] = 47.8
+        document["prediction"] = {"hourz": 12}
+        restored = http.put(f"{CONFIG}/restore", json=document)
+        assert restored.status_code == 200, restored.text
+        assert restored.json()["saved"] is True
+        assert restored.json()["backup_id"]
+        assert "prediction/hourz" in restored.json()["unknown_settings"]
+        assert config.general.latitude == 47.8
+        assert config.elecprice.tibber.access_token == TIBBER_TOKEN
+
+    def test_restore_with_missing_file_and_failed_save(
+        self,
+        settings: tuple[TestClient, ConfigEOS],
+        monkeypatch: pytest.MonkeyPatch,
+        tmp_path: Path,
+    ) -> None:
+        """Keep valid settings active and report both omissions and a failed save."""
+        http, config = settings
+
+        def disk_full(self: ConfigEOS) -> None:
+            raise OSError("disk full")
+
+        monkeypatch.setattr(ConfigEOS, "to_config_file", disk_full)
+        data = {
+            "prediction": {"hours": 31},
+            "weather": {"weatherimport": {"import_file_path": str(tmp_path / "missing.json")}},
+        }
+        response = http.put(f"{CONFIG}/restore", json=data)
+        assert response.status_code == 200, response.text
+        assert response.json()["unusable_settings"] == ["weather/weatherimport/import_file_path"]
+        assert response.json()["saved"] is False
+        assert config.prediction.hours == 31
+        assert response.json()["backup_id"]
+
+    def test_restore_rejects_unrelated_json(self, settings: tuple[TestClient, ConfigEOS]) -> None:
+        http, config = settings
+        document: object
+        for document in ({}, {"records": []}, {"general": {"version": "0.4.0"}}):
+            assert http.put(f"{CONFIG}/restore", json=document).status_code == 400
+            assert config.pvforecast.homeassistant.token == HA_TOKEN
+
+    def test_full_export_requires_environment_switch(
+        self, settings: tuple[TestClient, ConfigEOS], monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        http, config = settings
+        path = f"{CONFIG}/export/secrets"
+        monkeypatch.delenv("AEOZ_CONFIG_EXPORT_SECRETS", raising=False)
+        assert http.get(path).status_code == 403
+        monkeypatch.setenv("AEOZ_CONFIG_EXPORT_SECRETS", "true")
+        assert HA_TOKEN in http.get(path).text
+        password = "backup password"
+        encrypted = http.post(path, json={"password": password})
+        assert encrypted.status_code == 200
+        assert HA_TOKEN not in encrypted.text
+        config.reset_settings()
+        response = http.put(f"{CONFIG}/restore", json={**encrypted.json(), "password": password})
+        assert response.status_code == 200, response.text
+        assert config.pvforecast.homeassistant.token == HA_TOKEN
 
     @pytest.mark.parametrize("path", ["pvforecast/planes/x", "adapter/mqtt/device_ids/x"])
     def test_invalid_list_index_names_only_the_path(

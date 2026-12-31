@@ -6,10 +6,12 @@ for AEOZdash.
 
 import json
 import re
+from pathlib import Path
 from typing import Any, Optional, Union
 
 from loguru import logger
 from starlette.requests import Request
+from starlette.responses import Response
 
 from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
 from aeoz.applications.aeozdash.components.action import (
@@ -23,18 +25,22 @@ from aeoz.applications.aeozdash.components.configcard.details import get_nested_
 from aeoz.applications.aeozdash.components.html import (
     FT,
     H3,
+    Button,
+    ButtonLink,
     Card,
     Details,
     Div,
     DivHStacked,
     DividerLine,
     FastHTML,
+    Form,
     Grid,
     Input,
     Options,
     P,
     Select,
     Summary,
+    TextArea,
     UkIcon,
 )
 from aeoz.applications.aeozdash.components.widgets import ConfigButton, Error, Success
@@ -44,6 +50,7 @@ from aeoz.applications.aeozdash.pages.adminrunlogs import AdminRunLogs
 from aeoz.applications.aeozdash.pages.admintranslations import AdminTranslations
 from aeoz.applications.aeozdash.pageservices import PageServices
 from aeoz.applications.aeozdash.translation import N_, tr
+from aeoz.config.configencrypt import PASSWORD_MIN_LENGTH
 from aeoz.utils.datetimeutil import to_datetime
 
 # Tag in the name of an exported configuration file, it must not lead to another directory
@@ -61,6 +68,19 @@ CATEGORY_TITLES = {
 
 # Route of the Admin page
 PAGE_PATH = "/aeozdash/admin"
+MEASUREMENT_FILE_NAME = "measurement.json"
+
+
+def config_files() -> list[Path]:
+    """List JSON files available for merging, excluding the measurement export."""
+    return sorted(
+        (
+            file
+            for file in export_import_directory.glob("*.json")
+            if file.name != MEASUREMENT_FILE_NAME
+        ),
+        key=lambda file: file.name,
+    )
 
 
 def _input_value_js(name: str) -> str:
@@ -183,9 +203,7 @@ def _import_from_file(aeoz: AeozClient, data: dict) -> FT:
     """Import the configuration from a file of AEOZdash (``import_file_name``); return the status."""
     aeozdash_hostname = tr("AEOZdash server")
     import_file_name = data.get("import_file_name", None)
-    import_file_path = next(
-        (f for f in export_import_directory.glob("*.json") if f.name == import_file_name), None
-    )
+    import_file_path = next((f for f in config_files() if f.name == import_file_name), None)
     if not import_file_path:
         return Error(
             tr(
@@ -221,6 +239,37 @@ def _import_from_file(aeoz: AeozClient, data: dict) -> FT:
             "export, enter them again on a new system."
         )
     )
+
+
+def _restore_from_upload(aeoz: AeozClient, data: dict) -> FT:
+    """Restore the whole configuration from uploaded JSON content."""
+    try:
+        imported = json.loads(data.get("restore_content") or "")
+        if not isinstance(imported, dict):
+            raise ValueError(tr("The configuration file must contain a JSON object"))
+        password = data.get("restore_password") or ""
+        if password:
+            imported["password"] = password
+        result = aeoz.restore_config(imported)
+    except AeozClientError as exc:
+        return client_error(tr("Can not restore configuration on the AEOZ application"), exc)
+    except (ValueError, json.JSONDecodeError) as exc:
+        return Error(tr("Can not restore configuration: {error}", error=exc))
+    details = []
+    for key, label in (
+        ("missing_secrets", tr("Secrets to enter again")),
+        ("unknown_settings", tr("Unknown settings left out")),
+        ("unusable_settings", tr("Settings not usable on this system")),
+    ):
+        values = result.get(key) or []
+        if values:
+            details.append(f"{label}: {', '.join(values)}")
+    backup_id = result.get("backup_id")
+    if backup_id:
+        details.append(tr("Previous configuration backup: {backup_id}", backup_id=backup_id))
+    if not result.get("saved", False):
+        details.append(tr("Save the restored configuration to keep it after restart."))
+    return Success("; ".join(details) if details else tr("Configuration restored"))
 
 
 def _vacuum_database(aeoz: AeozClient) -> FT:
@@ -331,11 +380,12 @@ def AdminConfig(
         "revert_to_backup": lambda data: _revert_to_backup(aeoz, data, config_backup),
         "export_to_file": lambda data: _export_to_file(data, config, export_to_file_next_tag),
         "import_from_file": lambda data: _import_from_file(aeoz, data),
+        "restore_from_upload": lambda data: _restore_from_upload(aeoz, data),
     }
     status = dispatch(data, table, category)
 
     # Update for display, in case we added a new file before
-    import_from_file_names = sorted([f.name for f in list(export_import_directory.glob("*.json"))])
+    import_from_file_names = [f.name for f in config_files()]
     if config_backup is None:
         revert_to_backup_metadata_list = [tr("Backup list not available")]
     else:
@@ -458,7 +508,7 @@ def AdminConfig(
                             DivHStacked(
                                 UkIcon(icon="play"),
                                 ConfigButton(
-                                    tr("Import from file"),
+                                    tr("Merge settings from file"),
                                     hx_swap="innerHTML",
                                     **action_attrs(
                                         PAGE_PATH,
@@ -485,8 +535,95 @@ def AdminConfig(
                     ),
                     P(
                         tr(
-                            "Import configuration from config file on '{host}'.",
+                            "Merge settings from a config file on '{host}'. Settings that are not in the file stay as they are.",
                             host=aeozdash_hostname,
+                        )
+                    ),
+                ),
+            ),
+            Card(
+                Div(
+                    Div(
+                        UkIcon(icon="download"),
+                        ButtonLink(
+                            tr("Download shareable configuration"),
+                            href="/aeozdash/admin/config/export",
+                        ),
+                        ButtonLink(
+                            tr("Download full backup"),
+                            href="/aeozdash/admin/config/export/secrets",
+                        ),
+                        cls="flex flex-wrap gap-3 items-center",
+                    ),
+                    Form(
+                        Input(
+                            type="password",
+                            name="password",
+                            required=True,
+                            minlength=PASSWORD_MIN_LENGTH,
+                            autocomplete="new-password",
+                            aria_label=tr("Backup password"),
+                            placeholder=tr("Backup password"),
+                        ),
+                        Button(tr("Download encrypted backup"), type="submit"),
+                        action="/aeozdash/admin/config/export/secrets",
+                        method="post",
+                        hx_boost="false",
+                        cls="grid gap-3 md:grid-cols-2 my-3",
+                    ),
+                    P(
+                        tr(
+                            "The shareable file masks secrets and sensitive URL parts. Full backups "
+                            "are available only when enabled in the AEOZ application environment."
+                        )
+                    ),
+                ),
+            ),
+            Card(
+                Div(
+                    Div(
+                        Input(
+                            type="file",
+                            id="restore_config_file",
+                            accept=".json,application/json",
+                            aria_label=tr("Select configuration file"),
+                            onchange=(
+                                "const t=document.getElementById('restore_config_content'); "
+                                "const f=this.files[0]; t.value=''; "
+                                "if(f) f.text().then(x=>{if(this.files[0]===f)t.value=x;});"
+                            ),
+                        ),
+                        Input(
+                            type="password",
+                            id="restore_config_password",
+                            autocomplete="off",
+                            placeholder=tr("Password, if encrypted"),
+                            aria_label=tr("Password, if encrypted"),
+                        ),
+                        ConfigButton(
+                            tr("Restore from upload"),
+                            hx_confirm=tr(
+                                "Replace the whole configuration by the uploaded file? "
+                                "Settings and devices not in the file will be removed."
+                            ),
+                            **action_attrs(
+                                PAGE_PATH,
+                                "restore_from_upload",
+                                category=category,
+                                js={
+                                    "restore_content": "document.getElementById('restore_config_content').value",
+                                    "restore_password": "document.getElementById('restore_config_password').value",
+                                },
+                            ),
+                        ),
+                        cls="grid gap-3 md:grid-cols-3",
+                    ),
+                    TextArea(id="restore_config_content", hidden=True),
+                    status_of(data, status, "restore_from_upload"),
+                    P(
+                        tr(
+                            "Replace the configuration from a shareable file, full backup or "
+                            "AEOZ configuration file. Check the restore report for secrets to enter again."
                         )
                     ),
                 ),
@@ -606,6 +743,43 @@ def register_routes(app: FastHTML, services: PageServices) -> None:
             Div: The Admin page component.
         """
         return Admin(services.aeoz)
+
+    def download(*, secrets: bool, password: Optional[str] = None) -> Response:
+        """Forward a download without caching its contents."""
+        try:
+            exported = services.aeoz.config_export(secrets=secrets, password=password)
+        except AeozClientError as exc:
+            return Response(str(exc), status_code=exc.status_code or 502, media_type="text/plain")
+        return Response(
+            exported.content,
+            status_code=exported.status_code,
+            media_type="application/json",
+            headers={
+                "Content-Disposition": exported.headers.get(
+                    "Content-Disposition", 'attachment; filename="aeoz_config.json"'
+                ),
+                "Cache-Control": "no-store",
+            },
+        )
+
+    @app.get("/aeozdash/admin/config/export")
+    def get_aeozdash_config_export() -> Response:
+        """Download a shareable configuration."""
+        return download(secrets=False)
+
+    @app.get("/aeozdash/admin/config/export/secrets")
+    def get_aeozdash_config_export_secrets() -> Response:
+        """Download a full configuration backup."""
+        return download(secrets=True)
+
+    @app.post("/aeozdash/admin/config/export/secrets")
+    async def post_aeozdash_config_export_secrets(request: Request) -> Response:
+        """Download an encrypted backup using the password from the form body."""
+        form = await request.form()
+        password = form.get("password")
+        if not isinstance(password, str) or len(password) < PASSWORD_MIN_LENGTH:
+            return Response(tr("Backup password is too short"), status_code=400)
+        return download(secrets=True, password=password)
 
     @app.post("/aeozdash/admin")
     def post_aeozdash_admin(request: Request, data: dict) -> Div:

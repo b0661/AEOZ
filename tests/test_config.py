@@ -2041,6 +2041,19 @@ class TestNestedSettings:
         assert household.topology == "separate_ac"
         assert [item.key for item in household.inputs] == ["g", "p", "p2"]
 
+    def test_incomplete_and_negative_time_windows(self, config_eos: ConfigEOS) -> None:
+        config_eos.set_nested_value("devices/batteries", {"dev": {"device_id": "dev"}})
+        path = "devices/batteries/dev/reserve_soc_time_windows/windows"
+        with pytest.raises(ValueError, match="set the whole list"):
+            config_eos.set_nested_value(f"{path}/0/value", 40)
+        window = {"start_time": "00:00", "duration": "P1M", "value": 40}
+        config_eos.set_nested_value(path, [window])
+        with pytest.raises(ValueError, match="negative"):
+            config_eos.set_nested_value(f"{path}/0/duration", -1)
+        config_eos.to_config_file()
+        config_eos.reset_settings()
+        assert config_eos.get_nested_value(f"{path}/0/duration").months == 1
+
     def test_negative_list_index(self, config_eos: ConfigEOS) -> None:
         path = "devices/batteries/dev/charge_rates"
         config_eos.set_nested_value(path, [0.0, 0.5, 1.0])

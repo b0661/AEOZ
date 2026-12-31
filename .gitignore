@@ -183,6 +183,10 @@ cython_debug/
 #  option (not recommended) you can uncomment the following to ignore the entire idea folder.
 .idea/
 
+# KDevelop
+.kdev4/
+*.kdev4
+
 # General
 .DS_Store
 .AppleDouble

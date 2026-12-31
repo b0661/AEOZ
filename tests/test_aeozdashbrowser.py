@@ -305,7 +305,8 @@ class TestAEOZdashInBrowser:
         # Another tab writes its mode; this tab claims its own when the visitor turns to it again
         claimed = dash.page.evaluate(
             "() => { document.cookie = 'aeozdash_color_mode=dark; path=/';"
-            " window.dispatchEvent(new Event('pageshow')); return document.cookie; }"
+            " Object.defineProperty(document, 'hidden', { configurable: true, value: false });"
+            " document.dispatchEvent(new Event('visibilitychange')); return document.cookie; }"
         )
         assert "aeozdash_color_mode=light" in claimed
         assert "aeozdash_color_mode=dark" not in claimed

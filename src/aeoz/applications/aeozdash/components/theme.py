@@ -522,8 +522,15 @@ AEOZDASH_HIGHLIGHT_SCRIPT = Script(
     new MutationObserver(updateHighlightStyle)
       .observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     updateHighlightStyle();
+    // The copy button plugin runs with highlightAll. A section can emit its toggle before then.
+    let ready = false;
+    hljs.highlightAll = () => {
+      ready = true;
+      highlightShown();
+    };
     // A summary remains visible even when its own section is closed.
     function highlightShown() {
+      if (!ready) return;
       for (const block of document.querySelectorAll('pre code:not(.nohighlight):not([data-highlighted])')) {
         let section = block.closest('details:not([open])');
         while (section && section.querySelector(':scope > summary')?.contains(block)) {

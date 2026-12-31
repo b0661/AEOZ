@@ -520,6 +520,19 @@ class TestAEOZdashInBrowser:
         )
         summary.wait_for_selector(".hljs-copy-button", state="attached")
         assert dash.page.locator(f"{closed} code[data-highlighted]").count() == 0
+        # The changed section comes back open. Force a toggle event before the highlight module
+        # has finished loading; every visible JSON value still needs its copy button.
+        dash.page.evaluate("""() => fetch('/aeozdash/configuration', { method: 'PUT',
+            body: new URLSearchParams(
+                { action: 'update', key: 'pvforecast.provider', value: 'null' }) })""")
+        dash.page.add_init_script("""document.addEventListener('readystatechange', () => {
+            if (document.readyState === 'interactive') document.dispatchEvent(new Event('toggle'))
+        })""")
+        dash.page.reload(wait_until="networkidle")
+        highlighted = dash.page.locator("#config-sections pre:has(code[data-highlighted])")
+        assert highlighted.count() > 0
+        assert highlighted.locator(".hljs-copy-button").count() == highlighted.count()
+        assert dash.errors == []
 
     def test_config_search_keeps_the_focus(self, dash: DashPage) -> None:
         """A person types a search in parts. The focus stays, and **Back** brings a part back.

@@ -132,6 +132,26 @@ The `EOS` recognizes the following special environment variables (case sensitive
              configuration file.
 - `AEOZ_CONFIG_EXPORT_SECRETS`: `true` enables downloadable full backups with readable secrets.
 
+### Secret files and Home Assistant options
+
+At startup the AEOZ application reads UTF-8 files from `/run/secrets` or the directory
+named by `AEOZ_SECRETS_DIR`. Name each file after a setting, for example
+`AEOZ_ELECPRICE__TIBBER__ACCESS_TOKEN`. Restart after changing a file. The file
+overrides an environment variable of the same name.
+
+In the Home Assistant add-on, the `env` option takes precedence over secret files.
+
+```yaml
+env:
+  - name: AEOZ_ELECPRICE__TIBBER__ACCESS_TOKEN
+    value: "!secret tibber_token"
+```
+
+These settings are omitted from saved configurations. A previous value already
+in the configuration file stays there until you clear it and save. Check the
+startup log for warnings. Protect add-on backups because options can contain
+readable credentials.
+
 ### EOS Configuration File
 
 The `EOS` configuration file provides persistent storage for configuration data. It can be modified

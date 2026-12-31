@@ -59,7 +59,13 @@ from aeoz.config.configmigrate import (
     unknown_settings,
     write_config_file,
 )
-from aeoz.config.configsecrets import redact, restore_masked, strip_masked
+from aeoz.config.configsecrets import (
+    ENVIRONMENT_ONLY,
+    overridden_secrets,
+    redact,
+    restore_masked,
+    strip_masked,
+)
 from aeoz.core.cachesettings import CacheCommonSettings
 from aeoz.core.coreabc import SingletonMixin
 from aeoz.core.database import DatabaseCommonSettings
@@ -2041,6 +2047,41 @@ class ConfigEOS(SingletonMixin, SettingsEOSDefaults):
             for name, value in state.items():
                 setattr(ConfigEOS, name, value)
         return None
+
+    @classmethod
+    def log_overridden_file_secrets(cls) -> None:
+        """Warn about secrets in the configuration file that the environment provides, too.
+
+        The file keeps them although they are not in use, e.g. in every backup of it.
+        """
+        file = cls._source_settings.get("file")
+        paths = {
+            path
+            for source in ("env", "dotenv")
+            for path in overridden_secrets(file, cls._source_settings.get(source))
+        }
+        for path in sorted(paths):
+            logger.warning(
+                f"The configuration file still holds a value for the secret '{path}', which the "
+                "environment, a secret file or an add-on option provides. The value in the file is "
+                'not used. To remove it, enter "" (two quotes) for the setting in AEOZdash, '
+                "save the configuration and restart EOS."
+            )
+
+    def log_unknown_environment(self, names: list[str]) -> None:
+        """Warn about environment variables that are no current setting, e.g. a typing error.
+
+        Args:
+            names (list[str]): Names of environment variables, e.g. from secret files.
+        """
+        for name in names:
+            if name in ENVIRONMENT_ONLY:
+                continue
+            path = name.removeprefix("AEOZ_").lower().replace("__", "/")
+            try:
+                self._validate_path_structure(path)
+            except (IndexError, KeyError, TypeError, ValueError):
+                logger.warning(f"{name} is not a current setting of EOS. Check the name.")
 
     def reset_settings(self) -> None:
         """Reset all changed settings to environment/config file defaults.

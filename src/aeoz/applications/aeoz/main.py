@@ -78,6 +78,8 @@ from aeoz.config.configsecrets import (
     export_secrets_enabled,
     is_masked,
     is_secret_key,
+    load_addon_options,
+    load_secret_files,
     mask_value,
     redact,
     strip_masked,
@@ -393,8 +395,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     if not config_initialized():
         # The worker process of uvicorn's auto-reload (server.reload) imports the
         # app afresh; run_eos() did not run in this process.
-        logging_until_configured()
-        setup_eos_config(get_config(init=True))
+        _startup_config()
     # Create the singletons that do not exist yet; a no-op after run_eos().
     singletons_init()
 
@@ -3163,6 +3164,17 @@ def setup_eos_config(config_eos: ConfigEOS) -> None:
         config_eos.set_nested_value("server/aeozdash/port", config_eos.server.aeoz.port + 1)
 
 
+def _startup_config() -> ConfigEOS:
+    """Load secrets before creating the configuration and dropping privileges."""
+    logging_until_configured()
+    names = load_secret_files() + load_addon_options()
+    config = get_config(init=True)
+    setup_eos_config(config)
+    config.log_overridden_file_secrets()
+    config.log_unknown_environment(names)
+    return config
+
+
 def run_eos() -> None:
     """Run the AEOZ application with the specified configurations.
 
@@ -3172,11 +3184,7 @@ def run_eos() -> None:
     Returns:
         None
     """
-    logging_until_configured()
-    # get_config(init=True) creates the configuration, includes also ARGV args.
-    # This should not be done before nor later
-    config_eos = get_config(init=True)
-    setup_eos_config(config_eos)
+    config_eos = _startup_config()
     _, unknown_arguments = cli_parse_args()
     if unknown_arguments:
         logger.warning(f"Unknown command line arguments ignored: {' '.join(unknown_arguments)}")

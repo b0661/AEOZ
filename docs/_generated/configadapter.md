@@ -177,13 +177,13 @@ The Node-RED adapter sends to HTTP IN nodes.
 | Name | Type | Read-Only | Default | Description |
 | ---- | ---- | --------- | ------- | ----------- |
 | base_topic | `str` | `rw` | `aeoz` | Base topic for state topics. It also sets the node ID of the Home Assistant discovery topics and the unique IDs, so instances with different base topics on one broker get separate entities. |
-| device_ids | `Optional[list[str]]` | `rw` | `None` | Device (resource) IDs whose instructions are published. If unset, the instructions of all devices are published. |
+| device_ids | `Optional[list[str]]` | `rw` | `None` | Device (resource) IDs whose instructions are published. If unset, the instructions of all devices are published. An empty list publishes none. |
 | discovery_prefix | `str` | `rw` | `homeassistant` | Home Assistant MQTT discovery prefix. |
 | homeassistant_discovery | `bool` | `rw` | `True` | Publish Home Assistant MQTT discovery messages. While set, the Home Assistant adapter does not write the entities published here through the Home Assistant API, unless the broker is unreachable or refuses the login. Unset it for a broker Home Assistant does not use. |
 | host | `Optional[str]` | `rw` | `None` | MQTT broker host name or IP address, without scheme and port. If unset, the broker of the Home Assistant Supervisor MQTT service is used. |
 | password | `Optional[str]` | `rw` | `None` | MQTT password. Ignored without 'host': the Supervisor provides the login. |
 | port | `Optional[int]` | `rw` | `None` | MQTT broker port (default 1883). Ignored without 'host': the Supervisor provides the port. |
-| solution_keys | `Optional[list[str]]` | `rw` | `None` | Optimization solution keys to publish, e.g. 'costs_amt'. If unset, all keys of the solution are published (except 'date_time'). |
+| solution_keys | `Optional[list[str]]` | `rw` | `None` | Optimization solution keys to publish, e.g. 'costs_amt'. If unset, all keys of the solution are published (except 'date_time'). An empty list publishes none. |
 | username | `Optional[str]` | `rw` | `None` | MQTT username. Ignored without 'host': the Supervisor provides the login. |
 :::
 <!-- pyml enable line-length -->
@@ -232,7 +232,7 @@ The Node-RED adapter sends to HTTP IN nodes.
 | Name | Type | Read-Only | Default | Description |
 | ---- | ---- | --------- | ------- | ----------- |
 | base_url | `Optional[str]` | `rw` | `None` | Base URL of the Home Assistant instance. Only required when the AEOZ application is not running as a Home Assistant add-on (no SUPERVISOR_TOKEN available), e.g. with Home Assistant Container. |
-| config_entity_ids | `Optional[dict[str, str]]` | `rw` | `None` | Mapping of EOS config keys to Home Assistant entity IDs. The config key has to be given by a ‘/’-separated path e.g. devices/batteries/battery1/profile_adjustment/nominal_capacity_wh Devices are addressed by their device_id. The setting must exist. Settings in W or Wh are converted from the entity's unit, e.g. kW or kWh. |
+| config_entity_ids | `Optional[dict[str, str]]` | `rw` | `None` | Mapping of EOS config keys to Home Assistant entity IDs. The config key has to be given by a ‘/’-separated path e.g. devices/batteries/battery1/profile_adjustment/nominal_capacity_wh Devices are addressed by their device_id. The setting must exist. On and off require a boolean setting. Settings in W or Wh are converted from the entity's unit, e.g. kW or kWh. |
 | device_instruction_entity_ids | `Optional[list[str]]` | `rw` | `None` | Entity IDs for device (resource) instructions to be updated by EOS. The device ids (resource ids) have to be prepended by 'sensor.eos_' to build the entity_id. E.g. The instruction for device id 'battery1' becomes the entity_id 'sensor.eos_battery1'. |
 | device_measurement_entity_ids | `Optional[dict[str, str]]` | `rw` | `None` | Mapping of EOS device measurement keys to Home Assistant entity IDs. Registered keys such as 'battery1-soc-factor' are accepted; legacy underscore spellings are resolved when they uniquely match a registered key. |
 | eos_device_instruction_entity_ids | `list[str]` | `ro` | `N/A` | Entity IDs for energy management instructions available at EOS. |

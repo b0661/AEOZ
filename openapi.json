@@ -8,7 +8,7 @@
       "name": "Apache 2.0",
       "url": "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
-    "version": "v0.4.2.dev"
+    "version": "v0.4.2.dev2612311194058325"
   },
   "paths": {
     "/v1/homeassistant/location": {
@@ -16831,7 +16831,7 @@
               }
             ],
             "title": "Electric Power Measurement Key",
-            "description": "Optional source electrical power measurement key, in watts."
+            "description": "Optional source electrical power measurement key, in W or the unit of its measurement channel."
           },
           "thermal_power_measurement_key": {
             "anyOf": [

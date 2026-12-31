@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2026-12-31 07:10+0000\n"
-"PO-Revision-Date: 2026-12-31 07:10+0000\n"
+"POT-Creation-Date: 2026-12-31 12:49+0000\n"
+"PO-Revision-Date: 2026-12-31 12:49+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
 "Language-Team: de <LL@li.org>\n"
@@ -1005,13 +1005,18 @@ msgstr ""
 msgid ""
 "AEOZdash refused this request because the browser sent it from another address. Behind a reverse "
 "proxy, pass on the Host header or set 'server.aeozdash.public_url'."
-msgstr "AEOZdash hat diese Anfrage abgelehnt, weil der Browser sie von einer anderen Adresse gesendet hat. Gib hinter einem Reverse-Proxy den Host-Header weiter oder setze 'server.aeozdash.public_url'."
+msgstr ""
+"AEOZdash hat diese Anfrage abgelehnt, weil der Browser sie von einer anderen Adresse gesendet "
+"hat. Gib hinter einem Reverse-Proxy den Host-Header weiter oder setze "
+"'server.aeozdash.public_url'."
 
 #: aeoz/applications/aeozdash/main.py
 msgid ""
 "AEOZdash does not know this host name. Add it to 'server.trusted_hosts', or open AEOZdash by its "
 "IP address."
-msgstr "AEOZdash kennt diesen Hostnamen nicht. Nimm ihn in 'server.trusted_hosts' auf oder öffne AEOZdash über seine IP-Adresse."
+msgstr ""
+"AEOZdash kennt diesen Hostnamen nicht. Nimm ihn in 'server.trusted_hosts' auf oder öffne AEOZdash"
+" über seine IP-Adresse."
 
 #: aeoz/applications/aeozdash/main.py
 msgid "Plan"
@@ -1257,6 +1262,48 @@ msgstr ""
 "System erneut ein."
 
 #: aeoz/applications/aeozdash/pages/admin.py
+#, fuzzy
+msgid "The configuration file must contain a JSON object"
+msgstr "Die AEOZdash-Konfiguration muss ein JSON-Objekt sein."
+
+#: aeoz/applications/aeozdash/pages/admin.py
+#, fuzzy
+msgid "Can not restore configuration on the AEOZ application"
+msgstr "Die aktuelle Konfiguration kann nicht in eine Datei der AEOZ-Anwendung gespeichert werden"
+
+#: aeoz/applications/aeozdash/pages/admin.py
+#, fuzzy, python-brace-format
+msgid "Can not restore configuration: {error}"
+msgstr "Die Konfiguration kann nicht von {url} abgerufen werden: {error}"
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "Secrets to enter again"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "Unknown settings left out"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "Settings not usable on this system"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+#, fuzzy, python-brace-format
+msgid "Previous configuration backup: {backup_id}"
+msgstr "Konfiguration der AEOZ-Anwendung auf die Sicherung `{backup_id}` zurückgesetzt"
+
+#: aeoz/applications/aeozdash/pages/admin.py
+#, fuzzy, python-brace-format
+msgid "Save the restored configuration to keep it after restart."
+msgstr "Konfiguration in '{path}' auf '{host}' gespeichert."
+
+#: aeoz/applications/aeozdash/pages/admin.py
+#, fuzzy
+msgid "Configuration restored"
+msgstr "Konfiguration"
+
+#: aeoz/applications/aeozdash/pages/admin.py
 msgid "Can not remove old data records from database on the AEOZ application"
 msgstr "Alte Datensätze können nicht aus der Datenbank der AEOZ-Anwendung entfernt werden"
 
@@ -1324,8 +1371,8 @@ msgid "Export actual configuration to '{name}' on '{host}'."
 msgstr "Aktuelle Konfiguration nach '{name}' auf '{host}' exportieren."
 
 #: aeoz/applications/aeozdash/pages/admin.py
-msgid "Import from file"
-msgstr "Aus Datei importieren"
+msgid "Merge settings from file"
+msgstr ""
 
 #: aeoz/applications/aeozdash/pages/admin.py
 msgid "Select file"
@@ -1333,8 +1380,56 @@ msgstr "Datei auswählen"
 
 #: aeoz/applications/aeozdash/pages/admin.py
 #, python-brace-format
-msgid "Import configuration from config file on '{host}'."
-msgstr "Konfiguration aus einer Konfigurationsdatei auf '{host}' importieren."
+msgid "Merge settings from a config file on '{host}'. Settings that are not in the file stay as they are."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+#, fuzzy
+msgid "Download shareable configuration"
+msgstr "Konfiguration speichern"
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "Download full backup"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "Backup password"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "Download encrypted backup"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid ""
+"The shareable file masks secrets and sensitive URL parts. Full backups are available only when "
+"enabled in the AEOZ application environment."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+#, fuzzy
+msgid "Select configuration file"
+msgstr "AEOZdash-Konfigurationsdatei"
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "Password, if encrypted"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "Restore from upload"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid ""
+"Replace the whole configuration by the uploaded file? Settings and devices not in the file will "
+"be removed."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid ""
+"Replace the configuration from a shareable file, full backup or AEOZ configuration file. Check "
+"the restore report for secrets to enter again."
+msgstr ""
 
 #: aeoz/applications/aeozdash/pages/admin.py
 msgid "Vacuum"
@@ -1352,6 +1447,10 @@ msgstr "Alte Datensätze aus der Datenbank der AEOZ-Anwendung entfernen."
 #, python-brace-format
 msgid "Can not retrieve configuration from {url}"
 msgstr "Die Konfiguration kann nicht von {url} abgerufen werden"
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "Backup password is too short"
+msgstr ""
 
 #: aeoz/applications/aeozdash/pages/adminaeozdashconfig.py
 #, python-brace-format

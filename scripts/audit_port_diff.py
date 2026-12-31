@@ -386,13 +386,17 @@ def find_baseline(repo: Path, branch: str, pinned_head: str, pr_number: int | No
 
     if candidates:
         shas = [sha for sha, _ in candidates]
-        baseline = next(
-            (
-                sha
-                for sha in shas
-                if all(other == sha or _is_ancestor(repo, other, sha) for other in shas)
-            ),
-            None,
+        baseline = (
+            pinned_head
+            if pinned_head in shas
+            else next(
+                (
+                    sha
+                    for sha in shas
+                    if all(other == sha or _is_ancestor(repo, other, sha) for other in shas)
+                ),
+                None,
+            )
         )
         source = "sync-record"
     elif pr_number is not None:

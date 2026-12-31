@@ -67,16 +67,9 @@ help:
 	@echo "                  (PR_BRANCH, default: current branch; PR_BASE, default: origin/main;"
 	@echo "                  PR_BODY, default: pr.md of this checkout or, in a worktree, the main one)."
 
-# Target to create a version.txt
-# Uses pure python write to version.txt to circumvent Windows specific echo handling (which fails).
-.PHONY: version-txt
-version-txt:
-	@$(PYTHON) -c "from pathlib import Path; Path('version.txt').write_text('$(VERSION)', encoding='utf-8')"
-	@echo "version.txt set to '$(VERSION)'."
-
 # Target to install AEOZ in editable form (development mode) into virtual environment.
 # Upgrades installation and dependencies
-install: version-txt
+install:
 	$(UV) sync --extra dev
 	@echo "AEOZ version $(VERSION) installed in editable form (development mode)."
 
@@ -88,13 +81,13 @@ update-env:
 	@echo "Environment rebuilt."
 
 # Target to create a distribution.
-dist: version-txt
+dist:
 	$(PIP) install build
 	$(PYTHON) -m build --wheel
 	@echo "Distribution created (see dist/)."
 
 # Target to generate documentation
-gen-docs: version-txt
+gen-docs:
 	$(PYTHON) ./scripts/generate_config_md.py --output-file docs/_generated/config.md
 	$(PYTHON) ./scripts/generate_openapi_md.py --output-file docs/_generated/openapi.md
 	$(PYTHON) ./scripts/generate_openapi.py --output-file openapi.json

@@ -109,6 +109,8 @@ from aeoz.devices.settings.batteryresolution import (
 )
 from aeoz.devices.settings.batteryresolution import (
     BATTERY_FALLBACK_CAPACITY_WH,
+    BATTERY_GENERIC_MAX_CHARGE_POWER_W,
+    BATTERY_GENERIC_MAX_DISCHARGE_POWER_W,
     BatteryFullCharge,
     BatteryOperatingParameters,
     BatteryOperatingPoint,
@@ -930,11 +932,20 @@ class BatteriesCommonSettings(DevicesBaseSettings):
                 f"({reference.temperature_degC} degC / {reference.soc_factor * 100.0} % SoC)."
             ], []
         warnings: list[str] = []
-        for name, limit_w, peak_w in (
-            ("max_charge_power_w", self.profile_adjustment.max_charge_power_w, peak_charge_w),
+        is_vehicle = self._fallback_profile == VEHICLE_DEFAULT_PROFILE  # see as_vehicle()
+        for name, limit_w, profile_cap_w, default_w, peak_w in (
+            (
+                "max_charge_power_w",
+                self.profile_adjustment.max_charge_power_w,
+                profile.max_charge_power_w,
+                BATTERY_GENERIC_MAX_CHARGE_POWER_W,
+                peak_charge_w,
+            ),
             (
                 "max_discharge_power_w",
                 self.profile_adjustment.max_discharge_power_w,
+                profile.max_discharge_power_w,
+                BATTERY_GENERIC_MAX_DISCHARGE_POWER_W,
                 peak_discharge_w,
             ),
         ):
@@ -943,6 +954,20 @@ class BatteriesCommonSettings(DevicesBaseSettings):
                     f"Battery '{self.device_id}': 'profile_adjustment.{name}' {limit_w} W is "
                     f"above the {peak_w} W of battery profile '{self.battery_profile}' and "
                     "has no effect; the profile value applies."
+                )
+            elif (
+                limit_w is None
+                and profile.nominal_capacity_wh is None
+                and profile_cap_w is None
+                and peak_w > default_w
+                and not (is_vehicle and name == "max_discharge_power_w")
+            ):
+                warnings.append(
+                    f"Battery '{self.device_id}': 'profile_adjustment.{name}' is not set; "
+                    f"generic battery profile '{self.battery_profile}' allows {peak_w} W, "
+                    f"but EOS limits it to the default {default_w} W. "
+                    f"Set 'profile_adjustment.{name}' to the power of your installation, "
+                    f"at most {peak_w} W."
                 )
         # Power and tolerance as in storage_params() of OHMRAKEL42, which drops the levels below
         # the minimum.

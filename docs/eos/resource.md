@@ -181,6 +181,10 @@ If a battery cannot be resolved, e.g. its profile does not exist or a generic pr
 capacity in the adjustment, its read-only fields are empty (`null`) and the `EOS` logs an error
 naming the battery whenever the configuration is set up or changed. A power limit in the adjustment
 above the profile limit has no effect and is logged as a warning.
+If neither the generic profile nor the adjustment specifies a power limit, EOS caps that
+direction at 5000 W. When this reduces available power, the log names the setting to
+adjust. Specify the limit of your installation even if it is 5000 W. For electric
+vehicles only the charging limit applies.
 
 The parameter preparation of the GENETIC and GENETIC0 optimizations always succeeds for such a
 configuration error. It resolves whatever the configuration allows and fills only the rest with

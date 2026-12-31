@@ -541,6 +541,19 @@ AEOZDASH_HIGHLIGHT_SCRIPT = Script(
     }
     htmx.onLoad(highlightShown);
     document.addEventListener('toggle', highlightShown, true);
+    // htmx restores cached pages without their event handlers. Recreate copy buttons after Back.
+    document.addEventListener('htmx:historyRestore', event => {
+      if (event.detail.cacheMiss) return;
+      document.querySelectorAll('pre code[data-highlighted]').forEach(block => {
+        block.parentElement.querySelectorAll('.hljs-copy-container, .hljs-copy-alert')
+          .forEach(element => element.remove());
+        block.textContent = block.textContent;
+        block.removeAttribute('data-highlighted');
+      });
+      highlightShown();
+    });
+    // The highlighter may have missed its automatic DOM-ready call before this module loaded.
+    hljs.highlightAll();
     """
     ),
     type="module",

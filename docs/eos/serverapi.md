@@ -61,6 +61,11 @@ and the hosts in `server.aeoz.host`, `server.aeozdash.host`, `server.aeoz.public
 does not check host names; an empty list allows only the addresses listed above. If a list locks you
 out, open AEOZdash by the server's IP address and correct it.
 
+Use the ASCII form of international host names, for example `xn--mller-kva.example` for
+`müller.example`. Supply `AEOZ_SERVER__TRUSTED_HOSTS` as a JSON list such as `["aeoz.lan"]`.
+After restoring a backup, check both lists again. A missing setting returns to its default
+unless another source supplies it. An explicit empty list keeps the restrictions active.
+
 For the Home Assistant add-on, port 8603 is published to the host by default. If no external client
 uses the REST API, clear the `8603/tcp` host mapping in the add-on Network settings. If a local
 integration needs the API, use the add-on's internal host name shown by Home Assistant instead of

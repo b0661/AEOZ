@@ -26,6 +26,7 @@ OLD_NAMES_ALLOWED = {
     "ai/skills/backport-to-parent/CONTROL.md",
     "ai/skills/backport-to-parent/SKILL.md",
     "ai/skills/parent-project-port/SKILL.md",
+    "scripts/audit_port_diff.py",
     "scripts/port_parent_patch.py",
     "tests/test_aeozlayout.py",
     # Names the variables of the parent project to test the warning about them.

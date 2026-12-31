@@ -19,6 +19,8 @@ DIR_PROJECT_ROOT = Path(__file__).parent.parent
 if str(DIR_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(DIR_PROJECT_ROOT))
 
+from scripts import audit_port_diff  # noqa: E402
+from scripts import check_test_mocks  # noqa: E402
 from scripts import check_pr_self_review as self_review_check  # noqa: E402
 from scripts import update_library_skills as library_skills  # noqa: E402
 from scripts import update_mattpocock_skills as skills_updater  # noqa: E402
@@ -901,3 +903,178 @@ class TestDeviceControllerSkill:
             "{literalinclude} ../../ai/skills/device-controller/device-page-template.md"
             in self.GUIDELINE.read_text(encoding="utf-8")
         )
+
+
+class TestAuditPortDiff:
+    """Checks for ``scripts/audit_port_diff.py``."""
+
+    @staticmethod
+    def _init_repo(path: Path) -> git.Repo:
+        repo = git.Repo.init(path, initial_branch="main")
+        actor = git.Actor("Test", "test@example.invalid")
+        readme = path / "README.md"
+        readme.write_text("init\n", encoding="utf-8")
+        repo.index.add(["README.md"])
+        repo.index.commit("chore: init", author=actor, committer=actor)
+        return repo
+
+    def test_audit_diff_catches_layout_and_untracked_files(self, tmp_path: Path) -> None:
+        """Working-tree diffs and untracked files both trigger layout/ADR rules."""
+        repo = self._init_repo(tmp_path)
+        dash_dir = tmp_path / "src/aeoz/applications/aeozdash"
+        dash_dir.mkdir(parents=True)
+        tracked = dash_dir / "view.py"
+        tracked.write_text("import requests\n", encoding="utf-8")
+        repo.index.add([str(tracked.relative_to(tmp_path))])
+
+        untracked = tmp_path / "new_mod.py"
+        untracked.write_text("val = 'EOS_LEGACY'\n", encoding="utf-8")
+
+        roots = audit_port_diff.LayoutRoots()
+        hits = audit_port_diff.audit_diff(tmp_path, "HEAD", roots)
+
+        assert any("[ADR-0019-CLIENT]" in h for h in hits)
+        assert any("[LAYOUT-ENV]" in h and "new_mod.py" in h for h in hits)
+
+        tracked_only = audit_port_diff.audit_diff(tmp_path, "HEAD", roots, include_untracked=False)
+        assert any("[ADR-0019-CLIENT]" in h for h in tracked_only)
+        assert not any("new_mod.py" in h for h in tracked_only)
+        repo.close()
+
+    def test_check_trailers_ignores_prose_and_checks_range(self, tmp_path: Path) -> None:
+        """Prose mentions before the trailer block do not fail ordering; ranges check all commits."""
+        repo = self._init_repo(tmp_path)
+        actor = git.Actor("Test", "test@example.invalid")
+        base_sha = repo.head.commit.hexsha
+
+        (tmp_path / "a.txt").write_text("a\n", encoding="utf-8")
+        repo.index.add(["a.txt"])
+        repo.index.commit(
+            "feat: prose test\n\n"
+            "Mentioning Ported-from: and Refs: in the body prose.\n\n"
+            "Refs: #1\n"
+            "Ported-from: Akkudoktor-EOS/EOS#10 abcdef1\n",
+            author=actor,
+            committer=actor,
+        )
+        assert audit_port_diff.check_trailers(tmp_path, "HEAD") == []
+
+        (tmp_path / "b.txt").write_text("b\n", encoding="utf-8")
+        repo.index.add(["b.txt"])
+        repo.index.commit(
+            "fix: bad order\n\nPorted-from: Akkudoktor-EOS/EOS#10 abcdef2\nRefs: #1\n",
+            author=actor,
+            committer=actor,
+        )
+        issues = audit_port_diff.check_trailers(tmp_path, f"{base_sha}..HEAD")
+        assert len(issues) == 1
+        assert "out of order" in issues[0]
+        repo.close()
+
+    def test_layout_roots_from_config(self, tmp_path: Path) -> None:
+        """Custom roots in .aeoz-port-roots.json override default prefixes."""
+        (tmp_path / ".aeoz-port-roots.json").write_text(
+            json.dumps({"dash_root": "custom/dash", "opt_root": "custom/opt"}),
+            encoding="utf-8",
+        )
+        roots = audit_port_diff.LayoutRoots.load(tmp_path, None, None, None)
+
+        assert roots.dash_prefix == "custom/dash/"
+        assert roots.opt_prefix == "custom/opt/"
+        assert roots.dash_html_exclude == "custom/dash/components/html.py"
+
+    def test_baseline_resolves_sync_record_and_checks_ancestry(self, tmp_path: Path) -> None:
+        """``find_baseline`` picks the newest sync-record SHA and verifies ancestry."""
+        repo = self._init_repo(tmp_path)
+        actor = git.Actor("Test", "test@example.invalid")
+        base_sha = repo.head.commit.hexsha
+
+        (tmp_path / "a.txt").write_text("a\n", encoding="utf-8")
+        repo.index.add(["a.txt"])
+        head_commit = repo.index.commit("feat: next", author=actor, committer=actor)
+
+        sync_dir = tmp_path / "changelog.d"
+        sync_dir.mkdir()
+        (sync_dir / "parent-feat-sync.sync.md").write_text(
+            f"Synced Akkudoktor-EOS/EOS `feat/sync` to `{head_commit.hexsha}` "
+            f"from `{base_sha}` ([#1](https://example.invalid/1)).\n",
+            encoding="utf-8",
+        )
+
+        info = audit_port_diff.find_baseline(tmp_path, "feat/sync", head_commit.hexsha)
+        assert info["source"] == "sync-record"
+        assert info["baseline"] == head_commit.hexsha
+        assert info["is_ancestor"] is True
+
+        # Non-ancestor baseline fails ancestry check.
+        other_repo = tmp_path / "other"
+        other = self._init_repo(other_repo)
+        other_actor = git.Actor("Other", "other@example.invalid")
+        (other_repo / "README.md").write_text("different history\n", encoding="utf-8")
+        other.index.add(["README.md"])
+        unrelated_commit = other.index.commit(
+            "chore: unrelated", author=other_actor, committer=other_actor
+        )
+        unrelated_sha = unrelated_commit.hexsha
+
+        (sync_dir / "parent-feat-sync.sync.md").write_text(
+            f"Synced Akkudoktor-EOS/EOS `feat/sync` to `{unrelated_sha}` "
+            f"from `{base_sha}` ([#1](https://example.invalid/1)).\n",
+            encoding="utf-8",
+        )
+        bad = audit_port_diff.find_baseline(tmp_path, "feat/sync", head_commit.hexsha)
+        assert bad["baseline"] == unrelated_sha
+        assert bad["is_ancestor"] is False
+        other.close()
+        repo.close()
+
+    def test_reconcile_sync_detects_trailers_and_duplicates(self, tmp_path: Path) -> None:
+        """``reconcile_sync`` collects Ported-from trailers and flags duplicate parent SHAs."""
+        repo = self._init_repo(tmp_path)
+        actor = git.Actor("Test", "test@example.invalid")
+        base_sha = repo.head.commit.hexsha
+
+        # Point origin/main at base_sha so <base-ref>..HEAD has a well-defined range.
+        repo.create_remote("origin", str(tmp_path))
+        repo.git.update_ref("refs/remotes/origin/main", base_sha)
+
+        parent_sha = "abcdef1234567"
+        for idx, name in enumerate(("one.txt", "two.txt"), start=1):
+            (tmp_path / name).write_text(f"{idx}\n", encoding="utf-8")
+            repo.index.add([name])
+            repo.index.commit(
+                f"feat: part {idx}\n\nPorted-from: Akkudoktor-EOS/EOS#42 {parent_sha}\n",
+                author=actor,
+                committer=actor,
+            )
+
+        info = audit_port_diff.reconcile_sync(tmp_path, "origin/main")
+        assert info["commit_count"] == 2
+        assert info["duplicate_ported_from"] == [parent_sha]
+        assert all(c["ported_from"] == [parent_sha] for c in info["commits"])
+        repo.close()
+
+
+class TestCheckTestMocks:
+    """Checks for ``scripts/check_test_mocks.py``."""
+
+    def test_flags_legacy_mocks(self, tmp_path: Path) -> None:
+        test_file = tmp_path / "test_sample.py"
+        test_file.write_text(
+            "def test_old(monkeypatch):\n"
+            "    monkeypatch.setattr('requests.get', lambda *a, **k: None)\n"
+            "    monkeypatch.setattr(eosstatus, 'load', lambda: {})\n",
+            encoding="utf-8",
+        )
+        findings = check_test_mocks.audit_test_file(test_file)
+
+        assert len(findings) == 2
+        assert all("[MOCK-PATCH]" in f for f in findings)
+
+    def test_clean_test_file_passes(self, tmp_path: Path) -> None:
+        test_file = tmp_path / "test_clean.py"
+        test_file.write_text(
+            "def test_new(aeoz_client_for):\n    assert aeoz_client_for is not None\n",
+            encoding="utf-8",
+        )
+        assert check_test_mocks.audit_test_file(test_file) == []

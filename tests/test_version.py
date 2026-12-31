@@ -534,46 +534,140 @@ class TestUpdateVersionMain:
 
 
 # --- 3️⃣ Test bump_dev_version.py ---
+class TestBumpDevVersion:
+    """The version bump command used after a release."""
+
+    @pytest.mark.parametrize(
+        "released, expected",
+        [
+            ("0.2.0", "0.2.1.dev"),
+            ("0.4.9", "0.4.10.dev"),
+            ("0.4.0rc7", "0.4.0rc8.dev"),
+            ("0.2.1.dev", "0.2.1.dev"),
+        ],
+    )
+    def test_bump_dev_version(self, tmp_path: Path, released: str, expected: str) -> None:
+        """The generated OpenAPI description gets the dev version too, as tests/test_doc.py expects."""
+        version_file = write_file(tmp_path / "version.py", f'VERSION_BASE = "{released}"\n')
+        openapi_json = write_file(
+            tmp_path / "openapi.json",
+            '{\n  "info": {\n    "version": "v0.2.0"\n  },\n  "x": {"version": {"type": "string"}}\n}\n',
+        )
+        openapi_md = write_file(tmp_path / "openapi.md", "# AEOZ\n\n**Version**: `v0.2.0`\n")
+
+        result = subprocess.run(
+            [
+                sys.executable,
+                str(BUMP_DEV_SCRIPT),
+                str(version_file),
+                str(openapi_json),
+                str(openapi_md),
+            ],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=True,
+        )
+        new_version = result.stdout.strip()
+        assert new_version == expected
+
+        content = version_file.read_text(encoding="utf-8")
+        assert f'VERSION_BASE = "{new_version}"' in content
+        assert openapi_json.read_text(encoding="utf-8") == (
+            '{\n  "info": {\n    "version": "vEXPECTED"\n  },\n  "x": {"version": {"type": "string"}}\n}\n'
+        ).replace("EXPECTED", expected)
+        assert openapi_md.read_text(encoding="utf-8") == f"# AEOZ\n\n**Version**: `v{expected}`\n"
+
+    def test_bump_dev_version_rejects_invalid_input(self, tmp_path: Path) -> None:
+        """An invalid version fails before the script rewrites the version file."""
+        original = 'VERSION_BASE = "0.2.0.dev.dev"\n'
+        version_file = write_file(tmp_path / "version.py", original)
+
+        result = subprocess.run(
+            [sys.executable, str(BUMP_DEV_SCRIPT), str(version_file)],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=False,
+        )
+
+        assert result.returncode == 1
+        assert "Invalid version: 0.2.0.dev.dev" in result.stderr
+        assert version_file.read_text(encoding="utf-8") == original
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="The Docker publish job runs on Linux")
 @pytest.mark.parametrize(
-    "released, expected",
+    "ref_type, ref, proposed, published",
     [
-        ("0.2.0", "0.2.1.dev"),
-        ("0.4.9", "0.4.10.dev"),
-        ("0.4.0rc7", "0.4.0rc8.dev"),
-        ("0.2.1.dev", "0.2.1.dev"),
+        ("tag", "v0.4.9", ("0.4.9", "0.4", "latest"), ("0.4.9",)),
+        ("tag", "v0.4.10", ("0.4.10", "0.4", "latest"), ("0.4.10", "0.4")),
+        ("tag", "v0.5.0", ("0.5.0", "0.5", "latest"), ("0.5.0", "0.5", "latest")),
+        ("tag", "v0.6.0rc1", ("0.6.0rc1",), ("0.6.0rc1",)),
+        ("branch", "main", ("main",), ("main",)),
+        ("tag", "v0.4.9+rebuild", ("0.4.9", "0.4", "latest"), ()),
     ],
 )
-def test_bump_dev_version(tmp_path: Path, released: str, expected: str) -> None:
-    """The generated OpenAPI description gets the dev version too, as tests/test_doc.py expects."""
-    version_file = write_file(tmp_path / "version.py", f'VERSION_BASE = "{released}"\n')
-    openapi_json = write_file(
-        tmp_path / "openapi.json",
-        '{\n  "info": {\n    "version": "v0.2.0"\n  },\n  "x": {"version": {"type": "string"}}\n}\n',
-    )
-    openapi_md = write_file(tmp_path / "openapi.md", "# AEOZ\n\n**Version**: `v0.2.0`\n")
+def test_docker_publish_tags(
+    tmp_path: Path,
+    ref_type: str,
+    ref: str,
+    proposed: tuple[str, ...],
+    published: tuple[str, ...],
+) -> None:
+    """Run the manifest step with simulated Git and Docker commands."""
+    workflow = DIR_PROJECT_ROOT / ".github" / "workflows" / "docker-build.yml"
+    steps = yaml.safe_load(workflow.read_text(encoding="utf-8"))["jobs"]["merge"]["steps"]
+    publish = next(step["run"] for step in steps if step["name"] == "Create manifest list and push")
+    dockerhub = "b0661/aeoz"
+    ghcr = "ghcr.io/b0661/aeoz"
+    repositories = (dockerhub, ghcr)
+    digest = "a" * 64
+    git_versions = ("0.4.9", "0.5.0", "0.4.10", "0.6.0rc1", "0.5.01")
+    digests_dir = tmp_path / "digests"
+    digests_dir.mkdir()
+    (digests_dir / digest).touch()
+    env = {
+        **os.environ,
+        "GITHUB_REF_TYPE": ref_type,
+        "GITHUB_REF_NAME": ref,
+        "GITHUB_SERVER_URL": "https://github.com",
+        "GITHUB_REPOSITORY": "b0661/AEOZ",
+        "DOCKERHUB_REPO": dockerhub,
+        "GHCR_REPO": ghcr,
+        "IMAGE_TAGS": "\n".join(
+            f"{repository}:{tag}" for repository in repositories for tag in proposed
+        ),
+        "STABLE_REFS": "\n".join(f"{digest} refs/tags/v{tag}" for tag in git_versions),
+    }
+    stub_commands = 'git() { printf "%s\\n" "$STABLE_REFS"; }\ndocker() { printf "%s\\n" "$*"; }\n'
 
     result = subprocess.run(
-        [
-            sys.executable,
-            str(BUMP_DEV_SCRIPT),
-            str(version_file),
-            str(openapi_json),
-            str(openapi_md),
-        ],
+        ["bash", "-eo", "pipefail", "-c", stub_commands + publish],
+        cwd=digests_dir,
+        env=env,
         capture_output=True,
         text=True,
         encoding="utf-8",
-        check=True,
+        check=False,
     )
-    new_version = result.stdout.strip()
-    assert new_version == expected
 
-    content = version_file.read_text(encoding="utf-8")
-    assert f'VERSION_BASE = "{new_version}"' in content
-    assert openapi_json.read_text(encoding="utf-8") == (
-        '{\n  "info": {\n    "version": "vEXPECTED"\n  },\n  "x": {"version": {"type": "string"}}\n}\n'
-    ).replace("EXPECTED", expected)
-    assert openapi_md.read_text(encoding="utf-8") == f"# AEOZ\n\n**Version**: `v{expected}`\n"
+    if not published:
+        assert result.returncode == 1
+        assert "Only a stable vX.Y.Z tag may publish" in result.stderr
+        assert result.stdout == ""
+        return
+
+    assert result.returncode == 0, result.stderr
+    for repository, command in zip(repositories, result.stdout.splitlines(), strict=True):
+        expected_tags = [part for tag in published for part in ("-t", f"{repository}:{tag}")]
+        assert command.split() == [
+            "buildx",
+            "imagetools",
+            "create",
+            *expected_tags,
+            f"{repository}@sha256:{digest}",
+        ]
 
 
 # --- 4️⃣ Full workflow simulation with git ---

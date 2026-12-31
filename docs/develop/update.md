@@ -51,6 +51,10 @@ Follow steps from [Installation from Release Package (GitHub) (M2)](install-page
 
 ## Updating Docker Installation (M3)
 
+Until the next stable release, use `main` to update from a development build tagged
+`latest`. If you run an older stable release, substitute `0.4.1` for `main` below.
+If you already run `0.4.1`, wait for the next stable release.
+
 Your data is in the volume that is mounted at `/data`. Check its name before you remove the
 container:
 
@@ -67,19 +71,19 @@ without it Docker ends a container that was started without `--stop-timeout` aft
 ```bash
 docker stop -t 60 aeoz
 docker run --rm --volumes-from aeoz -v aeoz-data:/new --user root \
-  b0661/aeoz:latest cp -a /data/. /new/
+  b0661/aeoz:main cp -a /data/. /new/
 ```
 
 Then replace the container:
 
 ```bash
 # Use main to keep following development builds.
-docker pull b0661/aeoz:latest
+docker pull b0661/aeoz:main
 docker stop -t 60 aeoz
 docker rm aeoz
 ```
 
-Start the container again using your normal `docker run` command with the same volume or directory
+Start the container again using your chosen image tag and the same volume or directory
 for `/data` as before. If you copied the data, use `-v aeoz-data:/data`.
 
 ## Updating Docker Compose Installation (M4)

@@ -67,7 +67,15 @@ from aeoz.config.config import (
     configuration_change,
 )
 from aeoz.config.configabc import is_home_assistant_addon
+from aeoz.config.configencrypt import (
+    PASSWORD_MIN_LENGTH,
+    decrypt_config,
+    encrypt_config,
+    is_encrypted,
+)
 from aeoz.config.configsecrets import (
+    EXPORT_SECRETS_ENV,
+    export_secrets_enabled,
     is_masked,
     is_secret_key,
     mask_value,
@@ -106,11 +114,13 @@ from aeoz.core.logging import (
 )
 from aeoz.core.pydantic import (
     BaseModel,
+    Field,
     PydanticBaseModel,
     PydanticDateTimeData,
     PydanticDateTimeDataFrame,
     PydanticDateTimeSeries,
     PydanticSerializationError,
+    SecretStr,
     TypeAdapter,
     ValidationError,
     naive_input_timezone,
@@ -1044,6 +1054,73 @@ def fastapi_config_file_put() -> JSONResponse:
     """
     get_config().to_config_file()
     return _config_response()
+
+
+class ConfigEncryptRequest(BaseModel):
+    """Password for an encrypted configuration backup."""
+
+    password: SecretStr = Field(min_length=PASSWORD_MIN_LENGTH)
+
+
+def _config_export_response(with_secrets: bool, password: Optional[str] = None) -> Response:
+    """Build a downloadable config backup, masking or encrypting secrets as requested."""
+    if with_secrets and not export_secrets_enabled():
+        detail = (
+            "Full configuration backups are disabled. Set "
+            f"{EXPORT_SECRETS_ENV}=true in the AEOZ application environment to enable them."
+        )
+        raise EOSProblem(status=403, title="Export of secrets switched off", detail=detail)
+    config = get_config()
+    content = config.to_config_json()
+    if not with_secrets:
+        content = json.dumps(
+            redact(json.loads(content), shared=True), indent=4, sort_keys=True, ensure_ascii=False
+        )
+    kind = "with-passwords_" if with_secrets else ""
+    if password is not None:
+        content = encrypt_config(content, password)
+        kind = "encrypted_"
+    timestamp = to_datetime(in_timezone="UTC", as_string="YYYYMMDDHHmmss")
+    filename = f"aeoz_config_{kind}{timestamp}.json"
+    return Response(
+        content,
+        media_type="application/json",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "Cache-Control": "no-store",
+        },
+    )
+
+
+@app.get("/v1/config/export", tags=["config"], response_class=Response)
+def fastapi_config_export_get() -> Response:
+    """Download a shareable configuration with secrets and sensitive URL parts masked."""
+    return _config_export_response(with_secrets=False)
+
+
+@app.get("/v1/config/export/secrets", tags=["config"], response_class=Response)
+def fastapi_config_export_secrets_get() -> Response:
+    """Download a full configuration backup when AEOZ_CONFIG_EXPORT_SECRETS is enabled."""
+    return _config_export_response(with_secrets=True)
+
+
+@app.post("/v1/config/export/secrets", tags=["config"], response_class=Response)
+def fastapi_config_export_secrets_post(request: ConfigEncryptRequest) -> Response:
+    """Download a full configuration backup encrypted with the submitted password."""
+    return _config_export_response(with_secrets=True, password=request.password.get_secret_value())
+
+
+@app.put("/v1/config/restore", tags=["config"])
+def fastapi_config_restore_put(data: dict[str, Any] = Body(...)) -> dict[str, Any]:
+    """Replace the configuration from a backup, keeping a backup of the current settings."""
+    try:
+        if is_encrypted(data):
+            data = decrypt_config(data, str(data.get("password") or ""))
+        return get_config().restore_settings(data)._asdict()
+    except RecursionError as exc:
+        raise _config_update_error(ValueError("The data is nested too deeply.")) from exc
+    except REJECTED_SETTING_ERRORS as exc:
+        raise _config_update_error(exc) from exc
 
 
 @app.get("/v1/config", tags=["config"], response_model=ConfigEOS)

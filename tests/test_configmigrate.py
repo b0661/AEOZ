@@ -1339,7 +1339,14 @@ class TestApplicationsMigration:
         aeozdash = migrated.server.aeozdash
         assert (aeozdash.host, aeozdash.port) == ("0.0.0.0", 8614)
         assert aeozdash.public_url == "https://eos.example.org/dash"
-        assert set(migrated.model_dump()["server"]) == {"aeoz", "aeozdash"}
+        assert set(migrated.model_dump()["server"]) == {
+            "aeoz",
+            "aeozdash",
+            "trusted_hosts",
+            "frame_ancestors",
+        }
+        assert migrated.server.trusted_hosts is None
+        assert migrated.server.frame_ancestors is None
 
     def test_migration_keeps_aeoz_server_settings_if_set(self):
         """A server setting of the AEOZ applications is not overwritten by the one of EOS."""

@@ -36,6 +36,34 @@ Use endpoint `PUT /v1/config/file` to save the current configuration to the
 Use endpoint `POST /v1/config/reset` to reset the configuration to the values in the
 `EOS configuration file`.
 
+### Back Up and Restore
+
+AEOZdash downloads a shareable configuration from **Admin → Configuration**. Passwords and tokens,
+and sensitive parts of URLs such as `ems.notify_url`, are masked. The file still includes locations,
+addresses, user names and entity IDs, so review it before sharing.
+
+The REST API also provides:
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /v1/config/export` | Download a shareable configuration with secrets masked |
+| `GET /v1/config/export/secrets` | Download a full backup with readable secrets |
+| `POST /v1/config/export/secrets` | Download a full backup encrypted with a password |
+| `PUT /v1/config/restore` | Replace the configuration from a backup file |
+
+Full backups are disabled by default. Set `AEOZ_CONFIG_EXPORT_SECRETS=true` in the AEOZ application
+environment to enable them. The REST API does not authenticate callers, so anyone who can reach the
+AEOZ application can download readable secrets while this setting is enabled. An encrypted export
+does not protect the endpoint: the caller chooses its password.
+
+Restore replaces the whole configuration. Values absent from the file return to their defaults and
+devices absent from it are removed. Values supplied by environment variables remain in effect. A
+masked secret keeps its current value when its destination address is unchanged; otherwise AEOZdash
+reports that it must be entered again. An encrypted backup can be restored by entering its password.
+The current configuration is kept as a backup where possible. If the save mode is `MANUAL`, save the
+restored settings with `PUT /v1/config/file` to keep them after restart. **Merge settings from file**
+remains available for adding only the settings present in a file.
+
 ## Configuration Sources and Priorities
 
 The configuration sources and their priorities are as follows:
@@ -102,6 +130,7 @@ The `EOS` recognizes the following special environment variables (case sensitive
 - `AEOZ_CONFIG_DIR`: The directory to search for an EOS configuration file.
 - `AEOZ_DIR`: The directory used by the AEOZ application for data, which will also be searched for an EOS
              configuration file.
+- `AEOZ_CONFIG_EXPORT_SECRETS`: `true` enables downloadable full backups with readable secrets.
 
 ### EOS Configuration File
 

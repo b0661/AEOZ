@@ -1,0 +1,1 @@
+**Back up and restore the configuration as a file.** AEOZdash downloads a shareable configuration with secrets masked and restores a full configuration from an uploaded file. Full backups with readable secrets are disabled by default and can be encrypted with a password.

@@ -377,6 +377,22 @@ class TestConfigExport:
         )
         return "".join(to_xml(card) for card in cards)
 
+    def test_encrypted_download(self, client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+        password = "a&b=ä c+%20"
+        download = MagicMock()
+        download.return_value.content = b'{"format":"encrypted"}'
+        download.return_value.status_code = 200
+        download.return_value.headers = {"Content-Disposition": "attachment"}
+        monkeypatch.setattr(AeozClient, "config_export", download)
+        path = "/aeozdash/admin/config/export/secrets"
+        assert client.post(path, data={}).status_code == 400
+        download.assert_not_called()
+        response = client.post(path, data={"password": password})
+        assert response.status_code == 200
+        assert response.headers["cache-control"] == "no-store"
+        assert response.content == download.return_value.content
+        download.assert_called_once_with(secrets=True, password=password)
+
     def test_export(self, directory: Path) -> None:
         assert "Exported to" in self.export("2026-07 winter.1")
         exported = directory / "eos_config_2026-07 winter.1.json"

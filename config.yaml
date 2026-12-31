@@ -50,6 +50,12 @@ ingress: true
 ingress_port: 8604
 panel_icon: "mdi:web"
 
+# The AEOZ application stays available during an add-on backup and pauses database writes.
+# The Supervisor copies the files one part after the other; writes during that copy could damage
+# the database in the backup.
+backup_pre: python -m aeoz.server.addonbackup pause
+backup_post: python -m aeoz.server.addonbackup resume
+
 # AEOZ uses several directories under /data - config, cache, output
 backup_exclude:
   # Home Assistant compares these patterns with the end of the path on the host.

@@ -362,6 +362,60 @@ Returns:
 
 ---
 
+## POST /v1/admin/database/pause
+
+<!-- pyml disable line-length -->
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_admin_database_pause_post_v1_admin_database_pause_post), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_admin_database_pause_post_v1_admin_database_pause_post)
+<!-- pyml enable line-length -->
+
+Fastapi Admin Database Pause Post
+
+<!-- pyml disable line-length -->
+```python
+"""
+Pause the writes to the database, so that its files can be copied for a backup.
+
+The AEOZ application goes on planning and answering. It keeps changes in memory and saves them after the end of
+the pause: `POST /v1/admin/database/resume`, or by itself after one hour.
+
+Returns:
+    data (dict): `paused` is true. All running writes have ended.
+"""
+```
+<!-- pyml enable line-length -->
+
+**Responses**:
+
+- **200**: Successful Response
+
+---
+
+## POST /v1/admin/database/resume
+
+<!-- pyml disable line-length -->
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_admin_database_resume_post_v1_admin_database_resume_post), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_admin_database_resume_post_v1_admin_database_resume_post)
+<!-- pyml enable line-length -->
+
+Fastapi Admin Database Resume Post
+
+<!-- pyml disable line-length -->
+```python
+"""
+End the pause of the writes to the database.
+
+Returns:
+    data (dict): `paused` is false. `resumed` is false if there was no pause, e.g. because it
+        ended after one hour. A backup that ran at that time can contain a damaged database.
+"""
+```
+<!-- pyml enable line-length -->
+
+**Responses**:
+
+- **200**: Successful Response
+
+---
+
 ## POST /v1/admin/database/save
 
 <!-- pyml disable line-length -->
@@ -579,6 +633,80 @@ Returns:
 
 ---
 
+## GET /v1/config/export
+
+<!-- pyml disable line-length -->
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_config_export_get_v1_config_export_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_config_export_get_v1_config_export_get)
+<!-- pyml enable line-length -->
+
+Fastapi Config Export Get
+
+<!-- pyml disable line-length -->
+```python
+"""
+Download a shareable configuration with secrets and sensitive URL parts masked.
+"""
+```
+<!-- pyml enable line-length -->
+
+**Responses**:
+
+- **200**: Successful Response
+
+---
+
+## GET /v1/config/export/secrets
+
+<!-- pyml disable line-length -->
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_config_export_secrets_get_v1_config_export_secrets_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_config_export_secrets_get_v1_config_export_secrets_get)
+<!-- pyml enable line-length -->
+
+Fastapi Config Export Secrets Get
+
+<!-- pyml disable line-length -->
+```python
+"""
+Download a full configuration backup when AEOZ_CONFIG_EXPORT_SECRETS is enabled.
+"""
+```
+<!-- pyml enable line-length -->
+
+**Responses**:
+
+- **200**: Successful Response
+
+---
+
+## POST /v1/config/export/secrets
+
+<!-- pyml disable line-length -->
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_config_export_secrets_post_v1_config_export_secrets_post), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_config_export_secrets_post_v1_config_export_secrets_post)
+<!-- pyml enable line-length -->
+
+Fastapi Config Export Secrets Post
+
+<!-- pyml disable line-length -->
+```python
+"""
+Download a full configuration backup encrypted with the submitted password.
+"""
+```
+<!-- pyml enable line-length -->
+
+**Request Body**:
+
+- `application/json`: {
+  "$ref": "#/components/schemas/ConfigEncryptRequest"
+}
+
+**Responses**:
+
+- **200**: Successful Response
+
+- **422**: Validation Error
+
+---
+
 ## PUT /v1/config/file
 
 <!-- pyml disable line-length -->
@@ -657,6 +785,38 @@ Returns:
 **Responses**:
 
 - **200**: Successful Response
+
+---
+
+## PUT /v1/config/restore
+
+<!-- pyml disable line-length -->
+**Links**: [local](http://localhost:8603/docs#/default/fastapi_config_restore_put_v1_config_restore_put), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_config_restore_put_v1_config_restore_put)
+<!-- pyml enable line-length -->
+
+Fastapi Config Restore Put
+
+<!-- pyml disable line-length -->
+```python
+"""
+Replace the configuration from a backup, keeping a backup of the current settings.
+"""
+```
+<!-- pyml enable line-length -->
+
+**Request Body**:
+
+- `application/json`: {
+  "additionalProperties": true,
+  "type": "object",
+  "title": "Data"
+}
+
+**Responses**:
+
+- **200**: Successful Response
+
+- **422**: Validation Error
 
 ---
 

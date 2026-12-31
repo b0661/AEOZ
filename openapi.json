@@ -1998,6 +1998,54 @@
         }
       }
     },
+    "/v1/admin/database/pause": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Fastapi Admin Database Pause Post",
+        "description": "Pause the writes to the database, so that its files can be copied for a backup.\n\nThe AEOZ application goes on planning and answering. It keeps changes in memory and saves them after the end of\nthe pause: `POST /v1/admin/database/resume`, or by itself after one hour.\n\nReturns:\n    data (dict): `paused` is true. All running writes have ended.",
+        "operationId": "fastapi_admin_database_pause_post_v1_admin_database_pause_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Fastapi Admin Database Pause Post V1 Admin Database Pause Post"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/database/resume": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Fastapi Admin Database Resume Post",
+        "description": "End the pause of the writes to the database.\n\nReturns:\n    data (dict): `paused` is false. `resumed` is false if there was no pause, e.g. because it\n        ended after one hour. A backup that ran at that time can contain a damaged database.",
+        "operationId": "fastapi_admin_database_resume_post_v1_admin_database_resume_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Fastapi Admin Database Resume Post V1 Admin Database Resume Post"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/admin/database/save": {
       "post": {
         "tags": [
@@ -2223,6 +2271,115 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ConfigEOS"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/config/export": {
+      "get": {
+        "tags": [
+          "config"
+        ],
+        "summary": "Fastapi Config Export Get",
+        "description": "Download a shareable configuration with secrets and sensitive URL parts masked.",
+        "operationId": "fastapi_config_export_get_v1_config_export_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          }
+        }
+      }
+    },
+    "/v1/config/export/secrets": {
+      "get": {
+        "tags": [
+          "config"
+        ],
+        "summary": "Fastapi Config Export Secrets Get",
+        "description": "Download a full configuration backup when AEOZ_CONFIG_EXPORT_SECRETS is enabled.",
+        "operationId": "fastapi_config_export_secrets_get_v1_config_export_secrets_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "config"
+        ],
+        "summary": "Fastapi Config Export Secrets Post",
+        "description": "Download a full configuration backup encrypted with the submitted password.",
+        "operationId": "fastapi_config_export_secrets_post_v1_config_export_secrets_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfigEncryptRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/config/restore": {
+      "put": {
+        "tags": [
+          "config"
+        ],
+        "summary": "Fastapi Config Restore Put",
+        "description": "Replace the configuration from a backup, keeping a backup of the current settings.",
+        "operationId": "fastapi_config_restore_put_v1_config_restore_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": true,
+                "type": "object",
+                "title": "Data"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Fastapi Config Restore Put V1 Config Restore Put"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -7283,6 +7440,23 @@
         "title": "ConfigEOS",
         "description": "Singleton configuration handler for the EOS application.\n\nConfigEOS extends `SettingsEOS` with support for  default configuration paths and automatic\ninitialization.\n\n`ConfigEOS` ensures that only one instance of the class is created throughout the application,\nallowing consistent access to the EOS configuration settings. This singleton instance loads\nconfiguration data from a predefined set of directories or creates a default configuration if\nnone is found.\n\nInitialization Process:\n  - Upon instantiation, the singleton instance attempts to load a configuration file in this order:\n    1. The directory specified by the `AEOZ_CONFIG_DIR` environment variable\n    2. The directory specified by the `AEOZ_DIR` environment variable.\n    3. A platform specific default directory for EOS.\n    4. The current working directory.\n  - The first available configuration file found in these directories is loaded.\n  - If no configuration file is found, a default configuration file is created in the platform\n    specific default directory, and default settings are loaded into it.\n\nAttributes from the loaded configuration are accessible directly as instance attributes of\n`ConfigEOS`, providing a centralized, shared configuration object for EOS.\n\nSingleton Behavior:\n  - This class uses the `SingletonMixin` to ensure that all requests for `ConfigEOS` return\n    the same instance, which contains the most up-to-date configuration. Modifying the configuration\n    in one part of the application reflects across all references to this class.\n\nRaises:\n    FileNotFoundError: If no configuration file is found, and creating a default configuration fails.\n\nExample:\n    To initialize and access configuration attributes (only one instance is created):\n    .. code-block:: python\n\n        config_eos = ConfigEOS()  # Always returns the same instance\n            print(config_eos.prediction.hours)  # Access a setting from the loaded configuration"
       },
+      "ConfigEncryptRequest": {
+        "properties": {
+          "password": {
+            "type": "string",
+            "minLength": 8,
+            "format": "password",
+            "title": "Password",
+            "writeOnly": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "password"
+        ],
+        "title": "ConfigEncryptRequest",
+        "description": "Password for an encrypted configuration backup."
+      },
       "ConfigReadiness": {
         "properties": {
           "ready": {
@@ -7986,7 +8160,7 @@
         },
         "type": "object",
         "title": "CycleTimeWindowSequence",
-        "description": "Sequence of time windows associated to cycles.\n\nThis model specializes ``ValueTimeWindowSequence`` so that the ``value``\nfield of each ``ValueTimeWindow`` encodes the **cycle index** (0-based\ninteger) the window belongs to.\n\nTypical use: an appliance that must run ``n`` times per day, each run\nconstrained to a distinct time window.  Assign ``value=0`` to windows\nfor the first cycle, ``value=1`` for the second, and so on.  Multiple\nwindows may share the same cycle index (their allowed regions are unioned).\nWindows with ``value=None`` are silently ignored by all cycle-aware methods.\n\nThe indices name the cycles in order. They need not be consecutive: the cycle with the\nlowest index runs first, see ``cycle_indices()``."
+        "description": "Sequence of time windows associated to cycles.\n\nThis model specializes ``ValueTimeWindowSequence`` so that the ``value``\nfield of each ``ValueTimeWindow`` encodes the **cycle index** (0-based\ninteger) the window belongs to.\n\nTypical use: an appliance that must run ``n`` times per day, each run\nconstrained to a distinct time window.  Assign ``value=0`` to windows\nfor the first cycle, ``value=1`` for the second, and so on.  Multiple\nwindows may share the same cycle index (their allowed regions are unioned).\nWindows with ``value=None`` are ignored by all cycle-aware methods.\n\nThe indices name the cycles in order. They need not be consecutive: the cycle with the\nlowest index runs first, see ``cycle_indices()``."
       },
       "CycleTimeWindowSequence-Output": {
         "properties": {
@@ -8001,7 +8175,7 @@
         },
         "type": "object",
         "title": "CycleTimeWindowSequence",
-        "description": "Sequence of time windows associated to cycles.\n\nThis model specializes ``ValueTimeWindowSequence`` so that the ``value``\nfield of each ``ValueTimeWindow`` encodes the **cycle index** (0-based\ninteger) the window belongs to.\n\nTypical use: an appliance that must run ``n`` times per day, each run\nconstrained to a distinct time window.  Assign ``value=0`` to windows\nfor the first cycle, ``value=1`` for the second, and so on.  Multiple\nwindows may share the same cycle index (their allowed regions are unioned).\nWindows with ``value=None`` are silently ignored by all cycle-aware methods.\n\nThe indices name the cycles in order. They need not be consecutive: the cycle with the\nlowest index runs first, see ``cycle_indices()``."
+        "description": "Sequence of time windows associated to cycles.\n\nThis model specializes ``ValueTimeWindowSequence`` so that the ``value``\nfield of each ``ValueTimeWindow`` encodes the **cycle index** (0-based\ninteger) the window belongs to.\n\nTypical use: an appliance that must run ``n`` times per day, each run\nconstrained to a distinct time window.  Assign ``value=0`` to windows\nfor the first cycle, ``value=1`` for the second, and so on.  Multiple\nwindows may share the same cycle index (their allowed regions are unioned).\nWindows with ``value=None`` are ignored by all cycle-aware methods.\n\nThe indices name the cycles in order. They need not be consecutive: the cycle with the\nlowest index runs first, see ``cycle_indices()``."
       },
       "DDBCActuatorStatus": {
         "properties": {
@@ -16846,7 +17020,7 @@
                 "type": "null"
               }
             ],
-            "description": "Per-cycle allowed scheduling time windows. Each window's value field specifies the cycle index (0-based). When null, the appliance may start at any step and num_cycles must be set explicitly.",
+            "description": "Per-cycle allowed scheduling time windows. Each window's value field specifies the cycle index (0-based). Windows without a value are ignored. When null, the appliance may start at any step and num_cycles must be set explicitly.",
             "examples": [
               null,
               {
@@ -17155,7 +17329,7 @@
                 "type": "null"
               }
             ],
-            "description": "Per-cycle allowed scheduling time windows. Each window's value field specifies the cycle index (0-based). When null, the appliance may start at any step and num_cycles must be set explicitly.",
+            "description": "Per-cycle allowed scheduling time windows. Each window's value field specifies the cycle index (0-based). Windows without a value are ignored. When null, the appliance may start at any step and num_cycles must be set explicitly.",
             "examples": [
               null,
               {
@@ -17453,7 +17627,7 @@
               }
             ],
             "title": "Config Entity Ids",
-            "description": "Mapping of EOS config keys to Home Assistant entity IDs.\nThe config key has to be given by a \u2018/\u2019-separated path\ne.g. devices/batteries/battery1/profile_adjustment/nominal_capacity_wh\nDevices are addressed by their device_id. The setting must exist. Settings in W or Wh are converted from the entity's unit, e.g. kW or kWh.",
+            "description": "Mapping of EOS config keys to Home Assistant entity IDs.\nThe config key has to be given by a \u2018/\u2019-separated path\ne.g. devices/batteries/battery1/profile_adjustment/nominal_capacity_wh\nDevices are addressed by their device_id. The setting must exist. On and off require a boolean setting. Settings in W or Wh are converted from the entity's unit, e.g. kW or kWh.",
             "examples": [
               {
                 "devices/batteries/battery1/profile_adjustment/nominal_capacity_wh": "sensor.battery1_capacity"
@@ -17668,7 +17842,7 @@
               }
             ],
             "title": "Config Entity Ids",
-            "description": "Mapping of EOS config keys to Home Assistant entity IDs.\nThe config key has to be given by a \u2018/\u2019-separated path\ne.g. devices/batteries/battery1/profile_adjustment/nominal_capacity_wh\nDevices are addressed by their device_id. The setting must exist. Settings in W or Wh are converted from the entity's unit, e.g. kW or kWh.",
+            "description": "Mapping of EOS config keys to Home Assistant entity IDs.\nThe config key has to be given by a \u2018/\u2019-separated path\ne.g. devices/batteries/battery1/profile_adjustment/nominal_capacity_wh\nDevices are addressed by their device_id. The setting must exist. On and off require a boolean setting. Settings in W or Wh are converted from the entity's unit, e.g. kW or kWh.",
             "examples": [
               {
                 "devices/batteries/battery1/profile_adjustment/nominal_capacity_wh": "sensor.battery1_capacity"
@@ -19414,7 +19588,7 @@
               }
             ],
             "title": "Solution Keys",
-            "description": "Optimization solution keys to publish, e.g. 'costs_amt'. If unset, all keys of the solution are published (except 'date_time').",
+            "description": "Optimization solution keys to publish, e.g. 'costs_amt'. If unset, all keys of the solution are published (except 'date_time'). An empty list publishes none.",
             "examples": [
               [
                 "costs_amt",
@@ -19435,7 +19609,7 @@
               }
             ],
             "title": "Device Ids",
-            "description": "Device (resource) IDs whose instructions are published. If unset, the instructions of all devices are published.",
+            "description": "Device (resource) IDs whose instructions are published. If unset, the instructions of all devices are published. An empty list publishes none.",
             "examples": [
               [
                 "battery1",
@@ -21159,7 +21333,7 @@
           "message"
         ],
         "title": "Ohmrakel42Warning",
-        "description": "A machine readable note that part of the planning was left out or degraded.\n\nCodes: ``thermal_not_planned`` (the heat pumps listed in ``devices`` are not planned; the\nelectrical planning ran without them, ``message`` names the cause);\n``thermal_heat_plan_failed`` (the solver could not compute the heat plan of the heat pumps\nlisted in ``devices`` during the search, the heat plan of the other results was kept,\n``message`` gives how often; or the heat plan violated the allowed values and was replaced\nby the last valid heat plan or by no heat, ``message`` names the device);\n``thermal_protection_violated`` (the planned room temperature of the zone of the heat pump\nlisted in ``devices`` falls below its protection minimum, for example during a long heating\nblock; ``message`` names the zone, the first slot and the lowest temperature);\n``vehicle_target_unreachable`` (the plan charges the vehicle as much as it can but does not\nreach its target, ``message`` gives the state reached and the shortfall);\n``vehicle_deadline_adjusted`` (the deadline of the vehicle has passed or is shorter than a\nslot and is judged at the end of the first slot);\n``battery_soc_missing`` and ``vehicle_soc_missing`` (neither the request nor a fresh\nmeasurement gave the state of charge; the device is planned as 0 %);\n``appliance_not_planned`` and ``appliance_cycles_reduced`` (no run or not all cycles of the\nhome appliance fit its windows, deadline, minimum gap and the horizon);\n``appliance_count_invalid`` (the reported count of completed cycles is invalid);\n``appliance_rule_strict`` (an order that an earlier run may have served is left out);\n``prediction_update_failed`` (a prediction provider failed on update; the plan uses the\npredictions held from earlier updates, ``message`` names the cause)."
+        "description": "A machine readable note that part of the planning was left out or degraded.\n\nCodes: ``thermal_not_planned`` (the heat pumps listed in ``devices`` are not planned; the\nelectrical planning ran without them, ``message`` names the cause);\n``thermal_heat_plan_failed`` (the solver could not compute the heat plan of the heat pumps\nlisted in ``devices`` during the search, the heat plan of the other results was kept,\n``message`` gives how often; or the heat plan violated the allowed values and was replaced\nby the last valid heat plan or by no heat, ``message`` names the device);\n``thermal_protection_violated`` (the planned room temperature of the zone of the heat pump\nlisted in ``devices`` falls below its protection minimum, for example during a long heating\nblock; ``message`` names the zone, the first slot and the lowest temperature);\n``vehicle_target_unreachable`` (the plan charges the vehicle as much as it can but does not\nreach its target, ``message`` gives the state reached and the shortfall);\n``vehicle_deadline_adjusted`` (the deadline of the vehicle has passed or is shorter than a\nslot and is judged at the end of the first slot);\n``battery_soc_missing`` and ``vehicle_soc_missing`` (neither the request nor a fresh\nmeasurement gave the state of charge; the device is planned as 0 %);\n``appliance_not_planned`` and ``appliance_cycles_reduced`` (no run or not all cycles of the\nhome appliance fit its windows, deadline, minimum gap and the horizon, or none of its cycle windows has an index);\n``appliance_count_invalid`` (the reported count of completed cycles is invalid);\n``appliance_rule_strict`` (an order that an earlier run may have served is left out);\n``prediction_update_failed`` (a prediction provider failed on update; the plan uses the\npredictions held from earlier updates, ``message`` names the cause)."
       },
       "OptimizationAlgorithm": {
         "type": "string",

@@ -101,6 +101,13 @@ The AEOZ documentation should describe the project and its own architecture. It 
 
 2. **Branch.** Bring `develop` up to `main`, then cut a topic branch from it: `feat/<topic>` (or `fix/`, ...). The pre-push hook (`scripts/cz_check_branch.py`) only accepts `(feat|fix|chore|docs|refactor|test)/...`, so the port is never pushed as `develop`. The task plan lives in `.scratch/<branch>/plan.md`.
 
+
+### Task plan
+
+Keep `.scratch/<branch>/plan.md` concise and usable as the port's decision record. Include the pinned commit, parent base and issue, affected behavior, file mapping, deviations and their fixes, exclusions and reasons, user decisions, and verification progress. For a branch sync, also keep the parent commit table and per-commit progress log in the plan because they are the source of truth for classification and resuming work.
+
+Link bulky supporting material from the plan instead of copying it into the plan. Examples include full command output, generated mapped patches, and detailed test logs. Keep each decision and its consequence in the plan so a reviewer or a later session can understand the port without reconstructing the discussion. Avoid duplicating rules already stated in this skill. A compact plan still covers every required mapping and decision.
+
 3. **Measure the drift.** List what `main` changed since the base in the files the pull request touches: `git diff --name-status -M30 <base> main -- <paths>` and `git log --oneline <base>..main -- <paths>`. Done when every file of the pull request has a current home: an unchanged path, a renamed path, a split (see [GENETIC layout](#genetic-layout) and [Application layout](#application-layout)), or a documentation assessment. For split dash/config symbols (`components.py`, `configuration.py`), run `uv run --frozen python scripts/audit_port_diff.py symbols <Name>...` before mapping.
 
 4. **Map and deviate.** Write the file mapping table into the task plan, then go through the [deviation checklist](#deviation-checklist) and list every place where the pull request breaks a rule of this repository, with the change that fixes it.

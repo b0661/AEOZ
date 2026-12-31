@@ -1828,6 +1828,24 @@ class ConfigEOS(SingletonMixin, SettingsEOSDefaults):
             super().set_nested_value(path, value)
             try:
                 _refuse_non_finite({section: self.__dict__.get(section)}, {section: previous})
+                if keys_in_path[:2] == ["devices", "heat_sources"] and keys_in_path[3:4] == [
+                    "zone_ids"
+                ]:
+                    source_id = keys_in_path[2]
+                    source = self.devices.heat_sources[source_id]
+                    old_source = (
+                        previous.heat_sources.get(source_id)
+                        if isinstance(previous, DevicesCommonSettings)
+                        else None
+                    )
+                    old_zone_ids = old_source.zone_ids if old_source is not None else []
+                    # Staged sources can already refer to a zone that will be added later.
+                    unknown = set(source.zone_ids).difference(self.thermal.zones, old_zone_ids)
+                    if unknown:
+                        raise ValueError(
+                            f"Heat source {source_id!r} references unknown thermal zones: "
+                            f"{sorted(unknown)}"
+                        )
             except ValueError:
                 self.__dict__[section] = previous
                 raise

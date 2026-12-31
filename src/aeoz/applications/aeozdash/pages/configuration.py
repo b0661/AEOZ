@@ -146,6 +146,7 @@ def Configuration(
             id=CONFIG_SEARCH_ID,  # included in the requests of the page, see HTMX_INCLUDE
             name="search",
             value=search_text,
+            autocomplete="off",
             hx_get=request_url_for(CONFIGURATION_PATH),
             hx_trigger="keyup changed delay:250ms",
             # A search swaps only the cards. The box stays in the page and keeps every key
@@ -155,7 +156,7 @@ def Configuration(
             hx_target=f"#{CONFIG_SECTIONS_ID}",
             hx_swap="outerHTML",
             hx_select=f"#{CONFIG_SECTIONS_ID}",
-            hx_sync="this:replace",
+            hx_sync="body:replace",
             cls="w-full",
         )
     )

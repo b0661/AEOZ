@@ -13,8 +13,9 @@ Latest development documentation can be found at [AEOZ](https://aeoz.readthedocs
 
 ## Bug Reports
 
-Please report flaws or vulnerabilities in the [GitHub Issue Tracker](https://github.com/b0661/AEOZ/issues)
-using the corresponding issue template.
+Please report bugs in the [GitHub Issue Tracker](https://github.com/b0661/AEOZ/issues) using the
+corresponding issue template. Do not report security vulnerabilities in a public issue. See
+[SECURITY.md](SECURITY.md) for private reporting instructions.
 
 ## Ideas & Features
 

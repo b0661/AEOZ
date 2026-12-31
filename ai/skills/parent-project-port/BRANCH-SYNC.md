@@ -15,6 +15,8 @@ Fetch `origin` and `eos` first. The baseline helper reads sync records from disk
 
 Open the AEOZ sync issue after the commit table is agreed and before the first commit (show content first unless approved in the [upfront round](#upfront-round)), so `Refs:` and changelog fragments have its number from the start. List commits to port, application mapping where relevant, and exclusions. Keep it synced whenever a row changes class; the commit table stays the source of truth.
 
+The task plan keeps the commit table and progress log. Put bulky per-commit evidence, such as full mapped patch output and test logs, in linked supporting files. Keep classifications, exclusions, decisions, local commit references, and golden-change status in the table or progress log so a resumed sync can be reconciled without rereading large logs.
+
 ## Commit table
 
 One row per commit in parent order: `#`, parent SHA, title, class, notes.

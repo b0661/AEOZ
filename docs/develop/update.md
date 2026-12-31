@@ -73,6 +73,7 @@ docker run --rm --volumes-from aeoz -v aeoz-data:/new --user root \
 Then replace the container:
 
 ```bash
+# Use main to keep following development builds.
 docker pull b0661/aeoz:latest
 docker stop -t 60 aeoz
 docker rm aeoz

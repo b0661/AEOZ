@@ -58,6 +58,14 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
+      # The image has no git history: a development version takes its date from this file, which
+      # otherwise holds the date of the last release. The file is not part of the version hash.
+      - name: Set the version date to the date of the commit
+        if: github.ref_type != 'tag'
+        run: |
+          TZ=UTC git log -1 --date=format-local:%Y-%m-%dT%H:%M:%SZ --format='VERSION_DATE = "%cd"' \
+            > src/aeoz/core/_version_date.py
+
       - name: Prepare
         run: |
           platform=${{ matrix.platform }}
@@ -70,6 +78,12 @@ jobs:
           images: |
             ${{ env.DOCKERHUB_REPO }}
             ${{ env.GHCR_REPO }}
+          tags: &image-tags |
+            type=ref,event=branch
+            type=ref,event=pr
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=pep440,pattern={{version}},enable=${{ github.ref_type == 'tag' && contains(github.ref_name, 'rc') }}
           labels: |
             org.opencontainers.image.licenses=${{ env.AEOZ_LICENSE }}
           annotations: |
@@ -191,12 +205,7 @@ jobs:
           images: |
             ${{ env.DOCKERHUB_REPO }}
             ${{ env.GHCR_REPO }}
-          tags: |
-            type=ref,event=branch
-            type=ref,event=pr
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=raw,value=latest,enable={{is_default_branch}}
+          tags: *image-tags
           labels: |
             org.opencontainers.image.licenses=${{ env.AEOZ_LICENSE }}
           annotations: |

@@ -382,6 +382,25 @@ class TestApplianceThatDoesNotFit:
             },
         }
 
+    NO_VALUE = {"start_time": "12:00", "duration": "5 hours"}
+
+    @pytest.mark.asyncio
+    async def test_window_without_value_is_only_logged_if_another_has_one(
+        self, config_eos: ConfigEOS, fake_measurement: Any, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        windows = [{**self.NO_VALUE, "value": 0}, self.NO_VALUE]
+        devices = self.devices(cycle_time_windows={"windows": windows})
+        task = await resolve_task(config_eos, devices, SOC_BATTERIES)
+        assert task.warnings == ()
+        assert len(task.space.appliances[1].allowed_starts) == 1
+        message = "1 of 2 cycle windows of home appliance washer have no value"
+        assert {r.levelname for r in caplog.records if message in r.getMessage()} == {"WARNING"}
+
+        devices = self.devices(cycle_time_windows={"windows": [self.NO_VALUE]})
+        task = await resolve_task(config_eos, devices, SOC_BATTERIES)
+        assert [w.code for w in task.warnings] == ["appliance_not_planned"]
+        assert task.warnings[0].message in caplog.text
+
     @pytest.mark.asyncio
     async def test_is_left_out(
         self, config_eos: ConfigEOS, fake_measurement: Any, caplog: pytest.LogCaptureFixture

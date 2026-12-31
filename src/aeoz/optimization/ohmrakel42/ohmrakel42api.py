@@ -79,7 +79,7 @@ class Ohmrakel42Warning(PydanticBaseModel):
     ``battery_soc_missing`` and ``vehicle_soc_missing`` (neither the request nor a fresh
     measurement gave the state of charge; the device is planned as 0 %);
     ``appliance_not_planned`` and ``appliance_cycles_reduced`` (no run or not all cycles of the
-    home appliance fit its windows, deadline, minimum gap and the horizon);
+    home appliance fit its windows, deadline, minimum gap and the horizon, or none of its cycle windows has an index);
     ``appliance_count_invalid`` (the reported count of completed cycles is invalid);
     ``appliance_rule_strict`` (an order that an earlier run may have served is left out);
     ``prediction_update_failed`` (a prediction provider failed on update; the plan uses the

@@ -17,7 +17,7 @@ from aeoz.prediction.pvakkuadapt import (
     PVForecastAdaptiveAkkudoktorCommonSettings,
 )
 from aeoz.prediction.pvakkuadaptstore import PVLearningStore
-from aeoz.utils.datetimeutil import to_datetime
+from aeoz.utils.datetimeutil import DateTime, to_datetime
 
 
 def sample(key, time, value):
@@ -168,6 +168,65 @@ async def test_cold_provider_generates_standard_power_and_status(provider):
     assert np.isfinite(future.to_numpy()).all()
     for row in provider.store().latest(provider.store().milliseconds(issue)):
         assert row["plant_adaptive_w"] == pytest.approx(row["plant_calibrated_w"])
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("interval", [900, 3600])
+async def test_current_slot_backfill_preserves_forecasts_and_is_not_learned(
+    provider: PVForecastAdaptiveAkkudoktor, interval: int
+) -> None:
+    """Elapsed quarters are backfilled without replacing existing values or learning them."""
+    import asyncio
+
+    from test_pvforecastakkudoktorlocal import synthetic_openmeteo
+
+    issue = pd.Timestamp("2025-06-15T12:49:00+02:00")
+    original = to_datetime
+    provider.config.optimization.genetic.interval_sec = interval
+    earlier = original("2025-06-15T12:15:00+02:00")
+    start = original("2025-06-15T12:00:00+02:00")
+    await provider.update_value(earlier, {"pvforecast_ac_power": 123.0})
+    read = provider.key_to_value
+    writers: list[asyncio.Task[None]] = []
+
+    async def read_with_writer(key: str, when: DateTime) -> Any:
+        value = await read(key, when)
+        if when == start and key == "pvforecast_dc_power":
+            writers.append(
+                asyncio.create_task(provider.update_value(start, "pvforecast_ac_power", 456.0))
+            )
+            await asyncio.sleep(0)
+        return value
+
+    def clock(*args: Any, **kwargs: Any) -> Any:
+        return (
+            original(issue.to_pydatetime())
+            if not args and kwargs.get("in_timezone")
+            else original(*args, **kwargs)
+        )
+
+    with (
+        patch("aeoz.prediction.pvakkuadapt.to_datetime", side_effect=clock),
+        patch.object(type(provider), "_request_local_forecast", return_value=synthetic_openmeteo()),
+        patch.object(PVLearningStore, "remember_long", autospec=True) as remember_long,
+        patch.object(type(provider), "key_to_value", side_effect=read_with_writer),
+    ):
+        await provider._update_data()
+    await asyncio.gather(*writers)
+    if interval == 3600:
+        assert writers and await provider.key_to_value("pvforecast_ac_power", start) == 456.0
+        assert await provider.key_to_value("pvforecast_ac_power", earlier) == 123.0
+        assert await provider.key_to_value("pvforecast_dc_power", earlier) is not None
+        assert await provider.key_to_value("pvforecast_ac_power", start.add(minutes=30)) is not None
+    assert await provider.key_to_value("pvforecast_ac_power", start.add(minutes=45)) is not None
+    with provider.store().connection() as db:
+        targets = [row[0] for row in db.execute("SELECT target_ms FROM forecasts")]
+    cutoff = provider.store().milliseconds(issue.floor("15min"))
+    assert targets and min(targets) >= cutoff
+    long_snapshots = remember_long.call_args.args[3]
+    assert long_snapshots and all(
+        timestamp >= issue.floor("15min") for timestamp, _ in long_snapshots
+    )
 
 
 @pytest.mark.parametrize(

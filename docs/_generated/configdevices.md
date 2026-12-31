@@ -841,7 +841,7 @@ optimiser within per-cycle allowed time windows.
 | Name | Type | Read-Only | Default | Description |
 | ---- | ---- | --------- | ------- | ----------- |
 | consumption_wh | `Optional[int]` | `rw` | `3000` | Energy consumption per run cycle [Wh]. |
-| cycle_time_windows | `Optional[aeoz.config.configabc.CycleTimeWindowSequence]` | `rw` | `None` | Per-cycle allowed scheduling time windows. Each window's value field specifies the cycle index (0-based). When null, the appliance may start at any step and num_cycles must be set explicitly. |
+| cycle_time_windows | `Optional[aeoz.config.configabc.CycleTimeWindowSequence]` | `rw` | `None` | Per-cycle allowed scheduling time windows. Each window's value field specifies the cycle index (0-based). Windows without a value are ignored. When null, the appliance may start at any step and num_cycles must be set explicitly. |
 | cycles_completed_measurement_key | `Optional[str]` | `rw` | `None` | Measurement store key holding the number of cycles already completed in the current planning day. Read at the start of a planning. Defaults to '{device_id}.cycles_completed' when null. |
 | deadline_datetime | `Optional[pydantic_extra_types.pendulum_dt.DateTime]` | `rw` | `None` | Absolute deadline: the complete run must have *finished* at or before this moment (e.g. end of the day, or 03:00 tonight). A date time without timezone is read as local time of the configured location ('general.timezone'). See 'deadline_policy' for what happens when no start can meet it. |
 | deadline_policy | `<enum 'ConsumerDeadlinePolicy'>` | `rw` | `BEST_EFFORT` | What to do when 'deadline_datetime' cannot be met: BEST_EFFORT runs as early as possible instead (warning logged), STRICT keeps the deadline (GENETIC leaves an appliance that cannot meet it out of the run, error logged; OHMRAKEL42 plans the runs that fit, or none, with a warning). |
@@ -971,7 +971,7 @@ device protocol or learned-model defaults are inferred by this model.
 | ---- | ---- | --------- | ------- | ----------- |
 | comfort_penalty_eur_per_kh | `float` | `rw` | `100.0` | Price of one Kelvin hour of room temperature below the comfort minimum or above the comfort maximum [EUR/Kh]. High enough that the band behaves as a hard one. With several sources the highest value applies. |
 | device_id | `str` | `rw` | `required` | ID of device |
-| electric_power_measurement_key | `str | None` | `rw` | `None` | Optional source electrical power measurement key, in watts. |
+| electric_power_measurement_key | `str | None` | `rw` | `None` | Optional source electrical power measurement key, in W or the unit of its measurement channel. |
 | enabled | `bool` | `rw` | `False` | None |
 | heat_pump | `aeoz.devices.settings.heatsourcesettings.HeatPumpConfiguration | None` | `rw` | `None` | None |
 | idle_power_tolerance_w | `float` | `rw` | `0` | Explicit negative idle-noise tolerance; raw observations are preserved. |

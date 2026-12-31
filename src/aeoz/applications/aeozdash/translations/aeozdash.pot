@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2026-12-31 07:10+0000\n"
-"PO-Revision-Date: 2026-12-31 07:10+0000\n"
+"POT-Creation-Date: 2026-12-31 12:49+0000\n"
+"PO-Revision-Date: 2026-12-31 12:49+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
@@ -1184,6 +1184,44 @@ msgid ""
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/admin.py
+msgid "The configuration file must contain a JSON object"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "Can not restore configuration on the AEOZ application"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+#, python-brace-format
+msgid "Can not restore configuration: {error}"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "Secrets to enter again"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "Unknown settings left out"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "Settings not usable on this system"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+#, python-brace-format
+msgid "Previous configuration backup: {backup_id}"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "Save the restored configuration to keep it after restart."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "Configuration restored"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
 msgid "Can not remove old data records from database on the AEOZ application"
 msgstr ""
 
@@ -1251,7 +1289,7 @@ msgid "Export actual configuration to '{name}' on '{host}'."
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/admin.py
-msgid "Import from file"
+msgid "Merge settings from file"
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/admin.py
@@ -1260,7 +1298,53 @@ msgstr ""
 
 #: aeoz/applications/aeozdash/pages/admin.py
 #, python-brace-format
-msgid "Import configuration from config file on '{host}'."
+msgid "Merge settings from a config file on '{host}'. Settings that are not in the file stay as they are."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "Download shareable configuration"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "Download full backup"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "Backup password"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "Download encrypted backup"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid ""
+"The shareable file masks secrets and sensitive URL parts. Full backups are available only when "
+"enabled in the AEOZ application environment."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "Select configuration file"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "Password, if encrypted"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "Restore from upload"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid ""
+"Replace the whole configuration by the uploaded file? Settings and devices not in the file will "
+"be removed."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid ""
+"Replace the configuration from a shareable file, full backup or AEOZ configuration file. Check "
+"the restore report for secrets to enter again."
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/admin.py
@@ -1278,6 +1362,10 @@ msgstr ""
 #: aeoz/applications/aeozdash/pages/admin.py aeoz/applications/aeozdash/pages/configuration.py
 #, python-brace-format
 msgid "Can not retrieve configuration from {url}"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "Backup password is too short"
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/adminaeozdashconfig.py

@@ -10,7 +10,7 @@ every tag from `aeoz.applications.aeozdash.components.html`, never from `fasthtm
 (ADR 0025, checked by the architecture rule `aeozdash-html-import`). That module's docstring lists
 its own tags (`Select`, `HiddenInput`, `ButtonLink`) and why each one differs from MonsterUI's.
 
-The facts below are checked against MonsterUI 1.0.48 (pinned in `pyproject.toml`). Where the docs and the
+The facts below are checked against MonsterUI 1.0.53 (pinned in `pyproject.toml`). Where the docs and the
 installed source disagree, the source wins: read it with
 `python -c "import inspect, monsterui.franken as m; print(inspect.getsource(m.Button))"`.
 

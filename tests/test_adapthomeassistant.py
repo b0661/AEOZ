@@ -13,6 +13,7 @@ from aeoz.adapter.homeassistant import (
     convert_to_expected_unit,
 )
 from aeoz.adapter.mqtt import MQTTAdapter
+from aeoz.config.config import ConfigEOS
 from aeoz.config.configsecrets import SETTING_NAME
 from aeoz.core.emsettings import EnergyManagementStage
 
@@ -741,6 +742,19 @@ class TestHomeAssistantConfigEntityIds:
         config.adapter.homeassistant.config_entity_ids = entity_ids
         adapter = _ConfigEntityHarness(config, states, unit)
         await HomeAssistantAdapter._update_data(cast(HomeAssistantAdapter, adapter))
+
+    @pytest.mark.asyncio
+    async def test_boolean_state_requires_boolean_setting(self, config: ConfigEOS) -> None:
+        numeric = "devices/batteries/battery1/profile_adjustment/nominal_capacity_wh"
+        flag = "pvforecast/planes/0/optimalangles"
+        config.set_nested_value(flag, None)
+        await self._sync(
+            config,
+            {numeric: "switch.bad", flag: "switch.ok"},
+            {"switch.bad": "on", "switch.ok": "on"},
+        )
+        assert config.get_nested_value(numeric) == 8000
+        assert config.get_nested_value(flag) is True
 
     @pytest.mark.asyncio
     async def test_sets_value_by_device_id(self, config) -> None:

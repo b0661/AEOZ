@@ -179,6 +179,11 @@ JOBS_SHUTDOWN_SECONDS = 10  # Background jobs
 SAVE_TIMEOUT_SECONDS = 5  # Save of the measurements, then again of the predictions
 
 
+def _database_configured() -> bool:
+    """Return whether the AEOZ application has a database that a backup could damage."""
+    return get_config().database.provider not in (None, "NoDB")
+
+
 async def save_eos_state() -> None:
     """Attempt to save the AEOZ application state before shutdown or restart.
 
@@ -186,6 +191,11 @@ async def save_eos_state() -> None:
     takes too long is logged and does not prevent the others. The measurements come before the
     predictions: the AEOZ application cannot get them again.
     """
+    if get_database().resume_writes() and _database_configured():
+        logger.warning(
+            "The AEOZ application stopped during a backup and is saving its data now. The database in the backup can be "
+            "damaged: create a new backup."
+        )
     try:
         autosave_config()
     except Exception:
@@ -259,8 +269,10 @@ async def save_predictions() -> None:
     An update locks the predictions until all providers have downloaded their data. That can take
     minutes, and this function waits for it.
     """
-    await get_prediction().save()
-    await flush_eos_database()
+    try:
+        await get_prediction().save()
+    finally:  # If a provider fails, the others are saved.
+        await flush_eos_database()
 
 
 async def compact_eos_database() -> None:
@@ -715,6 +727,56 @@ async def fastapi_admin_database_stats_get() -> dict:
     return data
 
 
+@app.post("/v1/admin/database/pause", tags=["admin"])
+async def fastapi_admin_database_pause_post() -> dict:
+    """Pause the writes to the database, so that its files can be copied for a backup.
+
+    The AEOZ application goes on planning and answering. It keeps changes in memory and saves them after the end of
+    the pause: `POST /v1/admin/database/resume`, or by itself after one hour.
+
+    Returns:
+        data (dict): `paused` is true. All running writes have ended.
+    """
+    try:
+        await get_database().pause_writes()
+    except TimeoutError as e:
+        raise EOSProblem(status=503, title="Error on database pause", detail=str(e), cause=e) from e
+    return {"paused": True}
+
+
+@app.post("/v1/admin/database/resume", tags=["admin"])
+async def fastapi_admin_database_resume_post() -> dict:
+    """End the pause of the writes to the database.
+
+    Returns:
+        data (dict): `paused` is false. `resumed` is false if there was no pause, e.g. because it
+            ended after one hour. A backup that ran at that time can contain a damaged database.
+    """
+    resumed = get_database().resume_writes()
+    if not resumed and _database_configured():
+        # The Supervisor drops the output of the command that calls this: only the log shows it.
+        logger.warning(
+            "The end of a backup was reported, but the database writes were not paused, e.g. because "
+            "The AEOZ application started during the backup. The database in the backup can be damaged: create a new "
+            "backup."
+        )
+    return {"paused": False, "resumed": resumed}
+
+
+def raise_if_database_paused() -> None:
+    """Refuse a request to write to the database during a backup.
+
+    Raises:
+        EOSProblem: If writes are paused.
+    """
+    if get_database().writes_paused:
+        raise EOSProblem(
+            status=409,
+            title="Database writes are paused",
+            detail="A backup is running. The AEOZ application saves pending changes after it.",
+        )
+
+
 @app.post("/v1/admin/database/save", tags=["admin"])
 async def fastapi_admin_database_save_post() -> dict:
     """Save in memory data to database.
@@ -722,6 +784,7 @@ async def fastapi_admin_database_save_post() -> dict:
     Returns:
         data (dict): The database stats after saving the records.
     """
+    raise_if_database_paused()
     data = {}
     try:
         if not await get_measurement().save():
@@ -742,6 +805,7 @@ async def fastapi_admin_database_vacuum_post() -> dict:
     Returns:
         data (dict): The database stats after removal of old records.
     """
+    raise_if_database_paused()
     data = {}
     try:
         await get_measurement().db_vacuum()

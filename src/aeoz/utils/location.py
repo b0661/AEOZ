@@ -1,10 +1,7 @@
 """Geographic coordinates shared by the AEOZ application and the AEOZdash setup wizard."""
 
 import math
-from typing import Any
-
-# FastAPI answers with this type; Pydantic needs the TypedDict of typing_extensions before 3.12.
-from typing_extensions import TypedDict
+from typing import Any, TypedDict
 
 
 class LocationCoordinates(TypedDict):

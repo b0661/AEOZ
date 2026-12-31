@@ -5,9 +5,7 @@ electricity pricing, and system component parameters. The parameter preparation
 (``genetic0prepare``) assembles a request from configuration, predictions and measurements.
 """
 
-from typing import Any, Optional, Union
-
-from typing_extensions import Self
+from typing import Any, Optional, Self, Union
 
 from aeoz.config.configabc import TimeWindow, TimeWindowSequence
 from aeoz.core.pydantic import (

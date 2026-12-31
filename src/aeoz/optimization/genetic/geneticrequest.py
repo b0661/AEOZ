@@ -9,9 +9,7 @@ the request it optimized. Each device model derives the frozen dataclass of the 
 import dataclasses
 import math
 from datetime import datetime
-from typing import Annotated, Any, Optional, Union
-
-from typing_extensions import Self
+from typing import Annotated, Any, Optional, Self, Union
 
 from aeoz.config.configabc import (
     CycleTimeWindowSequence,

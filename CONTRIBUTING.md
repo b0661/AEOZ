@@ -75,8 +75,8 @@ Commits that only reformat code are listed in `.git-blame-ignore-revs`. To skip 
 
 ### Static typing
 
-Use `uv` on your `PATH` and the Python version pinned in `.python-version` (also used by the
-pre-commit CI job). The supported typing entry points are:
+Use `uv` on your `PATH` and Python 3.13, which `.python-version` requests. The pre-commit CI job
+pins an exact patch version of it. The supported typing entry points are:
 
 ```bash
 make mypy

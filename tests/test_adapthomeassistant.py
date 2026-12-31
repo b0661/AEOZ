@@ -111,9 +111,9 @@ class TestHomeAssistantAddon:
 
     @pytest.mark.docker
     def test_docker_build_context_valid(self):
-        """Runs a Docker build using the root of the repo as Home Assistant supervisor would.
+        """Validate the build context and Python runtime in the resulting image.
 
-        Fails if the build context is invalid or Dockerfile has syntax errors.
+        This takes longer than one second because it builds and runs a real Docker image.
         """
         # Check if Docker is available
         try:

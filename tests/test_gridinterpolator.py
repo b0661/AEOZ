@@ -1,5 +1,6 @@
 """Tests for the SciPy-free evaluation of the self-consumption probability tables."""
 
+import hashlib
 import io
 import os
 import pickle
@@ -67,15 +68,23 @@ def _points(grid, n=20000, seed=0):
 
 
 @pytest.mark.parametrize("table", TABLES, ids=lambda path: path.name)
-def test_loaded_table_matches_scipy(table: Path):
-    with table.open("rb") as file:
-        scipy_interpolator = pickle.load(file)  # noqa: S301 - shipped data file
+def test_loaded_table_matches_scipy(table: Path) -> None:
     interpolator = load_grid_interpolator(table)
-
-    for ours, theirs in zip(interpolator.grid, scipy_interpolator.grid):
-        np.testing.assert_array_equal(ours, theirs)
-    np.testing.assert_array_equal(interpolator.values, scipy_interpolator.values)
-    assert interpolator.fill_value == scipy_interpolator.fill_value
+    table_bytes = b"".join(
+        np.asarray(array, dtype="<f8").tobytes()
+        for array in (*interpolator.grid, interpolator.values)
+    )
+    assert hashlib.sha256(table_bytes).hexdigest() == (
+        "1abd5072ab46537f52a609b787c08251dad752fde47d8e791f5b8309311757c0"
+    )
+    assert interpolator.fill_value == 0
+    scipy_interpolator = RegularGridInterpolator(
+        interpolator.grid,
+        interpolator.values,
+        method="linear",
+        bounds_error=False,
+        fill_value=interpolator.fill_value,
+    )
 
     points = _points(interpolator.grid)
     ours = interpolator(points)

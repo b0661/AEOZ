@@ -251,3 +251,11 @@ The CI does not create the GitHub Release. Publish it on GitHub for the tag `vX.
 | **5. Open development version PR** | CI | Open PR to set development marker |
 | **6. Review & merge development version PR** | Maintainer | Merge `.dev` version into `main` |
 | **7. Publish GitHub Release** | Maintainer | Publish release for the tag & notify users |
+
+## Docker image tags
+
+Check the exact version on Docker Hub and GHCR. Only the highest stable Git tag
+updates `latest`. The highest stable patch in each series also updates `X.Y`.
+Rebuilding a release runs its original workflow. After rebuilding a release that
+predates these checks, verify the aliases and rebuild the newest affected release
+if necessary.

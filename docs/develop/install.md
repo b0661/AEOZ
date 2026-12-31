@@ -207,7 +207,7 @@ This method is recommended for easy deployment and containerized environments.
 ### 1) Pull the Docker Image (M3)
 
 ```bash
-docker pull b0661/aeoz:latest
+docker pull b0661/aeoz:0.4.1
 ```
 
 `latest` follows stable releases. Use `main` for development builds. Until the first stable release
@@ -240,7 +240,7 @@ docker run -d \
   --ulimit nproc=65535:65535 \
   --ulimit nofile=65535:65535 \
   --security-opt seccomp=unconfined \
-  b0661/aeoz:latest
+  b0661/aeoz:0.4.1
 ```
 
 `-v aeoz-data:/data` keeps the configuration and the measurements in the named volume `aeoz-data`.
@@ -458,7 +458,7 @@ docker rm -f aeoz
 ### Update to latest version
 
 ```bash
-docker pull b0661/aeoz:latest
+docker pull b0661/aeoz:0.4.1
 docker stop -t 60 aeoz
 docker rm aeoz
 # Then run the container again with the run command, with the same volume

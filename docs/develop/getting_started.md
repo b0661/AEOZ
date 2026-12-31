@@ -65,8 +65,8 @@ For a complete reference of all available configuration options, see the
 Use `0.4.1` for a new installation until the next stable release updates `latest`.
 
 ```bash
-# Pull the latest docker image
-docker pull b0661/aeoz:latest
+# Pull the stable Docker image
+docker pull b0661/aeoz:0.4.1
 
 # Run the application
 docker run -d \
@@ -86,7 +86,7 @@ docker run -d \
   --ulimit nproc=65535:65535 \
   --ulimit nofile=65535:65535 \
   --security-opt seccomp=unconfined \
-  b0661/aeoz:latest
+  b0661/aeoz:0.4.1
 
 # Access the dashboard
 open http://localhost:8604

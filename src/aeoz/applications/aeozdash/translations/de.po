@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2027-01-01 20:01+0000\n"
-"PO-Revision-Date: 2027-01-01 20:01+0000\n"
+"POT-Creation-Date: 2027-01-01 20:46+0000\n"
+"PO-Revision-Date: 2027-01-01 20:46+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
 "Language-Team: de <LL@li.org>\n"
@@ -1303,10 +1303,6 @@ msgid "Clear all"
 msgstr "Alles leeren"
 
 #: aeoz/applications/aeozdash/pages/admin.py
-msgid "cache files on the AEOZ application"
-msgstr "Cache-Dateien der AEOZ-Anwendung"
-
-#: aeoz/applications/aeozdash/pages/admin.py
 msgid "Clear all cache files on the AEOZ application."
 msgstr "Alle Cache-Dateien der AEOZ-Anwendung löschen."
 
@@ -1328,11 +1324,6 @@ msgstr "In Datei speichern"
 
 #: aeoz/applications/aeozdash/pages/admin.py
 #, python-brace-format
-msgid "'{path}' on the AEOZ application"
-msgstr "'{path}' der AEOZ-Anwendung"
-
-#: aeoz/applications/aeozdash/pages/admin.py
-#, python-brace-format
 msgid "Save actual configuration to '{path}' on the AEOZ application."
 msgstr "Aktuelle Konfiguration in '{path}' der AEOZ-Anwendung speichern."
 
@@ -1341,12 +1332,12 @@ msgid "Revert to backup"
 msgstr "Sicherung wiederherstellen"
 
 #: aeoz/applications/aeozdash/pages/admin.py
-msgid "Select backup"
-msgstr "Sicherung auswählen"
-
-#: aeoz/applications/aeozdash/pages/admin.py
 msgid "Revert configuration to a backup on the AEOZ application."
 msgstr "Konfiguration der AEOZ-Anwendung auf eine Sicherung zurücksetzen."
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "Select backup"
+msgstr "Sicherung auswählen"
 
 #: aeoz/applications/aeozdash/pages/admin.py
 msgid "Export to file"
@@ -1362,15 +1353,15 @@ msgid "Merge settings from file"
 msgstr "Einstellungen aus Datei übernehmen"
 
 #: aeoz/applications/aeozdash/pages/admin.py
-msgid "Select file"
-msgstr "Datei auswählen"
-
-#: aeoz/applications/aeozdash/pages/admin.py
 #, python-brace-format
 msgid "Merge settings from a config file on '{host}'. Settings that are not in the file stay as they are."
 msgstr ""
 "Einstellungen aus einer Konfigurationsdatei auf '{host}' übernehmen. Einstellungen, die nicht in "
 "der Datei stehen, bleiben unverändert."
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "Select file"
+msgstr "Datei auswählen"
 
 #: aeoz/applications/aeozdash/pages/admin.py
 msgid "Download shareable configuration"
@@ -1428,10 +1419,6 @@ msgstr ""
 #: aeoz/applications/aeozdash/pages/admin.py
 msgid "Vacuum"
 msgstr "Datenbank bereinigen"
-
-#: aeoz/applications/aeozdash/pages/admin.py
-msgid "Remove old data records from database on the AEOZ application"
-msgstr "Alte Datensätze aus der Datenbank der AEOZ-Anwendung entfernen"
 
 #: aeoz/applications/aeozdash/pages/admin.py
 msgid "Remove old data records from database on the AEOZ application."

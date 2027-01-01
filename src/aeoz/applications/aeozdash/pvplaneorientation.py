@@ -177,11 +177,15 @@ def _roof_face(surface: Any) -> tuple[float, float, float, float] | None:
     coordinates: list[tuple[float, float, float]] = []
     for element in surface.iter():
         if element.tag.rsplit("}", 1)[-1] == "posList" and element.text:
-            values = [float(value) for value in element.text.split()]
-            dimension = int(element.attrib.get("srsDimension", "3"))
-            if dimension == 3:
+            try:
+                values = [float(value) for value in element.text.split()]
+                dimension = int(element.attrib.get("srsDimension", "3"))
+            except (TypeError, ValueError):
+                continue
+            if dimension == 3 and len(values) >= 9 and len(values) % 3 == 0:
                 coordinates = list(zip(values[0::3], values[1::3], values[2::3]))
-                break
+                if len(coordinates) >= 3:
+                    break
     if len(coordinates) < 3:
         return None
     first = coordinates[0]

@@ -199,8 +199,10 @@ class TestHeaders:
         assert head_html.lower().count("</script") == len(scripts)
 
     def test_reopening_location_map_resets_pin_to_new_result(self):
-        """A different search result must replace both the map center and the pin."""
-        assert "if (hasCoordinates) setPoint(initial);" in str(theme.AEOZDASH_SCRIPT)
+        """Reopening a map must replace its pin with the coordinates shown in its center."""
+        assert "state.map.setView(initial, zoom);\n          setPoint(initial);" in str(
+            theme.AEOZDASH_SCRIPT
+        )
 
     def test_phone_reading_uses_absolute_heading_and_cancels_stale_sessions(self):
         """Only the current plane's completed absolute sensor reading can update fields."""

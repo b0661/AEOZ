@@ -1,6 +1,8 @@
 """Tests for the AEOZdash setup wizard."""
 
+import gzip
 import json
+from io import BytesIO
 from typing import Any
 from unittest.mock import MagicMock
 
@@ -10,6 +12,7 @@ import yaml
 from bs4 import BeautifulSoup
 from defusedxml import ElementTree as ET  # type: ignore[import-untyped]
 from fasthtml.common import to_xml
+from urllib3.response import HTTPResponse
 
 from aeoz.applications.aeozdash import pvplaneorientation
 from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
@@ -482,6 +485,8 @@ class TestWizardPage:
         assert query is not None
         assert page.select_one("#wizard-location-map-canvas") is not None
         assert page.select_one("[data-location-map-open]") is not None
+        assert "Search terms are sent to Open-Meteo only when you submit the form." in html
+        assert "The visible map area is requested from the configured tile source" in html
         assert "wizard/location/map/tiles/{z}/{x}/{y}" in str(
             page.select_one("#wizard-location-map-canvas")
         )
@@ -897,6 +902,7 @@ class TestPeakpowerHelper:
         assert 'id="wizard-peakpower-set"' in html
         assert "1: West" in html
         assert "2: East" in html
+        assert "Starting a roof lookup sends these coordinates" in html
 
     def test_roof_lookup_fields_keep_zero_coordinates(self, eos, config):
         config["pvforecast"]["provider"] = "PVForecastAkkudoktor"
@@ -910,6 +916,11 @@ class TestPeakpowerHelper:
         longitude = BeautifulSoup(html, "html.parser").select_one("#wizard-pv-longitude")
         assert latitude is not None and latitude["value"] == "0"
         assert longitude is not None and longitude["value"] == "0"
+        lookup_buttons = BeautifulSoup(html, "html.parser").select("button[hx-sync]")
+        assert len(lookup_buttons) == 2
+        assert all(
+            button["hx-sync"] == "#wizard-pv-roof-results:replace" for button in lookup_buttons
+        )
 
     def test_asks_for_a_plane_first(self, eos, config):
         config["pvforecast"]["provider"] = "PVForecastAkkudoktor"
@@ -1092,3 +1103,115 @@ class TestPvPlaneOrientationLookup:
 
         assert face is not None
         assert face[2:] == (270.0, 45.0)
+
+    def test_bavaria_roof_face_skips_collinear_leading_vertices(self):
+        surface = ET.fromstring(
+            "<RoofSurface><posList srsDimension='3'>"
+            "0 0 0 1 0 1 2 0 2 2 1 2 0 1 0"
+            "</posList></RoofSurface>"
+        )
+
+        face = pvplaneorientation._roof_face(surface)
+
+        assert face is not None
+        assert face[3] == pytest.approx(45.0)
+
+    def test_bavaria_lookup_accepts_eastern_bavaria_longitudes(self, monkeypatch):
+        monkeypatch.setattr(pvplaneorientation, "_utm32", lambda lat, lon: (700_000, 5_301_000))
+        urls: list[str] = []
+
+        def get(url: str, **kwargs):
+            urls.append(url)
+            response = MagicMock()
+            response.raw = BytesIO(b"<CityModel />")
+            return response
+
+        monkeypatch.setattr(pvplaneorientation.requests, "get", get)
+
+        with pytest.raises(pvplaneorientation.RoofLookupError, match="No nearby"):
+            pvplaneorientation.search_bavaria_roofs(48.5, 13.2)
+
+        assert len(urls) == 2
+
+    def test_bavaria_lookup_checks_adjacent_tile_near_tile_edge(self, monkeypatch):
+        monkeypatch.setattr(pvplaneorientation, "_utm32", lambda lat, lon: (700_001, 5_301_000))
+        roof = (
+            "<CityModel><cityObjectMember><Building><boundedBy><RoofSurface>"
+            "<posList srsDimension='3'>"
+            "699940 5300990 10 699960 5300990 10 699960 5301010 20 699940 5301010 20"
+            "</posList></RoofSurface></boundedBy></Building></cityObjectMember></CityModel>"
+        ).encode()
+        urls: list[str] = []
+
+        def get(url: str, **kwargs):
+            urls.append(url)
+            response = MagicMock()
+            response.raw = BytesIO(roof if "/698_" in url else b"<CityModel />")
+            return response
+
+        monkeypatch.setattr(pvplaneorientation.requests, "get", get)
+
+        roofs = pvplaneorientation.search_bavaria_roofs(48.5, 11.5)
+
+        assert len(urls) == 2
+        assert any("/698_" in url for url in urls)
+        assert roofs and roofs[0]["source"] == "Bavaria LoD2"
+
+    def test_bavaria_lookup_keeps_current_tile_when_neighbor_is_missing(self, monkeypatch):
+        monkeypatch.setattr(pvplaneorientation, "_utm32", lambda lat, lon: (700_001, 5_301_000))
+        roof = (
+            "<CityModel><cityObjectMember><Building><boundedBy><RoofSurface>"
+            "<posList srsDimension='3'>"
+            "699990 5300990 10 700010 5300990 10 700010 5301010 20 699990 5301010 20"
+            "</posList></RoofSurface></boundedBy></Building></cityObjectMember></CityModel>"
+        ).encode()
+        urls: list[str] = []
+
+        def get(url: str, **kwargs):
+            urls.append(url)
+            response = MagicMock()
+            if "/698_" in url:
+                response.raise_for_status.side_effect = requests.HTTPError("tile not found")
+            else:
+                response.raw = BytesIO(roof)
+            return response
+
+        monkeypatch.setattr(pvplaneorientation.requests, "get", get)
+
+        roofs = pvplaneorientation.search_bavaria_roofs(48.5, 11.5)
+
+        assert len(urls) == 2
+        assert roofs and roofs[0]["source"] == "Bavaria LoD2"
+
+    def test_bavaria_lookup_decodes_gzip_tiles(self, monkeypatch):
+        monkeypatch.setattr(pvplaneorientation, "_utm32", lambda lat, lon: (701_000, 5_301_000))
+        roof = (
+            "<CityModel><cityObjectMember><Building><boundedBy><RoofSurface>"
+            "<posList srsDimension='3'>"
+            "700990 5300990 10 701010 5300990 10 701010 5301010 20 700990 5301010 20"
+            "</posList></RoofSurface></boundedBy></Building></cityObjectMember></CityModel>"
+        ).encode()
+        response = MagicMock()
+        response.raw = HTTPResponse(
+            body=BytesIO(gzip.compress(roof)),
+            headers={"Content-Encoding": "gzip"},
+            preload_content=False,
+        )
+        monkeypatch.setattr(pvplaneorientation.requests, "get", lambda *args, **kwargs: response)
+
+        roofs = pvplaneorientation.search_bavaria_roofs(48.5, 11.5)
+
+        assert roofs and roofs[0]["source"] == "Bavaria LoD2"
+
+    def test_roof_lookup_limits_concurrent_external_requests(self, monkeypatch):
+        assert pvplaneorientation._ROOF_LOOKUP_SLOTS.acquire(blocking=False)
+        assert pvplaneorientation._ROOF_LOOKUP_SLOTS.acquire(blocking=False)
+        post = MagicMock()
+        monkeypatch.setattr(pvplaneorientation.requests, "post", post)
+        try:
+            with pytest.raises(pvplaneorientation.RoofLookupError, match="already running"):
+                pvplaneorientation.search_osm_roofs(48.1, 11.5)
+        finally:
+            pvplaneorientation._ROOF_LOOKUP_SLOTS.release()
+            pvplaneorientation._ROOF_LOOKUP_SLOTS.release()
+        post.assert_not_called()

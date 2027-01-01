@@ -181,8 +181,17 @@ def PeakpowerHelper(config_details: dict[str, dict], status: Any = None) -> Card
     )
 
 
-def apply_plane_orientation(aeoz: AeozClient, data: dict, view: VisitorView) -> FT:
-    """Apply phone readings to one PV plane through the conflict-aware config editor."""
+def apply_plane_orientation(aeoz: AeozClient, data: dict[str, Any], view: VisitorView) -> FT:
+    """Apply an orientation preview to one PV plane through the config editor.
+
+    Args:
+        aeoz: Client for the AEOZ application.
+        data: Submitted plane index, configuration snapshot, azimuth, and tilt.
+        view: Visitor state used by the conflict-aware config editor.
+
+    Returns:
+        FT: Success or error message for the wizard.
+    """
     try:
         index = int(str(data.get("plane", "")))
         planes = json.loads(str(data.get("shown", "[]")))
@@ -209,8 +218,19 @@ def apply_plane_orientation(aeoz: AeozClient, data: dict, view: VisitorView) -> 
     return Success(tr("Applied orientation and tilt to the PV plane."))
 
 
-def PlaneOrientationHelper(config_details: dict[str, dict], data: dict, status: Any = None) -> Card:
-    """Offer a mobile browser sensor reading for an existing PV plane."""
+def PlaneOrientationHelper(
+    config_details: dict[str, dict[str, Any]], data: dict[str, Any], status: Any = None
+) -> Card:
+    """Offer phone and public roof orientation previews for an existing PV plane.
+
+    Args:
+        config_details: AEOZ application configuration details for the wizard.
+        data: Submitted values and wizard state for this request.
+        status: Optional result of a configuration update.
+
+    Returns:
+        Card: Orientation editor, phone reading controls, and roof lookup actions.
+    """
     planes = config_value(config_details, PV_PLANES) or []
     latitude = config_value(config_details, "general.latitude")
     longitude = config_value(config_details, "general.longitude")
@@ -306,6 +326,7 @@ def PlaneOrientationHelper(config_details: dict[str, dict], data: dict, status: 
                     data_unavailable=tr("This browser does not provide orientation sensors."),
                     data_denied=tr("Phone sensor permission was denied."),
                     data_timeout=tr("No stable sensor reading was available."),
+                    data_cancelled=tr("Phone reading canceled."),
                     data_ready=tr("Reading: azimuth {azimuth}°, tilt {tilt}°. Apply to save."),
                 ),
                 ConfigButton(tr("Apply to plane"), type="submit"),
@@ -324,8 +345,12 @@ def PlaneOrientationHelper(config_details: dict[str, dict], data: dict, status: 
         Div(
             P(
                 tr(
-                    "Find public roof data near these coordinates. Review a candidate, then apply it."
+                    "Starting a roof lookup sends these coordinates to the selected public data service."
                 )
+            ),
+            P(
+                tr("Find nearby roof data, review a candidate, then apply it."),
+                cls="text-sm text-muted-foreground",
             ),
             Div(
                 FormLabel(tr("Latitude"), fr="wizard-pv-latitude"),
@@ -355,6 +380,7 @@ def PlaneOrientationHelper(config_details: dict[str, dict], data: dict, status: 
                     tr("Look up Bavaria LoD2"),
                     type="button",
                     hx_disabled_elt="this",
+                    hx_sync="#wizard-pv-roof-results:replace",
                     **action_attrs(
                         WIZARD_PATH,
                         "lookup_bavaria_roofs",
@@ -369,6 +395,7 @@ def PlaneOrientationHelper(config_details: dict[str, dict], data: dict, status: 
                     tr("Look up OpenStreetMap"),
                     type="button",
                     hx_disabled_elt="this",
+                    hx_sync="#wizard-pv-roof-results:replace",
                     **action_attrs(
                         WIZARD_PATH,
                         "lookup_osm_roofs",
@@ -402,8 +429,16 @@ def PlaneOrientationHelper(config_details: dict[str, dict], data: dict, status: 
     )
 
 
-def roof_lookup_results(data: dict, source: str) -> FT:
-    """Return preview choices from one public roof data source."""
+def roof_lookup_results(data: dict[str, Any], source: str) -> FT:
+    """Return preview choices from one public roof data source.
+
+    Args:
+        data: Submitted lookup coordinates.
+        source: Public roof data source to query.
+
+    Returns:
+        FT: Candidate roof faces with available orientation values.
+    """
     lookup = search_bavaria_roofs if source == "Bavaria LoD2" else search_osm_roofs
     try:
         candidates = lookup(data.get("latitude"), data.get("longitude"))

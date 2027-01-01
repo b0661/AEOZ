@@ -1039,7 +1039,7 @@
           "location"
         ],
         "summary": "Get Map Tile",
-        "description": "Return a shared cached map tile for AEOZdash.\n\nArgs:\n    zoom: Tile zoom level.\n    x: Horizontal tile coordinate.\n    y: Vertical tile coordinate.\nReturns:\n    The requested image tile. The browser revalidates with AEOZ; the AEOZ application\n    controls the upstream cache lifetime.\n\nRaises:\n    EOSProblem: The tile coordinates are invalid or the configured source is unavailable.",
+        "description": "Return a shared cached map tile for AEOZdash.\n\nArgs:\n    zoom: Tile zoom level.\n    x: Horizontal tile coordinate.\n    y: Vertical tile coordinate.\n\nReturns:\n    The requested image tile. The browser revalidates with AEOZ; the AEOZ application\n    controls the upstream cache lifetime.\n\nRaises:\n    EOSProblem: The tile coordinates are invalid or the configured source is unavailable.",
         "operationId": "get_map_tile_v1_location_map_tiles__zoom___x___y__get",
         "parameters": [
           {

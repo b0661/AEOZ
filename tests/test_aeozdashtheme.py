@@ -202,6 +202,14 @@ class TestHeaders:
         """A different search result must replace both the map center and the pin."""
         assert "if (hasCoordinates) setPoint(initial);" in str(theme.AEOZDASH_SCRIPT)
 
+    def test_phone_reading_uses_absolute_heading_and_cancels_stale_sessions(self):
+        """Only the current plane's completed absolute sensor reading can update fields."""
+        script = str(theme.AEOZDASH_SCRIPT)
+        assert "reading.absolute === true" in script
+        assert "Math.acos(Math.min(1, vertical))" in script
+        assert "activeOrientationRead !== session" in script
+        assert "cancelOrientationRead(true)" in script
+
     def test_init_script_runs_first(self):
         assert theme.aeozdash_headers()[0] is theme.AEOZDASH_INIT_SCRIPT
 

@@ -453,6 +453,23 @@ class TestConfigExport:
         assert summary.select_one("#restore_config_password") is not None
         assert details.select_one(".aeozdash-admin-action-description") is not None
 
+    def test_backup_downloads_use_the_action_card_layout(self) -> None:
+        _, cards = admin.AdminConfig(
+            AeozClient("localhost", 8603, MagicMock()), None, {"ems": {"interval": 300}}, {}
+        )
+        page = BeautifulSoup("".join(to_xml(card) for card in cards), "html.parser")
+        button = page.find("a", string="Download shareable configuration")
+
+        assert button is not None
+        details = button.find_parent("details")
+        summary = button.find_parent("summary")
+        assert details is not None
+        assert summary is not None
+        assert summary.select_one(".aeozdash-admin-action-row uk-icon[icon='download']") is not None
+        assert summary.find("a", string="Download full backup") is not None
+        assert summary.find("form", action="/aeozdash/admin/config/export/secrets") is not None
+        assert details.select_one(".aeozdash-admin-action-description") is not None
+
     @pytest.mark.parametrize("tag", ["x/../../other", "/../other", "a\\b", "a\n"])
     def test_other_directories_are_refused(self, directory: Path, tag: str) -> None:
         before = set(directory.parent.rglob("*"))

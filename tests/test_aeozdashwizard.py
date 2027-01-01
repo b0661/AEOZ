@@ -1116,6 +1116,13 @@ class TestPvPlaneOrientationLookup:
         assert face is not None
         assert face[3] == pytest.approx(45.0)
 
+    def test_bavaria_roof_face_skips_malformed_pos_lists(self):
+        surface = ET.fromstring(
+            "<RoofSurface><posList srsDimension='3'>0 0 bad</posList></RoofSurface>"
+        )
+
+        assert pvplaneorientation._roof_face(surface) is None
+
     def test_bavaria_lookup_accepts_eastern_bavaria_longitudes(self, monkeypatch):
         monkeypatch.setattr(pvplaneorientation, "_utm32", lambda lat, lon: (700_000, 5_301_000))
         urls: list[str] = []

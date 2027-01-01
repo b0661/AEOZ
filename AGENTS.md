@@ -60,9 +60,7 @@ parent project (see `GLOSSARY.md`).
   skill.
 - Do not load CI needlessly: push when the work is done and checked locally,
   not after every commit.
-- Agents commit with the command in `ai/skills/commit-messages/SKILL.md`; it stages only the
-  named paths and runs the hook checks. Commits written or co-written by an agent end with the
-  trailer `Assisted-by: <tool> (<model id>)`.
+- Agents follow the commit command and trailer requirements in `ai/skills/commit-messages/SKILL.md`.
 - Never use the workspace `.venv`: run `uv`, `make` and all Python tools in a
   virtual environment outside the workspace (`UV_PROJECT_ENVIRONMENT`), see
   `ai/skills/python-environment/SKILL.md`.

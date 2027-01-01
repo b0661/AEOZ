@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2027-01-01 08:34+0000\n"
-"PO-Revision-Date: 2027-01-01 08:34+0000\n"
+"POT-Creation-Date: 2027-01-01 08:45+0000\n"
+"PO-Revision-Date: 2027-01-01 08:45+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
 "Language-Team: de <LL@li.org>\n"
@@ -3854,7 +3854,10 @@ msgstr "Ausrichtung mit dem Smartphone erfassen"
 msgid ""
 "On a compatible phone, align the top edge of the phone with the direction the modules face, place"
 " it flat against the plane, then start a reading. The browser may ask for sensor permission."
-msgstr "Richte bei einem kompatiblen Smartphone die Oberkante in Richtung der Modulvorderseite aus, lege es flach auf die Fläche und starte die Messung. Der Browser fragt möglicherweise nach der Sensorfreigabe."
+msgstr ""
+"Richte bei einem kompatiblen Smartphone die Oberkante in Richtung der Modulvorderseite aus, lege "
+"es flach auf die Fläche und starte die Messung. Der Browser fragt möglicherweise nach der "
+"Sensorfreigabe."
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "PV plane"
@@ -3876,7 +3879,9 @@ msgstr "Korrektur der magnetischen Deklination (°)"
 msgid ""
 "East is positive and west is negative. The correction is added to the phone's magnetic heading; "
 "get the local value from a compass app or the NOAA calculator."
-msgstr "Ost ist positiv und West negativ. Die Korrektur wird zum magnetischen Kompasskurs des Smartphones addiert. Den örtlichen Wert findest du in einer Kompass-App oder im NOAA-Rechner."
+msgstr ""
+"Ost ist positiv und West negativ. Die Korrektur wird zum magnetischen Kompasskurs des Smartphones"
+" addiert. Den örtlichen Wert findest du in einer Kompass-App oder im NOAA-Rechner."
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "NOAA magnetic declination calculator"
@@ -3887,8 +3892,8 @@ msgid "Read phone orientation"
 msgstr "Smartphone-Ausrichtung erfassen"
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
-msgid "Reading phone sensors…"
-msgstr "Smartphone-Sensoren werden gelesen …"
+msgid "Hold the phone steady for 2 seconds…"
+msgstr "Halte das Smartphone 2 Sekunden ruhig …"
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "This browser does not provide orientation sensors."
@@ -3917,7 +3922,9 @@ msgstr "Noch keine Messung."
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "Find public roof data near these coordinates. Review a candidate, then apply it."
-msgstr "Öffentliche Dachinformationen für diese Koordinaten suchen. Prüfe einen Vorschlag und übernimm ihn anschließend."
+msgstr ""
+"Öffentliche Dachinformationen für diese Koordinaten suchen. Prüfe einen Vorschlag und übernimm "
+"ihn anschließend."
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "Look up Bavaria LoD2"

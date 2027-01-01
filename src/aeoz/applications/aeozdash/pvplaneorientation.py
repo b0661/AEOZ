@@ -153,7 +153,7 @@ def _utm32(latitude: float, longitude: float) -> tuple[float, float]:
     return east, north
 
 
-def _roof_face(surface: ET.Element) -> tuple[float, float, float, float] | None:
+def _roof_face(surface: Any) -> tuple[float, float, float, float] | None:
     """Return roof polygon centroid, azimuth and tilt from a CityGML roof surface."""
     coordinates: list[tuple[float, float, float]] = []
     for element in surface.iter():

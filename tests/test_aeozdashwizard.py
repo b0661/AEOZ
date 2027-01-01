@@ -8,8 +8,10 @@ import pytest
 import requests
 import yaml
 from bs4 import BeautifulSoup
+from defusedxml import ElementTree as ET  # type: ignore[import-untyped]
 from fasthtml.common import to_xml
 
+from aeoz.applications.aeozdash import pvplaneorientation
 from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
 from aeoz.applications.aeozdash.components.configcard import card, change
 from aeoz.applications.aeozdash.components.configcard.details import (
@@ -887,6 +889,19 @@ class TestPeakpowerHelper:
         assert "1: West" in html
         assert "2: East" in html
 
+    def test_roof_lookup_fields_keep_zero_coordinates(self, eos, config):
+        config["pvforecast"]["provider"] = "PVForecastAkkudoktor"
+        config["pvforecast"]["planes"] = [{"name": "West"}]
+        config["general"]["latitude"] = 0
+        config["general"]["longitude"] = 0
+
+        html = to_xml(Wizard(AEOZ, {"wizard_step": "pv"}, view=VisitorView()))
+
+        latitude = BeautifulSoup(html, "html.parser").select_one("#wizard-pv-latitude")
+        longitude = BeautifulSoup(html, "html.parser").select_one("#wizard-pv-longitude")
+        assert latitude is not None and latitude["value"] == "0"
+        assert longitude is not None and longitude["value"] == "0"
+
     def test_asks_for_a_plane_first(self, eos, config):
         config["pvforecast"]["provider"] = "PVForecastAkkudoktor"
         config["pvforecast"]["planes"] = None
@@ -937,6 +952,50 @@ class TestPeakpowerHelper:
         assert eos["change"] == []
         assert "at least 1" in html
 
+    def test_apply_plane_orientation_updates_selected_plane(self, eos, config):
+        config["pvforecast"]["provider"] = "PVForecastAkkudoktor"
+        config["pvforecast"]["planes"] = [
+            {"name": "West", "surface_azimuth": 270, "surface_tilt": 40}
+        ]
+        data = {
+            "wizard_step": "pv",
+            "action": "apply_plane_orientation",
+            "plane": "0",
+            "shown": json.dumps(config["pvforecast"]["planes"]),
+            "azimuth": "225.5",
+            "tilt": "35.2",
+        }
+
+        html = to_xml(Wizard(AEOZ, data, view=VisitorView()))
+
+        assert eos["change"] == [
+            {
+                "key": PV_PLANES,
+                "index": 0,
+                "entry": config["pvforecast"]["planes"][0],
+                "change": {"surface_azimuth": 225.5, "surface_tilt": 35.2},
+            }
+        ]
+        assert "Applied orientation and tilt" in html
+
+    @pytest.mark.parametrize("azimuth,tilt", [("361", "30"), ("180", "91"), ("nan", "30")])
+    def test_invalid_orientation_sets_nothing(self, eos, config, azimuth, tilt):
+        config["pvforecast"]["provider"] = "PVForecastAkkudoktor"
+        config["pvforecast"]["planes"] = [{"name": "West"}]
+        data = {
+            "wizard_step": "pv",
+            "action": "apply_plane_orientation",
+            "plane": "0",
+            "shown": json.dumps(config["pvforecast"]["planes"]),
+            "azimuth": azimuth,
+            "tilt": tilt,
+        }
+
+        html = to_xml(Wizard(AEOZ, data, view=VisitorView()))
+
+        assert eos["change"] == []
+        assert "Read the plane orientation before applying it." in html
+
     def test_texts_in_german(self, eos, config):
         config["pvforecast"]["provider"] = "PVForecastAkkudoktor"
         config["pvforecast"]["planes"] = [{"name": "West"}]
@@ -969,3 +1028,58 @@ class TestPeakpowerHelper:
         html = to_xml(Wizard(AEOZ, data, view=VisitorView()))
         assert eos["change"] == []
         assert "Select a plane." in html
+
+
+class TestPvPlaneOrientationLookup:
+    """Free public roof data parsing for the wizard orientation editor."""
+
+    def test_osm_uses_roof_direction_and_angle(self, monkeypatch):
+        response = MagicMock()
+        response.json.return_value = {
+            "elements": [
+                {
+                    "type": "way",
+                    "id": 1,
+                    "tags": {
+                        "addr:housenumber": "1",
+                        "addr:street": "Main Street",
+                        "roof:direction": "135",
+                        "roof:angle": "25",
+                    },
+                },
+                {
+                    "type": "way",
+                    "id": 2,
+                    "tags": {"roof:orientation": "along", "roof:angle": "10"},
+                },
+            ]
+        }
+        monkeypatch.setattr(pvplaneorientation.requests, "post", lambda *args, **kwargs: response)
+
+        roofs = pvplaneorientation.search_osm_roofs(48.1, 11.5)
+
+        assert roofs == [
+            {
+                "name": "1 Main Street",
+                "azimuth": 135.0,
+                "tilt": 25.0,
+                "source": "OpenStreetMap",
+            },
+            {
+                "name": "way 2",
+                "azimuth": None,
+                "tilt": 10.0,
+                "source": "OpenStreetMap",
+            },
+        ]
+        response.raise_for_status.assert_called_once_with()
+
+    def test_bavaria_roof_face_calculates_downhill_azimuth_and_tilt(self):
+        surface = ET.fromstring(
+            '<RoofSurface><posList srsDimension="3">0 0 0 0 1 0 1 1 1 0 0 0</posList></RoofSurface>'
+        )
+
+        face = pvplaneorientation._roof_face(surface)
+
+        assert face is not None
+        assert face[2:] == (90.0, 45.0)

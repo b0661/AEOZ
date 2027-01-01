@@ -302,7 +302,7 @@ def PlaneOrientationHelper(config_details: dict[str, dict], data: dict, status: 
                     tr("Read phone orientation"),
                     type="button",
                     data_pv_orientation_start=True,
-                    data_reading=tr("Reading phone sensors…"),
+                    data_reading=tr("Hold the phone steady for 2 seconds…"),
                     data_unavailable=tr("This browser does not provide orientation sensors."),
                     data_denied=tr("Phone sensor permission was denied."),
                     data_timeout=tr("No stable sensor reading was available."),

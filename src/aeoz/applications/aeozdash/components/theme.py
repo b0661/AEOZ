@@ -501,12 +501,12 @@ AEOZDASH_SCRIPT = Script(
           }
         }
         status.textContent = button.dataset.reading;
+        button.disabled = true;
         const samples = [];
-        let timeout;
         const finish = () => {
+          button.disabled = false;
           window.removeEventListener('deviceorientation', readOrientation);
           window.removeEventListener('deviceorientationabsolute', readOrientation);
-          window.clearTimeout(timeout);
           if (samples.length < 5) {
             status.textContent = button.dataset.timeout;
             return;
@@ -533,11 +533,10 @@ AEOZDASH_SCRIPT = Script(
             Math.tan(reading.beta * radians), Math.tan(reading.gamma * radians)
           )) / radians;
           samples.push({ azimuth: (heading + 360) % 360, tilt });
-          if (samples.length >= 8) finish();
         };
         window.addEventListener('deviceorientationabsolute', readOrientation);
         window.addEventListener('deviceorientation', readOrientation);
-        timeout = window.setTimeout(finish, 12000);
+        window.setTimeout(finish, 2000);
       });
 
       let dark = isDark();

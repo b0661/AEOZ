@@ -31,7 +31,12 @@ from aeoz.applications.aeozdash.components.html import (
     Span,
     Summary,
 )
-from aeoz.applications.aeozdash.components.widgets import ConfigButton, Error, Success
+from aeoz.applications.aeozdash.components.widgets import (
+    ConfigButton,
+    ConfigSection,
+    Error,
+    Success,
+)
 from aeoz.applications.aeozdash.context import request_url_for
 from aeoz.applications.aeozdash.pages.wizard.step import (
     WIZARD_PATH,
@@ -229,15 +234,15 @@ def PlaneOrientationHelper(
         status: Optional result of a configuration update.
 
     Returns:
-        Card: Orientation editor, phone reading controls, and roof lookup actions.
+        Card: Orientation editor with collapsible phone and public roof data methods.
     """
     planes = config_value(config_details, PV_PLANES) or []
     latitude = config_value(config_details, "general.latitude")
     longitude = config_value(config_details, "general.longitude")
     if not planes:
         return Card(
-            P(tr("Add a PV plane above before reading its orientation.")),
-            header=H3(tr("Read orientation with a phone")),
+            P(tr("Add a PV plane above before setting its orientation.")),
+            header=H3(tr("Set PV plane orientation")),
         )
     options = [
         Option(
@@ -249,84 +254,60 @@ def PlaneOrientationHelper(
         if isinstance(plane, dict)
     ]
     return Card(
-        Details(
-            Summary(tr("How to read orientation with a phone"), cls="cursor-pointer text-sm"),
-            P(
-                tr(
-                    "On a compatible phone, align the top edge of the phone with the direction the "
-                    "modules face, place it flat against the plane, then start a reading. "
-                    "The browser may ask for sensor permission."
-                ),
-                cls="text-sm text-muted-foreground",
+        P(
+            tr(
+                "Choose a method below to fill in azimuth and tilt, or enter the values manually. "
+                "Review the values and apply them to the selected PV plane."
             ),
-            cls="rounded-md border px-3 py-2",
+            cls="text-sm text-muted-foreground",
         ),
         Form(
             HiddenInput(value="apply_plane_orientation", name="action"),
             HiddenInput(value=json.dumps(planes), name="shown"),
             Select(*options, name="plane", aria_label=tr("PV plane")),
-            Div(
-                FormLabel(tr("Azimuth (° clockwise from north)"), fr="wizard-pv-azimuth"),
-                Input(
-                    type="number",
-                    name="azimuth",
-                    id="wizard-pv-azimuth",
-                    min="0",
-                    max="360",
-                    step="0.1",
-                    value=str(planes[0].get("surface_azimuth", 180)),
-                    required=True,
-                    data_pv_orientation_azimuth=True,
-                ),
-                cls="space-y-1",
-            ),
-            Div(
-                FormLabel(tr("Tilt (° from horizontal)"), fr="wizard-pv-tilt"),
-                Input(
-                    type="number",
-                    name="tilt",
-                    id="wizard-pv-tilt",
-                    min="0",
-                    max="90",
-                    step="0.1",
-                    value=str(planes[0].get("surface_tilt", 30)),
-                    required=True,
-                    data_pv_orientation_tilt=True,
-                ),
-                cls="space-y-1",
-            ),
-            Div(
-                FormLabel(tr("Magnetic declination correction (°)"), fr="wizard-pv-declination"),
-                Input(
-                    type="number",
-                    name="declination",
-                    id="wizard-pv-declination",
-                    step="0.1",
-                    value="0",
-                    data_pv_orientation_declination=True,
-                ),
-                Details(
-                    Summary(tr("About magnetic declination"), cls="cursor-pointer text-xs"),
-                    P(
-                        tr(
-                            "East is positive and west is negative. The correction is added to the "
-                            "phone's magnetic heading; get the local value from a compass app or "
-                            "the NOAA calculator."
-                        ),
-                        cls="text-xs text-muted-foreground",
+            ConfigSection(
+                tr("By phone sensor"),
+                P(
+                    tr(
+                        "On a compatible phone, align the top edge of the phone with the direction "
+                        "the modules face, place it flat against the plane, then start a reading. "
+                        "The browser may ask for sensor permission."
                     ),
-                    A(
-                        tr("NOAA magnetic declination calculator"),
-                        href="https://www.ngdc.noaa.gov/geomag/calculators/magcalc.shtml",
-                        target="_blank",
-                        rel="noopener",
-                        cls="text-xs",
+                    cls="text-sm text-muted-foreground",
+                ),
+                Div(
+                    FormLabel(
+                        tr("Magnetic declination correction (°)"), fr="wizard-pv-declination"
+                    ),
+                    Input(
+                        type="number",
+                        name="declination",
+                        id="wizard-pv-declination",
+                        step="0.1",
+                        value="0",
+                        data_pv_orientation_declination=True,
+                    ),
+                    Details(
+                        Summary(tr("About magnetic declination"), cls="cursor-pointer text-xs"),
+                        P(
+                            tr(
+                                "East is positive and west is negative. The correction is added to "
+                                "the phone's magnetic heading; get the local value from a compass "
+                                "app or the NOAA calculator."
+                            ),
+                            cls="text-xs text-muted-foreground",
+                        ),
+                        A(
+                            tr("NOAA magnetic declination calculator"),
+                            href="https://www.ngdc.noaa.gov/geomag/calculators/magcalc.shtml",
+                            target="_blank",
+                            rel="noopener",
+                            cls="text-xs",
+                        ),
+                        cls="space-y-1",
                     ),
                     cls="space-y-1",
                 ),
-                cls="space-y-1",
-            ),
-            DivHStacked(
                 Button(
                     tr("Read phone orientation"),
                     type="button",
@@ -336,133 +317,177 @@ def PlaneOrientationHelper(
                     data_denied=tr("Phone sensor permission was denied."),
                     data_timeout=tr("No stable sensor reading was available."),
                     data_cancelled=tr("Phone reading canceled."),
-                    data_ready=tr("Reading: azimuth {azimuth}°, tilt {tilt}°. Apply to save."),
+                    data_ready=tr(
+                        "Reading: azimuth {azimuth}°, tilt {tilt}°. Review the values below."
+                    ),
                 ),
-                ConfigButton(tr("Apply to plane"), type="submit"),
-                cls="flex flex-wrap gap-2",
+                P(
+                    tr("No reading yet."),
+                    data_pv_orientation_status=True,
+                    aria_live="polite",
+                    cls="text-sm text-muted-foreground",
+                ),
+                compact=True,
             ),
-            P(
-                tr("No reading yet."),
-                data_pv_orientation_status=True,
-                aria_live="polite",
-                cls="text-sm text-muted-foreground",
+            ConfigSection(
+                tr("By public roof data"),
+                P(
+                    tr(
+                        "Starting a roof lookup sends these coordinates to the selected public data "
+                        "service."
+                    )
+                ),
+                P(
+                    tr("Find nearby roof data, review a candidate, then apply it."),
+                    cls="text-sm text-muted-foreground",
+                ),
+                Div(
+                    FormLabel(tr("Latitude"), fr="wizard-pv-latitude"),
+                    Input(
+                        type="number",
+                        name="latitude",
+                        id="wizard-pv-latitude",
+                        min="-90",
+                        max="90",
+                        step="any",
+                        value="" if latitude is None else str(latitude),
+                        onkeydown="if(event.key === 'Enter') event.preventDefault()",
+                    ),
+                    FormLabel(tr("Longitude"), fr="wizard-pv-longitude"),
+                    Input(
+                        type="number",
+                        name="longitude",
+                        id="wizard-pv-longitude",
+                        min="-180",
+                        max="180",
+                        step="any",
+                        value="" if longitude is None else str(longitude),
+                        onkeydown="if(event.key === 'Enter') event.preventDefault()",
+                    ),
+                    cls="grid grid-cols-2 gap-2",
+                ),
+                DivHStacked(
+                    Button(
+                        tr("Look up Bavaria LoD2"),
+                        type="button",
+                        hx_disabled_elt="this",
+                        hx_indicator="#wizard-pv-bavaria-loading",
+                        hx_sync="#wizard-pv-roof-results:replace",
+                        **action_attrs(
+                            WIZARD_PATH,
+                            "lookup_bavaria_roofs",
+                            js={
+                                "latitude": "document.getElementById('wizard-pv-latitude').value",
+                                "longitude": "document.getElementById('wizard-pv-longitude').value",
+                                "force_update": "document.getElementById('wizard-pv-force-refresh').checked",
+                            },
+                            target="#wizard-pv-roof-results",
+                        ),
+                    ),
+                    Button(
+                        tr("Look up OpenStreetMap"),
+                        type="button",
+                        hx_disabled_elt="this",
+                        hx_indicator="#wizard-pv-osm-loading",
+                        hx_sync="#wizard-pv-roof-results:replace",
+                        **action_attrs(
+                            WIZARD_PATH,
+                            "lookup_osm_roofs",
+                            js={
+                                "latitude": "document.getElementById('wizard-pv-latitude').value",
+                                "longitude": "document.getElementById('wizard-pv-longitude').value",
+                                "force_update": "document.getElementById('wizard-pv-force-refresh').checked",
+                            },
+                            target="#wizard-pv-roof-results",
+                        ),
+                    ),
+                    cls="flex flex-wrap gap-2",
+                ),
+                DivHStacked(
+                    Input(
+                        type="checkbox",
+                        id="wizard-pv-force-refresh",
+                        cls="h-4 w-4 accent-primary",
+                    ),
+                    FormLabel(
+                        tr("Bypass cached results for the next lookup"),
+                        fr="wizard-pv-force-refresh",
+                    ),
+                    cls="gap-2",
+                ),
+                P(
+                    tr("Searching Bavaria LoD2 roof data…"),
+                    id="wizard-pv-bavaria-loading",
+                    cls="htmx-indicator text-sm",
+                    role="status",
+                    aria_live="polite",
+                ),
+                P(
+                    tr("Searching OpenStreetMap roof data…"),
+                    id="wizard-pv-osm-loading",
+                    cls="htmx-indicator text-sm",
+                    role="status",
+                    aria_live="polite",
+                ),
+                Div(id="wizard-pv-roof-results", aria_live="polite"),
+                P(
+                    tr("Bavaria LoD2 data © Bayerische Vermessungsverwaltung, CC BY 4.0."),
+                    " ",
+                    A(
+                        "OpenStreetMap",
+                        href="https://www.openstreetmap.org/copyright",
+                        target="_blank",
+                        rel="noopener",
+                    ),
+                    tr(" data © OpenStreetMap contributors."),
+                    cls="text-xs text-muted-foreground",
+                ),
+                compact=True,
+            ),
+            Div(
+                Div(
+                    FormLabel(tr("Azimuth (° clockwise from north)"), fr="wizard-pv-azimuth"),
+                    Input(
+                        type="number",
+                        name="azimuth",
+                        id="wizard-pv-azimuth",
+                        min="0",
+                        max="360",
+                        step="0.1",
+                        value=str(planes[0].get("surface_azimuth", 180)),
+                        required=True,
+                        data_pv_orientation_azimuth=True,
+                    ),
+                    cls="space-y-1",
+                ),
+                Div(
+                    FormLabel(tr("Tilt (° from horizontal)"), fr="wizard-pv-tilt"),
+                    Input(
+                        type="number",
+                        name="tilt",
+                        id="wizard-pv-tilt",
+                        min="0",
+                        max="90",
+                        step="0.1",
+                        value=str(planes[0].get("surface_tilt", 30)),
+                        required=True,
+                        data_pv_orientation_tilt=True,
+                    ),
+                    cls="space-y-1",
+                ),
+                cls="grid grid-cols-1 gap-2 sm:grid-cols-2",
+            ),
+            ConfigButton(
+                tr("Apply values to selected plane"),
+                type="submit",
+                id="wizard-pv-orientation-apply",
             ),
             enctype="application/x-www-form-urlencoded",
             hx_swap="innerHTML",
             **action_attrs(WIZARD_PATH),
         ),
-        Div(
-            P(
-                tr(
-                    "Starting a roof lookup sends these coordinates to the selected public data service."
-                )
-            ),
-            P(
-                tr("Find nearby roof data, review a candidate, then apply it."),
-                cls="text-sm text-muted-foreground",
-            ),
-            Div(
-                FormLabel(tr("Latitude"), fr="wizard-pv-latitude"),
-                Input(
-                    type="number",
-                    name="latitude",
-                    id="wizard-pv-latitude",
-                    min="-90",
-                    max="90",
-                    step="any",
-                    value="" if latitude is None else str(latitude),
-                ),
-                FormLabel(tr("Longitude"), fr="wizard-pv-longitude"),
-                Input(
-                    type="number",
-                    name="longitude",
-                    id="wizard-pv-longitude",
-                    min="-180",
-                    max="180",
-                    step="any",
-                    value="" if longitude is None else str(longitude),
-                ),
-                cls="grid grid-cols-2 gap-2",
-            ),
-            DivHStacked(
-                Button(
-                    tr("Look up Bavaria LoD2"),
-                    type="button",
-                    hx_disabled_elt="this",
-                    hx_indicator="#wizard-pv-bavaria-loading",
-                    hx_sync="#wizard-pv-roof-results:replace",
-                    **action_attrs(
-                        WIZARD_PATH,
-                        "lookup_bavaria_roofs",
-                        js={
-                            "latitude": "document.getElementById('wizard-pv-latitude').value",
-                            "longitude": "document.getElementById('wizard-pv-longitude').value",
-                            "force_update": "document.getElementById('wizard-pv-force-refresh').checked",
-                        },
-                        target="#wizard-pv-roof-results",
-                    ),
-                ),
-                Button(
-                    tr("Look up OpenStreetMap"),
-                    type="button",
-                    hx_disabled_elt="this",
-                    hx_indicator="#wizard-pv-osm-loading",
-                    hx_sync="#wizard-pv-roof-results:replace",
-                    **action_attrs(
-                        WIZARD_PATH,
-                        "lookup_osm_roofs",
-                        js={
-                            "latitude": "document.getElementById('wizard-pv-latitude').value",
-                            "longitude": "document.getElementById('wizard-pv-longitude').value",
-                            "force_update": "document.getElementById('wizard-pv-force-refresh').checked",
-                        },
-                        target="#wizard-pv-roof-results",
-                    ),
-                ),
-                cls="flex flex-wrap gap-2",
-            ),
-            DivHStacked(
-                Input(
-                    type="checkbox",
-                    id="wizard-pv-force-refresh",
-                    cls="h-4 w-4 accent-primary",
-                ),
-                FormLabel(
-                    tr("Bypass cached results for the next lookup"), fr="wizard-pv-force-refresh"
-                ),
-                cls="gap-2",
-            ),
-            P(
-                tr("Searching Bavaria LoD2 roof data…"),
-                id="wizard-pv-bavaria-loading",
-                cls="htmx-indicator text-sm",
-                role="status",
-                aria_live="polite",
-            ),
-            P(
-                tr("Searching OpenStreetMap roof data…"),
-                id="wizard-pv-osm-loading",
-                cls="htmx-indicator text-sm",
-                role="status",
-                aria_live="polite",
-            ),
-            Div(id="wizard-pv-roof-results", aria_live="polite"),
-            P(
-                tr("Bavaria LoD2 data © Bayerische Vermessungsverwaltung, CC BY 4.0."),
-                " ",
-                A(
-                    "OpenStreetMap",
-                    href="https://www.openstreetmap.org/copyright",
-                    target="_blank",
-                    rel="noopener",
-                ),
-                tr(" data © OpenStreetMap contributors."),
-                cls="text-xs text-muted-foreground",
-            ),
-            cls="space-y-2 border-t pt-4",
-        ),
         status,
-        header=H3(tr("Read orientation with a phone")),
+        header=H3(tr("Set PV plane orientation")),
         cls="space-y-2",
     )
 

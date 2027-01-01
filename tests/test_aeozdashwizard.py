@@ -997,8 +997,21 @@ class TestPeakpowerHelper:
         assert page.select_one("#wizard-pv-bavaria-loading.htmx-indicator[role=status]") is not None
         assert "Searching Bavaria LoD2 roof data" in html
         assert "Searching OpenStreetMap roof data" in html
+        apply_button = page.select_one("#wizard-pv-orientation-apply")
+        assert apply_button is not None
+        orientation_form = apply_button.find_parent("form")
+        assert orientation_form is not None
+        method_details = orientation_form.find_all("details", recursive=False)
+        method_summaries = []
+        for item in method_details:
+            summary = item.find("summary")
+            assert summary is not None
+            method_summaries.append(summary.get_text(" ", strip=True))
+            assert summary.select_one("uk-icon[icon=chevron-right]") is not None
+        assert method_summaries == ["By phone sensor", "By public roof data"]
+        assert apply_button.find_parent("details") is None
+        assert "Set PV plane orientation" in html
         pv_help = page.select("details > summary")
-        assert "How to read orientation with a phone" in [item.get_text() for item in pv_help]
         assert "About magnetic declination" in [item.get_text() for item in pv_help]
 
     def test_asks_for_a_plane_first(self, eos, config):

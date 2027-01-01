@@ -453,6 +453,93 @@ AEOZDASH_SCRIPT = Script(
         if (modal && window.UIkit?.modal) window.UIkit.modal(modal).hide();
       });
 
+      // Read a PV plane's orientation only after the visitor asks, from a user gesture.
+      document.addEventListener('change', (event) => {
+        const select = event.target.closest?.('select[name="plane"]');
+        if (!select) return;
+        const form = select.closest('form');
+        try {
+          const plane = JSON.parse(form.querySelector('input[name="shown"]').value)[Number(select.value)];
+          form.querySelector('[data-pv-orientation-azimuth]').value = plane.surface_azimuth ?? 180;
+          form.querySelector('[data-pv-orientation-tilt]').value = plane.surface_tilt ?? 30;
+        } catch (error) {
+          return;
+        }
+      });
+      document.addEventListener('click', (event) => {
+        const candidate = event.target.closest?.('[data-pv-roof-candidate]');
+        if (!candidate) return;
+        const card = candidate.closest('.uk-card') || document;
+        const form = document.querySelector('#wizard [data-pv-orientation-start]')?.closest('form');
+        if (!form) return;
+        if (candidate.dataset.azimuth) form.querySelector('[data-pv-orientation-azimuth]').value = candidate.dataset.azimuth;
+        if (candidate.dataset.tilt) form.querySelector('[data-pv-orientation-tilt]').value = candidate.dataset.tilt;
+        const status = form.querySelector('[data-pv-orientation-status]');
+        if (status) status.textContent = `${candidate.dataset.source}: review the values, then apply to save.`;
+        card.querySelectorAll('[data-pv-roof-candidate]').forEach((item) => item.classList.remove('uk-active'));
+        candidate.classList.add('uk-active');
+      });
+      document.addEventListener('click', async (event) => {
+        const button = event.target.closest?.('[data-pv-orientation-start]');
+        if (!button) return;
+        const form = button.closest('form');
+        const status = form?.querySelector('[data-pv-orientation-status]');
+        const SensorEvent = window.DeviceOrientationEvent;
+        if (!form || !status || !SensorEvent) {
+          if (status) status.textContent = button.dataset.unavailable;
+          return;
+        }
+        if (typeof SensorEvent.requestPermission === 'function') {
+          try {
+            if (await SensorEvent.requestPermission(true) !== 'granted') {
+              status.textContent = button.dataset.denied;
+              return;
+            }
+          } catch (error) {
+            status.textContent = button.dataset.denied;
+            return;
+          }
+        }
+        status.textContent = button.dataset.reading;
+        const samples = [];
+        let timeout;
+        const finish = () => {
+          window.removeEventListener('deviceorientation', readOrientation);
+          window.removeEventListener('deviceorientationabsolute', readOrientation);
+          window.clearTimeout(timeout);
+          if (samples.length < 5) {
+            status.textContent = button.dataset.timeout;
+            return;
+          }
+          const x = samples.reduce((sum, item) => sum + Math.cos(item.azimuth * Math.PI / 180), 0);
+          const y = samples.reduce((sum, item) => sum + Math.sin(item.azimuth * Math.PI / 180), 0);
+          const declination = Number(form.querySelector('[data-pv-orientation-declination]').value) || 0;
+          const azimuth = (Math.atan2(y, x) * 180 / Math.PI + declination + 360) % 360;
+          const tilt = samples.reduce((sum, item) => sum + item.tilt, 0) / samples.length;
+          form.querySelector('[data-pv-orientation-azimuth]').value = azimuth.toFixed(1);
+          form.querySelector('[data-pv-orientation-tilt]').value = tilt.toFixed(1);
+          status.textContent = button.dataset.ready
+            .replace('{azimuth}', azimuth.toFixed(1)).replace('{tilt}', tilt.toFixed(1));
+        };
+        const readOrientation = (reading) => {
+          const heading = Number.isFinite(reading.webkitCompassHeading)
+            ? reading.webkitCompassHeading
+            : reading.type === 'deviceorientationabsolute' && Number.isFinite(reading.alpha)
+              ? 360 - reading.alpha : NaN;
+          if (!Number.isFinite(heading) || !Number.isFinite(reading.beta)
+              || !Number.isFinite(reading.gamma)) return;
+          const radians = Math.PI / 180;
+          const tilt = Math.atan(Math.hypot(
+            Math.tan(reading.beta * radians), Math.tan(reading.gamma * radians)
+          )) / radians;
+          samples.push({ azimuth: (heading + 360) % 360, tilt });
+          if (samples.length >= 8) finish();
+        };
+        window.addEventListener('deviceorientationabsolute', readOrientation);
+        window.addEventListener('deviceorientation', readOrientation);
+        timeout = window.setTimeout(finish, 12000);
+      });
+
       let dark = isDark();
       new MutationObserver(() => {
         const next = isDark();

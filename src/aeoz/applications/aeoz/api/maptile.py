@@ -218,7 +218,7 @@ def get_map_tile(
         y: Vertical tile coordinate.
 
     Returns:
-        The requested image tile. The browser revalidates with AEOZ; the AEOZ application
+        The requested image tile. The browser revalidates with the AEOZ application, which
         controls the upstream cache lifetime.
 
     Raises:

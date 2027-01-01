@@ -34,7 +34,6 @@ from aeoz.applications.aeozdash.components.html import (
     DividerLine,
     FastHTML,
     Form,
-    Grid,
     Input,
     Options,
     P,
@@ -86,6 +85,41 @@ def config_files() -> list[Path]:
 def _input_value_js(name: str) -> str:
     """Return the JavaScript expression of the value of the input ``name``."""
     return f"document.querySelector(\"[name='{name}']\").value"
+
+
+def _admin_action_card(button: FT, details: str, status: Optional[FT], *controls: FT) -> Card:
+    """Render an Admin action with aligned controls and status.
+
+    Args:
+        button: The action button.
+        details: The full explanation shown when the action disclosure opens.
+        status: The result of the action, when one was submitted.
+        *controls: Optional inputs used by the action.
+
+    Returns:
+        Card: A compact Admin action card.
+    """
+    return Card(
+        Details(
+            Summary(
+                Div(
+                    UkIcon(icon="play", cls="shrink-0"),
+                    Div(
+                        DivHStacked(
+                            button,
+                            *controls,
+                            cls="aeozdash-admin-action-controls",
+                        ),
+                        Div(status, cls="aeozdash-admin-action-status"),
+                        cls="aeozdash-admin-action-content",
+                    ),
+                    cls="aeozdash-admin-action-row",
+                ),
+                cls="list-none aeozdash-admin-action-summary",
+            ),
+            P(details, cls="aeozdash-admin-action-description"),
+        ),
+    )
 
 
 def _clear_cache(aeoz: AeozClient) -> FT:
@@ -306,45 +340,25 @@ def AdminCache(
         category,
         [
             unknown_status(data, status, table),
-            Card(
-                Details(
-                    Summary(
-                        Grid(
-                            DivHStacked(
-                                UkIcon(icon="play"),
-                                ConfigButton(
-                                    tr("Clear all"),
-                                    hx_swap="innerHTML",
-                                    **action_attrs(PAGE_PATH, "clear", category=category),
-                                ),
-                                P(tr("cache files on the AEOZ application")),
-                            ),
-                            status_of(data, status, "clear"),
-                        ),
-                        cls="list-none",
-                    ),
-                    P(tr("Clear all cache files on the AEOZ application.")),
+            _admin_action_card(
+                ConfigButton(
+                    tr("Clear all"),
+                    cls="aeozdash-admin-action-button",
+                    hx_swap="innerHTML",
+                    **action_attrs(PAGE_PATH, "clear", category=category),
                 ),
+                tr("Clear all cache files on the AEOZ application."),
+                status_of(data, status, "clear"),
             ),
-            Card(
-                Details(
-                    Summary(
-                        Grid(
-                            DivHStacked(
-                                UkIcon(icon="play"),
-                                ConfigButton(
-                                    tr("Clear expired"),
-                                    hx_swap="innerHTML",
-                                    **action_attrs(PAGE_PATH, "clear-expired", category=category),
-                                ),
-                                P(tr("cache files on the AEOZ application")),
-                            ),
-                            status_of(data, status, "clear-expired"),
-                        ),
-                        cls="list-none",
-                    ),
-                    P(tr("Clear expired cache files on the AEOZ application.")),
+            _admin_action_card(
+                ConfigButton(
+                    tr("Clear expired"),
+                    cls="aeozdash-admin-action-button",
+                    hx_swap="innerHTML",
+                    **action_attrs(PAGE_PATH, "clear-expired", category=category),
                 ),
+                tr("Clear expired cache files on the AEOZ application."),
+                status_of(data, status, "clear-expired"),
             ),
         ],
     )
@@ -400,145 +414,94 @@ def AdminConfig(
         category,
         [
             unknown_status(data, status, table),
-            Card(
-                Details(
-                    Summary(
-                        Grid(
-                            DivHStacked(
-                                UkIcon(icon="play"),
-                                ConfigButton(
-                                    tr("Save to file"),
-                                    hx_swap="innerHTML",
-                                    **action_attrs(PAGE_PATH, "save_to_file", category=category),
-                                ),
-                                P(tr("'{path}' on the AEOZ application", path=config_file_path)),
-                            ),
-                            status_of(data, status, "save_to_file"),
-                        ),
-                        cls="list-none",
-                    ),
-                    P(
-                        tr(
-                            "Save actual configuration to '{path}' on the AEOZ application.",
-                            path=config_file_path,
-                        )
+            _admin_action_card(
+                ConfigButton(
+                    tr("Save to file"),
+                    cls="aeozdash-admin-action-button",
+                    hx_swap="innerHTML",
+                    **action_attrs(PAGE_PATH, "save_to_file", category=category),
+                ),
+                tr(
+                    "Save actual configuration to '{path}' on the AEOZ application.",
+                    path=config_file_path,
+                ),
+                status_of(data, status, "save_to_file"),
+            ),
+            _admin_action_card(
+                ConfigButton(
+                    tr("Revert to backup"),
+                    cls="aeozdash-admin-action-button",
+                    hx_swap="innerHTML",
+                    **action_attrs(
+                        PAGE_PATH,
+                        "revert_to_backup",
+                        category=category,
+                        js={"backup_metadata": _input_value_js("selected_backup_metadata")},
                     ),
                 ),
-            ),
-            Card(
-                Details(
-                    Summary(
-                        Grid(
-                            DivHStacked(
-                                UkIcon(icon="play"),
-                                ConfigButton(
-                                    tr("Revert to backup"),
-                                    hx_swap="innerHTML",
-                                    **action_attrs(
-                                        PAGE_PATH,
-                                        "revert_to_backup",
-                                        category=category,
-                                        js={
-                                            "backup_metadata": _input_value_js(
-                                                "selected_backup_metadata"
-                                            )
-                                        },
-                                    ),
-                                ),
-                                Select(
-                                    *Options(*revert_to_backup_metadata_list),
-                                    id="backup_metadata",
-                                    name="selected_backup_metadata",  # Name of hidden input field with selected value
-                                    cls="w-auto mr-2",
-                                    placeholder=tr("Select backup"),
-                                ),
-                            ),
-                            status_of(data, status, "revert_to_backup"),
-                        ),
-                        cls="list-none",
-                    ),
-                    P(tr("Revert configuration to a backup on the AEOZ application.")),
+                tr("Revert configuration to a backup on the AEOZ application."),
+                status_of(data, status, "revert_to_backup"),
+                Select(
+                    *Options(*revert_to_backup_metadata_list),
+                    id="backup_metadata",
+                    name="selected_backup_metadata",
+                    cls="w-auto aeozdash-admin-action-control",
+                    placeholder=tr("Select backup"),
                 ),
             ),
-            Card(
-                Details(
-                    Summary(
-                        Grid(
-                            DivHStacked(
-                                UkIcon(icon="play"),
-                                ConfigButton(
-                                    tr("Export to file"),
-                                    hx_swap="innerHTML",
-                                    **action_attrs(
-                                        PAGE_PATH,
-                                        "export_to_file",
-                                        category=category,
-                                        js={
-                                            "export_to_file_tag": _input_value_js(
-                                                "chosen_export_file_tag"
-                                            )
-                                        },
-                                    ),
-                                ),
-                                P("'eos_config_"),
-                                Input(
-                                    id="export_file_tag",
-                                    name="chosen_export_file_tag",
-                                    value=export_to_file_next_tag,
-                                ),
-                                P(".json'"),
-                            ),
-                            status_of(data, status, "export_to_file"),
-                        ),
-                        cls="list-none",
-                    ),
-                    P(
-                        tr(
-                            "Export actual configuration to '{name}' on '{host}'.",
-                            name="eos_config_" + export_to_file_next_tag + ".json",
-                            host=aeozdash_hostname,
-                        )
+            _admin_action_card(
+                ConfigButton(
+                    tr("Export to file"),
+                    cls="aeozdash-admin-action-button",
+                    hx_swap="innerHTML",
+                    **action_attrs(
+                        PAGE_PATH,
+                        "export_to_file",
+                        category=category,
+                        js={"export_to_file_tag": _input_value_js("chosen_export_file_tag")},
                     ),
                 ),
+                tr(
+                    "Export actual configuration to '{name}' on '{host}'.",
+                    name="eos_config_" + export_to_file_next_tag + ".json",
+                    host=aeozdash_hostname,
+                ),
+                status_of(data, status, "export_to_file"),
+                DivHStacked(
+                    P("'eos_config_"),
+                    Input(
+                        id="export_file_tag",
+                        name="chosen_export_file_tag",
+                        value=export_to_file_next_tag,
+                        cls="w-auto aeozdash-admin-file-tag",
+                    ),
+                    P(".json'"),
+                    cls="aeozdash-admin-filename",
+                ),
             ),
-            Card(
-                Details(
-                    Summary(
-                        Grid(
-                            DivHStacked(
-                                UkIcon(icon="play"),
-                                ConfigButton(
-                                    tr("Merge settings from file"),
-                                    hx_swap="innerHTML",
-                                    **action_attrs(
-                                        PAGE_PATH,
-                                        "import_from_file",
-                                        category=category,
-                                        js={
-                                            "import_file_name": _input_value_js(
-                                                "selected_import_file_name"
-                                            )
-                                        },
-                                    ),
-                                ),
-                                Select(
-                                    *Options(*import_from_file_names),
-                                    id="import_file_name",
-                                    name="selected_import_file_name",  # Name of hidden input field with selected value
-                                    cls="w-auto mr-2",
-                                    placeholder=tr("Select file"),
-                                ),
-                            ),
-                            status_of(data, status, "import_from_file"),
-                        ),
-                        cls="list-none",
+            _admin_action_card(
+                ConfigButton(
+                    tr("Merge settings from file"),
+                    cls="aeozdash-admin-action-button",
+                    hx_swap="innerHTML",
+                    **action_attrs(
+                        PAGE_PATH,
+                        "import_from_file",
+                        category=category,
+                        js={"import_file_name": _input_value_js("selected_import_file_name")},
                     ),
-                    P(
-                        tr(
-                            "Merge settings from a config file on '{host}'. Settings that are not in the file stay as they are.",
-                            host=aeozdash_hostname,
-                        )
-                    ),
+                ),
+                tr(
+                    "Merge settings from a config file on '{host}'. Settings that are not in the file stay as they are.",
+                    host=aeozdash_hostname,
+                ),
+                status_of(data, status, "import_from_file"),
+                Select(
+                    *Options(*import_from_file_names),
+                    id="import_file_name",
+                    name="selected_import_file_name",
+                    cls="w-auto aeozdash-admin-action-control",
+                    placeholder=tr("Select file"),
                 ),
             ),
             Card(
@@ -565,7 +528,11 @@ def AdminConfig(
                             aria_label=tr("Backup password"),
                             placeholder=tr("Backup password"),
                         ),
-                        Button(tr("Download encrypted backup"), type="submit"),
+                        Button(
+                            tr("Download encrypted backup"),
+                            type="submit",
+                            cls="justify-self-start",
+                        ),
                         action="/aeozdash/admin/config/export/secrets",
                         method="post",
                         hx_boost="false",
@@ -602,6 +569,7 @@ def AdminConfig(
                         ),
                         ConfigButton(
                             tr("Restore from upload"),
+                            cls="aeozdash-admin-action-button",
                             hx_confirm=tr(
                                 "Replace the whole configuration by the uploaded file? "
                                 "Settings and devices not in the file will be removed."
@@ -653,29 +621,15 @@ def AdminDatabase(
         category,
         [
             unknown_status(data, status, table),
-            Card(
-                Details(
-                    Summary(
-                        Grid(
-                            DivHStacked(
-                                UkIcon(icon="play"),
-                                ConfigButton(
-                                    tr("Vacuum"),
-                                    hx_swap="innerHTML",
-                                    **action_attrs(PAGE_PATH, "vacuum", category=category),
-                                ),
-                                P(
-                                    tr(
-                                        "Remove old data records from database on the AEOZ application"
-                                    )
-                                ),
-                            ),
-                            status_of(data, status, "vacuum"),
-                        ),
-                        cls="list-none",
-                    ),
-                    P(tr("Remove old data records from database on the AEOZ application.")),
+            _admin_action_card(
+                ConfigButton(
+                    tr("Vacuum"),
+                    cls="aeozdash-admin-action-button",
+                    hx_swap="innerHTML",
+                    **action_attrs(PAGE_PATH, "vacuum", category=category),
                 ),
+                tr("Remove old data records from database on the AEOZ application."),
+                status_of(data, status, "vacuum"),
             ),
         ],
     )

@@ -1,0 +1,1 @@
+Admin action cards now use compact, aligned controls with content-sized buttons and stable status placement. Button sizes have consistent heights and padding, with labels wrapping at word boundaries when space is limited.

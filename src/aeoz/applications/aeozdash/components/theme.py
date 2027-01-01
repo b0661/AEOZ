@@ -168,7 +168,13 @@ AEOZDASH_THEME_STYLES = Style(_theme_css(), id="aeozdash-theme")
 AEOZDASH_STYLES = Style(
     """
     *, *::before, *::after { box-sizing: border-box; }
-    .uk-btn { max-width: 100%; height: auto; min-height: 2.5rem; white-space: normal; overflow-wrap: anywhere; }
+    .uk-btn {
+        max-width: 100%; height: auto; min-height: 2.5rem; padding: .5rem .85rem;
+        line-height: 1.25; white-space: normal; overflow-wrap: normal;
+    }
+    .uk-btn.uk-btn-sm { min-height: 2rem; padding: .35rem .65rem; }
+    .uk-btn.uk-btn-xs { min-height: 1.75rem; padding: .2rem .5rem; }
+    .uk-btn.uk-btn-lg { min-height: 3rem; padding: .7rem 1rem; }
     html, body { min-height: 100%; }
     body { margin: 0; overflow-x: hidden; }
     .aeozdash-shell { min-height: 100vh; background: hsl(var(--background)); color: hsl(var(--foreground)); }
@@ -297,19 +303,23 @@ AEOZDASH_STYLES = Style(
         margin: 0; font-size: 1rem; line-height: 1.5rem; font-weight: 600;
     }
     .aeozdash-config-section > div { margin-top: 0; }
-    .aeozdash-admin-action-summary { display: grid; gap: .75rem; min-width: 0; }
+    details:not(.aeozdash-tree-node) > summary.aeozdash-admin-action-summary {
+        display: grid; grid-template-columns: .45rem minmax(0, 1fr);
+        align-items: start; gap: .5rem; min-width: 0;
+    }
     .aeozdash-admin-action-row {
-        display: grid; grid-template-columns: 1.25rem 11rem minmax(0, 36rem);
-        align-items: center; gap: .75rem; min-width: 0;
+        display: grid; grid-template-columns: 1.25rem minmax(0, 1fr);
+        align-items: start; gap: .5rem .75rem; min-width: 0; flex: 1 1 0;
     }
     .aeozdash-admin-action-row > uk-icon { display: inline-flex; justify-content: center; }
-    .aeozdash-admin-action-button { width: 11rem; min-width: 11rem; justify-content: center; white-space: nowrap; }
-    .aeozdash-admin-action-control { width: 100%; min-width: 0; margin: 0; }
-    .aeozdash-admin-action-copy { color: hsl(var(--muted-foreground)); overflow-wrap: anywhere; }
-    .aeozdash-admin-filename { display: grid; grid-template-columns: auto minmax(9rem, 1fr) auto; align-items: center; gap: .4rem; }
-    .aeozdash-admin-file-tag { width: 100%; min-width: 0; }
+    .aeozdash-admin-action-content { display: grid; gap: .4rem; min-width: 0; }
+    .aeozdash-admin-action-controls { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; min-width: 0; }
+    .aeozdash-admin-action-button { width: auto; min-width: 0; flex: 0 1 auto; justify-content: center; justify-self: start; }
+    .aeozdash-admin-action-control { width: auto; max-width: 100%; min-width: 0; margin: 0; }
+    .aeozdash-admin-filename { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; min-width: 0; }
+    .aeozdash-admin-file-tag { width: auto; min-width: 0; flex: 1 1 8rem; }
     .aeozdash-admin-action-status:empty { display: none; }
-    .aeozdash-admin-action-description { margin-top: .75rem; color: hsl(var(--muted-foreground)); }
+    .aeozdash-admin-action-description { margin-top: .5rem; color: hsl(var(--muted-foreground)); }
     .aeozdash-json-editor { min-height: 32rem; resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; line-height: 1.55; tab-size: 2; }
     .aeozdash-card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: .75rem; }
     .aeozdash-config-set { flex: 0 0 auto; min-width: 4rem; white-space: nowrap; overflow-wrap: normal; }
@@ -339,10 +349,6 @@ AEOZDASH_STYLES = Style(
         .aeozdash-content { padding: .875rem; }
         .aeozdash-footer { padding: 0 .875rem .875rem; }
         .aeozdash-footer-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-        .aeozdash-admin-action-row { grid-template-columns: 1.25rem minmax(0, 1fr); align-items: start; }
-        .aeozdash-admin-action-button { width: 100%; min-width: 0; }
-        .aeozdash-admin-action-control { grid-column: 2; }
-        .aeozdash-admin-filename { grid-template-columns: auto minmax(0, 1fr) auto; }
     }
     @media (min-width: 1200px) { .aeozdash-mobile-only { display: none !important; } }
     """

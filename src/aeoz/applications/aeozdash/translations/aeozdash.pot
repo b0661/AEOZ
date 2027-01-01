@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2027-01-01 21:25+0000\n"
-"PO-Revision-Date: 2027-01-01 21:25+0000\n"
+"POT-Creation-Date: 2027-01-01 21:32+0000\n"
+"PO-Revision-Date: 2027-01-01 21:32+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
@@ -1288,6 +1288,12 @@ msgid "Download shareable configuration"
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/admin.py
+msgid ""
+"The shareable file masks secrets and sensitive URL parts. Full backups are available only when "
+"enabled in the AEOZ application environment."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
 msgid "Download full backup"
 msgstr ""
 
@@ -1297,12 +1303,6 @@ msgstr ""
 
 #: aeoz/applications/aeozdash/pages/admin.py
 msgid "Download encrypted backup"
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/admin.py
-msgid ""
-"The shareable file masks secrets and sensitive URL parts. Full backups are available only when "
-"enabled in the AEOZ application environment."
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/admin.py

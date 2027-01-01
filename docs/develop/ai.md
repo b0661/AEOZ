@@ -548,7 +548,7 @@ The usual commands work:
 | Pre-commit hooks on changed files | `uv run --frozen pre-commit run --files <file> ...` |
 | Check file names | `uv run --frozen python scripts/lint_filenames.py` |
 | Check commit messages since `main` | `uv run --frozen cz check --rev-range main..HEAD` |
-| Commit after the hook checks | `uv run --frozen python scripts/agent_commit.py -F <msg file> [--amend] <path> ...` |
+| Commit after the hook checks | Follow `ai/skills/commit-messages/SKILL.md` |
 | Check the pull request body | `make check-pr-body` (`.scratch/<branch>/pr.md` against `origin/main..HEAD`) |
 | Generate the documentation | `make gen-docs` |
 | Start the AEOZ application for development | `make run-dev` (see [](#ai-sandbox-servers)) |
@@ -566,11 +566,7 @@ edits. Do not run `make clean` in the sandbox either. It deletes the host's `.ve
 
 The git hooks installed in `.git/hooks` belong to your checkout on the host: they name its
 interpreter, and pre-commit's stash of unstaged changes fails on the read-only `ai/` directory.
-Agents commit with `scripts/agent_commit.py`, which stages only the given paths, runs the
-pre-commit hooks on the staged files (with `--amend` also on those of `HEAD`), checks the message
-with Commitizen and for the `Assisted-by:` trailer, and commits without the hooks only when all
-checks pass. After the commit it shows what the changelog check of CI says about the branch: a
-missing changelog fragment, or one not named after the branch.
+For agent commits, follow `ai/skills/commit-messages/SKILL.md`.
 
 (ai-sandbox-servers)=
 

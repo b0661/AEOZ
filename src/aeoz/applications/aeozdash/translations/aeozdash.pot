@@ -1,14 +1,14 @@
 # Translations template for AEOZdash.
-# Copyright (C) 2026 AEOZ contributors
+# Copyright (C) 2027 AEOZ contributors
 # This file is distributed under the same license as the AEOZdash project.
-# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2027.
 #
 msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2026-12-31 12:49+0000\n"
-"PO-Revision-Date: 2026-12-31 12:49+0000\n"
+"POT-Creation-Date: 2027-01-01 08:34+0000\n"
+"PO-Revision-Date: 2027-01-01 08:34+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
@@ -3144,10 +3144,12 @@ msgid "Set up access in the Home Assistant step or enter coordinates manually."
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/location.py
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "Latitude"
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/location.py
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "Longitude"
 msgstr ""
 
@@ -3332,6 +3334,133 @@ msgstr ""
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "Set peakpower"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Read the plane orientation before applying it."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Applied orientation and tilt to the PV plane."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Add a PV plane above before reading its orientation."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Read orientation with a phone"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid ""
+"On a compatible phone, align the top edge of the phone with the direction the modules face, place"
+" it flat against the plane, then start a reading. The browser may ask for sensor permission."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "PV plane"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Azimuth (° clockwise from north)"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Tilt (° from horizontal)"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Magnetic declination correction (°)"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid ""
+"East is positive and west is negative. The correction is added to the phone's magnetic heading; "
+"get the local value from a compass app or the NOAA calculator."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "NOAA magnetic declination calculator"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Read phone orientation"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Reading phone sensors…"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "This browser does not provide orientation sensors."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Phone sensor permission was denied."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "No stable sensor reading was available."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+#, python-brace-format
+msgid "Reading: azimuth {azimuth}°, tilt {tilt}°. Apply to save."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Apply to plane"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "No reading yet."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Find public roof data near these coordinates. Review a candidate, then apply it."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Look up Bavaria LoD2"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Look up OpenStreetMap"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Bavaria LoD2 data © Bayerische Vermessungsverwaltung, CC BY 4.0."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid " data © OpenStreetMap contributors."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+#, python-brace-format
+msgid "Roof lookup unavailable: {error}"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "No tagged roof orientation was found. You can enter the values manually."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Select a candidate to preview its available orientation values."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "azimuth unavailable"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "tilt unavailable"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+#, python-brace-format
+msgid "Source: {source}."
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py

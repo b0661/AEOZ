@@ -5,8 +5,11 @@ its modules and the peak power of one module, if the PV forecast provider needs 
 """
 
 import json
+import math
 from dataclasses import dataclass
-from typing import Any, Optional
+from typing import Any, Callable, Optional
+
+import requests
 
 from aeoz.applications.aeozdash.aeozclient import AeozClient
 from aeoz.applications.aeozdash.components.action import action_attrs, status_of
@@ -14,9 +17,13 @@ from aeoz.applications.aeozdash.components.configcard.change import change_entry
 from aeoz.applications.aeozdash.components.html import (
     FT,
     H3,
+    A,
+    Button,
     Card,
+    Div,
     DivHStacked,
     Form,
+    FormLabel,
     HiddenInput,
     Input,
     Option,
@@ -32,9 +39,16 @@ from aeoz.applications.aeozdash.pages.wizard.step import (
     WizardStep,
     config_value,
 )
+from aeoz.applications.aeozdash.pvplaneorientation import (
+    RoofLookupError,
+    search_bavaria_roofs,
+    search_osm_roofs,
+)
 from aeoz.applications.aeozdash.translation import N_, tr
 from aeoz.applications.aeozdash.viewstate import VisitorView
 from aeoz.config.readiness import PLANE_REQUIREMENTS, PV_PLANES
+from aeoz.core.pydantic import ValidationError
+from aeoz.prediction.pvforecast import PVForecastPlaneSetting
 
 
 def peakpower_from_modules(modules: Any, module_power: Any) -> float:
@@ -167,30 +181,310 @@ def PeakpowerHelper(config_details: dict[str, dict], status: Any = None) -> Card
     )
 
 
+def apply_plane_orientation(aeoz: AeozClient, data: dict, view: VisitorView) -> FT:
+    """Apply phone readings to one PV plane through the conflict-aware config editor."""
+    try:
+        index = int(str(data.get("plane", "")))
+        planes = json.loads(str(data.get("shown", "[]")))
+        if not isinstance(planes, list) or not 0 <= index < len(planes):
+            raise ValueError
+        azimuth = float(str(data.get("azimuth", "")))
+        tilt = float(str(data.get("tilt", "")))
+        if not math.isfinite(azimuth) or not math.isfinite(tilt):
+            raise ValueError
+        # Use the model's field constraints for the measured values.
+        PVForecastPlaneSetting(surface_azimuth=azimuth, surface_tilt=tilt)
+    except (ValueError, TypeError, json.JSONDecodeError, ValidationError):
+        return Error(tr("Read the plane orientation before applying it."))
+    error = change_entry(
+        aeoz,
+        PV_PLANES,
+        index,
+        planes[index],
+        {"surface_azimuth": azimuth, "surface_tilt": tilt},
+        view,
+    )
+    if error:
+        return Error(error)
+    return Success(tr("Applied orientation and tilt to the PV plane."))
+
+
+def PlaneOrientationHelper(config_details: dict[str, dict], data: dict, status: Any = None) -> Card:
+    """Offer a mobile browser sensor reading for an existing PV plane."""
+    planes = config_value(config_details, PV_PLANES) or []
+    if not planes:
+        return Card(
+            P(tr("Add a PV plane above before reading its orientation.")),
+            header=H3(tr("Read orientation with a phone")),
+        )
+    options = [
+        Option(
+            f"{index + 1}: {plane.get('name') or tr('plane')}",
+            value=str(index),
+            selected=index == 0,
+        )
+        for index, plane in enumerate(planes)
+        if isinstance(plane, dict)
+    ]
+    return Card(
+        P(
+            tr(
+                "On a compatible phone, align the top edge of the phone with the direction the "
+                "modules face, place it flat against the plane, then start a reading. "
+                "The browser may ask for sensor permission."
+            )
+        ),
+        Form(
+            HiddenInput(value="apply_plane_orientation", name="action"),
+            HiddenInput(value=json.dumps(planes), name="shown"),
+            Select(*options, name="plane", aria_label=tr("PV plane")),
+            Div(
+                FormLabel(tr("Azimuth (° clockwise from north)"), fr="wizard-pv-azimuth"),
+                Input(
+                    type="number",
+                    name="azimuth",
+                    id="wizard-pv-azimuth",
+                    min="0",
+                    max="360",
+                    step="0.1",
+                    value=str(planes[0].get("surface_azimuth", 180)),
+                    required=True,
+                    data_pv_orientation_azimuth=True,
+                ),
+                cls="space-y-1",
+            ),
+            Div(
+                FormLabel(tr("Tilt (° from horizontal)"), fr="wizard-pv-tilt"),
+                Input(
+                    type="number",
+                    name="tilt",
+                    id="wizard-pv-tilt",
+                    min="0",
+                    max="90",
+                    step="0.1",
+                    value=str(planes[0].get("surface_tilt", 30)),
+                    required=True,
+                    data_pv_orientation_tilt=True,
+                ),
+                cls="space-y-1",
+            ),
+            Div(
+                FormLabel(tr("Magnetic declination correction (°)"), fr="wizard-pv-declination"),
+                Input(
+                    type="number",
+                    name="declination",
+                    id="wizard-pv-declination",
+                    step="0.1",
+                    value="0",
+                    data_pv_orientation_declination=True,
+                ),
+                P(
+                    tr(
+                        "East is positive and west is negative. The correction is added to the "
+                        "phone's magnetic heading; get the local value from a compass app or "
+                        "the NOAA calculator."
+                    ),
+                    cls="text-xs text-muted-foreground",
+                ),
+                A(
+                    tr("NOAA magnetic declination calculator"),
+                    href="https://www.ngdc.noaa.gov/geomag/calculators/magcalc.shtml",
+                    target="_blank",
+                    rel="noopener",
+                    cls="text-xs",
+                ),
+                cls="space-y-1",
+            ),
+            DivHStacked(
+                Button(
+                    tr("Read phone orientation"),
+                    type="button",
+                    data_pv_orientation_start=True,
+                    data_reading=tr("Reading phone sensors…"),
+                    data_unavailable=tr("This browser does not provide orientation sensors."),
+                    data_denied=tr("Phone sensor permission was denied."),
+                    data_timeout=tr("No stable sensor reading was available."),
+                    data_ready=tr("Reading: azimuth {azimuth}°, tilt {tilt}°. Apply to save."),
+                ),
+                ConfigButton(tr("Apply to plane"), type="submit"),
+                cls="gap-2",
+            ),
+            P(
+                tr("No reading yet."),
+                data_pv_orientation_status=True,
+                aria_live="polite",
+                cls="text-sm text-muted-foreground",
+            ),
+            enctype="application/x-www-form-urlencoded",
+            hx_swap="innerHTML",
+            **action_attrs(WIZARD_PATH),
+        ),
+        Div(
+            P(
+                tr(
+                    "Find public roof data near these coordinates. Review a candidate, then apply it."
+                )
+            ),
+            Div(
+                FormLabel(tr("Latitude"), fr="wizard-pv-latitude"),
+                Input(
+                    type="number",
+                    name="latitude",
+                    id="wizard-pv-latitude",
+                    min="-90",
+                    max="90",
+                    step="any",
+                    value=str(config_value(config_details, "general.latitude") or ""),
+                ),
+                FormLabel(tr("Longitude"), fr="wizard-pv-longitude"),
+                Input(
+                    type="number",
+                    name="longitude",
+                    id="wizard-pv-longitude",
+                    min="-180",
+                    max="180",
+                    step="any",
+                    value=str(config_value(config_details, "general.longitude") or ""),
+                ),
+                cls="grid grid-cols-2 gap-2",
+            ),
+            DivHStacked(
+                Button(
+                    tr("Look up Bavaria LoD2"),
+                    type="button",
+                    hx_disabled_elt="this",
+                    **action_attrs(
+                        WIZARD_PATH,
+                        "lookup_bavaria_roofs",
+                        js={
+                            "latitude": "document.getElementById('wizard-pv-latitude').value",
+                            "longitude": "document.getElementById('wizard-pv-longitude').value",
+                        },
+                        target="#wizard-pv-roof-results",
+                    ),
+                ),
+                Button(
+                    tr("Look up OpenStreetMap"),
+                    type="button",
+                    hx_disabled_elt="this",
+                    **action_attrs(
+                        WIZARD_PATH,
+                        "lookup_osm_roofs",
+                        js={
+                            "latitude": "document.getElementById('wizard-pv-latitude').value",
+                            "longitude": "document.getElementById('wizard-pv-longitude').value",
+                        },
+                        target="#wizard-pv-roof-results",
+                    ),
+                ),
+                cls="flex flex-wrap gap-2",
+            ),
+            Div(id="wizard-pv-roof-results", aria_live="polite"),
+            P(
+                tr("Bavaria LoD2 data © Bayerische Vermessungsverwaltung, CC BY 4.0."),
+                " ",
+                A(
+                    "OpenStreetMap",
+                    href="https://www.openstreetmap.org/copyright",
+                    target="_blank",
+                    rel="noopener",
+                ),
+                tr(" data © OpenStreetMap contributors."),
+                cls="text-xs text-muted-foreground",
+            ),
+            cls="space-y-2 border-t pt-4",
+        ),
+        status,
+        header=H3(tr("Read orientation with a phone")),
+        cls="space-y-2",
+    )
+
+
+def roof_lookup_results(data: dict, source: str) -> FT:
+    """Return preview choices from one public roof data source."""
+    lookup = search_bavaria_roofs if source == "Bavaria LoD2" else search_osm_roofs
+    try:
+        candidates = lookup(data.get("latitude"), data.get("longitude"))
+    except (ValueError, requests.RequestException, RoofLookupError) as exc:
+        return Div(Error(tr("Roof lookup unavailable: {error}", error=str(exc))))
+    if not candidates:
+        return Div(
+            P(tr("No tagged roof orientation was found. You can enter the values manually."))
+        )
+    return Div(
+        P(tr("Select a candidate to preview its available orientation values.")),
+        *[
+            Button(
+                f"{item['name']} · "
+                + (
+                    f"{item['azimuth']:.1f}°"
+                    if item.get("azimuth") is not None
+                    else tr("azimuth unavailable")
+                )
+                + " · "
+                + (
+                    f"{item['tilt']:.1f}°"
+                    if item.get("tilt") is not None
+                    else tr("tilt unavailable")
+                ),
+                type="button",
+                cls="w-full text-left",
+                data_pv_roof_candidate=True,
+                data_azimuth="" if item.get("azimuth") is None else str(item["azimuth"]),
+                data_tilt="" if item.get("tilt") is None else str(item["tilt"]),
+                data_source=source,
+            )
+            for item in candidates
+        ],
+        P(tr("Source: {source}.", source=source), cls="text-xs text-muted-foreground"),
+        cls="space-y-2",
+    )
+
+
 @dataclass(frozen=True)
 class PvStep(WizardStep):
     """The PV step: the peak power helper after the planes, if the provider needs a peak power."""
 
     def actions(self, context: WizardContext) -> dict[str, StepAction]:
-        """Set the peak power of a plane from its modules."""
+        """Set a plane's peak power or apply its measured orientation."""
         return {
             "peakpower_from_modules": lambda data: set_peakpower_from_modules(
                 context.aeoz, data, context.view
-            )
+            ),
+            "apply_plane_orientation": lambda data: apply_plane_orientation(
+                context.aeoz, data, context.view
+            ),
+        }
+
+    def partial_actions(self, context: WizardContext) -> dict[str, Callable[[dict], FT]]:
+        """Look up candidate roof data without rerendering the wizard or changing config."""
+        return {
+            "lookup_bavaria_roofs": lambda data: roof_lookup_results(data, "Bavaria LoD2"),
+            "lookup_osm_roofs": lambda data: roof_lookup_results(data, "OpenStreetMap"),
         }
 
     def after_config_card(
         self, name: str, context: WizardContext, status: Optional[FT]
     ) -> list[FT]:
         """The peak power helper after the card of the planes, if the provider needs it."""
+        content: list[FT] = []
+        if name == PV_PLANES:
+            content.append(
+                PlaneOrientationHelper(
+                    context.config_details,
+                    context.data,
+                    status_of(context.data, status, "apply_plane_orientation"),
+                )
+            )
         provider = config_value(context.config_details, "pvforecast.provider")
         if name != PV_PLANES or "peakpower" not in PLANE_REQUIREMENTS.get(provider, ("peakpower",)):
-            return []
-        return [
+            return content
+        content.append(
             PeakpowerHelper(
                 context.config_details, status_of(context.data, status, "peakpower_from_modules")
             )
-        ]
+        )
+        return content
 
 
 STEP = PvStep(

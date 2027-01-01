@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2026-12-31 12:49+0000\n"
-"PO-Revision-Date: 2026-12-31 12:49+0000\n"
+"POT-Creation-Date: 2027-01-01 08:34+0000\n"
+"PO-Revision-Date: 2027-01-01 08:34+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
 "Language-Team: de <LL@li.org>\n"
@@ -1292,7 +1292,6 @@ msgid "Previous configuration backup: {backup_id}"
 msgstr "Vorherige Konfigurationssicherung: {backup_id}"
 
 #: aeoz/applications/aeozdash/pages/admin.py
-#, python-brace-format
 msgid "Save the restored configuration to keep it after restart."
 msgstr "Speichere die wiederhergestellte Konfiguration, damit sie nach einem Neustart erhalten bleibt."
 
@@ -1378,7 +1377,9 @@ msgstr "Datei auswählen"
 #: aeoz/applications/aeozdash/pages/admin.py
 #, python-brace-format
 msgid "Merge settings from a config file on '{host}'. Settings that are not in the file stay as they are."
-msgstr "Einstellungen aus einer Konfigurationsdatei auf '{host}' übernehmen. Einstellungen, die nicht in der Datei stehen, bleiben unverändert."
+msgstr ""
+"Einstellungen aus einer Konfigurationsdatei auf '{host}' übernehmen. Einstellungen, die nicht in "
+"der Datei stehen, bleiben unverändert."
 
 #: aeoz/applications/aeozdash/pages/admin.py
 msgid "Download shareable configuration"
@@ -1400,7 +1401,9 @@ msgstr "Verschlüsselte Sicherung herunterladen"
 msgid ""
 "The shareable file masks secrets and sensitive URL parts. Full backups are available only when "
 "enabled in the AEOZ application environment."
-msgstr "Die teilbare Datei macht Geheimnisse und vertrauliche URL-Teile unkenntlich. Vollständige Sicherungen sind nur verfügbar, wenn sie in der Umgebung der AEOZ-Anwendung aktiviert wurden."
+msgstr ""
+"Die teilbare Datei macht Geheimnisse und vertrauliche URL-Teile unkenntlich. Vollständige "
+"Sicherungen sind nur verfügbar, wenn sie in der Umgebung der AEOZ-Anwendung aktiviert wurden."
 
 #: aeoz/applications/aeozdash/pages/admin.py
 msgid "Select configuration file"
@@ -1418,13 +1421,18 @@ msgstr "Aus hochgeladener Datei wiederherstellen"
 msgid ""
 "Replace the whole configuration by the uploaded file? Settings and devices not in the file will "
 "be removed."
-msgstr "Die gesamte Konfiguration durch die hochgeladene Datei ersetzen? Einstellungen und Geräte, die nicht in der Datei enthalten sind, werden entfernt."
+msgstr ""
+"Die gesamte Konfiguration durch die hochgeladene Datei ersetzen? Einstellungen und Geräte, die "
+"nicht in der Datei enthalten sind, werden entfernt."
 
 #: aeoz/applications/aeozdash/pages/admin.py
 msgid ""
 "Replace the configuration from a shareable file, full backup or AEOZ configuration file. Check "
 "the restore report for secrets to enter again."
-msgstr "Die Konfiguration aus einer teilbaren Datei, einer vollständigen Sicherung oder einer AEOZ-Konfigurationsdatei ersetzen. Im Wiederherstellungsbericht findest du Geheimnisse, die erneut eingegeben werden müssen."
+msgstr ""
+"Die Konfiguration aus einer teilbaren Datei, einer vollständigen Sicherung oder einer AEOZ-"
+"Konfigurationsdatei ersetzen. Im Wiederherstellungsbericht findest du Geheimnisse, die erneut "
+"eingegeben werden müssen."
 
 #: aeoz/applications/aeozdash/pages/admin.py
 msgid "Vacuum"
@@ -3559,10 +3567,12 @@ msgid "Set up access in the Home Assistant step or enter coordinates manually."
 msgstr "Richte den Zugriff im Schritt „Home Assistant“ ein oder gib die Koordinaten manuell ein."
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/location.py
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "Latitude"
 msgstr "Breitengrad"
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/location.py
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "Longitude"
 msgstr "Längengrad"
 
@@ -3823,6 +3833,133 @@ msgstr "Wp je Modul"
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "Set peakpower"
 msgstr "peakpower setzen"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Read the plane orientation before applying it."
+msgstr "Lies die Ausrichtung der Fläche aus, bevor du sie übernimmst."
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Applied orientation and tilt to the PV plane."
+msgstr "Ausrichtung und Neigung der PV-Fläche übernommen."
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Add a PV plane above before reading its orientation."
+msgstr "Füge oben zuerst eine PV-Fläche hinzu, bevor du ihre Ausrichtung ausliest."
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Read orientation with a phone"
+msgstr "Ausrichtung mit dem Smartphone erfassen"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid ""
+"On a compatible phone, align the top edge of the phone with the direction the modules face, place"
+" it flat against the plane, then start a reading. The browser may ask for sensor permission."
+msgstr "Richte bei einem kompatiblen Smartphone die Oberkante in Richtung der Modulvorderseite aus, lege es flach auf die Fläche und starte die Messung. Der Browser fragt möglicherweise nach der Sensorfreigabe."
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "PV plane"
+msgstr "PV-Fläche"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Azimuth (° clockwise from north)"
+msgstr "Azimut (° im Uhrzeigersinn ab Norden)"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Tilt (° from horizontal)"
+msgstr "Neigung (° ab der Waagerechten)"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Magnetic declination correction (°)"
+msgstr "Korrektur der magnetischen Deklination (°)"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid ""
+"East is positive and west is negative. The correction is added to the phone's magnetic heading; "
+"get the local value from a compass app or the NOAA calculator."
+msgstr "Ost ist positiv und West negativ. Die Korrektur wird zum magnetischen Kompasskurs des Smartphones addiert. Den örtlichen Wert findest du in einer Kompass-App oder im NOAA-Rechner."
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "NOAA magnetic declination calculator"
+msgstr "NOAA-Rechner für die magnetische Deklination"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Read phone orientation"
+msgstr "Smartphone-Ausrichtung erfassen"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Reading phone sensors…"
+msgstr "Smartphone-Sensoren werden gelesen …"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "This browser does not provide orientation sensors."
+msgstr "Dieser Browser stellt keine Ausrichtungssensoren bereit."
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Phone sensor permission was denied."
+msgstr "Die Freigabe für die Smartphone-Sensoren wurde verweigert."
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "No stable sensor reading was available."
+msgstr "Es war keine stabile Sensormessung verfügbar."
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+#, python-brace-format
+msgid "Reading: azimuth {azimuth}°, tilt {tilt}°. Apply to save."
+msgstr "Messung: Azimut {azimuth}°, Neigung {tilt}°. Zum Speichern übernehmen."
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Apply to plane"
+msgstr "Für die Fläche übernehmen"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "No reading yet."
+msgstr "Noch keine Messung."
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Find public roof data near these coordinates. Review a candidate, then apply it."
+msgstr "Öffentliche Dachinformationen für diese Koordinaten suchen. Prüfe einen Vorschlag und übernimm ihn anschließend."
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Look up Bavaria LoD2"
+msgstr "Bayern LoD2 abfragen"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Look up OpenStreetMap"
+msgstr "OpenStreetMap abfragen"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Bavaria LoD2 data © Bayerische Vermessungsverwaltung, CC BY 4.0."
+msgstr "Bayern-LoD2-Daten © Bayerische Vermessungsverwaltung, CC BY 4.0."
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid " data © OpenStreetMap contributors."
+msgstr " Daten © Mitwirkende von OpenStreetMap."
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+#, python-brace-format
+msgid "Roof lookup unavailable: {error}"
+msgstr "Dachsuche nicht verfügbar: {error}"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "No tagged roof orientation was found. You can enter the values manually."
+msgstr "Es wurde keine getaggte Dachausrichtung gefunden. Du kannst die Werte manuell eingeben."
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Select a candidate to preview its available orientation values."
+msgstr "Wähle einen Vorschlag aus, um die verfügbaren Ausrichtungswerte anzusehen."
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "azimuth unavailable"
+msgstr "Azimut nicht verfügbar"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "tilt unavailable"
+msgstr "Neigung nicht verfügbar"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+#, python-brace-format
+msgid "Source: {source}."
+msgstr "Quelle: {source}."
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "PV system"

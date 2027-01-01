@@ -308,7 +308,7 @@ AEOZDASH_STYLES = Style(
         align-items: start; gap: .5rem; min-width: 0;
     }
     .aeozdash-admin-action-row {
-        display: grid; grid-template-columns: 1.25rem minmax(0, 1fr);
+        display: grid; grid-column: 2; grid-template-columns: 1.25rem minmax(0, 1fr);
         align-items: start; gap: .5rem .75rem; min-width: 0; flex: 1 1 0;
     }
     .aeozdash-admin-action-row > uk-icon { display: inline-flex; justify-content: center; }

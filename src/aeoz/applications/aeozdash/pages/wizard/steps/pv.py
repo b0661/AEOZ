@@ -31,6 +31,7 @@ from aeoz.applications.aeozdash.components.html import (
     Select,
 )
 from aeoz.applications.aeozdash.components.widgets import ConfigButton, Error, Success
+from aeoz.applications.aeozdash.context import request_url_for
 from aeoz.applications.aeozdash.pages.wizard.step import (
     WIZARD_PATH,
     StepAction,
@@ -41,6 +42,7 @@ from aeoz.applications.aeozdash.pages.wizard.step import (
 )
 from aeoz.applications.aeozdash.pvplaneorientation import (
     RoofLookupError,
+    is_bavaria_aerial_covered,
     search_bavaria_roofs,
     search_osm_roofs,
 )
@@ -168,7 +170,7 @@ def PeakpowerHelper(config_details: dict[str, dict], status: Any = None) -> Card
                     required=True,
                 ),
                 ConfigButton(tr("Set peakpower"), type="submit", id="wizard-peakpower-set"),
-                cls="gap-2",
+                cls="flex flex-wrap gap-2",
             ),
             # FastHTML can drop multipart fields when Ingress forwards a request without a length.
             enctype="application/x-www-form-urlencoded",
@@ -330,7 +332,7 @@ def PlaneOrientationHelper(
                     data_ready=tr("Reading: azimuth {azimuth}°, tilt {tilt}°. Apply to save."),
                 ),
                 ConfigButton(tr("Apply to plane"), type="submit"),
-                cls="gap-2",
+                cls="flex flex-wrap gap-2",
             ),
             P(
                 tr("No reading yet."),
@@ -442,8 +444,11 @@ def roof_lookup_results(data: dict[str, Any], source: str) -> FT:
     lookup = search_bavaria_roofs if source == "Bavaria LoD2" else search_osm_roofs
     try:
         candidates = lookup(data.get("latitude"), data.get("longitude"))
+        latitude, longitude = float(data["latitude"]), float(data["longitude"])
     except (ValueError, requests.RequestException, RoofLookupError) as exc:
         return Div(Error(tr("Roof lookup unavailable: {error}", error=str(exc))))
+    except (KeyError, TypeError, OverflowError):
+        return Div(Error(tr("Roof lookup unavailable: enter a valid location.")))
     if not candidates:
         return Div(
             P(tr("No tagged roof orientation was found. You can enter the values manually."))
@@ -452,7 +457,7 @@ def roof_lookup_results(data: dict[str, Any], source: str) -> FT:
         P(tr("Select a candidate to preview its available orientation values.")),
         *[
             Button(
-                f"{item['name']} · "
+                f"{index + 1}. {item['name']} · "
                 + (
                     f"{item['azimuth']:.1f}°"
                     if item.get("azimuth") is not None
@@ -467,13 +472,64 @@ def roof_lookup_results(data: dict[str, Any], source: str) -> FT:
                 type="button",
                 cls="w-full text-left",
                 data_pv_roof_candidate=True,
+                data_candidate_index=str(index),
                 data_azimuth="" if item.get("azimuth") is None else str(item["azimuth"]),
                 data_tilt="" if item.get("tilt") is None else str(item["tilt"]),
                 data_source=source,
+                data_geometry=json.dumps(item.get("geometry", []), separators=(",", ":")),
+                data_model_type=item.get("model_type", "outline"),
+                aria_pressed="false",
             )
-            for item in candidates
+            for index, item in enumerate(candidates)
         ],
+        Div(
+            Div(
+                id="wizard-pv-roof-map",
+                data_tile_url=request_url_for("/aeozdash/wizard/location/map/tiles/{z}/{x}/{y}"),
+                data_street_label=tr("Street map"),
+                data_aerial_label=tr("Bavaria aerial imagery"),
+                data_aerial_tile_url=request_url_for(
+                    "/aeozdash/wizard/location/map/tiles/aerial/{z}/{x}/{y}"
+                ),
+                data_leaflet_js_url=request_url_for("/aeozdash/assets/vendor/leaflet-1.9.4.js"),
+                data_leaflet_css_url=request_url_for("/aeozdash/assets/vendor/leaflet-1.9.4.css"),
+                data_latitude=str(latitude),
+                data_longitude=str(longitude),
+                data_aerial_available=(
+                    "true" if is_bavaria_aerial_covered(latitude, longitude) else "false"
+                ),
+                style="height: 20rem; width: 100%;",
+                aria_label=tr("Map showing the candidate roof faces"),
+                role="application",
+            ),
+            P(
+                tr("Select a numbered face on the map or in the 3D preview."),
+                cls="text-sm text-muted-foreground",
+            ),
+            Div(
+                aria_label=tr("3D roof orientation preview"),
+                role="img",
+                data_pv_roof_model=True,
+                data_no_geometry=tr("No building outline is available for this candidate."),
+                style="min-height: 16rem; width: 100%;",
+            ),
+            P(
+                tr(
+                    "OpenStreetMap roof previews are schematic when only orientation tags are available."
+                ),
+                cls="text-xs text-muted-foreground",
+            ),
+            P(
+                tr("Aerial imagery: Bayerische Vermessungsverwaltung (CC BY 4.0)."),
+                cls="text-xs text-muted-foreground",
+                data_aerial_attribution=True,
+                hidden=not is_bavaria_aerial_covered(latitude, longitude),
+            ),
+            cls="space-y-2 border-t pt-3",
+            data_pv_roof_preview=True,
+        ),
         P(tr("Source: {source}.", source=source), cls="text-xs text-muted-foreground"),
+        data_pv_roof_results=True,
         cls="space-y-2",
     )
 

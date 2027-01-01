@@ -377,6 +377,31 @@ class TestAEOZdashInBrowser:
         assert "Step 2 of" in dash.page_content()
         assert dash.errors == []
 
+    def test_location_map_reopens_at_the_moved_pin(self, dash: DashPage) -> None:
+        """Closing and reopening a map without saved coordinates keeps its pin and view aligned."""
+        page = dash.page
+        page.route(
+            "**/location/map/tiles/**",
+            lambda route: route.fulfill(
+                status=200,
+                content_type="image/png",
+                body=b"\x89PNG\r\n\x1a\nempty tile",
+            ),
+        )
+        assert dash.open_page("/aeozdash/wizard") == 200
+        if page.locator("#wizard-location-map-panel").count() == 0:
+            dash.swap(lambda: page.click("#wizard-step-location"))
+        page.click("[data-location-map-open]")
+        page.wait_for_selector("#wizard-location-map-canvas.leaflet-container")
+        page.locator("#wizard-location-map-canvas").click(position={"x": 130, "y": 100})
+        coordinate = page.locator("#wizard-location-map-coordinate").inner_text()
+        assert coordinate.startswith("Latitude ")
+        page.click("[data-location-map-close]")
+        page.click("[data-location-map-open]")
+
+        assert page.locator("#wizard-location-map-coordinate").inner_text() == coordinate
+        assert dash.errors == []
+
     def test_find_devices_adds_a_device_that_was_not_found(self, dash: DashPage) -> None:
         """The card "Find devices" of the wizard adds a controller from its form, through htmx."""
         assert dash.open_page("/aeozdash/wizard") == 200

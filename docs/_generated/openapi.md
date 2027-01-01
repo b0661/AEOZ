@@ -1,6 +1,6 @@
 # AEOZ
 
-**Version**: `v0.5.1.dev`
+**Version**: `v0.5.1.dev2701011118738910`
 
 <!-- pyml disable line-length -->
 **Description**: AEOZ provides an Energy Optimization System (EOS). The EOS is a comprehensive solution for simulating and optimizing an energy system based on renewable energy sources. With a focus on photovoltaic (PV) systems, battery storage (batteries), load management (consumer requirements), heat pumps, electric vehicles, and consideration of electricity price data, this system enables forecasting and optimization of energy flow and costs over a specified period.
@@ -1695,6 +1695,49 @@ the measurement adapter is inactive. Only the two coordinates are returned.
 - **502**: Home Assistant did not provide valid coordinates
 
 - **503**: Home Assistant access is not configured
+
+---
+
+## GET /v1/location/map/tiles/aerial/{zoom}/{x}/{y}
+
+<!-- pyml disable line-length -->
+**Links**: [local](http://localhost:8603/docs#/default/get_aerial_map_tile_v1_location_map_tiles_aerial__zoom___x___y__get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/get_aerial_map_tile_v1_location_map_tiles_aerial__zoom___x___y__get)
+<!-- pyml enable line-length -->
+
+Get Aerial Map Tile
+
+<!-- pyml disable line-length -->
+```python
+"""
+Return an orthophoto tile from the shared Bavaria tile cache.
+
+Args:
+    zoom: Tile zoom level.
+    x: Horizontal tile coordinate.
+    y: Vertical tile coordinate.
+
+Returns:
+    The requested image tile.
+
+Raises:
+    EOSProblem: The tile coordinates are invalid or the configured source is unavailable.
+"""
+```
+<!-- pyml enable line-length -->
+
+**Parameters**:
+
+- `zoom` (path, required): No description provided.
+
+- `x` (path, required): No description provided.
+
+- `y` (path, required): No description provided.
+
+**Responses**:
+
+- **200**: Successful Response
+
+- **422**: Validation Error
 
 ---
 

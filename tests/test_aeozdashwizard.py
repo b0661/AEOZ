@@ -1053,6 +1053,12 @@ class TestPeakpowerHelper:
 class TestPvPlaneOrientationLookup:
     """Free public roof data parsing for the wizard orientation editor."""
 
+    def test_bavaria_aerial_uses_published_orthophoto_bounds(self):
+        assert pvplaneorientation.is_bavaria_aerial_covered(48.0417578, 10.8579764)
+        assert pvplaneorientation.is_bavaria_aerial_covered(47.248466288051446, 8.945107890491915)
+        assert not pvplaneorientation.is_bavaria_aerial_covered(48.0, 8.9)
+        assert not pvplaneorientation.is_bavaria_aerial_covered(50.58, 13.9)
+
     def test_osm_uses_roof_direction_and_angle(self, monkeypatch):
         response = MagicMock()
         response.json.return_value = {
@@ -1066,6 +1072,12 @@ class TestPvPlaneOrientationLookup:
                         "roof:direction": "135",
                         "roof:angle": "25",
                     },
+                    "geometry": [
+                        {"lat": 48.1, "lon": 11.5},
+                        {"lat": 48.1, "lon": 11.5001},
+                        {"lat": 48.1001, "lon": 11.5},
+                        {"lat": 48.1, "lon": 11.5},
+                    ],
                 },
                 {
                     "type": "way",
@@ -1078,20 +1090,15 @@ class TestPvPlaneOrientationLookup:
 
         roofs = pvplaneorientation.search_osm_roofs(48.1, 11.5)
 
-        assert roofs == [
-            {
-                "name": "1 Main Street",
-                "azimuth": 135.0,
-                "tilt": 25.0,
-                "source": "OpenStreetMap",
-            },
-            {
-                "name": "way 2",
-                "azimuth": None,
-                "tilt": 10.0,
-                "source": "OpenStreetMap",
-            },
-        ]
+        assert [roof["name"] for roof in roofs] == ["1 Main Street", "way 2"]
+        assert roofs[0]["azimuth"] == 135.0
+        assert roofs[0]["tilt"] == 25.0
+        assert roofs[0]["source"] == "OpenStreetMap"
+        assert roofs[0]["geometry"][0][1][0] == pytest.approx(7.4, abs=0.1)
+        assert roofs[0]["geometry"][0][2][1] == pytest.approx(11.1, abs=0.1)
+        assert roofs[0]["model_type"] == "orientation-schematic"
+        assert roofs[1]["geometry"] == []
+        assert roofs[1]["model_type"] == "outline"
         response.raise_for_status.assert_called_once_with()
 
     def test_bavaria_roof_face_calculates_downhill_azimuth_and_tilt(self):
@@ -1102,7 +1109,13 @@ class TestPvPlaneOrientationLookup:
         face = pvplaneorientation._roof_face(surface)
 
         assert face is not None
-        assert face[2:] == (270.0, 45.0)
+        assert face[2:4] == (270.0, 45.0)
+        assert face[4] == (
+            (0.0, 0.0, 0.0),
+            (0.0, 1.0, 0.0),
+            (1.0, 1.0, 1.0),
+            (0.0, 0.0, 0.0),
+        )
 
     def test_bavaria_roof_face_skips_collinear_leading_vertices(self):
         surface = ET.fromstring(

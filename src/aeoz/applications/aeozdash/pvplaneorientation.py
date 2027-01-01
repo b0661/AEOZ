@@ -16,10 +16,32 @@ OSM_OVERPASS_URL = "https://overpass-api.de/api/interpreter"
 BAVARIA_LOD2_URL = "https://download1.bayernwolke.de/a/lod2/citygml/{east}_{north}.gml"
 _ROOF_LOOKUP_SLOTS = threading.BoundedSemaphore(2)
 _ROOF_LOOKUP_USER_AGENT = f"AEOZ/{__version__} (+https://github.com/b0661/AEOZ)"
+# WGS84 bounds published for the Bavarian WMTS orthophoto layer ``by_dop``.
+BAVARIA_AERIAL_BOUNDS = (
+    47.248466288051446,
+    8.945107890491915,
+    50.57987000589413,
+    13.90891310401004,
+)
 
 
 class RoofLookupError(Exception):
     """A roof orientation source could not provide usable data."""
+
+
+def is_bavaria_aerial_covered(latitude: Any, longitude: Any) -> bool:
+    """Check whether coordinates fall within the Bavaria orthophoto layer bounds.
+
+    Args:
+        latitude: WGS84 latitude in decimal degrees.
+        longitude: WGS84 longitude in decimal degrees.
+
+    Returns:
+        Whether the point lies inside the layer's published WGS84 bounding box.
+    """
+    lat, lon = _coordinates(latitude, longitude)
+    south, west, north, east = BAVARIA_AERIAL_BOUNDS
+    return south <= lat <= north and west <= lon <= east
 
 
 @contextmanager
@@ -67,7 +89,7 @@ def search_osm_roofs(latitude: Any, longitude: Any) -> list[dict[str, Any]]:
     lat, lon = _coordinates(latitude, longitude)
     query = (
         "[out:json][timeout:20];(way(around:60,{lat},{lon})[building];"
-        "relation(around:60,{lat},{lon})[building];);out center tags;"
+        "relation(around:60,{lat},{lon})[building];);out body geom;"
     ).format(lat=lat, lon=lon)
     with _roof_lookup_slot():
         response = requests.post(
@@ -94,6 +116,7 @@ def search_osm_roofs(latitude: Any, longitude: Any) -> list[dict[str, Any]]:
         tilt = _osm_degrees(tags.get("roof:angle"))
         if azimuth is None and tilt is None:
             continue
+        geometry = _osm_geometry(element, lat, lon)
         result.append(
             {
                 "name": tags.get("name")
@@ -110,8 +133,57 @@ def search_osm_roofs(latitude: Any, longitude: Any) -> list[dict[str, Any]]:
                 "azimuth": azimuth,
                 "tilt": tilt,
                 "source": "OpenStreetMap",
+                "geometry": geometry,
+                "model_type": (
+                    "orientation-schematic"
+                    if geometry and azimuth is not None and tilt is not None
+                    else "outline"
+                ),
             }
         )
+    return result
+
+
+def _osm_geometry(
+    element: dict[str, Any], anchor_latitude: float, anchor_longitude: float
+) -> list[list[list[float]]]:
+    """Return building outline rings as local east/north metres around the lookup point."""
+    outlines: list[list[dict[str, Any]]] = []
+    geometry = element.get("geometry")
+    if isinstance(geometry, list):
+        outlines.append(geometry)
+    members = element.get("members")
+    if isinstance(members, list):
+        outlines.extend(
+            member["geometry"]
+            for member in members
+            if isinstance(member, dict)
+            and member.get("role") == "outer"
+            and isinstance(member.get("geometry"), list)
+        )
+    latitude_scale = 111_132.0
+    longitude_scale = 111_320.0 * math.cos(math.radians(anchor_latitude))
+    result: list[list[list[float]]] = []
+    for outline in outlines:
+        points: list[list[float]] = []
+        for coordinate in outline:
+            if not isinstance(coordinate, dict):
+                continue
+            try:
+                latitude, longitude = float(coordinate["lat"]), float(coordinate["lon"])
+            except (KeyError, TypeError, ValueError, OverflowError):
+                continue
+            if not math.isfinite(latitude) or not math.isfinite(longitude):
+                continue
+            points.append(
+                [
+                    round((longitude - anchor_longitude) * longitude_scale, 2),
+                    round((latitude - anchor_latitude) * latitude_scale, 2),
+                    0.0,
+                ]
+            )
+        if len(points) >= 3:
+            result.append(points)
     return result
 
 
@@ -172,8 +244,10 @@ def _utm32(latitude: float, longitude: float) -> tuple[float, float]:
     return east, north
 
 
-def _roof_face(surface: Any) -> tuple[float, float, float, float] | None:
-    """Return roof polygon centroid, azimuth and tilt from a CityGML roof surface."""
+def _roof_face(
+    surface: Any,
+) -> tuple[float, float, float, float, tuple[tuple[float, float, float], ...]] | None:
+    """Return a CityGML roof centroid, azimuth, tilt, and its 3D polygon vertices."""
     coordinates: list[tuple[float, float, float]] = []
     for element in surface.iter():
         if element.tag.rsplit("}", 1)[-1] == "posList" and element.text:
@@ -216,6 +290,7 @@ def _roof_face(surface: Any) -> tuple[float, float, float, float] | None:
         sum(point[1] for point in coordinates) / len(coordinates),
         azimuth,
         tilt,
+        tuple(coordinates),
     )
 
 
@@ -302,6 +377,15 @@ def search_bavaria_roofs(latitude: Any, longitude: Any) -> list[dict[str, Any]]:
                                         "azimuth": round(face[2], 1),
                                         "tilt": round(face[3], 1),
                                         "source": "Bavaria LoD2",
+                                        "model_type": "citygml",
+                                        "geometry": [
+                                            [
+                                                round(vertex[0] - point_east, 2),
+                                                round(vertex[1] - point_north, 2),
+                                                round(vertex[2] - min(v[2] for v in face[4]), 2),
+                                            ]
+                                            for vertex in face[4]
+                                        ],
                                     }
                                     for index, face in enumerate(faces)
                                 ]

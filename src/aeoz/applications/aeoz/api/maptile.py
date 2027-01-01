@@ -23,6 +23,8 @@ router = APIRouter(prefix="/v1/location/map", tags=["location"])
 #: Default free map tile source. Override with AEOZ_MAP_TILE_URL when self-hosting tiles or using
 #: another source that fits the installation.
 DEFAULT_TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+#: Bavaria's free official orthophoto tiles in Web Mercator.
+DEFAULT_AERIAL_TILE_URL = "https://wmtsod1.bayernwolke.de/wmts/by_dop/smerc/{z}/{x}/{y}"
 #: Tile zooms AEOZdash allows.
 MAX_TILE_ZOOM = 19
 #: Largest tile accepted from a tile source [bytes].
@@ -52,9 +54,14 @@ class MapTile:
     media_type: str
 
 
-def _tile_source() -> str:
-    """Return the configured HTTPS or HTTP tile URL template."""
-    template = os.environ.get("AEOZ_MAP_TILE_URL", DEFAULT_TILE_URL)
+def _tile_source(source: str = "street") -> str:
+    """Return an allowlisted map tile URL template."""
+    if source == "street":
+        template = os.environ.get("AEOZ_MAP_TILE_URL", DEFAULT_TILE_URL)
+    elif source == "aerial":
+        template = os.environ.get("AEOZ_MAP_AERIAL_TILE_URL", DEFAULT_AERIAL_TILE_URL)
+    else:
+        raise MapTileError("Unsupported map tile source")
     try:
         url = template.format(z=0, x=0, y=0)
     except (IndexError, KeyError, ValueError) as exc:
@@ -135,13 +142,14 @@ class MapTileCache:
         self._store: Optional[CacheFileStore] = None
         self._locks = tuple(threading.Lock() for _ in range(32))
 
-    def get(self, zoom: int, x: int, y: int) -> MapTile:
+    def get(self, zoom: int, x: int, y: int, source: str = "street") -> MapTile:
         """Return a tile, fetching and caching it when no unexpired copy exists.
 
         Args:
             zoom: Tile zoom, from zero to ``MAX_TILE_ZOOM``.
             x: Horizontal tile coordinate at this zoom.
             y: Vertical tile coordinate at this zoom.
+            source: Allowlisted tile source name.
 
         Returns:
             The tile data and media type.
@@ -152,8 +160,7 @@ class MapTileCache:
         """
         if not 0 <= zoom <= MAX_TILE_ZOOM or not 0 <= x < 2**zoom or not 0 <= y < 2**zoom:
             raise ValueError("Map tile coordinates are outside the selected zoom level")
-        source = _tile_source()
-        url = source.format(z=zoom, x=x, y=y)
+        url = _tile_source(source).format(z=zoom, x=x, y=y)
         key = "map-tile:" + hashlib.sha256(url.encode("utf-8")).hexdigest()
         lock = self._locks[hash(key) % len(self._locks)]
         with lock:
@@ -230,6 +237,47 @@ def get_map_tile(
             status=502,
             title="Map tile unavailable",
             detail="The configured map tile source could not provide this tile.",
+            cause=exc,
+        ) from exc
+    return Response(
+        content=tile.content,
+        media_type=tile.media_type,
+        headers={"Cache-Control": "public, max-age=0, must-revalidate"},
+    )
+
+
+@router.get("/tiles/aerial/{zoom}/{x}/{y}", response_class=Response)
+def get_aerial_map_tile(
+    zoom: Annotated[int, FastapiPath(ge=0, le=MAX_TILE_ZOOM)],
+    x: Annotated[int, FastapiPath(ge=0)],
+    y: Annotated[int, FastapiPath(ge=0)],
+) -> Response:
+    """Return an orthophoto tile from the shared Bavaria tile cache.
+
+    Args:
+        zoom: Tile zoom level.
+        x: Horizontal tile coordinate.
+        y: Vertical tile coordinate.
+
+    Returns:
+        The requested image tile.
+
+    Raises:
+        EOSProblem: The tile coordinates are invalid or the configured source is unavailable.
+    """
+    if x >= 2**zoom or y >= 2**zoom:
+        raise EOSProblem(
+            status=400, title="Invalid map tile", detail="Tile coordinates are invalid."
+        )
+    try:
+        tile = map_tiles.get(zoom, x, y, source="aerial")
+    except ValueError as exc:
+        raise EOSProblem(status=400, title="Invalid map tile", detail=str(exc)) from exc
+    except MapTileError as exc:
+        raise EOSProblem(
+            status=502,
+            title="Map tile unavailable",
+            detail="The configured aerial tile source could not provide this tile.",
             cause=exc,
         ) from exc
     return Response(

@@ -299,3 +299,12 @@ def register_routes(app: FastHTML, services: PageServices) -> None:
         except AeozClientError:
             return Response("Map tile unavailable", status_code=502, media_type="text/plain")
         return Response(content, media_type=media_type, headers={"Cache-Control": "no-store"})
+
+    @app.get("/aeozdash/wizard/location/map/tiles/aerial/{zoom}/{x}/{y}")
+    def get_aeozdash_wizard_aerial_map_tile(zoom: int, x: int, y: int) -> Response:
+        """Relay a Bavaria orthophoto tile from the shared AEOZ application cache."""
+        try:
+            content, media_type = services.aeoz.map_tile(zoom, x, y, source="aerial")
+        except AeozClientError:
+            return Response("Map tile unavailable", status_code=502, media_type="text/plain")
+        return Response(content, media_type=media_type, headers={"Cache-Control": "no-store"})

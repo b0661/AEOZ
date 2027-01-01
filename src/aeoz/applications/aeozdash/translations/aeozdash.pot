@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2027-01-01 10:24+0000\n"
-"PO-Revision-Date: 2027-01-01 10:24+0000\n"
+"POT-Creation-Date: 2027-01-01 11:32+0000\n"
+"PO-Revision-Date: 2027-01-01 11:32+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
@@ -3483,6 +3483,10 @@ msgid "Roof lookup unavailable: {error}"
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Roof lookup unavailable: enter a valid location."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "No tagged roof orientation was found. You can enter the values manually."
 msgstr ""
 
@@ -3496,6 +3500,38 @@ msgstr ""
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "tilt unavailable"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Street map"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Bavaria aerial imagery"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Map showing the candidate roof faces"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Select a numbered face on the map or in the 3D preview."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "3D roof orientation preview"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "No building outline is available for this candidate."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "OpenStreetMap roof previews are schematic when only orientation tags are available."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Aerial imagery: Bayerische Vermessungsverwaltung (CC BY 4.0)."
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py

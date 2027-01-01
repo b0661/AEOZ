@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2027-01-01 10:24+0000\n"
-"PO-Revision-Date: 2027-01-01 10:24+0000\n"
+"POT-Creation-Date: 2027-01-01 11:32+0000\n"
+"PO-Revision-Date: 2027-01-01 11:32+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
 "Language-Team: de <LL@li.org>\n"
@@ -3960,7 +3960,9 @@ msgstr "Noch keine Messung."
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "Starting a roof lookup sends these coordinates to the selected public data service."
-msgstr "Beim Start einer Dachausrichtungssuche werden diese Koordinaten an den ausgewählten öffentlichen Datendienst gesendet."
+msgstr ""
+"Beim Start einer Dachausrichtungssuche werden diese Koordinaten an den ausgewählten öffentlichen "
+"Datendienst gesendet."
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "Find nearby roof data, review a candidate, then apply it."
@@ -3988,6 +3990,10 @@ msgid "Roof lookup unavailable: {error}"
 msgstr "Dachsuche nicht verfügbar: {error}"
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Roof lookup unavailable: enter a valid location."
+msgstr "Dachsuche nicht verfügbar: Gib einen gültigen Standort ein."
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "No tagged roof orientation was found. You can enter the values manually."
 msgstr "Es wurde keine getaggte Dachausrichtung gefunden. Du kannst die Werte manuell eingeben."
 
@@ -4002,6 +4008,38 @@ msgstr "Azimut nicht verfügbar"
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "tilt unavailable"
 msgstr "Neigung nicht verfügbar"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Street map"
+msgstr "Straßenkarte"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Bavaria aerial imagery"
+msgstr "Luftbild Bayern"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Map showing the candidate roof faces"
+msgstr "Karte mit den vorgeschlagenen Dachflächen"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Select a numbered face on the map or in the 3D preview."
+msgstr "Wähle eine nummerierte Fläche auf der Karte oder in der 3D-Vorschau aus."
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "3D roof orientation preview"
+msgstr "3D-Vorschau der Dachausrichtung"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "No building outline is available for this candidate."
+msgstr "Für diesen Vorschlag ist kein Gebäudeumriss verfügbar."
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "OpenStreetMap roof previews are schematic when only orientation tags are available."
+msgstr "OSM-Dachvorschauen sind schematisch, wenn nur Ausrichtungstags vorliegen."
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Aerial imagery: Bayerische Vermessungsverwaltung (CC BY 4.0)."
+msgstr "Luftbild: Bayerische Vermessungsverwaltung (CC BY 4.0)."
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 #, python-brace-format

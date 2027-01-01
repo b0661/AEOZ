@@ -212,6 +212,8 @@ def apply_plane_orientation(aeoz: AeozClient, data: dict, view: VisitorView) -> 
 def PlaneOrientationHelper(config_details: dict[str, dict], data: dict, status: Any = None) -> Card:
     """Offer a mobile browser sensor reading for an existing PV plane."""
     planes = config_value(config_details, PV_PLANES) or []
+    latitude = config_value(config_details, "general.latitude")
+    longitude = config_value(config_details, "general.longitude")
     if not planes:
         return Card(
             P(tr("Add a PV plane above before reading its orientation.")),
@@ -334,7 +336,7 @@ def PlaneOrientationHelper(config_details: dict[str, dict], data: dict, status: 
                     min="-90",
                     max="90",
                     step="any",
-                    value=str(config_value(config_details, "general.latitude") or ""),
+                    value="" if latitude is None else str(latitude),
                 ),
                 FormLabel(tr("Longitude"), fr="wizard-pv-longitude"),
                 Input(
@@ -344,7 +346,7 @@ def PlaneOrientationHelper(config_details: dict[str, dict], data: dict, status: 
                     min="-180",
                     max="180",
                     step="any",
-                    value=str(config_value(config_details, "general.longitude") or ""),
+                    value="" if longitude is None else str(longitude),
                 ),
                 cls="grid grid-cols-2 gap-2",
             ),

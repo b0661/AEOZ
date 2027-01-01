@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2027-01-01 15:16+0000\n"
-"PO-Revision-Date: 2027-01-01 15:16+0000\n"
+"POT-Creation-Date: 2027-01-01 16:14+0000\n"
+"PO-Revision-Date: 2027-01-01 16:14+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
 "Language-Team: de <LL@li.org>\n"
@@ -3919,16 +3919,26 @@ msgid "Applied orientation and tilt to the PV plane."
 msgstr "Ausrichtung und Neigung der PV-Fläche übernommen."
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
-msgid "Add a PV plane above before reading its orientation."
-msgstr "Füge oben zuerst eine PV-Fläche hinzu, bevor du ihre Ausrichtung ausliest."
+msgid "Add a PV plane above before setting its orientation."
+msgstr "Füge oben zuerst eine PV-Fläche hinzu, bevor du ihre Ausrichtung festlegst."
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
-msgid "Read orientation with a phone"
-msgstr "Ausrichtung mit dem Smartphone erfassen"
+msgid "Set PV plane orientation"
+msgstr "Ausrichtung der PV-Fläche festlegen"
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
-msgid "How to read orientation with a phone"
-msgstr "Ausrichtung mit dem Smartphone erfassen"
+msgid ""
+"Choose a method below to fill in azimuth and tilt, or enter the values manually. Review the "
+"values and apply them to the selected PV plane."
+msgstr "Wähle unten eine Methode, um Azimut und Neigung einzutragen, oder gib die Werte manuell ein. Prüfe die Werte und übernimm sie für die ausgewählte PV-Fläche."
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "PV plane"
+msgstr "PV-Fläche"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "By phone sensor"
+msgstr "Mit Smartphone-Sensor"
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid ""
@@ -3938,18 +3948,6 @@ msgstr ""
 "Richte bei einem kompatiblen Smartphone die Oberkante in Richtung der Modulvorderseite aus, lege "
 "es flach auf die Fläche und starte die Messung. Der Browser fragt möglicherweise nach der "
 "Sensorfreigabe."
-
-#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
-msgid "PV plane"
-msgstr "PV-Fläche"
-
-#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
-msgid "Azimuth (° clockwise from north)"
-msgstr "Azimut (° im Uhrzeigersinn ab Norden)"
-
-#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
-msgid "Tilt (° from horizontal)"
-msgstr "Neigung (° ab der Waagerechten)"
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "Magnetic declination correction (°)"
@@ -3997,16 +3995,16 @@ msgstr "Telefonmessung abgebrochen."
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 #, python-brace-format
-msgid "Reading: azimuth {azimuth}°, tilt {tilt}°. Apply to save."
-msgstr "Messung: Azimut {azimuth}°, Neigung {tilt}°. Zum Speichern übernehmen."
-
-#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
-msgid "Apply to plane"
-msgstr "Für die Fläche übernehmen"
+msgid "Reading: azimuth {azimuth}°, tilt {tilt}°. Review the values below."
+msgstr "Messung: Azimut {azimuth}°, Neigung {tilt}°. Prüfe die Werte unten."
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "No reading yet."
 msgstr "Noch keine Messung."
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "By public roof data"
+msgstr "Mit öffentlichen Dachdaten"
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "Starting a roof lookup sends these coordinates to the selected public data service."
@@ -4045,6 +4043,18 @@ msgstr "Bayern-LoD2-Daten © Bayerische Vermessungsverwaltung, CC BY 4.0."
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid " data © OpenStreetMap contributors."
 msgstr " Daten © Mitwirkende von OpenStreetMap."
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Azimuth (° clockwise from north)"
+msgstr "Azimut (° im Uhrzeigersinn ab Norden)"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Tilt (° from horizontal)"
+msgstr "Neigung (° ab der Waagerechten)"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Apply values to selected plane"
+msgstr "Werte für die ausgewählte Fläche übernehmen"
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "Roof lookup unavailable: enter a valid location."

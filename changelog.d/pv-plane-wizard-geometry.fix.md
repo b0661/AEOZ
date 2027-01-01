@@ -17,3 +17,7 @@ Roof search results use the same colors as their map and 3D faces. The 3D camera
 column. Roof candidates, aerial imagery and the 3D model appear in three columns on wide screens
 and stack vertically on narrow screens.
 Repeating a roof lookup now recreates its map after the wizard replaces the previous results.
+
+PV plane orientation setup now has separate collapsible phone sensor and public roof data methods.
+The shared azimuth and tilt review fields and apply button are clearly placed outside both methods.
+Wizard Markdown descriptions now use the active theme's background color.

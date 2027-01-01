@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2027-01-01 15:16+0000\n"
-"PO-Revision-Date: 2027-01-01 15:16+0000\n"
+"POT-Creation-Date: 2027-01-01 16:14+0000\n"
+"PO-Revision-Date: 2027-01-01 16:14+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
@@ -3417,21 +3417,17 @@ msgid "Applied orientation and tilt to the PV plane."
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
-msgid "Add a PV plane above before reading its orientation."
+msgid "Add a PV plane above before setting its orientation."
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
-msgid "Read orientation with a phone"
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
-msgid "How to read orientation with a phone"
+msgid "Set PV plane orientation"
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid ""
-"On a compatible phone, align the top edge of the phone with the direction the modules face, place"
-" it flat against the plane, then start a reading. The browser may ask for sensor permission."
+"Choose a method below to fill in azimuth and tilt, or enter the values manually. Review the "
+"values and apply them to the selected PV plane."
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
@@ -3439,11 +3435,13 @@ msgid "PV plane"
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
-msgid "Azimuth (° clockwise from north)"
+msgid "By phone sensor"
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
-msgid "Tilt (° from horizontal)"
+msgid ""
+"On a compatible phone, align the top edge of the phone with the direction the modules face, place"
+" it flat against the plane, then start a reading. The browser may ask for sensor permission."
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
@@ -3490,15 +3488,15 @@ msgstr ""
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 #, python-brace-format
-msgid "Reading: azimuth {azimuth}°, tilt {tilt}°. Apply to save."
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
-msgid "Apply to plane"
+msgid "Reading: azimuth {azimuth}°, tilt {tilt}°. Review the values below."
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "No reading yet."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "By public roof data"
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
@@ -3535,6 +3533,18 @@ msgstr ""
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid " data © OpenStreetMap contributors."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Azimuth (° clockwise from north)"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Tilt (° from horizontal)"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Apply values to selected plane"
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py

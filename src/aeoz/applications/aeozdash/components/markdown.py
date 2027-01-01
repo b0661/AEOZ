@@ -144,7 +144,7 @@ markdown.add_render_rule("ordered_list_open", render_list)
 
 
 # Updated wrapper class to match shadcn/ui theme
-markdown_cls = "text-foreground space-y-4"
+markdown_cls = "bg-background text-foreground space-y-4"
 
 # markdown_cls = "bg-background text-lg ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
 

@@ -19,6 +19,7 @@ from aeoz.applications.aeozdash.components.configcard.forms import (
     make_config_update_time_windows_windows_form,
     make_config_update_value_form,
 )
+from aeoz.applications.aeozdash.components.markdown import Markdown
 from aeoz.applications.aeozdash.components.page import (
     DashboardFooter,
     DashboardPageLoader,
@@ -57,6 +58,18 @@ class TestJsonView:
         assert code is not None
         assert code["class"] == (["language-json"] if highlighted else ["nohighlight"])
         assert json.loads(code.text) == data
+
+
+class TestMarkdown:
+    def test_content_uses_theme_background_and_foreground(self) -> None:
+        page = BeautifulSoup(to_xml(Markdown("**PV orientation**")), "html.parser")
+        content = page.select_one("div")
+
+        assert content is not None
+        assert {"bg-background", "text-foreground"}.issubset(content["class"])
+        strong = content.select_one("strong")
+        assert strong is not None
+        assert strong.get_text() == "PV orientation"
 
 
 class TestConfigUpdateValueForm:

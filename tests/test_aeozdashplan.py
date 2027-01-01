@@ -13,6 +13,7 @@ from fasthtml.common import to_xml
 
 from aeoz.applications.aeozdash.aeozclient import AeozClient
 from aeoz.applications.aeozdash.aeozdashconfig import AEOZDASH_CONFIG
+from aeoz.applications.aeozdash.aeozdashsettings import AEOZdashPlanSettings
 from aeoz.applications.aeozdash.components.plot import (
     CHART_DARK,
     CHART_LIGHT,
@@ -310,6 +311,28 @@ class TestPlanTimezone:
 
 
 class TestInstructionCard:
+    def test_device_and_command_tooltips_match_the_displayed_aliases(self, config_eos: Any) -> None:
+        """The card titles expose the visible aliases instead of their underlying IDs."""
+        config_eos.merge_settings_from_dict(
+            {"devices": {"batteries": {"battery1": {"device_id": "battery1"}}}}
+        )
+        instruction = make_plan(
+            (to_datetime("2026-10-20T01:00:00Z"), "SELF_CONSUMPTION")
+        ).instructions[0]
+        view = PlanView(
+            settings=AEOZdashPlanSettings(
+                alias={plan.mode_key("SELF_CONSUMPTION"): "House mode"},
+                device_alias={"battery1": "Home battery"},
+            )
+        )
+
+        card = BeautifulSoup(
+            to_xml(plan.InstructionCard(instruction, config_eos, None, view=view)), "html.parser"
+        )
+
+        assert card.select_one("p[title='Home battery']") is not None
+        assert card.select_one("p[title='House mode']") is not None
+
     @pytest.mark.parametrize(
         ("mode", "icon"),
         [("FORCED_CHARGE", "battery-charging"), ("SELF_CONSUMPTION", "battery")],

@@ -432,6 +432,27 @@ class TestConfigExport:
         exported = directory / "eos_config_2026-07 winter.1.json"
         assert json.loads(exported.read_text()) == {"ems": {"interval": 300}}
 
+    def test_restore_from_upload_uses_the_action_card_layout(self) -> None:
+        _, cards = admin.AdminConfig(
+            AeozClient("localhost", 8603, MagicMock()), None, {"ems": {"interval": 300}}, {}
+        )
+        page = BeautifulSoup("".join(to_xml(card) for card in cards), "html.parser")
+        button = next(
+            button
+            for button in page.find_all("button")
+            if button.get_text(strip=True) == "Restore from upload"
+        )
+        details = button.find_parent("details")
+        summary = button.find_parent("summary")
+
+        assert details is not None
+        assert summary is not None
+        assert summary.select_one(".aeozdash-admin-action-row") is not None
+        assert summary.select_one(".aeozdash-admin-action-status") is not None
+        assert summary.select_one("#restore_config_file") is not None
+        assert summary.select_one("#restore_config_password") is not None
+        assert details.select_one(".aeozdash-admin-action-description") is not None
+
     @pytest.mark.parametrize("tag", ["x/../../other", "/../other", "a\\b", "a\n"])
     def test_other_directories_are_refused(self, directory: Path, tag: str) -> None:
         before = set(directory.parent.rglob("*"))

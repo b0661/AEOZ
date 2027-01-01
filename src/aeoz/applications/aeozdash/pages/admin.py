@@ -546,55 +546,50 @@ def AdminConfig(
                     ),
                 ),
             ),
-            Card(
-                Div(
-                    Div(
-                        Input(
-                            type="file",
-                            id="restore_config_file",
-                            accept=".json,application/json",
-                            aria_label=tr("Select configuration file"),
-                            onchange=(
-                                "const t=document.getElementById('restore_config_content'); "
-                                "const f=this.files[0]; t.value=''; "
-                                "if(f) f.text().then(x=>{if(this.files[0]===f)t.value=x;});"
-                            ),
-                        ),
-                        Input(
-                            type="password",
-                            id="restore_config_password",
-                            autocomplete="off",
-                            placeholder=tr("Password, if encrypted"),
-                            aria_label=tr("Password, if encrypted"),
-                        ),
-                        ConfigButton(
-                            tr("Restore from upload"),
-                            cls="aeozdash-admin-action-button",
-                            hx_confirm=tr(
-                                "Replace the whole configuration by the uploaded file? "
-                                "Settings and devices not in the file will be removed."
-                            ),
-                            **action_attrs(
-                                PAGE_PATH,
-                                "restore_from_upload",
-                                category=category,
-                                js={
-                                    "restore_content": "document.getElementById('restore_config_content').value",
-                                    "restore_password": "document.getElementById('restore_config_password').value",
-                                },
-                            ),
-                        ),
-                        cls="grid gap-3 md:grid-cols-3",
+            _admin_action_card(
+                ConfigButton(
+                    tr("Restore from upload"),
+                    cls="aeozdash-admin-action-button",
+                    hx_confirm=tr(
+                        "Replace the whole configuration by the uploaded file? "
+                        "Settings and devices not in the file will be removed."
                     ),
-                    TextArea(id="restore_config_content", hidden=True),
-                    status_of(data, status, "restore_from_upload"),
-                    P(
-                        tr(
-                            "Replace the configuration from a shareable file, full backup or "
-                            "AEOZ configuration file. Check the restore report for secrets to enter again."
-                        )
+                    **action_attrs(
+                        PAGE_PATH,
+                        "restore_from_upload",
+                        category=category,
+                        js={
+                            "restore_content": "document.getElementById('restore_config_content').value",
+                            "restore_password": "document.getElementById('restore_config_password').value",
+                        },
                     ),
                 ),
+                tr(
+                    "Replace the configuration from a shareable file, full backup or "
+                    "AEOZ configuration file. Check the restore report for secrets to enter again."
+                ),
+                status_of(data, status, "restore_from_upload"),
+                Input(
+                    type="file",
+                    id="restore_config_file",
+                    accept=".json,application/json",
+                    aria_label=tr("Select configuration file"),
+                    cls="w-auto aeozdash-admin-action-control",
+                    onchange=(
+                        "const t=document.getElementById('restore_config_content'); "
+                        "const f=this.files[0]; t.value=''; "
+                        "if(f) f.text().then(x=>{if(this.files[0]===f)t.value=x;});"
+                    ),
+                ),
+                Input(
+                    type="password",
+                    id="restore_config_password",
+                    autocomplete="off",
+                    placeholder=tr("Password, if encrypted"),
+                    aria_label=tr("Password, if encrypted"),
+                    cls="w-auto aeozdash-admin-action-control",
+                ),
+                TextArea(id="restore_config_content", hidden=True),
             ),
         ],
     )

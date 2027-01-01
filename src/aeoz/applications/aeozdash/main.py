@@ -4,7 +4,7 @@ import sys
 import traceback
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlencode
+from urllib.parse import parse_qsl, urlencode
 
 import psutil
 import uvicorn
@@ -457,7 +457,9 @@ def get_aeozdash(request: Request, page: str = ""):  # type: ignore
 
 
 @app.post("/aeozdash/language")
-def post_aeozdash_language(request: Request, language: str = "", page: str = "") -> Response:
+def post_aeozdash_language(
+    request: Request, language: str = "", page: str = "", query: str = ""
+) -> Response:
     """Keep the display language a visitor chose, and open the dashboard again in it.
 
     The language is kept in a cookie of the browser, not in the configuration: under Home
@@ -467,6 +469,7 @@ def post_aeozdash_language(request: Request, language: str = "", page: str = "")
         request (Request): The incoming request, with the Ingress path.
         language (str): Code of the chosen language, one of the shipped languages.
         page (str): Path of the page the visitor is on; the dashboard opens there again.
+        query (str): Other dashboard query parameters to restore after changing language.
 
     Returns:
         Response: A redirect to the dashboard, or 400 for a language that is not shipped.
@@ -474,7 +477,11 @@ def post_aeozdash_language(request: Request, language: str = "", page: str = "")
     if language not in languages():
         return Response(tr("Unsupported language"), status_code=400, media_type="text/plain")
     root = str(request.scope.get("root_path", "")).rstrip("/") + "/"
-    target = root if page not in DASHBOARD_ITEMS.values() else f"{root}?{urlencode({'page': page})}"
+    params = [("page", page)] if page in DASHBOARD_ITEMS.values() else []
+    params.extend(
+        (key, value) for key, value in parse_qsl(query, keep_blank_values=True) if key != "page"
+    )
+    target = f"{root}?{urlencode(params)}" if params else root
     response = RedirectResponse(target, status_code=303)
     response.set_cookie(
         COOKIE_NAME,

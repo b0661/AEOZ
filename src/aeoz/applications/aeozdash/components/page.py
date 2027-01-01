@@ -207,11 +207,12 @@ def ColorModeSelect() -> FT:
 def LanguageSelect() -> Form:
     """Creates the selector of the display language.
 
-    A plain form: the AEOZdash script adds the page the visitor is on, so the dashboard opens
-    there again in the chosen language. Every shipped language is listed by its own name.
+    Selecting a language submits the form immediately. The AEOZdash script adds the current
+    dashboard page and query state so the dashboard opens there again in the chosen language.
+    Every shipped language is listed by its own name.
 
     Returns:
-        Form: The selector with its apply button.
+        Form: The selector that submits immediately when its value changes.
     """
     language = display_language()
     return Form(
@@ -223,9 +224,10 @@ def LanguageSelect() -> Form:
             name="language",
             title=tr("Language"),
             aria_label=tr("Language"),
+            onchange="this.form.requestSubmit()",
         ),
         HiddenInput(name="page", value="", data_aeozdash_language_page=True),
-        Button(tr("Apply"), type="submit", cls=ButtonT.default),
+        HiddenInput(name="query", value="", data_aeozdash_language_query=True),
         action=request_url_for("language"),
         method="post",
         cls="aeozdash-language-form",

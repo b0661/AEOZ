@@ -87,7 +87,9 @@ def _input_value_js(name: str) -> str:
     return f"document.querySelector(\"[name='{name}']\").value"
 
 
-def _admin_action_card(button: FT, details: str, status: Optional[FT], *controls: FT) -> Card:
+def _admin_action_card(
+    button: FT, details: str, status: Optional[FT], *controls: FT, icon: str = "play"
+) -> Card:
     """Render an Admin action with aligned controls and status.
 
     Args:
@@ -95,6 +97,7 @@ def _admin_action_card(button: FT, details: str, status: Optional[FT], *controls
         details: The full explanation shown when the action disclosure opens.
         status: The result of the action, when one was submitted.
         *controls: Optional inputs used by the action.
+        icon: The icon shown beside the action controls.
 
     Returns:
         Card: A compact Admin action card.
@@ -103,7 +106,7 @@ def _admin_action_card(button: FT, details: str, status: Optional[FT], *controls
         Details(
             Summary(
                 Div(
-                    UkIcon(icon="play", cls="shrink-0"),
+                    UkIcon(icon=icon, cls="shrink-0"),
                     Div(
                         DivHStacked(
                             button,
@@ -504,47 +507,41 @@ def AdminConfig(
                     placeholder=tr("Select file"),
                 ),
             ),
-            Card(
-                Div(
-                    Div(
-                        UkIcon(icon="download"),
-                        ButtonLink(
-                            tr("Download shareable configuration"),
-                            href="/aeozdash/admin/config/export",
-                        ),
-                        ButtonLink(
-                            tr("Download full backup"),
-                            href="/aeozdash/admin/config/export/secrets",
-                        ),
-                        cls="flex flex-wrap gap-3 items-center",
-                    ),
-                    Form(
-                        Input(
-                            type="password",
-                            name="password",
-                            required=True,
-                            minlength=PASSWORD_MIN_LENGTH,
-                            autocomplete="new-password",
-                            aria_label=tr("Backup password"),
-                            placeholder=tr("Backup password"),
-                        ),
-                        Button(
-                            tr("Download encrypted backup"),
-                            type="submit",
-                            cls="justify-self-start",
-                        ),
-                        action="/aeozdash/admin/config/export/secrets",
-                        method="post",
-                        hx_boost="false",
-                        cls="grid gap-3 md:grid-cols-2 my-3",
-                    ),
-                    P(
-                        tr(
-                            "The shareable file masks secrets and sensitive URL parts. Full backups "
-                            "are available only when enabled in the AEOZ application environment."
-                        )
-                    ),
+            _admin_action_card(
+                ButtonLink(
+                    tr("Download shareable configuration"),
+                    href="/aeozdash/admin/config/export",
                 ),
+                tr(
+                    "The shareable file masks secrets and sensitive URL parts. Full backups "
+                    "are available only when enabled in the AEOZ application environment."
+                ),
+                None,
+                ButtonLink(
+                    tr("Download full backup"),
+                    href="/aeozdash/admin/config/export/secrets",
+                ),
+                Form(
+                    Input(
+                        type="password",
+                        name="password",
+                        required=True,
+                        minlength=PASSWORD_MIN_LENGTH,
+                        autocomplete="new-password",
+                        aria_label=tr("Backup password"),
+                        placeholder=tr("Backup password"),
+                    ),
+                    Button(
+                        tr("Download encrypted backup"),
+                        type="submit",
+                        cls="justify-self-start",
+                    ),
+                    action="/aeozdash/admin/config/export/secrets",
+                    method="post",
+                    hx_boost="false",
+                    cls="grid gap-3 md:grid-cols-2 aeozdash-admin-action-control",
+                ),
+                icon="download",
             ),
             _admin_action_card(
                 ConfigButton(

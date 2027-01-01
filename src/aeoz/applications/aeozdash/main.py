@@ -60,8 +60,6 @@ from aeoz.applications.aeozdash.pages.wizard import page as wizard_page
 from aeoz.applications.aeozdash.pages.wizard.page import Wizard
 from aeoz.applications.aeozdash.pageservices import PageServices
 from aeoz.applications.aeozdash.translation import (
-    COOKIE_MAX_AGE,
-    COOKIE_NAME,
     N_,
     LanguageMiddleware,
     languages,
@@ -462,8 +460,9 @@ def post_aeozdash_language(
 ) -> Response:
     """Keep the display language a visitor chose, and open the dashboard again in it.
 
-    The language is kept in a cookie of the browser, not in the configuration: under Home
-    Assistant Ingress several people with different languages use the same AEOZdash.
+    The selector stores the choice in a cookie of the browser before submitting, not in the
+    configuration: under Home Assistant Ingress several people with different languages use the
+    same AEOZdash. This endpoint validates the choice and redirects to the current dashboard view.
 
     Args:
         request (Request): The incoming request, with the Ingress path.
@@ -483,15 +482,6 @@ def post_aeozdash_language(
     )
     target = f"{root}?{urlencode(params)}" if params else root
     response = RedirectResponse(target, status_code=303)
-    response.set_cookie(
-        COOKIE_NAME,
-        language,
-        max_age=COOKIE_MAX_AGE,
-        path=root,
-        httponly=True,
-        samesite="lax",
-        secure=request.url.scheme == "https",
-    )
     return response
 
 

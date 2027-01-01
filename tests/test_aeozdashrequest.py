@@ -138,7 +138,7 @@ class TestIngress:
 
 
 class TestDisplayLanguage:
-    """The language selector keeps the choice in a cookie and reopens the page in it."""
+    """The language selector stores the choice before redirecting the dashboard."""
 
     @pytest.fixture
     def page(self, dash: Any, monkeypatch: pytest.MonkeyPatch) -> Any:
@@ -151,7 +151,7 @@ class TestDisplayLanguage:
 
         return get
 
-    def test_choice_is_kept_under_ingress(self, client: TestClient) -> None:
+    def test_language_redirect_keeps_ingress_and_page(self, client: TestClient) -> None:
         response = client.post(
             "/aeozdash/language",
             data={"language": "de", "page": "/aeozdash/plan"},
@@ -160,12 +160,17 @@ class TestDisplayLanguage:
         )
         assert response.status_code == 303
         assert response.headers["location"] == f"{INGRESS}/?page=%2Faeozdash%2Fplan"
-        cookie = response.headers["set-cookie"]
-        assert cookie.startswith("aeozdash_language=de;")
-        assert f"Path={INGRESS}/" in cookie
-        assert "HttpOnly" in cookie
-        assert "SameSite=lax" in cookie
-        assert "Secure" not in cookie
+        assert "set-cookie" not in response.headers
+
+    def test_selector_sets_the_language_cookie_before_submitting(self, client: TestClient) -> None:
+        page = BeautifulSoup(client.get("/").text, "html.parser")
+        selector = page.select_one(".aeozdash-language-form select")
+        assert selector is not None
+        onchange = selector.get("onchange")
+        assert isinstance(onchange, str)
+        assert "document.cookie" in onchange
+        assert "Path=' + window.location.pathname" in onchange
+        assert "this.form.requestSubmit()" in onchange
 
     @pytest.mark.parametrize("page", ["", "https://evil.example/", "/aeozdash/assets/x.png"])
     def test_only_dashboard_pages_are_reopened(self, client: TestClient, page: str) -> None:

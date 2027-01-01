@@ -26,6 +26,8 @@ from aeoz.applications.aeozdash.components.html import (
 )
 from aeoz.applications.aeozdash.context import ASSETS_DIRECTORY, request_url_for
 from aeoz.applications.aeozdash.translation import (
+    COOKIE_MAX_AGE,
+    COOKIE_NAME,
     display_language,
     languages,
     tr,
@@ -224,7 +226,12 @@ def LanguageSelect() -> Form:
             name="language",
             title=tr("Language"),
             aria_label=tr("Language"),
-            onchange="this.form.requestSubmit()",
+            onchange=(
+                f"document.cookie = '{COOKIE_NAME}=' + encodeURIComponent(this.value)"
+                f" + '; Max-Age={COOKIE_MAX_AGE}; Path=' + window.location.pathname"
+                " + '; SameSite=Lax' + (window.location.protocol === 'https:' ? '; Secure' : '');"
+                " this.form.requestSubmit()"
+            ),
         ),
         HiddenInput(name="page", value="", data_aeozdash_language_page=True),
         HiddenInput(name="query", value="", data_aeozdash_language_query=True),

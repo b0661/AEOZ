@@ -621,7 +621,6 @@ class TestAEOZdashInBrowser:
         """The wizard localizes a copy button after its collapsed example opens."""
         page = dash.page
         page.select_option(".aeozdash-language-form select", "de")
-        page.click(".aeozdash-language-form button")
         page.wait_for_selector("html[lang=de]")
         assert dash.open_page("/aeozdash/wizard") == 200
         page.click("#wizard-step-homeassistant")

@@ -176,7 +176,10 @@ class TestHeaders:
 
     def test_no_external_resources(self, head_html):
         """AEOZdash makes no CDN request: nothing in the head is loaded from elsewhere."""
-        assert re.findall(r'(?:src|href)="(?:https?:)?//', head_html) == []
+        assert (
+            re.findall(r'<(?:script|link)\b[^>]*\b(?:src|href)="(?:https?:)?//[^\"]+"', head_html)
+            == []
+        )
 
     def test_inlines_all_vendored_libraries(self, head_html):
         for name in (

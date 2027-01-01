@@ -721,6 +721,27 @@ class AeozClient:
         media_type = str(response.headers.get("content-type", "")).split(";")[0].strip().lower()
         return response.content, media_type
 
+    def map_tile(self, zoom: int, x: int, y: int) -> tuple[bytes, str]:
+        """Return a map tile cached by the AEOZ application.
+
+        Args:
+            zoom: Tile zoom level.
+            x: Horizontal tile coordinate.
+            y: Vertical tile coordinate.
+
+        Returns:
+            Tile bytes and media type.
+
+        Raises:
+            AeozClientError: The AEOZ application or its configured tile source could not provide
+                the requested tile.
+        """
+        response = self._send("GET", f"/v1/location/map/tiles/{zoom}/{x}/{y}", timeout=20.0)
+        media_type = str(response.headers.get("content-type", "")).split(";", 1)[0].strip().lower()
+        if media_type not in {"image/png", "image/jpeg", "image/webp"}:
+            raise AeozClientError("AEOZ application answered an unsupported map tile")
+        return response.content, media_type
+
     def controller_status(self, device_id: str) -> dict[str, Any]:
         """Status of a device controller, as JSON."""
         return self._get(f"/v1/control/{quote(device_id, safe='')}/status")

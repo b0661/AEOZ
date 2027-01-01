@@ -1,0 +1,70 @@
+"""Tests for the shared location map tile API and cache."""
+
+from collections.abc import Iterator
+from typing import Any
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from aeoz.applications.aeoz.api import maptile
+from aeoz.applications.aeoz.api.error import register_problem_handlers
+from aeoz.core.cache import CacheFileStore
+
+PNG_TILE = b"\x89PNG\r\n\x1a\nsmall tile"
+
+
+@pytest.fixture
+def client(config_eos: Any, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
+    """Give the shared tile cache a clean per-test file store."""
+    CacheFileStore.reset_instance()
+    monkeypatch.setattr(maptile, "map_tiles", maptile.MapTileCache())
+    app = FastAPI()
+    register_problem_handlers(app)
+    app.include_router(maptile.router)
+    with TestClient(app) as test_client:
+        yield test_client
+    CacheFileStore().clear(clear_all=True)
+    CacheFileStore.reset_instance()
+
+
+class TestLocationMapTiles:
+    """AEOZ shares viewed tiles through its application API."""
+
+    def test_tile_is_cached_in_the_aeoz_application(self, client, monkeypatch) -> None:
+        calls: list[str] = []
+
+        def fetch(url: str) -> tuple[bytes, str, dict[str, str]]:
+            calls.append(url)
+            return PNG_TILE, "image/png", {"Cache-Control": "max-age=3600"}
+
+        monkeypatch.setattr(maptile, "fetch_tile", fetch)
+        first = client.get("/v1/location/map/tiles/1/1/0")
+        second = client.get("/v1/location/map/tiles/1/1/0")
+
+        assert first.status_code == second.status_code == 200
+        assert first.content == second.content == PNG_TILE
+        assert first.headers["content-type"] == "image/png"
+        assert calls == ["https://tile.openstreetmap.org/1/1/0.png"]
+
+    def test_tile_coordinate_outside_zoom_is_refused(self, client, monkeypatch) -> None:
+        monkeypatch.setattr(maptile, "fetch_tile", lambda url: pytest.fail("tile fetched"))
+
+        response = client.get("/v1/location/map/tiles/1/2/0")
+
+        assert response.status_code == 400
+        assert response.json()["title"] == "Invalid map tile"
+
+    def test_cache_lifetime_honors_source_max_age(self) -> None:
+        now = maptile.to_datetime("2027-01-01T00:00:00Z")
+
+        until = maptile._cache_until({"Cache-Control": "public, max-age=120"}, now)
+
+        assert until == now.add(seconds=120)
+
+    def test_cache_lifetime_uses_osm_fallback_without_headers(self) -> None:
+        now = maptile.to_datetime("2027-01-01T00:00:00Z")
+
+        until = maptile._cache_until({}, now)
+
+        assert until == now.add(seconds=maptile.FALLBACK_TILE_CACHE_SECONDS)

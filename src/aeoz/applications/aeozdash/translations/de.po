@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2027-01-01 08:45+0000\n"
-"PO-Revision-Date: 2027-01-01 08:45+0000\n"
+"POT-Creation-Date: 2027-01-01 09:55+0000\n"
+"PO-Revision-Date: 2027-01-01 09:55+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
 "Language-Team: de <LL@li.org>\n"
@@ -3563,6 +3563,26 @@ msgid "Use this location"
 msgstr "Diesen Standort übernehmen"
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/location.py
+msgid "Map to select the installation location"
+msgstr "Karte zur Auswahl des Installationsstandorts"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/location.py
+msgid "Move the pin or select the map to set the exact point."
+msgstr "Verschiebe die Markierung oder wähle einen Punkt auf der Karte."
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/location.py
+msgid "The visible map area is requested from the configured tile source through the AEOZ application."
+msgstr "Der sichtbare Kartenausschnitt wird über die AEOZ-Anwendung vom konfigurierten Kacheldienst abgerufen."
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/location.py
+msgid "Use map pin"
+msgstr "Kartenposition übernehmen"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/location.py
+msgid "Close map"
+msgstr "Karte schließen"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/location.py
 msgid "Set up access in the Home Assistant step or enter coordinates manually."
 msgstr "Richte den Zugriff im Schritt „Home Assistant“ ein oder gib die Koordinaten manuell ein."
 
@@ -3587,12 +3607,24 @@ msgstr ""
 "Koordinaten manuell ein."
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/location.py
-msgid "Search for a town or postal code. The search term is sent to Open-Meteo."
-msgstr "Suche nach einem Ort oder einer Postleitzahl. Der Suchbegriff wird an Open-Meteo übermittelt."
+msgid "Search for a town or postal code, or pinpoint the installation on a map."
+msgstr "Suche nach einem Ort oder einer Postleitzahl oder markiere den Standort auf der Karte."
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/location.py
+msgid "Search terms are sent to Open-Meteo only when you submit the form."
+msgstr "Suchbegriffe werden erst bei Absenden des Formulars an Open-Meteo gesendet."
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/location.py
 msgid "Town or postal code"
 msgstr "Ort oder Postleitzahl"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/location.py
+msgid "Pin exact location on map"
+msgstr "Genauen Standort auf der Karte festlegen"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/location.py
+msgid "Adjust on map"
+msgstr "Auf der Karte anpassen"
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/location.py
 msgid "Location data: GeoNames via Open-Meteo (CC BY 4.0)."

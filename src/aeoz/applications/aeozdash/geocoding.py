@@ -1,6 +1,6 @@
 """Place search of the AEOZdash setup wizard, by the geocoding API of Open-Meteo.
 
-The wizard sends a search term to Open-Meteo only when the visitor asks for it, and shows the
+The wizard sends a search term to Open-Meteo only when the visitor submits it, and shows the
 places found with their coordinates. The visitor applies one of them; AEOZdash then sets both
 coordinates through the AEOZ application. The search terms are not logged: they can name a home.
 """

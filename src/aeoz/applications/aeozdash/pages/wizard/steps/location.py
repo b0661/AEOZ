@@ -19,6 +19,7 @@ from aeoz.applications.aeozdash.components.html import (
     ButtonT,
     Card,
     Div,
+    DivHStacked,
     Form,
     FormLabel,
     HiddenInput,
@@ -26,6 +27,7 @@ from aeoz.applications.aeozdash.components.html import (
     P,
 )
 from aeoz.applications.aeozdash.components.widgets import ConfigButton, Error, Success
+from aeoz.applications.aeozdash.context import request_url_for
 from aeoz.applications.aeozdash.geocoding import (
     Location,
     LocationServiceError,
@@ -36,6 +38,7 @@ from aeoz.applications.aeozdash.pages.wizard.step import (
     StepAction,
     WizardContext,
     WizardStep,
+    config_value,
 )
 from aeoz.applications.aeozdash.translation import N_, display_language, tr
 from aeoz.utils.location import coordinates
@@ -98,6 +101,74 @@ def _apply_location_button(latitude: float, longitude: float) -> Any:
     )
 
 
+def _map_location_button(
+    latitude: Optional[float], longitude: Optional[float], *, label: str, zoom: int = 15
+) -> Any:
+    """Open the map near a saved or searched location without changing configuration."""
+    return Button(
+        label,
+        type="button",
+        cls=ButtonT.default,
+        data_location_map_open=True,
+        data_latitude="" if latitude is None else str(latitude),
+        data_longitude="" if longitude is None else str(longitude),
+        data_zoom=str(zoom) if latitude is not None and longitude is not None else "",
+    )
+
+
+def _location_map() -> Div:
+    """Map for refining installation coordinates before the visitor applies them."""
+    return Div(
+        Div(
+            id="wizard-location-map-canvas",
+            data_tile_url=request_url_for("/aeozdash/wizard/location/map/tiles/{z}/{x}/{y}"),
+            data_leaflet_js_url=request_url_for("/aeozdash/assets/vendor/leaflet-1.9.4.js"),
+            data_leaflet_css_url=request_url_for("/aeozdash/assets/vendor/leaflet-1.9.4.css"),
+            style="height: 22rem; width: 100%;",
+            aria_label=tr("Map to select the installation location"),
+            role="application",
+            cls="aeozdash-location-map",
+        ),
+        Input(type="hidden", id="wizard-location-map-latitude"),
+        Input(type="hidden", id="wizard-location-map-longitude"),
+        P(
+            tr("Move the pin or select the map to set the exact point."),
+            id="wizard-location-map-coordinate",
+            aria_live="polite",
+        ),
+        P(
+            tr(
+                "The visible map area is requested from the configured tile source through the AEOZ application."
+            ),
+            cls="text-sm text-muted-foreground",
+        ),
+        DivHStacked(
+            ConfigButton(
+                tr("Use map pin"),
+                hx_swap="innerHTML",
+                **action_attrs(
+                    WIZARD_PATH,
+                    "apply_location",
+                    js={
+                        "latitude": "document.getElementById('wizard-location-map-latitude').value",
+                        "longitude": "document.getElementById('wizard-location-map-longitude').value",
+                    },
+                ),
+            ),
+            Button(
+                tr("Close map"),
+                type="button",
+                cls=ButtonT.default,
+                data_location_map_close=True,
+            ),
+            cls="flex flex-wrap gap-2",
+        ),
+        id="wizard-location-map-panel",
+        hidden=True,
+        cls="space-y-3",
+    )
+
+
 def homeassistant_location_preview(aeoz: AeozClient) -> Div:
     """Preview of the home coordinates Home Assistant knows, to apply or dismiss.
 
@@ -149,19 +220,31 @@ def _homeassistant_location_error() -> str:
     )
 
 
-def LocationSearch(locations: list[Location], status: Any, query: str = "") -> Card:
+def LocationSearch(
+    locations: list[Location],
+    status: Any,
+    query: str = "",
+    latitude: Optional[float] = None,
+    longitude: Optional[float] = None,
+) -> Card:
     """Card of the place search, with the places found to apply.
 
     Args:
         locations: The places found.
         status: Message of the last search or apply, or None.
         query: The search term to show.
+        latitude: The configured installation latitude, to center the map.
+        longitude: The configured installation longitude, to center the map.
 
     Returns:
         Card: The place search.
     """
     return Card(
-        P(tr("Search for a town or postal code. The search term is sent to Open-Meteo.")),
+        P(
+            tr("Search for a town or postal code, or pinpoint the installation on a map."),
+            " ",
+            tr("Search terms are sent to Open-Meteo only when you submit the form."),
+        ),
         Form(
             FormLabel(tr("Town or postal code"), fr="wizard-location-query"),
             Input(
@@ -179,11 +262,26 @@ def LocationSearch(locations: list[Location], status: Any, query: str = "") -> C
             hx_swap="innerHTML",
             **action_attrs(WIZARD_PATH),
         ),
+        _map_location_button(
+            latitude,
+            longitude,
+            label=tr("Pin exact location on map"),
+        ),
+        _location_map(),
         status,
         *[
             Div(
                 P(f"{place['name']} ({place['latitude']:.4f}, {place['longitude']:.4f})"),
-                _apply_location_button(place["latitude"], place["longitude"]),
+                DivHStacked(
+                    _apply_location_button(place["latitude"], place["longitude"]),
+                    _map_location_button(
+                        place["latitude"],
+                        place["longitude"],
+                        label=tr("Adjust on map"),
+                        zoom=18,
+                    ),
+                    cls="flex flex-wrap gap-2",
+                ),
             )
             for place in locations
         ],
@@ -238,11 +336,22 @@ class LocationStep(WizardStep):
 
     def content(self, context: WizardContext, status: Optional[FT]) -> list[FT]:
         """The place search, with the places found and the status of the last search or apply."""
+        latitude: Optional[float] = None
+        longitude: Optional[float] = None
+        configured_latitude = config_value(context.config_details, "general.latitude")
+        configured_longitude = config_value(context.config_details, "general.longitude")
+        if configured_latitude is not None and configured_longitude is not None:
+            try:
+                latitude, longitude = coordinates(configured_latitude, configured_longitude)
+            except (TypeError, ValueError, OverflowError):
+                pass
         return [
             LocationSearch(
                 context.found.get("locations", []),
                 status_of(context.data, status, "search_location", "apply_location"),
                 str(context.data.get("location_query", "")),
+                latitude,
+                longitude,
             )
         ]
 

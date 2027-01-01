@@ -365,6 +365,20 @@ class TestAssets:
         assert client.get(f"/aeozdash/assets/{path}").status_code == status
 
 
+class TestLocationMap:
+    def test_map_tile_relay_uses_the_aeoz_application(self, dash, client, monkeypatch) -> None:
+        aeoz = MagicMock(spec=AeozClient)
+        aeoz.map_tile.return_value = (b"tile", "image/png")
+        monkeypatch.setattr(dash.page_services, "aeoz", aeoz)
+
+        response = client.get("/aeozdash/wizard/location/map/tiles/17/12345/6543")
+
+        assert response.status_code == 200
+        assert response.content == b"tile"
+        assert response.headers["content-type"] == "image/png"
+        aeoz.map_tile.assert_called_once_with(17, 12345, 6543)
+
+
 class TestConfigExport:
     @pytest.fixture(autouse=True)
     def directory(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:

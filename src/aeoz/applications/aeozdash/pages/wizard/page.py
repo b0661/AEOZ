@@ -23,6 +23,7 @@ answer with the wizard instead of the Config page.
 from typing import Any, Optional
 
 from starlette.requests import Request
+from starlette.responses import Response
 
 from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
 from aeoz.applications.aeozdash.components.action import (
@@ -280,3 +281,21 @@ def register_routes(app: FastHTML, services: PageServices) -> None:
             Div: The setup wizard page component.
         """
         return Wizard(services.aeoz, data, view=services.visitor_view(request))
+
+    @app.get("/aeozdash/wizard/location/map/tiles/{zoom}/{x}/{y}")
+    def get_aeozdash_wizard_map_tile(zoom: int, x: int, y: int) -> Response:
+        """Relay a map tile from the shared AEOZ application cache.
+
+        Args:
+            zoom: Tile zoom level.
+            x: Horizontal tile coordinate.
+            y: Vertical tile coordinate.
+
+        Returns:
+            The map tile or a small text error response.
+        """
+        try:
+            content, media_type = services.aeoz.map_tile(zoom, x, y)
+        except AeozClientError:
+            return Response("Map tile unavailable", status_code=502, media_type="text/plain")
+        return Response(content, media_type=media_type, headers={"Cache-Control": "no-store"})

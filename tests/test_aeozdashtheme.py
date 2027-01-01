@@ -131,12 +131,19 @@ class TestThemeCss:
         """Shell colors come from the palette, so they follow the theme and the color mode."""
         assert re.findall(r"#[0-9a-fA-F]{6}\b", to_xml(theme.AEOZDASH_STYLES)) == []
 
-    def test_button_labels_can_wrap_on_narrow_screens(self):
+    def test_button_labels_wrap_at_words_on_narrow_screens(self):
         styles = to_xml(theme.AEOZDASH_STYLES)
 
         assert ".uk-btn" in styles
         assert "white-space: normal" in styles
-        assert "overflow-wrap: anywhere" in styles
+        assert "overflow-wrap: normal" in styles
+
+    def test_admin_action_row_starts_after_the_summary_chevron(self) -> None:
+        styles = to_xml(theme.AEOZDASH_STYLES)
+
+        assert "grid-template-columns: .45rem minmax(0, 1fr)" in styles
+        assert ".aeozdash-admin-action-row" in styles
+        assert "grid-column: 2" in styles
 
     def test_native_disclosures_have_rotating_css_chevrons(self) -> None:
         styles = to_xml(theme.AEOZDASH_STYLES)

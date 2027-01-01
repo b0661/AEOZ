@@ -138,7 +138,7 @@ class TestThemeCss:
         assert "white-space: normal" in styles
         assert "overflow-wrap: anywhere" in styles
 
-    def test_native_disclosures_have_rotating_css_chevrons(self):
+    def test_native_disclosures_have_rotating_css_chevrons(self) -> None:
         styles = to_xml(theme.AEOZDASH_STYLES)
 
         assert "summary::before" in styles

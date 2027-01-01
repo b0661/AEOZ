@@ -178,7 +178,7 @@ def _roof_face(surface: Any) -> tuple[float, float, float, float] | None:
     length = math.sqrt(nx * nx + ny * ny + nz * nz)
     if length == 0:
         return None
-    azimuth = (math.degrees(math.atan2(-nx, -ny)) + 360) % 360
+    azimuth = (math.degrees(math.atan2(nx, ny)) + 360) % 360
     tilt = math.degrees(math.atan2(math.hypot(nx, ny), nz))
     return (
         sum(point[0] for point in coordinates) / len(coordinates),

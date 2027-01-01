@@ -1,6 +1,6 @@
 # AEOZ
 
-**Version**: `v0.5.1.dev2701010917633232`
+**Version**: `v0.5.1.dev2701011017633232`
 
 <!-- pyml disable line-length -->
 **Description**: AEOZ provides an Energy Optimization System (EOS). The EOS is a comprehensive solution for simulating and optimizing an energy system based on renewable energy sources. With a focus on photovoltaic (PV) systems, battery storage (batteries), load management (consumer requirements), heat pumps, electric vehicles, and consideration of electricity price data, this system enables forecasting and optimization of energy flow and costs over a specified period.
@@ -1715,6 +1715,7 @@ Args:
     zoom: Tile zoom level.
     x: Horizontal tile coordinate.
     y: Vertical tile coordinate.
+
 Returns:
     The requested image tile. The browser revalidates with AEOZ; the AEOZ application
     controls the upstream cache lifetime.

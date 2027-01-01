@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2027-01-01 09:55+0000\n"
-"PO-Revision-Date: 2027-01-01 09:55+0000\n"
+"POT-Creation-Date: 2027-01-01 10:24+0000\n"
+"PO-Revision-Date: 2027-01-01 10:24+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
 "Language-Team: de <LL@li.org>\n"
@@ -3572,7 +3572,9 @@ msgstr "Verschiebe die Markierung oder wähle einen Punkt auf der Karte."
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/location.py
 msgid "The visible map area is requested from the configured tile source through the AEOZ application."
-msgstr "Der sichtbare Kartenausschnitt wird über die AEOZ-Anwendung vom konfigurierten Kacheldienst abgerufen."
+msgstr ""
+"Der sichtbare Kartenausschnitt wird über die AEOZ-Anwendung vom konfigurierten Kacheldienst "
+"abgerufen."
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/location.py
 msgid "Use map pin"
@@ -3940,6 +3942,10 @@ msgid "No stable sensor reading was available."
 msgstr "Es war keine stabile Sensormessung verfügbar."
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Phone reading canceled."
+msgstr "Telefonmessung abgebrochen."
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 #, python-brace-format
 msgid "Reading: azimuth {azimuth}°, tilt {tilt}°. Apply to save."
 msgstr "Messung: Azimut {azimuth}°, Neigung {tilt}°. Zum Speichern übernehmen."
@@ -3953,10 +3959,12 @@ msgid "No reading yet."
 msgstr "Noch keine Messung."
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
-msgid "Find public roof data near these coordinates. Review a candidate, then apply it."
-msgstr ""
-"Öffentliche Dachinformationen für diese Koordinaten suchen. Prüfe einen Vorschlag und übernimm "
-"ihn anschließend."
+msgid "Starting a roof lookup sends these coordinates to the selected public data service."
+msgstr "Beim Start einer Dachausrichtungssuche werden diese Koordinaten an den ausgewählten öffentlichen Datendienst gesendet."
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Find nearby roof data, review a candidate, then apply it."
+msgstr "Suche nach nahen Dachdaten, prüfe einen Vorschlag und übernimm ihn anschließend."
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "Look up Bavaria LoD2"

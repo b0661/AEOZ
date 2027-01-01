@@ -1,18 +1,36 @@
 """Look up free public roof orientation data for the AEOZdash PV setup wizard."""
 
 import math
+import threading
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import Any
 
 import requests
 from defusedxml import ElementTree as ET  # type: ignore[import-untyped]
 from defusedxml.common import DefusedXmlException  # type: ignore[import-untyped]
 
+from aeoz.core.version import __version__
+
 OSM_OVERPASS_URL = "https://overpass-api.de/api/interpreter"
 BAVARIA_LOD2_URL = "https://download1.bayernwolke.de/a/lod2/citygml/{east}_{north}.gml"
+_ROOF_LOOKUP_SLOTS = threading.BoundedSemaphore(2)
+_ROOF_LOOKUP_USER_AGENT = f"AEOZ/{__version__} (+https://github.com/b0661/AEOZ)"
 
 
 class RoofLookupError(Exception):
     """A roof orientation source could not provide usable data."""
+
+
+@contextmanager
+def _roof_lookup_slot() -> Iterator[None]:
+    """Limit concurrent external roof lookups so slow public sources cannot exhaust workers."""
+    if not _ROOF_LOOKUP_SLOTS.acquire(blocking=False):
+        raise RoofLookupError("Another roof lookup is already running. Try again shortly.")
+    try:
+        yield
+    finally:
+        _ROOF_LOOKUP_SLOTS.release()
 
 
 def _coordinates(latitude: Any, longitude: Any) -> tuple[float, float]:
@@ -51,17 +69,18 @@ def search_osm_roofs(latitude: Any, longitude: Any) -> list[dict[str, Any]]:
         "[out:json][timeout:20];(way(around:60,{lat},{lon})[building];"
         "relation(around:60,{lat},{lon})[building];);out center tags;"
     ).format(lat=lat, lon=lon)
-    response = requests.post(
-        OSM_OVERPASS_URL,
-        data={"data": query},
-        headers={"User-Agent": "AEOZ/0.5 PV-plane orientation lookup"},
-        timeout=25,
-    )
-    response.raise_for_status()
-    try:
-        elements = response.json()["elements"]
-    except (ValueError, KeyError, TypeError) as exc:
-        raise RoofLookupError("Unexpected OpenStreetMap response") from exc
+    with _roof_lookup_slot():
+        response = requests.post(
+            OSM_OVERPASS_URL,
+            data={"data": query},
+            headers={"User-Agent": _ROOF_LOOKUP_USER_AGENT},
+            timeout=25,
+        )
+        response.raise_for_status()
+        try:
+            elements = response.json()["elements"]
+        except (ValueError, KeyError, TypeError) as exc:
+            raise RoofLookupError("Unexpected OpenStreetMap response") from exc
     if not isinstance(elements, list):
         raise RoofLookupError("Unexpected OpenStreetMap response")
     result: list[dict[str, Any]] = []
@@ -166,13 +185,21 @@ def _roof_face(surface: Any) -> tuple[float, float, float, float] | None:
     if len(coordinates) < 3:
         return None
     first = coordinates[0]
-    second, third = next(
-        ((p, q) for p in coordinates[1:] for q in coordinates[2:] if p != q),
-        (coordinates[1], coordinates[2]),
-    )
-    ux, uy, uz = (second[index] - first[index] for index in range(3))
-    vx, vy, vz = (third[index] - first[index] for index in range(3))
-    nx, ny, nz = uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx
+    normal: tuple[float, float, float] | None = None
+    for second_index in range(1, len(coordinates) - 1):
+        second = coordinates[second_index]
+        for third in coordinates[second_index + 1 :]:
+            ux, uy, uz = (second[index] - first[index] for index in range(3))
+            vx, vy, vz = (third[index] - first[index] for index in range(3))
+            candidate = (uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx)
+            if math.sqrt(sum(component * component for component in candidate)) > 1e-9:
+                normal = candidate
+                break
+        if normal is not None:
+            break
+    if normal is None:
+        return None
+    nx, ny, nz = normal
     if nz < 0:
         nx, ny, nz = -nx, -ny, -nz
     length = math.sqrt(nx * nx + ny * ny + nz * nz)
@@ -204,53 +231,81 @@ def search_bavaria_roofs(latitude: Any, longitude: Any) -> list[dict[str, Any]]:
         RoofLookupError: The tile was missing or had no usable roof geometry.
     """
     lat, lon = _coordinates(latitude, longitude)
-    if not 6 <= lon <= 12 or not 47 <= lat <= 51:
+    if not 6 <= lon <= 14 or not 47 <= lat <= 51:
         raise ValueError("The Bavaria LoD2 source covers Bavaria only")
     east, north = _utm32(lat, lon)
     tile_east, tile_north = math.floor(east / 2000) * 2, math.floor(north / 2000) * 2
-    response = requests.get(
-        BAVARIA_LOD2_URL.format(east=tile_east, north=tile_north),
-        headers={"User-Agent": "AEOZ/0.5 PV-plane orientation lookup"},
-        timeout=(8, 60),
-        stream=True,
-    )
-    response.raise_for_status()
     point_east, point_north = east, north
     best_distance = float("inf")
     best_faces: list[dict[str, Any]] = []
-    try:
-        for _, building in ET.iterparse(response.raw, events=("end",)):
-            if building.tag.rsplit("}", 1)[-1] == "cityObjectMember":
-                building.clear()
-                continue
-            if building.tag.rsplit("}", 1)[-1] != "Building":
-                continue
-            faces = [
-                face
-                for surface in building.iter()
-                if surface.tag.rsplit("}", 1)[-1] == "RoofSurface"
-                if (face := _roof_face(surface)) is not None
-            ]
-            if faces:
-                cx = sum(face[0] for face in faces) / len(faces)
-                cy = sum(face[1] for face in faces) / len(faces)
-                distance = math.hypot(cx - point_east, cy - point_north)
-                if distance < best_distance:
-                    best_distance = distance
-                    best_faces = [
-                        {
-                            "name": f"Roof face {index + 1}",
-                            "azimuth": round(face[2], 1),
-                            "tilt": round(face[3], 1),
-                            "source": "Bavaria LoD2",
-                        }
-                        for index, face in enumerate(faces)
-                    ]
-            building.clear()
-    except (ET.ParseError, DefusedXmlException) as exc:
-        raise RoofLookupError("The Bavaria LoD2 tile could not be read") from exc
-    finally:
-        response.close()
+    east_offsets = [0]
+    north_offsets = [0]
+    east_within_tile = east - tile_east * 1000
+    north_within_tile = north - tile_north * 1000
+    if east_within_tile < 80:
+        east_offsets.append(-2)
+    if east_within_tile > 1920:
+        east_offsets.append(2)
+    if north_within_tile < 80:
+        north_offsets.append(-2)
+    if north_within_tile > 1920:
+        north_offsets.append(2)
+    with _roof_lookup_slot():
+        for east_offset in east_offsets:
+            for north_offset in north_offsets:
+                try:
+                    response = requests.get(
+                        BAVARIA_LOD2_URL.format(
+                            east=tile_east + east_offset, north=tile_north + north_offset
+                        ),
+                        headers={"User-Agent": _ROOF_LOOKUP_USER_AGENT},
+                        timeout=(8, 60),
+                        stream=True,
+                    )
+                except requests.RequestException:
+                    if east_offset == 0 and north_offset == 0:
+                        raise
+                    continue
+                try:
+                    try:
+                        response.raise_for_status()
+                    except requests.RequestException:
+                        if east_offset == 0 and north_offset == 0:
+                            raise
+                        continue
+                    response.raw.decode_content = True
+                    for _, building in ET.iterparse(response.raw, events=("end",)):
+                        if building.tag.rsplit("}", 1)[-1] == "cityObjectMember":
+                            building.clear()
+                            continue
+                        if building.tag.rsplit("}", 1)[-1] != "Building":
+                            continue
+                        faces = [
+                            face
+                            for surface in building.iter()
+                            if surface.tag.rsplit("}", 1)[-1] == "RoofSurface"
+                            if (face := _roof_face(surface)) is not None
+                        ]
+                        if faces:
+                            cx = sum(face[0] for face in faces) / len(faces)
+                            cy = sum(face[1] for face in faces) / len(faces)
+                            distance = math.hypot(cx - point_east, cy - point_north)
+                            if distance < best_distance:
+                                best_distance = distance
+                                best_faces = [
+                                    {
+                                        "name": f"Roof face {index + 1}",
+                                        "azimuth": round(face[2], 1),
+                                        "tilt": round(face[3], 1),
+                                        "source": "Bavaria LoD2",
+                                    }
+                                    for index, face in enumerate(faces)
+                                ]
+                        building.clear()
+                except (ET.ParseError, DefusedXmlException) as exc:
+                    raise RoofLookupError("The Bavaria LoD2 tile could not be read") from exc
+                finally:
+                    response.close()
     if not best_faces or best_distance > 80:
         raise RoofLookupError("No nearby Bavaria LoD2 roof was found")
     return best_faces

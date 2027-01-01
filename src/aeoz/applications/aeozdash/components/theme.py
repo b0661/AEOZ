@@ -540,9 +540,23 @@ AEOZDASH_SCRIPT = Script(
       });
 
       // Read a PV plane's orientation only after the visitor asks, from a user gesture.
+      let activeOrientationRead = null;
+      const cancelOrientationRead = (showMessage = false) => {
+        const session = activeOrientationRead;
+        if (!session) return;
+        activeOrientationRead = null;
+        window.clearTimeout(session.timeout);
+        if (session.readOrientation) {
+          window.removeEventListener('deviceorientation', session.readOrientation);
+          window.removeEventListener('deviceorientationabsolute', session.readOrientation);
+        }
+        session.button.disabled = false;
+        if (showMessage) session.status.textContent = session.button.dataset.cancelled;
+      };
       document.addEventListener('change', (event) => {
         const select = event.target.closest?.('select[name="plane"]');
         if (!select) return;
+        cancelOrientationRead(true);
         const form = select.closest('form');
         try {
           const plane = JSON.parse(form.querySelector('input[name="shown"]').value)[Number(select.value)];
@@ -555,6 +569,7 @@ AEOZDASH_SCRIPT = Script(
       document.addEventListener('click', (event) => {
         const candidate = event.target.closest?.('[data-pv-roof-candidate]');
         if (!candidate) return;
+        cancelOrientationRead(true);
         const card = candidate.closest('.uk-card') || document;
         const form = document.querySelector('#wizard [data-pv-orientation-start]')?.closest('form');
         if (!form) return;
@@ -567,7 +582,7 @@ AEOZDASH_SCRIPT = Script(
       });
       document.addEventListener('click', async (event) => {
         const button = event.target.closest?.('[data-pv-orientation-start]');
-        if (!button) return;
+        if (!button || activeOrientationRead) return;
         const form = button.closest('form');
         const status = form?.querySelector('[data-pv-orientation-status]');
         const SensorEvent = window.DeviceOrientationEvent;
@@ -575,33 +590,41 @@ AEOZDASH_SCRIPT = Script(
           if (status) status.textContent = button.dataset.unavailable;
           return;
         }
+        const session = { button, form, status, samples: [], readOrientation: null, timeout: null };
+        activeOrientationRead = session;
+        button.disabled = true;
         if (typeof SensorEvent.requestPermission === 'function') {
           try {
             if (await SensorEvent.requestPermission(true) !== 'granted') {
+              cancelOrientationRead();
               status.textContent = button.dataset.denied;
               return;
             }
           } catch (error) {
+            cancelOrientationRead();
             status.textContent = button.dataset.denied;
             return;
           }
         }
+        if (activeOrientationRead !== session) return;
         status.textContent = button.dataset.reading;
-        button.disabled = true;
-        const samples = [];
         const finish = () => {
-          button.disabled = false;
-          window.removeEventListener('deviceorientation', readOrientation);
-          window.removeEventListener('deviceorientationabsolute', readOrientation);
-          if (samples.length < 5) {
+          if (activeOrientationRead !== session) return;
+          cancelOrientationRead();
+          if (session.samples.length < 5) {
             status.textContent = button.dataset.timeout;
             return;
           }
-          const x = samples.reduce((sum, item) => sum + Math.cos(item.azimuth * Math.PI / 180), 0);
-          const y = samples.reduce((sum, item) => sum + Math.sin(item.azimuth * Math.PI / 180), 0);
+          const x = session.samples.reduce(
+            (sum, item) => sum + Math.cos(item.azimuth * Math.PI / 180), 0
+          );
+          const y = session.samples.reduce(
+            (sum, item) => sum + Math.sin(item.azimuth * Math.PI / 180), 0
+          );
           const declination = Number(form.querySelector('[data-pv-orientation-declination]').value) || 0;
           const azimuth = (Math.atan2(y, x) * 180 / Math.PI + declination + 360) % 360;
-          const tilt = samples.reduce((sum, item) => sum + item.tilt, 0) / samples.length;
+          const tilt = session.samples.reduce((sum, item) => sum + item.tilt, 0)
+            / session.samples.length;
           form.querySelector('[data-pv-orientation-azimuth]').value = azimuth.toFixed(1);
           form.querySelector('[data-pv-orientation-tilt]').value = tilt.toFixed(1);
           status.textContent = button.dataset.ready
@@ -610,20 +633,26 @@ AEOZDASH_SCRIPT = Script(
         const readOrientation = (reading) => {
           const heading = Number.isFinite(reading.webkitCompassHeading)
             ? reading.webkitCompassHeading
-            : reading.type === 'deviceorientationabsolute' && Number.isFinite(reading.alpha)
+            : (reading.type === 'deviceorientationabsolute' || reading.absolute === true)
+                && Number.isFinite(reading.alpha)
               ? 360 - reading.alpha : NaN;
           if (!Number.isFinite(heading) || !Number.isFinite(reading.beta)
               || !Number.isFinite(reading.gamma)) return;
           const radians = Math.PI / 180;
-          const tilt = Math.atan(Math.hypot(
-            Math.tan(reading.beta * radians), Math.tan(reading.gamma * radians)
-          )) / radians;
-          samples.push({ azimuth: (heading + 360) % 360, tilt });
+          const vertical = Math.abs(
+            Math.cos(reading.beta * radians) * Math.cos(reading.gamma * radians)
+          );
+          const tilt = Math.acos(Math.min(1, vertical)) / radians;
+          session.samples.push({ azimuth: (heading + 360) % 360, tilt });
         };
+        session.readOrientation = readOrientation;
         window.addEventListener('deviceorientationabsolute', readOrientation);
         window.addEventListener('deviceorientation', readOrientation);
-        window.setTimeout(finish, 2000);
+        session.timeout = window.setTimeout(finish, 2000);
       });
+      document.addEventListener('submit', (event) => {
+        if (event.target.querySelector?.('[data-pv-orientation-start]')) cancelOrientationRead();
+      }, true);
 
       let dark = isDark();
       new MutationObserver(() => {

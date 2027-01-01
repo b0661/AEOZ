@@ -595,6 +595,15 @@ AEOZDASH_SCRIPT = Script(
             bounds.push(layer.getBounds());
           }
         });
+        if (bounds.length === 0) {
+          window.L.circleMarker([latitude, longitude], {
+            radius: 7,
+            color: '#111827',
+            fillColor: '#facc15',
+            fillOpacity: 1,
+            weight: 2
+          }).addTo(map).bindTooltip(canvas.dataset.locationLabel);
+        }
         roofPreviewMaps.set(card, { map, layers });
         if (bounds.length) map.fitBounds(window.L.latLngBounds(bounds), { maxZoom: 19, padding: [24, 24] });
         window.requestAnimationFrame(() => map.invalidateSize());

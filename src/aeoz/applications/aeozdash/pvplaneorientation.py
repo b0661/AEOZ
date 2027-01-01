@@ -10,6 +10,7 @@ import requests
 from defusedxml import ElementTree as ET  # type: ignore[import-untyped]
 from defusedxml.common import DefusedXmlException  # type: ignore[import-untyped]
 
+from aeoz.core.cache import cache_in_file
 from aeoz.core.version import __version__
 
 OSM_OVERPASS_URL = "https://overpass-api.de/api/interpreter"
@@ -71,12 +72,15 @@ def _coordinates(latitude: Any, longitude: Any) -> tuple[float, float]:
     return lat, lon
 
 
-def search_osm_roofs(latitude: Any, longitude: Any) -> list[dict[str, Any]]:
+def search_osm_roofs(
+    latitude: Any, longitude: Any, *, force_update: bool = False
+) -> list[dict[str, Any]]:
     """Find nearby OSM buildings with roof orientation tags.
 
     Args:
         latitude: WGS84 latitude in decimal degrees.
         longitude: WGS84 longitude in decimal degrees.
+        force_update: Whether to bypass a valid cached result.
 
     Returns:
         Nearby tagged buildings with available azimuth and tilt values.
@@ -87,6 +91,14 @@ def search_osm_roofs(latitude: Any, longitude: Any) -> list[dict[str, Any]]:
         RoofLookupError: The response could not be interpreted.
     """
     lat, lon = _coordinates(latitude, longitude)
+    return _search_osm_roofs_cached(lat, lon, force_update=force_update)
+
+
+@cache_in_file(with_ttl="1 day")
+def _search_osm_roofs_cached(
+    lat: float, lon: float, force_update: bool = False
+) -> list[dict[str, Any]]:
+    """Fetch tagged OSM roof candidates, cached by the validated lookup coordinates."""
     query = (
         "[out:json][timeout:20];(way(around:60,{lat},{lon})[building];"
         "relation(around:60,{lat},{lon})[building];);out body geom;"
@@ -294,12 +306,15 @@ def _roof_face(
     )
 
 
-def search_bavaria_roofs(latitude: Any, longitude: Any) -> list[dict[str, Any]]:
+def search_bavaria_roofs(
+    latitude: Any, longitude: Any, *, force_update: bool = False
+) -> list[dict[str, Any]]:
     """Find candidate roof faces in the free Bavarian LoD2 tile at a location.
 
     Args:
         latitude: WGS84 latitude in decimal degrees.
         longitude: WGS84 longitude in decimal degrees.
+        force_update: Whether to bypass a valid cached result.
 
     Returns:
         Roof faces from the nearest CityGML building in the selected tile.
@@ -312,6 +327,14 @@ def search_bavaria_roofs(latitude: Any, longitude: Any) -> list[dict[str, Any]]:
     lat, lon = _coordinates(latitude, longitude)
     if not 6 <= lon <= 14 or not 47 <= lat <= 51:
         raise ValueError("The Bavaria LoD2 source covers Bavaria only")
+    return _search_bavaria_roofs_cached(lat, lon, force_update=force_update)
+
+
+@cache_in_file(with_ttl="30 days")
+def _search_bavaria_roofs_cached(
+    lat: float, lon: float, force_update: bool = False
+) -> list[dict[str, Any]]:
+    """Fetch Bavarian LoD2 candidates, cached by the validated lookup coordinates."""
     east, north = _utm32(lat, lon)
     tile_east, tile_north = math.floor(east / 2000) * 2, math.floor(north / 2000) * 2
     point_east, point_north = east, north
@@ -371,6 +394,9 @@ def search_bavaria_roofs(latitude: Any, longitude: Any) -> list[dict[str, Any]]:
                             distance = math.hypot(cx - point_east, cy - point_north)
                             if distance < best_distance:
                                 best_distance = distance
+                                building_base_height = min(
+                                    vertex[2] for face in faces for vertex in face[4]
+                                )
                                 best_faces = [
                                     {
                                         "name": f"Roof face {index + 1}",
@@ -382,7 +408,7 @@ def search_bavaria_roofs(latitude: Any, longitude: Any) -> list[dict[str, Any]]:
                                             [
                                                 round(vertex[0] - point_east, 2),
                                                 round(vertex[1] - point_north, 2),
-                                                round(vertex[2] - min(v[2] for v in face[4]), 2),
+                                                round(vertex[2] - building_base_height, 2),
                                             ]
                                             for vertex in face[4]
                                         ],

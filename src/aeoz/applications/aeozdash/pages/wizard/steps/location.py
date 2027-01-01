@@ -18,6 +18,7 @@ from aeoz.applications.aeozdash.components.html import (
     Button,
     ButtonT,
     Card,
+    Details,
     Div,
     DivHStacked,
     Form,
@@ -25,6 +26,7 @@ from aeoz.applications.aeozdash.components.html import (
     HiddenInput,
     Input,
     P,
+    Summary,
 )
 from aeoz.applications.aeozdash.components.widgets import ConfigButton, Error, Success
 from aeoz.applications.aeozdash.context import request_url_for
@@ -285,14 +287,19 @@ def LocationSearch(
             )
             for place in locations
         ],
-        P(
-            tr("Location data: GeoNames via Open-Meteo (CC BY 4.0)."),
-            " ",
-            _external_link("Open-Meteo", "https://open-meteo.com/"),
-            " · ",
-            _external_link("GeoNames", "https://www.geonames.org/"),
-            " · ",
-            _external_link("CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/"),
+        Details(
+            Summary(tr("Location data sources"), cls="cursor-pointer text-sm"),
+            P(
+                tr("Location data: GeoNames via Open-Meteo (CC BY 4.0)."),
+                " ",
+                _external_link("Open-Meteo", "https://open-meteo.com/"),
+                " · ",
+                _external_link("GeoNames", "https://www.geonames.org/"),
+                " · ",
+                _external_link("CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/"),
+                cls="text-sm text-muted-foreground",
+            ),
+            cls="rounded-md border px-3 py-2",
         ),
         Div(
             Button(

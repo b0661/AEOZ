@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2027-01-01 11:32+0000\n"
-"PO-Revision-Date: 2027-01-01 11:32+0000\n"
+"POT-Creation-Date: 2027-01-01 12:53+0000\n"
+"PO-Revision-Date: 2027-01-01 12:53+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
 "Language-Team: de <LL@li.org>\n"
@@ -3629,6 +3629,10 @@ msgid "Adjust on map"
 msgstr "Auf der Karte anpassen"
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/location.py
+msgid "Location data sources"
+msgstr "Datenquellen des Standorts"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/location.py
 msgid "Location data: GeoNames via Open-Meteo (CC BY 4.0)."
 msgstr "Ortsdaten: GeoNames über Open-Meteo (CC BY 4.0)."
 
@@ -3885,6 +3889,10 @@ msgid "Read orientation with a phone"
 msgstr "Ausrichtung mit dem Smartphone erfassen"
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "How to read orientation with a phone"
+msgstr "Ausrichtung mit dem Smartphone erfassen"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid ""
 "On a compatible phone, align the top edge of the phone with the direction the modules face, place"
 " it flat against the plane, then start a reading. The browser may ask for sensor permission."
@@ -3908,6 +3916,10 @@ msgstr "Neigung (° ab der Waagerechten)"
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "Magnetic declination correction (°)"
 msgstr "Korrektur der magnetischen Deklination (°)"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "About magnetic declination"
+msgstr "Zur magnetischen Deklination"
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid ""
@@ -3977,6 +3989,14 @@ msgid "Look up OpenStreetMap"
 msgstr "OpenStreetMap abfragen"
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Searching Bavaria LoD2 roof data…"
+msgstr "Suche nach Dachdaten aus Bayern LoD2 …"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Searching OpenStreetMap roof data…"
+msgstr "Suche nach Dachdaten in OpenStreetMap …"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "Bavaria LoD2 data © Bayerische Vermessungsverwaltung, CC BY 4.0."
 msgstr "Bayern-LoD2-Daten © Bayerische Vermessungsverwaltung, CC BY 4.0."
 
@@ -3985,21 +4005,22 @@ msgid " data © OpenStreetMap contributors."
 msgstr " Daten © Mitwirkende von OpenStreetMap."
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Roof lookup unavailable: enter a valid location."
+msgstr "Dachsuche nicht verfügbar: Gib einen gültigen Standort ein."
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 #, python-brace-format
 msgid "Roof lookup unavailable: {error}"
 msgstr "Dachsuche nicht verfügbar: {error}"
-
-#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
-msgid "Roof lookup unavailable: enter a valid location."
-msgstr "Dachsuche nicht verfügbar: Gib einen gültigen Standort ein."
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "No tagged roof orientation was found. You can enter the values manually."
 msgstr "Es wurde keine getaggte Dachausrichtung gefunden. Du kannst die Werte manuell eingeben."
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
-msgid "Select a candidate to preview its available orientation values."
-msgstr "Wähle einen Vorschlag aus, um die verfügbaren Ausrichtungswerte anzusehen."
+#, python-brace-format
+msgid "{source} lookup complete: {count} roof candidates found. Select one to preview."
+msgstr "{source}-Suche abgeschlossen: {count} Dachkandidaten gefunden. Wähle einen zur Vorschau aus."
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "azimuth unavailable"
@@ -4010,12 +4031,21 @@ msgid "tilt unavailable"
 msgstr "Neigung nicht verfügbar"
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+#, python-brace-format
+msgid "Source: {source}."
+msgstr "Quelle: {source}."
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "Street map"
 msgstr "Straßenkarte"
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "Bavaria aerial imagery"
 msgstr "Luftbild Bayern"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Roof lookup location"
+msgstr "Standort der Dachsuche"
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "Map showing the candidate roof faces"
@@ -4040,11 +4070,6 @@ msgstr "OSM-Dachvorschauen sind schematisch, wenn nur Ausrichtungstags vorliegen
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "Aerial imagery: Bayerische Vermessungsverwaltung (CC BY 4.0)."
 msgstr "Luftbild: Bayerische Vermessungsverwaltung (CC BY 4.0)."
-
-#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
-#, python-brace-format
-msgid "Source: {source}."
-msgstr "Quelle: {source}."
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "PV system"

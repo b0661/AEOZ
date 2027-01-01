@@ -20,6 +20,7 @@ from aeoz.applications.aeozdash.components.html import (
     A,
     Button,
     Card,
+    Details,
     Div,
     DivHStacked,
     Form,
@@ -29,6 +30,7 @@ from aeoz.applications.aeozdash.components.html import (
     Option,
     P,
     Select,
+    Summary,
 )
 from aeoz.applications.aeozdash.components.widgets import ConfigButton, Error, Success
 from aeoz.applications.aeozdash.context import request_url_for
@@ -251,12 +253,17 @@ def PlaneOrientationHelper(
         if isinstance(plane, dict)
     ]
     return Card(
-        P(
-            tr(
-                "On a compatible phone, align the top edge of the phone with the direction the "
-                "modules face, place it flat against the plane, then start a reading. "
-                "The browser may ask for sensor permission."
-            )
+        Details(
+            Summary(tr("How to read orientation with a phone"), cls="cursor-pointer text-sm"),
+            P(
+                tr(
+                    "On a compatible phone, align the top edge of the phone with the direction the "
+                    "modules face, place it flat against the plane, then start a reading. "
+                    "The browser may ask for sensor permission."
+                ),
+                cls="text-sm text-muted-foreground",
+            ),
+            cls="rounded-md border px-3 py-2",
         ),
         Form(
             HiddenInput(value="apply_plane_orientation", name="action"),
@@ -302,20 +309,24 @@ def PlaneOrientationHelper(
                     value="0",
                     data_pv_orientation_declination=True,
                 ),
-                P(
-                    tr(
-                        "East is positive and west is negative. The correction is added to the "
-                        "phone's magnetic heading; get the local value from a compass app or "
-                        "the NOAA calculator."
+                Details(
+                    Summary(tr("About magnetic declination"), cls="cursor-pointer text-xs"),
+                    P(
+                        tr(
+                            "East is positive and west is negative. The correction is added to the "
+                            "phone's magnetic heading; get the local value from a compass app or "
+                            "the NOAA calculator."
+                        ),
+                        cls="text-xs text-muted-foreground",
                     ),
-                    cls="text-xs text-muted-foreground",
-                ),
-                A(
-                    tr("NOAA magnetic declination calculator"),
-                    href="https://www.ngdc.noaa.gov/geomag/calculators/magcalc.shtml",
-                    target="_blank",
-                    rel="noopener",
-                    cls="text-xs",
+                    A(
+                        tr("NOAA magnetic declination calculator"),
+                        href="https://www.ngdc.noaa.gov/geomag/calculators/magcalc.shtml",
+                        target="_blank",
+                        rel="noopener",
+                        cls="text-xs",
+                    ),
+                    cls="space-y-1",
                 ),
                 cls="space-y-1",
             ),
@@ -382,6 +393,7 @@ def PlaneOrientationHelper(
                     tr("Look up Bavaria LoD2"),
                     type="button",
                     hx_disabled_elt="this",
+                    hx_indicator="#wizard-pv-bavaria-loading",
                     hx_sync="#wizard-pv-roof-results:replace",
                     **action_attrs(
                         WIZARD_PATH,
@@ -397,6 +409,7 @@ def PlaneOrientationHelper(
                     tr("Look up OpenStreetMap"),
                     type="button",
                     hx_disabled_elt="this",
+                    hx_indicator="#wizard-pv-osm-loading",
                     hx_sync="#wizard-pv-roof-results:replace",
                     **action_attrs(
                         WIZARD_PATH,
@@ -409,6 +422,20 @@ def PlaneOrientationHelper(
                     ),
                 ),
                 cls="flex flex-wrap gap-2",
+            ),
+            P(
+                tr("Searching Bavaria LoD2 roof data…"),
+                id="wizard-pv-bavaria-loading",
+                cls="htmx-indicator text-sm",
+                role="status",
+                aria_live="polite",
+            ),
+            P(
+                tr("Searching OpenStreetMap roof data…"),
+                id="wizard-pv-osm-loading",
+                cls="htmx-indicator text-sm",
+                role="status",
+                aria_live="polite",
             ),
             Div(id="wizard-pv-roof-results", aria_live="polite"),
             P(
@@ -441,20 +468,38 @@ def roof_lookup_results(data: dict[str, Any], source: str) -> FT:
     Returns:
         FT: Candidate roof faces with available orientation values.
     """
+    try:
+        latitude, longitude = float(data["latitude"]), float(data["longitude"])
+        if (
+            not math.isfinite(latitude)
+            or not math.isfinite(longitude)
+            or not -90 <= latitude <= 90
+            or not -180 <= longitude <= 180
+        ):
+            raise ValueError
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return Div(Error(tr("Roof lookup unavailable: enter a valid location.")))
     lookup = search_bavaria_roofs if source == "Bavaria LoD2" else search_osm_roofs
     try:
-        candidates = lookup(data.get("latitude"), data.get("longitude"))
-        latitude, longitude = float(data["latitude"]), float(data["longitude"])
+        candidates = lookup(latitude, longitude)
     except (ValueError, requests.RequestException, RoofLookupError) as exc:
-        return Div(Error(tr("Roof lookup unavailable: {error}", error=str(exc))))
-    except (KeyError, TypeError, OverflowError):
-        return Div(Error(tr("Roof lookup unavailable: enter a valid location.")))
+        return Div(
+            Error(tr("Roof lookup unavailable: {error}", error=str(exc))),
+            roof_lookup_map(latitude, longitude),
+        )
     if not candidates:
         return Div(
-            P(tr("No tagged roof orientation was found. You can enter the values manually."))
+            P(tr("No tagged roof orientation was found. You can enter the values manually.")),
+            roof_lookup_map(latitude, longitude),
         )
     return Div(
-        P(tr("Select a candidate to preview its available orientation values.")),
+        P(
+            tr(
+                "{source} lookup complete: {count} roof candidates found. Select one to preview.",
+                source=source,
+                count=len(candidates),
+            )
+        ),
         *[
             Button(
                 f"{index + 1}. {item['name']} · "
@@ -482,55 +527,68 @@ def roof_lookup_results(data: dict[str, Any], source: str) -> FT:
             )
             for index, item in enumerate(candidates)
         ],
-        Div(
-            Div(
-                id="wizard-pv-roof-map",
-                data_tile_url=request_url_for("/aeozdash/wizard/location/map/tiles/{z}/{x}/{y}"),
-                data_street_label=tr("Street map"),
-                data_aerial_label=tr("Bavaria aerial imagery"),
-                data_aerial_tile_url=request_url_for(
-                    "/aeozdash/wizard/location/map/tiles/aerial/{z}/{x}/{y}"
-                ),
-                data_leaflet_js_url=request_url_for("/aeozdash/assets/vendor/leaflet-1.9.4.js"),
-                data_leaflet_css_url=request_url_for("/aeozdash/assets/vendor/leaflet-1.9.4.css"),
-                data_latitude=str(latitude),
-                data_longitude=str(longitude),
-                data_aerial_available=(
-                    "true" if is_bavaria_aerial_covered(latitude, longitude) else "false"
-                ),
-                style="height: 20rem; width: 100%;",
-                aria_label=tr("Map showing the candidate roof faces"),
-                role="application",
-            ),
-            P(
-                tr("Select a numbered face on the map or in the 3D preview."),
-                cls="text-sm text-muted-foreground",
-            ),
-            Div(
-                aria_label=tr("3D roof orientation preview"),
-                role="img",
-                data_pv_roof_model=True,
-                data_no_geometry=tr("No building outline is available for this candidate."),
-                style="min-height: 16rem; width: 100%;",
-            ),
-            P(
-                tr(
-                    "OpenStreetMap roof previews are schematic when only orientation tags are available."
-                ),
-                cls="text-xs text-muted-foreground",
-            ),
-            P(
-                tr("Aerial imagery: Bayerische Vermessungsverwaltung (CC BY 4.0)."),
-                cls="text-xs text-muted-foreground",
-                data_aerial_attribution=True,
-                hidden=not is_bavaria_aerial_covered(latitude, longitude),
-            ),
-            cls="space-y-2 border-t pt-3",
-            data_pv_roof_preview=True,
-        ),
+        roof_lookup_map(latitude, longitude),
         P(tr("Source: {source}.", source=source), cls="text-xs text-muted-foreground"),
         data_pv_roof_results=True,
         cls="space-y-2",
+    )
+
+
+def roof_lookup_map(latitude: float, longitude: float) -> FT:
+    """Return the map and roof model preview centered on a validated lookup location.
+
+    Args:
+        latitude: Valid WGS84 latitude.
+        longitude: Valid WGS84 longitude.
+
+    Returns:
+        FT: Map and 3D preview containers for the wizard lookup response.
+    """
+    covered = is_bavaria_aerial_covered(latitude, longitude)
+    return Div(
+        Div(
+            id="wizard-pv-roof-map",
+            data_tile_url=request_url_for("/aeozdash/wizard/location/map/tiles/{z}/{x}/{y}"),
+            data_street_label=tr("Street map"),
+            data_aerial_label=tr("Bavaria aerial imagery"),
+            data_aerial_tile_url=request_url_for(
+                "/aeozdash/wizard/location/map/tiles/aerial/{z}/{x}/{y}"
+            ),
+            data_leaflet_js_url=request_url_for("/aeozdash/assets/vendor/leaflet-1.9.4.js"),
+            data_leaflet_css_url=request_url_for("/aeozdash/assets/vendor/leaflet-1.9.4.css"),
+            data_latitude=str(latitude),
+            data_longitude=str(longitude),
+            data_location_label=tr("Roof lookup location"),
+            data_aerial_available="true" if covered else "false",
+            style="height: 20rem; width: 100%;",
+            aria_label=tr("Map showing the candidate roof faces"),
+            role="application",
+        ),
+        P(
+            tr("Select a numbered face on the map or in the 3D preview."),
+            cls="text-sm text-muted-foreground",
+        ),
+        Div(
+            aria_label=tr("3D roof orientation preview"),
+            role="img",
+            data_pv_roof_model=True,
+            data_no_geometry=tr("No building outline is available for this candidate."),
+            style="min-height: 16rem; width: 100%;",
+        ),
+        P(
+            tr(
+                "OpenStreetMap roof previews are schematic when only orientation tags are available."
+            ),
+            cls="text-xs text-muted-foreground",
+        ),
+        P(
+            tr("Aerial imagery: Bayerische Vermessungsverwaltung (CC BY 4.0)."),
+            cls="text-xs text-muted-foreground",
+            data_aerial_attribution=True,
+            hidden=not covered,
+        ),
+        cls="space-y-2 border-t pt-3",
+        data_pv_roof_preview=True,
     )
 
 

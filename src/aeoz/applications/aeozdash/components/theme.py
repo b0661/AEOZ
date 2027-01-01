@@ -168,6 +168,7 @@ AEOZDASH_THEME_STYLES = Style(_theme_css(), id="aeozdash-theme")
 AEOZDASH_STYLES = Style(
     """
     *, *::before, *::after { box-sizing: border-box; }
+    .uk-btn { max-width: 100%; height: auto; min-height: 2.5rem; white-space: normal; overflow-wrap: anywhere; }
     html, body { min-height: 100%; }
     body { margin: 0; overflow-x: hidden; }
     .aeozdash-shell { min-height: 100vh; background: hsl(var(--background)); color: hsl(var(--foreground)); }
@@ -412,9 +413,11 @@ AEOZDASH_SCRIPT = Script(
         const longitude = parseCoordinate(button.dataset.longitude || '');
         const hasCoordinates = Number.isFinite(latitude) && Number.isFinite(longitude)
           && Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180;
-        const initial = hasCoordinates ? [latitude, longitude] : [51.1657, 10.4515];
-        const zoom = Number(button.dataset.zoom) || (hasCoordinates ? 15 : 6);
         let state = locationMaps.get(canvas);
+        const initial = hasCoordinates
+          ? [latitude, longitude]
+          : state ? state.marker.getLatLng() : [51.1657, 10.4515];
+        const zoom = Number(button.dataset.zoom) || (hasCoordinates ? 15 : state ? state.map.getZoom() : 6);
         const setPoint = (point) => {
           state.marker.setLatLng(point);
           latitudeInput.value = point.lat.toFixed(7);
@@ -444,6 +447,157 @@ AEOZDASH_SCRIPT = Script(
         setPoint(state.marker.getLatLng());
         if (hasCoordinates) state.map.setView(initial, zoom);
         window.requestAnimationFrame(() => state.map.invalidateSize());
+      };
+
+      const roofPreviewMaps = new WeakMap();
+      const roofPreviewColors = ['#d946ef', '#0ea5e9', '#f59e0b', '#22c55e', '#ef4444', '#8b5cf6'];
+      const roofCandidates = (card) => Array.from(card.querySelectorAll('[data-pv-roof-candidate]'));
+      const roofGeometry = (candidate) => {
+        try {
+          const value = JSON.parse(candidate.dataset.geometry || '[]');
+          if (!Array.isArray(value)) return [];
+          if (value.length && typeof value[0]?.[0] === 'number') return [value];
+          return value.filter((ring) => Array.isArray(ring) && ring.length >= 3);
+        } catch (error) {
+          return [];
+        }
+      };
+      const roofModelGeometry = (candidate) => {
+        const rings = roofGeometry(candidate);
+        if (candidate.dataset.modelType !== 'orientation-schematic') return rings;
+        const azimuth = Number(candidate.dataset.azimuth);
+        const tilt = Number(candidate.dataset.tilt);
+        if (!Number.isFinite(azimuth) || !Number.isFinite(tilt)) return rings;
+        const radians = azimuth * Math.PI / 180;
+        const slope = Math.tan(Math.min(tilt, 80) * Math.PI / 180);
+        const points = rings.flat();
+        if (!points.length) return rings;
+        const dot = (point) => point[0] * Math.sin(radians) + point[1] * Math.cos(radians);
+        const highest = Math.max(...points.map(dot));
+        return rings.map((ring) => ring.map((point) => [point[0], point[1], (highest - dot(point)) * slope]));
+      };
+      const roofProjection = (point) => [point[0] - point[1], (point[0] + point[1]) * 0.45 - (point[2] || 0)];
+      const renderRoofModel = (card, selectedIndex = -1) => {
+        const model = card.querySelector('[data-pv-roof-model]');
+        if (!model) return;
+        const faces = roofCandidates(card).flatMap((candidate, index) => roofModelGeometry(candidate).map((ring) => ({ candidate, index, ring })));
+        const points = faces.flatMap((face) => face.ring.map(roofProjection));
+        if (!points.length) {
+          const message = document.createElement('p');
+          message.className = 'text-sm text-muted-foreground';
+          message.textContent = model.dataset.noGeometry;
+          model.replaceChildren(message);
+          return;
+        }
+        const minX = Math.min(...points.map((point) => point[0]));
+        const maxX = Math.max(...points.map((point) => point[0]));
+        const minY = Math.min(...points.map((point) => point[1]));
+        const maxY = Math.max(...points.map((point) => point[1]));
+        const scale = Math.min(420 / Math.max(1, maxX - minX), 210 / Math.max(1, maxY - minY));
+        const project = (point) => [20 + (point[0] - minX) * scale, 20 + (maxY - point[1]) * scale];
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('viewBox', '0 0 460 250');
+        svg.setAttribute('role', 'img');
+        svg.setAttribute('aria-label', model.getAttribute('aria-label') || '3D roof preview');
+        for (const face of faces) {
+          const polygon = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+          polygon.setAttribute('points', face.ring.map((point) => project(roofProjection(point)).join(',')).join(' '));
+          polygon.setAttribute('fill', roofPreviewColors[face.index % roofPreviewColors.length]);
+          polygon.setAttribute('fill-opacity', face.index === selectedIndex ? '0.85' : '0.48');
+          polygon.setAttribute('stroke', face.index === selectedIndex ? '#111827' : '#334155');
+          polygon.setAttribute('stroke-width', face.index === selectedIndex ? '3' : '1.5');
+          polygon.dataset.candidateIndex = String(face.index);
+          polygon.style.cursor = 'pointer';
+          polygon.addEventListener('click', () => selectRoofCandidate(card, face.candidate));
+          svg.appendChild(polygon);
+          const center = face.ring.reduce((sum, point) => {
+            const projected = project(roofProjection(point));
+            return [sum[0] + projected[0] / face.ring.length, sum[1] + projected[1] / face.ring.length];
+          }, [0, 0]);
+          const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+          label.setAttribute('x', String(center[0]));
+          label.setAttribute('y', String(center[1]));
+          label.setAttribute('text-anchor', 'middle');
+          label.setAttribute('dominant-baseline', 'central');
+          label.setAttribute('fill', '#111827');
+          label.setAttribute('font-size', '16');
+          label.setAttribute('font-weight', '700');
+          label.textContent = String(face.index + 1);
+          svg.appendChild(label);
+        }
+        model.replaceChildren(svg);
+      };
+      const selectRoofCandidate = (card, candidate) => {
+        const index = Number(candidate.dataset.candidateIndex);
+        card.querySelectorAll('[data-pv-roof-candidate]').forEach((item) => {
+          const selected = item === candidate;
+          item.classList.toggle('uk-active', selected);
+          item.setAttribute('aria-pressed', String(selected));
+        });
+        const form = document.querySelector('#wizard [data-pv-orientation-start]')?.closest('form');
+        if (form) {
+          if (candidate.dataset.azimuth) form.querySelector('[data-pv-orientation-azimuth]').value = candidate.dataset.azimuth;
+          if (candidate.dataset.tilt) form.querySelector('[data-pv-orientation-tilt]').value = candidate.dataset.tilt;
+          const status = form.querySelector('[data-pv-orientation-status]');
+          if (status) status.textContent = `${candidate.dataset.source}: review the values, then apply to save.`;
+        }
+        const state = roofPreviewMaps.get(card);
+        if (state) {
+          state.layers.forEach(({ layer, itemIndex }) => layer.setStyle({
+            color: itemIndex === index ? '#111827' : roofPreviewColors[itemIndex % roofPreviewColors.length],
+            fillOpacity: itemIndex === index ? 0.8 : 0.4,
+            weight: itemIndex === index ? 4 : 2
+          }));
+        }
+        renderRoofModel(card, index);
+      };
+      const initializeRoofPreview = async (card) => {
+        const canvas = card.querySelector('#wizard-pv-roof-map');
+        if (!canvas) return;
+        renderRoofModel(card);
+        try { await ensureLeaflet(canvas); } catch (error) { return; }
+        if (!window.L || roofPreviewMaps.has(card)) return;
+        const latitude = Number(canvas.dataset.latitude);
+        const longitude = Number(canvas.dataset.longitude);
+        if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
+        const map = window.L.map(canvas, { zoomControl: true, maxZoom: 19 }).setView([latitude, longitude], 19);
+        const street = window.L.tileLayer(canvas.dataset.tileUrl, {
+          maxZoom: 19,
+          updateWhenIdle: true,
+          keepBuffer: 1,
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        }).addTo(map);
+        const layers = [];
+        if (canvas.dataset.aerialAvailable === 'true' && canvas.dataset.aerialTileUrl) {
+          const aerial = window.L.tileLayer(canvas.dataset.aerialTileUrl, {
+            maxZoom: 19,
+            updateWhenIdle: true,
+            keepBuffer: 1,
+            attribution: 'Datenquelle: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de; Copernicus Sentinel-2 Daten 2018, verarbeitet durch das BKG'
+          });
+          window.L.control.layers({ [canvas.dataset.streetLabel]: street, [canvas.dataset.aerialLabel]: aerial }).addTo(map);
+        }
+        const candidates = roofCandidates(card);
+        const bounds = [];
+        candidates.forEach((candidate, index) => {
+          for (const ring of roofGeometry(candidate)) {
+            const coordinates = ring.map((point) => [latitude + point[1] / 111132, longitude + point[0] / (111320 * Math.cos(latitude * Math.PI / 180))]);
+            if (coordinates.length < 3) continue;
+            const layer = window.L.polygon(coordinates, {
+              color: roofPreviewColors[index % roofPreviewColors.length],
+              fillColor: roofPreviewColors[index % roofPreviewColors.length],
+              fillOpacity: 0.4,
+              weight: 2
+            }).addTo(map);
+            layer.bindTooltip(`${index + 1}. ${candidate.textContent.trim()}`);
+            layer.on('click', () => selectRoofCandidate(card, candidate));
+            layers.push({ layer, itemIndex: index });
+            bounds.push(layer.getBounds());
+          }
+        });
+        roofPreviewMaps.set(card, { map, layers });
+        if (bounds.length) map.fitBounds(window.L.latLngBounds(bounds), { maxZoom: 19, padding: [24, 24] });
+        window.requestAnimationFrame(() => map.invalidateSize());
       };
 
       document.addEventListener('click', (event) => {
@@ -570,15 +724,15 @@ AEOZDASH_SCRIPT = Script(
         const candidate = event.target.closest?.('[data-pv-roof-candidate]');
         if (!candidate) return;
         cancelOrientationRead(true);
-        const card = candidate.closest('.uk-card') || document;
-        const form = document.querySelector('#wizard [data-pv-orientation-start]')?.closest('form');
-        if (!form) return;
-        if (candidate.dataset.azimuth) form.querySelector('[data-pv-orientation-azimuth]').value = candidate.dataset.azimuth;
-        if (candidate.dataset.tilt) form.querySelector('[data-pv-orientation-tilt]').value = candidate.dataset.tilt;
-        const status = form.querySelector('[data-pv-orientation-status]');
-        if (status) status.textContent = `${candidate.dataset.source}: review the values, then apply to save.`;
-        card.querySelectorAll('[data-pv-roof-candidate]').forEach((item) => item.classList.remove('uk-active'));
-        candidate.classList.add('uk-active');
+        const card = candidate.closest('[data-pv-roof-results]');
+        if (card) selectRoofCandidate(card, candidate);
+      });
+      document.addEventListener('htmx-after-swap', (event) => {
+        const target = event.target;
+        const results = target?.matches?.('[data-pv-roof-results]')
+          ? target
+          : target?.querySelector?.('[data-pv-roof-results]');
+        if (results) void initializeRoofPreview(results);
       });
       document.addEventListener('click', async (event) => {
         const button = event.target.closest?.('[data-pv-orientation-start]');

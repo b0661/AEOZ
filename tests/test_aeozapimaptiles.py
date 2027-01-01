@@ -55,6 +55,20 @@ class TestLocationMapTiles:
         assert response.status_code == 400
         assert response.json()["title"] == "Invalid map tile"
 
+    def test_aerial_tile_uses_bavaria_source_and_shared_cache(self, client, monkeypatch) -> None:
+        calls: list[str] = []
+
+        def fetch(url: str) -> tuple[bytes, str, dict[str, str]]:
+            calls.append(url)
+            return PNG_TILE, "image/png", {"Cache-Control": "max-age=3600"}
+
+        monkeypatch.setattr(maptile, "fetch_tile", fetch)
+        first = client.get("/v1/location/map/tiles/aerial/1/1/0")
+        second = client.get("/v1/location/map/tiles/aerial/1/1/0")
+
+        assert first.status_code == second.status_code == 200
+        assert calls == ["https://wmtsod1.bayernwolke.de/wmts/by_dop/smerc/1/1/0"]
+
     def test_cache_lifetime_honors_source_max_age(self) -> None:
         now = maptile.to_datetime("2027-01-01T00:00:00Z")
 

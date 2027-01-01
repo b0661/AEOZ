@@ -131,6 +131,13 @@ class TestThemeCss:
         """Shell colors come from the palette, so they follow the theme and the color mode."""
         assert re.findall(r"#[0-9a-fA-F]{6}\b", to_xml(theme.AEOZDASH_STYLES)) == []
 
+    def test_button_labels_can_wrap_on_narrow_screens(self):
+        styles = to_xml(theme.AEOZDASH_STYLES)
+
+        assert ".uk-btn" in styles
+        assert "white-space: normal" in styles
+        assert "overflow-wrap: anywhere" in styles
+
 
 class TestThemeScript:
     """The script and the markup it works on must agree on class and attribute names."""

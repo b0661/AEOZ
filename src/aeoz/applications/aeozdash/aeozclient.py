@@ -721,13 +721,14 @@ class AeozClient:
         media_type = str(response.headers.get("content-type", "")).split(";")[0].strip().lower()
         return response.content, media_type
 
-    def map_tile(self, zoom: int, x: int, y: int) -> tuple[bytes, str]:
+    def map_tile(self, zoom: int, x: int, y: int, source: str = "street") -> tuple[bytes, str]:
         """Return a map tile cached by the AEOZ application.
 
         Args:
             zoom: Tile zoom level.
             x: Horizontal tile coordinate.
             y: Vertical tile coordinate.
+            source: Tile source name (``street`` or ``aerial``).
 
         Returns:
             Tile bytes and media type.
@@ -736,7 +737,12 @@ class AeozClient:
             AeozClientError: The AEOZ application or its configured tile source could not provide
                 the requested tile.
         """
-        response = self._send("GET", f"/v1/location/map/tiles/{zoom}/{x}/{y}", timeout=20.0)
+        path = f"/v1/location/map/tiles/{zoom}/{x}/{y}"
+        if source == "aerial":
+            path = f"/v1/location/map/tiles/aerial/{zoom}/{x}/{y}"
+        elif source != "street":
+            raise AeozClientError("Unsupported map tile source")
+        response = self._send("GET", path, timeout=20.0)
         media_type = str(response.headers.get("content-type", "")).split(";", 1)[0].strip().lower()
         if media_type not in {"image/png", "image/jpeg", "image/webp"}:
             raise AeozClientError("AEOZ application answered an unsupported map tile")

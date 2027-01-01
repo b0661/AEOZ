@@ -8,7 +8,7 @@
       "name": "Apache 2.0",
       "url": "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
-    "version": "v0.5.1.dev"
+    "version": "v0.5.1.dev2701011118738910"
   },
   "paths": {
     "/v1/homeassistant/location": {
@@ -1041,6 +1041,64 @@
         "summary": "Get Map Tile",
         "description": "Return a shared cached map tile for AEOZdash.\n\nArgs:\n    zoom: Tile zoom level.\n    x: Horizontal tile coordinate.\n    y: Vertical tile coordinate.\n\nReturns:\n    The requested image tile. The browser revalidates with AEOZ; the AEOZ application\n    controls the upstream cache lifetime.\n\nRaises:\n    EOSProblem: The tile coordinates are invalid or the configured source is unavailable.",
         "operationId": "get_map_tile_v1_location_map_tiles__zoom___x___y__get",
+        "parameters": [
+          {
+            "name": "zoom",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 19,
+              "minimum": 0,
+              "title": "Zoom"
+            }
+          },
+          {
+            "name": "x",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "title": "X"
+            }
+          },
+          {
+            "name": "y",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "title": "Y"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/location/map/tiles/aerial/{zoom}/{x}/{y}": {
+      "get": {
+        "tags": [
+          "location"
+        ],
+        "summary": "Get Aerial Map Tile",
+        "description": "Return an orthophoto tile from the shared Bavaria tile cache.\n\nArgs:\n    zoom: Tile zoom level.\n    x: Horizontal tile coordinate.\n    y: Vertical tile coordinate.\n\nReturns:\n    The requested image tile.\n\nRaises:\n    EOSProblem: The tile coordinates are invalid or the configured source is unavailable.",
+        "operationId": "get_aerial_map_tile_v1_location_map_tiles_aerial__zoom___x___y__get",
         "parameters": [
           {
             "name": "zoom",

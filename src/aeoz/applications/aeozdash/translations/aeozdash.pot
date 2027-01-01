@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2027-01-01 20:46+0000\n"
-"PO-Revision-Date: 2027-01-01 20:46+0000\n"
+"POT-Creation-Date: 2027-01-01 21:25+0000\n"
+"PO-Revision-Date: 2027-01-01 21:25+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
@@ -1306,14 +1306,6 @@ msgid ""
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/admin.py
-msgid "Select configuration file"
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/admin.py
-msgid "Password, if encrypted"
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/admin.py
 msgid "Restore from upload"
 msgstr ""
 
@@ -1327,6 +1319,14 @@ msgstr ""
 msgid ""
 "Replace the configuration from a shareable file, full backup or AEOZ configuration file. Check "
 "the restore report for secrets to enter again."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "Select configuration file"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "Password, if encrypted"
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/admin.py

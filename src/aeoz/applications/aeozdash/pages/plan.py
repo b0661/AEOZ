@@ -1512,12 +1512,12 @@ def AliasMenu(
     return Details(
         Summary(
             UkIcon(icon="tag", height=16, width=16),
-            title=tr("Alias: {alias}", alias=alias) if alias else "Alias",
+            title=tr("Alias: {alias}", alias=alias) if alias else tr("Alias"),
             cls="list-none cursor-pointer "
             + ("opacity-100" if alias else "opacity-50 hover:opacity-100"),
         ),
         Div(
-            P(tr("Alias for {name}", name=name), cls="text-xs opacity-70 truncate"),
+            P(tr("Alias for {name}", name=name), cls="text-xs opacity-70 break-words"),
             Form(
                 Input(
                     type="text",
@@ -1560,7 +1560,7 @@ def DeviceRow(device_id: str, *, view: PlanView) -> Div:
     """Creates the alias control of one device."""
     alias = view.settings.device_alias.get(device_id, "")
     return Div(
-        P(alias or device_id, title=device_id, cls="text-xs flex-1 min-w-0 truncate"),
+        P(alias or device_id, title=alias or device_id, cls="text-xs flex-1 min-w-0 truncate"),
         P(device_id, cls="text-xs opacity-50 shrink-0") if alias else None,
         AliasMenu(
             f"device-{device_id}-alias-menu",
@@ -1610,7 +1610,7 @@ def SolutionColumnRow(
         FormLabel(
             label,
             fr=f"{col}-visible",
-            title=name,
+            title=label,
             style=f"color: {theme_color(color)}",
             cls="text-xs flex-1 min-w-0 truncate",
         ),

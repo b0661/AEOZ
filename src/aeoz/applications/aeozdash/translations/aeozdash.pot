@@ -2029,6 +2029,10 @@ msgid "Alias: {alias}"
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/plan.py
+msgid "Alias"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/plan.py
 #, python-brace-format
 msgid "Alias for {name}"
 msgstr ""

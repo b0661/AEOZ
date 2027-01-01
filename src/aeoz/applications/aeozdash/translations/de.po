@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2027-01-01 16:14+0000\n"
-"PO-Revision-Date: 2027-01-01 16:14+0000\n"
+"POT-Creation-Date: 2027-01-01 20:01+0000\n"
+"PO-Revision-Date: 2027-01-01 20:01+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
 "Language-Team: de <LL@li.org>\n"
@@ -140,12 +140,14 @@ msgid "update"
 msgstr "Aktualisieren"
 
 #: aeoz/applications/aeozdash/components/configcard/forms.py
-msgid "update value"
-msgstr "Wert aktualisieren"
-
-#: aeoz/applications/aeozdash/components/configcard/forms.py
+#: aeoz/applications/aeozdash/components/configcard/itemscard.py
+#: aeoz/applications/aeozdash/components/configcard/mapcard.py
 msgid "Set"
 msgstr "Übernehmen"
+
+#: aeoz/applications/aeozdash/components/configcard/forms.py
+msgid "update value"
+msgstr "Wert aktualisieren"
 
 #: aeoz/applications/aeozdash/components/configcard/forms.py
 msgid "Select a value..."
@@ -211,13 +213,6 @@ msgstr "{start}  ·  +{duration}  oder  bis {end}"
 #: aeoz/applications/aeozdash/components/configcard/mapcard.py
 msgid "Confirm delete"
 msgstr "Löschen bestätigen"
-
-#: aeoz/applications/aeozdash/components/configcard/forms.py
-#: aeoz/applications/aeozdash/pages/adminaeozdashconfig.py
-#: aeoz/applications/aeozdash/pages/admintranslations.py aeoz/applications/aeozdash/pages/plan.py
-#: aeoz/applications/aeozdash/pages/profile.py
-msgid "Save"
-msgstr "Speichern"
 
 #: aeoz/applications/aeozdash/components/configcard/forms.py
 msgid "e.g. 08:00"
@@ -742,10 +737,6 @@ msgstr "Farbmodus"
 #: aeoz/applications/aeozdash/components/page.py aeoz/applications/aeozdash/pages/admintranslations.py
 msgid "Language"
 msgstr "Sprache"
-
-#: aeoz/applications/aeozdash/components/page.py
-msgid "Apply"
-msgstr "Übernehmen"
 
 #: aeoz/applications/aeozdash/components/page.py
 msgid "Open navigation"
@@ -1492,6 +1483,12 @@ msgstr "AEOZdash-Konfiguration zurücksetzen? Deine Einstellungen, z. B. der Sei
 #: aeoz/applications/aeozdash/pages/adminaeozdashconfig.py
 msgid "Edit as text"
 msgstr "Als Text bearbeiten"
+
+#: aeoz/applications/aeozdash/pages/adminaeozdashconfig.py
+#: aeoz/applications/aeozdash/pages/admintranslations.py aeoz/applications/aeozdash/pages/plan.py
+#: aeoz/applications/aeozdash/pages/profile.py
+msgid "Save"
+msgstr "Speichern"
 
 #: aeoz/applications/aeozdash/pages/adminaeozdashconfig.py aeoz/applications/aeozdash/pages/control.py
 msgid "Settings"
@@ -3930,7 +3927,9 @@ msgstr "Ausrichtung der PV-Fläche festlegen"
 msgid ""
 "Choose a method below to fill in azimuth and tilt, or enter the values manually. Review the "
 "values and apply them to the selected PV plane."
-msgstr "Wähle unten eine Methode, um Azimut und Neigung einzutragen, oder gib die Werte manuell ein. Prüfe die Werte und übernimm sie für die ausgewählte PV-Fläche."
+msgstr ""
+"Wähle unten eine Methode, um Azimut und Neigung einzutragen, oder gib die Werte manuell ein. "
+"Prüfe die Werte und übernimm sie für die ausgewählte PV-Fläche."
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "PV plane"

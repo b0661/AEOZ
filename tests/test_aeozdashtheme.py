@@ -138,6 +138,14 @@ class TestThemeCss:
         assert "white-space: normal" in styles
         assert "overflow-wrap: anywhere" in styles
 
+    def test_native_disclosures_have_rotating_css_chevrons(self):
+        styles = to_xml(theme.AEOZDASH_STYLES)
+
+        assert "summary::before" in styles
+        assert "rotate(-45deg)" in styles
+        assert "[open] > summary::before" in styles
+        assert "rotate(45deg)" in styles
+
 
 class TestThemeScript:
     """The script and the markup it works on must agree on class and attribute names."""

@@ -1007,7 +1007,6 @@ class TestPeakpowerHelper:
             summary = item.find("summary")
             assert summary is not None
             method_summaries.append(summary.get_text(" ", strip=True))
-            assert summary.select_one("uk-icon[icon=chevron-right]") is not None
         assert method_summaries == ["By phone sensor", "By public roof data"]
         assert apply_button.find_parent("details") is None
         assert "Set PV plane orientation" in html

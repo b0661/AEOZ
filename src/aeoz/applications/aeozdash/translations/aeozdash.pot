@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2027-01-01 16:14+0000\n"
-"PO-Revision-Date: 2027-01-01 16:14+0000\n"
+"POT-Creation-Date: 2027-01-01 20:01+0000\n"
+"PO-Revision-Date: 2027-01-01 20:01+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
@@ -138,11 +138,13 @@ msgid "update"
 msgstr ""
 
 #: aeoz/applications/aeozdash/components/configcard/forms.py
-msgid "update value"
+#: aeoz/applications/aeozdash/components/configcard/itemscard.py
+#: aeoz/applications/aeozdash/components/configcard/mapcard.py
+msgid "Set"
 msgstr ""
 
 #: aeoz/applications/aeozdash/components/configcard/forms.py
-msgid "Set"
+msgid "update value"
 msgstr ""
 
 #: aeoz/applications/aeozdash/components/configcard/forms.py
@@ -208,13 +210,6 @@ msgstr ""
 #: aeoz/applications/aeozdash/components/configcard/itemscard.py
 #: aeoz/applications/aeozdash/components/configcard/mapcard.py
 msgid "Confirm delete"
-msgstr ""
-
-#: aeoz/applications/aeozdash/components/configcard/forms.py
-#: aeoz/applications/aeozdash/pages/adminaeozdashconfig.py
-#: aeoz/applications/aeozdash/pages/admintranslations.py aeoz/applications/aeozdash/pages/plan.py
-#: aeoz/applications/aeozdash/pages/profile.py
-msgid "Save"
 msgstr ""
 
 #: aeoz/applications/aeozdash/components/configcard/forms.py
@@ -731,10 +726,6 @@ msgstr ""
 
 #: aeoz/applications/aeozdash/components/page.py aeoz/applications/aeozdash/pages/admintranslations.py
 msgid "Language"
-msgstr ""
-
-#: aeoz/applications/aeozdash/components/page.py
-msgid "Apply"
 msgstr ""
 
 #: aeoz/applications/aeozdash/components/page.py
@@ -1402,6 +1393,12 @@ msgstr ""
 
 #: aeoz/applications/aeozdash/pages/adminaeozdashconfig.py
 msgid "Edit as text"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/adminaeozdashconfig.py
+#: aeoz/applications/aeozdash/pages/admintranslations.py aeoz/applications/aeozdash/pages/plan.py
+#: aeoz/applications/aeozdash/pages/profile.py
+msgid "Save"
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/adminaeozdashconfig.py aeoz/applications/aeozdash/pages/control.py

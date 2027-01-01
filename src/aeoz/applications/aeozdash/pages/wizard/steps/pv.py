@@ -9,9 +9,7 @@ import math
 from dataclasses import dataclass
 from typing import Any, Callable, Optional
 
-import requests
-
-from aeoz.applications.aeozdash.aeozclient import AeozClient
+from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
 from aeoz.applications.aeozdash.components.action import action_attrs, status_of
 from aeoz.applications.aeozdash.components.configcard.change import change_entry
 from aeoz.applications.aeozdash.components.html import (
@@ -30,6 +28,7 @@ from aeoz.applications.aeozdash.components.html import (
     Option,
     P,
     Select,
+    Span,
     Summary,
 )
 from aeoz.applications.aeozdash.components.widgets import ConfigButton, Error, Success
@@ -42,17 +41,14 @@ from aeoz.applications.aeozdash.pages.wizard.step import (
     WizardStep,
     config_value,
 )
-from aeoz.applications.aeozdash.pvplaneorientation import (
-    RoofLookupError,
-    is_bavaria_aerial_covered,
-    search_bavaria_roofs,
-    search_osm_roofs,
-)
 from aeoz.applications.aeozdash.translation import N_, tr
 from aeoz.applications.aeozdash.viewstate import VisitorView
 from aeoz.config.readiness import PLANE_REQUIREMENTS, PV_PLANES
 from aeoz.core.pydantic import ValidationError
 from aeoz.prediction.pvforecast import PVForecastPlaneSetting
+from aeoz.utils.location import is_bavaria_aerial_covered
+
+ROOF_PREVIEW_COLORS = ("#d946ef", "#0ea5e9", "#f59e0b", "#22c55e", "#ef4444", "#8b5cf6")
 
 
 def peakpower_from_modules(modules: Any, module_power: Any) -> float:
@@ -401,6 +397,7 @@ def PlaneOrientationHelper(
                         js={
                             "latitude": "document.getElementById('wizard-pv-latitude').value",
                             "longitude": "document.getElementById('wizard-pv-longitude').value",
+                            "force_update": "document.getElementById('wizard-pv-force-refresh').checked",
                         },
                         target="#wizard-pv-roof-results",
                     ),
@@ -417,11 +414,23 @@ def PlaneOrientationHelper(
                         js={
                             "latitude": "document.getElementById('wizard-pv-latitude').value",
                             "longitude": "document.getElementById('wizard-pv-longitude').value",
+                            "force_update": "document.getElementById('wizard-pv-force-refresh').checked",
                         },
                         target="#wizard-pv-roof-results",
                     ),
                 ),
                 cls="flex flex-wrap gap-2",
+            ),
+            DivHStacked(
+                Input(
+                    type="checkbox",
+                    id="wizard-pv-force-refresh",
+                    cls="h-4 w-4 accent-primary",
+                ),
+                FormLabel(
+                    tr("Bypass cached results for the next lookup"), fr="wizard-pv-force-refresh"
+                ),
+                cls="gap-2",
             ),
             P(
                 tr("Searching Bavaria LoD2 roof data…"),
@@ -458,12 +467,15 @@ def PlaneOrientationHelper(
     )
 
 
-def roof_lookup_results(data: dict[str, Any], source: str) -> FT:
+def roof_lookup_results(
+    aeoz: AeozClient, data: dict[str, Any], source: str, *, force_update: bool = False
+) -> FT:
     """Return preview choices from one public roof data source.
 
     Args:
         data: Submitted lookup coordinates.
         source: Public roof data source to query.
+        aeoz: Client of the AEOZ application.
 
     Returns:
         FT: Candidate roof faces with available orientation values.
@@ -479,58 +491,77 @@ def roof_lookup_results(data: dict[str, Any], source: str) -> FT:
             raise ValueError
     except (KeyError, TypeError, ValueError, OverflowError):
         return Div(Error(tr("Roof lookup unavailable: enter a valid location.")))
-    lookup = search_bavaria_roofs if source == "Bavaria LoD2" else search_osm_roofs
     try:
-        candidates = lookup(latitude, longitude)
-    except (ValueError, requests.RequestException, RoofLookupError) as exc:
+        candidates = aeoz.roof_data(
+            latitude,
+            longitude,
+            "bavaria" if source == "Bavaria LoD2" else "osm",
+            force_update=force_update,
+        )
+    except AeozClientError as exc:
         return Div(
             Error(tr("Roof lookup unavailable: {error}", error=str(exc))),
             roof_lookup_map(latitude, longitude),
+            data_pv_roof_results=True,
+            cls="space-y-2",
         )
     if not candidates:
         return Div(
             P(tr("No tagged roof orientation was found. You can enter the values manually.")),
             roof_lookup_map(latitude, longitude),
+            data_pv_roof_results=True,
+            cls="space-y-2",
         )
     return Div(
-        P(
-            tr(
-                "{source} lookup complete: {count} roof candidates found. Select one to preview.",
-                source=source,
-                count=len(candidates),
-            )
-        ),
-        *[
-            Button(
-                f"{index + 1}. {item['name']} · "
-                + (
-                    f"{item['azimuth']:.1f}°"
-                    if item.get("azimuth") is not None
-                    else tr("azimuth unavailable")
+        Div(
+            P(
+                tr(
+                    "{source} lookup complete: {count} roof candidates found. Select one to preview.",
+                    source=source,
+                    count=len(candidates),
                 )
-                + " · "
-                + (
-                    f"{item['tilt']:.1f}°"
-                    if item.get("tilt") is not None
-                    else tr("tilt unavailable")
-                ),
-                type="button",
-                cls="w-full text-left",
-                data_pv_roof_candidate=True,
-                data_candidate_index=str(index),
-                data_azimuth="" if item.get("azimuth") is None else str(item["azimuth"]),
-                data_tilt="" if item.get("tilt") is None else str(item["tilt"]),
-                data_source=source,
-                data_geometry=json.dumps(item.get("geometry", []), separators=(",", ":")),
-                data_model_type=item.get("model_type", "outline"),
-                aria_pressed="false",
-            )
-            for index, item in enumerate(candidates)
-        ],
+            ),
+            *[
+                Button(
+                    Span(
+                        cls="inline-block h-3 w-3 shrink-0 rounded-sm",
+                        style=f"background-color: {ROOF_PREVIEW_COLORS[index % len(ROOF_PREVIEW_COLORS)]}",
+                        aria_hidden="true",
+                    ),
+                    Span(
+                        f"{index + 1}. {item['name']} · "
+                        + (
+                            f"{item['azimuth']:.1f}°"
+                            if item.get("azimuth") is not None
+                            else tr("azimuth unavailable")
+                        )
+                        + " · "
+                        + (
+                            f"{item['tilt']:.1f}°"
+                            if item.get("tilt") is not None
+                            else tr("tilt unavailable")
+                        )
+                    ),
+                    type="button",
+                    cls="flex w-full items-center gap-2 text-left",
+                    data_pv_roof_candidate=True,
+                    data_candidate_index=str(index),
+                    data_roof_color=ROOF_PREVIEW_COLORS[index % len(ROOF_PREVIEW_COLORS)],
+                    data_azimuth="" if item.get("azimuth") is None else str(item["azimuth"]),
+                    data_tilt="" if item.get("tilt") is None else str(item["tilt"]),
+                    data_source=source,
+                    data_geometry=json.dumps(item.get("geometry", []), separators=(",", ":")),
+                    data_model_type=item.get("model_type", "outline"),
+                    aria_pressed="false",
+                )
+                for index, item in enumerate(candidates)
+            ],
+            P(tr("Source: {source}.", source=source), cls="text-xs text-muted-foreground"),
+            cls="space-y-2",
+        ),
         roof_lookup_map(latitude, longitude),
-        P(tr("Source: {source}.", source=source), cls="text-xs text-muted-foreground"),
         data_pv_roof_results=True,
-        cls="space-y-2",
+        cls="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(13rem,0.8fr)_minmax(0,2fr)]",
     )
 
 
@@ -547,47 +578,54 @@ def roof_lookup_map(latitude: float, longitude: float) -> FT:
     covered = is_bavaria_aerial_covered(latitude, longitude)
     return Div(
         Div(
-            id="wizard-pv-roof-map",
-            data_tile_url=request_url_for("/aeozdash/wizard/location/map/tiles/{z}/{x}/{y}"),
-            data_street_label=tr("Street map"),
-            data_aerial_label=tr("Bavaria aerial imagery"),
-            data_aerial_tile_url=request_url_for(
-                "/aeozdash/wizard/location/map/tiles/aerial/{z}/{x}/{y}"
+            Div(
+                id="wizard-pv-roof-map",
+                data_tile_url=request_url_for("/aeozdash/wizard/location/map/tiles/{z}/{x}/{y}"),
+                data_street_label=tr("Street map"),
+                data_aerial_label=tr("Bavaria aerial imagery"),
+                data_layer_control_label=tr("Select map layer"),
+                data_aerial_tile_url=request_url_for(
+                    "/aeozdash/wizard/location/map/tiles/aerial/{z}/{x}/{y}"
+                ),
+                data_leaflet_js_url=request_url_for("/aeozdash/assets/vendor/leaflet-1.9.4.js"),
+                data_leaflet_css_url=request_url_for("/aeozdash/assets/vendor/leaflet-1.9.4.css"),
+                data_latitude=str(latitude),
+                data_longitude=str(longitude),
+                data_location_label=tr("Roof lookup location"),
+                data_aerial_available="true" if covered else "false",
+                style="height: 20rem; width: 100%;",
+                aria_label=tr("Map showing the candidate roof faces"),
+                role="application",
             ),
-            data_leaflet_js_url=request_url_for("/aeozdash/assets/vendor/leaflet-1.9.4.js"),
-            data_leaflet_css_url=request_url_for("/aeozdash/assets/vendor/leaflet-1.9.4.css"),
-            data_latitude=str(latitude),
-            data_longitude=str(longitude),
-            data_location_label=tr("Roof lookup location"),
-            data_aerial_available="true" if covered else "false",
-            style="height: 20rem; width: 100%;",
-            aria_label=tr("Map showing the candidate roof faces"),
-            role="application",
-        ),
-        P(
-            tr("Select a numbered face on the map or in the 3D preview."),
-            cls="text-sm text-muted-foreground",
+            P(
+                tr("Aerial imagery: Bayerische Vermessungsverwaltung (CC BY 4.0)."),
+                cls="text-xs text-muted-foreground",
+                data_aerial_attribution=True,
+                hidden=not covered,
+            ),
+            cls="space-y-2",
         ),
         Div(
-            aria_label=tr("3D roof orientation preview"),
-            role="img",
-            data_pv_roof_model=True,
-            data_no_geometry=tr("No building outline is available for this candidate."),
-            style="min-height: 16rem; width: 100%;",
-        ),
-        P(
-            tr(
-                "OpenStreetMap roof previews are schematic when only orientation tags are available."
+            P(
+                tr("Select a numbered face on the map or in the 3D preview."),
+                cls="text-sm text-muted-foreground",
             ),
-            cls="text-xs text-muted-foreground",
+            Div(
+                aria_label=tr("3D roof orientation preview"),
+                role="img",
+                data_pv_roof_model=True,
+                data_no_geometry=tr("No building outline is available for this candidate."),
+                style="height: 20rem; width: 100%;",
+            ),
+            P(
+                tr(
+                    "OpenStreetMap roof previews are schematic when only orientation tags are available."
+                ),
+                cls="text-xs text-muted-foreground",
+            ),
+            cls="space-y-2",
         ),
-        P(
-            tr("Aerial imagery: Bayerische Vermessungsverwaltung (CC BY 4.0)."),
-            cls="text-xs text-muted-foreground",
-            data_aerial_attribution=True,
-            hidden=not covered,
-        ),
-        cls="space-y-2 border-t pt-3",
+        cls="grid grid-cols-1 gap-4 lg:grid-cols-2",
         data_pv_roof_preview=True,
     )
 
@@ -610,8 +648,18 @@ class PvStep(WizardStep):
     def partial_actions(self, context: WizardContext) -> dict[str, Callable[[dict], FT]]:
         """Look up candidate roof data without rerendering the wizard or changing config."""
         return {
-            "lookup_bavaria_roofs": lambda data: roof_lookup_results(data, "Bavaria LoD2"),
-            "lookup_osm_roofs": lambda data: roof_lookup_results(data, "OpenStreetMap"),
+            "lookup_bavaria_roofs": lambda data: roof_lookup_results(
+                context.aeoz,
+                data,
+                "Bavaria LoD2",
+                force_update=data.get("force_update") is True,
+            ),
+            "lookup_osm_roofs": lambda data: roof_lookup_results(
+                context.aeoz,
+                data,
+                "OpenStreetMap",
+                force_update=data.get("force_update") is True,
+            ),
         }
 
     def after_config_card(
@@ -641,6 +689,9 @@ class PvStep(WizardStep):
 STEP = PvStep(
     id="pv",
     title=N_("PV system"),
+    summary=N_(
+        "Choose a PV forecast source and describe your system's planes, orientation and inverter."
+    ),
     intro=N_("""
 The EOS predicts the yield of your PV system. Select who makes the forecast with
 `pvforecast.provider`; the settings the selected provider needs appear below it.

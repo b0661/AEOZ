@@ -41,9 +41,11 @@ from aeoz.applications.aeozdash.components.configcard.change import apply_change
 from aeoz.applications.aeozdash.components.html import (
     H3,
     Card,
+    Details,
     Div,
     DivHStacked,
     FastHTML,
+    Summary,
 )
 from aeoz.applications.aeozdash.components.markdown import Markdown
 from aeoz.applications.aeozdash.components.widgets import Badge, ConfigButton
@@ -217,10 +219,24 @@ def Wizard(
     content: list[Any] = [
         WizardSteps(step, context.readiness),
         unknown_status(data, status, table),
-        Card(Markdown(tr(step.intro))),
+        Card(Markdown(tr(step.summary))),
     ]
+    if step.intro:
+        content.append(
+            Details(
+                Summary(tr("Description"), cls="cursor-pointer text-sm font-semibold"),
+                Markdown(tr(step.intro)),
+                cls="border rounded-md p-3",
+            )
+        )
     if step.example:
-        content.append(Card(Markdown(tr(step.example)), header=H3(tr("Example"))))
+        content.append(
+            Details(
+                Summary(tr("Example"), cls="cursor-pointer text-sm font-semibold"),
+                Markdown(tr(step.example)),
+                cls="border rounded-md p-3",
+            )
+        )
     content.extend(step.content(context, status))
 
     if step.checked:
@@ -302,7 +318,16 @@ def register_routes(app: FastHTML, services: PageServices) -> None:
 
     @app.get("/aeozdash/wizard/location/map/tiles/aerial/{zoom}/{x}/{y}")
     def get_aeozdash_wizard_aerial_map_tile(zoom: int, x: int, y: int) -> Response:
-        """Relay a Bavaria orthophoto tile from the shared AEOZ application cache."""
+        """Relay a Bavaria orthophoto tile from the shared AEOZ application cache.
+
+        Args:
+            zoom: Tile zoom level.
+            x: Horizontal tile coordinate.
+            y: Vertical tile coordinate.
+
+        Returns:
+            The aerial map tile or a small text error response.
+        """
         try:
             content, media_type = services.aeoz.map_tile(zoom, x, y, source="aerial")
         except AeozClientError:

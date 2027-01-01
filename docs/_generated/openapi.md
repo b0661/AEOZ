@@ -1785,6 +1785,52 @@ Raises:
 
 ---
 
+## GET /v1/location/roof-data
+
+<!-- pyml disable line-length -->
+**Links**: [local](http://localhost:8603/docs#/default/get_roof_data_v1_location_roof-data_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/get_roof_data_v1_location_roof-data_get)
+<!-- pyml enable line-length -->
+
+Get Roof Data
+
+<!-- pyml disable line-length -->
+```python
+"""
+Return nearby roof candidates, cached by the AEOZ application.
+
+Args:
+    latitude: WGS84 latitude in decimal degrees.
+    longitude: WGS84 longitude in decimal degrees.
+    source: Public roof data source.
+    force_update: Whether to bypass a valid cached result.
+
+Returns:
+    Candidate roof faces with available geometry and orientation values.
+
+Raises:
+    EOSProblem: Coordinates are outside source coverage or the public source failed.
+"""
+```
+<!-- pyml enable line-length -->
+
+**Parameters**:
+
+- `latitude` (query, required): No description provided.
+
+- `longitude` (query, required): No description provided.
+
+- `source` (query, required): No description provided.
+
+- `force_update` (query, optional): No description provided.
+
+**Responses**:
+
+- **200**: Successful Response
+
+- **422**: Validation Error
+
+---
+
 ## GET /v1/logging/log
 
 <!-- pyml disable line-length -->

@@ -6,6 +6,7 @@ from aeoz.applications.aeozdash.translation import N_
 STEP = WizardStep(
     id="measurements",
     title=N_("Measurements"),
+    summary=N_("Provide current battery state of charge and optional energy meter readings."),
     intro=N_("""
 To plan a battery or an electric vehicle the EOS must know its **current state of charge**. The
 measurement is named `<device_id>-soc-factor` and is a factor from `0.0` (empty) to `1.0`

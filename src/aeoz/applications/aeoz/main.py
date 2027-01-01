@@ -77,7 +77,7 @@ from aeoz.applications.aeoz.api.error import (
 )
 from aeoz.applications.aeoz.api.homeassistant import router as homeassistant_router
 from aeoz.applications.aeoz.api.legacyload import legacy_load_forecast
-from aeoz.applications.aeoz.api.maptile import router as map_tile_router
+from aeoz.applications.aeoz.api.location import router as location_router
 from aeoz.applications.aeoz.api.measurement import router as measurement_router
 from aeoz.applications.aeoz.api.presence import router as presence_router
 from aeoz.applications.aeoz.api.profile import router as profile_router
@@ -548,7 +548,7 @@ app.include_router(measurement_router)
 app.include_router(presence_router)
 app.include_router(profile_router)
 app.include_router(pvadaptive_router)
-app.include_router(map_tile_router)
+app.include_router(location_router)
 
 
 def _optimizer_last_run(name: str) -> Optional[OptimizerRun[Any, Any]]:

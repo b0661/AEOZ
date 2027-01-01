@@ -6,6 +6,7 @@ from aeoz.applications.aeozdash.translation import N_
 STEP = WizardStep(
     id="prices",
     title=N_("Prices and fees"),
+    summary=N_("Set the electricity price, fees and feed-in tariff used to optimize costs."),
     intro=N_("""
 The EOS optimizes costs, so it needs to know what electricity from the grid costs and what you
 get for the energy you feed in. Three predictions work together:

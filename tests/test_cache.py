@@ -634,6 +634,7 @@ class TestCacheFileStore:
 
         # Save the store to the file
         cache_file_store.save_store()
+        cache_file.flush.assert_called_once()
 
         # Verify the file content
         with cache_file_store._store_file().open("r", encoding="utf-8", newline=None) as f:

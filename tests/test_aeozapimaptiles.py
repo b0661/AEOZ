@@ -7,7 +7,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from aeoz.applications.aeoz.api import maptile
+from aeoz.applications.aeoz.api import location, maptile, roofdata
 from aeoz.applications.aeoz.api.error import register_problem_handlers
 from aeoz.core.cache import CacheFileStore
 
@@ -21,7 +21,7 @@ def client(config_eos: Any, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestCli
     monkeypatch.setattr(maptile, "map_tiles", maptile.MapTileCache())
     app = FastAPI()
     register_problem_handlers(app)
-    app.include_router(maptile.router)
+    app.include_router(location.router)
     with TestClient(app) as test_client:
         yield test_client
     CacheFileStore().clear(clear_all=True)
@@ -68,6 +68,47 @@ class TestLocationMapTiles:
 
         assert first.status_code == second.status_code == 200
         assert calls == ["https://wmtsod1.bayernwolke.de/wmts/by_dop/smerc/1/1/0"]
+
+
+class TestLocationRoofData:
+    """The location API owns public roof lookups and their persistent cache."""
+
+    def test_roof_lookup_saves_cache_before_answering(self, client, monkeypatch) -> None:
+        calls: list[tuple[float, float, bool]] = []
+        saved: list[bool] = []
+
+        def lookup(latitude: float, longitude: float, *, force_update: bool = False) -> list[dict]:
+            calls.append((latitude, longitude, force_update))
+            return [
+                {
+                    "name": "Roof face 1",
+                    "azimuth": 180.0,
+                    "tilt": 35.0,
+                    "source": "Bavaria LoD2",
+                    "geometry": [[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]],
+                    "model_type": "citygml",
+                }
+            ]
+
+        monkeypatch.setattr(roofdata, "search_bavaria_roofs", lookup)
+        monkeypatch.setattr(roofdata, "cache_save", lambda: saved.append(True))
+
+        response = client.get(
+            "/v1/location/roof-data",
+            params={
+                "latitude": 48.0417578,
+                "longitude": 10.8579764,
+                "source": "bavaria",
+                "force_update": "true",
+            },
+        )
+
+        assert response.status_code == 200
+        assert response.json()[0]["name"] == "Roof face 1"
+        assert response.json()[0]["source"] == "Bavaria LoD2"
+        assert response.json()[0]["model_type"] == "citygml"
+        assert calls == [(48.0417578, 10.8579764, True)]
+        assert saved == [True]
 
     def test_cache_lifetime_honors_source_max_age(self) -> None:
         now = maptile.to_datetime("2027-01-01T00:00:00Z")

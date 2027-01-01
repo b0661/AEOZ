@@ -748,6 +748,44 @@ class AeozClient:
             raise AeozClientError("AEOZ application answered an unsupported map tile")
         return response.content, media_type
 
+    def roof_data(
+        self,
+        latitude: float,
+        longitude: float,
+        source: str,
+        *,
+        force_update: bool = False,
+    ) -> list[dict[str, Any]]:
+        """Return roof candidates through the AEOZ location API.
+
+        Args:
+            latitude: WGS84 latitude in decimal degrees.
+            longitude: WGS84 longitude in decimal degrees.
+            source: ``"bavaria"`` or ``"osm"``.
+            force_update: Whether to bypass the AEOZ application's cache.
+
+        Returns:
+            Roof candidate records with orientation and optional 3D geometry.
+
+        Raises:
+            AeozClientError: The API or public roof data source could not provide candidates.
+        """
+        if source not in {"bavaria", "osm"}:
+            raise AeozClientError("Unsupported roof data source")
+        result = self._get(
+            "/v1/location/roof-data",
+            params={
+                "latitude": latitude,
+                "longitude": longitude,
+                "source": source,
+                "force_update": force_update,
+            },
+            timeout=90.0,
+        )
+        if not isinstance(result, list) or not all(isinstance(item, dict) for item in result):
+            raise AeozClientError("AEOZ application answered invalid roof data")
+        return result
+
     def controller_status(self, device_id: str) -> dict[str, Any]:
         """Status of a device controller, as JSON."""
         return self._get(f"/v1/control/{quote(device_id, safe='')}/status")

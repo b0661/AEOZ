@@ -78,6 +78,7 @@ class WizardStep:
     Attributes:
         id: Identifier of the step, used in requests.
         title: Title of the step.
+        summary: Short description shown before the detailed guidance.
         intro: Explanation of the step (Markdown).
         example: Example for the settings of the step (Markdown).
         config_names: Dotted names of the configuration values to show.
@@ -94,6 +95,7 @@ class WizardStep:
     config_names: tuple[str, ...] = ()
     choices: tuple[WizardChoice, ...] = ()
     checked: bool = False
+    summary: str = ""
 
     def actions(self, context: WizardContext) -> dict[str, StepAction]:
         """Return the actions of the step, besides the changes of configuration values.

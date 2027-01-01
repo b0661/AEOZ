@@ -6,6 +6,9 @@ from aeoz.applications.aeozdash.translation import N_
 STEP = DiscoveryStep(
     id="devices",
     title=N_("Devices"),
+    summary=N_(
+        "Describe the batteries, inverters, vehicles and flexible appliances EOS should plan for."
+    ),
     intro=N_("""
 Tell the EOS which devices it plans for. Each kind of device has its own card; open it to add a
 device or to change one.

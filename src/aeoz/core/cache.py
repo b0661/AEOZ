@@ -925,6 +925,8 @@ class CacheFileStore(ConfigMixin, SingletonMixin):
 
         with self._store_lock:
             store_file.parent.mkdir(parents=True, exist_ok=True)
+            for record in self._store.values():
+                record.cache_file.flush()
             store_to_save = self.current_store()
             with store_file.open("w", encoding="utf-8", newline="\n") as f:
                 try:

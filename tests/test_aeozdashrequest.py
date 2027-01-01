@@ -154,12 +154,18 @@ class TestDisplayLanguage:
     def test_language_redirect_keeps_ingress_and_page(self, client: TestClient) -> None:
         response = client.post(
             "/aeozdash/language",
-            data={"language": "de", "page": "/aeozdash/plan"},
+            data={
+                "language": "de",
+                "page": "/aeozdash/plan",
+                "query": "search=lat&display=chart",
+            },
             headers={"X-Ingress-Path": INGRESS},
             follow_redirects=False,
         )
         assert response.status_code == 303
-        assert response.headers["location"] == f"{INGRESS}/?page=%2Faeozdash%2Fplan"
+        assert response.headers["location"] == (
+            f"{INGRESS}/?page=%2Faeozdash%2Fplan&search=lat&display=chart"
+        )
         assert "set-cookie" not in response.headers
 
     def test_selector_sets_the_language_cookie_before_submitting(self, client: TestClient) -> None:

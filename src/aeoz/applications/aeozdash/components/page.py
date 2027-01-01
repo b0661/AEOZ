@@ -24,7 +24,11 @@ from aeoz.applications.aeozdash.components.html import (
     UkIcon,
     stringify,
 )
-from aeoz.applications.aeozdash.context import ASSETS_DIRECTORY, request_url_for
+from aeoz.applications.aeozdash.context import (
+    AEOZDASH_ROOT,
+    ASSETS_DIRECTORY,
+    request_url_for,
+)
 from aeoz.applications.aeozdash.translation import (
     COOKIE_MAX_AGE,
     COOKIE_NAME,
@@ -217,6 +221,10 @@ def LanguageSelect() -> Form:
         Form: The selector that submits immediately when its value changes.
     """
     language = display_language()
+    language_path = request_url_for("language")
+    cookie_path = language_path.removesuffix(f"{AEOZDASH_ROOT}language") or "/"
+    if not cookie_path.endswith("/"):
+        cookie_path += "/"
     return Form(
         Select(
             *(
@@ -228,15 +236,16 @@ def LanguageSelect() -> Form:
             aria_label=tr("Language"),
             onchange=(
                 f"document.cookie = '{COOKIE_NAME}=' + encodeURIComponent(this.value)"
-                f" + '; Max-Age={COOKIE_MAX_AGE}; Path=' + window.location.pathname"
+                f" + '; Max-Age={COOKIE_MAX_AGE}; Path=' + this.form.dataset.languageCookiePath"
                 " + '; SameSite=Lax' + (window.location.protocol === 'https:' ? '; Secure' : '');"
                 " this.form.requestSubmit()"
             ),
         ),
         HiddenInput(name="page", value="", data_aeozdash_language_page=True),
         HiddenInput(name="query", value="", data_aeozdash_language_query=True),
-        action=request_url_for("language"),
+        action=language_path,
         method="post",
+        data_language_cookie_path=cookie_path,
         cls="aeozdash-language-form",
     )
 

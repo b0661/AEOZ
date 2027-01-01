@@ -169,14 +169,19 @@ class TestDisplayLanguage:
         assert "set-cookie" not in response.headers
 
     def test_selector_sets_the_language_cookie_before_submitting(self, client: TestClient) -> None:
-        page = BeautifulSoup(client.get("/").text, "html.parser")
-        selector = page.select_one(".aeozdash-language-form select")
-        assert selector is not None
-        onchange = selector.get("onchange")
-        assert isinstance(onchange, str)
-        assert "document.cookie" in onchange
-        assert "Path=' + window.location.pathname" in onchange
-        assert "this.form.requestSubmit()" in onchange
+        for prefix in ("", INGRESS):
+            headers = {"X-Ingress-Path": prefix} if prefix else {}
+            page = BeautifulSoup(client.get("/", headers=headers).text, "html.parser")
+            selector = page.select_one(".aeozdash-language-form select")
+            assert selector is not None
+            onchange = selector.get("onchange")
+            assert isinstance(onchange, str)
+            assert "document.cookie" in onchange
+            assert "Path=' + this.form.dataset.languageCookiePath" in onchange
+            assert "this.form.requestSubmit()" in onchange
+            form = selector.find_parent("form")
+            assert form is not None
+            assert form.get("data-language-cookie-path") == f"{prefix}/"
 
     @pytest.mark.parametrize("page", ["", "https://evil.example/", "/aeozdash/assets/x.png"])
     def test_only_dashboard_pages_are_reopened(self, client: TestClient, page: str) -> None:

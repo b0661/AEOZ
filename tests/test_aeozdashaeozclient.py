@@ -299,6 +299,14 @@ class TestAeozClientPredictions:
 
 
 class TestAeozClientControl:
+    def test_map_tile_is_read_from_the_shared_location_cache(self) -> None:
+        tile = answer(200, {}, headers={"content-type": "image/png"})
+        tile.content = b"png"
+        aeoz, transport = client_answering(tile)
+
+        assert aeoz.map_tile(18, 12345, 6543) == (b"png", "image/png")
+        assert transport.request.call_args.args[1].endswith("/v1/location/map/tiles/18/12345/6543")
+
     def test_picture(self) -> None:
         picture = answer(200, {}, headers={"content-type": "image/PNG; q=1"})
         picture.content = b"png"

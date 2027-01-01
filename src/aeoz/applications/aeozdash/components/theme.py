@@ -190,6 +190,12 @@ AEOZDASH_STYLES = Style(
     }
     .aeozdash-device-small .aeozdash-device-picture { width: 4rem; height: 2.5rem; }
     .aeozdash-device-picture img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .aeozdash-location-map { min-height: 22rem; overflow: hidden; border-radius: .375rem; }
+    .aeozdash-location-pin {
+        width: 1.25rem !important; height: 1.25rem !important; margin: 0 !important;
+        border: 3px solid white; border-radius: 50%; background: hsl(var(--primary));
+        box-shadow: 0 1px 5px rgb(0 0 0 / .65);
+    }
     .aeozdash-logo-dark { display: none !important; }
     .dark .aeozdash-logo-dark { display: block !important; }
     .dark .aeozdash-logo-light { display: none !important; }
@@ -366,7 +372,86 @@ AEOZDASH_SCRIPT = Script(
 
       const closeMenu = () => document.querySelector('.aeozdash-nav-panel')?.classList.remove('aeozdash-open');
 
+      const locationMaps = new WeakMap();
+      const ensureLeaflet = (canvas) => {
+        if (window.L) return Promise.resolve();
+        if (window.aeozdashLeafletLoading) return window.aeozdashLeafletLoading;
+        window.aeozdashLeafletLoading = new Promise((resolve, reject) => {
+          const stylesheet = document.createElement('link');
+          stylesheet.rel = 'stylesheet';
+          stylesheet.href = canvas.dataset.leafletCssUrl;
+          document.head.appendChild(stylesheet);
+          const script = document.createElement('script');
+          script.src = canvas.dataset.leafletJsUrl;
+          script.onload = resolve;
+          script.onerror = reject;
+          document.head.appendChild(script);
+        });
+        return window.aeozdashLeafletLoading;
+      };
+      const openLocationMap = async (button) => {
+        const panel = document.getElementById('wizard-location-map-panel');
+        const canvas = document.getElementById('wizard-location-map-canvas');
+        const output = document.getElementById('wizard-location-map-coordinate');
+        const latitudeInput = document.getElementById('wizard-location-map-latitude');
+        const longitudeInput = document.getElementById('wizard-location-map-longitude');
+        if (!panel || !canvas || !output || !latitudeInput || !longitudeInput) return;
+        panel.hidden = false;
+        try {
+          await ensureLeaflet(canvas);
+        } catch (error) {
+          output.textContent = 'The map library is unavailable. Enter coordinates manually.';
+          return;
+        }
+        if (!window.L) {
+          output.textContent = 'The map library is unavailable. Enter coordinates manually.';
+          return;
+        }
+        const parseCoordinate = (value) => value === '' ? NaN : Number(value);
+        const latitude = parseCoordinate(button.dataset.latitude || '');
+        const longitude = parseCoordinate(button.dataset.longitude || '');
+        const hasCoordinates = Number.isFinite(latitude) && Number.isFinite(longitude)
+          && Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180;
+        const initial = hasCoordinates ? [latitude, longitude] : [51.1657, 10.4515];
+        const zoom = Number(button.dataset.zoom) || (hasCoordinates ? 15 : 6);
+        let state = locationMaps.get(canvas);
+        const setPoint = (point) => {
+          state.marker.setLatLng(point);
+          latitudeInput.value = point.lat.toFixed(7);
+          longitudeInput.value = point.lng.toFixed(7);
+          output.textContent = `Latitude ${latitudeInput.value}°, longitude ${longitudeInput.value}°`;
+        };
+        if (!state) {
+          const map = window.L.map(canvas, { zoomControl: false, maxZoom: 19 });
+          window.L.tileLayer(canvas.dataset.tileUrl, {
+            maxZoom: 19,
+            updateWhenIdle: true,
+            keepBuffer: 1,
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+          }).addTo(map);
+          const marker = window.L.marker(initial, {
+            draggable: true,
+            icon: window.L.divIcon({ className: 'aeozdash-location-pin', iconSize: [20, 20], iconAnchor: [10, 10] })
+          }).addTo(map);
+          state = { map, marker };
+          locationMaps.set(canvas, state);
+          map.on('click', (event) => setPoint(event.latlng));
+          marker.on('dragend', () => setPoint(marker.getLatLng()));
+        } else {
+          state.map.setView(initial, zoom);
+        }
+        setPoint(state.marker.getLatLng());
+        if (hasCoordinates) state.map.setView(initial, zoom);
+        window.requestAnimationFrame(() => state.map.invalidateSize());
+      };
+
       document.addEventListener('click', (event) => {
+        const mapButton = event.target.closest('[data-location-map-open]');
+        if (mapButton) void openLocationMap(mapButton);
+        if (event.target.closest('[data-location-map-close]')) {
+          const panel = document.getElementById('wizard-location-map-panel');
+          if (panel) panel.hidden = true;
+        }
         if (event.target.closest('[data-aeozdash-menu-toggle]')) {
           document.querySelector('.aeozdash-nav-panel')?.classList.toggle('aeozdash-open');
         }

@@ -452,6 +452,7 @@ class TestWizardPage:
             )
         assert "München, Bayern, Deutschland" in html
         assert "Diesen Standort übernehmen" in html
+        assert "Auf der Karte anpassen" in html
         aeoz.update_config.assert_not_called()
 
     def test_search_uses_the_display_language(self, eos, monkeypatch):
@@ -479,6 +480,14 @@ class TestWizardPage:
         page = BeautifulSoup(html, "html.parser")
         query = page.select_one("input[name=location_query]")
         assert query is not None
+        assert page.select_one("#wizard-location-map-canvas") is not None
+        assert page.select_one("[data-location-map-open]") is not None
+        assert "wizard/location/map/tiles/{z}/{x}/{y}" in str(
+            page.select_one("#wizard-location-map-canvas")
+        )
+        assert "assets/vendor/leaflet-1.9.4.js" in str(
+            page.select_one("#wizard-location-map-canvas")
+        )
         form = query.find_parent("form")
         assert form is not None
         assert form["enctype"] == "application/x-www-form-urlencoded"

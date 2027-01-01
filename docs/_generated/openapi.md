@@ -1,6 +1,6 @@
 # AEOZ
 
-**Version**: `v0.5.1.dev`
+**Version**: `v0.5.1.dev2701010917633232`
 
 <!-- pyml disable line-length -->
 **Description**: AEOZ provides an Energy Optimization System (EOS). The EOS is a comprehensive solution for simulating and optimizing an energy system based on renewable energy sources. With a focus on photovoltaic (PV) systems, battery storage (batteries), load management (consumer requirements), heat pumps, electric vehicles, and consideration of electricity price data, this system enables forecasting and optimization of energy flow and costs over a specified period.
@@ -1695,6 +1695,49 @@ the measurement adapter is inactive. Only the two coordinates are returned.
 - **502**: Home Assistant did not provide valid coordinates
 
 - **503**: Home Assistant access is not configured
+
+---
+
+## GET /v1/location/map/tiles/{zoom}/{x}/{y}
+
+<!-- pyml disable line-length -->
+**Links**: [local](http://localhost:8603/docs#/default/get_map_tile_v1_location_map_tiles__zoom___x___y__get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/get_map_tile_v1_location_map_tiles__zoom___x___y__get)
+<!-- pyml enable line-length -->
+
+Get Map Tile
+
+<!-- pyml disable line-length -->
+```python
+"""
+Return a shared cached map tile for AEOZdash.
+
+Args:
+    zoom: Tile zoom level.
+    x: Horizontal tile coordinate.
+    y: Vertical tile coordinate.
+Returns:
+    The requested image tile. The browser revalidates with AEOZ; the AEOZ application
+    controls the upstream cache lifetime.
+
+Raises:
+    EOSProblem: The tile coordinates are invalid or the configured source is unavailable.
+"""
+```
+<!-- pyml enable line-length -->
+
+**Parameters**:
+
+- `zoom` (path, required): No description provided.
+
+- `x` (path, required): No description provided.
+
+- `y` (path, required): No description provided.
+
+**Responses**:
+
+- **200**: Successful Response
+
+- **422**: Validation Error
 
 ---
 

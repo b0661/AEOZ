@@ -82,7 +82,7 @@ def _cache_until(headers: Mapping[str, str], now: DateTime) -> Optional[DateTime
     expires = headers.get("Expires", headers.get("expires"))
     if expires:
         try:
-            until = to_datetime(expires)
+            until = to_datetime(expires, in_timezone="UTC")
         except (TypeError, ValueError):
             pass
         else:
@@ -161,7 +161,7 @@ class MapTileCache:
             if store is None:
                 store = CacheFileStore()
                 self._store = store
-            now = to_datetime()
+            now = to_datetime(in_timezone="UTC")
             cached = store.get(key, at_datetime=now)
             if cached is not None:
                 cached.seek(0)
@@ -171,9 +171,10 @@ class MapTileCache:
                     return MapTile(content, media_type)
                 store.delete(key, before_datetime=now)
             content, media_type, headers = fetch_tile(url)
-            until = _cache_until(headers, to_datetime())
+            now = to_datetime(in_timezone="UTC")
+            until = _cache_until(headers, now)
             if until is not None:
-                store.delete(key, before_datetime=to_datetime())
+                store.delete(key, before_datetime=now)
                 cache_file = store.create(key, until_datetime=until)
                 cache_file.seek(0)
                 cache_file.truncate()

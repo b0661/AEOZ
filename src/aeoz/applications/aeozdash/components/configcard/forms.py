@@ -12,6 +12,8 @@ from aeoz.applications.aeozdash.components.configcard.carditems import (
 )
 from aeoz.applications.aeozdash.components.html import (
     FT,
+    Button,
+    ButtonT,
     Card,
     Code,
     Datalist,
@@ -162,7 +164,19 @@ def make_config_update_form(current: str = UNKNOWN_VALUE) -> Callable[[str, str]
                     HiddenInput(value="update", id="action"),
                     HiddenInput(value=config_name, id="key"),
                     current_value_input(current),
-                    Input(value=value, type="text", id="value"),
+                    DivHStacked(
+                        Input(
+                            value=value,
+                            type="text",
+                            id="value",
+                            cls="w-auto",
+                        ),
+                        Button(
+                            tr("Set"),
+                            type="submit",
+                            cls=(ButtonT.primary, "aeozdash-config-set"),
+                        ),
+                    ),
                     hx_swap="innerHTML",
                     **action_attrs(CONFIGURATION_PATH, method="put"),
                     hx_include=HTMX_INCLUDE,
@@ -209,6 +223,7 @@ def make_config_update_value_form(
             DivHStacked(
                 ConfigButton(
                     tr("Set"),
+                    cls="aeozdash-config-set",
                     hx_swap="innerHTML",
                     **action_attrs(
                         CONFIGURATION_PATH,
@@ -427,6 +442,7 @@ def make_config_update_lazy_select_form(options_source: str) -> Callable[[str, s
             DivHStacked(
                 ConfigButton(
                     tr("Set"),
+                    cls="aeozdash-config-set",
                     hx_swap="innerHTML",
                     **action_attrs(
                         CONFIGURATION_PATH,
@@ -511,6 +527,7 @@ def make_config_update_map_form(
                 DivHStacked(
                     ConfigButton(
                         tr("Set"),
+                        cls="aeozdash-config-set",
                         hx_swap="innerHTML",
                         **action_attrs(
                             CONFIGURATION_PATH,
@@ -765,9 +782,9 @@ def make_config_update_time_windows_windows_form(
             val_js_guard = "isNaN(val)" if value_description is not None else "false"
             val_js_field = "value: val," if value_description is not None else ""
 
-            save_button = ConfigButton(
-                UkIcon("save"),
-                " " + tr("Save"),
+            set_button = ConfigButton(
+                tr("Set"),
+                cls="aeozdash-config-set",
                 hx_swap="innerHTML",
                 **action_attrs(
                     CONFIGURATION_PATH,
@@ -866,7 +883,7 @@ def make_config_update_time_windows_windows_form(
                     ),
                     Grid(
                         Grid(*edit_cols, cols=num_cols, cls="gap-2 mt-2"),
-                        save_button,
+                        set_button,
                         cols=1,
                         cls="gap-2 mt-1 p-2 border rounded-md bg-muted/30",
                     ),

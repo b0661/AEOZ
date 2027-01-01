@@ -312,8 +312,17 @@ AEOZDASH_STYLES = Style(
     .aeozdash-admin-action-description { margin-top: .75rem; color: hsl(var(--muted-foreground)); }
     .aeozdash-json-editor { min-height: 32rem; resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; line-height: 1.55; tab-size: 2; }
     .aeozdash-card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: .75rem; }
+    .aeozdash-config-set { flex: 0 0 auto; min-width: 4rem; white-space: nowrap; overflow-wrap: normal; }
     summary { cursor: pointer; }
-    details > summary { list-style: none; }
+    details:not(.aeozdash-tree-node) > summary {
+        display: flex; align-items: center; gap: .5rem; list-style: none;
+    }
+    details:not(.aeozdash-tree-node) > summary::before {
+        content: ""; flex: 0 0 .45rem; width: .45rem; height: .45rem;
+        border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+        transform: rotate(-45deg); transition: transform .15s ease;
+    }
+    details:not(.aeozdash-tree-node)[open] > summary::before { transform: rotate(45deg); }
     details > summary::-webkit-details-marker { display: none; }
     @media (max-width: 1199px) {
         .aeozdash-header-row { padding: .5rem .875rem; justify-content: space-between; position: relative; }
@@ -757,11 +766,17 @@ AEOZDASH_SCRIPT = Script(
           else editor.reportValidity();
         }
       });
-      // The language selector reopens the dashboard on the page the visitor is on.
+      // Changing the language reopens the dashboard on the same page and query state.
       document.addEventListener('submit', (event) => {
         const page = event.target.querySelector?.('[data-aeozdash-language-page]');
+        const query = event.target.querySelector?.('[data-aeozdash-language-query]');
         const active = document.querySelector('.aeozdash-nav-link.uk-active');
         if (page && active) page.value = active.dataset.pagePath || '';
+        if (query) {
+          const params = new URLSearchParams(window.location.search);
+          params.delete('page');
+          query.value = params.toString();
+        }
       });
       document.addEventListener('submit', (event) => {
         const editor = event.target.querySelector?.('[data-json-editor]');

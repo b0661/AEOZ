@@ -256,7 +256,6 @@ def CollapsedSection(title: str, *c: Any, open: bool = False, **kwargs: Any) -> 
     return Details(
         Summary(
             DivLAligned(
-                UkIcon(icon="chevron-right"),
                 P(title, cls="text-sm text-muted-foreground"),
             ),
             cls="list-none cursor-pointer",
@@ -283,9 +282,8 @@ def ConfigSection(
     return Details(
         Summary(
             Div(
-                UkIcon("chevron-right", cls="transition-transform group-open:rotate-90"),
                 heading,
-                cls="flex items-center gap-2 cursor-pointer",
+                cls="flex items-center cursor-pointer",
             ),
             cls="list-none",
         ),

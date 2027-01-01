@@ -70,6 +70,8 @@ from aeoz.applications.aeozdash.components.configcard.uihints import (
 )
 from aeoz.applications.aeozdash.components.html import (
     H4,
+    Button,
+    ButtonT,
     Card,
     Details,
     Div,
@@ -468,7 +470,19 @@ def _outer_card(
                             HiddenInput(value="update", id="action"),
                             HiddenInput(value=config_name, id="key"),
                             current_value_input(value),
-                            Input(value=items_update_value, type="text", id="value"),
+                            DivHStacked(
+                                Input(
+                                    value=items_update_value,
+                                    type="text",
+                                    id="value",
+                                    cls="w-auto",
+                                ),
+                                Button(
+                                    tr("Set"),
+                                    type="submit",
+                                    cls=(ButtonT.primary, "aeozdash-config-set"),
+                                ),
+                            ),
                             hx_swap="innerHTML",
                             hx_include=HTMX_INCLUDE,
                             **action_attrs(CONFIGURATION_PATH, method="put"),

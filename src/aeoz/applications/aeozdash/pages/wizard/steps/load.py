@@ -6,6 +6,7 @@ from aeoz.applications.aeozdash.translation import N_
 STEP = WizardStep(
     id="load",
     title=N_("Load"),
+    summary=N_("Choose how EOS forecasts your household electricity consumption."),
     intro=N_("""
 The EOS needs a forecast of the electricity your household consumes. Select it with
 `load.provider`:

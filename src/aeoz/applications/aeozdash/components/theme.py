@@ -192,6 +192,17 @@ AEOZDASH_STYLES = Style(
     .aeozdash-device-small .aeozdash-device-picture { width: 4rem; height: 2.5rem; }
     .aeozdash-device-picture img { max-width: 100%; max-height: 100%; object-fit: contain; }
     .aeozdash-location-map { min-height: 22rem; overflow: hidden; border-radius: .375rem; }
+    .leaflet-control-layers.leaflet-control-layers-expanded {
+        border: 1px solid hsl(var(--border)) !important; border-radius: .5rem !important;
+        background: hsl(var(--card)) !important; color: hsl(var(--card-foreground)) !important;
+        box-shadow: 0 2px 8px rgb(0 0 0 / .18) !important;
+    }
+    .leaflet-control-layers-title {
+        margin: 0 0 .35rem; padding: 0 0 .35rem; border-bottom: 1px solid hsl(var(--border));
+        color: hsl(var(--foreground)); font-size: .75rem; font-weight: 650;
+    }
+    .leaflet-control-layers label { color: hsl(var(--card-foreground)); font-size: .8rem; }
+    .leaflet-control-layers-selector { accent-color: hsl(var(--primary)); }
     .aeozdash-location-pin {
         width: 1.25rem !important; height: 1.25rem !important; margin: 0 !important;
         border: 3px solid white; border-radius: 50%; background: hsl(var(--primary));
@@ -452,6 +463,8 @@ AEOZDASH_SCRIPT = Script(
       const roofPreviewMaps = new WeakMap();
       const roofPreviewColors = ['#d946ef', '#0ea5e9', '#f59e0b', '#22c55e', '#ef4444', '#8b5cf6'];
       const roofCandidates = (card) => Array.from(card.querySelectorAll('[data-pv-roof-candidate]'));
+      const roofCandidateColor = (candidate, index) => candidate.dataset.roofColor || roofPreviewColors[index % roofPreviewColors.length];
+      const observedRoofModels = new WeakSet();
       const roofGeometry = (candidate) => {
         try {
           const value = JSON.parse(candidate.dataset.geometry || '[]');
@@ -476,33 +489,80 @@ AEOZDASH_SCRIPT = Script(
         const highest = Math.max(...points.map(dot));
         return rings.map((ring) => ring.map((point) => [point[0], point[1], (highest - dot(point)) * slope]));
       };
-      const roofProjection = (point) => [point[0] - point[1], (point[0] + point[1]) * 0.45 - (point[2] || 0)];
+      const roofCamera = (points) => {
+        const centerX = points.reduce((sum, point) => sum + point[0], 0) / points.length;
+        const centerY = points.reduce((sum, point) => sum + point[1], 0) / points.length;
+        const highest = Math.max(...points.map((point) => point[2] || 0));
+        const horizontalOffset = 5 / Math.sqrt(2);
+        const camera = [centerX - horizontalOffset, centerY - horizontalOffset, highest + 20];
+        const target = [centerX, centerY, highest];
+        const normalize = (vector) => {
+          const length = Math.hypot(...vector) || 1;
+          return vector.map((value) => value / length);
+        };
+        const cross = (first, second) => [
+          first[1] * second[2] - first[2] * second[1],
+          first[2] * second[0] - first[0] * second[2],
+          first[0] * second[1] - first[1] * second[0]
+        ];
+        const dot = (first, second) => first.reduce((sum, value, index) => sum + value * second[index], 0);
+        const forward = normalize(target.map((value, index) => value - camera[index]));
+        const right = normalize(cross(forward, [0, 0, 1]));
+        const up = cross(right, forward);
+        const project = (point) => {
+          const relative = point.map((value, index) => value - camera[index]);
+          const depth = dot(relative, forward);
+          return { point: [dot(relative, right) / depth, dot(relative, up) / depth], depth };
+        };
+        return { project };
+      };
       const renderRoofModel = (card, selectedIndex = -1) => {
         const model = card.querySelector('[data-pv-roof-model]');
         if (!model) return;
-        const faces = roofCandidates(card).flatMap((candidate, index) => roofModelGeometry(candidate).map((ring) => ({ candidate, index, ring })));
-        const points = faces.flatMap((face) => face.ring.map(roofProjection));
-        if (!points.length) {
+        const faces = roofCandidates(card)
+          .flatMap((candidate, index) => roofModelGeometry(candidate).map((ring) => ({ candidate, index, ring })));
+        const worldPoints = faces.flatMap((face) => face.ring);
+        if (!worldPoints.length) {
           const message = document.createElement('p');
           message.className = 'text-sm text-muted-foreground';
           message.textContent = model.dataset.noGeometry;
           model.replaceChildren(message);
           return;
         }
+        const camera = roofCamera(worldPoints);
+        for (const face of faces) {
+          const projected = face.ring.map(camera.project);
+          face.depth = projected.reduce((sum, point) => sum + point.depth, 0) / projected.length;
+          face.projected = projected.map((point) => point.point);
+        }
+        faces.sort((first, second) => second.depth - first.depth);
+        const points = faces.flatMap((face) => face.projected);
         const minX = Math.min(...points.map((point) => point[0]));
         const maxX = Math.max(...points.map((point) => point[0]));
         const minY = Math.min(...points.map((point) => point[1]));
         const maxY = Math.max(...points.map((point) => point[1]));
-        const scale = Math.min(420 / Math.max(1, maxX - minX), 210 / Math.max(1, maxY - minY));
-        const project = (point) => [20 + (point[0] - minX) * scale, 20 + (maxY - point[1]) * scale];
+        const width = Math.max(20, model.clientWidth);
+        const height = Math.max(20, model.clientHeight);
+        const scaleX = (width - 20) / Math.max(1, maxX - minX);
+        const scaleY = (height - 20) / Math.max(1, maxY - minY);
+        const project = (point) => [10 + (point[0] - minX) * scaleX, 10 + (maxY - point[1]) * scaleY];
         const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-        svg.setAttribute('viewBox', '0 0 460 250');
+        svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+        svg.setAttribute('width', String(width));
+        svg.setAttribute('height', String(height));
+        svg.setAttribute('preserveAspectRatio', 'none');
+        svg.style.display = 'block';
+        svg.style.position = 'absolute';
+        svg.style.inset = '0';
+        svg.style.width = '100%';
+        svg.style.height = '100%';
+        svg.style.maxWidth = 'none';
         svg.setAttribute('role', 'img');
         svg.setAttribute('aria-label', model.getAttribute('aria-label') || '3D roof preview');
         for (const face of faces) {
           const polygon = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
-          polygon.setAttribute('points', face.ring.map((point) => project(roofProjection(point)).join(',')).join(' '));
-          polygon.setAttribute('fill', roofPreviewColors[face.index % roofPreviewColors.length]);
+          polygon.setAttribute('points', face.projected.map((point) => project(point).join(',')).join(' '));
+          polygon.setAttribute('fill', roofCandidateColor(face.candidate, face.index));
           polygon.setAttribute('fill-opacity', face.index === selectedIndex ? '0.85' : '0.48');
           polygon.setAttribute('stroke', face.index === selectedIndex ? '#111827' : '#334155');
           polygon.setAttribute('stroke-width', face.index === selectedIndex ? '3' : '1.5');
@@ -510,8 +570,8 @@ AEOZDASH_SCRIPT = Script(
           polygon.style.cursor = 'pointer';
           polygon.addEventListener('click', () => selectRoofCandidate(card, face.candidate));
           svg.appendChild(polygon);
-          const center = face.ring.reduce((sum, point) => {
-            const projected = project(roofProjection(point));
+          const center = face.projected.reduce((sum, point) => {
+            const projected = project(point);
             return [sum[0] + projected[0] / face.ring.length, sum[1] + projected[1] / face.ring.length];
           }, [0, 0]);
           const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
@@ -544,19 +604,38 @@ AEOZDASH_SCRIPT = Script(
         const state = roofPreviewMaps.get(card);
         if (state) {
           state.layers.forEach(({ layer, itemIndex }) => layer.setStyle({
-            color: itemIndex === index ? '#111827' : roofPreviewColors[itemIndex % roofPreviewColors.length],
+            color: itemIndex === index ? '#111827' : roofCandidateColor(roofCandidates(card)[itemIndex], itemIndex),
             fillOpacity: itemIndex === index ? 0.8 : 0.4,
             weight: itemIndex === index ? 4 : 2
           }));
         }
         renderRoofModel(card, index);
       };
+      const roofModelResizeObserver = new ResizeObserver((entries) => {
+        for (const entry of entries) {
+          const card = entry.target.closest('[data-pv-roof-results]');
+          if (card) renderRoofModel(card);
+        }
+      });
       const initializeRoofPreview = async (card) => {
         const canvas = card.querySelector('#wizard-pv-roof-map');
         if (!canvas) return;
+        const model = card.querySelector('[data-pv-roof-model]');
+        if (model && !observedRoofModels.has(model)) {
+          observedRoofModels.add(model);
+          model.style.position = 'relative';
+          model.style.overflow = 'hidden';
+          roofModelResizeObserver.observe(model);
+        }
         renderRoofModel(card);
         try { await ensureLeaflet(canvas); } catch (error) { return; }
-        if (!window.L || roofPreviewMaps.has(card)) return;
+        if (!window.L) return;
+        const previous = roofPreviewMaps.get(card);
+        if (previous?.container === canvas && canvas.isConnected) return;
+        if (previous) {
+          previous.map.remove();
+          roofPreviewMaps.delete(card);
+        }
         const latitude = Number(canvas.dataset.latitude);
         const longitude = Number(canvas.dataset.longitude);
         if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
@@ -566,7 +645,7 @@ AEOZDASH_SCRIPT = Script(
           updateWhenIdle: true,
           keepBuffer: 1,
           attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-        }).addTo(map);
+        });
         const layers = [];
         if (canvas.dataset.aerialAvailable === 'true' && canvas.dataset.aerialTileUrl) {
           const aerial = window.L.tileLayer(canvas.dataset.aerialTileUrl, {
@@ -574,9 +653,18 @@ AEOZDASH_SCRIPT = Script(
             updateWhenIdle: true,
             keepBuffer: 1,
             attribution: 'Datenquelle: Bayerische Vermessungsverwaltung – www.geodaten.bayern.de; Copernicus Sentinel-2 Daten 2018, verarbeitet durch das BKG'
-          });
-          window.L.control.layers({ [canvas.dataset.streetLabel]: street, [canvas.dataset.aerialLabel]: aerial }).addTo(map);
-        }
+          }).addTo(map);
+          const layersControl = window.L.control.layers(
+            { [canvas.dataset.streetLabel]: street, [canvas.dataset.aerialLabel]: aerial },
+            null,
+            { collapsed: false }
+          ).addTo(map);
+          const layersHeading = document.createElement('div');
+          layersHeading.className = 'leaflet-control-layers-title';
+          layersHeading.textContent = canvas.dataset.layerControlLabel;
+          layersControl.getContainer().prepend(layersHeading);
+          layersControl.getContainer().setAttribute('aria-label', canvas.dataset.layerControlLabel);
+        } else street.addTo(map);
         const candidates = roofCandidates(card);
         const bounds = [];
         candidates.forEach((candidate, index) => {
@@ -584,8 +672,8 @@ AEOZDASH_SCRIPT = Script(
             const coordinates = ring.map((point) => [latitude + point[1] / 111132, longitude + point[0] / (111320 * Math.cos(latitude * Math.PI / 180))]);
             if (coordinates.length < 3) continue;
             const layer = window.L.polygon(coordinates, {
-              color: roofPreviewColors[index % roofPreviewColors.length],
-              fillColor: roofPreviewColors[index % roofPreviewColors.length],
+              color: roofCandidateColor(candidate, index),
+              fillColor: roofCandidateColor(candidate, index),
               fillOpacity: 0.4,
               weight: 2
             }).addTo(map);
@@ -604,7 +692,7 @@ AEOZDASH_SCRIPT = Script(
             weight: 2
           }).addTo(map).bindTooltip(canvas.dataset.locationLabel);
         }
-        roofPreviewMaps.set(card, { map, layers });
+        roofPreviewMaps.set(card, { map, layers, container: canvas });
         if (bounds.length) map.fitBounds(window.L.latLngBounds(bounds), { maxZoom: 19, padding: [24, 24] });
         window.requestAnimationFrame(() => map.invalidateSize());
       };
@@ -737,12 +825,24 @@ AEOZDASH_SCRIPT = Script(
         if (card) selectRoofCandidate(card, candidate);
       });
       document.addEventListener('htmx-after-swap', (event) => {
-        const target = event.target;
+        const target = event.detail?.target || event.target;
         const results = target?.matches?.('[data-pv-roof-results]')
           ? target
           : target?.querySelector?.('[data-pv-roof-results]');
         if (results) void initializeRoofPreview(results);
       });
+      const roofPreviewObserver = new MutationObserver((mutations) => {
+        for (const mutation of mutations) {
+          for (const node of mutation.addedNodes) {
+            if (!(node instanceof Element)) continue;
+            const results = node.matches('[data-pv-roof-results]')
+              ? node
+              : node.querySelector('[data-pv-roof-results]');
+            if (results) void initializeRoofPreview(results);
+          }
+        }
+      });
+      roofPreviewObserver.observe(document.documentElement, { childList: true, subtree: true });
       document.addEventListener('click', async (event) => {
         const button = event.target.closest?.('[data-pv-orientation-start]');
         if (!button || activeOrientationRead) return;

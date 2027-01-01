@@ -6,6 +6,7 @@ from aeoz.applications.aeozdash.translation import N_
 STEP = WizardStep(
     id="horizon",
     title=N_("Horizons and energy management"),
+    summary=N_("Choose how far EOS predicts and plans, and how often it manages energy."),
     intro=N_("""
 Two horizons decide how far the EOS looks ahead, and the energy management decides whether and
 how often the EOS works on its own.

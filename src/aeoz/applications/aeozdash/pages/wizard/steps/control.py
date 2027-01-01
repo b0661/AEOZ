@@ -94,6 +94,9 @@ class DiscoveryStep(WizardStep):
 STEP = DiscoveryStep(
     id="control",
     title=N_("Device control"),
+    summary=N_(
+        "Connect EOS directly to local devices when you do not use a home automation system."
+    ),
     intro=N_("""
 The control adapter connects EOS to local devices directly, without a home automation system in
 between. It runs one **device controller** per device: a controller carries out the plan on its

@@ -1149,6 +1149,89 @@
         }
       }
     },
+    "/v1/location/roof-data": {
+      "get": {
+        "tags": [
+          "location"
+        ],
+        "summary": "Get Roof Data",
+        "description": "Return nearby roof candidates, cached by the AEOZ application.\n\nArgs:\n    latitude: WGS84 latitude in decimal degrees.\n    longitude: WGS84 longitude in decimal degrees.\n    source: Public roof data source.\n    force_update: Whether to bypass a valid cached result.\n\nReturns:\n    Candidate roof faces with available geometry and orientation values.\n\nRaises:\n    EOSProblem: Coordinates are outside source coverage or the public source failed.",
+        "operationId": "get_roof_data_v1_location_roof_data_get",
+        "parameters": [
+          {
+            "name": "latitude",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "maximum": 90,
+              "minimum": -90,
+              "title": "Latitude"
+            }
+          },
+          {
+            "name": "longitude",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "maximum": 180,
+              "minimum": -180,
+              "title": "Longitude"
+            }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "bavaria",
+                "osm"
+              ],
+              "type": "string",
+              "title": "Source"
+            }
+          },
+          {
+            "name": "force_update",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Force Update"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RoofDataCandidate"
+                  },
+                  "title": "Response Get Roof Data V1 Location Roof Data Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/energy-management/optimization/solution/GENETIC": {
       "get": {
         "tags": [
@@ -24613,6 +24696,90 @@
         ],
         "title": "ReportedDeviceView",
         "description": "A device in a discovery report."
+      },
+      "RoofDataCandidate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "azimuth": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Azimuth"
+          },
+          "tilt": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tilt"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "Bavaria LoD2",
+              "OpenStreetMap"
+            ],
+            "title": "Source"
+          },
+          "geometry": {
+            "anyOf": [
+              {
+                "items": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "type": "array"
+                },
+                "type": "array"
+              },
+              {
+                "items": {
+                  "items": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "type": "array"
+                  },
+                  "type": "array"
+                },
+                "type": "array"
+              }
+            ],
+            "title": "Geometry"
+          },
+          "model_type": {
+            "type": "string",
+            "enum": [
+              "citygml",
+              "orientation-schematic",
+              "outline"
+            ],
+            "title": "Model Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "azimuth",
+          "tilt",
+          "source",
+          "geometry",
+          "model_type"
+        ],
+        "title": "RoofDataCandidate",
+        "description": "Public roof candidate returned by a roof data source."
       },
       "RunEnvironment": {
         "properties": {

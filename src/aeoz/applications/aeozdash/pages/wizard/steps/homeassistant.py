@@ -6,6 +6,7 @@ from aeoz.applications.aeozdash.translation import N_
 STEP = WizardStep(
     id="homeassistant",
     title=N_("Home Assistant"),
+    summary=N_("Connect AEOZ to Home Assistant to exchange measurements and device instructions."),
     intro=N_("""
 Skip this step if you do not use Home Assistant.
 

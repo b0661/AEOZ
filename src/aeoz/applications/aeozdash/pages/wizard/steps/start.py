@@ -6,6 +6,9 @@ from aeoz.applications.aeozdash.translation import N_
 STEP = WizardStep(
     id="start",
     title=N_("Start"),
+    summary=N_(
+        "Use this assistant to complete the configuration EOS needs for forecasts and optimization."
+    ),
     intro=N_("""
 This assistant takes you through the settings the EOS needs before it can predict and optimize.
 

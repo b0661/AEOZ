@@ -11,6 +11,15 @@ class LocationCoordinates(TypedDict):
     longitude: float
 
 
+# WGS84 bounds published for the Bavarian WMTS orthophoto layer ``by_dop``.
+BAVARIA_AERIAL_BOUNDS = (
+    47.248466288051446,
+    8.945107890491915,
+    50.57987000589413,
+    13.90891310401004,
+)
+
+
 def coordinates(latitude: Any, longitude: Any) -> tuple[float, float]:
     """Check geographic coordinates from an external service or a request.
 
@@ -35,3 +44,18 @@ def coordinates(latitude: Any, longitude: Any) -> tuple[float, float]:
     ):
         raise ValueError("Invalid coordinates")
     return lat, lon
+
+
+def is_bavaria_aerial_covered(latitude: Any, longitude: Any) -> bool:
+    """Check whether coordinates fall within Bavaria's published orthophoto bounds.
+
+    Args:
+        latitude: WGS84 latitude in decimal degrees.
+        longitude: WGS84 longitude in decimal degrees.
+
+    Returns:
+        Whether the point lies inside the layer's published WGS84 bounding box.
+    """
+    lat, lon = coordinates(latitude, longitude)
+    south, west, north, east = BAVARIA_AERIAL_BOUNDS
+    return south <= lat <= north and west <= lon <= east

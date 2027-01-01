@@ -82,6 +82,9 @@ class FinishStep(WizardStep):
 STEP = FinishStep(
     id="finish",
     title=N_("Finish"),
+    summary=N_(
+        "Review the setup checks, save the configuration if needed, then check forecasts and the plan."
+    ),
     intro=N_("""
 Below is what the steps of this assistant found. Go back to a step to complete it.
 

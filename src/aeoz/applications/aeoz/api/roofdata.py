@@ -1,48 +1,79 @@
-"""Look up free public roof orientation data for the AEOZdash PV setup wizard."""
+"""Look up free public roof orientation data for the location API."""
 
 import math
 import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
-from typing import Any
+from typing import Annotated, Any, Literal
 
 import requests
 from defusedxml import ElementTree as ET  # type: ignore[import-untyped]
 from defusedxml.common import DefusedXmlException  # type: ignore[import-untyped]
+from fastapi import APIRouter, Query
 
-from aeoz.core.cache import cache_in_file
+from aeoz.applications.aeoz.api.error import EOSProblem
+from aeoz.core.cache import cache_in_file, cache_save
+from aeoz.core.pydantic import PydanticBaseModel
 from aeoz.core.version import __version__
+
+router = APIRouter(prefix="/v1/location", tags=["location"])
 
 OSM_OVERPASS_URL = "https://overpass-api.de/api/interpreter"
 BAVARIA_LOD2_URL = "https://download1.bayernwolke.de/a/lod2/citygml/{east}_{north}.gml"
 _ROOF_LOOKUP_SLOTS = threading.BoundedSemaphore(2)
 _ROOF_LOOKUP_USER_AGENT = f"AEOZ/{__version__} (+https://github.com/b0661/AEOZ)"
-# WGS84 bounds published for the Bavarian WMTS orthophoto layer ``by_dop``.
-BAVARIA_AERIAL_BOUNDS = (
-    47.248466288051446,
-    8.945107890491915,
-    50.57987000589413,
-    13.90891310401004,
-)
 
 
 class RoofLookupError(Exception):
     """A roof orientation source could not provide usable data."""
 
 
-def is_bavaria_aerial_covered(latitude: Any, longitude: Any) -> bool:
-    """Check whether coordinates fall within the Bavaria orthophoto layer bounds.
+class RoofDataCandidate(PydanticBaseModel):
+    """Public roof candidate returned by a roof data source."""
+
+    name: str
+    azimuth: float | None
+    tilt: float | None
+    source: Literal["Bavaria LoD2", "OpenStreetMap"]
+    geometry: list[list[float]] | list[list[list[float]]]
+    model_type: Literal["citygml", "orientation-schematic", "outline"]
+
+
+@router.get("/roof-data", response_model=list[RoofDataCandidate])
+def get_roof_data(
+    latitude: Annotated[float, Query(ge=-90, le=90)],
+    longitude: Annotated[float, Query(ge=-180, le=180)],
+    source: Literal["bavaria", "osm"],
+    force_update: bool = False,
+) -> list[RoofDataCandidate]:
+    """Return nearby roof candidates, cached by the AEOZ application.
 
     Args:
         latitude: WGS84 latitude in decimal degrees.
         longitude: WGS84 longitude in decimal degrees.
+        source: Public roof data source.
+        force_update: Whether to bypass a valid cached result.
 
     Returns:
-        Whether the point lies inside the layer's published WGS84 bounding box.
+        Candidate roof faces with available geometry and orientation values.
+
+    Raises:
+        EOSProblem: Coordinates are outside source coverage or the public source failed.
     """
-    lat, lon = _coordinates(latitude, longitude)
-    south, west, north, east = BAVARIA_AERIAL_BOUNDS
-    return south <= lat <= north and west <= lon <= east
+    lookup = search_bavaria_roofs if source == "bavaria" else search_osm_roofs
+    try:
+        candidates = lookup(latitude, longitude, force_update=force_update)
+    except ValueError as exc:
+        raise EOSProblem(status=400, title="Invalid location", detail=str(exc)) from exc
+    except (requests.RequestException, RoofLookupError) as exc:
+        raise EOSProblem(
+            status=502,
+            title="Roof data unavailable",
+            detail="The selected public roof data source could not provide roof data.",
+            cause=exc,
+        ) from exc
+    cache_save()
+    return [RoofDataCandidate.model_validate(candidate) for candidate in candidates]
 
 
 @contextmanager

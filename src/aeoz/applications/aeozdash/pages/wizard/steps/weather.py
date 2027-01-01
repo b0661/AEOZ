@@ -6,6 +6,7 @@ from aeoz.applications.aeozdash.translation import N_
 STEP = WizardStep(
     id="weather",
     title=N_("Weather"),
+    summary=N_("Choose how EOS gets weather forecasts for your location."),
     intro=N_("""
 The weather forecast gives the EOS the outside temperature, the irradiance and the cloud cover
 at your location. You see it on the **Prediction** page, and `PVForecastPVLib` calculates

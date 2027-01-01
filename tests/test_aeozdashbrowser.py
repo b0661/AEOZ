@@ -12,6 +12,7 @@ What only needs a form and htmx intercepts the requests and starts no server.
 
 from __future__ import annotations
 
+import base64
 import time
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, Iterator, Literal
@@ -375,6 +376,106 @@ class TestAEOZdashInBrowser:
         # Still the location step of the wizard, not the Config page
         assert dash.page.locator("#wizard[data-aeozdash-wizard-step='location']").count() == 1
         assert "Step 2 of" in dash.page_content()
+        assert dash.errors == []
+
+    def test_roof_preview_resizes_and_keeps_candidate_numbers(self, dash: DashPage) -> None:
+        """The preview fills its container and keeps labels tied to candidate colors."""
+        page = dash.page
+        tile = base64.b64decode(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l2cAAAAASUVORK5CYII="
+        )
+        page.route(
+            "**/aeozdash/wizard/location/map/tiles/**",
+            lambda route: route.fulfill(status=200, content_type="image/png", body=tile),
+        )
+        assert dash.open_page("/aeozdash/wizard") == 200
+        page.evaluate(
+            """() => {
+              const results = document.createElement('div');
+              results.dataset.pvRoofResults = 'true';
+              const colors = ['#d946ef', '#0ea5e9'];
+              const geometry = [
+                [[0, 0, 0], [12, 0, 0], [12, 8, 5], [0, 8, 5]],
+                [[0, 0, 0], [12, 0, 0], [12, 8, 0], [0, 8, 0]]
+              ];
+              colors.forEach((color, index) => {
+                const candidate = document.createElement('button');
+                candidate.dataset.pvRoofCandidate = 'true';
+                candidate.dataset.candidateIndex = String(index);
+                candidate.dataset.roofColor = color;
+                candidate.dataset.geometry = JSON.stringify([geometry[index]]);
+                candidate.dataset.modelType = 'citygml';
+                candidate.dataset.azimuth = String(90 + index * 90);
+                candidate.dataset.tilt = '30';
+                candidate.dataset.source = 'Bavaria LoD2';
+                candidate.textContent = `Roof face ${index + 1}`;
+                results.append(candidate);
+              });
+              const canvas = document.createElement('div');
+              canvas.id = 'wizard-pv-roof-map';
+              canvas.dataset.tileUrl = '/aeozdash/wizard/location/map/tiles/{z}/{x}/{y}';
+              canvas.dataset.aerialTileUrl = '/aeozdash/wizard/location/map/tiles/aerial/{z}/{x}/{y}';
+              canvas.dataset.aerialAvailable = 'true';
+              canvas.dataset.streetLabel = 'Street map';
+              canvas.dataset.aerialLabel = 'Bavaria aerial imagery';
+              canvas.dataset.layerControlLabel = 'Select map layer';
+              canvas.dataset.leafletJsUrl = '/aeozdash/assets/vendor/leaflet-1.9.4.js';
+              canvas.dataset.leafletCssUrl = '/aeozdash/assets/vendor/leaflet-1.9.4.css';
+              canvas.dataset.latitude = '48.0417578';
+              canvas.dataset.longitude = '10.8579764';
+              canvas.style.height = '20rem';
+              canvas.style.width = '100%';
+              results.append(canvas);
+              const model = document.createElement('div');
+              model.dataset.pvRoofModel = 'true';
+              model.style.height = '20rem';
+              model.style.width = '100%';
+              results.append(model);
+              document.querySelector('#page-content').append(results);
+            }"""
+        )
+        page.wait_for_selector("[data-pv-roof-model] svg")
+        page.wait_for_selector(".leaflet-control-layers-title:has-text('Select map layer')")
+        sizes = page.eval_on_selector(
+            "[data-pv-roof-model]",
+            "model => { const outer = model.getBoundingClientRect();"
+            "const inner = model.querySelector('svg').getBoundingClientRect();"
+            "return [outer.width, outer.height, inner.width, inner.height]; }",
+        )
+        assert abs(sizes[0] - sizes[2]) < 1
+        assert abs(sizes[1] - sizes[3]) < 1
+        mapping = page.eval_on_selector_all(
+            "[data-pv-roof-model] polygon",
+            "polygons => polygons.map(polygon => [polygon.dataset.candidateIndex,"
+            "polygon.getAttribute('fill'), polygon.nextElementSibling.textContent])",
+        )
+        assert sorted(mapping) == [["0", "#d946ef", "1"], ["1", "#0ea5e9", "2"]]
+        page.set_viewport_size({"width": 1000, "height": 900})
+        page.wait_for_function(
+            "selector => { const model = document.querySelector(selector);"
+            "const svg = model?.querySelector('svg');"
+            "return svg && Math.abs(svg.getBoundingClientRect().width - model.getBoundingClientRect().width) < 1; }",
+            arg="[data-pv-roof-model]",
+        )
+        assert [
+            label.strip()
+            for label in page.locator(".leaflet-control-layers label").all_text_contents()
+        ] == [
+            "Street map",
+            "Bavaria aerial imagery",
+        ]
+        page.evaluate(
+            """() => {
+              const results = document.querySelector('[data-pv-roof-results]');
+              const oldMap = results.querySelector('#wizard-pv-roof-map');
+              oldMap.replaceWith(oldMap.cloneNode(false));
+              document.dispatchEvent(new CustomEvent('htmx-after-swap', { detail: { target: results } }));
+            }"""
+        )
+        page.wait_for_function(
+            "document.querySelectorAll('#wizard-pv-roof-map.leaflet-container').length === 1"
+        )
+        assert page.locator("#wizard-pv-roof-map .leaflet-control-layers").count() == 1
         assert dash.errors == []
 
     def test_location_map_reopens_at_the_moved_pin(self, dash: DashPage) -> None:

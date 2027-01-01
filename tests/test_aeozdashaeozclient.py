@@ -317,6 +317,19 @@ class TestAeozClientControl:
             "/v1/location/map/tiles/aerial/18/12345/6543"
         )
 
+    def test_roof_data_uses_location_api(self) -> None:
+        candidates = [{"name": "Roof face 1", "azimuth": 180.0, "tilt": 35.0}]
+        aeoz, transport = client_answering(answer(200, candidates))
+
+        assert aeoz.roof_data(48.0, 11.0, "bavaria", force_update=True) == candidates
+        assert transport.request.call_args.args[1].endswith("/v1/location/roof-data")
+        assert transport.request.call_args.kwargs["params"] == {
+            "latitude": 48.0,
+            "longitude": 11.0,
+            "source": "bavaria",
+            "force_update": True,
+        }
+
     def test_picture(self) -> None:
         picture = answer(200, {}, headers={"content-type": "image/PNG; q=1"})
         picture.content = b"png"

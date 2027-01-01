@@ -366,6 +366,9 @@ class LocationStep(WizardStep):
 STEP = LocationStep(
     id="location",
     title=N_("Location"),
+    summary=N_(
+        "Set your home's coordinates so EOS can fetch local forecasts and use the correct time zone."
+    ),
     intro=N_("""
 The EOS needs to know where your home is. The weather forecast and the PV forecast are made for
 this location, and the EOS looks up your **time zone** from it. All times in the predictions and

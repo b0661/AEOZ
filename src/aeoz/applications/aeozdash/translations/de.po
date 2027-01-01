@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2027-01-01 12:53+0000\n"
-"PO-Revision-Date: 2027-01-01 12:53+0000\n"
+"POT-Creation-Date: 2027-01-01 15:16+0000\n"
+"PO-Revision-Date: 2027-01-01 15:16+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
 "Language-Team: de <LL@li.org>\n"
@@ -878,7 +878,7 @@ msgstr "Komponente"
 msgid "Parameter"
 msgstr "Parameter"
 
-#: aeoz/applications/aeozdash/components/runlog.py
+#: aeoz/applications/aeozdash/components/runlog.py aeoz/applications/aeozdash/pages/wizard/page.py
 msgid "Description"
 msgstr "Beschreibung"
 
@@ -2878,6 +2878,10 @@ msgid "Device control"
 msgstr "Gerätesteuerung"
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/control.py
+msgid "Connect EOS directly to local devices when you do not use a home automation system."
+msgstr "Verbinde EOS direkt mit lokalen Geräten, wenn du kein Heimautomatisierungssystem verwendest."
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/control.py
 msgid ""
 "\n"
 "The control adapter connects EOS to local devices directly, without a home automation system in\n"
@@ -2964,6 +2968,10 @@ msgstr ""
 "  `inverter1:bat_soc_factor`.\n"
 "- `adapter.control.grid_import_emr_data_keys`: `meter1:grid_import_kwh`;\n"
 "  `adapter.control.grid_export_emr_data_keys`: `meter1:grid_export_kwh`.\n"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/devices.py
+msgid "Describe the batteries, inverters, vehicles and flexible appliances EOS should plan for."
+msgstr "Beschreibe Batterien, Wechselrichter, Fahrzeuge und flexible Geräte, die EOS berücksichtigen soll."
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/devices.py
 msgid ""
@@ -3097,6 +3105,10 @@ msgid "Finish"
 msgstr "Abschließen"
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/finish.py
+msgid "Review the setup checks, save the configuration if needed, then check forecasts and the plan."
+msgstr "Prüfe den Einrichtungsstatus, speichere bei Bedarf und kontrolliere Vorhersagen und Plan."
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/finish.py
 msgid ""
 "\n"
 "Below is what the steps of this assistant found. Go back to a step to complete it.\n"
@@ -3129,6 +3141,10 @@ msgstr ""
 #: aeoz/applications/aeozdash/pages/wizard/steps/homeassistant.py
 msgid "Home Assistant"
 msgstr "Home Assistant"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/homeassistant.py
+msgid "Connect AEOZ to Home Assistant to exchange measurements and device instructions."
+msgstr "Verbinde AEOZ mit Home Assistant, um Messwerte und Geräteanweisungen auszutauschen."
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/homeassistant.py
 msgid ""
@@ -3453,6 +3469,10 @@ msgid "Horizons and energy management"
 msgstr "Zeiträume und Energiemanagement"
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/horizon.py
+msgid "Choose how far EOS predicts and plans, and how often it manages energy."
+msgstr "Lege fest, wie weit EOS vorausplant und wie oft das Energiemanagement läuft."
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/horizon.py
 msgid ""
 "\n"
 "Two horizons decide how far the EOS looks ahead, and the energy management decides whether and\n"
@@ -3502,6 +3522,10 @@ msgstr ""
 #: aeoz/applications/aeozdash/pages/wizard/steps/load.py
 msgid "Load"
 msgstr "Verbrauch"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/load.py
+msgid "Choose how EOS forecasts your household electricity consumption."
+msgstr "Wähle, wie EOS den Stromverbrauch deines Haushalts prognostiziert."
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/load.py
 msgid ""
@@ -3649,6 +3673,12 @@ msgid "Location"
 msgstr "Standort"
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/location.py
+msgid "Set your home's coordinates so EOS can fetch local forecasts and use the correct time zone."
+msgstr ""
+"Gib die Koordinaten deines Zuhauses an, damit EOS lokale Vorhersagen und die passende Zeitzone "
+"ermitteln kann."
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/location.py
 msgid ""
 "\n"
 "The EOS needs to know where your home is. The weather forecast and the PV forecast are made for\n"
@@ -3687,6 +3717,10 @@ msgstr ""
 #: aeoz/applications/aeozdash/pages/wizard/steps/measurements.py
 msgid "Measurements"
 msgstr "Messwerte"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/measurements.py
+msgid "Provide current battery state of charge and optional energy meter readings."
+msgstr "Stelle den aktuellen Batterieladestand und optional Zählerstände bereit."
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/measurements.py
 msgid ""
@@ -3757,6 +3791,10 @@ msgstr ""
 #: aeoz/applications/aeozdash/pages/wizard/steps/prices.py
 msgid "Prices and fees"
 msgstr "Preise und Entgelte"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/prices.py
+msgid "Set the electricity price, fees and feed-in tariff used to optimize costs."
+msgstr "Lege Strompreis, Gebühren und Einspeisevergütung für die Kostenoptimierung fest."
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/prices.py
 msgid ""
@@ -3989,6 +4027,10 @@ msgid "Look up OpenStreetMap"
 msgstr "OpenStreetMap abfragen"
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Bypass cached results for the next lookup"
+msgstr "Beim nächsten Abruf zwischengespeicherte Ergebnisse umgehen"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "Searching Bavaria LoD2 roof data…"
 msgstr "Suche nach Dachdaten aus Bayern LoD2 …"
 
@@ -4044,12 +4086,20 @@ msgid "Bavaria aerial imagery"
 msgstr "Luftbild Bayern"
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Select map layer"
+msgstr "Kartenebene wählen"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "Roof lookup location"
 msgstr "Standort der Dachsuche"
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "Map showing the candidate roof faces"
 msgstr "Karte mit den vorgeschlagenen Dachflächen"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Aerial imagery: Bayerische Vermessungsverwaltung (CC BY 4.0)."
+msgstr "Luftbild: Bayerische Vermessungsverwaltung (CC BY 4.0)."
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "Select a numbered face on the map or in the 3D preview."
@@ -4068,12 +4118,14 @@ msgid "OpenStreetMap roof previews are schematic when only orientation tags are 
 msgstr "OSM-Dachvorschauen sind schematisch, wenn nur Ausrichtungstags vorliegen."
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
-msgid "Aerial imagery: Bayerische Vermessungsverwaltung (CC BY 4.0)."
-msgstr "Luftbild: Bayerische Vermessungsverwaltung (CC BY 4.0)."
-
-#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "PV system"
 msgstr "PV-Anlage"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Choose a PV forecast source and describe your system's planes, orientation and inverter."
+msgstr ""
+"Wähle die PV-Vorhersagequelle und beschreibe Flächen, Ausrichtung und Wechselrichter deiner "
+"Anlage."
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 #, python-brace-format
@@ -4163,6 +4215,12 @@ msgstr ""
 "jeweils mit der Leistung der betreffenden Seite."
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/start.py
+msgid "Use this assistant to complete the configuration EOS needs for forecasts and optimization."
+msgstr ""
+"Mit diesem Assistenten richtest du die Konfiguration ein, die EOS für Vorhersagen und "
+"Optimierungen benötigt."
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/start.py
 msgid ""
 "\n"
 "This assistant takes you through the settings the EOS needs before it can predict and optimize.\n"
@@ -4211,6 +4269,10 @@ msgstr ""
 #: aeoz/applications/aeozdash/pages/wizard/steps/weather.py
 msgid "Weather"
 msgstr "Wetter"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/weather.py
+msgid "Choose how EOS gets weather forecasts for your location."
+msgstr "Wähle, wie EOS die Wettervorhersage für deinen Standort erhält."
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/weather.py
 msgid ""

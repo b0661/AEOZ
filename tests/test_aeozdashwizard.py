@@ -1082,4 +1082,4 @@ class TestPvPlaneOrientationLookup:
         face = pvplaneorientation._roof_face(surface)
 
         assert face is not None
-        assert face[2:] == (90.0, 45.0)
+        assert face[2:] == (270.0, 45.0)

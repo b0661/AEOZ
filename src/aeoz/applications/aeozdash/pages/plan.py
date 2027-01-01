@@ -1982,6 +1982,8 @@ def InstructionCard(
         summary = plan_mode_label(mode, view.settings)
         summary_detail = f"{instruction.operation_mode_factor}"
 
+    device_label = device_alias(resource_id, view.settings)
+
     return Card(
         Details(
             Summary(
@@ -1992,10 +1994,10 @@ def InstructionCard(
                             P(execution_time),
                         ),
                         DivLAligned(
-                            P(device_alias(resource_id, view.settings), title=resource_id),
+                            P(device_label, title=device_label),
                         ),
                     ),
-                    P(summary, title=mode or None),
+                    P(summary, title=summary or None),
                     P(summary_detail),
                 ),
                 cls="list-none",

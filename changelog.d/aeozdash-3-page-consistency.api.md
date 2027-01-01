@@ -1,1 +1,0 @@
-Plan labels and aliases now stay identifiable when their text is long: clipped labels expose the displayed text on hover, device tooltips match the visible alias, and long identifiers wrap in the alias editor. The empty alias label uses the translation catalog.

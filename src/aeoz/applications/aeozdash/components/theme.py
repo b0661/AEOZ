@@ -439,6 +439,7 @@ AEOZDASH_SCRIPT = Script(
           marker.on('dragend', () => setPoint(marker.getLatLng()));
         } else {
           state.map.setView(initial, zoom);
+          if (hasCoordinates) setPoint(initial);
         }
         setPoint(state.marker.getLatLng());
         if (hasCoordinates) state.map.setView(initial, zoom);

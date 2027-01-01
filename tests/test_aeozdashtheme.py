@@ -198,6 +198,10 @@ class TestHeaders:
         scripts = [element for element in theme.aeozdash_headers() if element.tag == "script"]
         assert head_html.lower().count("</script") == len(scripts)
 
+    def test_reopening_location_map_resets_pin_to_new_result(self):
+        """A different search result must replace both the map center and the pin."""
+        assert "if (hasCoordinates) setPoint(initial);" in str(theme.AEOZDASH_SCRIPT)
+
     def test_init_script_runs_first(self):
         assert theme.aeozdash_headers()[0] is theme.AEOZDASH_INIT_SCRIPT
 

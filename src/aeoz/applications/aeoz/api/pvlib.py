@@ -34,12 +34,34 @@ def get_pvlib_inverters() -> list[str]:
 
 @router.get("/modules/search", response_model=list[PVModuleMatch])
 async def search_pvlib_modules(
-    query: Annotated[str, Query(min_length=1, max_length=200)],
+    query: Annotated[str, Query(max_length=200)] = "",
     limit: Annotated[int, Query(ge=1, le=50)] = 20,
+    technology: str | None = None,
+    min_power_w: Annotated[float | None, Query(ge=0, le=2000)] = None,
+    max_power_w: Annotated[float | None, Query(ge=0, le=2000)] = None,
+    min_width_m: Annotated[float | None, Query(ge=0, le=10)] = None,
+    max_width_m: Annotated[float | None, Query(ge=0, le=10)] = None,
+    min_length_m: Annotated[float | None, Query(ge=0, le=10)] = None,
+    max_length_m: Annotated[float | None, Query(ge=0, le=10)] = None,
+    min_n_s: Annotated[int | None, Query(ge=1, le=500)] = None,
+    max_n_s: Annotated[int | None, Query(ge=1, le=500)] = None,
 ) -> list[PVModuleMatch]:
-    """Search packaged and local module entries by manufacturer and model."""
+    """Search packaged and local modules by name, technology, power, dimensions and cells."""
     try:
-        matches = await asyncio.to_thread(search_pv_modules, query, limit)
+        matches = await asyncio.to_thread(
+            search_pv_modules,
+            query,
+            limit,
+            technology=technology,
+            min_power_w=min_power_w,
+            max_power_w=max_power_w,
+            min_width_m=min_width_m,
+            max_width_m=max_width_m,
+            min_length_m=min_length_m,
+            max_length_m=max_length_m,
+            min_n_s=min_n_s,
+            max_n_s=max_n_s,
+        )
     except ValueError as exc:
         raise EOSProblem(
             status=500,
@@ -90,26 +112,29 @@ async def create_local_pv_module(module: PVModuleInput) -> PVModuleEntry:
     """Validate and save a local PV module entry."""
     store = get_pv_module_store()
     identifier = module.identifier
-    try:
-        store.get(identifier)
-    except KeyError:
-        pass
-    else:
-        raise EOSProblem(
-            status=409,
-            title="Local PV module already exists",
-            detail=f"A local module named '{identifier}' already exists; edit that entry instead.",
-        )
     if identifier in _cec_modules().columns:
         raise EOSProblem(
             status=409,
             title="CEC module already exists",
             detail=f"A packaged CEC module named '{identifier}' is already available.",
         )
-    entry = pv_module_entry(module)
+    entry = await asyncio.to_thread(pv_module_entry, module)
     try:
         await asyncio.to_thread(store.save, entry)
-    except (OSError, ValueError) as exc:
+    except ValueError as exc:
+        if "already exists" in str(exc):
+            raise EOSProblem(
+                status=409,
+                title="Local PV module already exists",
+                detail=f"A local module named '{identifier}' already exists; edit that entry instead.",
+            ) from exc
+        raise EOSProblem(
+            status=500,
+            title="Local PV module save failed",
+            detail=str(exc),
+            cause=exc,
+        ) from exc
+    except OSError as exc:
         raise EOSProblem(
             status=500,
             title="Local PV module save failed",
@@ -124,7 +149,7 @@ async def update_local_pv_module(identifier: str, module: PVModuleInput) -> PVMo
     """Replace a local module entry while keeping its CEC identifier stable."""
     store = get_pv_module_store()
     try:
-        store.get(identifier)
+        await asyncio.to_thread(store.get, identifier)
     except KeyError as exc:
         raise EOSProblem(status=404, title="Local PV module not found", detail=str(exc)) from exc
     if module.identifier != identifier:
@@ -136,9 +161,11 @@ async def update_local_pv_module(identifier: str, module: PVModuleInput) -> PVMo
                 "again to change either value."
             ),
         )
-    entry = pv_module_entry(module)
+    entry = await asyncio.to_thread(pv_module_entry, module)
     try:
-        await asyncio.to_thread(store.save, entry, replace=True)
+        await asyncio.to_thread(store.save, entry, replace=True, require_existing=True)
+    except KeyError as exc:
+        raise EOSProblem(status=404, title="Local PV module not found", detail=str(exc)) from exc
     except (OSError, ValueError) as exc:
         raise EOSProblem(
             status=500,

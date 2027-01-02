@@ -1,6 +1,7 @@
 """PV module input, CEC conversion and lookup."""
 
 import re
+from dataclasses import dataclass
 from difflib import SequenceMatcher
 from typing import Any, Literal
 
@@ -14,6 +15,16 @@ from aeoz.prediction.pvmodulesstore import (
 from aeoz.prediction.pvmodulesstore import get_pv_module_store as _get_pv_module_store
 
 CEC_TECHNOLOGY = Literal["Mono-c-Si", "Multi-c-Si", "Poly-c-Si", "CIS", "CIGS", "CdTe", "Amorphous"]
+_CEC_TECHNOLOGY_CODE = {
+    "Mono-c-Si": "monoSi",
+    "Multi-c-Si": "multiSi",
+    "Poly-c-Si": "polySi",
+    "CIS": "cis",
+    "CIGS": "cigs",
+    "CdTe": "cdte",
+    "Amorphous": "amorphous",
+}
+_CEC_CODE_TECHNOLOGY = {value.casefold(): key for key, value in _CEC_TECHNOLOGY_CODE.items()}
 _CEC_NAME_TRANSLATION = str.maketrans({character: "_" for character in ' -.()[]:+/",'})
 _CEC_IDENTIFIER_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9_]{0,159}")
 _MODULE_POWER_SUFFIX = re.compile(r"(?:[_ -]?\d{3,4}\s?W)$", re.IGNORECASE)
@@ -74,6 +85,12 @@ class PVModuleInput(BaseModel):
     source_description: str = Field(min_length=1, max_length=500)
     source_url: str | None = Field(default=None, max_length=2048)
     datasheet_revision: str | None = Field(default=None, max_length=120)
+
+    @model_validator(mode="after")
+    def validate_cec_identifier(self) -> "PVModuleInput":
+        """Reject values that cannot form a CEC-style identifier at input validation time."""
+        cec_module_identifier(self.manufacturer, self.model)
+        return self
 
     @model_validator(mode="after")
     def validate_physical_values(self) -> "PVModuleInput":
@@ -206,15 +223,7 @@ def fit_cec_parameters(module: PVModuleInput) -> tuple[dict[str, float] | None, 
         or module.n_s is None
     ):
         return None, "Missing values needed to fit the CEC model."
-    celltype = {
-        "Mono-c-Si": "monoSi",
-        "Multi-c-Si": "multiSi",
-        "Poly-c-Si": "polySi",
-        "CIS": "cis",
-        "CIGS": "cigs",
-        "CdTe": "cdte",
-        "Amorphous": "amorphous",
-    }[module.technology]
+    celltype = _CEC_TECHNOLOGY_CODE[module.technology]
     try:
         from pvlib.ivtools.sdm import fit_cec_sam
 
@@ -294,12 +303,72 @@ def get_pv_module_store() -> PVModuleStore:
     return _get_pv_module_store()
 
 
-def search_pv_modules(query: str, limit: int = 20) -> list[dict[str, Any]]:
+@dataclass(frozen=True)
+class _PVModuleSearchRecord:
+    """CEC values used to filter one module search result."""
+
+    identifier: str
+    rated_power_w: float | None
+    pvlib_ready: bool
+    source: str
+    manufacturer: str | None
+    technology: str | None
+    width_m: float | None
+    length_m: float | None
+    n_s: int | None
+
+
+def _search_number(series: pd.Series, field: str) -> float | None:
+    """Return a finite numeric CEC field or None when it is unavailable."""
+    value = series.get(field)
+    if value is None or pd.isna(value):
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if np.isfinite(number) else None
+
+
+def _in_search_range(value: float | None, minimum: float | None, maximum: float | None) -> bool:
+    """Whether an available value satisfies the requested inclusive range."""
+    if minimum is None and maximum is None:
+        return True
+    return (
+        value is not None
+        and (minimum is None or value >= minimum)
+        and (maximum is None or value <= maximum)
+    )
+
+
+def search_pv_modules(
+    query: str = "",
+    limit: int = 20,
+    *,
+    technology: str | None = None,
+    min_power_w: float | None = None,
+    max_power_w: float | None = None,
+    min_width_m: float | None = None,
+    max_width_m: float | None = None,
+    min_length_m: float | None = None,
+    max_length_m: float | None = None,
+    min_n_s: int | None = None,
+    max_n_s: int | None = None,
+) -> list[dict[str, Any]]:
     """Search packaged and local CEC modules by normalized name and power-class variants.
 
     Args:
-        query: User-entered manufacturer or model text.
+        query: Optional manufacturer or model text.
         limit: Maximum number of matches.
+        technology: Optional CEC technology name.
+        min_power_w: Inclusive lower bound for rated power in watts.
+        max_power_w: Inclusive upper bound for rated power in watts.
+        min_width_m: Inclusive lower bound for module width in meters.
+        max_width_m: Inclusive upper bound for module width in meters.
+        min_length_m: Inclusive lower bound for module length in meters.
+        max_length_m: Inclusive upper bound for module length in meters.
+        min_n_s: Inclusive lower bound for cells in series.
+        max_n_s: Inclusive upper bound for cells in series.
 
     Returns:
         Matches sorted by search relevance, each with its rating and pvlib eligibility.
@@ -307,51 +376,100 @@ def search_pv_modules(query: str, limit: int = 20) -> list[dict[str, Any]]:
     from aeoz.prediction.pvforecastpvlib import _cec_modules
 
     normalized_query = re.sub(r"[^a-z0-9]+", "", query.casefold())
-    if not normalized_query:
+    has_filters = any(
+        value is not None
+        for value in (
+            technology,
+            min_power_w,
+            max_power_w,
+            min_width_m,
+            max_width_m,
+            min_length_m,
+            max_length_m,
+            min_n_s,
+            max_n_s,
+        )
+    )
+    if not normalized_query and not has_filters:
         return []
     query_without_power = _MODULE_POWER_SUFFIX.sub("", query.casefold()).replace(" ", "")
-    records: dict[str, tuple[float | None, bool, str, str | None]] = {}
+    records: dict[str, _PVModuleSearchRecord] = {}
     for identifier, series in _cec_modules().items():
-        value = series.get("STC")
-        if pd.isna(value):
-            value = None
         manufacturer = series.get("Manufacturer")
-        records[str(identifier)] = (
-            None if value is None else float(value),
-            True,
-            "packaged",
-            None if pd.isna(manufacturer) else str(manufacturer),
+        technology_value = series.get("Technology")
+        if technology_value is not None and not pd.isna(technology_value):
+            technology_value = _CEC_CODE_TECHNOLOGY.get(
+                str(technology_value).casefold(), str(technology_value)
+            )
+        n_s = _search_number(series, "N_s")
+        records[str(identifier)] = _PVModuleSearchRecord(
+            identifier=str(identifier),
+            rated_power_w=_search_number(series, "STC"),
+            pvlib_ready=True,
+            source="packaged",
+            manufacturer=None
+            if manufacturer is None or pd.isna(manufacturer)
+            else str(manufacturer),
+            technology=None if technology_value is None else str(technology_value),
+            width_m=_search_number(series, "Width"),
+            length_m=_search_number(series, "Length"),
+            n_s=None if n_s is None else int(n_s),
         )
     for entry in get_pv_module_store().entries():
-        records[entry.identifier] = (
-            entry.rated_power_w,
-            entry.pvlib_ready,
-            "local",
-            entry.manufacturer,
+        records.setdefault(
+            entry.identifier,
+            _PVModuleSearchRecord(
+                identifier=entry.identifier,
+                rated_power_w=entry.rated_power_w,
+                pvlib_ready=entry.pvlib_ready,
+                source="local",
+                manufacturer=entry.manufacturer,
+                technology=entry.technology,
+                width_m=entry.width_m,
+                length_m=entry.length_m,
+                n_s=entry.n_s,
+            ),
         )
     matches: list[tuple[float, dict[str, Any]]] = []
-    for identifier, (rated_power, pvlib_ready, source, manufacturer) in records.items():
-        candidate = re.sub(r"[^a-z0-9]+", "", identifier.casefold())
-        candidate_without_power = _MODULE_POWER_SUFFIX.sub("", identifier.casefold()).replace(
-            "_", ""
-        )
-        score = max(
-            SequenceMatcher(None, normalized_query, candidate).ratio(),
-            SequenceMatcher(None, query_without_power, candidate_without_power).ratio(),
-        )
-        if normalized_query in candidate:
-            score = max(score, 0.8)
-        if score < 0.25:
+    for record in records.values():
+        if technology is not None and record.technology != technology:
             continue
+        if not _in_search_range(record.rated_power_w, min_power_w, max_power_w):
+            continue
+        if not _in_search_range(record.width_m, min_width_m, max_width_m):
+            continue
+        if not _in_search_range(record.length_m, min_length_m, max_length_m):
+            continue
+        if not _in_search_range(
+            None if record.n_s is None else float(record.n_s),
+            None if min_n_s is None else float(min_n_s),
+            None if max_n_s is None else float(max_n_s),
+        ):
+            continue
+        candidate = re.sub(r"[^a-z0-9]+", "", record.identifier.casefold())
+        candidate_without_power = _MODULE_POWER_SUFFIX.sub(
+            "", record.identifier.casefold()
+        ).replace("_", "")
+        if normalized_query:
+            score = max(
+                SequenceMatcher(None, normalized_query, candidate).ratio(),
+                SequenceMatcher(None, query_without_power, candidate_without_power).ratio(),
+            )
+            if normalized_query in candidate:
+                score = max(score, 0.8)
+            if score < 0.25:
+                continue
+        else:
+            score = 0.0
         matches.append(
             (
                 score,
                 {
-                    "identifier": identifier,
-                    "manufacturer": manufacturer,
-                    "rated_power_w": rated_power,
-                    "pvlib_ready": pvlib_ready,
-                    "source": source,
+                    "identifier": record.identifier,
+                    "manufacturer": record.manufacturer,
+                    "rated_power_w": record.rated_power_w,
+                    "pvlib_ready": record.pvlib_ready,
+                    "source": record.source,
                 },
             )
         )

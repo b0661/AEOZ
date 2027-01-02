@@ -293,6 +293,29 @@ class TestAeozClientPredictions:
         assert aeoz.pvlib_cec_names("modules") == ("Module A", "Module B")
         assert transport.request.call_count == 1
 
+    def test_module_search_sends_only_selected_filter_parameters(self) -> None:
+        aeoz, transport = client_answering(answer(200, []))
+
+        assert (
+            aeoz.pvlib_module_search(
+                "Example",
+                technology="Mono-c-Si",
+                min_power_w=400.0,
+                min_width_m=1.0,
+                min_n_s=144,
+            )
+            == []
+        )
+
+        assert transport.request.call_args.kwargs["params"] == {
+            "query": "Example",
+            "limit": 20,
+            "technology": "Mono-c-Si",
+            "min_power_w": 400.0,
+            "min_width_m": 1.0,
+            "min_n_s": 144,
+        }
+
     def test_saving_local_module_invalidates_cached_module_names(self) -> None:
         module = {"cec_identifier": "Example_Solar_ES_430W"}
         aeoz, transport = client_answering(
@@ -308,6 +331,19 @@ class TestAeozClientPredictions:
             "POST",
             "http://localhost:8603/v1/prediction/pvforecast/pvlib/modules/local",
         )
+
+    def test_failed_module_mutation_invalidates_cached_module_names(self) -> None:
+        aeoz, _ = client_answering(
+            answer(200, {"Module A": {}}),
+            requests.exceptions.Timeout("response lost"),
+            answer(200, {"Module A": {}, "Module B": {}}),
+        )
+        assert aeoz.pvlib_cec_names("modules") == ("Module A",)
+
+        with pytest.raises(AeozClientError):
+            aeoz.save_local_pv_module({"manufacturer": "Example"})
+
+        assert aeoz.pvlib_cec_names("modules") == ("Module A", "Module B")
 
     def test_unknown_cec_database(self) -> None:
         with pytest.raises(ValueError):

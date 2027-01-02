@@ -7,7 +7,10 @@ its modules and the peak power of one module, if the PV forecast provider needs 
 import json
 import math
 from dataclasses import dataclass
+from functools import lru_cache
 from typing import Any, Callable, Optional
+
+import requests
 
 from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
 from aeoz.applications.aeozdash.components.action import (
@@ -19,7 +22,6 @@ from aeoz.applications.aeozdash.components.configcard.change import change_entry
 from aeoz.applications.aeozdash.components.html import (
     FT,
     H3,
-    H4,
     A,
     Button,
     ButtonLink,
@@ -65,6 +67,9 @@ from aeoz.prediction.pvforecast import PVForecastPlaneSetting
 from aeoz.utils.location import is_bavaria_aerial_covered
 
 ROOF_PREVIEW_COLORS = ("#d946ef", "#0ea5e9", "#f59e0b", "#22c55e", "#ef4444", "#8b5cf6")
+PV_MODULE_SEARCH_LIMIT = 20
+NOAA_DECLINATION_URL = "https://www.ngdc.noaa.gov/geomag-web/calculators/calculateDeclination"
+NOAA_DECLINATION_KEY = "zNEw7"
 
 
 def peakpower_from_modules(modules: Any, module_power: Any) -> float:
@@ -300,12 +305,36 @@ def PeakpowerHelper(config_details: dict[str, dict], status: Any = None) -> Card
 
 
 def PVModuleSearchResults(aeoz: AeozClient, data: dict[str, Any]) -> FT:
-    """Render fuzzy CEC search matches and their plane actions."""
+    """Render a bounded, selectable list of fuzzy CEC search matches."""
     try:
         shown = json.loads(str(data.get("shown", "[]")))
         if not isinstance(shown, list):
             raise ValueError
-        matches = aeoz.pvlib_module_search(str(data.get("module_query", "")))
+        query = str(data.get("module_query", "")).strip()
+        filters: dict[str, Any] = {}
+        for field in (
+            "min_power_w",
+            "max_power_w",
+            "min_width_m",
+            "max_width_m",
+            "min_length_m",
+            "max_length_m",
+        ):
+            value = data.get(field)
+            if value not in (None, ""):
+                filters[field] = float(str(value).replace(",", "."))
+        for field in ("min_n_s", "max_n_s"):
+            value = data.get(field)
+            if value not in (None, ""):
+                filters[field] = int(str(value))
+        technology = str(data.get("technology", "")).strip()
+        if technology:
+            filters["technology"] = technology
+        if not query and not filters:
+            return Error(tr("Enter a manufacturer or choose at least one module filter."))
+        matches = aeoz.pvlib_module_search(query, limit=PV_MODULE_SEARCH_LIMIT, **filters)[
+            :PV_MODULE_SEARCH_LIMIT
+        ]
     except (ValueError, TypeError, json.JSONDecodeError):
         return Error(tr("Enter a manufacturer or model to search the local CEC module database."))
     except AeozClientError as e:
@@ -314,80 +343,77 @@ def PVModuleSearchResults(aeoz: AeozClient, data: dict[str, Any]) -> FT:
         return P(tr("No matching module was found. Add its datasheet values below."))
     plane_options = [
         Option(
-            f"{index + 1}: {plane.get('name') or tr('plane')}",
+            f"{PV_PLANES}.{index} · {plane.get('name') or tr('Plane {number}', number=index + 1)}",
             value=str(index),
             selected=index == 0,
         )
         for index, plane in enumerate(shown)
         if isinstance(plane, dict)
     ]
-    cards: list[FT] = []
-    for module in matches:
-        identifier = str(module["identifier"])
-        rated_power = module.get("rated_power_w")
-        status_text = tr("ready for PVLib") if module.get("pvlib_ready") else tr("peak power only")
-        actions: list[FT] = []
-        if module.get("pvlib_ready"):
-            actions.append(
-                Form(
-                    HiddenInput(value=identifier, name="module"),
-                    HiddenInput(value=json.dumps(shown), name="shown"),
-                    Select(*plane_options, name="plane", cls="w-auto"),
-                    Button(
-                        tr("Use with PVLib"),
-                        type="submit",
-                        cls=ButtonT.secondary,
-                        **action_attrs(WIZARD_PATH, "select_pv_module"),
-                    ),
-                    cls="flex flex-wrap gap-2",
-                )
-            )
-        if rated_power is not None:
-            actions.append(
-                Form(
-                    HiddenInput(value=identifier, name="module"),
-                    HiddenInput(value=json.dumps(shown), name="shown"),
-                    Select(*plane_options, name="plane", cls="w-auto"),
-                    Input(
-                        type="number",
-                        name="modules",
-                        min="1",
-                        step="1",
-                        placeholder=tr("Total modules"),
-                        required=True,
-                        cls="w-36",
-                    ),
-                    Button(
-                        tr("Set peakpower"),
-                        type="submit",
-                        cls=ButtonT.primary,
-                        **action_attrs(WIZARD_PATH, "peakpower_from_module"),
-                    ),
-                    cls="flex flex-wrap gap-2",
-                )
-            )
-        cards.append(
-            Card(
-                H4(identifier),
-                P(
-                    tr(
-                        "{power} W · {source} · {status}",
-                        power=(
-                            f"{float(rated_power):.0f}"
-                            if rated_power is not None
-                            else tr("unknown power")
-                        ),
-                        source=tr("local extension")
-                        if module["source"] == "local"
-                        else tr("CEC database"),
-                        status=status_text,
-                    )
+    ready_options = [
+        Option(
+            f"{module['identifier']} · {tr('ready for PVLib')}",
+            value=str(module["identifier"]),
+            selected=index == 0,
+        )
+        for index, module in enumerate(item for item in matches if item.get("pvlib_ready"))
+    ]
+    rated_options = [
+        Option(
+            f"{module['identifier']} · {float(module['rated_power_w']):.0f} W",
+            value=str(module["identifier"]),
+            selected=index == 0,
+        )
+        for index, module in enumerate(
+            item for item in matches if item.get("rated_power_w") is not None
+        )
+    ]
+    actions: list[FT] = []
+    if ready_options:
+        actions.append(
+            Form(
+                HiddenInput(value=json.dumps(shown), name="shown"),
+                Select(*ready_options, name="module", aria_label=tr("Module"), cls="w-full"),
+                Select(*plane_options, name="plane", aria_label=tr("PV plane"), cls="w-full"),
+                Button(
+                    tr("Use with PVLib"),
+                    type="submit",
+                    cls=ButtonT.secondary,
+                    **action_attrs(WIZARD_PATH, "select_pv_module"),
                 ),
-                *actions,
-                cls="space-y-2",
+                cls="flex flex-wrap gap-2",
             )
         )
-    return Div(*cards, cls="space-y-2")
+    if rated_options:
+        actions.append(
+            Form(
+                HiddenInput(value=json.dumps(shown), name="shown"),
+                Select(*rated_options, name="module", aria_label=tr("Module"), cls="w-full"),
+                Select(*plane_options, name="plane", aria_label=tr("PV plane"), cls="w-full"),
+                Input(
+                    type="number",
+                    name="modules",
+                    min="1",
+                    step="1",
+                    placeholder=tr("Total modules"),
+                    required=True,
+                    cls="w-36",
+                ),
+                Button(
+                    tr("Set peakpower"),
+                    type="submit",
+                    cls=ButtonT.primary,
+                    **action_attrs(WIZARD_PATH, "peakpower_from_module"),
+                ),
+                cls="flex flex-wrap gap-2",
+            )
+        )
+    return Div(*actions, cls="space-y-2")
+
+
+def clear_pv_module_search() -> FT:
+    """Clear the current CEC module search results."""
+    return Div()
 
 
 def PVModuleHelper(
@@ -506,12 +532,141 @@ def PVModuleHelper(
                 name="module_query",
                 value=str(data.get("module_query", "")),
                 placeholder=tr("Manufacturer or module model"),
-                required=True,
                 cls="w-full max-w-xl",
+            ),
+            Details(
+                Summary(tr("More module filters")),
+                Div(
+                    FormLabel(tr("Cell type")),
+                    Select(
+                        Option(
+                            tr("All cell types"),
+                            value="",
+                            selected=not data.get("technology"),
+                        ),
+                        *[
+                            Option(value, value=value, selected=data.get("technology") == value)
+                            for value in (
+                                "Mono-c-Si",
+                                "Multi-c-Si",
+                                "Poly-c-Si",
+                                "CIS",
+                                "CIGS",
+                                "CdTe",
+                                "Amorphous",
+                            )
+                        ],
+                        name="technology",
+                        cls="w-full",
+                    ),
+                    FormLabel(tr("Power range (W)")),
+                    Div(
+                        Input(
+                            type="number",
+                            name="min_power_w",
+                            min="0",
+                            max="2000",
+                            step="any",
+                            value=str(data.get("min_power_w", "")),
+                            placeholder=tr("Minimum"),
+                        ),
+                        Input(
+                            type="number",
+                            name="max_power_w",
+                            min="0",
+                            max="2000",
+                            step="any",
+                            value=str(data.get("max_power_w", "")),
+                            placeholder=tr("Maximum"),
+                        ),
+                        cls="flex gap-2",
+                    ),
+                    FormLabel(tr("Module width (m)")),
+                    Div(
+                        Input(
+                            type="number",
+                            name="min_width_m",
+                            min="0",
+                            max="10",
+                            step="any",
+                            value=str(data.get("min_width_m", "")),
+                            placeholder=tr("Minimum"),
+                        ),
+                        Input(
+                            type="number",
+                            name="max_width_m",
+                            min="0",
+                            max="10",
+                            step="any",
+                            value=str(data.get("max_width_m", "")),
+                            placeholder=tr("Maximum"),
+                        ),
+                        cls="flex gap-2",
+                    ),
+                    FormLabel(tr("Module length (m)")),
+                    Div(
+                        Input(
+                            type="number",
+                            name="min_length_m",
+                            min="0",
+                            max="10",
+                            step="any",
+                            value=str(data.get("min_length_m", "")),
+                            placeholder=tr("Minimum"),
+                        ),
+                        Input(
+                            type="number",
+                            name="max_length_m",
+                            min="0",
+                            max="10",
+                            step="any",
+                            value=str(data.get("max_length_m", "")),
+                            placeholder=tr("Maximum"),
+                        ),
+                        cls="flex gap-2",
+                    ),
+                    FormLabel(tr("Cells in series (CEC)")),
+                    Div(
+                        Input(
+                            type="number",
+                            name="min_n_s",
+                            min="1",
+                            max="500",
+                            step="1",
+                            value=str(data.get("min_n_s", "")),
+                            placeholder=tr("Minimum"),
+                        ),
+                        Input(
+                            type="number",
+                            name="max_n_s",
+                            min="1",
+                            max="500",
+                            step="1",
+                            value=str(data.get("max_n_s", "")),
+                            placeholder=tr("Maximum"),
+                        ),
+                        cls="flex gap-2",
+                    ),
+                    P(
+                        tr(
+                            "CEC series-cell count can differ from a module's physical cell count, "
+                            "especially for half-cell modules."
+                        ),
+                        cls="text-sm text-muted-foreground",
+                    ),
+                    cls="grid gap-2 max-w-xl",
+                ),
+                cls="w-full",
             ),
             Button(tr("Search modules"), type="submit", cls=ButtonT.primary),
             cls="flex flex-wrap gap-2",
             **action_attrs(WIZARD_PATH, "search_pv_modules", target="#wizard-pvmodule-results"),
+        ),
+        Form(
+            Button(tr("Clear search"), type="submit", cls=ButtonT.secondary),
+            **action_attrs(
+                WIZARD_PATH, "clear_pv_module_search", target="#wizard-pvmodule-results"
+            ),
         ),
         Div(id="wizard-pvmodule-results", aria_live="polite"),
         status,
@@ -566,6 +721,54 @@ def apply_plane_orientation(aeoz: AeozClient, data: dict[str, Any], view: Visito
     return Success(tr("Applied orientation and tilt to the PV plane."))
 
 
+@lru_cache(maxsize=256)
+def _noaa_magnetic_declination(latitude: float, longitude: float) -> float:
+    """Return the NOAA WMM magnetic declination for a site coordinate pair."""
+    params: dict[str, str | float] = {
+        "lat1": latitude,
+        "lon1": longitude,
+        "key": NOAA_DECLINATION_KEY,
+        "resultFormat": "json",
+    }
+    response = requests.get(NOAA_DECLINATION_URL, params=params, timeout=10)
+    response.raise_for_status()
+    payload = response.json()
+    results = payload.get("result") if isinstance(payload, dict) else None
+    if not isinstance(results, list) or not results or not isinstance(results[0], dict):
+        raise ValueError("NOAA returned no declination value.")
+    declination = float(results[0]["declination"])
+    if not math.isfinite(declination) or not -180 <= declination <= 180:
+        raise ValueError("NOAA returned an invalid declination value.")
+    return declination
+
+
+def lookup_magnetic_declination(data: dict[str, Any]) -> FT:
+    """Populate the orientation correction from NOAA while keeping the field editable."""
+    try:
+        latitude = float(str(data.get("latitude", "")))
+        longitude = float(str(data.get("longitude", "")))
+        if not -90 <= latitude <= 90 or not -180 <= longitude <= 180:
+            raise ValueError
+    except (ValueError, TypeError):
+        return Error(tr("Set valid site coordinates to calculate magnetic declination."))
+    try:
+        declination = _noaa_magnetic_declination(latitude, longitude)
+    except (KeyError, TypeError, ValueError, requests.RequestException) as e:
+        return Error(tr("NOAA magnetic declination is unavailable: {error}", error=e))
+    return Div(
+        Input(
+            type="number",
+            name="declination",
+            id="wizard-pv-declination",
+            step="0.1",
+            value=f"{declination:.1f}",
+            data_pv_orientation_declination=True,
+            hx_swap_oob="outerHTML",
+        ),
+        tr("NOAA declination loaded. You can edit the value."),
+    )
+
+
 def PlaneOrientationHelper(
     config_details: dict[str, dict[str, Any]], data: dict[str, Any], status: Any = None
 ) -> Card:
@@ -596,6 +799,19 @@ def PlaneOrientationHelper(
         for index, plane in enumerate(planes)
         if isinstance(plane, dict)
     ]
+    declination_auto_lookup: Optional[FT] = None
+    if latitude is not None and longitude is not None and "declination" not in data:
+        declination_auto_lookup = Span(
+            cls="hidden",
+            hx_trigger="load",
+            **action_attrs(
+                WIZARD_PATH,
+                "lookup_magnetic_declination",
+                target="#wizard-pv-declination-status",
+                latitude=latitude,
+                longitude=longitude,
+            ),
+        )
     return Card(
         P(
             tr(
@@ -627,9 +843,18 @@ def PlaneOrientationHelper(
                         name="declination",
                         id="wizard-pv-declination",
                         step="0.1",
-                        value="0",
+                        value=str(data.get("declination", "0")),
                         data_pv_orientation_declination=True,
                     ),
+                    P(
+                        tr(
+                            "Site coordinates are sent to NOAA to calculate this correction. "
+                            "You can overwrite the result manually."
+                        ),
+                        cls="text-xs text-muted-foreground",
+                    ),
+                    Span(id="wizard-pv-declination-status", aria_live="polite"),
+                    declination_auto_lookup,
                     Details(
                         Summary(tr("About magnetic declination"), cls="cursor-pointer text-xs"),
                         P(
@@ -1035,7 +1260,9 @@ class PvStep(WizardStep):
                 "OpenStreetMap",
                 force_update=data.get("force_update") is True,
             ),
+            "lookup_magnetic_declination": lookup_magnetic_declination,
             "search_pv_modules": lambda data: PVModuleSearchResults(context.aeoz, data),
+            "clear_pv_module_search": lambda _: clear_pv_module_search(),
         }
 
     def after_config_card(

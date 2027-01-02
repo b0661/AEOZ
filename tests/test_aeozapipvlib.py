@@ -38,6 +38,9 @@ def module_document() -> dict[str, object]:
         "model": "ES-430W",
         "technology": "Mono-c-Si",
         "stc_w": 430,
+        "n_s": 144,
+        "length_m": 1.72,
+        "width_m": 1.04,
         "source_description": "Manufacturer datasheet",
     }
 
@@ -62,6 +65,21 @@ class TestLocalPVModuleAPI:
             ]
             == "Example_Solar_ES_430W"
         )
+        filtered = client.get(
+            f"{base}/search",
+            params={
+                "technology": "Mono-c-Si",
+                "min_power_w": 400,
+                "max_power_w": 450,
+                "min_width_m": 1.0,
+                "max_width_m": 1.1,
+                "min_length_m": 1.7,
+                "max_length_m": 1.8,
+                "min_n_s": 140,
+                "max_n_s": 150,
+            },
+        )
+        assert [match["identifier"] for match in filtered.json()] == ["Example_Solar_ES_430W"]
 
         updated = client.put(
             f"{base}/local/Example_Solar_ES_430W",
@@ -86,7 +104,17 @@ class TestLocalPVModuleAPI:
         )
         assert changed.status_code == 422
 
-    def test_existing_module_name_list_contract_is_preserved(self, client):
+    def test_existing_module_name_list_contract_is_preserved(self, client, monkeypatch):
+        monkeypatch.setattr(
+            pvlib,
+            "_cec_modules",
+            lambda: pd.DataFrame(columns=["Packaged Module"]),
+        )
+        monkeypatch.setattr(
+            pvlib,
+            "_cec_inverters",
+            lambda: pd.DataFrame(columns=["Packaged Inverter"]),
+        )
         base = "/v1/prediction/pvforecast/pvlib"
-        assert client.get(f"{base}/modules").json() == []
-        assert client.get(f"{base}/inverters").json() == []
+        assert client.get(f"{base}/modules").json() == ["Packaged Module"]
+        assert client.get(f"{base}/inverters").json() == ["Packaged Inverter"]

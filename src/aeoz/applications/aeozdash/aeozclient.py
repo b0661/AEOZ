@@ -623,21 +623,62 @@ class AeozClient:
                 logger.info(f"Fetched CEC {kind}")
             return self._cec_names[kind]
 
-    def pvlib_module_search(self, query: str, limit: int = 20) -> list[dict[str, Any]]:
-        """Search packaged and local CEC module entries.
+    def pvlib_module_search(
+        self,
+        query: str = "",
+        limit: int = 20,
+        *,
+        technology: str | None = None,
+        min_power_w: float | None = None,
+        max_power_w: float | None = None,
+        min_width_m: float | None = None,
+        max_width_m: float | None = None,
+        min_length_m: float | None = None,
+        max_length_m: float | None = None,
+        min_n_s: int | None = None,
+        max_n_s: int | None = None,
+    ) -> list[dict[str, Any]]:
+        """Search packaged and local CEC module entries by name and module values.
 
         Args:
-            query: Manufacturer or model text to search.
+            query: Optional manufacturer or model text to search.
             limit: Maximum number of matches.
+            technology: Optional CEC technology name.
+            min_power_w: Inclusive rated-power lower bound in watts.
+            max_power_w: Inclusive rated-power upper bound in watts.
+            min_width_m: Inclusive module-width lower bound in meters.
+            max_width_m: Inclusive module-width upper bound in meters.
+            min_length_m: Inclusive module-length lower bound in meters.
+            max_length_m: Inclusive module-length upper bound in meters.
+            min_n_s: Inclusive lower bound for cells in series.
+            max_n_s: Inclusive upper bound for cells in series.
         """
+        params: dict[str, Any] = {"query": query, "limit": limit}
+        filters = {
+            "technology": technology,
+            "min_power_w": min_power_w,
+            "max_power_w": max_power_w,
+            "min_width_m": min_width_m,
+            "max_width_m": max_width_m,
+            "min_length_m": min_length_m,
+            "max_length_m": max_length_m,
+            "min_n_s": min_n_s,
+            "max_n_s": max_n_s,
+        }
+        params.update({name: value for name, value in filters.items() if value is not None})
         return self._get(
             "/v1/prediction/pvforecast/pvlib/modules/search",
-            params={"query": query, "limit": limit},
+            params=params,
         )
 
     def pvlib_module(self, identifier: str) -> dict[str, Any]:
         """Rated power and pvlib eligibility of one packaged or local CEC module."""
         return self._get(f"/v1/prediction/pvforecast/pvlib/modules/{quote(identifier, safe='')}")
+
+    def _invalidate_cec_module_names(self) -> None:
+        """Drop the cached module list after or before a local module mutation."""
+        with self._cec_lock:
+            self._cec_names.pop("modules", None)
 
     def local_pv_modules(self) -> list[dict[str, Any]]:
         """Return module entries saved in this AEOZ application's local extension."""
@@ -645,37 +686,40 @@ class AeozClient:
 
     def save_local_pv_module(self, document: dict[str, Any]) -> dict[str, Any]:
         """Add a module entry to this AEOZ application's local extension."""
-        result = self._json(
-            self._send("POST", "/v1/prediction/pvforecast/pvlib/modules/local", json=document)
-        )
-        with self._cec_lock:
-            self._cec_names.pop("modules", None)
-        return result
+        self._invalidate_cec_module_names()
+        try:
+            return self._json(
+                self._send("POST", "/v1/prediction/pvforecast/pvlib/modules/local", json=document)
+            )
+        finally:
+            self._invalidate_cec_module_names()
 
     def update_local_pv_module(self, identifier: str, document: dict[str, Any]) -> dict[str, Any]:
         """Update a module entry in this AEOZ application's local extension."""
-        result = self._json(
-            self._send(
-                "PUT",
-                f"/v1/prediction/pvforecast/pvlib/modules/local/{quote(identifier, safe='')}",
-                json=document,
+        self._invalidate_cec_module_names()
+        try:
+            return self._json(
+                self._send(
+                    "PUT",
+                    f"/v1/prediction/pvforecast/pvlib/modules/local/{quote(identifier, safe='')}",
+                    json=document,
+                )
             )
-        )
-        with self._cec_lock:
-            self._cec_names.pop("modules", None)
-        return result
+        finally:
+            self._invalidate_cec_module_names()
 
     def delete_local_pv_module(self, identifier: str) -> dict[str, Any]:
         """Delete a module entry from this AEOZ application's local extension."""
-        result = self._json(
-            self._send(
-                "DELETE",
-                f"/v1/prediction/pvforecast/pvlib/modules/local/{quote(identifier, safe='')}",
+        self._invalidate_cec_module_names()
+        try:
+            return self._json(
+                self._send(
+                    "DELETE",
+                    f"/v1/prediction/pvforecast/pvlib/modules/local/{quote(identifier, safe='')}",
+                )
             )
-        )
-        with self._cec_lock:
-            self._cec_names.pop("modules", None)
-        return result
+        finally:
+            self._invalidate_cec_module_names()
 
     # ------------------------------------------------------------------
     # Device control

@@ -2967,16 +2967,34 @@ Search Pvlib Modules
 <!-- pyml disable line-length -->
 ```python
 """
-Search packaged and local module entries by manufacturer and model.
+Search packaged and local modules by name, technology, power, dimensions and cells.
 """
 ```
 <!-- pyml enable line-length -->
 
 **Parameters**:
 
-- `query` (query, required): No description provided.
+- `query` (query, optional): No description provided.
 
 - `limit` (query, optional): No description provided.
+
+- `technology` (query, optional): No description provided.
+
+- `min_power_w` (query, optional): No description provided.
+
+- `max_power_w` (query, optional): No description provided.
+
+- `min_width_m` (query, optional): No description provided.
+
+- `max_width_m` (query, optional): No description provided.
+
+- `min_length_m` (query, optional): No description provided.
+
+- `max_length_m` (query, optional): No description provided.
+
+- `min_n_s` (query, optional): No description provided.
+
+- `max_n_s` (query, optional): No description provided.
 
 **Responses**:
 

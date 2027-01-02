@@ -259,7 +259,13 @@ def _cec_modules() -> pd.DataFrame:
     """Provide packaged and server-local CEC modules that are ready for PVLib."""
     with _cec_lock:
         database = _load_cec_database(_cec_modules_path())
-        local_modules = [entry for entry in get_pv_module_store().entries() if entry.pvlib_ready]
+        try:
+            local_modules = [
+                entry for entry in get_pv_module_store().entries() if entry.pvlib_ready
+            ]
+        except (OSError, ValueError) as exc:
+            logger.warning(f"Local PV module extension could not be loaded: {exc}")
+            return database
         if not local_modules:
             return database
         merged = database.copy()

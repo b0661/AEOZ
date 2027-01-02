@@ -423,6 +423,8 @@ class TestWritersDuringBackup:
         measurement = get_measurement()
         await measurement.load()
         await get_database().open()
+        # The measurement provider is a singleton shared by tests; start with no old records.
+        await measurement.delete_by_datetime()
         await get_database().pause_writes()
         config_eos.database.provider = "SQLite" if backend == "LMDB" else "LMDB"
         start = to_datetime("2026-08-01T11:00:00Z")

@@ -8,7 +8,10 @@ import numpy as np
 import pandas as pd
 
 from aeoz.core.pydantic import BaseModel, ConfigDict, Field, model_validator
-from aeoz.prediction.pvmodulesstore import get_pv_module_store
+from aeoz.prediction.pvmodulesstore import (
+    PVModuleStore,
+)
+from aeoz.prediction.pvmodulesstore import get_pv_module_store as _get_pv_module_store
 
 CEC_TECHNOLOGY = Literal["Mono-c-Si", "Multi-c-Si", "Poly-c-Si", "CIS", "CIGS", "CdTe", "Amorphous"]
 _CEC_NAME_TRANSLATION = str.maketrans({character: "_" for character in ' -.()[]:+/",'})
@@ -280,6 +283,15 @@ def pv_module_series(module: PVModuleEntry, columns: pd.Index) -> pd.Series:
         if key in row.index and value is not None:
             row[key] = value
     return row
+
+
+def get_pv_module_store() -> PVModuleStore:
+    """Return the configured local module store.
+
+    This compatibility export keeps existing imports working; new storage code belongs in
+    ``aeoz.prediction.pvmodulesstore``.
+    """
+    return _get_pv_module_store()
 
 
 def search_pv_modules(query: str, limit: int = 20) -> list[dict[str, Any]]:

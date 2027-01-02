@@ -1,0 +1,1 @@
+When another process holds a SQLite lock, saving predictions now waits for one lock timeout instead of repeating it for each provider. Unsaved changes remain queued for the next save ([Akkudoktor-EOS/EOS#2049](https://github.com/Akkudoktor-EOS/EOS/pull/2049)).

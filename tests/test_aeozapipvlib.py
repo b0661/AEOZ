@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 from aeoz.applications.aeoz.api import pvlib
 from aeoz.applications.aeoz.api.error import register_problem_handlers
 from aeoz.prediction import pvforecastpvlib, pvmodule
-from aeoz.prediction.pvmodule import PVModuleStore
+from aeoz.prediction.pvmodulesstore import PVModuleStore
 
 
 @pytest.fixture

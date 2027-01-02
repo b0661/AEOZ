@@ -9,12 +9,12 @@ import pytest
 
 from aeoz.prediction.pvmodule import (
     PVModuleInput,
-    PVModuleStore,
     cec_module_identifier,
     fit_cec_parameters,
     pv_module_entry,
     pv_module_series,
 )
+from aeoz.prediction.pvmodulesstore import PVModuleStore
 
 
 def module_input(**overrides: object) -> PVModuleInput:

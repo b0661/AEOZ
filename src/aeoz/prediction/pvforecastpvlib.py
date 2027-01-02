@@ -21,7 +21,8 @@ from aeoz.core.coreabc import PredictionMixin, get_config
 from aeoz.core.pydantic import PrivateAttr
 from aeoz.prediction.pvforecastabc import PVForecastProvider
 from aeoz.prediction.pvhorizon import irradiance_above_horizon
-from aeoz.prediction.pvmodule import get_pv_module_store, pv_module_series
+from aeoz.prediction.pvmodule import pv_module_series
+from aeoz.prediction.pvmodulesstore import get_pv_module_store
 from aeoz.utils.datetimeutil import (
     DateTime,
     compare_datetimes,

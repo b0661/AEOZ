@@ -1251,7 +1251,15 @@ def fastapi_config_put(settings: SettingsEOS) -> JSONResponse:
         update = settings.model_dump(
             exclude_none=True, exclude_unset=True, exclude_computed_fields=True
         )
-        get_config().merge_settings_from_dict(strip_masked(update))
+        # Keep full and nested config writes serialized with module mutations, and
+        # validate plane selections before replacing the configured plane list.
+        with configuration_change():
+            pvforecast_update = update.get("pvforecast")
+            if isinstance(pvforecast_update, dict) and isinstance(
+                pvforecast_update.get("planes"), list
+            ):
+                validate_pv_module_configuration("pvforecast/planes", pvforecast_update["planes"])
+            get_config().merge_settings_from_dict(strip_masked(update))
     except REJECTED_SETTING_ERRORS as e:
         raise _config_update_error(e) from e
     return _config_response()

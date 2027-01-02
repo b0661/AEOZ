@@ -7,7 +7,7 @@ module search. Module width, length and CEC
 series-cell range filters use values available in the module databases. Users can calculate plane
 peak power from a module's STC rating, manage local module entries in the wizard or Admin page, and
 propose data through prefilled GitHub issues. A module cannot be deleted or made unusable while a
-PV plane references it.
+PV plane references it, and configuration writes cannot select a missing or unusable module.
 
 The PV setup wizard now calculates magnetic declination from the configured site coordinates
 through the AEOZ location API and allows the user to overwrite the calculated correction manually.

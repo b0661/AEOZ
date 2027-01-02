@@ -7,6 +7,7 @@ from typing import Any, Literal
 
 import numpy as np
 import pandas as pd
+from loguru import logger
 
 from aeoz.core.pydantic import BaseModel, ConfigDict, Field, model_validator
 from aeoz.prediction.pvmodulesstore import (
@@ -415,7 +416,12 @@ def search_pv_modules(
             length_m=_search_number(series, "Length"),
             n_s=None if n_s is None else int(n_s),
         )
-    for entry in get_pv_module_store().entries():
+    try:
+        local_entries = get_pv_module_store().entries()
+    except (OSError, ValueError) as exc:
+        logger.warning(f"Local PV module extension could not be searched: {exc}")
+        local_entries = []
+    for entry in local_entries:
         records.setdefault(
             entry.identifier,
             _PVModuleSearchRecord(

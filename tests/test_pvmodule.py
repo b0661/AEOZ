@@ -149,6 +149,33 @@ class TestPVModuleSearch:
 
         assert search_pv_modules() == []
 
+    def test_search_uses_packaged_modules_when_local_store_is_unreadable(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        from aeoz.prediction import pvforecastpvlib, pvmodule
+
+        modules = pd.DataFrame(
+            {
+                "Example_Solar_ES_430W": {
+                    "Manufacturer": "Example Solar",
+                    "Technology": "monoSi",
+                    "STC": 430.0,
+                }
+            }
+        )
+        store = PVModuleStore(tmp_path / "pv_modules.json")
+
+        def unreadable_entries() -> list[object]:
+            raise ValueError("Invalid local PV module file.")
+
+        monkeypatch.setattr(pvforecastpvlib, "_cec_modules", lambda: modules)
+        monkeypatch.setattr(pvmodule, "get_pv_module_store", lambda: store)
+        monkeypatch.setattr(store, "entries", unreadable_entries)
+
+        matches = pvmodule.search_pv_modules("Example Solar")
+
+        assert [match["identifier"] for match in matches] == ["Example_Solar_ES_430W"]
+
 
 class TestFitCECParameters:
     """CEC model derivation from complete datasheet values."""

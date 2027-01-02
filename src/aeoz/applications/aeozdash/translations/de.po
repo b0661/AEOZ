@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2027-01-02 13:52+0000\n"
-"PO-Revision-Date: 2027-01-02 13:52+0000\n"
+"POT-Creation-Date: 2027-01-02 14:51+0000\n"
+"PO-Revision-Date: 2027-01-02 14:51+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
 "Language-Team: de <LL@li.org>\n"
@@ -1065,10 +1065,6 @@ msgstr "Über"
 msgid "Unsupported language"
 msgstr "Diese Sprache wird nicht unterstützt"
 
-#: aeoz/applications/aeozdash/main.py
-msgid "AEOZdash restart requested."
-msgstr "AEOZdash-Neustart angefordert."
-
 #: aeoz/applications/aeozdash/pages/about.py
 #, python-brace-format
 msgid ""
@@ -1538,6 +1534,10 @@ msgstr "Lokales PV-Modul „{name}“ wurde entfernt."
 #, python-brace-format
 msgid "Can not retrieve configuration from {url}"
 msgstr "Die Konfiguration kann nicht von {url} abgerufen werden"
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "AEOZdash restart requested."
+msgstr "AEOZdash-Neustart angefordert."
 
 #: aeoz/applications/aeozdash/pages/admin.py
 msgid "Backup password is too short"

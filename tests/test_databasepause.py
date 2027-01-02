@@ -387,6 +387,7 @@ class TestWritersDuringBackup:
 
         await get_prediction().save()
         assert await get_database().count_records(namespace="pvakkuadapt.samples") == 1
+        await last.delete_by_datetime()  # The provider is a singleton, other tests use it too.
 
     @pytest.mark.asyncio
     async def test_a_change_of_the_database_during_a_backup_keeps_the_saves_working(

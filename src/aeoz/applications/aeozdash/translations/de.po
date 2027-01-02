@@ -3056,7 +3056,7 @@ msgid "Can not save the AEOZdash interface: {error}"
 msgstr "Die AEOZdash-Netzwerkschnittstelle kann nicht gespeichert werden: {error}"
 
 #: aeoz/applications/aeozdash/pages/wizard/pvphone.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "Saved AEOZdash listening interface {host}. Use Restart AEOZdash before scanning the new address."
 msgstr ""
 "AEOZdash-Netzwerkschnittstelle {host} gespeichert. Starte AEOZdash neu, bevor du die neue Adresse"

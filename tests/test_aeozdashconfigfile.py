@@ -268,10 +268,10 @@ class TestRoutes:
     def test_restart_returns_an_acknowledgment_then_schedules_restart(
         self, client: TestClient, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        from aeoz.applications.aeozdash import main as aeozdash
+        from aeoz.applications.aeozdash.pages import admin
 
         called: list[bool] = []
-        monkeypatch.setattr(aeozdash, "_restart_aeozdash_process", lambda: called.append(True))
+        monkeypatch.setattr(admin, "_restart_aeozdash_process", lambda: called.append(True))
 
         answer = client.post("/aeozdash/admin/restart")
 
@@ -280,21 +280,21 @@ class TestRoutes:
         assert called == [True]
 
     def test_restart_uses_saved_listener_values(self, client: TestClient, config_eos, monkeypatch):
-        from aeoz.applications.aeozdash import main as aeozdash
+        from aeoz.applications.aeozdash.pages import admin
 
         config_eos.set_nested_value("server/aeozdash/host", "0.0.0.0")
         config_eos.set_nested_value("server/aeozdash/port", 8610)
-        monkeypatch.setattr(aeozdash.sys, "argv", ["aeozdash", "--host", "127.0.0.1"])
+        monkeypatch.setattr(admin.sys, "argv", ["aeozdash", "--host", "127.0.0.1"])
         calls: list[tuple[str, list[str], dict[str, str]]] = []
         monkeypatch.setattr(
-            aeozdash.os,
+            admin.os,
             "execve",
             lambda executable, arguments, environment: calls.append(
                 (executable, arguments, environment)
             ),
         )
 
-        aeozdash._restart_aeozdash_process()
+        admin._restart_aeozdash_process()
 
         assert len(calls) == 1
         arguments = calls[0][1]

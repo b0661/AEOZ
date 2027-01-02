@@ -462,7 +462,7 @@ def post_aeozdash_language(
 ) -> Response:
     """Keep the display language a visitor chose, and open the dashboard again in it.
 
-    The selector stores the choice in a cookie of the browser before submitting, not in the
+    The selector posts the choice, and this endpoint stores it in a browser cookie rather than the
     configuration: under Home Assistant Ingress several people with different languages use the
     same AEOZdash. This endpoint validates the choice and redirects to the current dashboard view.
 
@@ -477,19 +477,19 @@ def post_aeozdash_language(
     """
     if language not in languages():
         return Response(tr("Unsupported language"), status_code=400, media_type="text/plain")
-    root = str(request.scope.get("root_path", "")).rstrip("/") + "/"
+    root_path = str(request.scope.get("root_path", "")).rstrip("/")
+    root = f"{root_path}/" if root_path else "/"
     params = [("page", page)] if page in DASHBOARD_ITEMS.values() else []
     params.extend(
         (key, value) for key, value in parse_qsl(query, keep_blank_values=True) if key != "page"
     )
     target = f"{root}?{urlencode(params)}" if params else root
     response = RedirectResponse(target, status_code=303)
-    root_path = str(request.scope.get("root_path", "")).rstrip("/")
     response.set_cookie(
         COOKIE_NAME,
         language,
         max_age=COOKIE_MAX_AGE,
-        path=f"{root_path}/" if root_path else "/",
+        path=root,
         secure=request.url.scheme == "https",
         httponly=True,
         samesite="lax",

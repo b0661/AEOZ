@@ -857,6 +857,322 @@
         }
       }
     },
+    "/v1/prediction/pvforecast/pvlib/modules": {
+      "get": {
+        "tags": [
+          "prediction"
+        ],
+        "summary": "Get Pvlib Modules",
+        "description": "Return packaged and ready local CEC PV module names.",
+        "operationId": "get_pvlib_modules_v1_prediction_pvforecast_pvlib_modules_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array",
+                  "title": "Response Get Pvlib Modules V1 Prediction Pvforecast Pvlib Modules Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/prediction/pvforecast/pvlib/inverters": {
+      "get": {
+        "tags": [
+          "prediction"
+        ],
+        "summary": "Get Pvlib Inverters",
+        "description": "Return CEC inverter names.",
+        "operationId": "get_pvlib_inverters_v1_prediction_pvforecast_pvlib_inverters_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array",
+                  "title": "Response Get Pvlib Inverters V1 Prediction Pvforecast Pvlib Inverters Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/prediction/pvforecast/pvlib/modules/search": {
+      "get": {
+        "tags": [
+          "prediction"
+        ],
+        "summary": "Search Pvlib Modules",
+        "description": "Search packaged and local module entries by manufacturer and model.",
+        "operationId": "search_pvlib_modules_v1_prediction_pvforecast_pvlib_modules_search_get",
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "title": "Query"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PVModuleMatch"
+                  },
+                  "title": "Response Search Pvlib Modules V1 Prediction Pvforecast Pvlib Modules Search Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/prediction/pvforecast/pvlib/modules/local": {
+      "get": {
+        "tags": [
+          "prediction"
+        ],
+        "summary": "Get Local Pv Modules",
+        "description": "Return all module entries stored on this AEOZ application.",
+        "operationId": "get_local_pv_modules_v1_prediction_pvforecast_pvlib_modules_local_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PVModuleEntry"
+                  },
+                  "type": "array",
+                  "title": "Response Get Local Pv Modules V1 Prediction Pvforecast Pvlib Modules Local Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "prediction"
+        ],
+        "summary": "Create Local Pv Module",
+        "description": "Validate and save a local PV module entry.",
+        "operationId": "create_local_pv_module_v1_prediction_pvforecast_pvlib_modules_local_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PVModuleInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PVModuleEntry"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/prediction/pvforecast/pvlib/modules/{identifier}": {
+      "get": {
+        "tags": [
+          "prediction"
+        ],
+        "summary": "Get Pvlib Module",
+        "description": "Return the rated power and eligibility of one packaged or local module.",
+        "operationId": "get_pvlib_module_v1_prediction_pvforecast_pvlib_modules__identifier__get",
+        "parameters": [
+          {
+            "name": "identifier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identifier"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PVModuleMatch"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/prediction/pvforecast/pvlib/modules/local/{identifier}": {
+      "put": {
+        "tags": [
+          "prediction"
+        ],
+        "summary": "Update Local Pv Module",
+        "description": "Replace a local module entry while keeping its CEC identifier stable.",
+        "operationId": "update_local_pv_module_v1_prediction_pvforecast_pvlib_modules_local__identifier__put",
+        "parameters": [
+          {
+            "name": "identifier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identifier"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PVModuleInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PVModuleEntry"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "prediction"
+        ],
+        "summary": "Delete Local Pv Module",
+        "description": "Delete one local module entry.",
+        "operationId": "delete_local_pv_module_v1_prediction_pvforecast_pvlib_modules_local__identifier__delete",
+        "parameters": [
+          {
+            "name": "identifier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Identifier"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PVModuleEntry"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/prediction/pv-adaptive/status": {
       "get": {
         "tags": [
@@ -4634,58 +4950,6 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/prediction/pvforecast/pvlib/modules": {
-      "get": {
-        "tags": [
-          "prediction"
-        ],
-        "summary": "Fastapi Prediction Pvforecast Modules Get",
-        "description": "Get module names supported by PVForecast PVLib provider.",
-        "operationId": "fastapi_prediction_pvforecast_modules_get_v1_prediction_pvforecast_pvlib_modules_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "type": "string"
-                  },
-                  "type": "array",
-                  "title": "Response Fastapi Prediction Pvforecast Modules Get V1 Prediction Pvforecast Pvlib Modules Get"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/prediction/pvforecast/pvlib/inverters": {
-      "get": {
-        "tags": [
-          "prediction"
-        ],
-        "summary": "Fastapi Prediction Pvforecast Inverters Get",
-        "description": "Get inverter names supported by PVForecast PVLib provider.",
-        "operationId": "fastapi_prediction_pvforecast_inverters_get_v1_prediction_pvforecast_pvlib_inverters_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "type": "string"
-                  },
-                  "type": "array",
-                  "title": "Response Fastapi Prediction Pvforecast Inverters Get V1 Prediction Pvforecast Pvlib Inverters Get"
                 }
               }
             }
@@ -24065,6 +24329,571 @@
         "type": "object",
         "title": "PVForecastVrmCommonSettings",
         "description": "Common settings for PV forecast VRM API."
+      },
+      "PVModuleEntry": {
+        "properties": {
+          "manufacturer": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Manufacturer"
+          },
+          "model": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Model"
+          },
+          "technology": {
+            "type": "string",
+            "enum": [
+              "Mono-c-Si",
+              "Multi-c-Si",
+              "Poly-c-Si",
+              "CIS",
+              "CIGS",
+              "CdTe",
+              "Amorphous"
+            ],
+            "title": "Technology"
+          },
+          "bifacial": {
+            "type": "boolean",
+            "title": "Bifacial",
+            "default": false
+          },
+          "stc_w": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 2000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stc W"
+          },
+          "v_oc_ref": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 250.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "V Oc Ref"
+          },
+          "i_sc_ref": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "I Sc Ref"
+          },
+          "v_mp_ref": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 250.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "V Mp Ref"
+          },
+          "i_mp_ref": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "I Mp Ref"
+          },
+          "alpha_sc": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alpha Sc"
+          },
+          "alpha_sc_unit": {
+            "type": "string",
+            "enum": [
+              "A/C",
+              "%/C"
+            ],
+            "title": "Alpha Sc Unit",
+            "default": "A/C"
+          },
+          "beta_oc": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Beta Oc"
+          },
+          "beta_oc_unit": {
+            "type": "string",
+            "enum": [
+              "V/C",
+              "%/C"
+            ],
+            "title": "Beta Oc Unit",
+            "default": "V/C"
+          },
+          "gamma_pmp": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gamma Pmp"
+          },
+          "t_noct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "T Noct"
+          },
+          "n_s": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 500.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "N S"
+          },
+          "length_m": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Length M"
+          },
+          "width_m": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width M"
+          },
+          "source_description": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Source Description"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2048
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          },
+          "datasheet_revision": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Datasheet Revision"
+          },
+          "cec_identifier": {
+            "type": "string",
+            "title": "Cec Identifier"
+          },
+          "cec_parameters": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cec Parameters"
+          },
+          "fit_error": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fit Error"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "manufacturer",
+          "model",
+          "technology",
+          "source_description",
+          "cec_identifier"
+        ],
+        "title": "PVModuleEntry",
+        "description": "A local PV module entry and its derived CEC single-diode parameters."
+      },
+      "PVModuleInput": {
+        "properties": {
+          "manufacturer": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Manufacturer"
+          },
+          "model": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Model"
+          },
+          "technology": {
+            "type": "string",
+            "enum": [
+              "Mono-c-Si",
+              "Multi-c-Si",
+              "Poly-c-Si",
+              "CIS",
+              "CIGS",
+              "CdTe",
+              "Amorphous"
+            ],
+            "title": "Technology"
+          },
+          "bifacial": {
+            "type": "boolean",
+            "title": "Bifacial",
+            "default": false
+          },
+          "stc_w": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 2000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stc W"
+          },
+          "v_oc_ref": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 250.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "V Oc Ref"
+          },
+          "i_sc_ref": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "I Sc Ref"
+          },
+          "v_mp_ref": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 250.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "V Mp Ref"
+          },
+          "i_mp_ref": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "I Mp Ref"
+          },
+          "alpha_sc": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alpha Sc"
+          },
+          "alpha_sc_unit": {
+            "type": "string",
+            "enum": [
+              "A/C",
+              "%/C"
+            ],
+            "title": "Alpha Sc Unit",
+            "default": "A/C"
+          },
+          "beta_oc": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Beta Oc"
+          },
+          "beta_oc_unit": {
+            "type": "string",
+            "enum": [
+              "V/C",
+              "%/C"
+            ],
+            "title": "Beta Oc Unit",
+            "default": "V/C"
+          },
+          "gamma_pmp": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gamma Pmp"
+          },
+          "t_noct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "T Noct"
+          },
+          "n_s": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 500.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "N S"
+          },
+          "length_m": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Length M"
+          },
+          "width_m": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width M"
+          },
+          "source_description": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Source Description"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2048
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          },
+          "datasheet_revision": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Datasheet Revision"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "manufacturer",
+          "model",
+          "technology",
+          "source_description"
+        ],
+        "title": "PVModuleInput",
+        "description": "Datasheet values and provenance supplied for one PV module."
+      },
+      "PVModuleMatch": {
+        "properties": {
+          "identifier": {
+            "type": "string",
+            "title": "Identifier"
+          },
+          "manufacturer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manufacturer"
+          },
+          "rated_power_w": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rated Power W"
+          },
+          "pvlib_ready": {
+            "type": "boolean",
+            "title": "Pvlib Ready"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "packaged",
+              "local"
+            ],
+            "title": "Source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "identifier",
+          "pvlib_ready",
+          "source"
+        ],
+        "title": "PVModuleMatch",
+        "description": "Compact search result for a packaged or local PV module."
       },
       "PowerMeasurement": {
         "properties": {

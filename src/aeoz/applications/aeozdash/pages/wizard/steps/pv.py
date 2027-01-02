@@ -183,10 +183,7 @@ def set_peakpower_from_module(aeoz: AeozClient, data: dict[str, Any], view: Visi
         peakpower = peakpower_from_modules(modules, module_power)
     except ValueError as e:
         return Error(str(e))
-    change: dict[str, Any] = {"peakpower": peakpower}
-    if module.get("pvlib_ready"):
-        change["module_model"] = identifier
-    error = change_entry(aeoz, PV_PLANES, index, plane, change, view)
+    error = change_entry(aeoz, PV_PLANES, index, plane, {"peakpower": peakpower}, view)
     if error:
         return Error(error)
     return Success(tr("Set peakpower of '{name}' to {value} kW.", name=identifier, value=peakpower))

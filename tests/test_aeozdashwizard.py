@@ -1151,9 +1151,12 @@ class TestPeakpowerHelper:
         assert eos["change"] == []
         assert "Select a plane." in html
 
-    def test_module_peakpower_updates_only_peakpower(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    @pytest.mark.parametrize("ready", [False, True])
+    def test_module_peakpower_updates_only_peakpower(
+        self, monkeypatch: pytest.MonkeyPatch, ready: bool
+    ) -> None:
         client = MagicMock(spec=AeozClient)
-        client.pvlib_module.return_value = {"rated_power_w": 430.0, "pvlib_ready": False}
+        client.pvlib_module.return_value = {"rated_power_w": 430.0, "pvlib_ready": ready}
         changes: list[dict[str, Any]] = []
 
         def change_entry(aeoz, key, index, entry, change, view):

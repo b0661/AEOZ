@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2027-01-02 09:20+0000\n"
-"PO-Revision-Date: 2027-01-02 09:20+0000\n"
+"POT-Creation-Date: 2027-01-02 10:56+0000\n"
+"PO-Revision-Date: 2027-01-02 10:56+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
 "Language-Team: de <LL@li.org>\n"
@@ -1494,7 +1494,9 @@ msgstr "Lokale PV-Module"
 
 #: aeoz/applications/aeozdash/pages/admin.py
 msgid "Entries are stored on this AEOZ application and are available to all PV planes here."
-msgstr "Einträge werden auf dieser AEOZ-Anwendung gespeichert und stehen hier allen PV-Flächen zur Verfügung."
+msgstr ""
+"Einträge werden auf dieser AEOZ-Anwendung gespeichert und stehen hier allen PV-Flächen zur "
+"Verfügung."
 
 #: aeoz/applications/aeozdash/pages/admin.py
 msgid "Local PV module extension"
@@ -3966,7 +3968,6 @@ msgid "Select a plane."
 msgstr "Wähle eine Fläche."
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
-#, python-brace-format
 msgid "Can not retrieve the selected PV module"
 msgstr "Das ausgewählte PV-Modul kann nicht abgerufen werden."
 
@@ -3984,7 +3985,6 @@ msgid "Select a PV plane and a module."
 msgstr "Wähle eine PV-Fläche und ein Modul aus."
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
-#, python-brace-format
 msgid "Can not retrieve the PV module"
 msgstr "Das PV-Modul kann nicht abgerufen werden."
 
@@ -4018,7 +4018,9 @@ msgstr "Fläche"
 msgid ""
 "Enter the total number of modules. If a module type is selected above, its STC power is used "
 "automatically; otherwise enter the Wp per module."
-msgstr "Gib die Gesamtzahl der Module ein. Wenn oben ein Modultyp ausgewählt ist, wird dessen STC-Leistung automatisch verwendet. Andernfalls gib die Wp pro Modul ein."
+msgstr ""
+"Gib die Gesamtzahl der Module ein. Wenn oben ein Modultyp ausgewählt ist, wird dessen STC-"
+"Leistung automatisch verwendet. Andernfalls gib die Wp pro Modul ein."
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "Modules"
@@ -4033,6 +4035,11 @@ msgid "Set peakpower"
 msgstr "peakpower setzen"
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+#, fuzzy
+msgid "Enter a manufacturer or choose at least one module filter."
+msgstr "Gib einen Hersteller oder ein Modell ein oder wähle mindestens einen Modulfilter."
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "Enter a manufacturer or model to search the local CEC module database."
 msgstr "Gib einen Hersteller oder ein Modell ein, um die lokale CEC-Moduldatenbank zu durchsuchen."
 
@@ -4045,6 +4052,15 @@ msgid "No matching module was found. Add its datasheet values below."
 msgstr "Kein passendes Modul gefunden. Füge unten die Werte aus dem Datenblatt hinzu."
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+#, fuzzy
+msgid "Module"
+msgstr "Module"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "PV plane"
+msgstr "PV-Fläche"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "Use with PVLib"
 msgstr "Mit PVLib verwenden"
 
@@ -4053,20 +4069,6 @@ msgid "Total modules"
 msgstr "Module insgesamt"
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
-#, python-brace-format
-msgid "{power} W · {source} · {status}"
-msgstr "{power} W · {source} · {status}"
-
-#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
-msgid "local extension"
-msgstr "lokale Erweiterung"
-
-#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
-msgid "CEC database"
-msgstr "CEC-Datenbank"
-
-#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
-#, python-brace-format
 msgid "Can not retrieve local PV modules"
 msgstr "Lokale PV-Module können nicht abgerufen werden."
 
@@ -4082,7 +4084,9 @@ msgstr "Die Daten sind zu lang für den Issue-Link. Kopiere sie aus dem Editor u
 msgid ""
 "Search the bundled CEC module data. If a module is missing, use the datasheet form to save it to "
 "this AEOZ application's local extension."
-msgstr "Durchsuche die mitgelieferten CEC-Moduldaten. Fehlt ein Modul, verwende das Datenblattformular, um es in der lokalen Erweiterung dieser AEOZ-Anwendung zu speichern."
+msgstr ""
+"Durchsuche die mitgelieferten CEC-Moduldaten. Fehlt ein Modul, verwende das Datenblattformular, "
+"um es in der lokalen Erweiterung dieser AEOZ-Anwendung zu speichern."
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "External references: "
@@ -4101,8 +4105,61 @@ msgid "Manufacturer or module model"
 msgstr "Hersteller oder Modulmodell"
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+#, fuzzy
+msgid "More module filters"
+msgstr "Weitere Modulfilter"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Cell type"
+msgstr "Zelltyp"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "All cell types"
+msgstr "Alle Zelltypen"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+#, fuzzy
+msgid "Power range (W)"
+msgstr "Leistungsbereich (W)"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Minimum"
+msgstr "Minimum"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Maximum"
+msgstr "Maximum"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+#, fuzzy
+msgid "Module width (m)"
+msgstr "Modulbreite (m)"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+#, fuzzy
+msgid "Module length (m)"
+msgstr "Modullänge (m)"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Cells in series (CEC)"
+msgstr "Zellen in Reihe (CEC)"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid ""
+"CEC series-cell count can differ from a module's physical cell count, especially for half-cell "
+"modules."
+msgstr ""
+"Die CEC-Anzahl der in Reihe geschalteten Zellen kann von der physischen Zellanzahl abweichen, "
+"insbesondere bei Halbzellenmodulen."
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "Search modules"
 msgstr "Module suchen"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+#, fuzzy
+msgid "Clear search"
+msgstr "Suche leeren"
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "Add a missing PV module"
@@ -4125,6 +4182,20 @@ msgid "Applied orientation and tilt to the PV plane."
 msgstr "Ausrichtung und Neigung der PV-Fläche übernommen."
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Set valid site coordinates to calculate magnetic declination."
+msgstr "Lege gültige Standortkoordinaten fest, um die magnetische Deklination zu berechnen."
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+#, fuzzy, python-brace-format
+msgid "NOAA magnetic declination is unavailable: {error}"
+msgstr "NOAA kann die magnetische Deklination nicht berechnen: {error}"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+#, fuzzy
+msgid "NOAA declination loaded. You can edit the value."
+msgstr "NOAA-Deklination geladen. Du kannst den Wert ändern."
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "Add a PV plane above before setting its orientation."
 msgstr "Füge oben zuerst eine PV-Fläche hinzu, bevor du ihre Ausrichtung festlegst."
 
@@ -4139,10 +4210,6 @@ msgid ""
 msgstr ""
 "Wähle unten eine Methode, um Azimut und Neigung einzutragen, oder gib die Werte manuell ein. "
 "Prüfe die Werte und übernimm sie für die ausgewählte PV-Fläche."
-
-#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
-msgid "PV plane"
-msgstr "PV-Fläche"
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "By phone sensor"
@@ -4160,6 +4227,12 @@ msgstr ""
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "Magnetic declination correction (°)"
 msgstr "Korrektur der magnetischen Deklination (°)"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid ""
+"Site coordinates are sent to NOAA to calculate this correction. You can overwrite the result "
+"manually."
+msgstr "Standortkoordinaten werden zur Berechnung dieser Korrektur an NOAA gesendet. Du kannst das Ergebnis überschreiben."
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "About magnetic declination"

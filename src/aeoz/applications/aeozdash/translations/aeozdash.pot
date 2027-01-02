@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2027-01-02 09:20+0000\n"
-"PO-Revision-Date: 2027-01-02 09:20+0000\n"
+"POT-Creation-Date: 2027-01-02 10:56+0000\n"
+"PO-Revision-Date: 2027-01-02 10:56+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
@@ -3531,6 +3531,10 @@ msgid "Set peakpower"
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Enter a manufacturer or choose at least one module filter."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "Enter a manufacturer or model to search the local CEC module database."
 msgstr ""
 
@@ -3543,24 +3547,19 @@ msgid "No matching module was found. Add its datasheet values below."
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Module"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "PV plane"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "Use with PVLib"
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "Total modules"
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
-#, python-brace-format
-msgid "{power} W · {source} · {status}"
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
-msgid "local extension"
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
-msgid "CEC database"
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
@@ -3598,7 +3597,53 @@ msgid "Manufacturer or module model"
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "More module filters"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Cell type"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "All cell types"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Power range (W)"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Minimum"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Maximum"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Module width (m)"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Module length (m)"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Cells in series (CEC)"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid ""
+"CEC series-cell count can differ from a module's physical cell count, especially for half-cell "
+"modules."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "Search modules"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Clear search"
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
@@ -3622,6 +3667,19 @@ msgid "Applied orientation and tilt to the PV plane."
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Set valid site coordinates to calculate magnetic declination."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+#, python-brace-format
+msgid "NOAA magnetic declination is unavailable: {error}"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "NOAA declination loaded. You can edit the value."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "Add a PV plane above before setting its orientation."
 msgstr ""
 
@@ -3636,10 +3694,6 @@ msgid ""
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
-msgid "PV plane"
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "By phone sensor"
 msgstr ""
 
@@ -3651,6 +3705,12 @@ msgstr ""
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "Magnetic declination correction (°)"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid ""
+"Site coordinates are sent to NOAA to calculate this correction. You can overwrite the result "
+"manually."
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py

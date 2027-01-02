@@ -20,7 +20,7 @@ from aeoz.applications.aeozdash.components.html import (
 )
 from aeoz.applications.aeozdash.translation import tr
 
-PV_MODULE_AI_PROMPT = """Extract the PV module values from a manufacturer datasheet. Return only one JSON object with these exact keys and units:
+PV_MODULE_AI_PROMPT = """Convert values from a manufacturer datasheet or copied Photovoltaikforum module-database entry into the AEOZ CEC input fields below. Return only one JSON object with these exact keys and units:
 {
   "manufacturer": "",
   "model": "",
@@ -45,7 +45,9 @@ PV_MODULE_AI_PROMPT = """Extract the PV module values from a manufacturer datash
   "datasheet_revision": ""
 }
 
-Use null for values the datasheet does not state; never guess. Use alpha_sc in A/°C and beta_oc in V/°C. If the datasheet gives either as %/°C, return that coefficient and set its matching unit field to "%/C". gamma_pmp is always %/°C. Dimensions are in metres, STC is in watts, and n_s is the number of cells in series. Check Vmp <= Voc, Imp <= Isc, and STC agrees with Vmp × Imp within 3%. The technology must be one of the listed values."""
+For Photovoltaikforum values, map Hersteller to manufacturer, Typ to model, Leistung/Nennleistung to stc_w, Spannung (MPP) to v_mp_ref, and Strom (MPP) to i_mp_ref. Map Zelltyp only when it clearly matches one of the listed CEC technologies. Convert explicitly stated dimensions to metres. The forum's physical Anzahl Zellen is not n_s: leave n_s null unless the number of cells in series is explicitly provided. Wirkungsgrad is not a CEC input field and must not be used to invent any electrical value.
+
+Use null for values the source does not state; never guess. Use alpha_sc in A/°C and beta_oc in V/°C. If the source gives either as %/°C, return that coefficient and set its matching unit field to "%/C". gamma_pmp is always %/°C. Dimensions are in metres, STC is in watts, and n_s is the number of cells in series. Set source_description to "Photovoltaikforum module database" when the values come from that database, and include the module record URL in source_url when available. Check Vmp <= Voc, Imp <= Isc, and STC agrees with Vmp × Imp within 3%. The technology must be one of the listed values. The forum overview alone does not provide Voc, Isc, temperature coefficients or cells in series; leave them null unless they are supplied by another source. Such an entry can calculate peak power but is not ready for PVLib."""
 
 PV_MODULE_EXAMPLE = {
     "manufacturer": "Manufacturer",

@@ -70,6 +70,19 @@ class TestPVModuleInput:
         assert module.rated_power_w == pytest.approx(430.09)
 
     @pytest.mark.parametrize(
+        "overrides",
+        [
+            {"model": "bad?model"},
+            {"manufacturer": "M" * 100, "model": "X" * 120},
+        ],
+    )
+    def test_rejects_values_that_cannot_form_a_cec_identifier(
+        self, overrides: dict[str, object]
+    ) -> None:
+        with pytest.raises(ValueError, match="CEC punctuation|identifier"):
+            module_input(**overrides)
+
+    @pytest.mark.parametrize(
         "overrides,message",
         [
             ({"stc_w": None, "v_mp_ref": None}, "STC power"),
@@ -83,6 +96,58 @@ class TestPVModuleInput:
     ) -> None:
         with pytest.raises(ValueError, match=message):
             module_input(**overrides)
+
+
+class TestPVModuleSearch:
+    """CEC lookup supports the filter fields available in module databases."""
+
+    def test_search_filters_by_technology_power_dimensions_and_series_cells(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        from aeoz.prediction import pvforecastpvlib, pvmodule
+
+        modules = pd.DataFrame(
+            {
+                "Example_Solar_ES_430W": {
+                    "Manufacturer": "Example Solar",
+                    "Technology": "monoSi",
+                    "STC": 430.0,
+                    "Width": 1.04,
+                    "Length": 1.72,
+                    "N_s": 144,
+                },
+                "Example_Solar_ES_350W": {
+                    "Manufacturer": "Example Solar",
+                    "Technology": "multiSi",
+                    "STC": 350.0,
+                    "Width": 0.99,
+                    "Length": 1.65,
+                    "N_s": 72,
+                },
+            }
+        )
+        store = PVModuleStore(tmp_path / "pv_modules.json")
+        monkeypatch.setattr(pvforecastpvlib, "_cec_modules", lambda: modules)
+        monkeypatch.setattr(pvmodule, "get_pv_module_store", lambda: store)
+
+        matches = pvmodule.search_pv_modules(
+            technology="Mono-c-Si",
+            min_power_w=400,
+            max_power_w=450,
+            min_width_m=1.0,
+            max_width_m=1.1,
+            min_length_m=1.7,
+            max_length_m=1.8,
+            min_n_s=140,
+            max_n_s=150,
+        )
+
+        assert [match["identifier"] for match in matches] == ["Example_Solar_ES_430W"]
+
+    def test_search_without_text_or_filters_has_no_results(self) -> None:
+        from aeoz.prediction.pvmodule import search_pv_modules
+
+        assert search_pv_modules() == []
 
 
 class TestFitCECParameters:
@@ -162,6 +227,8 @@ class TestPVModuleStore:
         store.save(updated, replace=True)
         assert store.get(updated.identifier).rated_power_w == 429.0
         assert store.delete(updated.identifier).rated_power_w == 429.0
+        with pytest.raises(KeyError, match="was not found"):
+            store.save(updated, replace=True, require_existing=True)
         assert store.entries() == []
 
     def test_unreadable_store_is_preserved(self, tmp_path: Path) -> None:

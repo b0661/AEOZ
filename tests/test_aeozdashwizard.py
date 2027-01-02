@@ -1201,6 +1201,60 @@ class TestPeakpowerHelper:
 class TestPVModuleHelper:
     """The wizard exposes local module search, CRUD and contribution controls."""
 
+    def test_module_search_uses_bounded_selectors_and_named_plane_paths(self) -> None:
+        client = MagicMock(spec=AeozClient)
+        client.pvlib_module_search.return_value = [
+            {
+                "identifier": "Example_Solar_ES_430W",
+                "rated_power_w": 430.0,
+                "pvlib_ready": True,
+            },
+            {
+                "identifier": "Example_Solar_ES_420W",
+                "rated_power_w": 420.0,
+                "pvlib_ready": False,
+            },
+        ]
+
+        result = BeautifulSoup(
+            to_xml(
+                pv.PVModuleSearchResults(
+                    client,
+                    {
+                        "module_query": "Example Solar",
+                        "shown": '[{"name":"West"},{"name":"East"}]',
+                    },
+                )
+            ),
+            "html.parser",
+        )
+
+        client.pvlib_module_search.assert_called_once_with("Example Solar", limit=20)
+        assert len(result.select('select[name="module"]')) == 2
+        assert len(result.select('select[name="plane"]')) == 2
+        assert "pvforecast.planes.0 · West" in result.get_text()
+        assert "pvforecast.planes.1 · East" in result.get_text()
+        assert "Example_Solar_ES_430W · 430 W" in result.get_text()
+
+    def test_module_search_truncates_long_results_to_the_rolling_limit(self) -> None:
+        client = MagicMock(spec=AeozClient)
+        client.pvlib_module_search.return_value = [
+            {"identifier": f"Example_Solar_ES_{power}W", "rated_power_w": power}
+            for power in range(300, 330)
+        ]
+
+        result = BeautifulSoup(
+            to_xml(
+                pv.PVModuleSearchResults(
+                    client,
+                    {"module_query": "Example Solar", "shown": '[{"name":"West"}]'},
+                )
+            ),
+            "html.parser",
+        )
+
+        assert len(result.select('select[name="module"] option')) == 20
+
     def test_local_entry_edit_delete_and_contribution_controls(self, config_details) -> None:
         client = MagicMock(spec=AeozClient)
         client.local_pv_modules.return_value = [
@@ -1227,10 +1281,64 @@ class TestPVModuleHelper:
         )
         assert "selected on: West" in remove["hx-confirm"]
         assert page.select_one('a[href*="issues/new?template=pv-module.yml"]') is not None
+        assert page.select_one('select[name="technology"]') is not None
+        assert page.select_one('input[name="min_power_w"]') is not None
+        assert page.select_one('input[name="min_width_m"]') is not None
+        assert page.select_one('input[name="min_length_m"]') is not None
+        assert page.select_one('input[name="min_n_s"]') is not None
+        assert "Anzahl Zellen" in page.get_text()
+        assert "Spannung (MPP)" in page.get_text()
+        clear_form = next(
+            form
+            for form in page.select("form")
+            if "clear_pv_module_search" in str(form.get("hx-vals", ""))
+        )
+        assert clear_form.get("hx-target") == "#wizard-pvmodule-results"
 
 
 class TestPvPlaneOrientationLookup:
     """Free public roof data parsing for the wizard orientation editor."""
+
+    def test_phone_declination_is_loaded_from_noaa_and_left_editable(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        response = MagicMock()
+        response.json.return_value = {"result": [{"declination": -2.34}]}
+        request = MagicMock(return_value=response)
+        monkeypatch.setattr(pv.requests, "get", request)
+        pv._noaa_magnetic_declination.cache_clear()
+
+        result = pv.lookup_magnetic_declination({"latitude": "48.0", "longitude": "10.8"})
+        html = to_xml(result)
+
+        request.assert_called_once_with(
+            pv.NOAA_DECLINATION_URL,
+            params={
+                "lat1": 48.0,
+                "lon1": 10.8,
+                "key": pv.NOAA_DECLINATION_KEY,
+                "resultFormat": "json",
+            },
+            timeout=10,
+        )
+        assert 'id="wizard-pv-declination"' in html
+        assert 'value="-2.3"' in html
+        assert "You can edit the value." in html
+        pv._noaa_magnetic_declination.cache_clear()
+
+    def test_phone_declination_autoload_uses_site_coordinates(self, config_details) -> None:
+        details = config_details
+        set_value(details, "general.latitude", 48.0)
+        set_value(details, "general.longitude", 10.8)
+        set_value(details, PV_PLANES, [{"name": "West"}])
+
+        page = BeautifulSoup(to_xml(pv.PlaneOrientationHelper(details, {})), "html.parser")
+
+        request = page.select_one('[hx-vals*="lookup_magnetic_declination"]')
+        assert request is not None
+        assert request.get("hx-trigger") == "load"
+        assert '"latitude": 48.0' in str(request.get("hx-vals"))
+        assert '"longitude": 10.8' in str(request.get("hx-vals"))
 
     @pytest.mark.parametrize("lookup_fails", [False, True])
     def test_bavaria_lookup_keeps_location_map_without_roof_candidates(

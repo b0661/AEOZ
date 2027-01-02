@@ -15,6 +15,7 @@ if TYPE_CHECKING:
     from aeoz.prediction.pvmodule import PVModuleEntry
 
 _STORE_VERSION = 1
+_STORE_CREATION_LOCK = threading.Lock()
 
 
 class PVModuleStore:
@@ -91,14 +92,23 @@ class PVModuleStore:
         finally:
             temporary.unlink(missing_ok=True)
 
-    def save(self, entry: PVModuleEntry, *, replace: bool = False) -> PVModuleEntry:
+    def save(
+        self,
+        entry: PVModuleEntry,
+        *,
+        replace: bool = False,
+        require_existing: bool = False,
+    ) -> PVModuleEntry:
         """Add or replace one local entry and persist it atomically.
 
         Raises:
+            KeyError: If replacement requires an entry that no longer exists.
             ValueError: If the entry already exists and replacement was not requested.
         """
         with self._lock:
             entries = self._read()
+            if require_existing and entry.identifier not in entries:
+                raise KeyError(f"Local PV module '{entry.identifier}' was not found.")
             if entry.identifier in entries and not replace:
                 raise ValueError(f"Local PV module '{entry.identifier}' already exists.")
             entries[entry.identifier] = entry
@@ -130,4 +140,5 @@ def _pv_module_store(path: Path) -> PVModuleStore:
 def get_pv_module_store() -> PVModuleStore:
     """Return the local PV module store for the configured AEOZ data directory."""
     path = Path(get_config().general.data_folder_path) / "pv_modules.json"
-    return _pv_module_store(path)
+    with _STORE_CREATION_LOCK:
+        return _pv_module_store(path)

@@ -7,10 +7,7 @@ its modules and the peak power of one module, if the PV forecast provider needs 
 import json
 import math
 from dataclasses import dataclass
-from functools import lru_cache
 from typing import Any, Callable, Optional
-
-import requests
 
 from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
 from aeoz.applications.aeozdash.components.action import (
@@ -51,6 +48,10 @@ from aeoz.applications.aeozdash.components.widgets import (
     Success,
 )
 from aeoz.applications.aeozdash.context import request_url_for
+from aeoz.applications.aeozdash.pages.wizard.pvphone import (
+    set_phone_interface,
+    start_phone_orientation,
+)
 from aeoz.applications.aeozdash.pages.wizard.step import (
     WIZARD_PATH,
     StepAction,
@@ -68,8 +69,6 @@ from aeoz.utils.location import is_bavaria_aerial_covered
 
 ROOF_PREVIEW_COLORS = ("#d946ef", "#0ea5e9", "#f59e0b", "#22c55e", "#ef4444", "#8b5cf6")
 PV_MODULE_SEARCH_LIMIT = 20
-NOAA_DECLINATION_URL = "https://www.ngdc.noaa.gov/geomag-web/calculators/calculateDeclination"
-NOAA_DECLINATION_KEY = "zNEw7"
 
 
 def peakpower_from_modules(modules: Any, module_power: Any) -> float:
@@ -721,28 +720,7 @@ def apply_plane_orientation(aeoz: AeozClient, data: dict[str, Any], view: Visito
     return Success(tr("Applied orientation and tilt to the PV plane."))
 
 
-@lru_cache(maxsize=256)
-def _noaa_magnetic_declination(latitude: float, longitude: float) -> float:
-    """Return the NOAA WMM magnetic declination for a site coordinate pair."""
-    params: dict[str, str | float] = {
-        "lat1": latitude,
-        "lon1": longitude,
-        "key": NOAA_DECLINATION_KEY,
-        "resultFormat": "json",
-    }
-    response = requests.get(NOAA_DECLINATION_URL, params=params, timeout=10)
-    response.raise_for_status()
-    payload = response.json()
-    results = payload.get("result") if isinstance(payload, dict) else None
-    if not isinstance(results, list) or not results or not isinstance(results[0], dict):
-        raise ValueError("NOAA returned no declination value.")
-    declination = float(results[0]["declination"])
-    if not math.isfinite(declination) or not -180 <= declination <= 180:
-        raise ValueError("NOAA returned an invalid declination value.")
-    return declination
-
-
-def lookup_magnetic_declination(data: dict[str, Any]) -> FT:
+def lookup_magnetic_declination(aeoz: AeozClient, data: dict[str, Any]) -> FT:
     """Populate the orientation correction from NOAA while keeping the field editable."""
     try:
         latitude = float(str(data.get("latitude", "")))
@@ -752,8 +730,8 @@ def lookup_magnetic_declination(data: dict[str, Any]) -> FT:
     except (ValueError, TypeError):
         return Error(tr("Set valid site coordinates to calculate magnetic declination."))
     try:
-        declination = _noaa_magnetic_declination(latitude, longitude)
-    except (KeyError, TypeError, ValueError, requests.RequestException) as e:
+        declination = aeoz.magnetic_declination(latitude, longitude)
+    except AeozClientError as e:
         return Error(tr("NOAA magnetic declination is unavailable: {error}", error=e))
     return Div(
         Input(
@@ -1054,6 +1032,32 @@ def PlaneOrientationHelper(
             hx_swap="innerHTML",
             **action_attrs(WIZARD_PATH),
         ),
+        ConfigSection(
+            tr("By phone with QR code"),
+            P(
+                tr(
+                    "Open a small orientation page on your phone. AEOZdash must be reachable "
+                    "from the phone on the same network."
+                ),
+                cls="text-sm text-muted-foreground",
+            ),
+            Button(
+                tr("Show phone QR code"),
+                type="button",
+                **action_attrs(
+                    WIZARD_PATH,
+                    "start_phone_orientation",
+                    js={
+                        "shown": "document.querySelector('#wizard-pv-orientation-apply')"
+                        ".form.querySelector('input[name=shown]').value",
+                        "declination": "document.querySelector('[data-pv-orientation-declination]').value",
+                    },
+                    target="#wizard-pv-phone-link",
+                ),
+            ),
+            Div(id="wizard-pv-phone-link", aria_live="polite"),
+            compact=True,
+        ),
         status,
         header=H3(tr("Set PV plane orientation")),
         cls="space-y-2",
@@ -1260,7 +1264,11 @@ class PvStep(WizardStep):
                 "OpenStreetMap",
                 force_update=data.get("force_update") is True,
             ),
-            "lookup_magnetic_declination": lookup_magnetic_declination,
+            "lookup_magnetic_declination": lambda data: lookup_magnetic_declination(
+                context.aeoz, data
+            ),
+            "start_phone_orientation": lambda data: start_phone_orientation(context.aeoz, data),
+            "set_phone_interface": lambda data: set_phone_interface(context.aeoz, data),
             "search_pv_modules": lambda data: PVModuleSearchResults(context.aeoz, data),
             "clear_pv_module_search": lambda _: clear_pv_module_search(),
         }

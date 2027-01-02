@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2027-01-02 10:56+0000\n"
-"PO-Revision-Date: 2027-01-02 10:56+0000\n"
+"POT-Creation-Date: 2027-01-02 12:11+0000\n"
+"PO-Revision-Date: 2027-01-02 12:11+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
 "Language-Team: de <LL@li.org>\n"
@@ -2959,6 +2959,138 @@ msgstr "Die Konfiguration kann nicht von '{host}' gelesen werden"
 msgid "Example"
 msgstr "Beispiel"
 
+#: aeoz/applications/aeozdash/pages/wizard/pvphone.py
+msgid "All IPv4 interfaces (0.0.0.0)"
+msgstr "Alle IPv4-Schnittstellen (0.0.0.0)"
+
+#: aeoz/applications/aeozdash/pages/wizard/pvphone.py
+#, python-brace-format
+msgid "Current setting: {host}"
+msgstr "Aktuelle Einstellung: {host}"
+
+#: aeoz/applications/aeozdash/pages/wizard/pvphone.py
+msgid "AEOZdash appears reachable from another device on this network."
+msgstr "AEOZdash scheint von einem anderen Gerät in diesem Netzwerk erreichbar zu sein."
+
+#: aeoz/applications/aeozdash/pages/wizard/pvphone.py
+msgid ""
+"AEOZdash may not be reachable from the phone. Set its listening interface to a network address "
+"below, save it, then restart AEOZdash."
+msgstr "AEOZdash ist vom Smartphone möglicherweise nicht erreichbar. Lege unten eine Netzwerkschnittstelle fest, speichere sie und starte AEOZdash neu."
+
+#: aeoz/applications/aeozdash/pages/wizard/pvphone.py
+msgid ""
+"Phone orientation sensors may require HTTPS. Configure an HTTPS AEOZdash public URL when the "
+"phone browser blocks sensor access."
+msgstr "Smartphone-Sensoren benötigen möglicherweise HTTPS. Konfiguriere eine HTTPS-Adresse für AEOZdash, wenn der Browser den Sensorzugriff blockiert."
+
+#: aeoz/applications/aeozdash/pages/wizard/pvphone.py
+msgid "Scan this code with the phone. The temporary link expires in 10 minutes."
+msgstr "Scanne diesen Code mit dem Smartphone. Der temporäre Link läuft in 10 Minuten ab."
+
+#: aeoz/applications/aeozdash/pages/wizard/pvphone.py
+msgid "Phone orientation QR code"
+msgstr "QR-Code für die Smartphone-Ausrichtung"
+
+#: aeoz/applications/aeozdash/pages/wizard/pvphone.py
+msgid "AEOZdash listening interface"
+msgstr "AEOZdash-Netzwerkschnittstelle"
+
+#: aeoz/applications/aeozdash/pages/wizard/pvphone.py
+msgid "Save interface"
+msgstr "Schnittstelle speichern"
+
+#: aeoz/applications/aeozdash/pages/wizard/pvphone.py
+msgid ""
+"Binding to all interfaces can expose AEOZdash to every connected network. A changed interface "
+"takes effect after AEOZdash restarts."
+msgstr "Eine Bindung an alle Schnittstellen kann AEOZdash in jedem verbundenen Netzwerk freigeben. Eine geänderte Schnittstelle wird nach einem Neustart von AEOZdash wirksam."
+
+#: aeoz/applications/aeozdash/pages/wizard/pvphone.py
+msgid "Select a PV plane and enter a valid magnetic declination."
+msgstr "Wähle eine PV-Fläche und gib eine gültige magnetische Deklination ein."
+
+#: aeoz/applications/aeozdash/pages/wizard/pvphone.py
+#, python-brace-format
+msgid "Can not create the phone link: {error}"
+msgstr "Der Telefonlink kann nicht erstellt werden: {error}"
+
+#: aeoz/applications/aeozdash/pages/wizard/pvphone.py
+msgid "Select a local AEOZdash interface."
+msgstr "Wähle eine lokale AEOZdash-Netzwerkschnittstelle aus."
+
+#: aeoz/applications/aeozdash/pages/wizard/pvphone.py
+#, python-brace-format
+msgid "Can not save the AEOZdash interface: {error}"
+msgstr "Die AEOZdash-Netzwerkschnittstelle kann nicht gespeichert werden: {error}"
+
+#: aeoz/applications/aeozdash/pages/wizard/pvphone.py
+#, python-brace-format
+msgid "Saved AEOZdash listening interface {host}. Restart AEOZdash before scanning the new address."
+msgstr "AEOZdash-Netzwerkschnittstelle {host} gespeichert. Starte AEOZdash neu, bevor du die neue Adresse scannst."
+
+#: aeoz/applications/aeozdash/pages/wizard/pvphone.py
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "plane"
+msgstr "Fläche"
+
+#: aeoz/applications/aeozdash/pages/wizard/pvphone.py
+msgid "PV plane orientation"
+msgstr "Ausrichtung der PV-Fläche"
+
+#: aeoz/applications/aeozdash/pages/wizard/pvphone.py
+msgid "Select the plane, hold the phone flat against it, then read the orientation."
+msgstr "Wähle die Fläche, halte das Smartphone flach daran und erfasse dann die Ausrichtung."
+
+#: aeoz/applications/aeozdash/pages/wizard/pvphone.py
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "PV plane"
+msgstr "PV-Fläche"
+
+#: aeoz/applications/aeozdash/pages/wizard/pvphone.py
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Read phone orientation"
+msgstr "Smartphone-Ausrichtung erfassen"
+
+#: aeoz/applications/aeozdash/pages/wizard/pvphone.py
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Hold the phone steady for 2 seconds…"
+msgstr "Halte das Smartphone 2 Sekunden ruhig …"
+
+#: aeoz/applications/aeozdash/pages/wizard/pvphone.py
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "This browser does not provide orientation sensors."
+msgstr "Dieser Browser stellt keine Ausrichtungssensoren bereit."
+
+#: aeoz/applications/aeozdash/pages/wizard/pvphone.py
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Phone sensor permission was denied."
+msgstr "Die Freigabe für die Smartphone-Sensoren wurde verweigert."
+
+#: aeoz/applications/aeozdash/pages/wizard/pvphone.py
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "No stable sensor reading was available."
+msgstr "Es war keine stabile Sensormessung verfügbar."
+
+#: aeoz/applications/aeozdash/pages/wizard/pvphone.py
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Phone reading canceled."
+msgstr "Telefonmessung abgebrochen."
+
+#: aeoz/applications/aeozdash/pages/wizard/pvphone.py
+#, python-brace-format
+msgid "Corrected azimuth {azimuth}°, tilt {tilt}°. Ready to set."
+msgstr "Korrigierter Azimut {azimuth}°, Neigung {tilt}°. Bereit zum Übernehmen."
+
+#: aeoz/applications/aeozdash/pages/wizard/pvphone.py
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "No reading yet."
+msgstr "Noch keine Messung."
+
+#: aeoz/applications/aeozdash/pages/wizard/pvphone.py
+msgid "Set this orientation"
+msgstr "Diese Ausrichtung übernehmen"
+
 #: aeoz/applications/aeozdash/pages/wizard/step.py
 msgid "Can not read from EOS what is still to do."
 msgstr "Die offenen Einstellungen konnten nicht von EOS abgerufen werden."
@@ -4011,10 +4143,6 @@ msgid "Peak power from modules"
 msgstr "Leistung aus den Modulen"
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
-msgid "plane"
-msgstr "Fläche"
-
-#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid ""
 "Enter the total number of modules. If a module type is selected above, its STC power is used "
 "automatically; otherwise enter the Wp per module."
@@ -4053,10 +4181,6 @@ msgstr "Kein passendes Modul gefunden. Füge unten die Werte aus dem Datenblatt 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "Module"
 msgstr "Module"
-
-#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
-msgid "PV plane"
-msgstr "PV-Fläche"
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "Use with PVLib"
@@ -4224,7 +4348,9 @@ msgstr "Korrektur der magnetischen Deklination (°)"
 msgid ""
 "Site coordinates are sent to NOAA to calculate this correction. You can overwrite the result "
 "manually."
-msgstr "Standortkoordinaten werden zur Berechnung dieser Korrektur an NOAA gesendet. Du kannst das Ergebnis überschreiben."
+msgstr ""
+"Standortkoordinaten werden zur Berechnung dieser Korrektur an NOAA gesendet. Du kannst das "
+"Ergebnis überschreiben."
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "About magnetic declination"
@@ -4243,37 +4369,9 @@ msgid "NOAA magnetic declination calculator"
 msgstr "NOAA-Rechner für die magnetische Deklination"
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
-msgid "Read phone orientation"
-msgstr "Smartphone-Ausrichtung erfassen"
-
-#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
-msgid "Hold the phone steady for 2 seconds…"
-msgstr "Halte das Smartphone 2 Sekunden ruhig …"
-
-#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
-msgid "This browser does not provide orientation sensors."
-msgstr "Dieser Browser stellt keine Ausrichtungssensoren bereit."
-
-#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
-msgid "Phone sensor permission was denied."
-msgstr "Die Freigabe für die Smartphone-Sensoren wurde verweigert."
-
-#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
-msgid "No stable sensor reading was available."
-msgstr "Es war keine stabile Sensormessung verfügbar."
-
-#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
-msgid "Phone reading canceled."
-msgstr "Telefonmessung abgebrochen."
-
-#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 #, python-brace-format
 msgid "Reading: azimuth {azimuth}°, tilt {tilt}°. Review the values below."
 msgstr "Messung: Azimut {azimuth}°, Neigung {tilt}°. Prüfe die Werte unten."
-
-#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
-msgid "No reading yet."
-msgstr "Noch keine Messung."
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "By public roof data"
@@ -4328,6 +4426,20 @@ msgstr "Neigung (° ab der Waagerechten)"
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "Apply values to selected plane"
 msgstr "Werte für die ausgewählte Fläche übernehmen"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "By phone with QR code"
+msgstr "Per Smartphone mit QR-Code"
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid ""
+"Open a small orientation page on your phone. AEOZdash must be reachable from the phone on the "
+"same network."
+msgstr "Öffne eine einfache Ausrichtungsseite auf dem Smartphone. AEOZdash muss vom Smartphone im selben Netzwerk erreichbar sein."
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Show phone QR code"
+msgstr "QR-Code für Smartphone anzeigen"
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "Roof lookup unavailable: enter a valid location."

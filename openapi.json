@@ -1509,6 +1509,62 @@
         }
       }
     },
+    "/v1/location/magnetic-declination": {
+      "get": {
+        "tags": [
+          "location"
+        ],
+        "summary": "Get Magnetic Declination",
+        "description": "Return NOAA magnetic declination, cached by the AEOZ application.\n\nArgs:\n    latitude: WGS84 latitude in decimal degrees.\n    longitude: WGS84 longitude in decimal degrees.\n\nReturns:\n    Magnetic declination in degrees, east-positive.\n\nRaises:\n    EOSProblem: NOAA could not provide a valid declination value.",
+        "operationId": "get_magnetic_declination_v1_location_magnetic_declination_get",
+        "parameters": [
+          {
+            "name": "latitude",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "maximum": 90,
+              "minimum": -90,
+              "title": "Latitude"
+            }
+          },
+          {
+            "name": "longitude",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "maximum": 180,
+              "minimum": -180,
+              "title": "Longitude"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MagneticDeclination"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/location/map/tiles/{zoom}/{x}/{y}": {
       "get": {
         "tags": [
@@ -20244,6 +20300,20 @@
         "type": "object",
         "title": "MQTTAdapterCommonSettings",
         "description": "Common settings for the MQTT adapter."
+      },
+      "MagneticDeclination": {
+        "properties": {
+          "declination": {
+            "type": "number",
+            "title": "Declination"
+          }
+        },
+        "type": "object",
+        "required": [
+          "declination"
+        ],
+        "title": "MagneticDeclination",
+        "description": "Magnetic declination at a WGS84 coordinate, in degrees east-positive."
       },
       "MeasurementChannelSettings": {
         "properties": {

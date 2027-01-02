@@ -9,7 +9,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from aeoz.applications.aeoz.api import pvlib
-from aeoz.applications.aeoz.api.error import register_problem_handlers
+from aeoz.applications.aeoz.api.error import EOSProblem, register_problem_handlers
 from aeoz.prediction import pvforecastpvlib, pvmodule
 from aeoz.prediction.pvmodulesstore import PVModuleStore
 
@@ -110,6 +110,64 @@ class TestLocalPVModuleAPI:
             json={**module_document, "model": "ES-435W"},
         )
         assert changed.status_code == 422
+
+    def test_delete_is_refused_while_a_plane_uses_the_module(
+        self, client, module_document, config_eos
+    ) -> None:
+        base = "/v1/prediction/pvforecast/pvlib/modules/local"
+        assert client.post(base, json=module_document).status_code == 201
+        config_eos.set_nested_value(
+            "pvforecast/planes", [{"name": "West", "module_model": "Example_Solar_ES_430W"}]
+        )
+
+        removed = client.delete(f"{base}/Example_Solar_ES_430W")
+
+        assert removed.status_code == 409
+        assert "selected on: West" in removed.json()["detail"]
+        assert (
+            client.get("/v1/prediction/pvforecast/pvlib/modules/Example_Solar_ES_430W").status_code
+            == 200
+        )
+
+    def test_plane_configuration_rejects_missing_or_unready_module(
+        self, client, module_document
+    ) -> None:
+        assert (
+            client.post(
+                "/v1/prediction/pvforecast/pvlib/modules/local", json=module_document
+            ).status_code
+            == 201
+        )
+
+        with pytest.raises(EOSProblem, match="missing or has no usable CEC model"):
+            pvlib.validate_pv_module_configuration(
+                "pvforecast/planes",
+                [{"name": "West", "module_model": "Example_Solar_ES_430W"}],
+            )
+
+        with pytest.raises(EOSProblem, match="missing or has no usable CEC model"):
+            pvlib.validate_pv_module_configuration(
+                "pvforecast/planes/0/module_model", "Missing_Module"
+            )
+
+    def test_update_is_refused_when_it_would_unready_a_referenced_module(
+        self, client, module_document, config_eos
+    ) -> None:
+        base = "/v1/prediction/pvforecast/pvlib/modules/local/Example_Solar_ES_430W"
+        assert (
+            client.post(
+                "/v1/prediction/pvforecast/pvlib/modules/local", json=module_document
+            ).status_code
+            == 201
+        )
+        config_eos.set_nested_value(
+            "pvforecast/planes", [{"name": "West", "module_model": "Example_Solar_ES_430W"}]
+        )
+
+        updated = client.put(base, json=module_document)
+
+        assert updated.status_code == 409
+        assert "selected on: West" in updated.json()["detail"]
 
     def test_existing_module_name_list_contract_is_preserved(self, client, monkeypatch):
         monkeypatch.setattr(

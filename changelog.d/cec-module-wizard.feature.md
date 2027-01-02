@@ -2,10 +2,12 @@ The AEOZdash PV wizard can search packaged and local CEC modules by name, techno
 dimensions, and cells in series. It shows at most 20 selectable matches, can clear the results,
 and identifies the target plane by name and configuration path. Its copyable AI prompt maps
 Photovoltaikforum module values into CEC input fields without inferring missing electrical
-parameters or treating physical cell count as cells in series. Module width, length and CEC
+parameters or treating physical cell count as cells in series; manufacturer initials also work in
+module search. Module width, length and CEC
 series-cell range filters use values available in the module databases. Users can calculate plane
 peak power from a module's STC rating, manage local module entries in the wizard or Admin page, and
-propose data through prefilled GitHub issues.
+propose data through prefilled GitHub issues. A module cannot be deleted or made unusable while a
+PV plane references it.
 
 The PV setup wizard now calculates magnetic declination from the configured site coordinates
 through the AEOZ location API and allows the user to overwrite the calculated correction manually.

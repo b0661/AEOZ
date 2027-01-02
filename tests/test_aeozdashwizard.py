@@ -1224,6 +1224,35 @@ class TestPeakpowerHelper:
 
         assert "cannot be selected for PVLib" in to_xml(result)
 
+    def test_module_selection_saves_the_cec_identifier_on_the_selected_plane(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        client = MagicMock(spec=AeozClient)
+        client.pvlib_module.return_value = {
+            "identifier": "Example_Solar_ES_430W",
+            "rated_power_w": 430.0,
+            "pvlib_ready": True,
+        }
+        changes: list[dict[str, Any]] = []
+
+        def change_entry(aeoz, key, index, entry, change, view):
+            changes.append(change)
+            return None
+
+        monkeypatch.setattr(pv, "change_entry", change_entry)
+        result = pv.select_pv_module(
+            client,
+            {
+                "plane": "1",
+                "shown": '[{"name":"West"},{"name":"East"}]',
+                "module": "Example_Solar_ES_430W",
+            },
+            VisitorView(),
+        )
+
+        assert changes == [{"module_model": "Example_Solar_ES_430W"}]
+        assert "Set module model" in to_xml(result)
+
 
 class TestPVModuleHelper:
     """The wizard exposes local module search, CRUD and contribution controls."""

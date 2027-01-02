@@ -1054,6 +1054,7 @@ def PlaneOrientationHelper(
                     },
                     target="#wizard-pv-phone-link",
                 ),
+                hx_swap="outerHTML",
             ),
             Div(id="wizard-pv-phone-link", aria_live="polite"),
             compact=True,

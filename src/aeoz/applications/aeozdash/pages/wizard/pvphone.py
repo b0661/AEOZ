@@ -255,6 +255,7 @@ def phone_orientation_card(
             ),
         ),
         Div(id="wizard-pv-phone-interface-status", aria_live="polite"),
+        id="wizard-pv-phone-link",
         cls="space-y-2",
     )
 

@@ -55,8 +55,6 @@ MAX_PHONE_LINKS = 256
 ANY_IPV4 = str(ipaddress.IPv4Address(0))
 ANY_IPV6 = str(ipaddress.IPv6Address(0))
 LOOPBACKS = {
-    str(ipaddress.IPv4Address("127.0.0.1")),
-    str(ipaddress.IPv6Address(1)),
     "localhost",
 }
 
@@ -67,6 +65,16 @@ def _aeozdash_settings(aeoz: AeozClient) -> Any:
     if settings is None:
         raise AeozClientError("AEOZ application returned no server settings.")
     return settings.aeozdash
+
+
+def _is_loopback(host: str) -> bool:
+    """Whether an IP address or host name refers only to this computer."""
+    if host.lower() in LOOPBACKS:
+        return True
+    try:
+        return ipaddress.ip_address(host.split("%", maxsplit=1)[0]).is_loopback
+    except ValueError:
+        return False
 
 
 @dataclass(frozen=True)
@@ -137,14 +145,24 @@ def _phone_url(aeoz: AeozClient, token: str) -> tuple[str, bool, bool]:
             True,
             settings.public_url.startswith("https://"),
         )
+    configured_host = str(settings.host)
     host = get_host_ip()
     port = settings.port or 8604
-    host = str(settings.host) if settings.host not in (ANY_IPV4, ANY_IPV6, *LOOPBACKS) else host
+    if configured_host not in (ANY_IPV4, ANY_IPV6) and not _is_loopback(configured_host):
+        host = configured_host
     url_host = f"[{host}]" if ":" in host else host
     base = f"http://{url_host}:{port}"
-    if host in LOOPBACKS:
-        return f"{base}{PHONE_LINK_PATH}/{quote(token)}", False, False
-    return f"{base}{PHONE_LINK_PATH}/{quote(token)}", settings.host not in LOOPBACKS, False
+    try:
+        link_host_is_link_local = ipaddress.ip_address(host).is_link_local
+    except ValueError:
+        link_host_is_link_local = False
+    reachable = (
+        configured_host != ANY_IPV6
+        and not _is_loopback(configured_host)
+        and not _is_loopback(host)
+        and not link_host_is_link_local
+    )
+    return f"{base}{PHONE_LINK_PATH}/{quote(token)}", reachable, False
 
 
 def interface_options(current_host: str) -> list[tuple[str, str]]:
@@ -160,7 +178,7 @@ def interface_options(current_host: str) -> list[tuple[str, str]]:
             if address.family not in (socket.AF_INET, socket.AF_INET6):
                 continue
             host = address.address.split("%", maxsplit=1)[0]
-            if host in seen or host in (ANY_IPV4, ANY_IPV6, *LOOPBACKS):
+            if host in seen or host in (ANY_IPV4, ANY_IPV6) or _is_loopback(host):
                 continue
             if ipaddress.ip_address(host).is_link_local:
                 continue
@@ -237,7 +255,6 @@ def phone_orientation_card(
             ),
         ),
         Div(id="wizard-pv-phone-interface-status", aria_live="polite"),
-        id="wizard-pv-phone-link",
         cls="space-y-2",
     )
 

@@ -27,6 +27,7 @@ from aeoz.applications.aeozdash.components.html import (
     H3,
     Button,
     ButtonLink,
+    ButtonT,
     Card,
     Details,
     Div,
@@ -34,6 +35,7 @@ from aeoz.applications.aeozdash.components.html import (
     DividerLine,
     FastHTML,
     Form,
+    HiddenInput,
     Input,
     Options,
     P,
@@ -42,6 +44,7 @@ from aeoz.applications.aeozdash.components.html import (
     TextArea,
     UkIcon,
 )
+from aeoz.applications.aeozdash.components.pvmodule import PVModuleDataForm
 from aeoz.applications.aeozdash.components.widgets import ConfigButton, Error, Success
 from aeoz.applications.aeozdash.context import export_import_directory
 from aeoz.applications.aeozdash.pages.adminaeozdashconfig import AdminAEOZdashConfig
@@ -606,8 +609,78 @@ def AdminDatabase(
     """
     category = "database"
 
-    table = {"vacuum": lambda data: _vacuum_database(aeoz)}
+    table = {
+        "vacuum": lambda data: _vacuum_database(aeoz),
+        "add_pv_module": lambda data: _save_local_pv_module(aeoz, data),
+        "update_pv_module": lambda data: _save_local_pv_module(aeoz, data, update=True),
+        "delete_pv_module": lambda data: _delete_local_pv_module(aeoz, data),
+    }
     status = dispatch(data, table, category)
+    try:
+        modules = aeoz.local_pv_modules()
+        planes = aeoz.config_value("pvforecast.planes") or []
+    except AeozClientError as e:
+        modules = []
+        module_error: Optional[FT] = client_error(
+            tr("Can not retrieve local PV modules from the AEOZ application"), e
+        )
+        planes = []
+    else:
+        module_error = None
+
+    module_cards: list[FT] = []
+    if module_error:
+        module_cards.append(module_error)
+    elif not modules:
+        module_cards.append(P(tr("No local PV module entries.")))
+    for module in modules:
+        identifier = str(module["cec_identifier"])
+        rated_power = module.get("stc_w")
+        if rated_power is None and module.get("v_mp_ref") and module.get("i_mp_ref"):
+            rated_power = module["v_mp_ref"] * module["i_mp_ref"]
+        power_label = (
+            tr("{power:.0f} W", power=float(rated_power)) if rated_power else tr("power missing")
+        )
+        users = [
+            str(plane.get("name") or tr("Plane {number}", number=index + 1))
+            for index, plane in enumerate(planes)
+            if isinstance(plane, dict) and plane.get("module_model") == identifier
+        ]
+        delete_confirmation = tr(
+            "Remove '{name}' from this AEOZ application's local CEC data?", name=identifier
+        )
+        if users:
+            delete_confirmation += " " + tr("It is selected on: {planes}.", planes=", ".join(users))
+        module_cards.append(
+            Details(
+                Summary(
+                    f"{identifier} · {power_label}"
+                    + (
+                        " · " + tr("ready for PVLib")
+                        if module.get("cec_parameters")
+                        else " · " + tr("peak power only")
+                    )
+                ),
+                PVModuleDataForm(
+                    "update_pv_module",
+                    PAGE_PATH,
+                    entry=module,
+                    identifier=identifier,
+                    category=category,
+                ),
+                Form(
+                    HiddenInput(name="identifier", value=identifier),
+                    Button(
+                        tr("Remove module"),
+                        type="submit",
+                        cls=ButtonT.destructive,
+                        hx_confirm=delete_confirmation,
+                        **action_attrs(PAGE_PATH, "delete_pv_module", category=category),
+                    ),
+                ),
+                cls="border rounded-md px-3 py-2 space-y-2",
+            )
+        )
 
     return (
         category,
@@ -623,8 +696,54 @@ def AdminDatabase(
                 tr("Remove old data records from database on the AEOZ application."),
                 status_of(data, status, "vacuum"),
             ),
+            Card(
+                H3(tr("Local PV modules")),
+                P(
+                    tr(
+                        "Entries are stored on this AEOZ application and are available to all "
+                        "PV planes here."
+                    )
+                ),
+                *module_cards,
+                PVModuleDataForm("add_pv_module", PAGE_PATH, category=category),
+                header=H3(tr("Local PV module extension")),
+            ),
         ],
     )
+
+
+def _save_local_pv_module(aeoz: AeozClient, data: dict, update: bool = False) -> FT:
+    """Save a JSON PV module entry from the Admin page."""
+    try:
+        document = json.loads(str(data.get("module_json", "")))
+        if not isinstance(document, dict):
+            raise ValueError(tr("The module data must be one JSON object."))
+        if update:
+            identifier = str(data.get("identifier", ""))
+            result = aeoz.update_local_pv_module(identifier, document)
+        else:
+            result = aeoz.save_local_pv_module(document)
+    except (json.JSONDecodeError, ValueError) as e:
+        return Error(tr("Module data is not valid JSON: {detail}", detail=str(e)))
+    except AeozClientError as e:
+        return client_error(tr("Can not save the local PV module"), e)
+    return Success(
+        tr(
+            "Saved local PV module '{name}' ({status}).",
+            name=result.get("cec_identifier", ""),
+            status=tr("ready for PVLib") if result.get("cec_parameters") else tr("peak power only"),
+        )
+    )
+
+
+def _delete_local_pv_module(aeoz: AeozClient, data: dict) -> FT:
+    """Delete a local PV module after the browser confirmation."""
+    identifier = str(data.get("identifier", ""))
+    try:
+        aeoz.delete_local_pv_module(identifier)
+    except AeozClientError as e:
+        return client_error(tr("Can not remove local PV module '{name}'", name=identifier), e)
+    return Success(tr("Removed local PV module '{name}'.", name=identifier))
 
 
 def Admin(aeoz: AeozClient, data: Optional[dict] = None) -> Div:

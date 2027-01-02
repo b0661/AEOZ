@@ -82,6 +82,7 @@ from aeoz.applications.aeoz.api.measurement import router as measurement_router
 from aeoz.applications.aeoz.api.presence import router as presence_router
 from aeoz.applications.aeoz.api.profile import router as profile_router
 from aeoz.applications.aeoz.api.pvakkuadaptrest import router as pvadaptive_router
+from aeoz.applications.aeoz.api.pvlib import router as pvlib_router
 from aeoz.applications.aeoz.api.startaeozdash import stop_aeozdash, supervise_aeozdash
 from aeoz.config.config import (
     ConfigEOS,
@@ -168,7 +169,6 @@ from aeoz.prediction.elecfeeabc import ElecFeeProvider
 from aeoz.prediction.elecfeefixed import ElecFeeFixed
 from aeoz.prediction.elecpriceabc import ElecPriceProvider
 from aeoz.prediction.predictionabc import PredictionProvider
-from aeoz.prediction.pvforecastpvlib import _cec_inverters, _cec_modules
 from aeoz.server.cli import cli_parse_args
 from aeoz.server.containerhealthcheck import publish_port
 from aeoz.server.mdns import MdnsAnnouncement
@@ -547,6 +547,7 @@ app.include_router(homeassistant_router)
 app.include_router(measurement_router)
 app.include_router(presence_router)
 app.include_router(profile_router)
+app.include_router(pvlib_router)
 app.include_router(pvadaptive_router)
 app.include_router(location_router)
 
@@ -2597,18 +2598,6 @@ async def fastapi_prediction_range_delete(
             title="Prediction value delete range failed",
             detail=str(e),
         ) from e
-
-
-@app.get("/v1/prediction/pvforecast/pvlib/modules", tags=["prediction"])
-def fastapi_prediction_pvforecast_modules_get() -> list[str]:
-    """Get module names supported by PVForecast PVLib provider."""
-    return _cec_modules().columns.tolist()
-
-
-@app.get("/v1/prediction/pvforecast/pvlib/inverters", tags=["prediction"])
-def fastapi_prediction_pvforecast_inverters_get() -> list[str]:
-    """Get inverter names supported by PVForecast PVLib provider."""
-    return _cec_inverters().columns.tolist()
 
 
 @app.get("/v1/energy-management/optimization/solution", tags=["energy-management"])

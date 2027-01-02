@@ -1206,6 +1206,20 @@ the next use after an update that changes one of these sources, so new models be
 available. If that fails, e.g. because the data folder is read-only, the AEOZ application
 logs a warning and keeps using the existing databases.
 
+In AEOZdash's PV wizard, search the packaged module names by manufacturer or model. The wizard
+uses the module's STC rating to calculate a plane's `peakpower` from its total module count; a
+manual Wp value remains available when no module is selected. If a module is missing, enter its
+datasheet values or paste JSON from the wizard's AI prompt. The AEOZ application stores these
+entries in a separate `pv_modules.json` file in its data directory, so they survive generated CEC
+database rebuilds. Manage them in the wizard or on the Admin page. A partial entry can calculate
+peak power, but it appears in the `PVForecastPVLib` module list only after the CEC parameter fit
+succeeds. The wizard links to external module sources but does not fetch them.
+
+To propose a local entry for the packaged CEC extension, open **Contribute on GitHub** from the
+entry in the wizard. The prefilled issue includes its source details. GitHub checks its JSON,
+physical values and CEC fit, then reports the result on the issue; maintainers review the values
+and publication consent before adding anything to packaged data.
+
 The forecast ends with the weather data. If they do not cover the prediction horizon, the AEOZ
 application logs a warning, and the time behind them has no PV forecast.
 

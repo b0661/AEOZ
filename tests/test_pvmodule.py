@@ -1,0 +1,210 @@
+"""Tests for PV module CEC entry validation, fitting and local storage."""
+
+import json
+import runpy
+from pathlib import Path
+
+import pandas as pd
+import pytest
+
+from aeoz.prediction.pvmodule import (
+    PVModuleInput,
+    PVModuleStore,
+    cec_module_identifier,
+    fit_cec_parameters,
+    pv_module_entry,
+    pv_module_series,
+)
+
+
+def module_input(**overrides: object) -> PVModuleInput:
+    """Return a small, valid PV module input for tests."""
+    values: dict[str, object] = {
+        "manufacturer": "Example Solar",
+        "model": "ES-430W",
+        "technology": "Mono-c-Si",
+        "stc_w": 430.0,
+        "v_oc_ref": 49.0,
+        "i_sc_ref": 11.0,
+        "v_mp_ref": 41.0,
+        "i_mp_ref": 10.49,
+        "alpha_sc": 0.0044,
+        "beta_oc": -0.12,
+        "gamma_pmp": -0.35,
+        "n_s": 144,
+        "source_description": "Manufacturer datasheet",
+    }
+    values.update(overrides)
+    return PVModuleInput.model_validate(values)
+
+
+class TestCECModuleIdentifier:
+    """CEC-compatible identifiers for local module entries."""
+
+    @pytest.mark.parametrize(
+        ("manufacturer", "model", "expected"),
+        [
+            ("Example Solar", "ES-430W", "Example_Solar_ES_430W"),
+            ("A+B", "M (430W)", "A_B_M__430W_"),
+        ],
+    )
+    def test_normalizes_like_pvlib(self, manufacturer: str, model: str, expected: str) -> None:
+        assert cec_module_identifier(manufacturer, model) == expected
+
+
+class TestPVModuleInput:
+    """Input validation and normalized rated-power units."""
+
+    def test_percent_coefficients_are_normalized(self) -> None:
+        module = module_input(
+            alpha_sc=0.04,
+            alpha_sc_unit="%/C",
+            beta_oc=-0.28,
+            beta_oc_unit="%/C",
+        )
+        assert module.normalized_alpha_sc == pytest.approx(0.0044)
+        assert module.normalized_beta_oc == pytest.approx(-0.1372)
+
+    def test_rated_power_uses_vmp_and_imp_when_stc_is_missing(self) -> None:
+        module = module_input(stc_w=None)
+        assert module.rated_power_w == pytest.approx(430.09)
+
+    @pytest.mark.parametrize(
+        "overrides,message",
+        [
+            ({"stc_w": None, "v_mp_ref": None}, "STC power"),
+            ({"v_mp_ref": 50.0}, "Vmp must not exceed Voc"),
+            ({"i_mp_ref": 11.2}, "Imp must not exceed Isc"),
+            ({"stc_w": 500.0}, "STC power must agree"),
+        ],
+    )
+    def test_rejects_missing_or_inconsistent_power(
+        self, overrides: dict[str, object], message: str
+    ) -> None:
+        with pytest.raises(ValueError, match=message):
+            module_input(**overrides)
+
+
+class TestFitCECParameters:
+    """CEC model derivation from complete datasheet values."""
+
+    def test_fit_maps_technology_and_coefficients(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        from pvlib.ivtools import sdm
+
+        calls: list[tuple[object, ...]] = []
+
+        def fake_fit(*args: object) -> tuple[float, ...]:
+            calls.append(args)
+            return (10.4, 1e-10, 0.2, 800.0, 1.8, 0.0)
+
+        monkeypatch.setattr(sdm, "fit_cec_sam", fake_fit)
+        module = module_input(alpha_sc=0.04, alpha_sc_unit="%/C")
+        parameters, error = fit_cec_parameters(module)
+        assert error is None
+        assert parameters is not None and parameters["R_s"] == 0.2
+        assert calls[0][0] == "monoSi"
+        assert calls[0][5] == pytest.approx(0.0044)
+
+    def test_missing_values_leave_entry_usable_for_peak_power(self) -> None:
+        entry = pv_module_entry(module_input(alpha_sc=None))
+        assert entry.rated_power_w == 430.0
+        assert not entry.pvlib_ready
+        assert "alpha_sc" in (entry.fit_error or "")
+
+    def test_fit_failure_leaves_entry_usable_for_peak_power(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from pvlib.ivtools import sdm
+
+        def fail_fit(*args: object) -> tuple[float, ...]:
+            raise RuntimeError("could not converge")
+
+        monkeypatch.setattr(sdm, "fit_cec_sam", fail_fit)
+        entry = pv_module_entry(module_input())
+        assert entry.rated_power_w == 430.0
+        assert not entry.pvlib_ready
+        assert "could not converge" in (entry.fit_error or "")
+
+    def test_series_contains_fit_values_and_module_specs(self) -> None:
+        entry = pv_module_entry(module_input(alpha_sc=None))
+        entry.cec_parameters = {
+            "I_L_ref": 10.4,
+            "I_o_ref": 1e-10,
+            "R_s": 0.2,
+            "R_sh_ref": 800.0,
+            "a_ref": 1.8,
+            "Adjust": 0.0,
+        }
+        row = pv_module_series(
+            entry, pd.Index(["Manufacturer", "Technology", "STC", "I_L_ref", "R_s"])
+        )
+        assert row["STC"] == 430.0
+        assert row["I_L_ref"] == 10.4
+        assert row["Manufacturer"] == "Example Solar"
+
+
+class TestPVModuleStore:
+    """Atomic persistence of server-local CEC entries."""
+
+    def test_save_replace_and_delete(self, tmp_path: Path) -> None:
+        store = PVModuleStore(tmp_path / "pv_modules.json")
+        entry = pv_module_entry(module_input(alpha_sc=None))
+        store.save(entry)
+        assert store.get(entry.identifier).rated_power_w == 430.0
+        with pytest.raises(ValueError, match="already exists"):
+            store.save(entry)
+        updated = pv_module_entry(module_input(alpha_sc=None, stc_w=429.0))
+        store.save(updated, replace=True)
+        assert store.get(updated.identifier).rated_power_w == 429.0
+        assert store.delete(updated.identifier).rated_power_w == 429.0
+        assert store.entries() == []
+
+    def test_unreadable_store_is_preserved(self, tmp_path: Path) -> None:
+        path = tmp_path / "pv_modules.json"
+        path.write_text("{broken", encoding="utf-8")
+        store = PVModuleStore(path)
+        with pytest.raises(ValueError, match="unreadable"):
+            store.entries()
+        assert path.read_text(encoding="utf-8") == "{broken"
+
+    def test_store_document_round_trips_as_json(self, tmp_path: Path) -> None:
+        store = PVModuleStore(tmp_path / "pv_modules.json")
+        entry = pv_module_entry(module_input(alpha_sc=None))
+        store.save(entry)
+        payload = json.loads(store.path.read_text(encoding="utf-8"))
+        assert payload["modules"][0]["cec_identifier"] == "Example_Solar_ES_430W"
+
+
+class TestPVModuleIssueValidation:
+    """Contribution issue bodies must contain validated, fit-ready module data."""
+
+    def test_issue_body_requires_fit_ready_module(self) -> None:
+        validate = runpy.run_path("scripts/validate_pv_module_issue.py")[
+            "validate_pv_module_issue_body"
+        ]
+        body = (
+            "### Module data (JSON)\n\n```json\n"
+            + json.dumps(module_input(alpha_sc=None).model_dump(mode="json"))
+            + "\n```\n\n### Notes for maintainers\n\nnone"
+        )
+        valid, message = validate(body)
+        assert not valid
+        assert "alpha_sc" in message
+
+    def test_issue_body_reports_success_when_fit_succeeds(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from pvlib.ivtools import sdm
+
+        validate = runpy.run_path("scripts/validate_pv_module_issue.py")[
+            "validate_pv_module_issue_body"
+        ]
+        monkeypatch.setattr(sdm, "fit_cec_sam", lambda *args: (10.4, 1e-10, 0.2, 800.0, 1.8, 0.0))
+        body = (
+            "### Module data (JSON)\n\n```json\n"
+            + json.dumps(module_input().model_dump(mode="json"))
+            + "\n```"
+        )
+        valid, message = validate(body)
+        assert valid
+        assert "Example_Solar_ES_430W" in message

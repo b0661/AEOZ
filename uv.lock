@@ -44,6 +44,7 @@ dependencies = [
     { name = "matplotlib" },
     { name = "mdit-py-plugins" },
     { name = "monsterui" },
+    { name = "nlr-pysam" },
     { name = "numba" },
     { name = "numpy" },
     { name = "numpydantic" },
@@ -126,6 +127,7 @@ requires-dist = [
     { name = "monsterui", specifier = "==1.0.53" },
     { name = "mypy", marker = "extra == 'dev'", specifier = "==2.5.0" },
     { name = "myst-parser", marker = "extra == 'dev'", specifier = "==5.2.1" },
+    { name = "nlr-pysam", specifier = "==8.0.0" },
     { name = "numba", specifier = "==0.68.1" },
     { name = "numpy", specifier = "==2.5.5" },
     { name = "numpydantic", specifier = "==2.0.1" },
@@ -2181,6 +2183,26 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/21/bd/32c2662552830d075410d310abde00955c1ade094f51e01ad250e15bc42f/narwhals-2.30.0.tar.gz", hash = "sha256:ccd50c05e38f94ced64b2b0835c606d91f28d08b186dbec35e0a43a11a091dd5", size = 796850, upload-time = "2026-11-30T14:49:55.254Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/44/ba/8a0631253bf37ddfa3b5723bc1d8f955e77b31ed62ed92698137cc0325ac/narwhals-2.30.0-py3-none-any.whl", hash = "sha256:b46b33de7b34d75af41bfcb1e1c4cebf9f0426e2c5d1a72a88e57adae9ffefba", size = 510243, upload-time = "2026-11-30T14:49:53.301Z" },
+]
+
+[[package]]
+name = "nlr-pysam"
+version = "8.0.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "requests" },
+]
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/39/ae/8521dc2a09cafb293f597f718c23b65f0484637be52747ce34ee68134b78/nlr_pysam-8.0.0-cp313-cp313-macosx_12_0_arm64.whl", hash = "sha256:28c2a14763235d204673866c1a1b348b5b1d4c1a8aab1e83e8733d6a396c35d8", size = 63924840, upload-time = "2026-08-14T10:06:52.97Z" },
+    { url = "https://files.pythonhosted.org/packages/d3/e0/b26b5dfcef272e780fa275ff0f384613aed2caff3aa1fb68b3d8c80af485/nlr_pysam-8.0.0-cp313-cp313-macosx_12_0_x86_64.whl", hash = "sha256:3eb9d5d37cd1caed230ee3fe49e5424b0ebd07d6b796b5a1fa13491c3f31e3fb", size = 68326482, upload-time = "2026-08-14T10:08:54.747Z" },
+    { url = "https://files.pythonhosted.org/packages/46/e0/96015b5dd845dc5517a5ab50d32973cb4fa8b8182c27715bc5af81257c1a/nlr_pysam-8.0.0-cp313-cp313-manylinux2014_aarch64.whl", hash = "sha256:784493464beec9c278d2a24ad4474fa5b6010443379bea5f6aeaf0047a8daa95", size = 80129060, upload-time = "2026-08-14T10:11:16.666Z" },
+    { url = "https://files.pythonhosted.org/packages/7f/ac/008b36cae2cbd93485e2fba07b3426e923351e55120af86779982df57027/nlr_pysam-8.0.0-cp313-cp313-manylinux2014_x86_64.whl", hash = "sha256:cdba23fb2874de654e49f141696824247b4c76ed3e35ddcf2feaf8ea3aed919f", size = 83984006, upload-time = "2026-08-14T10:14:43.742Z" },
+    { url = "https://files.pythonhosted.org/packages/92/90/be3a1be7785aa7be7fdfc8c5fc0bed8af7e68f356608d4b40495840be7b4/nlr_pysam-8.0.0-cp313-cp313-win_amd64.whl", hash = "sha256:8a0af580a877c146f5390c65b2821e15f1b4e71c422a09e6fc68906879379c9c", size = 54909241, upload-time = "2026-08-14T10:17:29.062Z" },
+    { url = "https://files.pythonhosted.org/packages/ed/d2/1d1dfd29b3701e2cfeba0e06d4f8a2d4706b32f652821f2d394005c836c0/nlr_pysam-8.0.0-cp314-cp314-macosx_12_0_arm64.whl", hash = "sha256:53c59632260d835808f5e2d04cdc05b24355ee4a1f7a43720ee1fa1ac48e9248", size = 63927629, upload-time = "2026-08-14T10:20:42.426Z" },
+    { url = "https://files.pythonhosted.org/packages/76/04/b2cb1ba3cf63aaae4b1ce954ec87b02fb2da5a185dc392158717bb8622ee/nlr_pysam-8.0.0-cp314-cp314-macosx_12_0_x86_64.whl", hash = "sha256:b4bd89c46a4afa07e2014b7e916e3739455a0e279516d51a1481b8e42625733a", size = 68325688, upload-time = "2026-08-14T10:24:01.706Z" },
+    { url = "https://files.pythonhosted.org/packages/01/4f/88e592feb068d7b39bb3f53d3f87e96550227347db686da694cc9fc0743a/nlr_pysam-8.0.0-cp314-cp314-manylinux2014_aarch64.whl", hash = "sha256:f65b8b4dddd7a8b3b31c5e46f850e1f5d65fcce6e33b353fa797ead65dcfd0c7", size = 80116663, upload-time = "2026-08-14T10:27:34.842Z" },
+    { url = "https://files.pythonhosted.org/packages/1b/f2/c09a63e48f33fa1412fa07043e37d18489f717704a49f1040f34709a0982/nlr_pysam-8.0.0-cp314-cp314-manylinux2014_x86_64.whl", hash = "sha256:810598d6436ff1dffd84214995f16db3a25fc2a6fb65a5d742109f4d6e525f4d", size = 83967414, upload-time = "2026-08-14T10:30:07.786Z" },
+    { url = "https://files.pythonhosted.org/packages/30/af/1521772313fa9ce0d145fe5e79e3b9250238cf1e9643cb3039bf32b37576/nlr_pysam-8.0.0-cp314-cp314-win_amd64.whl", hash = "sha256:c022953b2422158c57058ee225bcc07d558f6de84deb52e8d1cd6182cd7e9a95", size = 54911390, upload-time = "2026-08-14T10:31:10.659Z" },
 ]
 
 [[package]]

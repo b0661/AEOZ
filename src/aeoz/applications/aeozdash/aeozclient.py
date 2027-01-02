@@ -608,8 +608,8 @@ class AeozClient:
     def pvlib_cec_names(self, kind: str) -> tuple[str, ...]:
         """Names of the pvlib CEC database of PV modules or inverters.
 
-        The database does not change while the AEOZ application runs, so the names are read
-        once.
+        Names are cached for the process. A change through this client invalidates the module
+        names cache; inverter names remain fixed for the process.
 
         Args:
             kind: ``modules`` or ``inverters``.
@@ -622,6 +622,60 @@ class AeozClient:
                 self._cec_names[kind] = tuple(data)
                 logger.info(f"Fetched CEC {kind}")
             return self._cec_names[kind]
+
+    def pvlib_module_search(self, query: str, limit: int = 20) -> list[dict[str, Any]]:
+        """Search packaged and local CEC module entries.
+
+        Args:
+            query: Manufacturer or model text to search.
+            limit: Maximum number of matches.
+        """
+        return self._get(
+            "/v1/prediction/pvforecast/pvlib/modules/search",
+            params={"query": query, "limit": limit},
+        )
+
+    def pvlib_module(self, identifier: str) -> dict[str, Any]:
+        """Rated power and pvlib eligibility of one packaged or local CEC module."""
+        return self._get(f"/v1/prediction/pvforecast/pvlib/modules/{quote(identifier, safe='')}")
+
+    def local_pv_modules(self) -> list[dict[str, Any]]:
+        """Return module entries saved in this AEOZ application's local extension."""
+        return self._get("/v1/prediction/pvforecast/pvlib/modules/local")
+
+    def save_local_pv_module(self, document: dict[str, Any]) -> dict[str, Any]:
+        """Add a module entry to this AEOZ application's local extension."""
+        result = self._json(
+            self._send("POST", "/v1/prediction/pvforecast/pvlib/modules/local", json=document)
+        )
+        with self._cec_lock:
+            self._cec_names.pop("modules", None)
+        return result
+
+    def update_local_pv_module(self, identifier: str, document: dict[str, Any]) -> dict[str, Any]:
+        """Update a module entry in this AEOZ application's local extension."""
+        result = self._json(
+            self._send(
+                "PUT",
+                f"/v1/prediction/pvforecast/pvlib/modules/local/{quote(identifier, safe='')}",
+                json=document,
+            )
+        )
+        with self._cec_lock:
+            self._cec_names.pop("modules", None)
+        return result
+
+    def delete_local_pv_module(self, identifier: str) -> dict[str, Any]:
+        """Delete a module entry from this AEOZ application's local extension."""
+        result = self._json(
+            self._send(
+                "DELETE",
+                f"/v1/prediction/pvforecast/pvlib/modules/local/{quote(identifier, safe='')}",
+            )
+        )
+        with self._cec_lock:
+            self._cec_names.pop("modules", None)
+        return result
 
     # ------------------------------------------------------------------
     # Device control

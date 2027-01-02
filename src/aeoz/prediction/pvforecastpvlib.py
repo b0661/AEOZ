@@ -21,6 +21,7 @@ from aeoz.core.coreabc import PredictionMixin, get_config
 from aeoz.core.pydantic import PrivateAttr
 from aeoz.prediction.pvforecastabc import PVForecastProvider
 from aeoz.prediction.pvhorizon import irradiance_above_horizon
+from aeoz.prediction.pvmodule import get_pv_module_store, pv_module_series
 from aeoz.utils.datetimeutil import (
     DateTime,
     compare_datetimes,
@@ -254,9 +255,22 @@ def _load_cec_database(path: Path) -> pd.DataFrame:
 
 
 def _cec_modules() -> pd.DataFrame:
-    """Provide CEC modules database."""
+    """Provide packaged and server-local CEC modules that are ready for PVLib."""
     with _cec_lock:
-        return _load_cec_database(_cec_modules_path())
+        database = _load_cec_database(_cec_modules_path())
+        local_modules = [entry for entry in get_pv_module_store().entries() if entry.pvlib_ready]
+        if not local_modules:
+            return database
+        merged = database.copy()
+        for module in local_modules:
+            if module.identifier in merged.columns:
+                logger.warning(
+                    f"Local PV module '{module.identifier}' conflicts with a packaged CEC name; "
+                    "the packaged model takes precedence."
+                )
+                continue
+            merged[module.identifier] = pv_module_series(module, merged.index)
+        return merged
 
 
 def _cec_inverters() -> pd.DataFrame:

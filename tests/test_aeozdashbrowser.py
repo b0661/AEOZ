@@ -642,6 +642,28 @@ class TestAEOZdashInBrowser:
         assert page.locator(".aeozdash-language-form select").input_value() == "de"
         assert dash.errors == []
 
+    def test_server_fallback_language_cookie_can_be_changed_by_the_selector(
+        self, dash: DashPage
+    ) -> None:
+        """A fallback response cookie remains writable by the next language selection."""
+        page = dash.page
+        response = page.request.post(
+            f"{dash.base_url}/aeozdash/language",
+            form={"language": "de"},
+            max_redirects=0,
+        )
+        assert response.status == 303
+        assert "httponly" not in response.headers["set-cookie"].lower()
+
+        page.goto(dash.base_url, wait_until="networkidle")
+        with page.expect_response(
+            lambda answer: urlsplit(answer.url).path == "/aeozdash/language"
+        ) as language_response:
+            page.select_option(".aeozdash-language-form select", "en")
+        assert language_response.value.status == 303
+        assert "set-cookie" not in language_response.value.headers
+        page.wait_for_selector("html[lang=en]")
+
     def test_language_switch_keeps_a_pending_wizard_step(self, dash: DashPage) -> None:
         """A language change during step navigation restores the requested step."""
         page = dash.page

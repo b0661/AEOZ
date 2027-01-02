@@ -1325,6 +1325,11 @@ class TestPvPlaneOrientationLookup:
         assert '"latitude": 48.0' in str(request.get("hx-vals"))
         assert '"longitude": 10.8' in str(request.get("hx-vals"))
 
+        qr_button = page.select_one('[hx-vals*="start_phone_orientation"]')
+        assert qr_button is not None
+        assert qr_button.get("hx-target") == "#wizard-pv-phone-link"
+        assert qr_button.get("hx-swap") == "outerHTML"
+
     @pytest.mark.parametrize("lookup_fails", [False, True])
     def test_bavaria_lookup_keeps_location_map_without_roof_candidates(
         self: TestPvPlaneOrientationLookup, lookup_fails: bool

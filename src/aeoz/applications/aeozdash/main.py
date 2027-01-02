@@ -485,15 +485,18 @@ def post_aeozdash_language(
     )
     target = f"{root}?{urlencode(params)}" if params else root
     response = RedirectResponse(target, status_code=303)
-    response.set_cookie(
-        COOKIE_NAME,
-        language,
-        max_age=COOKIE_MAX_AGE,
-        path=root,
-        secure=request.url.scheme == "https",
-        httponly=True,
-        samesite="lax",
-    )
+    # The selector writes the cookie before submitting. Avoid a response cookie when it worked:
+    # otherwise a slower response from another tab could overwrite a later language choice.
+    if request.cookies.get(COOKIE_NAME) != language:
+        response.set_cookie(
+            COOKIE_NAME,
+            language,
+            max_age=COOKIE_MAX_AGE,
+            path=root,
+            secure=request.url.scheme == "https",
+            httponly=True,
+            samesite="lax",
+        )
     return response
 
 

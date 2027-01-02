@@ -642,6 +642,27 @@ class TestAEOZdashInBrowser:
         assert page.locator(".aeozdash-language-form select").input_value() == "de"
         assert dash.errors == []
 
+    def test_language_switch_keeps_a_pending_wizard_step(self, dash: DashPage) -> None:
+        """A language change during step navigation restores the requested step."""
+        page = dash.page
+        assert dash.open_page("/aeozdash/wizard") == 200
+        held: list[Route] = []
+        page.route("**/aeozdash/wizard?*", held.append, times=1)
+        with page.expect_request(
+            lambda request: (
+                urlsplit(request.url).path == "/aeozdash/wizard" and "wizard_step=pv" in request.url
+            )
+        ):
+            page.click("#wizard-step-pv")
+        assert held
+
+        page.select_option(".aeozdash-language-form select", "de")
+        page.wait_for_selector("html[lang=de]")
+        page.wait_for_selector("#wizard[data-aeozdash-wizard-step='pv']")
+        page.unroute_all(behavior="ignoreErrors")
+        assert page.locator(".aeozdash-language-form select").input_value() == "de"
+        assert dash.errors == []
+
     def test_config_highlights_a_value_when_its_section_opens(self, dash: DashPage) -> None:
         """A closed section costs no highlighting. An open one highlights what it shows."""
         assert dash.open_page("/aeozdash/configuration") == 200

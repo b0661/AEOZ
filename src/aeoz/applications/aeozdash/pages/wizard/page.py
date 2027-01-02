@@ -209,6 +209,7 @@ def Wizard(
             WizardSteps(step, None),
             client_error(tr("Can not read the configuration from '{host}'", host=aeoz.host), e),
             hx_vals=action_vals(wizard_step=step.id),
+            data_aeozdash_wizard_step=step.id,
             id="wizard",
             cls="space-y-4",
         )

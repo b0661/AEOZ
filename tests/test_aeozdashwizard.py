@@ -780,6 +780,7 @@ class TestWizardPage:
             "Can not read the configuration from 'localhost'" in html
         )
         assert json.loads(page.attrs["hx-vals"]) == {"wizard_step": "location"}
+        assert page.attrs["data-aeozdash-wizard-step"] == "location"
         # The navigation stays
         assert 'id="wizard-next"' in html
         assert 'id="wizard-step-pv"' in html

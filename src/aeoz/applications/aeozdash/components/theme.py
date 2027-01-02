@@ -781,6 +781,8 @@ AEOZDASH_SCRIPT = Script(
         if (query) {
           const params = new URLSearchParams(window.location.search);
           params.delete('page');
+          const wizard = document.querySelector('[data-aeozdash-wizard-step]');
+          if (wizard) params.set('wizard_step', wizard.dataset.aeozdashWizardStep);
           query.value = params.toString();
         }
       });

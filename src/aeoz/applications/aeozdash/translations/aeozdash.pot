@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2027-01-02 13:52+0000\n"
-"PO-Revision-Date: 2027-01-02 13:52+0000\n"
+"POT-Creation-Date: 2027-01-02 14:51+0000\n"
+"PO-Revision-Date: 2027-01-02 14:51+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
@@ -1040,10 +1040,6 @@ msgstr ""
 msgid "Unsupported language"
 msgstr ""
 
-#: aeoz/applications/aeozdash/main.py
-msgid "AEOZdash restart requested."
-msgstr ""
-
 #: aeoz/applications/aeozdash/pages/about.py
 #, python-brace-format
 msgid ""
@@ -1448,6 +1444,10 @@ msgstr ""
 #: aeoz/applications/aeozdash/pages/admin.py aeoz/applications/aeozdash/pages/configuration.py
 #, python-brace-format
 msgid "Can not retrieve configuration from {url}"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/admin.py
+msgid "AEOZdash restart requested."
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/admin.py

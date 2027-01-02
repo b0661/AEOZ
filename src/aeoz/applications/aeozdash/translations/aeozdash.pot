@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: AEOZdash VERSION\n"
 "Report-Msgid-Bugs-To: https://github.com/b0661/AEOZ/issues\n"
-"POT-Creation-Date: 2027-01-02 12:11+0000\n"
-"PO-Revision-Date: 2027-01-02 12:11+0000\n"
+"POT-Creation-Date: 2027-01-02 13:52+0000\n"
+"PO-Revision-Date: 2027-01-02 13:52+0000\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
@@ -1040,6 +1040,10 @@ msgstr ""
 msgid "Unsupported language"
 msgstr ""
 
+#: aeoz/applications/aeozdash/main.py
+msgid "AEOZdash restart requested."
+msgstr ""
+
 #: aeoz/applications/aeozdash/pages/about.py
 #, python-brace-format
 msgid ""
@@ -1494,6 +1498,21 @@ msgstr ""
 
 #: aeoz/applications/aeozdash/pages/adminaeozdashconfig.py aeoz/applications/aeozdash/pages/control.py
 msgid "Settings"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/adminaeozdashconfig.py
+msgid ""
+"Restart AEOZdash after changing its listening interface. The dashboard will be unavailable "
+"briefly while it restarts."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/adminaeozdashconfig.py
+#: aeoz/applications/aeozdash/pages/wizard/pvphone.py
+msgid "Restart AEOZdash"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/adminaeozdashconfig.py
+msgid "Restart AEOZdash now? The dashboard will be unavailable briefly."
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/adminaeozdashconfig.py
@@ -2872,6 +2891,10 @@ msgid ""
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/wizard/pvphone.py
+msgid "Restart AEOZdash now? The dashboard will be unavailable briefly while it restarts."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/pvphone.py
 msgid "Select a PV plane and enter a valid magnetic declination."
 msgstr ""
 
@@ -2891,7 +2914,7 @@ msgstr ""
 
 #: aeoz/applications/aeozdash/pages/wizard/pvphone.py
 #, python-brace-format
-msgid "Saved AEOZdash listening interface {host}. Restart AEOZdash before scanning the new address."
+msgid "Saved AEOZdash listening interface {host}. Use Restart AEOZdash before scanning the new address."
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/wizard/pvphone.py
@@ -3687,7 +3710,23 @@ msgid "Total modules"
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Any"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Minimum"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Maximum"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "Can not retrieve local PV modules"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Can not retrieve PV module filter options"
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
@@ -3734,14 +3773,6 @@ msgstr ""
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "Power range (W)"
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
-msgid "Minimum"
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
-msgid "Maximum"
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
@@ -3818,6 +3849,10 @@ msgid ""
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "By phone"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "By phone sensor"
 msgstr ""
 
@@ -3854,6 +3889,20 @@ msgstr ""
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 #, python-brace-format
 msgid "Reading: azimuth {azimuth}°, tilt {tilt}°. Review the values below."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "By phone with QR code"
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid ""
+"Open a small orientation page on your phone. AEOZdash must be reachable from the phone on the "
+"same network."
+msgstr ""
+
+#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
+msgid "Show phone QR code"
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
@@ -3906,20 +3955,6 @@ msgstr ""
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
 msgid "Apply values to selected plane"
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
-msgid "By phone with QR code"
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
-msgid ""
-"Open a small orientation page on your phone. AEOZdash must be reachable from the phone on the "
-"same network."
-msgstr ""
-
-#: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
-msgid "Show phone QR code"
 msgstr ""
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py

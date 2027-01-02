@@ -9,11 +9,13 @@ from urllib.parse import parse_qsl, urlencode
 import psutil
 import uvicorn
 from loguru import logger
+from starlette.background import BackgroundTask
 from starlette.middleware import Middleware
 from starlette.middleware.gzip import GZipMiddleware
 from starlette.requests import Request
 from starlette.responses import (
     FileResponse,
+    HTMLResponse,
     JSONResponse,
     RedirectResponse,
     Response,
@@ -23,9 +25,11 @@ from aeoz.applications.aeozdash.aeozclient import AeozClient
 from aeoz.applications.aeozdash.components.footer import Footer
 from aeoz.applications.aeozdash.components.html import (
     Base,
+    Div,
     FastHTML,
     Meta,
     Script,
+    to_xml,
 )
 from aeoz.applications.aeozdash.components.page import DashboardPageLoader, Page
 
@@ -36,6 +40,7 @@ from aeoz.applications.aeozdash.components.plot import (
     BokehJS,
 )
 from aeoz.applications.aeozdash.components.theme import aeozdash_headers
+from aeoz.applications.aeozdash.components.widgets import Success
 from aeoz.applications.aeozdash.context import (
     ColorModeMiddleware,
     IngressMiddleware,
@@ -389,6 +394,27 @@ page_services = PageServices(
 )
 
 
+def _set_restart_option(arguments: list[str], option: str, value: str) -> None:
+    """Set or append one AEOZdash command-line option for the next process."""
+    for index, argument in enumerate(arguments):
+        if argument == option and index + 1 < len(arguments):
+            arguments[index + 1] = value
+            return
+        if argument.startswith(f"{option}="):
+            arguments[index] = f"{option}={value}"
+            return
+    arguments.extend((option, value))
+
+
+def _restart_aeozdash_process() -> None:
+    """Replace this AEOZdash process with one using the saved local listener settings."""
+    arguments = list(sys.argv)
+    _set_restart_option(arguments, "--host", str(config_eos.server.aeozdash.host))
+    _set_restart_option(arguments, "--port", str(config_eos.server.aeozdash.port))
+    logger.info("Restarting AEOZdash in place.")
+    os.execve(sys.executable, [sys.executable, *arguments], os.environ.copy())  # noqa: S606
+
+
 # -------------------------------------------------------------------
 # Routes
 # -------------------------------------------------------------------
@@ -531,6 +557,15 @@ pvphone.register_routes(app, page_services)
 plan.register_routes(app, page_services)
 control.register_routes(app, page_services)
 prediction.register_routes(app, page_services)
+
+
+@app.post("/aeozdash/admin/restart")
+def post_aeozdash_restart() -> HTMLResponse:
+    """Acknowledge a local AEOZdash restart and replace this process after the response."""
+    return HTMLResponse(
+        to_xml(Div(Success(tr("AEOZdash restart requested.")), id="aeozdash-restart-status")),
+        background=BackgroundTask(_restart_aeozdash_process),
+    )
 
 
 @app.get("/aeozdash/health")

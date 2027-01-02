@@ -672,6 +672,10 @@ class AeozClient:
             params=params,
         )
 
+    def pvlib_module_search_options(self) -> dict[str, list[float] | list[int]]:
+        """Return available module dimension and series-cell values for search filters."""
+        return self._get("/v1/prediction/pvforecast/pvlib/modules/search/options")
+
     def pvlib_module(self, identifier: str) -> dict[str, Any]:
         """Rated power and pvlib eligibility of one packaged or local CEC module."""
         return self._get(f"/v1/prediction/pvforecast/pvlib/modules/{quote(identifier, safe='')}")

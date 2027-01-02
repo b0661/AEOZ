@@ -19,6 +19,7 @@ from aeoz.applications.aeozdash.components.configcard.change import change_entry
 from aeoz.applications.aeozdash.components.html import (
     FT,
     H3,
+    H4,
     A,
     Button,
     ButtonLink,
@@ -415,6 +416,51 @@ def clear_pv_module_search() -> FT:
     return Div()
 
 
+def _module_search_range(
+    field: str, title: str, values: list[float] | list[int], data: dict[str, Any], unit: str
+) -> FT:
+    """Render minimum and maximum selections from values available in the module database."""
+
+    def options(bound: str) -> list[FT]:
+        name = f"{bound}_{field}"
+        current = str(data.get(name, ""))
+        return [
+            Option(
+                tr("Any"),
+                value="",
+                selected=not current,
+            ),
+            *[
+                Option(
+                    f"{value:g} {unit}".strip(),
+                    value=str(value),
+                    selected=current == str(value),
+                )
+                for value in values
+            ],
+        ]
+
+    return Div(
+        FormLabel(title),
+        Div(
+            Select(
+                *options("min"),
+                name=f"min_{field}",
+                aria_label=tr("Minimum"),
+                cls="w-full",
+            ),
+            Select(
+                *options("max"),
+                name=f"max_{field}",
+                aria_label=tr("Maximum"),
+                cls="w-full",
+            ),
+            cls="grid grid-cols-2 gap-2",
+        ),
+        cls="space-y-1",
+    )
+
+
 def PVModuleHelper(
     aeoz: AeozClient,
     config_details: dict[str, dict],
@@ -429,6 +475,12 @@ def PVModuleHelper(
     except AeozClientError as e:
         entries = []
         module_error = client_error(tr("Can not retrieve local PV modules"), e)
+    try:
+        filter_options = aeoz.pvlib_module_search_options()
+    except AeozClientError as e:
+        filter_options = {"width_m": [], "length_m": [], "cells_in_series": []}
+        if module_error is None:
+            module_error = client_error(tr("Can not retrieve PV module filter options"), e)
     shown = json.dumps(planes)
     local_cards: list[FT] = []
     for entry in entries:
@@ -580,71 +632,26 @@ def PVModuleHelper(
                         ),
                         cls="flex gap-2",
                     ),
-                    FormLabel(tr("Module width (m)")),
-                    Div(
-                        Input(
-                            type="number",
-                            name="min_width_m",
-                            min="0",
-                            max="10",
-                            step="any",
-                            value=str(data.get("min_width_m", "")),
-                            placeholder=tr("Minimum"),
-                        ),
-                        Input(
-                            type="number",
-                            name="max_width_m",
-                            min="0",
-                            max="10",
-                            step="any",
-                            value=str(data.get("max_width_m", "")),
-                            placeholder=tr("Maximum"),
-                        ),
-                        cls="flex gap-2",
+                    _module_search_range(
+                        "width_m",
+                        tr("Module width (m)"),
+                        filter_options["width_m"],
+                        data,
+                        "m",
                     ),
-                    FormLabel(tr("Module length (m)")),
-                    Div(
-                        Input(
-                            type="number",
-                            name="min_length_m",
-                            min="0",
-                            max="10",
-                            step="any",
-                            value=str(data.get("min_length_m", "")),
-                            placeholder=tr("Minimum"),
-                        ),
-                        Input(
-                            type="number",
-                            name="max_length_m",
-                            min="0",
-                            max="10",
-                            step="any",
-                            value=str(data.get("max_length_m", "")),
-                            placeholder=tr("Maximum"),
-                        ),
-                        cls="flex gap-2",
+                    _module_search_range(
+                        "length_m",
+                        tr("Module length (m)"),
+                        filter_options["length_m"],
+                        data,
+                        "m",
                     ),
-                    FormLabel(tr("Cells in series (CEC)")),
-                    Div(
-                        Input(
-                            type="number",
-                            name="min_n_s",
-                            min="1",
-                            max="500",
-                            step="1",
-                            value=str(data.get("min_n_s", "")),
-                            placeholder=tr("Minimum"),
-                        ),
-                        Input(
-                            type="number",
-                            name="max_n_s",
-                            min="1",
-                            max="500",
-                            step="1",
-                            value=str(data.get("max_n_s", "")),
-                            placeholder=tr("Maximum"),
-                        ),
-                        cls="flex gap-2",
+                    _module_search_range(
+                        "n_s",
+                        tr("Cells in series (CEC)"),
+                        filter_options["cells_in_series"],
+                        data,
+                        "",
                     ),
                     P(
                         tr(
@@ -803,76 +810,116 @@ def PlaneOrientationHelper(
             HiddenInput(value=json.dumps(planes), name="shown"),
             Select(*options, name="plane", aria_label=tr("PV plane")),
             ConfigSection(
-                tr("By phone sensor"),
-                P(
-                    tr(
-                        "On a compatible phone, align the top edge of the phone with the direction "
-                        "the modules face, place it flat against the plane, then start a reading. "
-                        "The browser may ask for sensor permission."
-                    ),
-                    cls="text-sm text-muted-foreground",
-                ),
+                tr("By phone"),
                 Div(
-                    FormLabel(
-                        tr("Magnetic declination correction (°)"), fr="wizard-pv-declination"
-                    ),
-                    Input(
-                        type="number",
-                        name="declination",
-                        id="wizard-pv-declination",
-                        step="0.1",
-                        value=str(data.get("declination", "0")),
-                        data_pv_orientation_declination=True,
-                    ),
-                    P(
-                        tr(
-                            "Site coordinates are sent to NOAA to calculate this correction. "
-                            "You can overwrite the result manually."
-                        ),
-                        cls="text-xs text-muted-foreground",
-                    ),
-                    Span(id="wizard-pv-declination-status", aria_live="polite"),
-                    declination_auto_lookup,
-                    Details(
-                        Summary(tr("About magnetic declination"), cls="cursor-pointer text-xs"),
+                    Div(
+                        H4(tr("By phone sensor"), cls="text-base"),
                         P(
                             tr(
-                                "East is positive and west is negative. The correction is added to "
-                                "the phone's magnetic heading; get the local value from a compass "
-                                "app or the NOAA calculator."
+                                "On a compatible phone, align the top edge of the phone with the direction "
+                                "the modules face, place it flat against the plane, then start a reading. "
+                                "The browser may ask for sensor permission."
                             ),
-                            cls="text-xs text-muted-foreground",
+                            cls="text-sm text-muted-foreground",
                         ),
-                        A(
-                            tr("NOAA magnetic declination calculator"),
-                            href="https://www.ngdc.noaa.gov/geomag/calculators/magcalc.shtml",
-                            target="_blank",
-                            rel="noopener",
-                            cls="text-xs",
+                        Div(
+                            FormLabel(
+                                tr("Magnetic declination correction (°)"),
+                                fr="wizard-pv-declination",
+                            ),
+                            Input(
+                                type="number",
+                                name="declination",
+                                id="wizard-pv-declination",
+                                step="0.1",
+                                value=str(data.get("declination", "0")),
+                                data_pv_orientation_declination=True,
+                            ),
+                            P(
+                                tr(
+                                    "Site coordinates are sent to NOAA to calculate this correction. "
+                                    "You can overwrite the result manually."
+                                ),
+                                cls="text-xs text-muted-foreground",
+                            ),
+                            Span(id="wizard-pv-declination-status", aria_live="polite"),
+                            declination_auto_lookup,
+                            Details(
+                                Summary(
+                                    tr("About magnetic declination"), cls="cursor-pointer text-xs"
+                                ),
+                                P(
+                                    tr(
+                                        "East is positive and west is negative. The correction is added to "
+                                        "the phone's magnetic heading; get the local value from a compass "
+                                        "app or the NOAA calculator."
+                                    ),
+                                    cls="text-xs text-muted-foreground",
+                                ),
+                                A(
+                                    tr("NOAA magnetic declination calculator"),
+                                    href="https://www.ngdc.noaa.gov/geomag/calculators/magcalc.shtml",
+                                    target="_blank",
+                                    rel="noopener",
+                                    cls="text-xs",
+                                ),
+                                cls="space-y-1",
+                            ),
+                            cls="space-y-1",
                         ),
-                        cls="space-y-1",
+                        Button(
+                            tr("Read phone orientation"),
+                            type="button",
+                            data_pv_orientation_start=True,
+                            data_reading=tr("Hold the phone steady for 2 seconds…"),
+                            data_unavailable=tr(
+                                "This browser does not provide orientation sensors."
+                            ),
+                            data_denied=tr("Phone sensor permission was denied."),
+                            data_timeout=tr("No stable sensor reading was available."),
+                            data_cancelled=tr("Phone reading canceled."),
+                            data_ready=tr(
+                                "Reading: azimuth {azimuth}°, tilt {tilt}°. Review the values below."
+                            ),
+                        ),
+                        P(
+                            tr("No reading yet."),
+                            data_pv_orientation_status=True,
+                            aria_live="polite",
+                            cls="text-sm text-muted-foreground",
+                        ),
+                        cls="space-y-2",
                     ),
-                    cls="space-y-1",
-                ),
-                Button(
-                    tr("Read phone orientation"),
-                    type="button",
-                    data_pv_orientation_start=True,
-                    data_reading=tr("Hold the phone steady for 2 seconds…"),
-                    data_unavailable=tr("This browser does not provide orientation sensors."),
-                    data_denied=tr("Phone sensor permission was denied."),
-                    data_timeout=tr("No stable sensor reading was available."),
-                    data_cancelled=tr("Phone reading canceled."),
-                    data_ready=tr(
-                        "Reading: azimuth {azimuth}°, tilt {tilt}°. Review the values below."
+                    Div(
+                        H4(tr("By phone with QR code"), cls="text-base"),
+                        P(
+                            tr(
+                                "Open a small orientation page on your phone. AEOZdash must be reachable "
+                                "from the phone on the same network."
+                            ),
+                            cls="text-sm text-muted-foreground",
+                        ),
+                        Button(
+                            tr("Show phone QR code"),
+                            type="button",
+                            **action_attrs(
+                                WIZARD_PATH,
+                                "start_phone_orientation",
+                                js={
+                                    "shown": "document.querySelector('#wizard-pv-orientation-apply')"
+                                    ".form.querySelector('input[name=shown]').value",
+                                    "declination": "document.querySelector('[data-pv-orientation-declination]').value",
+                                },
+                                target="#wizard-pv-phone-link",
+                            ),
+                            hx_swap="outerHTML",
+                        ),
+                        Div(id="wizard-pv-phone-link", aria_live="polite"),
+                        cls="space-y-2",
                     ),
+                    cls="grid grid-cols-1 gap-3 md:grid-cols-2",
                 ),
-                P(
-                    tr("No reading yet."),
-                    data_pv_orientation_status=True,
-                    aria_live="polite",
-                    cls="text-sm text-muted-foreground",
-                ),
+                open=True,
                 compact=True,
             ),
             ConfigSection(
@@ -1031,33 +1078,6 @@ def PlaneOrientationHelper(
             enctype="application/x-www-form-urlencoded",
             hx_swap="innerHTML",
             **action_attrs(WIZARD_PATH),
-        ),
-        ConfigSection(
-            tr("By phone with QR code"),
-            P(
-                tr(
-                    "Open a small orientation page on your phone. AEOZdash must be reachable "
-                    "from the phone on the same network."
-                ),
-                cls="text-sm text-muted-foreground",
-            ),
-            Button(
-                tr("Show phone QR code"),
-                type="button",
-                **action_attrs(
-                    WIZARD_PATH,
-                    "start_phone_orientation",
-                    js={
-                        "shown": "document.querySelector('#wizard-pv-orientation-apply')"
-                        ".form.querySelector('input[name=shown]').value",
-                        "declination": "document.querySelector('[data-pv-orientation-declination]').value",
-                    },
-                    target="#wizard-pv-phone-link",
-                ),
-                hx_swap="outerHTML",
-            ),
-            Div(id="wizard-pv-phone-link", aria_live="polite"),
-            compact=True,
         ),
         status,
         header=H3(tr("Set PV plane orientation")),
@@ -1268,8 +1288,8 @@ class PvStep(WizardStep):
             "lookup_magnetic_declination": lambda data: lookup_magnetic_declination(
                 context.aeoz, data
             ),
-            "start_phone_orientation": lambda data: start_phone_orientation(context.aeoz, data),
-            "set_phone_interface": lambda data: set_phone_interface(context.aeoz, data),
+            "start_phone_orientation": start_phone_orientation,
+            "set_phone_interface": set_phone_interface,
             "search_pv_modules": lambda data: PVModuleSearchResults(context.aeoz, data),
             "clear_pv_module_search": lambda _: clear_pv_module_search(),
         }

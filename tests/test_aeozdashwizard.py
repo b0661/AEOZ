@@ -11,7 +11,7 @@ from unittest.mock import MagicMock
 import pytest
 import requests
 import yaml
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, Tag
 from defusedxml import ElementTree as ET  # type: ignore[import-untyped]
 from fasthtml.common import to_xml
 from urllib3.response import HTTPResponse
@@ -52,6 +52,14 @@ from aeoz.utils.location import is_bavaria_aerial_covered
 
 # Client of an AEOZ application the tests never reach: they replace its access in the wizard.
 AEOZ = AeozClient("localhost", 8603, MagicMock())
+
+
+def empty_pv_module_search_options() -> dict[str, list[float] | list[int]]:
+    """Return no dimensions for the inert wizard client used by these tests."""
+    return {"width_m": [], "length_m": [], "cells_in_series": []}
+
+
+setattr(AEOZ, "pvlib_module_search_options", empty_pv_module_search_options)
 
 DEFAULT_LOCATION = (
     GeneralSettings.model_fields["latitude"].default,
@@ -1010,7 +1018,26 @@ class TestPeakpowerHelper:
             summary = item.find("summary")
             assert summary is not None
             method_summaries.append(summary.get_text(" ", strip=True))
-        assert method_summaries == ["By phone sensor", "By public roof data"]
+        assert method_summaries == ["By phone", "By public roof data"]
+        qr_target = page.select_one("#wizard-pv-phone-link")
+        assert qr_target is not None
+        phone_card = qr_target.find_parent("details")
+        assert phone_card is not None and phone_card.has_attr("open")
+        phone_summary = phone_card.find("summary")
+        assert phone_summary is not None
+        assert phone_summary.get_text(" ", strip=True) == "By phone"
+        right_panel = qr_target.find_parent("div", class_="space-y-2")
+        assert right_panel is not None
+        phone_layout = right_panel.parent
+        assert isinstance(phone_layout, Tag)
+        phone_classes = phone_layout.get("class")
+        assert isinstance(phone_classes, list)
+        assert "md:grid-cols-2" in phone_classes
+        phone_panels = phone_layout.find_all("div", recursive=False)
+        assert len(phone_panels) == 2
+        assert "By phone sensor" in phone_panels[0].get_text()
+        assert "By phone with QR code" in phone_panels[1].get_text()
+        assert right_panel.select_one("button[hx-vals*='start_phone_orientation']") is not None
         assert apply_button.find_parent("details") is None
         assert "Set PV plane orientation" in html
         pv_help = page.select("details > summary")
@@ -1268,11 +1295,29 @@ class TestPVModuleHelper:
                 "cec_parameters": None,
             }
         ]
+        client.pvlib_module_search_options.return_value = {
+            "width_m": [1.04, 1.05],
+            "length_m": [1.72, 1.73],
+            "cells_in_series": [144, 156],
+        }
         details = config_details
         set_value(details, "pvforecast.provider", "PVForecastPVLib")
         set_value(details, PV_PLANES, [{"name": "West", "module_model": "Example_Solar_ES_430W"}])
 
-        page = BeautifulSoup(to_xml(pv.PVModuleHelper(client, details, {})), "html.parser")
+        page = BeautifulSoup(
+            to_xml(
+                pv.PVModuleHelper(
+                    client,
+                    details,
+                    {
+                        "min_width_m": "1.04",
+                        "max_length_m": "1.73",
+                        "min_n_s": "144",
+                    },
+                )
+            ),
+            "html.parser",
+        )
 
         assert page.select_one('textarea[name="module_json"]') is not None
         assert any("Copy AI Prompt" in button.get_text() for button in page.select("button"))
@@ -1283,9 +1328,15 @@ class TestPVModuleHelper:
         assert page.select_one('a[href*="issues/new?template=pv-module.yml"]') is not None
         assert page.select_one('select[name="technology"]') is not None
         assert page.select_one('input[name="min_power_w"]') is not None
-        assert page.select_one('input[name="min_width_m"]') is not None
-        assert page.select_one('input[name="min_length_m"]') is not None
-        assert page.select_one('input[name="min_n_s"]') is not None
+        for field in ("width_m", "length_m", "n_s"):
+            assert page.select_one(f'select[name="min_{field}"]') is not None
+            assert page.select_one(f'select[name="max_{field}"]') is not None
+        assert page.select_one('select[name="min_width_m"] option[value="1.04"]') is not None
+        assert page.select_one('select[name="max_length_m"] option[value="1.73"]') is not None
+        assert page.select_one('select[name="min_n_s"] option[value="144"]') is not None
+        assert page.select_one('select[name="min_width_m"] option[selected][value="1.04"]')
+        assert page.select_one('select[name="max_length_m"] option[selected][value="1.73"]')
+        assert page.select_one('select[name="min_n_s"] option[selected][value="144"]')
         assert "Anzahl Zellen" in page.get_text()
         assert "Spannung (MPP)" in page.get_text()
         clear_form = next(

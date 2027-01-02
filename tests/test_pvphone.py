@@ -1,6 +1,5 @@
 """Tests for temporary phone links used to set PV plane orientation."""
 
-from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
@@ -22,21 +21,14 @@ class TestPhoneOrientationLinks:
         ],
     )
     def test_phone_url_reachability_matches_listener_and_url_host(
-        self, monkeypatch, configured_host, detected_host, expected_reachable
+        self, monkeypatch, config_eos, configured_host, detected_host, expected_reachable
     ) -> None:
-        aeoz = MagicMock()
-        aeoz.settings.return_value = SimpleNamespace(
-            server=SimpleNamespace(
-                aeozdash=SimpleNamespace(
-                    host=configured_host,
-                    port=8604,
-                    public_url=None,
-                )
-            )
-        )
+        config_eos.set_nested_value("server/aeozdash/host", configured_host)
+        config_eos.set_nested_value("server/aeozdash/port", 8604)
+        config_eos.set_nested_value("server/aeozdash/public_url", None)
         monkeypatch.setattr(pvphone, "get_host_ip", lambda: detected_host)
 
-        url, reachable, secure = pvphone._phone_url(aeoz, "test-token")
+        url, reachable, secure = pvphone._phone_url("test-token")
 
         assert reachable is expected_reachable
         assert secure is False
@@ -66,23 +58,24 @@ class TestPhoneOrientationLinks:
 
         assert links.get(token) is None
 
-    def test_qr_page_warns_for_loopback_and_offers_bind_addresses(self, monkeypatch) -> None:
-        aeoz = MagicMock()
-        aeoz.settings.return_value = SimpleNamespace(
-            server=SimpleNamespace(
-                aeozdash=SimpleNamespace(host="127.0.0.1", port=8604, public_url=None)
-            )
-        )
+    def test_qr_page_warns_for_loopback_and_offers_bind_addresses(
+        self, monkeypatch, config_eos
+    ) -> None:
+        config_eos.set_nested_value("server/aeozdash/host", "127.0.0.1")
+        config_eos.set_nested_value("server/aeozdash/port", 8604)
+        config_eos.set_nested_value("server/aeozdash/public_url", None)
         monkeypatch.setattr(pvphone, "get_host_ip", lambda: "192.0.2.10")
 
         with using_display_language("en"):
-            card = pvphone.phone_orientation_card(aeoz, [{"name": "East roof"}], 0.0)
+            card = pvphone.phone_orientation_card([{"name": "East roof"}], 0.0)
             html = pvphone.to_xml(card)
 
         assert "may not be reachable" in html
         assert 'name="host"' in html
         assert "Save interface" in html
         assert "192.0.2.10:8604/aeozdash/wizard/pv-orientation/" in html
+        assert "<svg" in html
+        assert "bg-white p-3" in html
 
     def test_phone_apply_updates_only_the_selected_snapshot(self, monkeypatch) -> None:
         aeoz = MagicMock()
@@ -112,20 +105,16 @@ class TestPhoneOrientationLinks:
         )
         assert "Set orientation for plane 2" in bytes(response.body).decode("utf-8")
 
-    def test_selected_listening_interface_is_saved_for_restart(self) -> None:
-        aeoz = MagicMock()
-        aeoz.settings.return_value = SimpleNamespace(
-            server=SimpleNamespace(
-                aeozdash=SimpleNamespace(host="192.0.2.10", port=8604, public_url=None)
-            )
-        )
+    def test_selected_listening_interface_is_saved_for_restart(self, config_eos) -> None:
+        config_eos.set_nested_value("server/aeozdash/host", "192.0.2.10")
+        config_eos.set_nested_value("server/aeozdash/port", 8604)
+        config_eos.set_nested_value("server/aeozdash/public_url", None)
 
         with using_display_language("en"):
-            status = pvphone.set_phone_interface(aeoz, {"host": pvphone.ANY_IPV4})
+            status = pvphone.set_phone_interface({"host": pvphone.ANY_IPV4})
             html = pvphone.to_xml(status)
 
-        aeoz.change_config.assert_called_once()
-        assert aeoz.change_config.call_args.args[0] == "server.aeozdash.host"
-        assert aeoz.change_config.call_args.args[1]("192.0.2.10") == pvphone.ANY_IPV4
-        aeoz.save_config_file.assert_called_once_with()
+        assert config_eos.server.aeozdash.host == pvphone.ANY_IPV4
+        assert config_eos.general.config_file_path is not None
+        assert pvphone.ANY_IPV4 in config_eos.general.config_file_path.read_text(encoding="utf-8")
         assert "Restart AEOZdash" in html

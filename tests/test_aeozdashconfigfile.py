@@ -236,6 +236,13 @@ class TestAdminCard:
         assert "ignores the file" in page.get_text()
         assert page.select("pre")[-1].get_text() == "{ not json"
 
+    def test_restart_card_targets_the_local_server_action(self) -> None:
+        page = _page(AdminAEOZdashConfig()[1][1])
+
+        restart = page.select_one("button[hx-post='/aeozdash/admin/restart']")
+        assert restart is not None
+        assert restart.get("hx-target") == "#aeozdash-restart-status"
+
 
 @pytest.fixture
 def client(config_eos: ConfigEOS, monkeypatch: pytest.MonkeyPatch) -> TestClient:
@@ -251,12 +258,48 @@ class TestRoutes:
 
         answer = client.get(f"{ROUTE}/{CONFIG_FILE_NAME}")
 
-        assert answer.status_code == 200
+        assert answer.status_code == 200, answer.text
         assert CONFIG_FILE_NAME in answer.headers["content-disposition"]
         assert answer.json()["plan"] == {"energy_kwh": False}
 
     def test_download_without_a_file_gives_the_defaults(self, client: TestClient) -> None:
         assert client.get(f"{ROUTE}/{CONFIG_FILE_NAME}").json() == {"version": ""}
+
+    def test_restart_returns_an_acknowledgment_then_schedules_restart(
+        self, client: TestClient, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from aeoz.applications.aeozdash import main as aeozdash
+
+        called: list[bool] = []
+        monkeypatch.setattr(aeozdash, "_restart_aeozdash_process", lambda: called.append(True))
+
+        answer = client.post("/aeozdash/admin/restart")
+
+        assert answer.status_code == 200, answer.text
+        assert "AEOZdash restart requested" in answer.text
+        assert called == [True]
+
+    def test_restart_uses_saved_listener_values(self, client: TestClient, config_eos, monkeypatch):
+        from aeoz.applications.aeozdash import main as aeozdash
+
+        config_eos.set_nested_value("server/aeozdash/host", "0.0.0.0")
+        config_eos.set_nested_value("server/aeozdash/port", 8610)
+        monkeypatch.setattr(aeozdash.sys, "argv", ["aeozdash", "--host", "127.0.0.1"])
+        calls: list[tuple[str, list[str], dict[str, str]]] = []
+        monkeypatch.setattr(
+            aeozdash.os,
+            "execve",
+            lambda executable, arguments, environment: calls.append(
+                (executable, arguments, environment)
+            ),
+        )
+
+        aeozdash._restart_aeozdash_process()
+
+        assert len(calls) == 1
+        arguments = calls[0][1]
+        assert arguments[arguments.index("--host") + 1] == "0.0.0.0"
+        assert arguments[arguments.index("--port") + 1] == "8610"
 
     def test_save_edited_text(self, client: TestClient) -> None:
         answer = client.post(

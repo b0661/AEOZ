@@ -18,7 +18,7 @@ from qrcode.image.svg import SvgPathImage  # type: ignore[import-untyped]
 from starlette.requests import Request
 from starlette.responses import HTMLResponse
 
-from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
+from aeoz.applications.aeozdash.aeozdashsettings import AEOZdashServerSettings
 from aeoz.applications.aeozdash.components.action import action_attrs
 from aeoz.applications.aeozdash.components.configcard.change import change_entry
 from aeoz.applications.aeozdash.components.html import (
@@ -45,6 +45,7 @@ from aeoz.applications.aeozdash.translation import (
 )
 from aeoz.applications.aeozdash.viewstate import VisitorView
 from aeoz.config.readiness import PV_PLANES
+from aeoz.core.coreabc import get_config
 from aeoz.core.pydantic import ValidationError
 from aeoz.prediction.pvforecast import PVForecastPlaneSetting
 from aeoz.server.server import get_host_ip
@@ -59,12 +60,9 @@ LOOPBACKS = {
 }
 
 
-def _aeozdash_settings(aeoz: AeozClient) -> Any:
-    """Return the non-optional AEOZdash server settings from the AEOZ application."""
-    settings = aeoz.settings().server
-    if settings is None:
-        raise AeozClientError("AEOZ application returned no server settings.")
-    return settings.aeozdash
+def _aeozdash_settings() -> AEOZdashServerSettings:
+    """Return the AEOZdash listener settings on this AEOZdash host."""
+    return get_config().server.aeozdash
 
 
 def _is_loopback(host: str) -> bool:
@@ -136,9 +134,9 @@ class PhoneOrientationLinks:
 PHONE_ORIENTATION_LINKS = PhoneOrientationLinks()
 
 
-def _phone_url(aeoz: AeozClient, token: str) -> tuple[str, bool, bool]:
+def _phone_url(token: str) -> tuple[str, bool, bool]:
     """Return a phone URL, reachability estimate and secure-context status."""
-    settings = _aeozdash_settings(aeoz)
+    settings = _aeozdash_settings()
     if settings.public_url:
         return (
             f"{settings.public_url.rstrip('/')}{PHONE_LINK_PATH}/{quote(token)}",
@@ -189,12 +187,10 @@ def interface_options(current_host: str) -> list[tuple[str, str]]:
     return options
 
 
-def phone_orientation_card(
-    aeoz: AeozClient, planes: list[dict[str, Any]], declination: float
-) -> Card:
+def phone_orientation_card(planes: list[dict[str, Any]], declination: float) -> Card:
     """Show a QR code for the compact phone orientation page."""
     token = PHONE_ORIENTATION_LINKS.create(planes, declination)
-    phone_url, reachable, secure = _phone_url(aeoz, token)
+    phone_url, reachable, secure = _phone_url(token)
     qr = qrcode.QRCode(border=2, box_size=6)
     qr.add_data(phone_url)
     qr.make(fit=True)
@@ -218,7 +214,7 @@ def phone_orientation_card(
                 )
             )
         )
-    settings = _aeozdash_settings(aeoz)
+    settings = _aeozdash_settings()
     options = [
         Option(label, value=host, selected=host == settings.host)
         for label, host in interface_options(settings.host)
@@ -227,7 +223,7 @@ def phone_orientation_card(
         P(tr("Scan this code with the phone. The temporary link expires in 10 minutes.")),
         Div(
             NotStr(image.to_string().decode("utf-8")),
-            cls="w-56 max-w-full",
+            cls="w-56 max-w-full rounded-md bg-white p-3",
             aria_label=tr("Phone orientation QR code"),
         ),
         P(phone_url, cls="break-all text-xs"),
@@ -254,13 +250,22 @@ def phone_orientation_card(
                 target="#wizard-pv-phone-interface-status",
             ),
         ),
+        Button(
+            tr("Restart AEOZdash"),
+            type="button",
+            hx_confirm=tr(
+                "Restart AEOZdash now? The dashboard will be unavailable briefly while it restarts."
+            ),
+            **action_attrs("/aeozdash/admin/restart", target="#aeozdash-restart-status"),
+        ),
+        Div(id="aeozdash-restart-status", aria_live="polite"),
         Div(id="wizard-pv-phone-interface-status", aria_live="polite"),
         id="wizard-pv-phone-link",
         cls="space-y-2",
     )
 
 
-def start_phone_orientation(aeoz: AeozClient, data: dict[str, Any]) -> Any:
+def start_phone_orientation(data: dict[str, Any]) -> Any:
     """Create the compact phone page and QR code for the shown PV planes."""
     try:
         planes = json.loads(str(data.get("shown", "[]")))
@@ -276,25 +281,26 @@ def start_phone_orientation(aeoz: AeozClient, data: dict[str, Any]) -> Any:
     except (ValueError, TypeError, json.JSONDecodeError):
         return Error(tr("Select a PV plane and enter a valid magnetic declination."))
     try:
-        return phone_orientation_card(aeoz, planes, declination)
-    except AeozClientError as error:
+        return phone_orientation_card(planes, declination)
+    except (OSError, ValueError) as error:
         return Error(tr("Can not create the phone link: {error}", error=error))
 
 
-def set_phone_interface(aeoz: AeozClient, data: dict[str, Any]) -> Any:
-    """Save the selected AEOZdash bind address and its configuration file."""
+def set_phone_interface(data: dict[str, Any]) -> Any:
+    """Save the selected AEOZdash bind address in the local EOS configuration."""
     try:
-        settings = _aeozdash_settings(aeoz)
+        config = get_config()
+        settings = config.server.aeozdash
         host = str(data.get("host", ""))
         if host not in {value for _, value in interface_options(settings.host)}:
             return Error(tr("Select a local AEOZdash interface."))
-        aeoz.change_config("server.aeozdash.host", lambda _current: host)
-        aeoz.save_config_file()
-    except AeozClientError as error:
+        config.set_nested_value("server/aeozdash/host", host)
+        config.to_config_file()
+    except (OSError, ValueError) as error:
         return Error(tr("Can not save the AEOZdash interface: {error}", error=error))
     return Success(
         tr(
-            "Saved AEOZdash listening interface {host}. Restart AEOZdash before scanning the "
+            "Saved AEOZdash listening interface {host}. Use Restart AEOZdash before scanning the "
             "new address.",
             host=host,
         )

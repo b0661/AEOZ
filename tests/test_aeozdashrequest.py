@@ -166,9 +166,10 @@ class TestDisplayLanguage:
         assert response.headers["location"] == (
             f"{INGRESS}/?page=%2Faeozdash%2Fplan&search=lat&display=chart"
         )
-        assert "set-cookie" not in response.headers
+        assert "aeozdash_language=de" in response.headers["set-cookie"]
+        assert f"Path={INGRESS}/" in response.headers["set-cookie"]
 
-    def test_selector_sets_the_language_cookie_before_submitting(self, client: TestClient) -> None:
+    def test_selector_submits_when_the_language_changes(self, client: TestClient) -> None:
         for prefix in ("", INGRESS):
             headers = {"X-Ingress-Path": prefix} if prefix else {}
             page = BeautifulSoup(client.get("/", headers=headers).text, "html.parser")
@@ -176,12 +177,7 @@ class TestDisplayLanguage:
             assert selector is not None
             onchange = selector.get("onchange")
             assert isinstance(onchange, str)
-            assert "document.cookie" in onchange
-            assert "Path=' + this.form.dataset.languageCookiePath" in onchange
-            assert "this.form.requestSubmit()" in onchange
-            form = selector.find_parent("form")
-            assert form is not None
-            assert form.get("data-language-cookie-path") == f"{prefix}/"
+            assert onchange == "this.form.requestSubmit()"
 
     @pytest.mark.parametrize("page", ["", "https://evil.example/", "/aeozdash/assets/x.png"])
     def test_only_dashboard_pages_are_reopened(self, client: TestClient, page: str) -> None:
@@ -197,7 +193,10 @@ class TestDisplayLanguage:
 
     def test_page_in_the_chosen_language(self, client: TestClient, page: Any) -> None:
         assert ">Über<" not in page(client)
-        client.cookies.set("aeozdash_language", "de")
+        changed = client.post("/aeozdash/language", data={"language": "de"})
+        assert changed.status_code == 200
+        assert changed.headers["content-language"] == "de"
+        assert client.cookies.get("aeozdash_language") == "de"
         german = page(client)
         assert ">Über<" in german
         assert ">Prognose<" in german

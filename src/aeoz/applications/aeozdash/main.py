@@ -60,6 +60,8 @@ from aeoz.applications.aeozdash.pages.wizard import page as wizard_page
 from aeoz.applications.aeozdash.pages.wizard.page import Wizard
 from aeoz.applications.aeozdash.pageservices import PageServices
 from aeoz.applications.aeozdash.translation import (
+    COOKIE_MAX_AGE,
+    COOKIE_NAME,
     N_,
     LanguageMiddleware,
     languages,
@@ -482,6 +484,16 @@ def post_aeozdash_language(
     )
     target = f"{root}?{urlencode(params)}" if params else root
     response = RedirectResponse(target, status_code=303)
+    root_path = str(request.scope.get("root_path", "")).rstrip("/")
+    response.set_cookie(
+        COOKIE_NAME,
+        language,
+        max_age=COOKIE_MAX_AGE,
+        path=f"{root_path}/" if root_path else "/",
+        secure=request.url.scheme == "https",
+        httponly=True,
+        samesite="lax",
+    )
     return response
 
 

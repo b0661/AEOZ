@@ -628,6 +628,20 @@ class TestAEOZdashInBrowser:
         page.wait_for_selector("#wizard .hljs-copy-button:text-is('Kopieren')")
         assert dash.errors == []
 
+    def test_language_switch_keeps_the_pv_wizard_step(self, dash: DashPage) -> None:
+        """A language switch applies its cookie and reopens the step the visitor was using."""
+        page = dash.page
+        assert dash.open_page("/aeozdash/wizard") == 200
+        dash.swap(lambda: page.click("#wizard-step-pv"))
+        assert page.locator("#wizard[data-aeozdash-wizard-step='pv']").count() == 1
+
+        page.select_option(".aeozdash-language-form select", "de")
+
+        page.wait_for_selector("html[lang=de]")
+        page.wait_for_selector("#wizard[data-aeozdash-wizard-step='pv']")
+        assert page.locator(".aeozdash-language-form select").input_value() == "de"
+        assert dash.errors == []
+
     def test_config_highlights_a_value_when_its_section_opens(self, dash: DashPage) -> None:
         """A closed section costs no highlighting. An open one highlights what it shows."""
         assert dash.open_page("/aeozdash/configuration") == 200

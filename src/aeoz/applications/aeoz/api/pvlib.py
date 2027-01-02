@@ -12,10 +12,10 @@ from aeoz.prediction.pvmodule import (
     PVModuleInput,
     PVModuleMatch,
     get_pv_module_match,
-    get_pv_module_store,
     pv_module_entry,
     search_pv_modules,
 )
+from aeoz.prediction.pvmodulesstore import get_pv_module_store
 
 router = APIRouter(prefix="/v1/prediction/pvforecast/pvlib", tags=["prediction"])
 

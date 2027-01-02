@@ -2801,15 +2801,15 @@ Status contains honest cold-start counts and matched per-lead error metrics.
 ## GET /v1/prediction/pvforecast/pvlib/inverters
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/fastapi_prediction_pvforecast_inverters_get_v1_prediction_pvforecast_pvlib_inverters_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_prediction_pvforecast_inverters_get_v1_prediction_pvforecast_pvlib_inverters_get)
+**Links**: [local](http://localhost:8603/docs#/default/get_pvlib_inverters_v1_prediction_pvforecast_pvlib_inverters_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/get_pvlib_inverters_v1_prediction_pvforecast_pvlib_inverters_get)
 <!-- pyml enable line-length -->
 
-Fastapi Prediction Pvforecast Inverters Get
+Get Pvlib Inverters
 
 <!-- pyml disable line-length -->
 ```python
 """
-Get inverter names supported by PVForecast PVLib provider.
+Return CEC inverter names.
 """
 ```
 <!-- pyml enable line-length -->
@@ -2823,15 +2823,15 @@ Get inverter names supported by PVForecast PVLib provider.
 ## GET /v1/prediction/pvforecast/pvlib/modules
 
 <!-- pyml disable line-length -->
-**Links**: [local](http://localhost:8603/docs#/default/fastapi_prediction_pvforecast_modules_get_v1_prediction_pvforecast_pvlib_modules_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/fastapi_prediction_pvforecast_modules_get_v1_prediction_pvforecast_pvlib_modules_get)
+**Links**: [local](http://localhost:8603/docs#/default/get_pvlib_modules_v1_prediction_pvforecast_pvlib_modules_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/get_pvlib_modules_v1_prediction_pvforecast_pvlib_modules_get)
 <!-- pyml enable line-length -->
 
-Fastapi Prediction Pvforecast Modules Get
+Get Pvlib Modules
 
 <!-- pyml disable line-length -->
 ```python
 """
-Get module names supported by PVForecast PVLib provider.
+Return packaged and ready local CEC PV module names.
 """
 ```
 <!-- pyml enable line-length -->
@@ -2839,6 +2839,178 @@ Get module names supported by PVForecast PVLib provider.
 **Responses**:
 
 - **200**: Successful Response
+
+---
+
+## GET /v1/prediction/pvforecast/pvlib/modules/local
+
+<!-- pyml disable line-length -->
+**Links**: [local](http://localhost:8603/docs#/default/get_local_pv_modules_v1_prediction_pvforecast_pvlib_modules_local_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/get_local_pv_modules_v1_prediction_pvforecast_pvlib_modules_local_get)
+<!-- pyml enable line-length -->
+
+Get Local Pv Modules
+
+<!-- pyml disable line-length -->
+```python
+"""
+Return all module entries stored on this AEOZ application.
+"""
+```
+<!-- pyml enable line-length -->
+
+**Responses**:
+
+- **200**: Successful Response
+
+---
+
+## POST /v1/prediction/pvforecast/pvlib/modules/local
+
+<!-- pyml disable line-length -->
+**Links**: [local](http://localhost:8603/docs#/default/create_local_pv_module_v1_prediction_pvforecast_pvlib_modules_local_post), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/create_local_pv_module_v1_prediction_pvforecast_pvlib_modules_local_post)
+<!-- pyml enable line-length -->
+
+Create Local Pv Module
+
+<!-- pyml disable line-length -->
+```python
+"""
+Validate and save a local PV module entry.
+"""
+```
+<!-- pyml enable line-length -->
+
+**Request Body**:
+
+- `application/json`: {
+  "$ref": "#/components/schemas/PVModuleInput"
+}
+
+**Responses**:
+
+- **201**: Successful Response
+
+- **422**: Validation Error
+
+---
+
+## DELETE /v1/prediction/pvforecast/pvlib/modules/local/{identifier}
+
+<!-- pyml disable line-length -->
+**Links**: [local](http://localhost:8603/docs#/default/delete_local_pv_module_v1_prediction_pvforecast_pvlib_modules_local__identifier__delete), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/delete_local_pv_module_v1_prediction_pvforecast_pvlib_modules_local__identifier__delete)
+<!-- pyml enable line-length -->
+
+Delete Local Pv Module
+
+<!-- pyml disable line-length -->
+```python
+"""
+Delete one local module entry.
+"""
+```
+<!-- pyml enable line-length -->
+
+**Parameters**:
+
+- `identifier` (path, required): No description provided.
+
+**Responses**:
+
+- **200**: Successful Response
+
+- **422**: Validation Error
+
+---
+
+## PUT /v1/prediction/pvforecast/pvlib/modules/local/{identifier}
+
+<!-- pyml disable line-length -->
+**Links**: [local](http://localhost:8603/docs#/default/update_local_pv_module_v1_prediction_pvforecast_pvlib_modules_local__identifier__put), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/update_local_pv_module_v1_prediction_pvforecast_pvlib_modules_local__identifier__put)
+<!-- pyml enable line-length -->
+
+Update Local Pv Module
+
+<!-- pyml disable line-length -->
+```python
+"""
+Replace a local module entry while keeping its CEC identifier stable.
+"""
+```
+<!-- pyml enable line-length -->
+
+**Parameters**:
+
+- `identifier` (path, required): No description provided.
+
+**Request Body**:
+
+- `application/json`: {
+  "$ref": "#/components/schemas/PVModuleInput"
+}
+
+**Responses**:
+
+- **200**: Successful Response
+
+- **422**: Validation Error
+
+---
+
+## GET /v1/prediction/pvforecast/pvlib/modules/search
+
+<!-- pyml disable line-length -->
+**Links**: [local](http://localhost:8603/docs#/default/search_pvlib_modules_v1_prediction_pvforecast_pvlib_modules_search_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/search_pvlib_modules_v1_prediction_pvforecast_pvlib_modules_search_get)
+<!-- pyml enable line-length -->
+
+Search Pvlib Modules
+
+<!-- pyml disable line-length -->
+```python
+"""
+Search packaged and local module entries by manufacturer and model.
+"""
+```
+<!-- pyml enable line-length -->
+
+**Parameters**:
+
+- `query` (query, required): No description provided.
+
+- `limit` (query, optional): No description provided.
+
+**Responses**:
+
+- **200**: Successful Response
+
+- **422**: Validation Error
+
+---
+
+## GET /v1/prediction/pvforecast/pvlib/modules/{identifier}
+
+<!-- pyml disable line-length -->
+**Links**: [local](http://localhost:8603/docs#/default/get_pvlib_module_v1_prediction_pvforecast_pvlib_modules__identifier__get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/get_pvlib_module_v1_prediction_pvforecast_pvlib_modules__identifier__get)
+<!-- pyml enable line-length -->
+
+Get Pvlib Module
+
+<!-- pyml disable line-length -->
+```python
+"""
+Return the rated power and eligibility of one packaged or local module.
+"""
+```
+<!-- pyml enable line-length -->
+
+**Parameters**:
+
+- `identifier` (path, required): No description provided.
+
+**Responses**:
+
+- **200**: Successful Response
+
+- **422**: Validation Error
 
 ---
 

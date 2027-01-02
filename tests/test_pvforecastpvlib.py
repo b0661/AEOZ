@@ -1778,7 +1778,7 @@ class TestIntegration:
 
     def test_without_a_horizon_the_forecast_is_unshaded(
         self, provider, sample_settings_1plane, sunny_weather
-    ):
+    ) -> None:
         """None and an empty list give the forecast of a horizon that is never above the sun."""
         plane = sample_settings_1plane.pvforecast.planes[0]
         forecasts = []
@@ -1791,7 +1791,9 @@ class TestIntegration:
         for forecast in without:
             pd.testing.assert_frame_equal(forecast, unshaded)
 
-    def test_each_plane_has_its_own_horizon(self, provider, sample_settings_1plane, sunny_weather):
+    def test_each_plane_has_its_own_horizon(
+        self, provider, sample_settings_1plane, sunny_weather
+    ) -> None:
         """A wall in the east takes the direct light of one of two planes in the morning."""
         weather = sunny_weather
         plane = sample_settings_1plane.pvforecast.planes[0]

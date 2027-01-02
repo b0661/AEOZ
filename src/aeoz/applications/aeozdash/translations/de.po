@@ -4035,7 +4035,6 @@ msgid "Set peakpower"
 msgstr "peakpower setzen"
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
-#, fuzzy
 msgid "Enter a manufacturer or choose at least one module filter."
 msgstr "Gib einen Hersteller oder ein Modell ein oder wähle mindestens einen Modulfilter."
 
@@ -4052,7 +4051,6 @@ msgid "No matching module was found. Add its datasheet values below."
 msgstr "Kein passendes Modul gefunden. Füge unten die Werte aus dem Datenblatt hinzu."
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
-#, fuzzy
 msgid "Module"
 msgstr "Module"
 
@@ -4105,7 +4103,6 @@ msgid "Manufacturer or module model"
 msgstr "Hersteller oder Modulmodell"
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
-#, fuzzy
 msgid "More module filters"
 msgstr "Weitere Modulfilter"
 
@@ -4118,7 +4115,6 @@ msgid "All cell types"
 msgstr "Alle Zelltypen"
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
-#, fuzzy
 msgid "Power range (W)"
 msgstr "Leistungsbereich (W)"
 
@@ -4131,12 +4127,10 @@ msgid "Maximum"
 msgstr "Maximum"
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
-#, fuzzy
 msgid "Module width (m)"
 msgstr "Modulbreite (m)"
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
-#, fuzzy
 msgid "Module length (m)"
 msgstr "Modullänge (m)"
 
@@ -4157,7 +4151,6 @@ msgid "Search modules"
 msgstr "Module suchen"
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
-#, fuzzy
 msgid "Clear search"
 msgstr "Suche leeren"
 
@@ -4186,12 +4179,11 @@ msgid "Set valid site coordinates to calculate magnetic declination."
 msgstr "Lege gültige Standortkoordinaten fest, um die magnetische Deklination zu berechnen."
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "NOAA magnetic declination is unavailable: {error}"
 msgstr "NOAA kann die magnetische Deklination nicht berechnen: {error}"
 
 #: aeoz/applications/aeozdash/pages/wizard/steps/pv.py
-#, fuzzy
 msgid "NOAA declination loaded. You can edit the value."
 msgstr "NOAA-Deklination geladen. Du kannst den Wert ändern."
 

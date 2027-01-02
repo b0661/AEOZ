@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 from loguru import logger
 
 from aeoz.applications.aeoz import main as aeoz_main
+from aeoz.applications.aeoz.api import pvlib
 from aeoz.applications.aeoz.api.error import EOSProblem
 from aeoz.applications.aeoz.main import app
 from aeoz.config.config import ConfigEOS
@@ -1146,6 +1147,25 @@ class TestConfigGetKey:
 
         assert response.status_code == 200
         assert response.json() == 52.52
+
+
+class TestConfigPut:
+    """PUT /v1/config validates PV module selections like nested config writes."""
+
+    def test_rejects_plane_with_missing_pv_module(
+        self, client: TestClient, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(pvlib, "get_pv_module_match", lambda _: None)
+        response = client.put(
+            "/v1/config",
+            json={"pvforecast": {"planes": [{"name": "West", "module_model": "Missing_Module"}]}},
+        )
+
+        assert response.status_code == 409
+        assert response.json()["title"] == "PV module is not available"
+        assert response.json()["detail"] == (
+            "PV module 'Missing_Module' is missing or has no usable CEC model."
+        )
 
 
 class TestConfigSetListItem:

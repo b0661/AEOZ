@@ -3,6 +3,8 @@
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
+import pytest
+
 from aeoz.applications.aeozdash.pages.wizard import pvphone
 from aeoz.applications.aeozdash.pageservices import PageServices
 from aeoz.applications.aeozdash.translation import using_display_language
@@ -10,6 +12,36 @@ from aeoz.applications.aeozdash.viewstate import VisitorView
 
 
 class TestPhoneOrientationLinks:
+    @pytest.mark.parametrize(
+        ("configured_host", "detected_host", "expected_reachable"),
+        [
+            (pvphone.ANY_IPV4, "127.0.0.1", False),
+            (pvphone.ANY_IPV4, "192.0.2.10", True),
+            (pvphone.ANY_IPV6, "192.0.2.10", False),
+            ("127.0.0.2", "192.0.2.10", False),
+        ],
+    )
+    def test_phone_url_reachability_matches_listener_and_url_host(
+        self, monkeypatch, configured_host, detected_host, expected_reachable
+    ) -> None:
+        aeoz = MagicMock()
+        aeoz.settings.return_value = SimpleNamespace(
+            server=SimpleNamespace(
+                aeozdash=SimpleNamespace(
+                    host=configured_host,
+                    port=8604,
+                    public_url=None,
+                )
+            )
+        )
+        monkeypatch.setattr(pvphone, "get_host_ip", lambda: detected_host)
+
+        url, reachable, secure = pvphone._phone_url(aeoz, "test-token")
+
+        assert reachable is expected_reachable
+        assert secure is False
+        assert "/aeozdash/wizard/pv-orientation/test-token" in url
+
     def test_link_page_selects_a_plane_and_reads_corrected_orientation(self) -> None:
         links = pvphone.PhoneOrientationLinks()
         token = links.create([{"name": "East roof"}], -2.5)

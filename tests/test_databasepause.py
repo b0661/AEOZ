@@ -351,6 +351,8 @@ class TestWritersDuringBackup:
             await eos.save_predictions()
         assert not database.writes_paused
         assert [await database.count_records(namespace=name) for name in namespaces] == [1, 1]
+        await measurement.delete_by_datetime()
+        await measurement.save()
 
     @pytest.mark.asyncio
     async def test_failed_pv_learning_data_do_not_keep_the_others_from_being_saved(

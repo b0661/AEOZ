@@ -36,7 +36,7 @@ def get_pvlib_inverters() -> list[str]:
 async def search_pvlib_modules(
     query: Annotated[str, Query(max_length=200)] = "",
     limit: Annotated[int, Query(ge=1, le=50)] = 20,
-    technology: str | None = None,
+    technology: Annotated[str | None, Query()] = None,
     min_power_w: Annotated[float | None, Query(ge=0, le=2000)] = None,
     max_power_w: Annotated[float | None, Query(ge=0, le=2000)] = None,
     min_width_m: Annotated[float | None, Query(ge=0, le=10)] = None,
@@ -112,7 +112,8 @@ async def create_local_pv_module(module: PVModuleInput) -> PVModuleEntry:
     """Validate and save a local PV module entry."""
     store = get_pv_module_store()
     identifier = module.identifier
-    if identifier in _cec_modules().columns:
+    cec_modules = await asyncio.to_thread(_cec_modules)
+    if identifier in cec_modules.columns:
         raise EOSProblem(
             status=409,
             title="CEC module already exists",

@@ -464,12 +464,23 @@ def search_pv_modules(
         candidate_without_power = _MODULE_POWER_SUFFIX.sub(
             "", record.identifier.casefold()
         ).replace("_", "")
+        abbreviation_candidate = ""
+        if record.manufacturer:
+            manufacturer_words = re.findall(r"[a-z0-9]+", record.manufacturer.casefold())
+            manufacturer_name = "".join(manufacturer_words)
+            if candidate.startswith(manufacturer_name):
+                manufacturer_initials = "".join(word[0] for word in manufacturer_words)
+                model_name = candidate[len(manufacturer_name) :]
+                abbreviation_candidate = manufacturer_initials + model_name
         if normalized_query:
             score = max(
                 SequenceMatcher(None, normalized_query, candidate).ratio(),
                 SequenceMatcher(None, query_without_power, candidate_without_power).ratio(),
+                SequenceMatcher(None, normalized_query, abbreviation_candidate).ratio(),
             )
-            if normalized_query in candidate:
+            if normalized_query in candidate or (
+                abbreviation_candidate and normalized_query in abbreviation_candidate
+            ):
                 score = max(score, 0.8)
             if score < 0.25:
                 continue
@@ -537,35 +548,37 @@ def pv_module_search_options() -> PVModuleSearchOptions:
 
 
 def get_pv_module_match(identifier: str) -> dict[str, Any] | None:
-    """Return one packaged or local module summary by its CEC identifier."""
+    """Return one packaged or local module summary by its CEC identifier.
+
+    Packaged modules take precedence over a local entry with the same identifier, matching the
+    model used by PV forecasts and by module search.
+    """
     from aeoz.prediction.pvforecastpvlib import _cec_modules
 
+    modules = _cec_modules()
+    if identifier in modules.columns:
+        series = modules[identifier]
+        power = series.get("STC")
+        manufacturer = series.get("Manufacturer")
+        if pd.isna(power):
+            power = None
+        if pd.isna(manufacturer):
+            manufacturer = None
+        return {
+            "identifier": identifier,
+            "manufacturer": None if manufacturer is None else str(manufacturer),
+            "rated_power_w": None if power is None else float(power),
+            "pvlib_ready": True,
+            "source": "packaged",
+        }
     try:
         entry = get_pv_module_store().get(identifier)
     except KeyError:
-        entry = None
-    if entry is not None:
-        return {
-            "identifier": entry.identifier,
-            "manufacturer": entry.manufacturer,
-            "rated_power_w": entry.rated_power_w,
-            "pvlib_ready": entry.pvlib_ready,
-            "source": "local",
-        }
-    modules = _cec_modules()
-    if identifier not in modules.columns:
         return None
-    series = modules[identifier]
-    power = series.get("STC")
-    manufacturer = series.get("Manufacturer")
-    if pd.isna(power):
-        power = None
-    if pd.isna(manufacturer):
-        manufacturer = None
     return {
-        "identifier": identifier,
-        "manufacturer": None if manufacturer is None else str(manufacturer),
-        "rated_power_w": None if power is None else float(power),
-        "pvlib_ready": True,
-        "source": "packaged",
+        "identifier": entry.identifier,
+        "manufacturer": entry.manufacturer,
+        "rated_power_w": entry.rated_power_w,
+        "pvlib_ready": entry.pvlib_ready,
+        "source": "local",
     }

@@ -8,9 +8,11 @@ import pandas as pd
 import pytest
 
 from aeoz.prediction.pvmodule import (
+    PVModuleEntry,
     PVModuleInput,
     cec_module_identifier,
     fit_cec_parameters,
+    get_pv_module_match,
     pv_module_entry,
     pv_module_series,
 )
@@ -144,10 +146,54 @@ class TestPVModuleSearch:
 
         assert [match["identifier"] for match in matches] == ["Example_Solar_ES_430W"]
 
+    def test_exact_lookup_prefers_packaged_entry_on_local_identifier_collision(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        from aeoz.prediction import pvforecastpvlib, pvmodule
+
+        identifier = "Example_Solar_ES_430W"
+        modules = pd.DataFrame({identifier: {"Manufacturer": "Example Solar", "STC": 440.0}})
+        store = PVModuleStore(tmp_path / "pv_modules.json")
+        store.save(pv_module_entry(module_input(alpha_sc=None)))
+        monkeypatch.setattr(pvforecastpvlib, "_cec_modules", lambda: modules)
+        monkeypatch.setattr(pvmodule, "get_pv_module_store", lambda: store)
+
+        match = get_pv_module_match(identifier)
+
+        assert match == {
+            "identifier": identifier,
+            "manufacturer": "Example Solar",
+            "rated_power_w": 440.0,
+            "pvlib_ready": True,
+            "source": "packaged",
+        }
+
     def test_search_without_text_or_filters_has_no_results(self) -> None:
         from aeoz.prediction.pvmodule import search_pv_modules
 
         assert search_pv_modules() == []
+
+    def test_search_accepts_manufacturer_initials_with_model_text(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        from aeoz.prediction import pvforecastpvlib, pvmodule
+
+        modules = pd.DataFrame(
+            {
+                "Canadian_Solar_CS_430W": {
+                    "Manufacturer": "Canadian Solar",
+                    "Technology": "monoSi",
+                    "STC": 430.0,
+                }
+            }
+        )
+        store = PVModuleStore(tmp_path / "pv_modules.json")
+        monkeypatch.setattr(pvforecastpvlib, "_cec_modules", lambda: modules)
+        monkeypatch.setattr(pvmodule, "get_pv_module_store", lambda: store)
+
+        matches = pvmodule.search_pv_modules("CS 430W")
+
+        assert [match["identifier"] for match in matches] == ["Canadian_Solar_CS_430W"]
 
     def test_search_uses_packaged_modules_when_local_store_is_unreadable(
         self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
@@ -272,6 +318,86 @@ class TestPVModuleStore:
         store.save(entry)
         payload = json.loads(store.path.read_text(encoding="utf-8"))
         assert payload["modules"][0]["cec_identifier"] == "Example_Solar_ES_430W"
+
+
+class TestPVModuleForecastMerge:
+    """The runtime CEC database keeps packaged models and adds ready local entries."""
+
+    @pytest.fixture(autouse=True)
+    def cec_databases(self) -> None:
+        """Use the real merge function with a stub packaged database."""
+
+    def test_ready_local_entry_is_merged_into_cec_modules(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        from aeoz.prediction import pvforecastpvlib
+
+        parameters = {
+            "I_L_ref": 10.4,
+            "I_o_ref": 1e-10,
+            "R_s": 0.2,
+            "R_sh_ref": 800.0,
+            "a_ref": 1.8,
+            "Adjust": 0.0,
+        }
+        module = module_input()
+        entry = PVModuleEntry.model_validate(
+            {
+                **module.model_dump(),
+                "cec_identifier": module.identifier,
+                "cec_parameters": parameters,
+            }
+        )
+        store = PVModuleStore(tmp_path / "pv_modules.json")
+        store.save(entry)
+        columns = pd.DataFrame(
+            {
+                "Packaged_Module": {
+                    "Manufacturer": "Packaged",
+                    "STC": 300.0,
+                    "R_s": 0.1,
+                }
+            },
+            dtype=object,
+        )
+        monkeypatch.setattr(pvforecastpvlib, "_load_cec_database", lambda _path: columns)
+        monkeypatch.setattr(pvforecastpvlib, "_cec_modules_path", lambda: tmp_path / "cec.pkl")
+        monkeypatch.setattr(pvforecastpvlib, "get_pv_module_store", lambda: store)
+
+        modules = pvforecastpvlib._cec_modules()
+
+        assert modules["Packaged_Module"]["STC"] == 300.0
+        assert modules[entry.identifier]["STC"] == 430.0
+        assert modules[entry.identifier]["R_s"] == 0.2
+
+    def test_unreadable_local_store_keeps_packaged_cec_modules(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        from aeoz.prediction import pvforecastpvlib
+
+        packaged = pd.DataFrame(
+            {
+                "Packaged_Module": {
+                    "Manufacturer": "Packaged",
+                    "STC": 300.0,
+                    "R_s": 0.1,
+                }
+            },
+            dtype=object,
+        )
+        store = PVModuleStore(tmp_path / "pv_modules.json")
+
+        def unreadable_entries() -> list[PVModuleEntry]:
+            raise ValueError("Invalid local PV module file.")
+
+        monkeypatch.setattr(pvforecastpvlib, "_load_cec_database", lambda _path: packaged)
+        monkeypatch.setattr(pvforecastpvlib, "_cec_modules_path", lambda: tmp_path / "cec.pkl")
+        monkeypatch.setattr(pvforecastpvlib, "get_pv_module_store", lambda: store)
+        monkeypatch.setattr(store, "entries", unreadable_entries)
+
+        modules = pvforecastpvlib._cec_modules()
+
+        assert modules.equals(packaged)
 
 
 class TestPVModuleIssueValidation:

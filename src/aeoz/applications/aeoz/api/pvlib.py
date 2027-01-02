@@ -6,6 +6,8 @@ from typing import Annotated
 from fastapi import APIRouter, Query, status
 
 from aeoz.applications.aeoz.api.error import EOSProblem
+from aeoz.config.config import configuration_change
+from aeoz.core.coreabc import get_config
 from aeoz.prediction.pvforecastpvlib import _cec_inverters, _cec_modules
 from aeoz.prediction.pvmodule import (
     PVModuleEntry,
@@ -20,6 +22,86 @@ from aeoz.prediction.pvmodule import (
 from aeoz.prediction.pvmodulesstore import get_pv_module_store
 
 router = APIRouter(prefix="/v1/prediction/pvforecast/pvlib", tags=["prediction"])
+
+
+class LocalPVModuleInUseError(ValueError):
+    """A local module is still referenced by a configured PV plane."""
+
+
+def _configured_module_users(identifier: str) -> list[str]:
+    """Return the configured PV plane names that select ``identifier``."""
+    planes = get_config().pvforecast.planes or []
+    return [
+        plane.name or f"Plane {index + 1}"
+        for index, plane in enumerate(planes)
+        if plane.module_model == identifier
+    ]
+
+
+def _validate_referenced_module_change(module: PVModuleEntry) -> None:
+    """Keep a configured plane from pointing at a local module without a CEC model."""
+    if module.pvlib_ready:
+        return
+    users = _configured_module_users(module.identifier)
+    if users:
+        raise LocalPVModuleInUseError(
+            f"PV module '{module.identifier}' is selected on: {', '.join(users)}."
+        )
+
+
+def validate_pv_module_configuration(path: str, value: object) -> None:
+    """Reject plane configuration changes that reference a missing or unready module.
+
+    The check runs inside the shared configuration-change lock so it is serialized with local
+    module deletion and replacement.
+    """
+    keys = path.strip("/").split("/")
+    if keys[:2] != ["pvforecast", "planes"]:
+        return
+    if len(keys) == 4 and keys[3] == "module_model":
+        identifiers = [value]
+    elif len(keys) == 3 and isinstance(value, dict):
+        identifiers = [value.get("module_model")]
+    elif len(keys) == 2 and isinstance(value, list):
+        identifiers = [plane.get("module_model") for plane in value if isinstance(plane, dict)]
+    elif len(keys) == 1 and isinstance(value, dict) and isinstance(value.get("planes"), list):
+        identifiers = [
+            plane.get("module_model") for plane in value["planes"] if isinstance(plane, dict)
+        ]
+    else:
+        return
+    for identifier in identifiers:
+        if identifier in (None, ""):
+            continue
+        match = get_pv_module_match(str(identifier))
+        if match is None or not match["pvlib_ready"]:
+            raise EOSProblem(
+                status=409,
+                title="PV module is not available",
+                detail=f"PV module '{identifier}' is missing or has no usable CEC model.",
+            )
+
+
+def _save_local_pv_module(
+    module: PVModuleEntry, *, replace: bool, require_existing: bool = False
+) -> PVModuleEntry:
+    """Save a module while serializing changes to its configured plane references."""
+    with configuration_change():
+        _validate_referenced_module_change(module)
+        return get_pv_module_store().save(
+            module, replace=replace, require_existing=require_existing
+        )
+
+
+def _delete_local_pv_module(identifier: str) -> PVModuleEntry:
+    """Delete an unreferenced module while serializing plane configuration changes."""
+    with configuration_change():
+        users = _configured_module_users(identifier)
+        if users:
+            raise LocalPVModuleInUseError(
+                f"PV module '{identifier}' is selected on: {', '.join(users)}."
+            )
+        return get_pv_module_store().delete(identifier)
 
 
 @router.get("/modules", response_model=list[str])
@@ -180,7 +262,9 @@ async def update_local_pv_module(identifier: str, module: PVModuleInput) -> PVMo
         )
     entry = await asyncio.to_thread(pv_module_entry, module)
     try:
-        await asyncio.to_thread(store.save, entry, replace=True, require_existing=True)
+        await asyncio.to_thread(_save_local_pv_module, entry, replace=True, require_existing=True)
+    except LocalPVModuleInUseError as exc:
+        raise EOSProblem(status=409, title="Local PV module is in use", detail=str(exc)) from exc
     except KeyError as exc:
         raise EOSProblem(status=404, title="Local PV module not found", detail=str(exc)) from exc
     except (OSError, ValueError) as exc:
@@ -197,7 +281,9 @@ async def update_local_pv_module(identifier: str, module: PVModuleInput) -> PVMo
 async def delete_local_pv_module(identifier: str) -> PVModuleEntry:
     """Delete one local module entry."""
     try:
-        return await asyncio.to_thread(get_pv_module_store().delete, identifier)
+        return await asyncio.to_thread(_delete_local_pv_module, identifier)
+    except LocalPVModuleInUseError as exc:
+        raise EOSProblem(status=409, title="Local PV module is in use", detail=str(exc)) from exc
     except KeyError as exc:
         raise EOSProblem(status=404, title="Local PV module not found", detail=str(exc)) from exc
     except (OSError, ValueError) as exc:

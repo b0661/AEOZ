@@ -83,6 +83,9 @@ from aeoz.applications.aeoz.api.presence import router as presence_router
 from aeoz.applications.aeoz.api.profile import router as profile_router
 from aeoz.applications.aeoz.api.pvakkuadaptrest import router as pvadaptive_router
 from aeoz.applications.aeoz.api.pvlib import router as pvlib_router
+from aeoz.applications.aeoz.api.pvlib import (
+    validate_pv_module_configuration,
+)
 from aeoz.applications.aeoz.api.startaeozdash import stop_aeozdash, supervise_aeozdash
 from aeoz.config.config import (
     ConfigEOS,
@@ -1291,6 +1294,7 @@ def fastapi_config_put_key(
     with configuration_change():
         if if_match is not None:
             _check_config_precondition(path, if_match)
+        validate_pv_module_configuration(path, value)
         _config_put_key(path, value)
     return _config_response()
 

@@ -494,7 +494,7 @@ def post_aeozdash_language(
             max_age=COOKIE_MAX_AGE,
             path=root,
             secure=request.url.scheme == "https",
-            httponly=True,
+            httponly=False,
             samesite="lax",
         )
     return response

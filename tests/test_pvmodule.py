@@ -146,6 +146,11 @@ class TestFitCECParameters:
 class TestPVModuleStore:
     """Atomic persistence of server-local CEC entries."""
 
+    def test_store_class_remains_available_from_pvmodule(self) -> None:
+        from aeoz.prediction.pvmodule import PVModuleStore as CompatPVModuleStore
+
+        assert CompatPVModuleStore is PVModuleStore
+
     def test_save_replace_and_delete(self, tmp_path: Path) -> None:
         store = PVModuleStore(tmp_path / "pv_modules.json")
         entry = pv_module_entry(module_input(alpha_sc=None))

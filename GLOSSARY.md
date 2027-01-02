@@ -256,6 +256,14 @@ _Avoid_: diagnostic report, parameter preparation log (now the issues of the run
 How much of the control horizon a forecast input of an optimization run covered, as its
 parameter preparation reports it to the run log: available, missing and filled slots, no values.
 
+## Photovoltaics
+
+**Local PV module**:
+A PV module entry added to one AEOZ installation's CEC module extension. It can provide rated
+power for peak-power calculations; it can be selected by `PVForecastPVLib` only when its CEC
+parameters are complete and validated.
+_Avoid_: custom CEC module, user module
+
 ## Heating
 
 **Heat source**:

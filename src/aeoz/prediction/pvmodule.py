@@ -1,0 +1,502 @@
+"""PV module input, CEC conversion and server-local module storage."""
+
+import json
+import os
+import re
+import threading
+from difflib import SequenceMatcher
+from functools import cache
+from pathlib import Path
+from typing import Any, Literal
+
+import numpy as np
+import pandas as pd
+
+from aeoz.core.coreabc import get_config
+from aeoz.core.pydantic import BaseModel, ConfigDict, Field, model_validator
+
+CEC_TECHNOLOGY = Literal["Mono-c-Si", "Multi-c-Si", "Poly-c-Si", "CIS", "CIGS", "CdTe", "Amorphous"]
+_CEC_NAME_TRANSLATION = str.maketrans({character: "_" for character in ' -.()[]:+/",'})
+_CEC_IDENTIFIER_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9_]{0,159}")
+_MODULE_POWER_SUFFIX = re.compile(r"(?:[_ -]?\d{3,4}\s?W)$", re.IGNORECASE)
+_STORE_VERSION = 1
+
+
+def cec_module_identifier(manufacturer: str, model: str) -> str:
+    """Return a CEC-style identifier for a manufacturer and full module model.
+
+    pvlib normalizes CEC source names by replacing spaces and selected punctuation with
+    underscores. AEOZ uses the same mapping for local names and joins the manufacturer and model
+    with one underscore.
+
+    Args:
+        manufacturer: Module manufacturer.
+        model: Full module model including any power-class suffix.
+
+    Returns:
+        The CEC database identifier.
+
+    Raises:
+        ValueError: If either part is empty or the normalized identifier is invalid.
+    """
+    manufacturer_part = manufacturer.strip().translate(_CEC_NAME_TRANSLATION)
+    model_part = model.strip().translate(_CEC_NAME_TRANSLATION)
+    identifier = f"{manufacturer_part}_{model_part}"
+    if not manufacturer_part.strip("_") or not model_part.strip("_"):
+        raise ValueError("Enter both the module manufacturer and model.")
+    if not _CEC_IDENTIFIER_PATTERN.fullmatch(identifier):
+        raise ValueError(
+            "The manufacturer and model must use letters, digits, spaces, and CEC punctuation."
+        )
+    return identifier
+
+
+class PVModuleInput(BaseModel):
+    """Datasheet values and provenance supplied for one PV module."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    manufacturer: str = Field(min_length=1, max_length=100)
+    model: str = Field(min_length=1, max_length=120)
+    technology: CEC_TECHNOLOGY
+    bifacial: bool = False
+    stc_w: float | None = Field(default=None, gt=0, le=2000, allow_inf_nan=False)
+    v_oc_ref: float | None = Field(default=None, gt=0, le=250, allow_inf_nan=False)
+    i_sc_ref: float | None = Field(default=None, gt=0, le=100, allow_inf_nan=False)
+    v_mp_ref: float | None = Field(default=None, gt=0, le=250, allow_inf_nan=False)
+    i_mp_ref: float | None = Field(default=None, gt=0, le=100, allow_inf_nan=False)
+    alpha_sc: float | None = Field(default=None, allow_inf_nan=False)
+    alpha_sc_unit: Literal["A/C", "%/C"] = "A/C"
+    beta_oc: float | None = Field(default=None, allow_inf_nan=False)
+    beta_oc_unit: Literal["V/C", "%/C"] = "V/C"
+    gamma_pmp: float | None = Field(default=None, allow_inf_nan=False)
+    t_noct: float | None = Field(default=None, gt=0, le=100, allow_inf_nan=False)
+    n_s: int | None = Field(default=None, gt=0, le=500)
+    length_m: float | None = Field(default=None, gt=0, le=10, allow_inf_nan=False)
+    width_m: float | None = Field(default=None, gt=0, le=10, allow_inf_nan=False)
+    source_description: str = Field(min_length=1, max_length=500)
+    source_url: str | None = Field(default=None, max_length=2048)
+    datasheet_revision: str | None = Field(default=None, max_length=120)
+
+    @model_validator(mode="after")
+    def validate_physical_values(self) -> "PVModuleInput":
+        """Check available STC values and require a usable rated power."""
+        if self.stc_w is None and (self.v_mp_ref is None or self.i_mp_ref is None):
+            raise ValueError("Enter STC power or both Vmp and Imp to calculate module power.")
+        if self.v_mp_ref is not None and self.v_oc_ref is not None:
+            if self.v_mp_ref > self.v_oc_ref:
+                raise ValueError("Vmp must not exceed Voc.")
+        if self.i_mp_ref is not None and self.i_sc_ref is not None:
+            if self.i_mp_ref > self.i_sc_ref:
+                raise ValueError("Imp must not exceed Isc.")
+        if self.stc_w is not None and self.v_mp_ref is not None and self.i_mp_ref is not None:
+            calculated = self.v_mp_ref * self.i_mp_ref
+            if abs(self.stc_w - calculated) / self.stc_w > 0.03:
+                raise ValueError("STC power must agree with Vmp × Imp within 3%.")
+        if self.stc_w is None and self.v_mp_ref is not None and self.i_mp_ref is not None:
+            if self.v_mp_ref * self.i_mp_ref > 2000:
+                raise ValueError("Module rated power must not exceed 2000 W.")
+        return self
+
+    @property
+    def rated_power_w(self) -> float:
+        """Rated module power in watts, from STC or the maximum-power point."""
+        if self.stc_w is not None:
+            return self.stc_w
+        if self.v_mp_ref is None or self.i_mp_ref is None:
+            raise ValueError("STC power or both Vmp and Imp are required.")
+        return self.v_mp_ref * self.i_mp_ref
+
+    @property
+    def normalized_alpha_sc(self) -> float | None:
+        """Short-circuit current coefficient in A/°C."""
+        if self.alpha_sc is None:
+            return None
+        if self.alpha_sc_unit == "%/C":
+            if self.i_sc_ref is None:
+                return None
+            return self.alpha_sc / 100.0 * self.i_sc_ref
+        return self.alpha_sc
+
+    @property
+    def normalized_beta_oc(self) -> float | None:
+        """Open-circuit voltage coefficient in V/°C."""
+        if self.beta_oc is None:
+            return None
+        if self.beta_oc_unit == "%/C":
+            if self.v_oc_ref is None:
+                return None
+            return self.beta_oc / 100.0 * self.v_oc_ref
+        return self.beta_oc
+
+    @property
+    def identifier(self) -> str:
+        """CEC-style identifier derived from manufacturer and full model name."""
+        return cec_module_identifier(self.manufacturer, self.model)
+
+
+class PVModuleEntry(PVModuleInput):
+    """A local PV module entry and its derived CEC single-diode parameters."""
+
+    cec_identifier: str
+    cec_parameters: dict[str, float] | None = None
+    fit_error: str | None = Field(default=None, max_length=500)
+
+    @model_validator(mode="after")
+    def validate_identifier(self) -> "PVModuleEntry":
+        """Keep the persisted key consistent with its manufacturer and model."""
+        if self.cec_identifier != self.identifier:
+            raise ValueError("The stored CEC identifier does not match manufacturer and model.")
+        if self.cec_parameters is not None:
+            required = {"I_L_ref", "I_o_ref", "R_s", "R_sh_ref", "a_ref", "Adjust"}
+            if set(self.cec_parameters) != required:
+                raise ValueError("The stored CEC parameters are incomplete or unexpected.")
+            if not all(np.isfinite(value) for value in self.cec_parameters.values()):
+                raise ValueError("The stored CEC parameters contain a non-finite value.")
+            if any(
+                self.cec_parameters[key] <= 0
+                for key in ("I_L_ref", "I_o_ref", "R_s", "R_sh_ref", "a_ref")
+            ):
+                raise ValueError("The stored CEC model contains a non-positive physical value.")
+        return self
+
+    @property
+    def pvlib_ready(self) -> bool:
+        """Whether the record contains a complete derived CEC model."""
+        return self.cec_parameters is not None
+
+
+class PVModuleMatch(BaseModel):
+    """Compact search result for a packaged or local PV module."""
+
+    identifier: str
+    manufacturer: str | None = None
+    rated_power_w: float | None = None
+    pvlib_ready: bool
+    source: Literal["packaged", "local"]
+
+
+def fit_cec_parameters(module: PVModuleInput) -> tuple[dict[str, float] | None, str | None]:
+    """Fit CEC parameters when the required datasheet values are present.
+
+    Args:
+        module: Validated user-supplied module values.
+
+    Returns:
+        The derived CEC model parameters and no error, or no parameters with an explanation.
+    """
+    values = {
+        "Vmp": module.v_mp_ref,
+        "Imp": module.i_mp_ref,
+        "Voc": module.v_oc_ref,
+        "Isc": module.i_sc_ref,
+        "alpha_sc": module.normalized_alpha_sc,
+        "beta_oc": module.normalized_beta_oc,
+        "gamma_pmp": module.gamma_pmp,
+        "number of cells in series": module.n_s,
+    }
+    missing = [name for name, value in values.items() if value is None]
+    if missing:
+        return None, "Missing values needed to fit the CEC model: " + ", ".join(missing) + "."
+    if (
+        module.v_mp_ref is None
+        or module.i_mp_ref is None
+        or module.v_oc_ref is None
+        or module.i_sc_ref is None
+        or module.normalized_alpha_sc is None
+        or module.normalized_beta_oc is None
+        or module.gamma_pmp is None
+        or module.n_s is None
+    ):
+        return None, "Missing values needed to fit the CEC model."
+    celltype = {
+        "Mono-c-Si": "monoSi",
+        "Multi-c-Si": "multiSi",
+        "Poly-c-Si": "polySi",
+        "CIS": "cis",
+        "CIGS": "cigs",
+        "CdTe": "cdte",
+        "Amorphous": "amorphous",
+    }[module.technology]
+    try:
+        from pvlib.ivtools.sdm import fit_cec_sam
+
+        fitted = fit_cec_sam(
+            celltype,
+            float(module.v_mp_ref),
+            float(module.i_mp_ref),
+            float(module.v_oc_ref),
+            float(module.i_sc_ref),
+            float(module.normalized_alpha_sc),
+            float(module.normalized_beta_oc),
+            float(module.gamma_pmp),
+            int(module.n_s),
+        )
+    except (ImportError, RuntimeError, ValueError) as exc:
+        return None, f"CEC parameter fitting failed: {exc}"
+    keys = ("I_L_ref", "I_o_ref", "R_s", "R_sh_ref", "a_ref", "Adjust")
+    if len(fitted) != len(keys):
+        return None, "CEC parameter fitting returned an unexpected number of values."
+    parameters = {key: float(value) for key, value in zip(keys, fitted, strict=True)}
+    if not all(np.isfinite(value) for value in parameters.values()):
+        return None, "CEC parameter fitting returned a non-finite value."
+    if any(parameters[key] <= 0 for key in ("I_L_ref", "I_o_ref", "R_s", "R_sh_ref", "a_ref")):
+        return None, "CEC parameter fitting returned a non-positive physical parameter."
+    return parameters, None
+
+
+def pv_module_entry(module: PVModuleInput) -> PVModuleEntry:
+    """Create a stored entry, retaining peak-power data if CEC fitting is incomplete or fails."""
+    parameters, error = fit_cec_parameters(module)
+    return PVModuleEntry(
+        **module.model_dump(),
+        cec_identifier=module.identifier,
+        cec_parameters=parameters,
+        fit_error=error,
+    )
+
+
+def pv_module_series(module: PVModuleEntry, columns: pd.Index) -> pd.Series:
+    """Return the CEC database row for a ready local module."""
+    if module.cec_parameters is None:
+        raise ValueError(f"PV module '{module.identifier}' has no usable CEC model.")
+    values: dict[str, Any] = {
+        "Manufacturer": module.manufacturer,
+        "Technology": module.technology,
+        "Bifacial": int(module.bifacial),
+        "STC": module.rated_power_w,
+        "N_s": module.n_s,
+        "I_sc_ref": module.i_sc_ref,
+        "V_oc_ref": module.v_oc_ref,
+        "I_mp_ref": module.i_mp_ref,
+        "V_mp_ref": module.v_mp_ref,
+        "alpha_sc": module.normalized_alpha_sc,
+        "beta_oc": module.normalized_beta_oc,
+        "gamma_pmp": module.gamma_pmp,
+        "T_NOCT": module.t_noct,
+        "Length": module.length_m,
+        "Width": module.width_m,
+        "Version": "AEOZ local",
+        **module.cec_parameters,
+    }
+    if module.length_m is not None and module.width_m is not None:
+        values["A_c"] = module.length_m * module.width_m
+    row = pd.Series(np.nan, index=columns, dtype=object)
+    for key, value in values.items():
+        if key in row.index and value is not None:
+            row[key] = value
+    return row
+
+
+class PVModuleStore:
+    """Thread-safe, atomic storage for module entries in the AEOZ data directory."""
+
+    def __init__(self, path: Path) -> None:
+        """Create a store at ``path``.
+
+        Args:
+            path: JSON file in the server's data directory.
+        """
+        self.path = path
+        self._lock = threading.RLock()
+
+    def _read(self) -> dict[str, PVModuleEntry]:
+        if not self.path.exists():
+            return {}
+        try:
+            payload = json.loads(self.path.read_text(encoding="utf-8"))
+            if payload.get("version") != _STORE_VERSION or not isinstance(
+                payload.get("modules"), list
+            ):
+                raise ValueError("Unsupported local PV module store format.")
+            entries = [PVModuleEntry.model_validate(row) for row in payload["modules"]]
+        except (
+            AttributeError,
+            OSError,
+            UnicodeDecodeError,
+            json.JSONDecodeError,
+            TypeError,
+            ValueError,
+        ) as exc:
+            raise ValueError(
+                f"Local PV module store {self.path.name} is unreadable: {exc}"
+            ) from exc
+        by_name = {entry.identifier: entry for entry in entries}
+        if len(by_name) != len(entries):
+            raise ValueError(f"Local PV module store {self.path.name} has duplicate identifiers.")
+        return by_name
+
+    def entries(self) -> list[PVModuleEntry]:
+        """Return all local entries in identifier order."""
+        with self._lock:
+            entries = self._read()
+            return [entries[name] for name in sorted(entries)]
+
+    def get(self, identifier: str) -> PVModuleEntry:
+        """Return one local entry.
+
+        Raises:
+            KeyError: If the local entry does not exist.
+        """
+        with self._lock:
+            try:
+                return self._read()[identifier]
+            except KeyError:
+                raise KeyError(f"Local PV module '{identifier}' was not found.") from None
+
+    def _write(self, entries: dict[str, PVModuleEntry]) -> None:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        temporary = self.path.with_name(f"{self.path.name}.{os.getpid()}.tmp")
+        payload = {
+            "version": _STORE_VERSION,
+            "modules": [
+                entries[name].model_dump(mode="json", exclude_none=False)
+                for name in sorted(entries)
+            ],
+        }
+        try:
+            temporary.write_text(json.dumps(payload, indent=1), encoding="utf-8")
+            os.replace(temporary, self.path)
+        finally:
+            temporary.unlink(missing_ok=True)
+
+    def save(self, entry: PVModuleEntry, *, replace: bool = False) -> PVModuleEntry:
+        """Add or replace one local entry and persist it atomically.
+
+        Raises:
+            ValueError: If the entry already exists and replacement was not requested.
+        """
+        with self._lock:
+            entries = self._read()
+            if entry.identifier in entries and not replace:
+                raise ValueError(f"Local PV module '{entry.identifier}' already exists.")
+            entries[entry.identifier] = entry
+            self._write(entries)
+        return entry
+
+    def delete(self, identifier: str) -> PVModuleEntry:
+        """Delete one local entry and return it.
+
+        Raises:
+            KeyError: If the local entry does not exist.
+        """
+        with self._lock:
+            entries = self._read()
+            try:
+                removed = entries.pop(identifier)
+            except KeyError:
+                raise KeyError(f"Local PV module '{identifier}' was not found.") from None
+            self._write(entries)
+            return removed
+
+
+@cache
+def _pv_module_store(path: Path) -> PVModuleStore:
+    """Return the process-wide store for ``path``."""
+    return PVModuleStore(path)
+
+
+def get_pv_module_store() -> PVModuleStore:
+    """Return the local PV module store for the configured AEOZ data directory."""
+    path = Path(get_config().general.data_folder_path) / "pv_modules.json"
+    return _pv_module_store(path)
+
+
+def search_pv_modules(query: str, limit: int = 20) -> list[dict[str, Any]]:
+    """Search packaged and local CEC modules by normalized name and power-class variants.
+
+    Args:
+        query: User-entered manufacturer or model text.
+        limit: Maximum number of matches.
+
+    Returns:
+        Matches sorted by search relevance, each with its rating and pvlib eligibility.
+    """
+    from aeoz.prediction.pvforecastpvlib import _cec_modules
+
+    normalized_query = re.sub(r"[^a-z0-9]+", "", query.casefold())
+    if not normalized_query:
+        return []
+    query_without_power = _MODULE_POWER_SUFFIX.sub("", query.casefold()).replace(" ", "")
+    records: dict[str, tuple[float | None, bool, str, str | None]] = {}
+    for identifier, series in _cec_modules().items():
+        value = series.get("STC")
+        if pd.isna(value):
+            value = None
+        manufacturer = series.get("Manufacturer")
+        records[str(identifier)] = (
+            None if value is None else float(value),
+            True,
+            "packaged",
+            None if pd.isna(manufacturer) else str(manufacturer),
+        )
+    for entry in get_pv_module_store().entries():
+        records[entry.identifier] = (
+            entry.rated_power_w,
+            entry.pvlib_ready,
+            "local",
+            entry.manufacturer,
+        )
+    matches: list[tuple[float, dict[str, Any]]] = []
+    for identifier, (rated_power, pvlib_ready, source, manufacturer) in records.items():
+        candidate = re.sub(r"[^a-z0-9]+", "", identifier.casefold())
+        candidate_without_power = _MODULE_POWER_SUFFIX.sub("", identifier.casefold()).replace(
+            "_", ""
+        )
+        score = max(
+            SequenceMatcher(None, normalized_query, candidate).ratio(),
+            SequenceMatcher(None, query_without_power, candidate_without_power).ratio(),
+        )
+        if normalized_query in candidate:
+            score = max(score, 0.8)
+        if score < 0.25:
+            continue
+        matches.append(
+            (
+                score,
+                {
+                    "identifier": identifier,
+                    "manufacturer": manufacturer,
+                    "rated_power_w": rated_power,
+                    "pvlib_ready": pvlib_ready,
+                    "source": source,
+                },
+            )
+        )
+    matches.sort(key=lambda result: (-result[0], result[1]["identifier"].casefold()))
+    return [result for _, result in matches[:limit]]
+
+
+def get_pv_module_match(identifier: str) -> dict[str, Any] | None:
+    """Return one packaged or local module summary by its CEC identifier."""
+    from aeoz.prediction.pvforecastpvlib import _cec_modules
+
+    try:
+        entry = get_pv_module_store().get(identifier)
+    except KeyError:
+        entry = None
+    if entry is not None:
+        return {
+            "identifier": entry.identifier,
+            "manufacturer": entry.manufacturer,
+            "rated_power_w": entry.rated_power_w,
+            "pvlib_ready": entry.pvlib_ready,
+            "source": "local",
+        }
+    modules = _cec_modules()
+    if identifier not in modules.columns:
+        return None
+    series = modules[identifier]
+    power = series.get("STC")
+    manufacturer = series.get("Manufacturer")
+    if pd.isna(power):
+        power = None
+    if pd.isna(manufacturer):
+        manufacturer = None
+    return {
+        "identifier": identifier,
+        "manufacturer": None if manufacturer is None else str(manufacturer),
+        "rated_power_w": None if power is None else float(power),
+        "pvlib_ready": True,
+        "source": "packaged",
+    }

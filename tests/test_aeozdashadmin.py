@@ -174,3 +174,34 @@ class TestAdminCache:
         posted = element["hx-vals"]
         assert isinstance(posted, str)
         assert json.loads(posted) == action
+
+
+class TestAdminPVModules:
+    """The Admin database page manages the AEOZ application's local CEC modules."""
+
+    def test_entries_can_be_edited_and_deletion_names_configured_planes(self) -> None:
+        client = MagicMock(spec=AeozClient)
+        client.local_pv_modules.return_value = [
+            {
+                "cec_identifier": "Example_Solar_ES_430W",
+                "manufacturer": "Example Solar",
+                "model": "ES-430W",
+                "technology": "Mono-c-Si",
+                "stc_w": 430.0,
+                "source_description": "Manufacturer datasheet",
+                "cec_parameters": None,
+            }
+        ]
+        client.config_value.return_value = [
+            {"name": "West", "module_model": "Example_Solar_ES_430W"}
+        ]
+
+        _, cards = admin.AdminDatabase(client, None, None)
+        page = BeautifulSoup(to_xml(cards[-1]), "html.parser")
+
+        assert "Local PV modules" in page.get_text()
+        assert page.select_one('textarea[name="module_json"]') is not None
+        remove = next(
+            button for button in page.select("button") if button.get_text() == "Remove module"
+        )
+        assert "selected on: West" in remove["hx-confirm"]

@@ -1,0 +1,63 @@
+name: PV module data
+description: Submit a validated PV module CEC entry for maintainer review.
+title: "[PV MODULE]: ..."
+body:
+  - type: markdown
+    attributes:
+      value: >
+        Submit the module's manufacturer datasheet values as JSON. The suggested CEC identifier
+        is `Manufacturer_Model`, with spaces and CEC punctuation normalized to underscores and
+        the full model suffix retained. CI checks the JSON and attempts CEC parameter fitting;
+        maintainers review the source and decide whether to package the entry.
+
+  - type: textarea
+    id: module
+    attributes:
+      label: Module data (JSON)
+      description: Paste the object returned by the AEOZdash module form or its AI prompt.
+      render: json
+      placeholder: |
+        {
+          "manufacturer": "Manufacturer",
+          "model": "Model-430W",
+          "technology": "Mono-c-Si",
+          "bifacial": false,
+          "stc_w": 430,
+          "v_oc_ref": null,
+          "i_sc_ref": null,
+          "v_mp_ref": null,
+          "i_mp_ref": null,
+          "alpha_sc": null,
+          "alpha_sc_unit": "A/C",
+          "beta_oc": null,
+          "beta_oc_unit": "V/C",
+          "gamma_pmp": null,
+          "t_noct": null,
+          "n_s": null,
+          "length_m": null,
+          "width_m": null,
+          "source_description": "Manufacturer datasheet",
+          "source_url": "",
+          "datasheet_revision": ""
+        }
+    validations:
+      required: true
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes for maintainers
+      description: Add a datasheet link, revision, or anything uncertain about the source values.
+      render: text
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: publication_consent
+    attributes:
+      label: Publication
+      options:
+        - label: >
+            I may share these values and they may be published with AEOZ under the Apache-2.0
+            license.
+          required: true

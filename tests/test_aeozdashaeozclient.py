@@ -293,6 +293,22 @@ class TestAeozClientPredictions:
         assert aeoz.pvlib_cec_names("modules") == ("Module A", "Module B")
         assert transport.request.call_count == 1
 
+    def test_saving_local_module_invalidates_cached_module_names(self) -> None:
+        module = {"cec_identifier": "Example_Solar_ES_430W"}
+        aeoz, transport = client_answering(
+            answer(200, {"Module A": {}}),
+            answer(201, module),
+            answer(200, {"Module A": {}, "Example_Solar_ES_430W": {}}),
+        )
+
+        assert aeoz.pvlib_cec_names("modules") == ("Module A",)
+        aeoz.save_local_pv_module({"manufacturer": "Example Solar"})
+        assert aeoz.pvlib_cec_names("modules") == ("Module A", "Example_Solar_ES_430W")
+        assert transport.request.call_args_list[1].args[:2] == (
+            "POST",
+            "http://localhost:8603/v1/prediction/pvforecast/pvlib/modules/local",
+        )
+
     def test_unknown_cec_database(self) -> None:
         with pytest.raises(ValueError):
             AeozClient("localhost", 8603, MagicMock()).pvlib_cec_names("cables")

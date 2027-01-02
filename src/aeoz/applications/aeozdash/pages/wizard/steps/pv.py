@@ -10,13 +10,20 @@ from dataclasses import dataclass
 from typing import Any, Callable, Optional
 
 from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
-from aeoz.applications.aeozdash.components.action import action_attrs, status_of
+from aeoz.applications.aeozdash.components.action import (
+    action_attrs,
+    client_error,
+    status_of,
+)
 from aeoz.applications.aeozdash.components.configcard.change import change_entry
 from aeoz.applications.aeozdash.components.html import (
     FT,
     H3,
+    H4,
     A,
     Button,
+    ButtonLink,
+    ButtonT,
     Card,
     Details,
     Div,
@@ -30,6 +37,10 @@ from aeoz.applications.aeozdash.components.html import (
     Select,
     Span,
     Summary,
+)
+from aeoz.applications.aeozdash.components.pvmodule import (
+    PVModuleDataForm,
+    pv_module_issue_url,
 )
 from aeoz.applications.aeozdash.components.widgets import (
     ConfigButton,
@@ -98,14 +109,21 @@ def set_peakpower_from_modules(aeoz: AeozClient, data: dict, view: VisitorView) 
         A success or an error message.
     """
     try:
-        peakpower = peakpower_from_modules(data.get("modules"), data.get("module_power"))
-    except ValueError as e:
-        return Error(str(e))
-    try:
         index = int(str(data.get("plane")))
         shown = json.loads(data["shown"])[index]
     except (IndexError, KeyError, TypeError, ValueError):
         return Error(tr("Select a plane."))
+    module_power = data.get("module_power")
+    module_model = shown.get("module_model") if isinstance(shown, dict) else None
+    if module_power in (None, "") and module_model:
+        try:
+            module_power = aeoz.pvlib_module(str(module_model)).get("rated_power_w")
+        except AeozClientError as e:
+            return client_error(tr("Can not retrieve the selected PV module"), e)
+    try:
+        peakpower = peakpower_from_modules(data.get("modules"), module_power)
+    except ValueError as e:
+        return Error(str(e))
     # The AEOZ application adds planes up to an index that does not exist, so the plane has to
     # be the one shown.
     error = change_entry(aeoz, PV_PLANES, index, shown, {"peakpower": peakpower}, view)
@@ -113,6 +131,105 @@ def set_peakpower_from_modules(aeoz: AeozClient, data: dict, view: VisitorView) 
         return Error(error)
     key = f"{PV_PLANES}.{index}.peakpower"
     return Success(tr("Set {key} to {value} kW.", key=key, value=peakpower))
+
+
+def _module_plane(data: dict[str, Any]) -> tuple[int, dict[str, Any], list[dict[str, Any]]]:
+    """Return a selected plane and the exact list shown to the visitor."""
+    index = int(str(data.get("plane", "")))
+    planes = json.loads(str(data.get("shown", "[]")))
+    if not isinstance(planes, list) or not 0 <= index < len(planes):
+        raise ValueError
+    if not isinstance(planes[index], dict):
+        raise ValueError
+    return index, planes[index], planes
+
+
+def select_pv_module(aeoz: AeozClient, data: dict[str, Any], view: VisitorView) -> FT:
+    """Set a ready CEC module on one PV plane."""
+    try:
+        index, plane, _ = _module_plane(data)
+        identifier = str(data.get("module", ""))
+        module = aeoz.pvlib_module(identifier)
+        if not module.get("pvlib_ready"):
+            return Error(
+                tr("This entry has no complete CEC model and cannot be selected for PVLib.")
+            )
+    except (ValueError, TypeError, json.JSONDecodeError):
+        return Error(tr("Select a PV plane and a module."))
+    except AeozClientError as e:
+        return client_error(tr("Can not retrieve the PV module"), e)
+    error = change_entry(aeoz, PV_PLANES, index, plane, {"module_model": identifier}, view)
+    if error:
+        return Error(error)
+    return Success(tr("Set module model to '{name}'.", name=identifier))
+
+
+def set_peakpower_from_module(aeoz: AeozClient, data: dict[str, Any], view: VisitorView) -> FT:
+    """Calculate peak power from one CEC module's rated power and total module count."""
+    try:
+        index, plane, _ = _module_plane(data)
+        identifier = str(data.get("module", ""))
+        modules = data.get("modules")
+    except (ValueError, TypeError, json.JSONDecodeError):
+        return Error(tr("Select a PV plane and a module."))
+    try:
+        module = aeoz.pvlib_module(identifier)
+    except AeozClientError as e:
+        return client_error(tr("Can not retrieve the PV module"), e)
+    module_power = module.get("rated_power_w")
+    if module_power is None:
+        return Error(tr("This module has no rated power for a peak-power calculation."))
+    try:
+        peakpower = peakpower_from_modules(modules, module_power)
+    except ValueError as e:
+        return Error(str(e))
+    change: dict[str, Any] = {"peakpower": peakpower}
+    if module.get("pvlib_ready"):
+        change["module_model"] = identifier
+    error = change_entry(aeoz, PV_PLANES, index, plane, change, view)
+    if error:
+        return Error(error)
+    return Success(tr("Set peakpower of '{name}' to {value} kW.", name=identifier, value=peakpower))
+
+
+def _pv_module_json(data: dict[str, Any]) -> dict[str, Any]:
+    """Parse one JSON object submitted by the wizard."""
+    value = json.loads(str(data.get("module_json", "")))
+    if not isinstance(value, dict):
+        raise ValueError(tr("The module data must be one JSON object."))
+    return value
+
+
+def save_local_pv_module(aeoz: AeozClient, data: dict[str, Any], update: bool = False) -> FT:
+    """Add or update one server-local module entry from structured JSON."""
+    try:
+        document = _pv_module_json(data)
+        if update:
+            identifier = str(data.get("identifier", ""))
+            entry = aeoz.update_local_pv_module(identifier, document)
+        else:
+            entry = aeoz.save_local_pv_module(document)
+    except (json.JSONDecodeError, ValueError) as e:
+        return Error(tr("Module data is not valid JSON: {detail}", detail=str(e)))
+    except AeozClientError as e:
+        return client_error(tr("Can not save the local PV module"), e)
+    return Success(
+        tr(
+            "Saved local PV module '{name}' ({status}).",
+            name=entry.get("cec_identifier", ""),
+            status=tr("ready for PVLib") if entry.get("cec_parameters") else tr("peak power only"),
+        )
+    )
+
+
+def delete_local_pv_module(aeoz: AeozClient, data: dict[str, Any]) -> FT:
+    """Delete one server-local PV module entry."""
+    identifier = str(data.get("identifier", ""))
+    try:
+        aeoz.delete_local_pv_module(identifier)
+    except AeozClientError as e:
+        return client_error(tr("Can not remove local PV module '{name}'", name=identifier), e)
+    return Success(tr("Removed local PV module '{name}'.", name=identifier))
 
 
 def PeakpowerHelper(config_details: dict[str, dict], status: Any = None) -> Card:
@@ -140,8 +257,8 @@ def PeakpowerHelper(config_details: dict[str, dict], status: Any = None) -> Card
     return Card(
         P(
             tr(
-                "Enter the number of modules of a plane and the peak power of one module (Wp, on "
-                "the module label or data sheet). The assistant sets the peakpower of the plane."
+                "Enter the total number of modules. If a module type is selected above, its STC "
+                "power is used automatically; otherwise enter the Wp per module."
             )
         ),
         Form(
@@ -169,8 +286,7 @@ def PeakpowerHelper(config_details: dict[str, dict], status: Any = None) -> Card
                     id="wizard-peakpower-module-power",
                     min="1",
                     step="any",
-                    placeholder=tr("Wp per module"),
-                    required=True,
+                    placeholder=tr("Optional Wp override"),
                 ),
                 ConfigButton(tr("Set peakpower"), type="submit", id="wizard-peakpower-set"),
                 cls="flex flex-wrap gap-2",
@@ -182,6 +298,236 @@ def PeakpowerHelper(config_details: dict[str, dict], status: Any = None) -> Card
         ),
         status,
         header=H3(tr("Peak power from modules")),
+        cls="space-y-2",
+    )
+
+
+def PVModuleSearchResults(aeoz: AeozClient, data: dict[str, Any]) -> FT:
+    """Render fuzzy CEC search matches and their plane actions."""
+    try:
+        shown = json.loads(str(data.get("shown", "[]")))
+        if not isinstance(shown, list):
+            raise ValueError
+        matches = aeoz.pvlib_module_search(str(data.get("module_query", "")))
+    except (ValueError, TypeError, json.JSONDecodeError):
+        return Error(tr("Enter a manufacturer or model to search the local CEC module database."))
+    except AeozClientError as e:
+        return client_error(tr("Can not search CEC modules"), e)
+    if not matches:
+        return P(tr("No matching module was found. Add its datasheet values below."))
+    plane_options = [
+        Option(
+            f"{index + 1}: {plane.get('name') or tr('plane')}",
+            value=str(index),
+            selected=index == 0,
+        )
+        for index, plane in enumerate(shown)
+        if isinstance(plane, dict)
+    ]
+    cards: list[FT] = []
+    for module in matches:
+        identifier = str(module["identifier"])
+        rated_power = module.get("rated_power_w")
+        status_text = tr("ready for PVLib") if module.get("pvlib_ready") else tr("peak power only")
+        actions: list[FT] = []
+        if module.get("pvlib_ready"):
+            actions.append(
+                Form(
+                    HiddenInput(value=identifier, name="module"),
+                    HiddenInput(value=json.dumps(shown), name="shown"),
+                    Select(*plane_options, name="plane", cls="w-auto"),
+                    Button(
+                        tr("Use with PVLib"),
+                        type="submit",
+                        cls=ButtonT.secondary,
+                        **action_attrs(WIZARD_PATH, "select_pv_module"),
+                    ),
+                    cls="flex flex-wrap gap-2",
+                )
+            )
+        if rated_power is not None:
+            actions.append(
+                Form(
+                    HiddenInput(value=identifier, name="module"),
+                    HiddenInput(value=json.dumps(shown), name="shown"),
+                    Select(*plane_options, name="plane", cls="w-auto"),
+                    Input(
+                        type="number",
+                        name="modules",
+                        min="1",
+                        step="1",
+                        placeholder=tr("Total modules"),
+                        required=True,
+                        cls="w-36",
+                    ),
+                    Button(
+                        tr("Set peakpower"),
+                        type="submit",
+                        cls=ButtonT.primary,
+                        **action_attrs(WIZARD_PATH, "peakpower_from_module"),
+                    ),
+                    cls="flex flex-wrap gap-2",
+                )
+            )
+        cards.append(
+            Card(
+                H4(identifier),
+                P(
+                    tr(
+                        "{power} W · {source} · {status}",
+                        power=(
+                            f"{float(rated_power):.0f}"
+                            if rated_power is not None
+                            else tr("unknown power")
+                        ),
+                        source=tr("local extension")
+                        if module["source"] == "local"
+                        else tr("CEC database"),
+                        status=status_text,
+                    )
+                ),
+                *actions,
+                cls="space-y-2",
+            )
+        )
+    return Div(*cards, cls="space-y-2")
+
+
+def PVModuleHelper(
+    aeoz: AeozClient,
+    config_details: dict[str, dict],
+    data: dict[str, Any],
+    status: Any = None,
+) -> Card:
+    """Search, select and manage local CEC module entries in the PV wizard."""
+    planes = config_value(config_details, PV_PLANES) or []
+    try:
+        entries = aeoz.local_pv_modules()
+        module_error: Optional[FT] = None
+    except AeozClientError as e:
+        entries = []
+        module_error = client_error(tr("Can not retrieve local PV modules"), e)
+    shown = json.dumps(planes)
+    local_cards: list[FT] = []
+    for entry in entries:
+        identifier = str(entry["cec_identifier"])
+        users = [
+            str(plane.get("name") or tr("Plane {number}", number=index + 1))
+            for index, plane in enumerate(planes)
+            if isinstance(plane, dict) and plane.get("module_model") == identifier
+        ]
+        confirmation = tr(
+            "Remove '{name}' from this AEOZ application's local CEC data?", name=identifier
+        )
+        if users:
+            confirmation += " " + tr("It is selected on: {planes}.", planes=", ".join(users))
+        url, includes_document = pv_module_issue_url(entry)
+        share: FT = ButtonLink(
+            tr("Contribute on GitHub"),
+            href=url,
+            target="_blank",
+            rel="noopener noreferrer",
+            cls=ButtonT.secondary,
+        )
+        if not includes_document:
+            share = Div(
+                share,
+                P(tr("The data is too long for the issue link. Copy it from the editor below.")),
+                cls="space-y-1",
+            )
+        local_cards.append(
+            Details(
+                Summary(
+                    f"{identifier} · "
+                    + (
+                        tr("ready for PVLib")
+                        if entry.get("cec_parameters")
+                        else tr("peak power only")
+                    )
+                ),
+                PVModuleDataForm(
+                    "update_pv_module",
+                    WIZARD_PATH,
+                    entry=entry,
+                    identifier=identifier,
+                ),
+                Form(
+                    HiddenInput(name="identifier", value=identifier),
+                    Button(
+                        tr("Remove module"),
+                        type="submit",
+                        cls=ButtonT.destructive,
+                        hx_confirm=confirmation,
+                        **action_attrs(WIZARD_PATH, "delete_pv_module"),
+                    ),
+                ),
+                share,
+                cls="border rounded-md px-3 py-2 space-y-2",
+            )
+        )
+    return Card(
+        P(
+            tr(
+                "Search the bundled CEC module data. If a module is missing, use the datasheet "
+                "form to save it to this AEOZ application's local extension."
+            )
+        ),
+        P(
+            tr("External references: "),
+            A(
+                "Photovoltaikforum",
+                href="https://www.photovoltaikforum.com/mdb/",
+                target="_blank",
+                rel="noopener noreferrer",
+            ),
+            tr(", "),
+            A(
+                "NREL/SAM",
+                href="https://github.com/NatLabRockies/SAM/tree/develop/samples/CEC%20Module%20and%20Inverter%20Libraries",
+                target="_blank",
+                rel="noopener noreferrer",
+            ),
+            tr(", "),
+            A(
+                "pvlib sandiamod",
+                href="https://pvlib-python.readthedocs.io/en/stable/reference/generated/pvlib.pvsystem.retrieve_sam.html",
+                target="_blank",
+                rel="noopener noreferrer",
+            ),
+            tr(" and "),
+            A(
+                "PVsyst/CEC translation",
+                href="https://zenodo.org/records/14173605",
+                target="_blank",
+                rel="noopener noreferrer",
+            ),
+        ),
+        Form(
+            HiddenInput(name="shown", value=shown),
+            Input(
+                type="search",
+                name="module_query",
+                value=str(data.get("module_query", "")),
+                placeholder=tr("Manufacturer or module model"),
+                required=True,
+                cls="w-full max-w-xl",
+            ),
+            Button(tr("Search modules"), type="submit", cls=ButtonT.primary),
+            cls="flex flex-wrap gap-2",
+            **action_attrs(WIZARD_PATH, "search_pv_modules", target="#wizard-pvmodule-results"),
+        ),
+        Div(id="wizard-pvmodule-results", aria_live="polite"),
+        status,
+        module_error,
+        Details(
+            Summary(tr("Add a missing PV module")),
+            PVModuleDataForm("add_pv_module", WIZARD_PATH),
+        ),
+        Details(
+            Summary(tr("Local module entries")),
+            *(local_cards or [P(tr("No local PV module entries."))]),
+        ),
+        header=H3(tr("PV module type")),
         cls="space-y-2",
     )
 
@@ -657,21 +1003,28 @@ def roof_lookup_map(latitude: float, longitude: float) -> FT:
 
 @dataclass(frozen=True)
 class PvStep(WizardStep):
-    """The PV step: the peak power helper after the planes, if the provider needs a peak power."""
+    """The PV step: module selection and peak-power helpers follow the plane settings."""
 
     def actions(self, context: WizardContext) -> dict[str, StepAction]:
-        """Set a plane's peak power or apply its measured orientation."""
+        """Apply PV module, peak-power and plane-orientation actions."""
         return {
             "peakpower_from_modules": lambda data: set_peakpower_from_modules(
                 context.aeoz, data, context.view
             ),
+            "peakpower_from_module": lambda data: set_peakpower_from_module(
+                context.aeoz, data, context.view
+            ),
+            "select_pv_module": lambda data: select_pv_module(context.aeoz, data, context.view),
+            "add_pv_module": lambda data: save_local_pv_module(context.aeoz, data),
+            "update_pv_module": lambda data: save_local_pv_module(context.aeoz, data, update=True),
+            "delete_pv_module": lambda data: delete_local_pv_module(context.aeoz, data),
             "apply_plane_orientation": lambda data: apply_plane_orientation(
                 context.aeoz, data, context.view
             ),
         }
 
     def partial_actions(self, context: WizardContext) -> dict[str, Callable[[dict], FT]]:
-        """Look up candidate roof data without rerendering the wizard or changing config."""
+        """Look up roof or PV module data without rerendering or changing configuration."""
         return {
             "lookup_bavaria_roofs": lambda data: roof_lookup_results(
                 context.aeoz,
@@ -685,12 +1038,13 @@ class PvStep(WizardStep):
                 "OpenStreetMap",
                 force_update=data.get("force_update") is True,
             ),
+            "search_pv_modules": lambda data: PVModuleSearchResults(context.aeoz, data),
         }
 
     def after_config_card(
         self, name: str, context: WizardContext, status: Optional[FT]
     ) -> list[FT]:
-        """The peak power helper after the card of the planes, if the provider needs it."""
+        """PV module and peak-power helpers after the plane configuration card."""
         content: list[FT] = []
         if name == PV_PLANES:
             content.append(
@@ -701,6 +1055,24 @@ class PvStep(WizardStep):
                 )
             )
         provider = config_value(context.config_details, "pvforecast.provider")
+        if name == PV_PLANES and (
+            provider == "PVForecastPVLib"
+            or "peakpower" in PLANE_REQUIREMENTS.get(provider, ("peakpower",))
+        ):
+            content.append(
+                PVModuleHelper(
+                    context.aeoz,
+                    context.config_details,
+                    context.data,
+                    status_of(
+                        context.data,
+                        status,
+                        "add_pv_module",
+                        "update_pv_module",
+                        "delete_pv_module",
+                    ),
+                )
+            )
         if name != PV_PLANES or "peakpower" not in PLANE_REQUIREMENTS.get(provider, ("peakpower",)):
             return content
         content.append(

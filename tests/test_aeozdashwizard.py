@@ -941,6 +941,8 @@ class TestPeakpowerHelper:
         """Replace the access to the AEOZ application; records the changes."""
         calls: dict[str, list] = {"change": []}
 
+        monkeypatch.setattr(AEOZ, "local_pv_modules", lambda: [])
+
         def change_entry(aeoz, key, index, entry, change, view):
             calls["change"].append({"key": key, "index": index, "entry": entry, "change": change})
             return None
@@ -1148,6 +1150,80 @@ class TestPeakpowerHelper:
         html = to_xml(Wizard(AEOZ, data, view=VisitorView()))
         assert eos["change"] == []
         assert "Select a plane." in html
+
+    def test_module_peakpower_updates_only_peakpower(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        client = MagicMock(spec=AeozClient)
+        client.pvlib_module.return_value = {"rated_power_w": 430.0, "pvlib_ready": False}
+        changes: list[dict[str, Any]] = []
+
+        def change_entry(aeoz, key, index, entry, change, view):
+            changes.append(change)
+            return None
+
+        monkeypatch.setattr(pv, "change_entry", change_entry)
+        result = pv.set_peakpower_from_module(
+            client,
+            {
+                "plane": "0",
+                "shown": '[{"name":"West","modules_per_string":12,"strings_per_inverter":2}]',
+                "module": "Example_Solar_ES_430W",
+                "modules": "20",
+            },
+            VisitorView(),
+        )
+
+        assert changes == [{"peakpower": 8.6}]
+        assert "Set peakpower" in to_xml(result)
+
+    def test_module_selection_rejects_an_incomplete_local_entry(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        client = MagicMock(spec=AeozClient)
+        client.pvlib_module.return_value = {"rated_power_w": 430.0, "pvlib_ready": False}
+        monkeypatch.setattr(pv, "change_entry", lambda *args: pytest.fail("must not update"))
+
+        result = pv.select_pv_module(
+            client,
+            {
+                "plane": "0",
+                "shown": '[{"name":"West"}]',
+                "module": "Example_Solar_ES_430W",
+            },
+            VisitorView(),
+        )
+
+        assert "cannot be selected for PVLib" in to_xml(result)
+
+
+class TestPVModuleHelper:
+    """The wizard exposes local module search, CRUD and contribution controls."""
+
+    def test_local_entry_edit_delete_and_contribution_controls(self, config_details) -> None:
+        client = MagicMock(spec=AeozClient)
+        client.local_pv_modules.return_value = [
+            {
+                "cec_identifier": "Example_Solar_ES_430W",
+                "manufacturer": "Example Solar",
+                "model": "ES-430W",
+                "technology": "Mono-c-Si",
+                "stc_w": 430.0,
+                "source_description": "Manufacturer datasheet",
+                "cec_parameters": None,
+            }
+        ]
+        details = config_details
+        set_value(details, "pvforecast.provider", "PVForecastPVLib")
+        set_value(details, PV_PLANES, [{"name": "West", "module_model": "Example_Solar_ES_430W"}])
+
+        page = BeautifulSoup(to_xml(pv.PVModuleHelper(client, details, {})), "html.parser")
+
+        assert page.select_one('textarea[name="module_json"]') is not None
+        assert any("Copy AI Prompt" in button.get_text() for button in page.select("button"))
+        remove = next(
+            button for button in page.select("button") if button.get_text() == "Remove module"
+        )
+        assert "selected on: West" in remove["hx-confirm"]
+        assert page.select_one('a[href*="issues/new?template=pv-module.yml"]') is not None
 
 
 class TestPvPlaneOrientationLookup:

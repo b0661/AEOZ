@@ -177,7 +177,20 @@ class TestDisplayLanguage:
             assert selector is not None
             onchange = selector.get("onchange")
             assert isinstance(onchange, str)
-            assert onchange == "this.form.requestSubmit()"
+            assert "document.cookie" in onchange
+            assert "Path=' + this.form.dataset.languageCookiePath" in onchange
+            assert "this.form.requestSubmit()" in onchange
+            form = selector.find_parent("form")
+            assert form is not None
+            assert form.get("data-language-cookie-path") == f"{prefix}/"
+
+    def test_matching_browser_cookie_is_not_reissued(self, client: TestClient) -> None:
+        client.cookies.set("aeozdash_language", "de", path="/")
+        response = client.post(
+            "/aeozdash/language", data={"language": "de"}, follow_redirects=False
+        )
+        assert response.status_code == 303
+        assert "set-cookie" not in response.headers
 
     @pytest.mark.parametrize("page", ["", "https://evil.example/", "/aeozdash/assets/x.png"])
     def test_only_dashboard_pages_are_reopened(self, client: TestClient, page: str) -> None:

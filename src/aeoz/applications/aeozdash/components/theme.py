@@ -368,6 +368,7 @@ AEOZDASH_SCRIPT = Script(
     """
     (() => {
       const root = document.documentElement;
+      let requestedWizardStep = null;
       const isDark = () => root.classList.contains('dark');
       window.aeozdashTheme = { isDark };
 
@@ -782,7 +783,9 @@ AEOZDASH_SCRIPT = Script(
           const params = new URLSearchParams(window.location.search);
           params.delete('page');
           const wizard = document.querySelector('[data-aeozdash-wizard-step]');
-          if (wizard) params.set('wizard_step', wizard.dataset.aeozdashWizardStep);
+          if (wizard) {
+            params.set('wizard_step', requestedWizardStep || wizard.dataset.aeozdashWizardStep);
+          }
           query.value = params.toString();
         }
       });
@@ -798,8 +801,10 @@ AEOZDASH_SCRIPT = Script(
       document.addEventListener('htmx-config-request', (event) => {
         const ctx = event.detail.ctx;
         const wizard = ctx.sourceElement?.closest?.('[data-aeozdash-wizard-step]');
-        if (wizard && ctx.request.body && !ctx.request.body.has('wizard_step')) {
-          ctx.request.body.set('wizard_step', wizard.dataset.aeozdashWizardStep);
+        if (wizard && ctx.request.body) {
+          const step = ctx.request.body.get('wizard_step') || wizard.dataset.aeozdashWizardStep;
+          if (!ctx.request.body.has('wizard_step')) ctx.request.body.set('wizard_step', step);
+          requestedWizardStep = step;
         }
       });
 

@@ -5,13 +5,16 @@ for AEOZdash.
 """
 
 import json
+import os
 import re
+import sys
 from pathlib import Path
 from typing import Any, Optional, Union
 
 from loguru import logger
+from starlette.background import BackgroundTask
 from starlette.requests import Request
-from starlette.responses import Response
+from starlette.responses import HTMLResponse, Response
 
 from aeoz.applications.aeozdash.aeozclient import AeozClient, AeozClientError
 from aeoz.applications.aeozdash.components.action import (
@@ -43,6 +46,7 @@ from aeoz.applications.aeozdash.components.html import (
     Summary,
     TextArea,
     UkIcon,
+    to_xml,
 )
 from aeoz.applications.aeozdash.components.pvmodule import PVModuleDataForm
 from aeoz.applications.aeozdash.components.widgets import ConfigButton, Error, Success
@@ -53,6 +57,7 @@ from aeoz.applications.aeozdash.pages.admintranslations import AdminTranslations
 from aeoz.applications.aeozdash.pageservices import PageServices
 from aeoz.applications.aeozdash.translation import N_, tr
 from aeoz.config.configencrypt import PASSWORD_MIN_LENGTH
+from aeoz.core.coreabc import get_config
 from aeoz.utils.datetimeutil import to_datetime
 
 # Tag in the name of an exported configuration file, it must not lead to another directory
@@ -88,6 +93,28 @@ def config_files() -> list[Path]:
 def _input_value_js(name: str) -> str:
     """Return the JavaScript expression of the value of the input ``name``."""
     return f"document.querySelector(\"[name='{name}']\").value"
+
+
+def _set_restart_option(arguments: list[str], option: str, value: str) -> None:
+    """Set or append one AEOZdash command-line option for the next process."""
+    for index, argument in enumerate(arguments):
+        if argument == option and index + 1 < len(arguments):
+            arguments[index + 1] = value
+            return
+        if argument.startswith(f"{option}="):
+            arguments[index] = f"{option}={value}"
+            return
+    arguments.extend((option, value))
+
+
+def _restart_aeozdash_process() -> None:
+    """Replace this AEOZdash process with one using the saved local listener settings."""
+    config = get_config()
+    arguments = list(sys.argv)
+    _set_restart_option(arguments, "--host", str(config.server.aeozdash.host))
+    _set_restart_option(arguments, "--port", str(config.server.aeozdash.port))
+    logger.info("Restarting AEOZdash in place.")
+    os.execve(sys.executable, [sys.executable, *arguments], os.environ.copy())  # noqa: S606
 
 
 def _admin_action_card(
@@ -808,6 +835,14 @@ def register_routes(app: FastHTML, services: PageServices) -> None:
             Div: The Admin page component.
         """
         return Admin(services.aeoz)
+
+    @app.post("/aeozdash/admin/restart")
+    def post_aeozdash_restart() -> HTMLResponse:
+        """Acknowledge a local AEOZdash restart and replace this process after the response."""
+        return HTMLResponse(
+            to_xml(Div(Success(tr("AEOZdash restart requested.")), id="aeozdash-restart-status")),
+            background=BackgroundTask(_restart_aeozdash_process),
+        )
 
     def download(*, secrets: bool, password: Optional[str] = None) -> Response:
         """Forward a download without caching its contents."""

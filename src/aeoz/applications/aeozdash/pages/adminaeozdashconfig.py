@@ -29,8 +29,9 @@ from aeoz.applications.aeozdash.aeozdashconfig import (
     config_text,
 )
 from aeoz.applications.aeozdash.aeozdashsettings import AEOZdashSettings
-from aeoz.applications.aeozdash.components.action import action_vals
+from aeoz.applications.aeozdash.components.action import action_attrs, action_vals
 from aeoz.applications.aeozdash.components.html import (
+    H3,
     Button,
     ButtonLink,
     ButtonT,
@@ -192,13 +193,34 @@ def AEOZdashConfigCard(
     )
 
 
+def AEOZdashRestartCard() -> Card:
+    """Offer a local restart for changed AEOZdash server settings."""
+    return Card(
+        P(
+            tr(
+                "Restart AEOZdash after changing its listening interface. The dashboard will be "
+                "unavailable briefly while it restarts."
+            ),
+            cls="text-sm",
+        ),
+        Button(
+            tr("Restart AEOZdash"),
+            type="button",
+            hx_confirm=tr("Restart AEOZdash now? The dashboard will be unavailable briefly."),
+            **action_attrs("/aeozdash/admin/restart", target="#aeozdash-restart-status"),
+        ),
+        Div(id="aeozdash-restart-status", aria_live="polite"),
+        header=H3(tr("Restart AEOZdash")),
+    )
+
+
 def AdminAEOZdashConfig() -> tuple[str, list[Card]]:
     """Creates the settings card of the category "AEOZdash configuration" of the Admin page.
 
     Returns:
         The category and its card.
     """
-    return AEOZDASH_CONFIGURATION_CATEGORY, [AEOZdashConfigCard()]
+    return AEOZDASH_CONFIGURATION_CATEGORY, [AEOZdashConfigCard(), AEOZdashRestartCard()]
 
 
 def register_routes(app: FastHTML, services: PageServices) -> None:

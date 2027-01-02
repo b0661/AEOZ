@@ -11,8 +11,10 @@ from aeoz.prediction.pvmodule import (
     PVModuleEntry,
     PVModuleInput,
     PVModuleMatch,
+    PVModuleSearchOptions,
     get_pv_module_match,
     pv_module_entry,
+    pv_module_search_options,
     search_pv_modules,
 )
 from aeoz.prediction.pvmodulesstore import get_pv_module_store
@@ -70,6 +72,20 @@ async def search_pvlib_modules(
             cause=exc,
         ) from exc
     return [PVModuleMatch.model_validate(match) for match in matches]
+
+
+@router.get("/modules/search/options", response_model=PVModuleSearchOptions)
+async def get_pvlib_module_search_options() -> PVModuleSearchOptions:
+    """Return available module dimensions and CEC series-cell values for search controls."""
+    try:
+        return await asyncio.to_thread(pv_module_search_options)
+    except ValueError as exc:
+        raise EOSProblem(
+            status=500,
+            title="PV module filter options failed",
+            detail=str(exc),
+            cause=exc,
+        ) from exc
 
 
 @router.get("/modules/local", response_model=list[PVModuleEntry])

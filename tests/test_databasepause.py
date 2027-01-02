@@ -491,6 +491,9 @@ class TestLockedDatabase:
     async def test_the_predictions_wait_only_once_for_the_lock(self, backend: str) -> None:
         """Each provider would wait 5 s, and the predictions are not updated meanwhile."""
         providers: list[Any] = get_prediction().providers[:3]
+        # Providers are singletons shared by tests; isolate these namespaces from earlier records.
+        for provider in providers:
+            await provider.delete_by_datetime()
         await get_prediction().save()
         time = to_datetime("2026-08-01T12:00Z")
         for provider in providers:

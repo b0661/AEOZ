@@ -316,6 +316,16 @@ class TestAeozClientPredictions:
             "min_n_s": 144,
         }
 
+    def test_module_search_options(self) -> None:
+        options = {"width_m": [1.04], "length_m": [1.72], "cells_in_series": [144]}
+        aeoz, transport = client_answering(answer(200, options))
+
+        assert aeoz.pvlib_module_search_options() == options
+        assert transport.request.call_args.args[:2] == (
+            "GET",
+            "http://localhost:8603/v1/prediction/pvforecast/pvlib/modules/search/options",
+        )
+
     def test_saving_local_module_invalidates_cached_module_names(self) -> None:
         module = {"cec_identifier": "Example_Solar_ES_430W"}
         aeoz, transport = client_answering(

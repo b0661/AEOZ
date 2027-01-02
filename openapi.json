@@ -1130,6 +1130,28 @@
         }
       }
     },
+    "/v1/prediction/pvforecast/pvlib/modules/search/options": {
+      "get": {
+        "tags": [
+          "prediction"
+        ],
+        "summary": "Get Pvlib Module Search Options",
+        "description": "Return available module dimensions and CEC series-cell values for search controls.",
+        "operationId": "get_pvlib_module_search_options_v1_prediction_pvforecast_pvlib_modules_search_options_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PVModuleSearchOptions"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/prediction/pvforecast/pvlib/modules/local": {
       "get": {
         "tags": [
@@ -25124,6 +25146,39 @@
         ],
         "title": "PVModuleMatch",
         "description": "Compact search result for a packaged or local PV module."
+      },
+      "PVModuleSearchOptions": {
+        "properties": {
+          "width_m": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Width M"
+          },
+          "length_m": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Length M"
+          },
+          "cells_in_series": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Cells In Series"
+          }
+        },
+        "type": "object",
+        "required": [
+          "width_m",
+          "length_m",
+          "cells_in_series"
+        ],
+        "title": "PVModuleSearchOptions",
+        "description": "Available dimension and CEC series-cell values for module search filters."
       },
       "PowerMeasurement": {
         "properties": {

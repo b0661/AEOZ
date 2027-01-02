@@ -58,6 +58,13 @@ class TestLocalPVModuleAPI:
         listed = client.get(f"{base}/local")
         assert listed.status_code == 200
         assert listed.json()[0]["manufacturer"] == "Example Solar"
+        filter_options = client.get(f"{base}/search/options")
+        assert filter_options.status_code == 200
+        assert filter_options.json() == {
+            "width_m": [1.04],
+            "length_m": [1.72],
+            "cells_in_series": [144],
+        }
         assert client.get(f"{base}/Example_Solar_ES_430W").json()["source"] == "local"
         assert (
             client.get(f"{base}/search", params={"query": "Example Solar 430W"}).json()[0][

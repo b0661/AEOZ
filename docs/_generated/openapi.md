@@ -3044,6 +3044,28 @@ Search packaged and local modules by name, technology, power, dimensions and cel
 
 ---
 
+## GET /v1/prediction/pvforecast/pvlib/modules/search/options
+
+<!-- pyml disable line-length -->
+**Links**: [local](http://localhost:8603/docs#/default/get_pvlib_module_search_options_v1_prediction_pvforecast_pvlib_modules_search_options_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/get_pvlib_module_search_options_v1_prediction_pvforecast_pvlib_modules_search_options_get)
+<!-- pyml enable line-length -->
+
+Get Pvlib Module Search Options
+
+<!-- pyml disable line-length -->
+```python
+"""
+Return available module dimensions and CEC series-cell values for search controls.
+"""
+```
+<!-- pyml enable line-length -->
+
+**Responses**:
+
+- **200**: Successful Response
+
+---
+
 ## GET /v1/prediction/pvforecast/pvlib/modules/{identifier}
 
 <!-- pyml disable line-length -->

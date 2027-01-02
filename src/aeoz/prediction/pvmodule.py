@@ -191,6 +191,14 @@ class PVModuleMatch(BaseModel):
     source: Literal["packaged", "local"]
 
 
+class PVModuleSearchOptions(BaseModel):
+    """Available dimension and CEC series-cell values for module search filters."""
+
+    width_m: list[float]
+    length_m: list[float]
+    cells_in_series: list[int]
+
+
 def fit_cec_parameters(module: PVModuleInput) -> tuple[dict[str, float] | None, str | None]:
     """Fit CEC parameters when the required datasheet values are present.
 
@@ -481,6 +489,51 @@ def search_pv_modules(
         )
     matches.sort(key=lambda result: (-result[0], result[1]["identifier"].casefold()))
     return [result for _, result in matches[:limit]]
+
+
+def pv_module_search_options() -> PVModuleSearchOptions:
+    """Return distinct module dimensions and series-cell values available for filtering.
+
+    Packaged modules take precedence over local entries with the same CEC identifier, matching
+    module search and forecast behavior.
+    """
+    from aeoz.prediction.pvforecastpvlib import _cec_modules
+
+    modules = _cec_modules()
+    widths: set[float] = set()
+    lengths: set[float] = set()
+    cells_in_series: set[int] = set()
+    for _, series in modules.items():
+        width = _search_number(series, "Width")
+        length = _search_number(series, "Length")
+        cell_count = _search_number(series, "N_s")
+        if width is not None:
+            widths.add(width)
+        if length is not None:
+            lengths.add(length)
+        if cell_count is not None:
+            cells_in_series.add(int(cell_count))
+
+    try:
+        local_entries = get_pv_module_store().entries()
+    except (OSError, ValueError) as exc:
+        logger.warning(f"Local PV module extension could not provide filter options: {exc}")
+        local_entries = []
+    for entry in local_entries:
+        if entry.identifier in modules.columns:
+            continue
+        if entry.width_m is not None:
+            widths.add(entry.width_m)
+        if entry.length_m is not None:
+            lengths.add(entry.length_m)
+        if entry.n_s is not None:
+            cells_in_series.add(entry.n_s)
+
+    return PVModuleSearchOptions(
+        width_m=sorted(widths),
+        length_m=sorted(lengths),
+        cells_in_series=sorted(cells_in_series),
+    )
 
 
 def get_pv_module_match(identifier: str) -> dict[str, Any] | None:

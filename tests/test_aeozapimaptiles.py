@@ -4,10 +4,11 @@ from collections.abc import Iterator
 from typing import Any
 
 import pytest
+import requests
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from aeoz.applications.aeoz.api import location, maptile, roofdata
+from aeoz.applications.aeoz.api import location, magneticdeclination, maptile, roofdata
 from aeoz.applications.aeoz.api.error import register_problem_handlers
 from aeoz.core.cache import CacheFileStore
 
@@ -123,3 +124,61 @@ class TestLocationRoofData:
         until = maptile._cache_until({}, now)
 
         assert until == now.add(seconds=maptile.FALLBACK_TILE_CACHE_SECONDS)
+
+
+class TestLocationMagneticDeclination:
+    """The AEOZ application caches NOAA declination by site coordinates."""
+
+    def test_declination_is_cached_by_the_aeoz_application(self, client, monkeypatch) -> None:
+        calls: list[tuple[str, dict[str, str | float], float]] = []
+
+        class Response:
+            def raise_for_status(self) -> None:
+                return None
+
+            def json(self) -> dict[str, list[dict[str, float]]]:
+                return {"result": [{"declination": -2.34}]}
+
+        def fetch(url: str, *, params: dict[str, str | float], timeout: float) -> Response:
+            calls.append((url, params, timeout))
+            return Response()
+
+        monkeypatch.setattr(magneticdeclination.requests, "get", fetch)
+
+        first = client.get(
+            "/v1/location/magnetic-declination",
+            params={"latitude": 48.0, "longitude": 10.8},
+        )
+        second = client.get(
+            "/v1/location/magnetic-declination",
+            params={"latitude": 48.0, "longitude": 10.8},
+        )
+
+        assert first.status_code == second.status_code == 200
+        assert first.json() == second.json() == {"declination": -2.34}
+        assert calls == [
+            (
+                magneticdeclination.NOAA_DECLINATION_URL,
+                {
+                    "lat1": 48.0,
+                    "lon1": 10.8,
+                    "key": magneticdeclination.NOAA_DECLINATION_KEY,
+                    "resultFormat": "json",
+                },
+                10,
+            )
+        ]
+
+    def test_noaa_failure_is_a_gateway_problem(self, client, monkeypatch) -> None:
+        def fail(*args, **kwargs):
+            raise requests.Timeout("service unavailable")
+
+        monkeypatch.setattr(magneticdeclination.requests, "get", fail)
+
+        response = client.get(
+            "/v1/location/magnetic-declination",
+            params={"latitude": 48.0, "longitude": 10.8},
+        )
+
+        assert response.status_code == 502
+        assert response.json()["title"] == "Magnetic declination unavailable"

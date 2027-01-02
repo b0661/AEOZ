@@ -1502,4 +1502,8 @@ The data may additionally or solely be provided by the
 
 The phone-orientation helper requests NOAA magnetic declination for the configured site
 coordinates and fills an editable correction field. The user can overwrite the result manually;
-if the lookup fails, the field remains available for manual entry.
+if the lookup fails, the field remains available for manual entry. The wizard also offers a QR
+code for a compact phone page that selects a plane, reads the phone orientation with the
+declination correction, and applies the result. The link expires after 10 minutes. AEOZdash must
+be reachable from the phone; the wizard can save a different AEOZdash listening interface, which
+takes effect after AEOZdash restarts.

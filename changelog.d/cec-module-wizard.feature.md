@@ -7,4 +7,9 @@ power from a module's STC rating, manage local module entries in the wizard or A
 propose data through prefilled GitHub issues.
 
 The PV setup wizard now calculates magnetic declination from the configured site coordinates
-through NOAA and allows the user to overwrite the calculated correction manually.
+through the AEOZ location API and allows the user to overwrite the calculated correction manually.
+
+The PV orientation helper can now open a compact phone page from a QR code. The page selects the
+plane, applies magnetic declination to the phone heading and saves the measured orientation. If
+AEOZdash is bound to the local computer only, the wizard warns and lets the user save a network
+listening interface; AEOZdash must restart before that bind change takes effect.

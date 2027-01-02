@@ -351,6 +351,16 @@ class TestAeozClientPredictions:
 
 
 class TestAeozClientControl:
+    def test_magnetic_declination_uses_location_api(self) -> None:
+        aeoz, transport = client_answering(answer(200, {"declination": -2.34}))
+
+        assert aeoz.magnetic_declination(48.0, 11.0) == -2.34
+        assert transport.request.call_args.args[1].endswith("/v1/location/magnetic-declination")
+        assert transport.request.call_args.kwargs["params"] == {
+            "latitude": 48.0,
+            "longitude": 11.0,
+        }
+
     def test_map_tile_is_read_from_the_shared_location_cache(self) -> None:
         tile = answer(200, {}, headers={"content-type": "image/png"})
         tile.content = b"png"

@@ -1698,6 +1698,46 @@ the measurement adapter is inactive. Only the two coordinates are returned.
 
 ---
 
+## GET /v1/location/magnetic-declination
+
+<!-- pyml disable line-length -->
+**Links**: [local](http://localhost:8603/docs#/default/get_magnetic_declination_v1_location_magnetic-declination_get), [eos](https://petstore3.swagger.io/?url=https://raw.githubusercontent.com/b0661/AEOZ/refs/heads/main/openapi.json#/default/get_magnetic_declination_v1_location_magnetic-declination_get)
+<!-- pyml enable line-length -->
+
+Get Magnetic Declination
+
+<!-- pyml disable line-length -->
+```python
+"""
+Return NOAA magnetic declination, cached by the AEOZ application.
+
+Args:
+    latitude: WGS84 latitude in decimal degrees.
+    longitude: WGS84 longitude in decimal degrees.
+
+Returns:
+    Magnetic declination in degrees, east-positive.
+
+Raises:
+    EOSProblem: NOAA could not provide a valid declination value.
+"""
+```
+<!-- pyml enable line-length -->
+
+**Parameters**:
+
+- `latitude` (query, required): No description provided.
+
+- `longitude` (query, required): No description provided.
+
+**Responses**:
+
+- **200**: Successful Response
+
+- **422**: Validation Error
+
+---
+
 ## GET /v1/location/map/tiles/aerial/{zoom}/{x}/{y}
 
 <!-- pyml disable line-length -->

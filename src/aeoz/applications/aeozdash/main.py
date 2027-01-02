@@ -57,6 +57,7 @@ from aeoz.applications.aeozdash.pages import (
 )
 from aeoz.applications.aeozdash.pages.about import About
 from aeoz.applications.aeozdash.pages.wizard import page as wizard_page
+from aeoz.applications.aeozdash.pages.wizard import pvphone
 from aeoz.applications.aeozdash.pages.wizard.page import Wizard
 from aeoz.applications.aeozdash.pageservices import PageServices
 from aeoz.applications.aeozdash.translation import (
@@ -526,6 +527,7 @@ adminaeozdashconfig.register_routes(app, page_services)
 configuration.register_routes(app, page_services, wizard=Wizard)
 profile.register_routes(app, page_services)
 wizard_page.register_routes(app, page_services)
+pvphone.register_routes(app, page_services)
 plan.register_routes(app, page_services)
 control.register_routes(app, page_services)
 prediction.register_routes(app, page_services)

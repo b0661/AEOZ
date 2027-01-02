@@ -11,6 +11,7 @@ The requests go through a transport, an object with the ``request`` method of
 REST routes of the AEOZ application, so they cover the client and the API together.
 """
 
+import math
 import threading
 from dataclasses import dataclass, replace
 from typing import Any, Callable, Optional, Protocol, TypeVar, Union
@@ -883,6 +884,32 @@ class AeozClient:
         if not isinstance(result, list) or not all(isinstance(item, dict) for item in result):
             raise AeozClientError("AEOZ application answered invalid roof data")
         return result
+
+    def magnetic_declination(self, latitude: float, longitude: float) -> float:
+        """Return NOAA magnetic declination through the AEOZ location API.
+
+        Args:
+            latitude: WGS84 latitude in decimal degrees.
+            longitude: WGS84 longitude in decimal degrees.
+
+        Returns:
+            Magnetic declination in degrees, east-positive.
+
+        Raises:
+            AeozClientError: The AEOZ application or NOAA could not provide a valid value.
+        """
+        result = self._get(
+            "/v1/location/magnetic-declination",
+            params={"latitude": latitude, "longitude": longitude},
+            timeout=15.0,
+        )
+        try:
+            declination = float(result["declination"])
+        except (KeyError, TypeError, ValueError, OverflowError) as exc:
+            raise AeozClientError("AEOZ application answered invalid magnetic declination") from exc
+        if not math.isfinite(declination) or not -180 <= declination <= 180:
+            raise AeozClientError("AEOZ application answered invalid magnetic declination")
+        return declination
 
     def controller_status(self, device_id: str) -> dict[str, Any]:
         """Status of a device controller, as JSON."""

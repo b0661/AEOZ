@@ -56,6 +56,7 @@ dependencies = [
     "zeroconf==0.154.1",
     "paho-mqtt==2.2.0",
     "cryptography==51.0.1",
+    "qrcode==8.2",
 ]
 
 [project.optional-dependencies]

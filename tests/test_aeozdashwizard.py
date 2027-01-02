@@ -1299,32 +1299,17 @@ class TestPVModuleHelper:
 class TestPvPlaneOrientationLookup:
     """Free public roof data parsing for the wizard orientation editor."""
 
-    def test_phone_declination_is_loaded_from_noaa_and_left_editable(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        response = MagicMock()
-        response.json.return_value = {"result": [{"declination": -2.34}]}
-        request = MagicMock(return_value=response)
-        monkeypatch.setattr(pv.requests, "get", request)
-        pv._noaa_magnetic_declination.cache_clear()
+    def test_phone_declination_is_loaded_from_noaa_and_left_editable(self) -> None:
+        aeoz = MagicMock(spec=AeozClient)
+        aeoz.magnetic_declination.return_value = -2.34
 
-        result = pv.lookup_magnetic_declination({"latitude": "48.0", "longitude": "10.8"})
+        result = pv.lookup_magnetic_declination(aeoz, {"latitude": "48.0", "longitude": "10.8"})
         html = to_xml(result)
 
-        request.assert_called_once_with(
-            pv.NOAA_DECLINATION_URL,
-            params={
-                "lat1": 48.0,
-                "lon1": 10.8,
-                "key": pv.NOAA_DECLINATION_KEY,
-                "resultFormat": "json",
-            },
-            timeout=10,
-        )
+        aeoz.magnetic_declination.assert_called_once_with(48.0, 10.8)
         assert 'id="wizard-pv-declination"' in html
         assert 'value="-2.3"' in html
         assert "You can edit the value." in html
-        pv._noaa_magnetic_declination.cache_clear()
 
     def test_phone_declination_autoload_uses_site_coordinates(self, config_details) -> None:
         details = config_details
